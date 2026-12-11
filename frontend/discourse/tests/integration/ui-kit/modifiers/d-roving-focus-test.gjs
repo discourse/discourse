@@ -4269,3 +4269,61 @@ module(
     });
   }
 );
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | active-descendant reveal",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("reveal: a row below the viewport scrolls in at the bottom, and one taller than the viewport from its start", async function (assert) {
+      await render(
+        <template>
+          <div
+            aria-controls="reveal-listbox"
+            class="controller"
+            role="combobox"
+            tabindex="0"
+          ></div>
+          <div
+            class="scroller"
+            id="reveal-listbox"
+            role="listbox"
+            style="position: relative; height: 100px; overflow-y: auto"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              entryFocus="none"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              activeClass="--active"
+            }}
+          >
+            <div class="a" role="option" style="height: 40px">A</div>
+            <div class="b" role="option" style="height: 40px">B</div>
+            <div class="c" role="option" style="height: 40px">C</div>
+            <div class="d" role="option" style="height: 160px">D</div>
+            <div class="e" role="option" style="height: 40px">E</div>
+          </div>
+        </template>
+      );
+      const scroller = find(".scroller");
+      const top = (selector) => find(selector).offsetTop - scroller.scrollTop;
+
+      await focus(".controller");
+      for (let step = 0; step < 3; step++) {
+        await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      }
+
+      assert.dom(".c").hasClass("--active");
+      assert.strictEqual(
+        scroller.scrollTop,
+        20,
+        "a row that fits moves in only as far as it must"
+      );
+
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(top(".d"), 0, "the tall row shows from its start");
+    });
+  }
+);

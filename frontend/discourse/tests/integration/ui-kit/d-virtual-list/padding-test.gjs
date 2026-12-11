@@ -1060,6 +1060,254 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
     );
   });
 
+  test("padding token: a list at its start stays there when the token and the viewport grow past its rows", async function (assert) {
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .padding-host {
+            container-type: inline-size;
+            width: 300px;
+          }
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 8px;
+          }
+          @container (min-width: 400px) {
+            .d-virtual-list {
+              height: 420px;
+              --d-virtual-list-padding-block: 40px;
+            }
+          }
+        </style>
+        <div class="padding-host">
+          <DVirtualList
+            @estimateSize={{estimate}}
+            @items={{buildRows 10}}
+            @key="id"
+            as |item|
+          >
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+    await afterResizeDelivery();
+
+    assert.strictEqual(scroller().scrollTop, 0, "precondition: at the start");
+
+    find(".padding-host").style.width = "500px";
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      scroller().clientHeight,
+      420,
+      "precondition: the viewport grew"
+    );
+    assert.strictEqual(maxScrollTop(), 60, "precondition: the list overflows");
+    assert.strictEqual(scroller().scrollTop, 0, "the list stays at its start");
+  });
+
+  test("padding token: scrollToIndex shows a row that does not fit between the gaps from its start", async function (assert) {
+    const items = buildRows(20).map((item) => ({
+      ...item,
+      height: item.id === 5 ? 96 : 40,
+    }));
+    let api;
+    const register = (value) => (api = value);
+    const rowStyle = (item) => trustHTML(`height: ${item.height}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 100px;
+            --d-virtual-list-padding-block: 24px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @key="id"
+          @onRegisterApi={{register}}
+          as |item|
+        >
+          <div style={{rowStyle item}}>{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    api.scrollToIndex(5);
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapAbove(row(5)),
+      24,
+      "the row starts one gap below the top edge"
+    );
+
+    await scrollTo(0);
+    api.scrollToIndex(5, { align: "end" });
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapBelow(row(5)),
+      24,
+      "an explicit end alignment is kept"
+    );
+  });
+
+  test("padding token: scrollToIndex shows a row taller than the viewport from its start once measured", async function (assert) {
+    const items = buildRows(60).map((item) => ({
+      ...item,
+      height: item.id === 40 ? 160 : 40,
+    }));
+    let api;
+    const register = (value) => (api = value);
+    const rowStyle = (item) => trustHTML(`height: ${item.height}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 100px;
+            --d-virtual-list-padding-block: 24px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @key="id"
+          @onRegisterApi={{register}}
+          as |item|
+        >
+          <div style={{rowStyle item}}>{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    assert.dom(row(40)).doesNotExist("precondition: the row is not measured");
+
+    api.scrollToIndex(40);
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapAbove(row(40)),
+      24,
+      "the row starts one gap below the top edge"
+    );
+  });
+
+  test("padding token: scrollToEdge('end') after revealing a tall last row reaches the end", async function (assert) {
+    const items = buildRows(20).map((item) => ({
+      ...item,
+      height: item.id === 19 ? 160 : 40,
+    }));
+    let api;
+    const register = (value) => (api = value);
+    const rowStyle = (item) => trustHTML(`height: ${item.height}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 100px;
+            --d-virtual-list-padding-block: 24px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @key="id"
+          @onRegisterApi={{register}}
+          as |item|
+        >
+          <div style={{rowStyle item}}>{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    api.scrollToIndex(19);
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapAbove(row(19)),
+      24,
+      "precondition: the reveal shows the row's start"
+    );
+
+    api.scrollToEdge("end");
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "the list reaches its end"
+    );
+  });
+
+  test("padding token: the keyboard cursor's reveal shows a row taller than the viewport from its start", async function (assert) {
+    const items = buildRows(8).map((item) => ({
+      ...item,
+      height: item.id === 3 ? 240 : 40,
+    }));
+    const rowStyle = (item) => trustHTML(`height: ${item.height}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+        </style>
+        <div
+          aria-controls="padding-listbox"
+          class="controller"
+          role="combobox"
+          tabindex="0"
+        ></div>
+        <div
+          {{dRovingFocus
+            focusStrategy="active-descendant"
+            entryFocus="none"
+            controllerElement=".controller"
+            itemSelector="[role=option]"
+            activeClass="--active"
+          }}
+        >
+          <DVirtualList
+            id="padding-listbox"
+            @estimateSize={{estimate}}
+            @itemRole="option"
+            @items={{items}}
+            @key="id"
+            @role="listbox"
+            as |item|
+          >
+            <div style={{rowStyle item}}>{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+
+    await focus(".controller");
+    for (let step = 0; step < 4; step++) {
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+    }
+
+    assert.dom(row(3)).hasClass("--active", "the cursor is on the tall row");
+    assert.strictEqual(
+      gapAbove(row(3)),
+      16,
+      "the row starts one gap below the top edge"
+    );
+  });
+
   test("padding token: a last row growing at the end keeps the gap below it", async function (assert) {
     const items = buildRows(ROW_COUNT);
     const lastHeight = tracked(ROW_PX);

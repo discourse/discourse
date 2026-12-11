@@ -251,7 +251,10 @@ export default class ActiveDescendantStrategy {
     const bottom =
       containerRect.bottom -
       padding(style.scrollPaddingBottom, container.clientHeight) / scale;
-    if (itemRect.top < top) {
+    // A row that cannot fit between the scroll paddings shows from its start, which
+    // aligning its bottom would hide.
+    const fits = itemRect.height <= bottom - top;
+    if (itemRect.top < top || (itemRect.bottom > bottom && !fits)) {
       container.scrollTop -= (top - itemRect.top) * scale;
     } else if (itemRect.bottom > bottom) {
       container.scrollTop += (itemRect.bottom - bottom) * scale;

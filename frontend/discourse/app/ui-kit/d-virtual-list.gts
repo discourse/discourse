@@ -73,7 +73,9 @@ interface RowContext<T> {
 /** The imperative handle registered via `@onRegisterApi`. */
 export interface DVirtualListApi {
   /**
-   * Scroll a row into view.
+   * Scroll a row into view. Without an alignment, or with `"auto"`, the list moves
+   * only as far as the row needs, except that a row too tall to fit between the
+   * gaps and any pinned rows shows from its start.
    *
    * @param index - Absolute index in `@items`.
    * @param opts - Placement within the viewport, and how to animate getting there.
@@ -400,7 +402,8 @@ interface DVirtualListSignature<T> {
  * For space before the first row and after the last, set
  * `--d-virtual-list-padding-block` on the list, its viewport or an ancestor, in
  * any length unit. A row revealed by scrolling or the keyboard stops that far
- * from the viewport's edge too. An empty list gets no gap, so space the `empty`
+ * from the viewport's edge too. One too tall to fit between the two gaps shows
+ * from its start, one gap below the top edge. An empty list gets no gap, so space the `empty`
  * block yourself.
  *
  * The token is read on mount and when the viewport's size changes. After

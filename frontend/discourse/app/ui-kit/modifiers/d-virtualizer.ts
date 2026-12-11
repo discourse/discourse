@@ -240,6 +240,18 @@ export default class DVirtualizer<T> extends Modifier<
   /** Set when the gap changed while the list rested at its end. */
   #returnToEnd = false;
 
+  /**
+   * Set while the viewport's measurement applies a new gap, so the change the engine
+   * reports right after it waits for the next frame too.
+   */
+  #gapChanging = false;
+
+  /**
+   * The row a `scrollToIndex` without an alignment is revealing. Only that reveal
+   * shows a row that doesn't fit from its start.
+   */
+  #revealIndex: number | null = null;
+
   #stickyHeight = 0;
   #virtualizer: VirtualizerApi | null = null;
   #warnedZeroHeight = false;
@@ -423,6 +435,8 @@ export default class DVirtualizer<T> extends Modifier<
     // there can resize the viewport too, such as by adding a scrollbar, which the
     // browser cannot deliver in the same frame.
     this.#scheduleFrameFlush();
+    this.#gapChanging = true;
+    queueMicrotask(() => (this.#gapChanging = false));
   }
 
   /**
@@ -440,17 +454,31 @@ export default class DVirtualizer<T> extends Modifier<
     if (total <= viewport) {
       return this.#named?.anchor === "bottom";
     }
-    // A viewport that grew has already clamped `scrollTop` to the new end.
-    if (virtualizer.isAtEnd()) {
-      return true;
+    // The live DOM already shows the resize: a grown viewport has clamped
+    // `scrollTop` and can hold the whole old sizer. The engine still holds the
+    // viewport size and offset the reader saw, since it hears of the new size only
+    // after this runs, and of a clamped scroll only at the next scroll event.
+    const offset = virtualizer.scrollOffset ?? element.scrollTop;
+    return total - viewport - offset <= virtualizer.options.scrollEndThreshold;
+  }
+
+  /**
+   * Whether the row being revealed shows from its start. A row that can't fit
+   * between the gaps and the pinned rows would lose its start to an end
+   * alignment, so it goes one gap below the pinned rows instead, as the keyboard
+   * cursor's reveal does.
+   *
+   * @param index - The row the engine would align by its end.
+   * @param size - The row's latest measured height.
+   * @returns True to align the row by its start.
+   */
+  #alignToStart(index: number, size: number): boolean {
+    if (index !== this.#revealIndex) {
+      return false;
     }
-    // A viewport that shrank keeps `scrollTop`, so the live end looks further
-    // away. The engine still holds the size the reader saw, since it hears of the
-    // new one only after this runs.
-    return (
-      total - viewport - element.scrollTop <=
-      virtualizer.options.scrollEndThreshold
-    );
+    const viewport =
+      this.#virtualizer?.scrollRect?.height ?? this.#element?.clientHeight ?? 0;
+    return size > viewport - this.#stickyHeight - 2 * this.#padding;
   }
 
   /**
@@ -618,6 +646,8 @@ export default class DVirtualizer<T> extends Modifier<
 
     return {
       scrollToIndex: (index, options) => {
+        this.#revealIndex =
+          (options?.align ?? "auto") === "auto" ? index : null;
         const before = this.#element?.scrollTop;
         this.#virtualizer?.scrollToIndex(
           index,
@@ -626,6 +656,7 @@ export default class DVirtualizer<T> extends Modifier<
         this.#syncScrollOffset(before);
       },
       scrollToOffset: (offset, options) => {
+        this.#revealIndex = null;
         const before = this.#element?.scrollTop;
         this.#virtualizer?.scrollToOffset(
           offset,
@@ -638,6 +669,7 @@ export default class DVirtualizer<T> extends Modifier<
         if (!count) {
           return;
         }
+        this.#revealIndex = null;
         const before = this.#element?.scrollTop;
         if (edge === "end") {
           this.#virtualizer?.scrollToIndex(count - 1, { align: "end" });
@@ -788,7 +820,7 @@ export default class DVirtualizer<T> extends Modifier<
       // A size the browser reported is applied in the next frame (see #scheduleFrameFlush);
       // scrolling, jumps and mount measurement keep the same-render flush they rely on.
       onChange: () =>
-        isDeliveringResize(this.#virtualizer)
+        isDeliveringResize(this.#virtualizer) || this.#gapChanging
           ? this.#scheduleFrameFlush()
           : this.#scheduleFlush(),
       // Only a bottom-anchored list tracks the live edge. The engine gates this
@@ -803,6 +835,7 @@ export default class DVirtualizer<T> extends Modifier<
       scrollPaddingStart: this.#stickyHeight + this.#padding,
       scrollPaddingEnd: this.#padding,
       onViewportMeasure: () => this.#syncPadding(),
+      alignToStart: (index, size) => this.#alignToStart(index, size),
     };
 
     // Left unset the engine keeps its own 1px default. `setOptions` skips
@@ -860,6 +893,7 @@ export default class DVirtualizer<T> extends Modifier<
     const returnToEnd = this.#returnToEnd;
     this.#returnToEnd = false;
     if (returnToEnd && count) {
+      this.#revealIndex = null;
       const before = this.#element?.scrollTop;
       this.#virtualizer.scrollToIndex(count - 1, { align: "end" });
       this.#syncScrollOffset(before);
