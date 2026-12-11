@@ -1635,7 +1635,7 @@ module(
       await openSelect();
     }
 
-    test("a sticky row stays visible and clickable at the bottom of a long list", async function (assert) {
+    test("a sticky row stays at the list's top edge, visible and clickable, at the bottom of a long list", async function (assert) {
       const onSelect = sinon.spy();
       await renderSticky(onSelect);
 
@@ -1645,8 +1645,17 @@ module(
       assert.true(!!sticky, "the sticky row is still mounted");
       const rect = sticky.getBoundingClientRect();
       const box = viewport().getBoundingClientRect();
-      assert.true(rect.top >= box.top - 1, "its top is inside the viewport");
-      assert.true(rect.bottom <= box.bottom + 1, "and so is its bottom");
+      // The test container is scaled, so the border is converted to the rects' units.
+      const scale = box.height / viewport().offsetHeight;
+      const top = box.top + viewport().clientTop * scale;
+      assert.true(
+        Math.abs(rect.top - top) <= 0.5,
+        `it sticks at the list's top edge, so no scrolled row shows above it (row ${rect.top}, edge ${top})`
+      );
+      assert.true(
+        rect.bottom <= box.bottom + 1,
+        "and its bottom is inside the list"
+      );
 
       await click(sticky);
       assert.true(onSelect.calledOnce, "clicking it runs its action");
@@ -1731,11 +1740,13 @@ module(
       );
     });
 
-    test("ArrowDown keeps the list's bottom padding below the active row", async function (assert) {
+    test("ArrowDown keeps the list's end gap below the active row", async function (assert) {
       await renderSticky();
       const style = getComputedStyle(viewport());
-      const paddingBottom = parseFloat(style.paddingBottom);
-      assert.true(paddingBottom > 0, "the list has bottom padding");
+      const gap = parseFloat(
+        style.getPropertyValue("--d-virtual-list-padding-block")
+      );
+      assert.true(gap > 0, "the list keeps a gap at its ends");
 
       for (let i = 0; i < 21; i++) {
         await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
@@ -1746,14 +1757,13 @@ module(
       const box = viewport().getBoundingClientRect();
       const scale = box.height / viewport().offsetHeight;
       const edge =
-        box.bottom -
-        (parseFloat(style.borderBottomWidth) + paddingBottom) * scale;
+        box.bottom - (parseFloat(style.borderBottomWidth) + gap) * scale;
       const active = find(
         `${OPTION_SELECTOR}.--active`
       ).getBoundingClientRect();
       assert.true(
         active.bottom <= edge + 0.5,
-        `the active row ends above the padding (row ${active.bottom}, padding starts at ${edge})`
+        `the active row ends above the gap (row ${active.bottom}, gap starts at ${edge})`
       );
     });
   }

@@ -542,22 +542,27 @@
     color: var(--primary-medium);
   }
 
+  // Block padding is left to DVirtualList, whose sizer this list is: it holds the rows' gap.
   &__listbox {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding-inline: 0;
   }
 
-  // DVirtualList's outer element scrolls; its inner listbox must not. The rows' block inset is
-  // padding here, since the list places its rows itself and ignores its own padding.
+  // DVirtualList's outer element scrolls; its inner listbox must not. The list places its rows
+  // itself, so it takes the rows' block inset through its padding token, not as padding.
   &__panel .d-virtual-list,
   &__listbox.--loading {
+    --d-virtual-list-padding-block: var(--d-select-row-inset, var(--space-1));
     flex: 0 1 auto;
     min-height: 0;
     max-height: var(--d-select-list-max-height, 20em);
-    padding-block: var(--d-select-row-inset, var(--space-1));
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  &__listbox.--loading {
+    padding-block: var(--d-select-row-inset, var(--space-1));
   }
 
   // Exposed on the containers so a row without a selection marker, and the mobile panel's search
@@ -1237,11 +1242,15 @@
 
     > .d-virtual-list,
     > .d-select__listbox.--loading {
+      --d-virtual-list-padding-block: var(--d-select-row-inset, var(--space-1));
       min-height: 0;
       max-height: var(--d-select-list-max-height, 20em);
-      padding-block: var(--d-select-row-inset, var(--space-1));
       overflow-y: auto;
       overscroll-behavior: contain;
+    }
+
+    > .d-select__listbox.--loading {
+      padding-block: var(--d-select-row-inset, var(--space-1));
     }
 
     .filter-input-container {
