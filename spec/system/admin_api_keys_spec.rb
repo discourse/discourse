@@ -163,4 +163,125 @@ describe "Admin API Keys Page" do
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
     expect(settings_page).to have_n_results(1)
   end
+
+  it "sorts keys by Created and Last used" do
+    ApiKey.delete_all
+
+    Fabricate(
+      :api_key,
+      description: "Newer created, older used",
+      created_at: 1.day.ago,
+      last_used_at: 5.days.ago,
+    )
+    Fabricate(
+      :api_key,
+      description: "Middle created, never used",
+      created_at: 2.days.ago,
+      last_used_at: nil,
+    )
+    Fabricate(
+      :api_key,
+      description: "Older created, recent used",
+      created_at: 3.days.ago,
+      last_used_at: 1.hour.ago,
+    )
+    Fabricate(
+      :api_key,
+      description: "Revoked key",
+      created_at: 1.hour.ago,
+      last_used_at: 1.minute.ago,
+      revoked_at: 1.minute.ago,
+    )
+
+    api_keys_page.visit_page
+
+    expect(page).to have_css(
+      "th[aria-sort='descending'] button",
+      text: I18n.t("admin_js.admin.api.created"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__items .d-table__body .d-table__row:first-child .key-description",
+      text: "Newer created, older used",
+    )
+    expect(all(".admin-api_keys__items .d-table__body .key-description").map(&:text)).to eq(
+      [
+        "Newer created, older used",
+        "Middle created, never used",
+        "Older created, recent used",
+        "Revoked key",
+      ],
+    )
+
+    find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
+
+    expect(page).to have_current_path("/admin/api/keys?order=last_used_at")
+    expect(page).to have_css(
+      "th[aria-sort='descending'] button",
+      text: I18n.t("admin_js.admin.api.last_used"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__items .d-table__body .d-table__row:first-child .key-description",
+      text: "Older created, recent used",
+    )
+    expect(all(".admin-api_keys__items .d-table__body .key-description").map(&:text)).to eq(
+      [
+        "Older created, recent used",
+        "Newer created, older used",
+        "Middle created, never used",
+        "Revoked key",
+      ],
+    )
+
+    find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
+
+    expect(page).to have_current_path("/admin/api/keys?asc=true&order=last_used_at")
+    expect(page).to have_css(
+      "th[aria-sort='ascending'] button",
+      text: I18n.t("admin_js.admin.api.last_used"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__items .d-table__body .d-table__row:first-child .key-description",
+      text: "Middle created, never used",
+    )
+    expect(all(".admin-api_keys__items .d-table__body .key-description").map(&:text)).to eq(
+      [
+        "Middle created, never used",
+        "Newer created, older used",
+        "Older created, recent used",
+        "Revoked key",
+      ],
+    )
+
+    find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
+
+    expect(page).to have_current_path("/admin/api/keys")
+    expect(page).to have_css(
+      "th[aria-sort='descending'] button",
+      text: I18n.t("admin_js.admin.api.created"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__items .d-table__body .d-table__row:first-child .key-description",
+      text: "Newer created, older used",
+    )
+
+    find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
+
+    expect(page).to have_current_path("/admin/api/keys?asc=true&order=created_at")
+    expect(page).to have_css(
+      "th[aria-sort='ascending'] button",
+      text: I18n.t("admin_js.admin.api.created"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__items .d-table__body .d-table__row:first-child .key-description",
+      text: "Older created, recent used",
+    )
+    expect(all(".admin-api_keys__items .d-table__body .key-description").map(&:text)).to eq(
+      [
+        "Older created, recent used",
+        "Middle created, never used",
+        "Newer created, older used",
+        "Revoked key",
+      ],
+    )
+  end
 end
