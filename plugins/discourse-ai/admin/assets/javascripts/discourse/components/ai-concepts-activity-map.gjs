@@ -50,6 +50,7 @@ export default class AiConceptsActivityMap extends Component {
   @tracked pan = { x: 0, y: 0 };
 
   dragStart = null;
+  justPanned = false;
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -298,6 +299,11 @@ export default class AiConceptsActivityMap extends Component {
   @action
   select(id, event) {
     event?.stopPropagation();
+    // Releasing a pan over a donut fires a click; that isn't a selection.
+    if (event?.type === "click" && this.justPanned) {
+      this.justPanned = false;
+      return;
+    }
     this.selectedId = id;
     this.loadTopTopics();
   }
@@ -469,6 +475,7 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   startDrag(event) {
+    this.justPanned = false;
     this.dragStart = { x: event.clientX, y: event.clientY, pan: this.pan };
   }
 
@@ -489,6 +496,10 @@ export default class AiConceptsActivityMap extends Component {
   endDrag(event) {
     const start = this.dragStart;
     this.dragStart = null;
+    this.justPanned =
+      !!start &&
+      event.type === "pointerup" &&
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 3;
     // A click on the empty canvas (not a drag, and not just leaving it) clears the selection.
     const clicked =
       start &&

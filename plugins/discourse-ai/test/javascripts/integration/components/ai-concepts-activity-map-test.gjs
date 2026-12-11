@@ -114,6 +114,14 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
 
     assert.dom(".ai-concepts-activity__details").includesText("Wifi");
 
+    const zigbee = ".ai-concepts-activity__node[data-concept-id='3']";
+    await triggerEvent(zigbee, "pointerdown", { clientX: 10, clientY: 10 });
+    await triggerEvent(zigbee, "pointerup", { clientX: 60, clientY: 40 });
+    await click(zigbee);
+    assert
+      .dom(".ai-concepts-activity__details")
+      .includesText("Wifi", "releasing a pan over a donut doesn't select it");
+
     await triggerEvent(".ai-concepts-activity__svg", "pointerleave");
     assert
       .dom(".ai-concepts-activity__details")
