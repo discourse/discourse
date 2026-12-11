@@ -79,6 +79,8 @@ describe "Content Localization" do
     end
 
     it "preserves an excluded interface language when saving translation preferences" do
+      # Falling back to English needs English as the site language.
+      SiteSetting.default_locale = "en"
       SiteSetting.content_localization_supported_locales = "en|es"
       SiteSetting.allowed_user_locales = "es"
       sign_in(japanese_user)
@@ -108,6 +110,8 @@ describe "Content Localization" do
     end
 
     it "lets the user keep topic and post content original without changing localized navigation" do
+      # Falling back to English needs English as the site language.
+      SiteSetting.default_locale = "en"
       tag = Fabricate(:tag, name: "strategy", locale: "en")
       Fabricate(:tag_localization, tag:, locale: "ja", name: "戦略")
       Fabricate(:topic_tag, topic:, tag:)
@@ -274,6 +278,8 @@ describe "Content Localization" do
       end
 
       it "lets anonymous users control topic and post translation from the topic-side modal" do
+        # Falling back to English needs English as the site language.
+        SiteSetting.default_locale = "en"
         tag = Fabricate(:tag, name: "strategy", locale: "en")
         Fabricate(:tag_localization, tag:, locale: "ja", name: "戦略")
         Fabricate(:topic_tag, topic:, tag:)
@@ -372,6 +378,8 @@ describe "Content Localization" do
       let(:edit_localized_post_dialog) { PageObjects::Components::Dialog.new }
 
       it "offers staff a choice of translation or original from both post editing entry points" do
+        # Staff only see the post's English translation on an English site.
+        SiteSetting.default_locale = "en"
         sign_in(admin)
         topic_page.visit_topic(topic)
 
@@ -388,7 +396,10 @@ describe "Content Localization" do
         topic_page.click_post_action_button(post_3, :edit)
         expect(edit_localized_post_dialog).to be_open
         edit_localized_post_dialog.click_no
-        expect(page).to have_css(".action-title", text: I18n.t("js.composer.translations.title"))
+        expect(page).to have_css(
+          ".action-title",
+          text: I18n.t("js.composer.translations.title", locale: :en),
+        )
 
         translation_composer.close
         expect(translation_composer).to be_closed
@@ -899,9 +910,7 @@ describe "Content Localization" do
       sign_in(admin)
 
       settings_page.visit("content_localization_supported_locales")
-      expect(settings_page.find_setting("content_localization_supported_locales")).to have_content(
-        "English, Japanese",
-      )
+      expect(settings_page).to have_list_values("content_localization_supported_locales", %w[en ja])
 
       settings_page.select_list_values("content_localization_supported_locales", %w[es])
       settings_page.save_setting("content_localization_supported_locales")
