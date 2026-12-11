@@ -348,13 +348,13 @@ export default class UpsertCategorySecurity extends Component {
       </@form.Container>
 
       {{#if this.showAcl}}
-        {{! Owners are not edited here, so treat the target as new to skip the owner requirement. }}
+        {{! Owners are not edited here, so the owner requirement is skipped. }}
         <DAccessControlField
           @aclTarget={{this.aclTarget}}
           @description={{i18n "category.acl.description"}}
           @form={{@form}}
-          @isNew={{true}}
           @onChange={{this.onAclChange}}
+          @requireOwner={{false}}
           @title={{i18n "category.acl.title"}}
           @transformPermissionOptions={{this.transformAclPermissionOptions}}
         />

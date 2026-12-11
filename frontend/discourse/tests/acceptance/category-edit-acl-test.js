@@ -108,6 +108,31 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
     assert.dom(propagation(3)).isNotChecked();
   });
 
+  test("saving twice uses the saved ACL as the baseline", async function (assert) {
+    await visit("/c/bug/edit/security");
+    await click(propagation(1));
+    await click(SAVE_BUTTON);
+
+    assert.true(latestSavePayload().acl[0].apply_to_children);
+
+    await visit("/c/bug/edit/general");
+    await formKit().field("name").fillIn("renamed");
+    await click(SAVE_BUTTON);
+
+    const payload = latestSavePayload();
+    assert.strictEqual(payload.name, "renamed", "the second save happened");
+    assert.false("acl" in payload, "does not resend the saved ACL");
+
+    await visit("/c/bug/edit/security");
+    await click(propagation(1));
+    await click(SAVE_BUTTON);
+
+    assert.false(
+      latestSavePayload().acl[0].apply_to_children,
+      "reverting to the original is a change from the saved baseline"
+    );
+  });
+
   test("an unchanged ACL is not sent with an ordinary save", async function (assert) {
     await visit("/c/bug/edit/security");
     await visit("/c/bug/edit/general");
@@ -148,6 +173,50 @@ acceptance("Category Edit - Moderation ACL", function (needs) {
     assert.deepEqual(options, ["moderate", "manage_private_spaces", "remove"]);
     assert.dom('[data-permission-id="owner"]').doesNotExist();
     assert.dom(".d-access-control__row--owner").doesNotExist();
+  });
+});
+
+acceptance("Category Edit - Moderation ACL, inherited", function (needs) {
+  needs.user({ admin: true });
+  needs.site({ access_control: ACCESS_CONTROL });
+  needs.pretender((server) => {
+    stubAcl(server, [ADMINS]);
+    server.get("/access-control/inherited.json", () =>
+      response({
+        inherited_acl: [
+          {
+            type: "group",
+            id: 3,
+            permission: "moderate",
+            name: "staff",
+            display_name: "Staff",
+            inherited_from: "Parent",
+          },
+        ],
+      })
+    );
+  });
+
+  test("shows inherited grants without adding them to the saved ACL", async function (assert) {
+    await visit("/c/bug/edit/security");
+
+    const request = pretender.handledRequests.find(({ url }) =>
+      url.startsWith("/access-control/inherited.json")
+    );
+    assert.true(
+      request.url.includes("target_type=Category&target_id=1"),
+      "requests the category's inherited grants"
+    );
+    assert.dom(rowSelector(3)).hasClass("--inherited");
+
+    await click(propagation(1));
+    await click(SAVE_BUTTON);
+
+    assert.deepEqual(
+      latestSavePayload().acl.map(({ id }) => id),
+      [1],
+      "only local grants are sent"
+    );
   });
 });
 

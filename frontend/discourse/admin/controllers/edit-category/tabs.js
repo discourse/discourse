@@ -420,6 +420,10 @@ export default class EditCategoryTabsController extends Controller {
         this.#changedAcl(acl)
       );
       const siteTextsChanged = await this._saveSiteTexts();
+      // The response is authoritative, and the route model may not be the site's cached category.
+      if (Array.isArray(result.category.acl)) {
+        this.model.set("acl", result.category.acl);
+      }
       const updatedModel = this.site.updateCategory(result.category);
       updatedModel.setupGroupsAndPermissions();
 

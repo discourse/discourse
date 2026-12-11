@@ -59,6 +59,7 @@ export default class DAccessControlField extends Component {
     if (
       this.args.aclTarget.id &&
       !this.args.isNew &&
+      this.args.requireOwner !== false &&
       !acl.some(
         (entry) => entry.type === "user" && entry.permission === "owner"
       )
