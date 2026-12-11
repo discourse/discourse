@@ -262,19 +262,19 @@ export default class AiConceptsActivityMap extends Component {
     };
   }
 
-  // One count per avatar, in order of precedence: posts, likes, reads.
+  // One count per avatar, in order of precedence: posts, reactions, reads.
   participantBadge(user) {
     const [icon, count] =
       user.posts > 0
         ? ["reply", user.posts]
-        : user.likes > 0
-          ? ["heart", user.likes]
+        : user.reactions > 0
+          ? ["heart", user.reactions]
           : ["eye", user.reads];
     return { icon, count: number(count) };
   }
 
   participantSummary(user) {
-    return ["posts", "likes", "reads"]
+    return ["posts", "reactions", "reads"]
       .filter((key) => user[key] > 0)
       .map((key) =>
         i18n(`discourse_ai.concepts.activity.participant_${key}`, {

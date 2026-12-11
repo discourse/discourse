@@ -585,6 +585,22 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
 
     it "returns top topics and ranked participants for a concept and its descendants" do
       PostActionCreator.like(user, other_post)
+      # An emoji reaction on a post the user already liked counts once.
+      Fabricate(
+        :reaction_user,
+        reaction: Fabricate(:reaction, post: other_post),
+        user: user,
+        post: other_post,
+        skip_post_action: true,
+      )
+      reactor = Fabricate(:user)
+      Fabricate(
+        :reaction_user,
+        reaction: Fabricate(:reaction, post: post),
+        user: reactor,
+        post: post,
+        skip_post_action: true,
+      )
 
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
           params: {
@@ -593,12 +609,12 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
 
       expect(response.parsed_body.dig("top_topics", "views").map { |t| t["id"] }).to eq([topic.id])
       expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
-        [member.username, other_post.user.username, user.username],
+        [member.username, other_post.user.username, user.username, reactor.username],
       )
-      expect(response.parsed_body["participants_count"]).to eq(3)
-      expect(response.parsed_body["participants"].last).to include(
+      expect(response.parsed_body["participants_count"]).to eq(4)
+      expect(response.parsed_body["participants"][2]).to include(
         "posts" => 0,
-        "likes" => 1,
+        "reactions" => 1,
         "reads" => 1,
       )
 
@@ -613,7 +629,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
         [other_post.user.username],
       )
-      expect(response.parsed_body["participants_count"]).to eq(3)
+      expect(response.parsed_body["participants_count"]).to eq(4)
 
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
           params: {

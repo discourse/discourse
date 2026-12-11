@@ -101,7 +101,8 @@ module DiscourseAi
       end
 
       # People who posted, liked or read posts created in the range, ranked by
-      # posts, then likes, then reads. Limited to group members when filtered.
+      # posts, then reactions (likes and emoji reactions, one per post), then
+      # reads. Limited to group members when filtered.
       def participants(topic_ids, limit:, offset:)
         DB
           .query(
@@ -118,16 +119,20 @@ module DiscourseAi
               posters AS (
                 SELECT user_id, COUNT(*) AS n FROM range_posts GROUP BY user_id
               ),
-              likers AS (
-                SELECT pa.user_id, COUNT(*) AS n
-                FROM post_actions pa
-                JOIN posts p ON p.id = pa.post_id
-                WHERE p.topic_id IN (:topic_ids)
-                  AND pa.post_action_type_id = :like
-                  AND pa.deleted_at IS NULL
-                  AND pa.created_at >= :start_date
-                  AND pa.created_at < :end_date
-                GROUP BY pa.user_id
+              reactors AS (
+                SELECT user_id, COUNT(DISTINCT post_id) AS n
+                FROM (
+                  SELECT pa.user_id, pa.post_id
+                  FROM post_actions pa
+                  JOIN posts p ON p.id = pa.post_id
+                  WHERE p.topic_id IN (:topic_ids)
+                    AND pa.post_action_type_id = :like
+                    AND pa.deleted_at IS NULL
+                    AND pa.created_at >= :start_date
+                    AND pa.created_at < :end_date
+                  #{reactions_sql}
+                ) reactions
+                GROUP BY user_id
               ),
               readers AS (
                 SELECT pt.user_id, COUNT(*) AS n
@@ -138,7 +143,7 @@ module DiscourseAi
               people AS (
                 SELECT user_id FROM posters
                 UNION
-                SELECT user_id FROM likers
+                SELECT user_id FROM reactors
                 UNION
                 SELECT user_id FROM readers
               )
@@ -148,18 +153,18 @@ module DiscourseAi
                 u.name,
                 u.uploaded_avatar_id,
                 COALESCE(po.n, 0) AS posts,
-                COALESCE(li.n, 0) AS likes,
+                COALESCE(re_.n, 0) AS reactions,
                 COALESCE(re.n, 0) AS reads,
                 COUNT(*) OVER () AS total
               FROM people
               JOIN users u ON u.id = people.user_id
               LEFT JOIN posters po ON po.user_id = u.id
-              LEFT JOIN likers li ON li.user_id = u.id
+              LEFT JOIN reactors re_ ON re_.user_id = u.id
               LEFT JOIN readers re ON re.user_id = u.id
               WHERE u.id > 0
                 AND u.active
                 #{@group_id ? "AND u.id IN (SELECT user_id FROM group_users WHERE group_id = :group_id)" : ""}
-              ORDER BY posts DESC, likes DESC, reads DESC, u.username_lower
+              ORDER BY posts DESC, reactions DESC, reads DESC, u.username_lower
               LIMIT :limit OFFSET :offset
             SQL
             topic_ids: topic_ids,
@@ -178,7 +183,7 @@ module DiscourseAi
               name: row.name,
               avatar_template: User.avatar_template(row.username, row.uploaded_avatar_id),
               posts: row.posts,
-              likes: row.likes,
+              reactions: row.reactions,
               reads: row.reads,
               total: row.total,
             }
@@ -286,6 +291,29 @@ module DiscourseAi
           threshold: DiscourseAi::Sentiment::Constants::SENTIMENT_THRESHOLD,
           model: DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment),
         )
+      end
+
+      # The reactions plugin stores emoji reactions separately; most also create
+      # a like, so the union counts each person once per post.
+      def reactions_sql
+        return "" if !reactions_enabled?
+
+        <<~SQL
+          UNION
+          SELECT ru.user_id, ru.post_id
+          FROM posts p
+          JOIN discourse_reactions_reactions r ON r.post_id = p.id
+          JOIN discourse_reactions_reaction_users ru ON ru.reaction_id = r.id
+          WHERE p.topic_id IN (:topic_ids)
+            AND ru.created_at >= :start_date
+            AND ru.created_at < :end_date
+        SQL
+      end
+
+      def reactions_enabled?
+        defined?(DiscourseReactions::ReactionUser) &&
+          SiteSetting.respond_to?(:discourse_reactions_enabled) &&
+          SiteSetting.discourse_reactions_enabled
       end
 
       def views_sql

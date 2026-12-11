@@ -1760,9 +1760,9 @@ en:
           participant_posts:
             one: "%{count} post"
             other: "%{count} posts"
-          participant_likes:
-            one: "%{count} like"
-            other: "%{count} likes"
+          participant_reactions:
+            one: "%{count} reaction"
+            other: "%{count} reactions"
           participant_reads:
             one: "%{count} read"
             other: "%{count} reads"

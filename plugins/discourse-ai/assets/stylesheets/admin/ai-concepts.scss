@@ -917,16 +917,15 @@ a.ai-concept-pill {
   gap: 2px;
   padding: 0 3px;
   border-radius: 999px;
-  background: var(--secondary);
-  border: 1px solid var(--primary-low);
+  background: rgb(50 50 50 / 0.7);
+  color: rgb(225 225 225 / 0.9);
   font-size: var(--font-down-3);
   line-height: 1.4;
-  color: var(--primary-high);
   pointer-events: none;
 
   .d-icon {
     font-size: 0.85em;
-    color: var(--primary-medium);
+    color: inherit;
   }
 }
 

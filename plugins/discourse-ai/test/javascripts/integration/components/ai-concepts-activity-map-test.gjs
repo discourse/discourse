@@ -23,7 +23,7 @@ const people = (offset, limit) =>
     username: `user${offset + i}`,
     avatar_template: "/a/{size}.png",
     posts: offset + i === 0 ? 2 : 0,
-    likes: offset + i === 1 ? 3 : 0,
+    reactions: offset + i === 1 ? 3 : 0,
     reads: 5,
   }));
 
@@ -94,7 +94,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       .exists({ count: 1 }, "posts take precedence");
     assert
       .dom(".ai-concepts-activity__participant-badge .d-icon-heart")
-      .exists({ count: 1 }, "then likes");
+      .exists({ count: 1 }, "then reactions");
     assert.dom(".ai-concepts-activity__participant-badge .d-icon-eye").exists();
 
     const avatars = () =>
