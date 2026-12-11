@@ -88,6 +88,7 @@ RSpec.describe Live::RoomsController do
         { role: "participant" },
       )
       Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
       Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
 
       get "/live/rooms.json"
@@ -246,6 +247,7 @@ RSpec.describe Live::RoomsController do
         { role: "participant" },
       )
       Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
       Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
       sign_in(user)
 
@@ -770,6 +772,7 @@ RSpec.describe Live::RoomsController do
 
     it "keeps lapsed members with a resumable session on the roster so peers keep their media" do
       sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
       session_id = establish_presence!(room, user)
       establish_presence!(room, other_participant)
       Live::ParticipantTracker.update_metadata(
@@ -1609,6 +1612,7 @@ RSpec.describe Live::RoomsController do
         { role: "participant" },
       )
       Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
       Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
 
       get "/live/rooms/#{room.id}/participants.json"
@@ -1620,6 +1624,26 @@ RSpec.describe Live::RoomsController do
         "reconnecting" => true,
       )
       expect(participants.find { |p| p["id"] == user.id }).not_to have_key("reconnecting")
+    end
+
+    it "lists a reconnecting stage member with their current role, not the one stored before they lapsed" do
+      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "speaker", is_muted: false },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      entry = response.parsed_body["participants"].find { |p| p["id"] == other_participant.id }
+      expect(entry).to include("reconnecting" => true, "role" => "participant", "is_muted" => true)
     end
   end
 

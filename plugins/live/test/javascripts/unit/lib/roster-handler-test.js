@@ -71,6 +71,50 @@ module("Live | Unit | Lib | roster-handler", function () {
     );
   });
 
+  test("applies a reconnecting stage member's current role to their existing media", async function (assert) {
+    const removed = [];
+    const room = {
+      id: ROOM_ID,
+      room_type: "stage",
+      active_participants: [{ id: CURRENT_USER_ID, role: "participant" }],
+    };
+    const handler = new RosterHandler({
+      peerManager: {
+        getRoomPeers: () =>
+          new Map([
+            [20, {}],
+            [30, {}],
+          ]),
+        has: () => true,
+        remoteVideoTrack: () => null,
+      },
+      presencePending: { has: () => false, clear() {} },
+      getCurrentUserId: () => CURRENT_USER_ID,
+      getChatSound: () => null,
+      getRoom: () => room,
+      isActiveRoom: () => false,
+      isConnectingRoom: () => false,
+      isMeshRoom: () => true,
+      getLocalVideoKind: () => null,
+      getRemoteUserIds: () => [20, 30],
+      removeRemoteStream: (_roomId, userId) => removed.push(userId),
+    });
+
+    await handler.handleParticipants(ROOM_ID, {
+      participants: [
+        { id: CURRENT_USER_ID, role: "participant" },
+        { id: 20, role: "participant", reconnecting: true },
+      ],
+      resuming_ids: [20, 30],
+    });
+
+    assert.deepEqual(
+      removed,
+      [20],
+      "drops the demoted member's stream and keeps the unlisted resuming one"
+    );
+  });
+
   test("destroys peers absent from the roster when nothing is resuming", async function (assert) {
     const { handler, destroyed } = buildHandler({ peerIds: [20] });
 

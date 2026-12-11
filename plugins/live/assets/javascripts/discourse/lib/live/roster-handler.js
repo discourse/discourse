@@ -483,9 +483,16 @@ export default class RosterHandler {
         )
         .map((participant) => Number(participant.id))
     );
+    // A resuming member the roster lists carries their current role; only one
+    // left out of it keeps its media unchecked until it returns.
+    const listedIds = new Set(
+      participants.map((participant) => Number(participant.id))
+    );
 
     for (const userId of this.#getRemoteUserIds(roomId)) {
-      if (!allowedToPublish.has(userId) && !resumingIds.has(userId)) {
+      const unlistedResuming =
+        resumingIds.has(userId) && !listedIds.has(userId);
+      if (!allowedToPublish.has(userId) && !unlistedResuming) {
         this.#removeRemoteStream(roomId, userId);
       }
     }

@@ -9,6 +9,7 @@ module Live
     AGENT_PRESENCE_TTL = 3.minutes.to_i
     RoomState =
       Data.define(:participant_ids, :participant_metadata, :pinned_transport, :recording_info)
+    Roster = Data.define(:users, :reconnecting_ids, :resuming_ids)
     # Must outlive one client heartbeat interval (10s) plus request latency,
     # so a beat already in flight when the user leaves can't resurrect them.
     LEFT_TOMBSTONE_TTL = 15
@@ -202,21 +203,17 @@ module Live
         resumable_user_ids(room_id, user_ids(room_id))
       end
 
-      # Present members plus resumable ones, whose mesh media keeps flowing and
-      # so must stay listed (flagged reconnecting). One presence read feeds
-      # both, so a lapse mid-read can't list someone twice. LiveKit reports
-      # departures itself (see vacant?).
+      # Present members plus resumable ones in a mesh call, whose media keeps
+      # flowing and so must stay listed (flagged reconnecting). One presence
+      # read feeds both, so a lapse mid-read can't list someone twice.
+      # resuming_ids ignores the transport, as clients keep peers by it.
       def roster(room_id)
         present_ids = user_ids(room_id)
-        resuming_ids =
-          if pinned_transport(room_id) == "livekit"
-            []
-          else
-            resumable_user_ids(room_id, present_ids)
-          end
-        users = User.where(id: present_ids + resuming_ids).to_a
+        resuming_ids = resumable_user_ids(room_id, present_ids)
+        shown_ids = shows_reconnecting?(pinned_transport(room_id)) ? resuming_ids : []
+        users = User.where(id: present_ids + shown_ids).to_a
 
-        [users, users.map(&:id) & resuming_ids]
+        Roster.new(users:, reconnecting_ids: users.map(&:id) & shown_ids, resuming_ids:)
       end
 
       # The roster's reconnecting members for many rooms at once, from states
@@ -224,7 +221,7 @@ module Live
       def reconnecting_ids_by_room(room_states)
         pairs =
           room_states.flat_map do |room_id, state|
-            next [] if state.pinned_transport == "livekit"
+            next [] if !shows_reconnecting?(state.pinned_transport)
 
             lapsed_ids(state.participant_metadata.keys, state.participant_ids).map do |id|
               [room_id, id]
@@ -570,6 +567,13 @@ module Live
       def resumable_user_ids(room_id, present_ids)
         candidates = lapsed_ids(redis.hkeys(metadata_key(room_id)).map(&:to_i), present_ids)
         holding_session(candidates.map { |id| [room_id, id] }).map(&:last)
+      end
+
+      # Mesh calls always pin their transport, and the pin outlives every
+      # session; LiveKit reports departures itself, and a cleared pin leaves
+      # sessions behind that no call can resume.
+      def shows_reconnecting?(transport)
+        transport == "mesh"
       end
 
       def lapsed_ids(metadata_ids, present_ids)

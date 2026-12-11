@@ -68,6 +68,7 @@ RSpec.describe Live::RoomDirectoryPreloader do
     fab!(:third_user, :user)
 
     before do
+      Live::ParticipantTracker.pin_transport!(second_room.id, "mesh")
       [first_room, second_room].each do |room|
         Live::ParticipantTracker.add(room.id, third_user.id)
         Live::ParticipantTracker.update_metadata(room.id, third_user.id, role: "participant")

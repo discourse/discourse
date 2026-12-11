@@ -236,7 +236,8 @@ module Live
           reconnecting = directory_entry.reconnecting_users
           [tracked_participants + reconnecting, reconnecting.map(&:id)]
         else
-          Live::ParticipantTracker.roster(object.id)
+          roster = Live::ParticipantTracker.roster(object.id)
+          [roster.users, roster.reconnecting_ids]
         end
     end
 

@@ -69,11 +69,20 @@ module Live
       reconnecting_ids = reconnecting_ids.to_set
 
       users.map do |user|
+        reconnecting = reconnecting_ids.include?(user.id)
+        user_metadata = metadata[user.id] || {}
+        # Role changes skip members who aren't present, so their stored role
+        # can be stale; clients gate stage media on it.
+        if reconnecting
+          user_metadata =
+            Live::StageRoles.reconcile_resumed_metadata!(room, user, user_metadata.dup)
+        end
+
         entry =
           BasicUserSerializer
             .new(user, scope: guardian, root: false)
             .as_json
-            .merge(metadata[user.id] || {})
+            .merge(user_metadata)
             .merge(entitlements[user.id] || Live::MediaEntitlements::NONE)
             .merge(
               can_send_files: file_sender_ids.include?(user.id),
@@ -81,25 +90,25 @@ module Live
               # wider for staff.
               can_send_staff_file_types: file_sender_ids.include?(user.id) && user.staff?,
             )
-        entry[:reconnecting] = true if reconnecting_ids.include?(user.id)
+        entry[:reconnecting] = true if reconnecting
         entry
       end
     end
 
-    # The roster a room publishes plus the ids of the members it flags as
-    # reconnecting, so one Redis read serves both payload fields.
+    # The roster a room publishes plus its resuming ids, so one Redis read
+    # serves both payload fields.
     def self.roster(room, guardian:)
-      users, reconnecting_ids = Live::ParticipantTracker.roster(room.id)
+      roster = Live::ParticipantTracker.roster(room.id)
       entries =
         participant_entries(
           room,
-          users,
+          roster.users,
           guardian: guardian,
           metadata: Live::ParticipantTracker.get_all_metadata(room.id),
-          reconnecting_ids: reconnecting_ids,
+          reconnecting_ids: roster.reconnecting_ids,
         )
 
-      [entries, reconnecting_ids]
+      [entries, roster.resuming_ids]
     end
 
     def initialize(room)
