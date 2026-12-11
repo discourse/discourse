@@ -16,7 +16,7 @@ module Migration
           raw = regexp_replace(
             p.raw,
             :pattern,
-            E'\\1@' || :new_slug,
+            '\\1@' || :new_slug,
             'g'
           ),
           baked_version = NULL
