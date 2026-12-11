@@ -225,7 +225,11 @@ describe Chat::Api::CurrentUserChannelsController do
             MessageBus::Client.new(
               client_id: "watcher",
               user_id: current_user.id,
-              group_ids: Chat.message_bus_group_ids_for(current_user.belonging_to_group_ids),
+              group_ids:
+                Chat.message_bus_group_ids_for(
+                  current_user.belonging_to_group_ids,
+                  user: current_user,
+                ),
               message_bus: MessageBus,
             )
           channel_events =

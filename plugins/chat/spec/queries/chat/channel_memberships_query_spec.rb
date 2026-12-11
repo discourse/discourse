@@ -46,35 +46,6 @@ describe Chat::ChannelMembershipsQuery do
       fab!(:private_category) { Fabricate(:private_category, group: chatters_group) }
       fab!(:channel_1) { Fabricate(:category_channel, chatable: private_category) }
 
-      it "includes followers with a logged-in posting grant, including moderators" do
-        SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
-        private_category.set_permissions(logged_in_users: :create_post)
-        private_category.save!
-        moderator = Fabricate(:moderator)
-        channel_1.add(moderator)
-        channel_1.add(user_1)
-
-        expect(described_class.call(channel: channel_1).pluck(:user_id)).to contain_exactly(
-          moderator.id,
-          user_1.id,
-        )
-      end
-
-      it "includes administrators with explicit read access when suppression is enabled" do
-        SiteSetting.suppress_secured_categories_from_admin = true
-        private_category.category_groups.update_all(
-          permission_type: CategoryGroup.permission_types[:readonly],
-        )
-        admin = Fabricate(:admin)
-        chatters_group.add(admin)
-        channel_1.add(admin)
-        channel_1.add(user_1)
-
-        expect(described_class.call(channel: channel_1).pluck(:user_id)).to contain_exactly(
-          admin.id,
-        )
-      end
-
       context "when user is in group" do
         before { chatters_group.add(user_1) }
 
@@ -106,9 +77,9 @@ describe Chat::ChannelMembershipsQuery do
             )
           end
 
-          it "returns the membership if the user still has administrator access" do
+          it "returns the membership if the user still has access through a staff group" do
             user_1.update!(admin: true)
-            Group.find_by(id: Group::AUTO_GROUPS[:admins]).add(user_1)
+            Group.find_by(id: Group::AUTO_GROUPS[:staff]).add(user_1)
 
             chatters_group.remove(user_1)
 

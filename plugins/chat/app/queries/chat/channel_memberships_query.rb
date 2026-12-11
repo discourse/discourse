@@ -14,13 +14,11 @@ module Chat
 
       return query.count if count_only
 
-      if channel.category_channel? && channel.read_restricted? &&
-           !channel.allowed_group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
+      if channel.category_channel? && channel.read_restricted? && channel.allowed_group_ids
         query =
           query.where(
-            "user_id IN (SELECT user_id FROM group_users WHERE group_id IN (?)) OR user_id IN (?)",
+            "user_id IN (SELECT user_id FROM group_users WHERE group_id IN (?))",
             channel.allowed_group_ids,
-            channel.allowed_user_ids.presence || [nil],
           )
       end
 

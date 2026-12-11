@@ -54,7 +54,8 @@ after_initialize do
     host = RailsMultisite::ConnectionManagement.host(env)
     RailsMultisite::ConnectionManagement.with_hostname(host) do
       group_ids = original_message_bus_group_ids_lookup&.call(env)
-      user = (CurrentUser.lookup_from_env(env) if MessageBus.is_admin_lookup.call(env))
+      user_id = MessageBus.user_id_lookup.call(env)
+      user = User.find_by(id: user_id) if user_id
       Chat.message_bus_group_ids_for(group_ids, user: user)
     end
   end
@@ -500,22 +501,19 @@ after_initialize do
     PresenceChannel::Config.new.tap { |config| config.allowed_group_ids = Chat.allowed_group_ids }
   end
 
-  # Retained typing events with raw group ids predate category audience enforcement.
+  # Reject retained typing events that lack a secured channel audience.
   MessageBus.register_client_message_filter("/presence/chat-reply/") do |message|
-    message.group_ids.blank? ||
-      message.group_ids.all? { |id| id.to_s.start_with?("chat-restricted-category-v4-") }
+    message.group_ids.blank? || message.group_ids.all? { |id| id.to_s.start_with?("chat-channel-") }
   end
 
-  register_modifier(:presence_channel_publish_params) do |params, presence_channel|
-    channel_id = Chat::PRESENCE_REGEXP.match(presence_channel.name)&.captures&.first
-    next params if !channel_id
-
-    channel = Chat::Channel.find_by(id: channel_id)
-    if channel&.category_channel? && channel.read_restricted?
-      Chat::Publisher.permissions(channel)
-    else
-      params
+  register_modifier(:presence_channel_group_ids) do |group_ids, presence_channel, user_id|
+    unless presence_channel.config.allowed_group_ids.any? { |id|
+             id.to_s.start_with?("chat-channel-")
+           }
+      next group_ids
     end
+
+    Chat.message_bus_group_ids_for(group_ids, user: User.find_by(id: user_id))
   end
 
   register_presence_channel_prefix("chat-reply") do |channel_name|
@@ -533,9 +531,13 @@ after_initialize do
     next if chat_channel.nil?
 
     PresenceChannel::Config.new.tap do |config|
-      config.allowed_group_ids = chat_channel.allowed_group_ids
-      config.allowed_user_ids = chat_channel.allowed_user_ids
-      config.public = !chat_channel.read_restricted?
+      if chat_channel.category_channel? && chat_channel.read_restricted?
+        config.allowed_group_ids = [Chat.message_bus_audience_id(chat_channel.id)]
+      else
+        config.allowed_group_ids = chat_channel.allowed_group_ids
+        config.allowed_user_ids = chat_channel.allowed_user_ids
+        config.public = !chat_channel.read_restricted?
+      end
     end
   end
 

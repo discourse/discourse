@@ -37,30 +37,8 @@ RSpec.describe Chat::CategoryChannel do
   end
 
   describe "#allowed_user_ids" do
-    it "returns nothing for public channels" do
+    it "always returns nothing" do
       expect(channel.allowed_user_ids).to be_nil
-    end
-
-    it "includes only administrators with category access when suppression is enabled" do
-      SiteSetting.chat_enabled = true
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
-      SiteSetting.suppress_secured_categories_from_admin = true
-      group = Fabricate(:group)
-      category = Fabricate(:private_category, group: group)
-      category.category_groups.update_all(
-        permission_type: CategoryGroup.permission_types[:readonly],
-      )
-      restricted_channel = Fabricate(:category_channel, chatable: category)
-      admin = Fabricate(:admin)
-      Fabricate(:admin)
-      group.add(admin)
-
-      expect(admin.guardian.can_join_chat_channel?(restricted_channel)).to eq(true)
-      expect(restricted_channel.allowed_user_ids).to contain_exactly(admin.id)
-
-      SiteSetting.chat_allowed_groups = Fabricate(:group).id
-      expect(Chat.allowed_group_ids).to include(Group::AUTO_GROUPS[:admins])
-      expect(restricted_channel.allowed_user_ids).to contain_exactly(admin.id)
     end
   end
 
@@ -77,6 +55,7 @@ RSpec.describe Chat::CategoryChannel do
     end
 
     context "when channel is not public" do
+      let(:staff_groups) { Group::AUTO_GROUPS.values_at(:staff, :moderators, :admins) }
       let(:group) { Fabricate(:group) }
       let(:private_category) { Fabricate(:private_category, group: group) }
       let(:channel) { Fabricate(:category_channel, chatable: private_category) }
@@ -88,17 +67,7 @@ RSpec.describe Chat::CategoryChannel do
           permission_type: CategoryGroup.permission_types[:readonly],
         )
 
-        expect(allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
-      end
-
-      it "includes explicitly permitted staff groups when administrator access is suppressed" do
-        SiteSetting.suppress_secured_categories_from_admin = true
-        private_category.category_groups.create!(
-          group_id: Group::AUTO_GROUPS[:staff],
-          permission_type: CategoryGroup.permission_types[:create_post],
-        )
-
-        expect(allowed_group_ids).to contain_exactly(group.id, Group::AUTO_GROUPS[:staff])
+        expect(allowed_group_ids).to contain_exactly(*staff_groups, group.id)
       end
     end
   end

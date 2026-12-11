@@ -105,10 +105,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       )
       expect(described_class.inaccessible_to(moderator).pluck(:chat_channel_id)).to be_empty
       expect(Chat::Publisher.permissions(channel.chat_channel.reload)).to eq(
-        group_ids:
-          Chat::CategoryChannel::STAFF_GROUP_IDS.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end,
+        group_ids: [Chat.message_bus_audience_id(channel.chat_channel_id)],
       )
     end
 
@@ -135,17 +132,11 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       )
     end
 
-    it "addresses only those groups when publishing" do
+    it "publishes to the secured channel audience" do
       channel = create_channel.chat_channel
 
       expect(Chat::Publisher.permissions(channel)).to eq(
-        group_ids:
-          [
-            Group::AUTO_GROUPS[:admins],
-            Group::AUTO_GROUPS[:moderators],
-            Group::AUTO_GROUPS[:staff],
-            board.id,
-          ].map { |group_id| Chat.restricted_category_message_bus_audience_id(group_id) },
+        group_ids: [Chat.message_bus_audience_id(channel.id)],
       )
     end
 
@@ -194,7 +185,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
     it "keeps invited groups that cannot access the category out of the group audience" do
       channel = create_channel.chat_channel
 
-      expect(channel.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins])
+      expect(channel.allowed_group_ids).to contain_exactly(*Chat::CategoryChannel::STAFF_GROUP_IDS)
       expect(channel.allowed_user_ids).to contain_exactly(invitee_with_access.id)
     end
 
@@ -217,7 +208,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(delivers?(Chat::Publisher.permissions(channel), admin)).to eq(true)
     end
 
-    it "includes category-qualified staff in presence and the member list" do
+    it "limits presence access to category-qualified staff" do
       SiteSetting.suppress_secured_categories_from_admin = true
       members.add(moderator)
       channel = create_channel.chat_channel
@@ -225,9 +216,8 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       channel.add(admin)
 
       presence = PresenceChannel.new("/chat-reply/#{channel.id}")
-      expect(presence.config.allowed_user_ids).to include(moderator.id)
-      expect(presence.config.allowed_user_ids).not_to include(admin.id)
-      expect(Chat::ChannelMembershipsQuery.call(channel:).pluck(:user_id)).to eq([moderator.id])
+      expect(presence.can_view?(user_id: moderator.id)).to eq(true)
+      expect(presence.can_view?(user_id: admin.id)).to eq(false)
       expect(Chat::Publisher.permissions(channel).fetch(:user_ids, [])).not_to include(moderator.id)
     end
 
@@ -237,7 +227,6 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
         create_channel(raw_invitees: [Group.find(Group::AUTO_GROUPS[:staff]).name]).chat_channel
       permissions = Chat::Publisher.permissions(channel)
 
-      expect(channel.allowed_user_ids).to include(moderator.id)
       expect(permissions.fetch(:user_ids, [])).not_to include(moderator.id)
       expect(delivers?(permissions, moderator)).to eq(true)
 
@@ -307,11 +296,12 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(delivers?(permissions, former_admin)).to eq(false)
     end
 
-    it "preserves the explicit invitee audience even without a group audience" do
+    it "addresses cross-group invitees without retaining unconditional user grants" do
       channel = create_channel.chat_channel
-      channel.stubs(:message_bus_group_ids).returns([])
+      permissions = Chat::Publisher.permissions(channel)
 
-      expect(Chat::Publisher.permissions(channel)).to eq(user_ids: [invitee_with_access.id])
+      expect(permissions).to eq(group_ids: [Chat.message_bus_audience_id(channel.id)])
+      expect(delivers?(permissions, invitee_with_access)).to eq(true)
     end
 
     it "stops addressing an invitee whose category access is revoked" do

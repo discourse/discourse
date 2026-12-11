@@ -8,73 +8,78 @@ describe Chat do
     SiteSetting.chat_enabled = true
   end
 
-  describe "MessageBus group lookup" do
-    it "does not match retained audiences from before category permission enforcement" do
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
-      moderator = Fabricate(:moderator)
-      channel =
-        Fabricate(:private_category_channel, group: Group.find(Group::AUTO_GROUPS[:moderators]))
-      client =
-        MessageBus::Client.new(
-          client_id: "versioned-category-audience",
-          user_id: moderator.id,
-          group_ids:
-            Chat.message_bus_group_ids_for(
-              moderator.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
-            ),
-          message_bus: MessageBus,
-        )
-      retained_message = MessageBus::Message.new(1, 1, "/chat/#{channel.id}", "{}")
-      retained_message.group_ids = [
-        "chat-restricted-category-group-#{Group::AUTO_GROUPS[:moderators]}",
-        "chat-restricted-category-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
-        "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:moderators]}",
-        "chat-restricted-category-v2-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
-        "chat-restricted-category-v3-group-#{Group::AUTO_GROUPS[:moderators]}",
-        "chat-restricted-category-v3-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
-      ]
+  describe "MessageBus channel audiences" do
+    before { SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone] }
 
-      expect(client.allowed?(retained_message)).to eq(false)
-
-      retained_message.group_ids = channel.message_bus_group_ids
-      expect(client.allowed?(retained_message)).to eq(true)
+    def client_for(user)
+      env = Rack::MockRequest.env_for(Discourse.base_url)
+      env["__mb"] = {
+        user_id: user.id,
+        group_ids:
+          (user.admin? ? Group.pluck(:id) : user.belonging_to_group_ids) +
+            [Group::AUTO_GROUPS[:logged_in_users]],
+        is_admin: user.admin?,
+      }
+      MessageBus::Client.new(
+        client_id: "channel-viewer",
+        user_id: user.id,
+        group_ids: MessageBus.group_ids_lookup.call(env),
+        message_bus: MessageBus,
+      )
     end
 
-    it "revokes retained implicit administrator audiences when suppression is enabled" do
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
-      SiteSetting.suppress_secured_categories_from_admin = false
+    def retained_messages(channel)
+      ["/chat/#{channel.id}", "/presence/chat-reply/#{channel.id}"].map do |name|
+        MessageBus::Message
+          .new(1, 1, name, {})
+          .tap do |message|
+            message.group_ids = Chat::Publisher.permissions(channel).fetch(:group_ids)
+          end
+      end
+    end
+
+    it "uses the secured channel scope without changing unrelated MessageBus groups" do
+      group = Fabricate(:group)
+      user = Fabricate(:user, refresh_auto_groups: true)
+      group.add(user)
+      accessible = Fabricate(:private_category_channel, group: group)
+      inaccessible = Fabricate(:private_category_channel, group: Fabricate(:group))
+      core_group_ids = Group.pluck(:id)
+      env = Rack::MockRequest.env_for(Discourse.base_url)
+      env["__mb"] = { user_id: user.id, group_ids: core_group_ids }
+
+      audiences = MessageBus.group_ids_lookup.call(env)
+      expect(audiences).to include(*core_group_ids, Chat.message_bus_audience_id(accessible.id))
+      expect(audiences).not_to include(Chat.message_bus_audience_id(inaccessible.id))
+      expect(audiences).not_to include("chat-restricted-category-group-#{group.id}")
+    end
+
+    it "does not query each channel separately when resolving audiences" do
+      user = Fabricate(:user, refresh_auto_groups: true)
+      Fabricate(:category_channel)
+      Chat.message_bus_group_ids_for([], user: user)
+      small = track_sql_queries { Chat.message_bus_group_ids_for([], user: user) }
+      3.times { Fabricate(:category_channel) }
+      large = track_sql_queries { Chat.message_bus_group_ids_for([], user: user) }
+
+      expect(large.size).to eq(small.size)
+    end
+
+    it "rechecks retained messages when administrator suppression changes" do
       admin = Fabricate(:admin)
       channel = Fabricate(:private_category_channel, group: Fabricate(:group))
-      explicit_channel =
+      explicit =
         Fabricate(:private_category_channel, group: Group.find(Group::AUTO_GROUPS[:admins]))
-      messages =
-        [channel, explicit_channel].flat_map do |chat_channel|
-          ["/chat/#{chat_channel.id}", "/presence/chat-reply/#{chat_channel.id}"].map do |name|
-            MessageBus::Message
-              .new(1, 1, name, "{}")
-              .tap { |message| message.group_ids = chat_channel.message_bus_group_ids }
-          end
-        end
-      client =
-        MessageBus::Client.new(
-          client_id: "implicit-admin-audience",
-          user_id: admin.id,
-          group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
-          message_bus: MessageBus,
-        )
-      env = Rack::MockRequest.env_for(Discourse.base_url)
-      env["__mb"] = { group_ids: Group.pluck(:id), is_admin: true }
-      allow(CurrentUser).to receive(:lookup_from_env).with(env).and_return(admin)
-      client.group_ids = MessageBus.group_ids_lookup.call(env)
-      expect(messages.map { |message| client.allowed?(message) }).to eq([true, true, true, true])
+      messages = retained_messages(channel) + retained_messages(explicit)
+      expect(messages.map { |message| client_for(admin).allowed?(message) }).to eq([true] * 4)
 
       SiteSetting.suppress_secured_categories_from_admin = true
-      client.group_ids = Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin)
-      expect(messages.map { |message| client.allowed?(message) }).to eq([false, false, true, true])
+      expect(messages.map { |message| client_for(admin).allowed?(message) }).to eq(
+        [false, false, true, true],
+      )
     end
 
-    it "preserves explicit readonly administrator audiences across suppression changes" do
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    it "preserves readonly administrator delivery across suppression changes and revokes it after demotion" do
       group = Fabricate(:group)
       admin = Fabricate(:admin)
       group.add(admin)
@@ -82,116 +87,70 @@ describe Chat do
       channel.category.category_groups.update_all(
         permission_type: CategoryGroup.permission_types[:readonly],
       )
-      readonly_audience =
-        Chat.restricted_category_message_bus_audience_id(group.id, readonly_admin: true)
+      messages = retained_messages(channel)
 
-      [false, true].each do |suppressed|
+      [true, false].each do |suppressed|
         SiteSetting.suppress_secured_categories_from_admin = suppressed
-        messages =
-          ["/chat/#{channel.id}", "/presence/chat-reply/#{channel.id}"].map do |name|
-            MessageBus::Message
-              .new(1, 1, name, "{}")
-              .tap { |message| message.group_ids = channel.message_bus_group_ids }
-          end
-        expect(channel.message_bus_group_ids).to include(readonly_audience)
-
-        SiteSetting.suppress_secured_categories_from_admin = !suppressed
-        expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
-        client =
-          MessageBus::Client.new(
-            client_id: "readonly-admin-toggle",
-            user_id: admin.id,
-            group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
-            message_bus: MessageBus,
-          )
-        expect(messages.map { |message| client.allowed?(message) }).to eq([true, true])
+        expect(messages.map { |message| client_for(admin).allowed?(message) }).to eq([true, true])
       end
-    end
 
-    it "builds suppressed administrator chat audiences from actual memberships without changing core groups" do
-      SiteSetting.suppress_secured_categories_from_admin = true
-      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
-      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
-      admin = Fabricate(:admin)
-      group = Fabricate(:group)
-      group.add(admin)
-      core_group_ids = Group.pluck(:id) + [Group::AUTO_GROUPS[:logged_in_users]]
-      env = Rack::MockRequest.env_for(Discourse.base_url)
-      env["__mb"] = { group_ids: core_group_ids, is_admin: true }
-      allow(CurrentUser).to receive(:lookup_from_env).with(env).and_return(admin)
-
-      expect(MessageBus.group_ids_lookup.call(env)).to contain_exactly(
-        *core_group_ids,
-        *(
-          admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
-        ).flat_map do |group_id|
-          [
-            Chat.restricted_category_message_bus_audience_id(group_id),
-            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
-            Chat.restricted_category_message_bus_audience_id(group_id, staff: true),
-          ]
-        end,
+      admin.revoke_admin!
+      expect(messages.map { |message| client_for(User.find(admin.id)).allowed?(message) }).to eq(
+        [false, false],
       )
     end
 
-    it "preserves mandatory administrator chat access without granting unrelated category audiences" do
-      SiteSetting.suppress_secured_categories_from_admin = true
-      admin = Fabricate(:admin)
+    it "revokes retained messages when category membership or chat eligibility is removed" do
+      group = Fabricate(:group)
       chat_group = Fabricate(:group)
-      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
+      user = Fabricate(:user, refresh_auto_groups: true)
+      group.add(user)
+      chat_group.add(user)
       SiteSetting.chat_allowed_groups = chat_group.id
-      core_group_ids = Group.pluck(:id)
+      channel = Fabricate(:private_category_channel, group: group)
+      messages = retained_messages(channel)
+      expect(messages.map { |message| client_for(user).allowed?(message) }).to eq([true, true])
 
-      expect(Chat.allowed_group_ids).to include(Group::AUTO_GROUPS[:admins])
-      expect(Chat.message_bus_group_ids_for(core_group_ids, user: admin)).to contain_exactly(
-        *core_group_ids,
-        *(
-          admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]] +
-            [Group::AUTO_GROUPS[:everyone]]
-        ).flat_map do |group_id|
-          [
-            Chat.restricted_category_message_bus_audience_id(group_id),
-            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
-            Chat.restricted_category_message_bus_audience_id(group_id, staff: true),
-          ]
-        end,
+      group.remove(user)
+      expect(messages.map { |message| client_for(User.find(user.id)).allowed?(message) }).to eq(
+        [false, false],
+      )
+      group.add(user)
+      chat_group.remove(user)
+      expect(messages.map { |message| client_for(User.find(user.id)).allowed?(message) }).to eq(
+        [false, false],
       )
     end
-  end
 
-  describe "reply presence audiences" do
-    it "rejects retained raw-group typing audiences without blocking current or direct audiences" do
-      SiteSetting.suppress_secured_categories_from_admin = true
-      admin = Fabricate(:admin)
+    it "rechecks retained messages when the category permission groups change" do
       group = Fabricate(:group)
-      client =
-        MessageBus::Client.new(
-          client_id: "typing-audience",
-          user_id: admin.id,
-          group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
-          message_bus: MessageBus,
-        )
+      user = Fabricate(:user, refresh_auto_groups: true)
+      group.add(user)
+      channel = Fabricate(:private_category_channel, group: group)
+      messages = retained_messages(channel)
+      expect(messages.map { |message| client_for(user).allowed?(message) }).to eq([true, true])
 
-      %w[/presence/chat-reply/1 /presence/chat-reply/1/thread/2].each do |name|
-        message = MessageBus::Message.new(1, 1, name, "{}")
-        message.group_ids = [group.id]
-        expect(client.allowed?(message)).to eq(false)
-
-        message.group_ids = [
-          Chat.restricted_category_message_bus_audience_id(Group::AUTO_GROUPS[:admins]),
-        ]
-        expect(client.allowed?(message)).to eq(true)
-
-        message.group_ids = nil
-        message.user_ids = [admin.id]
-        expect(client.allowed?(message)).to eq(true)
-      end
+      channel.category.set_permissions(Fabricate(:group) => :full)
+      channel.category.save!
+      expect(messages.map { |message| client_for(User.find(user.id)).allowed?(message) }).to eq(
+        [false, false],
+      )
     end
 
-    it "uses scoped category audiences for channel and thread typing broadcasts" do
-      SiteSetting.suppress_secured_categories_from_admin = true
+    it "rejects legacy typing audiences without blocking direct messages" do
+      admin = Fabricate(:admin)
+      message = MessageBus::Message.new(1, 1, "/presence/chat-reply/1", {})
+      message.group_ids = [Group::AUTO_GROUPS[:admins]]
+      expect(client_for(admin).allowed?(message)).to eq(false)
+
+      message.group_ids = nil
+      message.user_ids = [admin.id]
+      expect(client_for(admin).allowed?(message)).to eq(true)
+    end
+
+    it "uses the channel audience for both channel and thread typing broadcasts" do
       group = Fabricate(:group)
-      user = Fabricate(:user)
+      user = Fabricate(:user, refresh_auto_groups: true)
       group.add(user)
       channel = Fabricate(:private_category_channel, group: group, threading_enabled: true)
       thread = Fabricate(:chat_thread, channel: channel)
@@ -204,9 +163,7 @@ describe Chat do
           end
 
         expect(messages.size).to eq(1)
-        expect(messages.first.group_ids).to contain_exactly(
-          Chat.restricted_category_message_bus_audience_id(group.id),
-        )
+        expect(messages.first.group_ids).to eq(Chat::Publisher.permissions(channel)[:group_ids])
         expect(messages.first.user_ids).to be_nil
       end
     end

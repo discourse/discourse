@@ -114,6 +114,13 @@ class PresenceChannel
         return true
       end
       group_ids ||= GroupUser.where(user_id: user_id).pluck("group_id")
+      group_ids =
+        DiscoursePluginRegistry.apply_modifier(
+          :presence_channel_group_ids,
+          group_ids,
+          self,
+          user_id,
+        )
       return true if (group_ids & config.allowed_group_ids).present?
     end
     false
@@ -361,7 +368,6 @@ class PresenceChannel
       return
     end
 
-    params = DiscoursePluginRegistry.apply_modifier(:presence_channel_publish_params, params, self)
     MessageBus.publish(message_bus_channel_name, message.as_json, **params)
   end
 

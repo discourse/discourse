@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module Chat
-  RESTRICTED_CATEGORY_ADMIN_AUDIENCE = "chat-restricted-category-v4-implicit-admin"
-
   HAS_CHAT_ENABLED = "has_chat_enabled"
   LAST_CHAT_CHANNEL_ID = "last_chat_channel_id"
 
@@ -35,45 +33,16 @@ module Chat
   end
 
   def self.message_bus_group_ids_for(group_ids, user: nil)
-    return group_ids if group_ids.blank? || !SiteSetting.chat_enabled
+    return group_ids if !user || !SiteSetting.chat_enabled
 
-    chat_group_ids = group_ids
-    if user&.admin? && SiteSetting.suppress_secured_categories_from_admin
-      chat_group_ids = user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
-      if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-        chat_group_ids |= [Group::AUTO_GROUPS[:everyone]]
-      end
-    end
-    return group_ids if (chat_group_ids & message_bus_allowed_group_ids).blank?
-
-    audiences =
-      chat_group_ids.map { |group_id| restricted_category_message_bus_audience_id(group_id) }
-    if chat_group_ids.include?(Group::AUTO_GROUPS[:staff])
-      audiences +=
-        chat_group_ids.map do |group_id|
-          restricted_category_message_bus_audience_id(group_id, staff: true)
-        end
-    end
-    if user&.admin?
-      audiences +=
-        chat_group_ids.map do |group_id|
-          restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
-        end
-    end
-    if user&.admin? && !SiteSetting.suppress_secured_categories_from_admin
-      audiences << RESTRICTED_CATEGORY_ADMIN_AUDIENCE
-    end
-    group_ids + audiences
+    # Reuse API authorization, including plugin restrictions, rather than inferring it from groups.
+    channel_ids =
+      ChannelFetcher.allowed_channels(user.guardian).where(chatable_type: "Category").pluck(:id)
+    group_ids.to_a + channel_ids.map { |channel_id| message_bus_audience_id(channel_id) }
   end
 
-  def self.restricted_category_message_bus_audience_id(
-    group_id,
-    readonly_admin: false,
-    staff: false
-  )
-    scope = readonly_admin ? "readonly-admin-group" : "group"
-    scope = "staff-#{scope}" if staff
-    "chat-restricted-category-v4-#{scope}-#{group_id}"
+  def self.message_bus_audience_id(channel_id)
+    "chat-channel-#{channel_id}"
   end
 
   def self.message_bus_allowed_group_ids

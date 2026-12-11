@@ -344,7 +344,7 @@ describe Chat::Publisher do
         expect(messages.first.user_ids).to eq(nil)
       end
 
-      it "publishes restricted category messages to bounded category permission groups" do
+      it "publishes restricted category messages to the secured channel audience" do
         category_group = Fabricate(:group)
         chat_group = Fabricate(:group)
         category = Fabricate(:private_category, group: category_group)
@@ -361,8 +361,7 @@ describe Chat::Publisher do
 
         expect(published_message.user_ids).to eq(nil)
         expect(published_message.group_ids).to contain_exactly(
-          "chat-restricted-category-v4-group-#{category_group.id}",
-          Chat::RESTRICTED_CATEGORY_ADMIN_AUDIENCE,
+          Chat.message_bus_audience_id(restricted_channel.id),
         )
       end
 
@@ -379,11 +378,7 @@ describe Chat::Publisher do
         group.add(admin)
 
         permissions = described_class.permissions(restricted_channel)
-        expect(permissions).to eq(
-          group_ids: [
-            Chat.restricted_category_message_bus_audience_id(group.id, readonly_admin: true),
-          ],
-        )
+        expect(permissions).to eq(group_ids: [Chat.message_bus_audience_id(restricted_channel.id)])
         retained_message = MessageBus::Message.new(1, 1, "/chat/#{restricted_channel.id}", "{}")
         retained_message.group_ids = permissions[:group_ids]
         core_group_ids = Group.pluck(:id)
@@ -418,14 +413,7 @@ describe Chat::Publisher do
         expect(messages).to be_present
         expect(messages.map(&:user_ids).uniq).to eq([nil])
         expect(messages.map(&:group_ids).uniq).to eq(
-          [
-            [
-              Chat.restricted_category_message_bus_audience_id(
-                category.category_groups.first.group_id,
-                readonly_admin: true,
-              ),
-            ],
-          ],
+          [[Chat.message_bus_audience_id(restricted_channel.id)]],
         )
       end
 
@@ -451,22 +439,24 @@ describe Chat::Publisher do
               .first
 
           expect(published_message.group_ids).to contain_exactly(
-            Chat::RESTRICTED_CATEGORY_ADMIN_AUDIENCE,
-            "chat-restricted-category-v4-group-#{Group::AUTO_GROUPS[:logged_in_users]}",
+            Chat.message_bus_audience_id(restricted_channel.id),
           )
           expect(
             MessageBus::Client.new(
               client_id: "chat-disallowed",
               user_id: user.id,
-              group_ids: Chat.message_bus_group_ids_for(user_group_ids),
+              group_ids: Chat.message_bus_group_ids_for(user_group_ids, user: user),
               message_bus: MessageBus,
             ).allowed?(published_message),
           ).to eq(false)
+          chat_group.add(user)
+          user.reload
           expect(
             MessageBus::Client.new(
               client_id: "chat-allowed",
               user_id: user.id,
-              group_ids: Chat.message_bus_group_ids_for(user_group_ids + [chat_group.id]),
+              group_ids:
+                Chat.message_bus_group_ids_for(user_group_ids + [chat_group.id], user: user),
               message_bus: MessageBus,
             ).allowed?(published_message),
           ).to eq(true)

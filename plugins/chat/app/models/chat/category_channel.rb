@@ -16,7 +16,7 @@ module Chat
     def allowed_group_ids
       return if !read_restricted?
 
-      group_ids =
+      STAFF_GROUP_IDS |
         category
           .category_groups
           .where(
@@ -26,53 +26,6 @@ module Chat
             ],
           )
           .pluck(:group_id)
-
-      if !SiteSetting.suppress_secured_categories_from_admin
-        group_ids |= [Group::AUTO_GROUPS[:admins]]
-      end
-      group_ids
-    end
-
-    def message_bus_group_ids
-      return if !read_restricted?
-
-      audiences =
-        allowed_group_ids.map do |group_id|
-          Chat.restricted_category_message_bus_audience_id(group_id)
-        end
-      if category.read_restricted? && !SiteSetting.suppress_secured_categories_from_admin
-        admins_group_id = Group::AUTO_GROUPS[:admins]
-        explicit_admin_grant =
-          category.category_groups.exists?(
-            group_id: admins_group_id,
-            permission_type: CategoryGroup.permission_types.values_at(:full, :create_post),
-          )
-        if !explicit_admin_grant
-          audiences.delete(Chat.restricted_category_message_bus_audience_id(admins_group_id))
-        end
-        audiences << Chat::RESTRICTED_CATEGORY_ADMIN_AUDIENCE
-      end
-      audiences +=
-        category
-          .category_groups
-          .where(permission_type: CategoryGroup.permission_types[:readonly])
-          .pluck(:group_id)
-          .map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
-          end
-      audiences
-    end
-
-    def message_bus_user_ids
-      nil
-    end
-
-    def allowed_user_ids
-      return if !read_restricted? || !SiteSetting.suppress_secured_categories_from_admin
-
-      User
-        .where(admin: true)
-        .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
     end
 
     def title(_ = nil)

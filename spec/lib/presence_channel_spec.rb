@@ -30,6 +30,8 @@ RSpec.describe PresenceChannel do
         PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:everyone]])
       when "/test/loggedingroup"
         PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:logged_in_users]])
+      when "/test/scopeddelivery"
+        PresenceChannel::Config.new(allowed_group_ids: ["test-audience"])
       when "/test/noaccess"
         PresenceChannel::Config.new
       when "/test/countonly"
@@ -111,6 +113,26 @@ RSpec.describe PresenceChannel do
     expect(data.count).to eq(1)
     expect(data[0].keys).to contain_exactly("leaving_user_ids")
     expect(data[0]["leaving_user_ids"]).to contain_exactly(user.id)
+  end
+
+  it "allows plugins to resolve scoped groups for viewing and entering" do
+    plugin = Plugin::Instance.new
+    plugin.stubs(:enabled?).returns(true)
+    modifier = ->(group_ids, channel, user_id) do
+      if channel.name == "/test/scopeddelivery" && user_id == user.id
+        group_ids + ["test-audience"]
+      else
+        group_ids
+      end
+    end
+    DiscoursePluginRegistry.register_modifier(plugin, :presence_channel_group_ids, &modifier)
+    channel = PresenceChannel.new("/test/scopeddelivery")
+    expect(channel.can_view?(user_id: user.id)).to eq(true)
+    expect(channel.can_enter?(user_id: user.id)).to eq(true)
+    expect(channel.can_view?(user_id: user2.id)).to eq(false)
+    expect(channel.can_enter?(user_id: nil)).to eq(false)
+  ensure
+    DiscoursePluginRegistry.unregister_modifier(plugin, :presence_channel_group_ids, &modifier)
   end
 
   it "can track active channels, and auto_leave_all successfully" do
