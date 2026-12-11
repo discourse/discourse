@@ -216,7 +216,7 @@ const extension = {
 
   plugins({
     pmState: { Plugin },
-    pmHistory: { redoDepth, undoDepth },
+    pmHistory: { closeHistory, redoDepth, undoDepth },
     pmView: { Decoration, DecorationSet },
     getContext,
   }) {
@@ -289,6 +289,17 @@ const extension = {
       return decorations;
     }
 
+    function activeDecorations(state) {
+      const set = plugin.getState(state);
+      if (redoDepth(state) === 0) {
+        return set;
+      }
+      // Automatic previews wait while Redo is available. Only explicit requests are loading.
+      return set.remove(
+        set.find(undefined, undefined, (spec) => !spec.forceRetry)
+      );
+    }
+
     const plugin = new Plugin({
       key: oneboxPluginKey,
       state: {
@@ -303,6 +314,16 @@ const extension = {
           }
 
           set = set.map(tr.mapping, tr.doc);
+          if (meta?.forceOneboxUrl) {
+            set = set.remove(
+              set.find(
+                undefined,
+                undefined,
+                (spec) =>
+                  spec.oneboxUrl === meta.forceOneboxUrl && !spec.forceRetry
+              )
+            );
+          }
 
           if (!tr.docChanged) {
             if (meta?.inlineOneboxes) {
@@ -352,6 +373,7 @@ const extension = {
                     oneboxType: decoration.spec.oneboxType,
                     oneboxDataLoaded: true,
                     oneboxHtml: html,
+                    forceRetry: decoration.spec.forceRetry,
                   }
                 );
               });
@@ -376,9 +398,7 @@ const extension = {
       },
 
       props: {
-        decorations(state) {
-          return plugin.getState(state);
-        },
+        decorations: activeDecorations,
       },
 
       view() {
@@ -386,13 +406,10 @@ const extension = {
 
         return {
           update(view) {
-            const decorations = plugin.getState(view.state);
+            const decorations = activeDecorations(view.state);
 
             this.processNew(view, decorations);
-            // Replacing a paragraph can invalidate the positions of redoable edits.
-            if (redoDepth(view.state) === 0) {
-              this.processLoaded(view, decorations);
-            }
+            this.processLoaded(view, decorations);
           },
 
           processNew(view, allDecorations) {
@@ -565,10 +582,19 @@ const extension = {
 
             if (removeDecorations.length || tr.docChanged) {
               tr.setMeta(plugin, { removeDecorations });
-              if (undoDepth(view.state) === 0) {
+              const recordPreview =
+                tr.docChanged &&
+                (undoDepth(view.state) > 0 ||
+                  removeDecorations.some((deco) => deco.spec.forceRetry));
+              if (recordPreview) {
+                closeHistory(tr);
+              } else {
                 tr.setMeta("addToHistory", false);
               }
               view.dispatch(tr);
+              if (recordPreview) {
+                view.dispatch(closeHistory(view.state.tr));
+              }
             }
           },
         };

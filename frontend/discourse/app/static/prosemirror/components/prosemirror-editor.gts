@@ -64,7 +64,7 @@ import { createSchema } from "../core/schema.js";
 import Serializer from "../core/serializer.js";
 import placeholder from "../extensions/placeholder.ts";
 import type GlimmerNodeView from "../lib/glimmer-node-view.js";
-import { docToSerialize } from "../lib/onebox-render-step.js";
+import { shouldPublishMarkdown } from "../lib/onebox-render-step.js";
 import * as utils from "../lib/plugin-utils.js";
 import TextManipulation, {
   type CustomState,
@@ -383,16 +383,21 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         const nextState = this.view.state.apply(tr);
-        const doc = docToSerialize(tr, nextState.doc);
-        if (doc) {
+        if (
+          shouldPublishMarkdown(
+            tr,
+            this.#lastSerialized,
+            this.convertToMarkdown
+          )
+        ) {
           pendingEdit = tr;
         }
 
         // A plugin can dispatch a newer edit while the view updates.
         this.view.updateState(nextState);
-        if (doc && pendingEdit === tr) {
+        if (pendingEdit === tr) {
           pendingEdit = undefined;
-          const value = this.convertToMarkdown(doc);
+          const value = this.convertToMarkdown(nextState.doc);
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });
         }

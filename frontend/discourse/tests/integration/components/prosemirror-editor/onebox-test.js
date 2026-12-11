@@ -1,7 +1,7 @@
-import { click, settled } from "@ember/test-helpers";
+import { click, settled, waitFor } from "@ember/test-helpers";
 import { setLocalCache } from "pretty-text/oneboxer-cache";
 import { toggleMark } from "prosemirror-commands";
-import { closeHistory, redo, undo } from "prosemirror-history";
+import { closeHistory, redo, redoDepth, undo } from "prosemirror-history";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { buildEngine } from "discourse/static/markdown-it";
@@ -78,6 +78,9 @@ module(
       undo(view.state, view.dispatch);
       assert.strictEqual(editor.value, `${URL}\nnext`);
       assert.dom(".onebox-wrapper").doesNotExist();
+      assert.dom(".ProseMirror .onebox-loading").doesNotExist();
+      await settled();
+      assert.dom(".ProseMirror .onebox-loading").doesNotExist();
       redo(view.state, view.dispatch);
       assert.dom(".onebox-wrapper").exists();
       assert.strictEqual(editor.value, `${URL}\nnext`);
@@ -94,6 +97,7 @@ module(
       undo(view.state, view.dispatch);
       await settled();
       assert.dom(".onebox-wrapper").doesNotExist();
+      assert.dom(".ProseMirror .onebox-loading").doesNotExist();
       assert.true(redo(view.state, view.dispatch));
       assert.dom(".onebox-wrapper").exists();
       assert.strictEqual(view.state.doc.lastChild.textContent, "next");
@@ -148,27 +152,103 @@ module(
       assert.strictEqual(view.state.doc.lastChild.textContent, "third!");
     });
 
-    test("Redo keeps the typed Markdown when a preview and typing share an undo group", async function (assert) {
-      const editor = await typePastOnebox(assert);
+    test("typing above a loading preview has its own Undo and Redo", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
       const { view } = editor;
+      pretender.get("/onebox", () => [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ]);
+      view.pasteHTML(
+        `<p>first<br><a href="${URL}" data-markup="linkify">${URL}</a><br>last</p>`
+      );
+      moveCursorTo(view, 6);
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
       await settled();
       assert.dom(".onebox-wrapper").exists();
+
       undo(view.state, view.dispatch);
-      assert.strictEqual(editor.value, `${URL}\n`);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `first!\n${URL}\nlast`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `first\n${URL}\nlast`);
       redo(view.state, view.dispatch);
-      assert.strictEqual(editor.value, `${URL}\nnext`);
+      redo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      view.dispatch(view.state.tr.insertText("?"));
+      assert.strictEqual(view.state.doc.firstChild.textContent, "first!?");
     });
 
-    test("undoing typing grouped with an earlier preview restores the original markdown", async function (assert) {
+    test("undoing an edit and then the preview restores the original Markdown", async function (assert) {
       const editor = await typePastOnebox(assert);
       const { view } = editor;
-      view.dispatch(closeHistory(view.state.tr));
       await settled();
       const end = view.state.doc.content.size - 1;
       view.dispatch(view.state.tr.insertText("!", end));
       undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      undo(view.state, view.dispatch);
       assert.dom(".onebox-wrapper").doesNotExist();
       assert.strictEqual(editor.value, `${URL}\nnext`);
+    });
+
+    test("undoing one preview preserves the source around another rendered preview", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      const second = Promise.withResolvers();
+      pretender.get("/onebox", async (request) => {
+        if (request.queryParams.url === OTHER_URL) {
+          await second.promise;
+        }
+        return [
+          200,
+          { "Content-Type": "text/html" },
+          '<aside class="onebox">Example</aside>',
+        ];
+      });
+      view.pasteHTML(
+        `<p><a href="${URL}" data-markup="linkify">${URL}</a><br>middle</p><p><a href="${OTHER_URL}" data-markup="linkify">${OTHER_URL}</a><br>tail</p>`
+      );
+      const source = `${URL}\nmiddle\n\n${OTHER_URL}\ntail`;
+      assert.strictEqual(editor.value, source);
+      try {
+        await waitFor(".onebox-wrapper");
+      } finally {
+        second.resolve();
+      }
+      await settled();
+      assert.dom(".onebox-wrapper").exists({ count: 2 });
+
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists({ count: 1 });
+      assert.strictEqual(editor.value, source);
+    });
+
+    test("Show preview retries a failed URL while Redo is available", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x\n\nother", {
+        withMenus: true,
+      });
+      const { view } = editor;
+      pretender.get("/onebox", () => [404, {}, ""]);
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      moveCursorTo(view, view.state.doc.content.size - 1);
+      await settled();
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      undo(view.state, view.dispatch);
+      moveCursorTo(view, 5);
+      await settled();
+      assert.true(redoDepth(view.state) > 0);
+      pretender.get("/onebox", () => [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ]);
+      await click(".composer-link-toolbar__show-preview");
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(redoDepth(view.state), 0);
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").doesNotExist();
     });
 
     test("a deferred onebox keeps newly typed text before the URL", async function (assert) {
