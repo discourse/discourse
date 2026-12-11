@@ -423,6 +423,9 @@ export class PagedSource {
       return;
     }
     if (!this.#answeredSynchronously) {
+      // The list reads the promise only after its debounce. Until then a failure would have no
+      // handler; the list still gets the rejection from `started`.
+      Promise.resolve(answer).catch(() => {});
       query.started = () => answer;
       query.startedAbort = controller;
       return;
