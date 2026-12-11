@@ -14,6 +14,7 @@ class PostSerializer < BasicPostSerializer
     notice_created_by_users
     ignored_user_like_counts
     base_can_act_opts
+    post_ids_replying_to_non_visible_post_types
   ]
 
   INSTANCE_VARS.each { |v| public_send(:attr_accessor, v) }
@@ -459,7 +460,12 @@ class PostSerializer < BasicPostSerializer
   end
 
   def include_reply_to_user?
-    !(SiteSetting.suppress_reply_when_quoting && object.reply_quoted?) && object.reply_to_user
+    !(SiteSetting.suppress_reply_when_quoting && object.reply_quoted?) && object.reply_to_user &&
+      !replying_to_non_visible_post_type?
+  end
+
+  def include_reply_to_post_number?
+    !replying_to_non_visible_post_type?
   end
 
   def bookmarked
@@ -761,6 +767,18 @@ class PostSerializer < BasicPostSerializer
   end
 
   private
+
+  def replying_to_non_visible_post_type?
+    return @replying_to_non_visible_post_type if defined?(@replying_to_non_visible_post_type)
+
+    @replying_to_non_visible_post_type =
+      object.reply_to_post_number.present? &&
+        (
+          @post_ids_replying_to_non_visible_post_types ||
+            @topic_view&.post_ids_replying_to_non_visible_post_types ||
+            scope.post_ids_replying_to_non_visible_post_types([object])
+        ).include?(object.id)
+  end
 
   def can_review_topic?
     return @can_review_topic unless @can_review_topic.nil?

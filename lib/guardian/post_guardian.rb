@@ -413,6 +413,25 @@ module PostGuardian
     scope.where("(#{post_rules}) OR EXISTS (#{moderated_topics.select(1).to_sql})")
   end
 
+  def post_ids_replying_to_non_visible_post_types(posts)
+    return Set.new if can_see_whispers?
+
+    reply_ids = posts.filter_map { |post| post.id if post.reply_to_post_number.present? }
+    return Set.new if reply_ids.empty?
+
+    Post
+      .with_deleted
+      .where(id: reply_ids)
+      .joins(<<~SQL)
+        INNER JOIN posts parents
+          ON parents.topic_id = posts.topic_id
+          AND parents.post_number = posts.reply_to_post_number
+      SQL
+      .where("parents.post_type NOT IN (?)", visible_post_types)
+      .pluck(:id)
+      .to_set
+  end
+
   def reviewable_post_scope
     return Post.with_deleted if is_admin?
     return Post.none if !is_staff? && !category_group_moderation_allowed?
