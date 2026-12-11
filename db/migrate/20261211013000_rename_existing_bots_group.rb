@@ -10,6 +10,11 @@ class RenameExistingBotsGroup < ActiveRecord::Migration[8.0]
     return if group_id.blank?
 
     new_name = "bots_legacy_#{group_id}"
+    new_name += "_#{SecureRandom.hex(4)}" if DB.query_single(<<~SQL, name: new_name).any?
+      SELECT 1 FROM groups WHERE lower(name) = lower(:name)
+      UNION ALL
+      SELECT 1 FROM users WHERE username_lower = lower(:name)
+    SQL
     DB.exec("UPDATE groups SET name = :new_name WHERE id = :group_id", new_name:, group_id:)
 
     Migration::GroupMentionSlugRewriter.update_posts!(
