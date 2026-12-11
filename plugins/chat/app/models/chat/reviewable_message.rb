@@ -219,7 +219,8 @@ module Chat
         message_options: {
           **Dsa::AppealInstructions.message_options,
           community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
-          raw_content: [
+          from_system: true,
+          flagged_post_raw_content: [
             chat_message.message,
             *chat_message.uploads.pluck(:original_filename),
           ].compact_blank.join("\n"),

@@ -127,7 +127,7 @@ class SystemMessage
   private
 
   def translate_body(key, params)
-    return I18n.t(key, params) unless params[:community_rule] && params[:flagged_post_raw_content]
+    return I18n.t(key, params) unless params[:flagged_post_raw_content]
 
     template = I18n.t(key, skip_interpolation: true)
     template =

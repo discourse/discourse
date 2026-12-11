@@ -166,7 +166,8 @@ class ReviewablePostVotingComment < Reviewable
       message_options: {
         **Dsa::AppealInstructions.message_options,
         community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
-        raw_content: comment.raw,
+        from_system: true,
+        flagged_post_raw_content: comment.raw,
         context_url: post&.full_url || context_topic.url,
       },
     )

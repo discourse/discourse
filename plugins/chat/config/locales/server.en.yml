@@ -44,7 +44,9 @@ en:
 
         This chat message was flagged by the community and a staff member opted to remove it.
 
-        %{removed_content}
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
 
         Please review our [community guidelines](%{base_url}/guidelines) for details.
 
