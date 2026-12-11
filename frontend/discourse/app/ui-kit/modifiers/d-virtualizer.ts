@@ -456,11 +456,11 @@ export default class DVirtualizer<T> extends Modifier<
    * An empty list gets no height at all: the `empty` block renders inside this
    * element, and a self-centering empty state would collapse into a zero-height box.
    *
-   * It also writes the gap before the first row as padding inside that height, so
-   * the padding follows the gap the engine was last given rather than a token
-   * changed since. Absolutely placed rows ignore the padding, since their offset
-   * includes the gap. Pinned rows stay in normal flow, so the padding moves them
-   * below it.
+   * It also writes the gap at both ends as padding inside that height, a zero gap
+   * included, so the box follows the gap the engine was last given rather than
+   * the stylesheet's live token. Absolutely placed rows ignore the padding, since
+   * their offset includes the gap. Pinned rows stay in normal flow, so the
+   * padding moves them below it.
    *
    * @param options - `grow` raises the height but never lowers it.
    * @returns Whether the height went up.
@@ -473,15 +473,11 @@ export default class DVirtualizer<T> extends Modifier<
 
     if (!(this.#named?.items.length ?? 0)) {
       sizer.style.removeProperty("height");
-      sizer.style.removeProperty("padding-block-start");
+      sizer.style.removeProperty("padding-block");
       return false;
     }
 
-    if (this.#padding) {
-      sizer.style.paddingBlockStart = `${this.#padding}px`;
-    } else {
-      sizer.style.removeProperty("padding-block-start");
-    }
+    sizer.style.paddingBlock = `${this.#padding}px`;
 
     const total = this.#virtualizer.getTotalSize();
     if (grow && total <= sizer.offsetHeight) {

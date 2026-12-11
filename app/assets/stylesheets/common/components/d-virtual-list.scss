@@ -19,9 +19,9 @@
   overflow-anchor: none;
 
   &__sizer {
-    /* The gap sits inside the height the modifier sets, which already counts
-       it. Rows in normal flow, as in the render-all fallback, take it from
-       here. */
+    /* For rows in normal flow, as in the render-all fallback. While windowing,
+       the modifier writes the gap inline, inside the height it sets, from the
+       value the engine has. */
     box-sizing: border-box;
     margin: 0;
     padding: 0;

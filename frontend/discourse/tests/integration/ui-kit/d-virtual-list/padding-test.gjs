@@ -610,6 +610,49 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
     );
   });
 
+  test("padding token: a token changed without a resize leaves the layout as the engine sees it", async function (assert) {
+    const items = buildRows(2);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 40px;
+          }
+          .padding-host--padded {
+            --d-virtual-list-padding-block: 64px;
+          }
+        </style>
+        <div class="padding-host">
+          <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+            <div style="height: 24px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+    await afterResizeDelivery();
+
+    // A class change on an ancestor sets the token without resizing the scroller,
+    // so the engine keeps the gap it last read, which is none.
+    find(".padding-host").classList.add("padding-host--padded");
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      scroller().scrollHeight,
+      48,
+      "the scroll height is the engine's total"
+    );
+
+    await scrollTo(maxScrollTop());
+
+    assert.strictEqual(
+      gapBelow(row(1)),
+      0,
+      "scrolling to the bottom shows the last row at the edge"
+    );
+  });
+
   test("padding token: a last row growing at the end keeps the gap below it", async function (assert) {
     const items = buildRows(ROW_COUNT);
     const lastHeight = tracked(ROW_PX);
