@@ -51,22 +51,23 @@ module PageObjects
         has_css?(".db-site-advice__header h3", exact_text: text)
       end
 
-      def has_site_advice_problem?(message)
-        has_css?(".db-site-advice [data-test-site-advice-problem]", text: message)
+      def has_site_advice_problem?(notice)
+        has_css?(site_advice_problem_selector(notice), **site_advice_problem_text(notice))
       end
 
-      def has_no_site_advice_problem?(message)
-        has_no_css?(".db-site-advice [data-test-site-advice-problem]", text: message)
+      def has_no_site_advice_problem?(notice)
+        has_no_css?(site_advice_problem_selector(notice))
       end
 
-      def has_first_site_advice_problem?(message)
-        has_css?(".db-site-advice [data-test-site-advice-problem]:first-child", text: message)
+      def has_first_site_advice_problem?(notice)
+        has_css?(
+          "#{site_advice_problem_selector(notice)}:first-child",
+          **site_advice_problem_text(notice),
+        )
       end
 
-      def has_ignore_button_for?(message)
-        within(".db-site-advice [data-test-site-advice-problem]", text: message) do
-          has_css?("[data-test-site-advice-ignore]")
-        end
+      def has_ignore_button_for?(notice)
+        has_css?("#{site_advice_problem_selector(notice)} [data-test-site-advice-ignore]")
       end
 
       def has_no_ignore_buttons?
@@ -77,10 +78,8 @@ module PageObjects
         has_css?(".db-site-advice [data-test-site-advice-refresh]")
       end
 
-      def ignore_site_advice_problem(message)
-        within(".db-site-advice [data-test-site-advice-problem]", text: message) do
-          find("[data-test-site-advice-ignore]").click
-        end
+      def ignore_site_advice_problem(notice)
+        find("#{site_advice_problem_selector(notice)} [data-test-site-advice-ignore]").click
         self
       end
 
@@ -258,6 +257,14 @@ module PageObjects
 
       def preset_label(period)
         I18n.t("js.date_range_picker.presets.#{period}")
+      end
+
+      def site_advice_problem_selector(notice)
+        ".db-site-advice [data-test-site-advice-problem='#{notice.id}']"
+      end
+
+      def site_advice_problem_text(notice)
+        { text: ActionView::Base.full_sanitizer.sanitize(notice.message), normalize_ws: true }
       end
     end
   end

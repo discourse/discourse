@@ -4,23 +4,7 @@ module PageObjects
   module Pages
     class AdminSiteTrafficExplorer < PageObjects::Pages::Base
       PATH = "/admin/dashboard/site-traffic-explorer"
-      METRIC_KEYS = {
-        "Distinct sessions" => "distinct_sessions",
-        "Logged-in share" => "logged_in_share",
-        "Bounce rate" => "bounce_rate",
-        "Average session duration" => "average_session_duration",
-      }.freeze
-      FILTER_LABELS = {
-        "traffic_type" => "Traffic type",
-        "top_url" => "Top URL",
-        "entry_url" => "Entry URL",
-        "referrer" => "Referrer",
-        "country" => "Country",
-        "network" => "Network",
-        "browser" => "Browser",
-        "language" => "Language",
-        "ip" => "IP address",
-      }.freeze
+      I18N_PREFIX = "admin_js.admin.site_traffic_explorer"
 
       def visit(start_date:, end_date:, traffic_type: nil)
         path = "#{PATH}?end_date=#{end_date}&range=custom&start_date=#{start_date}"
@@ -40,15 +24,15 @@ module PageObjects
       end
 
       def has_page_title?
-        has_css?("h1", exact_text: "Site Traffic Explorer")
+        has_css?("h1", exact_text: t("title"))
       end
 
       def has_date_range?(text)
         has_button?(text)
       end
 
-      def select_date_preset(label)
-        open_date_range.select_preset(label)
+      def select_date_preset(period)
+        open_date_range.select_preset(I18n.t("js.date_range_picker.presets.#{period}"))
         self
       end
 
@@ -60,9 +44,9 @@ module PageObjects
         self
       end
 
-      def has_metric?(label:, value:)
-        selector = "[data-test-site-traffic-metric='#{METRIC_KEYS.fetch(label)}']"
-        has_css?(selector, text: label) && has_css?(selector, text: value)
+      def has_metric?(key:, value:)
+        selector = "[data-test-site-traffic-metric='#{key}']"
+        has_css?(selector, text: t("metrics.#{key}.label")) && has_css?(selector, text: value)
       end
 
       def has_series_total?(label:, value:)
@@ -114,13 +98,16 @@ module PageObjects
 
       def has_card_tabs?(card:, tabs:)
         tabs.all? do |tab|
-          has_css?("[data-test-site-traffic-card='#{card}'] [role='tab']", exact_text: tab)
+          has_css?(
+            "[data-test-site-traffic-card='#{card}'] [role='tab']#site-traffic-#{card}-tab-#{tab}",
+            exact_text: t("dimensions.#{tab}"),
+          )
         end
       end
 
       def select_tab(card:, tab:)
         within("[data-test-site-traffic-card='#{card}']") do
-          find("[role='tab']", exact_text: tab).click
+          find("[role='tab']#site-traffic-#{card}-tab-#{tab}").click
         end
         self
       end
@@ -157,9 +144,7 @@ module PageObjects
       end
 
       def filter_row(card:, label:)
-        within("[data-test-site-traffic-card='#{card}']") do
-          find("input[type='checkbox'][aria-label^='Filter by #{label},']").click
-        end
+        within("[data-test-site-traffic-card='#{card}']") { find(filter_checkbox(label)).click }
         find("[data-test-site-traffic-apply-filters]").click
         self
       end
@@ -175,28 +160,26 @@ module PageObjects
       end
 
       def select_filter_row(card:, label:)
-        within("[data-test-site-traffic-card='#{card}']") do
-          find("input[type='checkbox'][aria-label^='Filter by #{label},']").click
-        end
+        within("[data-test-site-traffic-card='#{card}']") { find(filter_checkbox(label)).click }
         self
       end
 
       def has_filter_row_selected?(card:, label:)
         within("[data-test-site-traffic-card='#{card}']") do
-          has_css?("input[type='checkbox'][aria-label^='Filter by #{label},']:checked")
+          has_css?("#{filter_checkbox(label)}:checked")
         end
       end
 
       def has_filter_row_unselected?(card:, label:)
         within("[data-test-site-traffic-card='#{card}']") do
-          has_css?("input[type='checkbox'][aria-label^='Filter by #{label},']:not(:checked)")
+          has_css?("#{filter_checkbox(label)}:not(:checked)")
         end
       end
 
       def has_filter_pill?(dimension:, label:)
         selector = "[data-test-site-traffic-filter-pill='#{dimension}']"
-        remove_label = "Remove #{FILTER_LABELS.fetch(dimension)} filter"
-        expected_text = "#{FILTER_LABELS.fetch(dimension)}: #{label}".gsub(/\s+/, "")
+        remove_label = t("remove_filter", filter: filter_name(dimension))
+        expected_text = "#{filter_name(dimension)}: #{label}".gsub(/\s+/, "")
 
         has_css?(selector, count: 1) &&
           find(selector).text.gsub(/\s+/, "").include?(expected_text) &&
@@ -234,7 +217,9 @@ module PageObjects
       end
 
       def remove_filter_value(value)
-        within("[data-test-site-traffic-filter-dropdown]") { find_button("Remove #{value}").click }
+        within("[data-test-site-traffic-filter-dropdown]") do
+          find_button(t("remove_filter_value", value: value)).click
+        end
         self
       end
 
@@ -242,7 +227,7 @@ module PageObjects
         selector = "[data-test-site-traffic-apply-filters]"
 
         has_css?(selector, count: 1) &&
-          has_css?("#{selector} .d-button-label", exact_text: "Apply", count: 1) &&
+          has_css?("#{selector} .d-button-label", exact_text: t("apply"), count: 1) &&
           has_css?(
             "#{selector} .site-traffic-explorer__filter-apply-pending-count",
             exact_text: count.to_s,
@@ -260,17 +245,17 @@ module PageObjects
       end
 
       def clear_all
-        find_button("Clear all", exact: true).click
+        find_button(t("clear_all"), exact: true).click
         self
       end
 
       def remove_filter(name, label: nil)
-        remove_label = "Remove #{FILTER_LABELS.fetch(name)} filter"
+        remove_label = t("remove_filter", filter: filter_name(name))
         selector = "[data-test-site-traffic-filter-pill='#{name}']"
         if label && has_css?("#{selector} .fk-d-menu__trigger", wait: 0)
           within(selector) { find(".fk-d-menu__trigger").click }
           within("[data-test-site-traffic-filter-dropdown]") do
-            find_button("Remove #{label}").click
+            find_button(t("remove_filter_value", value: label)).click
           end
         else
           find("button[aria-label='#{remove_label}']").click
@@ -282,7 +267,7 @@ module PageObjects
       end
 
       def expand(card)
-        within("[data-test-site-traffic-card='#{card}']") { find_button("View more").click }
+        within("[data-test-site-traffic-card='#{card}']") { find_button(t("view_more")).click }
         self
       end
 
@@ -298,16 +283,14 @@ module PageObjects
 
       def select_expanded_filter_row(label:)
         within(".site-traffic-breakdown-modal[role='dialog']") do
-          within("[data-test-site-traffic-row]", text: label) do
-            find("input[type='checkbox'][aria-label^='Filter by #{label},']").click
-          end
+          within("[data-test-site-traffic-row]", text: label) { find(filter_checkbox(label)).click }
         end
         self
       end
 
       def apply_expanded_filters
         within(".site-traffic-breakdown-modal[role='dialog']") do
-          find_button("Apply filters", exact: true).click
+          find_button(t("apply_filters"), exact: true).click
         end
         self
       end
@@ -317,10 +300,40 @@ module PageObjects
       end
 
       def has_empty_state?
-        has_css?("[data-test-site-traffic-empty]", exact_text: "No matching pageviews")
+        has_css?("[data-test-site-traffic-empty]", exact_text: t("empty"))
+      end
+
+      def filter_name(dimension)
+        t("filters.#{dimension}")
+      end
+
+      def country_name(code)
+        page.evaluate_script(
+          "require('discourse/admin/lib/format-country').countryName(#{code.to_json})",
+        )
+      end
+
+      def format_utc_time(time, format)
+        page.evaluate_script("moment.utc(#{time.utc.iso8601.to_json}).format(#{format.to_json})")
+      end
+
+      def language_name(code)
+        page.evaluate_script(
+          "require('discourse/admin/lib/format-language').languageName(#{code.to_json})",
+        )
       end
 
       private
+
+      def t(key, **)
+        I18n.t("#{I18N_PREFIX}.#{key}", **)
+      end
+
+      def filter_checkbox(label)
+        marker = "\u0001"
+        prefix = t("filter_by", label: label, count: marker).split(marker).first
+        "input[type='checkbox'][aria-label^='#{prefix}']"
+      end
 
       def legend_item_selected?(label:)
         page.evaluate_async_script(<<~JAVASCRIPT, label)

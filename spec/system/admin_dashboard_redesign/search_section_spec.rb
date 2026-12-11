@@ -7,6 +7,18 @@ describe "Admin Dashboard Redesign | Search section" do
 
   let(:dashboard) { PageObjects::Pages::AdminDashboard.new }
 
+  def search_text(key, **)
+    I18n.t("admin_js.admin.dashboard.sections.search.#{key}", **).tr("\u00A0", " ")
+  end
+
+  let(:searches_increased_headline) do
+    [
+      search_text("headline.titles.searches_increased"),
+      "#{search_text("headline.summaries.searches_up_no_result_rate_up")} " \
+        "#{search_text("headline.cta.content_gaps")}",
+    ]
+  end
+
   before do
     SiteSetting.improved_crawler_detection = true
     AdminDashboardSectionConfiguration.update(
@@ -90,28 +102,19 @@ describe "Admin Dashboard Redesign | Search section" do
 
     search = dashboard.search
 
-    expect(search).to have_headline(
-      "The total number of searches has increased in the selected period",
-      "Members are conducting more searches in your community, but the no-result rate has " \
-        "increased. Review the content gaps to see what's missing.",
-    )
+    expect(search).to have_headline(*searches_increased_headline)
 
     expect(search).to have_total_searches_kpi("12", improving_delta: "+100%")
     expect(search).to have_no_result_rate_kpi("8%", worsening_delta: "+8%")
 
     search.hover_total_searches_tooltip
-    expect(search).to have_total_searches_tooltip(
-      "The number of searches performed in your community.",
-    )
+    expect(search).to have_total_searches_tooltip(search_text("kpi.total_searches.tooltip"))
 
     search.hover_no_result_rate_tooltip
-    expect(search).to have_no_result_rate_tooltip(
-      "The percentage of searches where members didn't click any result (0% CTR). " \
-        "This indicates that members may be searching for content your community doesn't have.",
-    )
+    expect(search).to have_no_result_rate_tooltip(search_text("kpi.no_result_rate.tooltip"))
 
     search.hover_trending_tooltip
-    expect(search).to have_trending_tooltip("The most popular search terms in your community.")
+    expect(search).to have_trending_tooltip(search_text("trending.tooltip"))
 
     expect(search).to have_trending_rows(
       [
@@ -125,27 +128,26 @@ describe "Admin Dashboard Redesign | Search section" do
 
     expect(search).to have_content_gap_rows(
       [
-        { term: "markdown tables", searches: 5, badge: "Poor match" },
-        { term: "discobot", searches: 1, badge: "No match" },
+        { term: "markdown tables", searches: 5, badge: "poor_match" },
+        { term: "discobot", searches: 1, badge: "no_match" },
       ],
     )
 
     search.hover_content_gap_badge("markdown tables")
     expect(search).to have_content_gap_badge_tooltip(
-      "Search terms with a click-through rate (CTR) between 1-20%.",
+      search_text("content_gaps.badge.poor_match_tooltip"),
     )
 
     search.hover_content_gap_badge("discobot")
     expect(search).to have_content_gap_badge_tooltip(
-      "Search terms with a 0% click-through rate (CTR).",
+      search_text("content_gaps.badge.no_match_tooltip"),
     )
 
     dashboard.select_preset("last_7_days")
 
     expect(search).to have_headline(
-      "Searches have increased and the no-result rate has declined in the selected period",
-      "Members are conducting more searches in your community and are finding what they're " \
-        "looking for more often.",
+      search_text("headline.titles.searches_increased_no_result_rate_declined"),
+      search_text("headline.summaries.searches_up_results_improved"),
     )
 
     expect(search).to have_total_searches_kpi("5", improving_delta: "+400%")
@@ -167,11 +169,7 @@ describe "Admin Dashboard Redesign | Search section" do
     dashboard.select_preset("last_3_months")
     expect(dashboard).to have_active_period("last_3_months")
 
-    expect(dashboard.search).to have_headline(
-      "The total number of searches has increased in the selected period",
-      "Members are conducting more searches in your community, but the no-result rate has " \
-        "increased. Review the content gaps to see what's missing.",
-    )
+    expect(dashboard.search).to have_headline(*searches_increased_headline)
 
     dashboard.search.click_content_gap_term("discobot")
 
@@ -199,11 +197,7 @@ describe "Admin Dashboard Redesign | Search section" do
     dashboard.visit
     search = dashboard.search
 
-    expect(search).to have_headline(
-      "The total number of searches has increased in the selected period",
-      "Members are conducting more searches in your community, but the no-result rate has " \
-        "increased. Review the content gaps to see what's missing.",
-    )
+    expect(search).to have_headline(*searches_increased_headline)
     expect(search).to have_total_searches_kpi("12")
     expect(search).to have_alert_no_result_rate_kpi("58%")
   end
@@ -241,14 +235,14 @@ describe "Admin Dashboard Redesign | Search section" do
     search = dashboard.search
 
     expect(search).to have_headline(
-      "Not enough search activity to summarise yet.",
-      "Pick a longer date range or come back once members have searched more.",
+      search_text("headline.titles.insufficient_activity"),
+      search_text("headline.summaries.insufficient_activity"),
     )
     expect(search).to have_total_searches_kpi("0")
     expect(search).to have_no_result_rate_kpi("—")
     expect(search).to have_no_kpi_deltas
-    expect(search).to have_trending_empty_state("No searches in this period.")
-    expect(search).to have_content_gaps_empty_state("No content gaps in this period.")
+    expect(search).to have_trending_empty_state(search_text("trending.empty"))
+    expect(search).to have_content_gaps_empty_state(search_text("content_gaps.empty"))
   end
 
   it "tells staff when search logging is disabled instead of showing zeros" do
@@ -258,8 +252,7 @@ describe "Admin Dashboard Redesign | Search section" do
     search = dashboard.search
 
     expect(search).to have_logging_disabled_notice(
-      "Search logging is disabled, so no search data is being collected. " \
-        "Enable log search queries to start collecting it.",
+      ActionView::Base.full_sanitizer.sanitize(search_text("logging_disabled", basePath: "")),
     )
     expect(search).to have_no_kpis
   end
@@ -271,8 +264,7 @@ describe "Admin Dashboard Redesign | Search section" do
     dashboard.visit
 
     expect(dashboard.search).to have_moderator_logging_disabled_notice(
-      "Search logging is disabled, so no search data is being collected. " \
-        "Ask an admin to enable log search queries to start collecting it.",
+      search_text("logging_disabled_moderator"),
     )
   end
 
@@ -288,8 +280,8 @@ describe "Admin Dashboard Redesign | Search section" do
     search = dashboard.search
 
     expect(search).to have_headline(
-      "The no-result rate has decreased in the selected period",
-      "Members are finding what they're looking for, and total search volume has decreased.",
+      search_text("headline.titles.no_result_rate_decreased"),
+      search_text("headline.summaries.results_improved_searches_down"),
     )
     expect(search).to have_total_searches_kpi("3", worsening_delta: "-40%")
     expect(search).to have_no_result_rate_kpi("0%", improving_delta: "-100%")
@@ -306,10 +298,6 @@ describe "Admin Dashboard Redesign | Search section" do
 
     dashboard.visit_with_query(range: "custom", start_date: "2026-04-25", end_date: "2026-04-25")
 
-    expect(search).to have_headline(
-      "The total number of searches has increased in the selected period",
-      "Members are conducting more searches in your community, but the no-result rate has " \
-        "increased. Review the content gaps to see what's missing.",
-    )
+    expect(search).to have_headline(*searches_increased_headline)
   end
 end

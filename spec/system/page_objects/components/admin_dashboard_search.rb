@@ -5,7 +5,8 @@ module PageObjects
     class AdminDashboardSearch < PageObjects::Components::Base
       SECTION = "[data-section-id='search']"
 
-      BADGE_SELECTORS = { "No match" => ".db-pill.--neg", "Poor match" => ".db-pill.--neg" }.freeze
+      I18N_PREFIX = "admin_js.admin.dashboard.sections.search"
+      BADGE_SELECTORS = { "no_match" => ".db-pill.--neg", "poor_match" => ".db-pill.--neg" }.freeze
 
       def has_headline?(title, summary)
         has_css?("#{SECTION} .db-section__subintro h3", exact_text: title) &&
@@ -73,7 +74,7 @@ module PageObjects
       end
 
       def has_trending_rows?(rows)
-        within_block("Trending searches") do
+        within_block("trending") do
           next false unless has_css?("[data-test-search-term-row]", count: rows.size)
 
           rows.each_with_index.all? do |row, index|
@@ -84,39 +85,38 @@ module PageObjects
       end
 
       def click_trending_term(term)
-        within_block("Trending searches") do
-          find("[data-test-search-term-row] a", text: term).click
-        end
+        within_block("trending") { find("[data-test-search-term-row] a", text: term).click }
       end
 
       def has_no_trending_term?(term)
-        within_block("Trending searches") do
-          has_no_css?("[data-test-search-term-row] a", text: term)
-        end
+        within_block("trending") { has_no_css?("[data-test-search-term-row] a", text: term) }
       end
 
       def has_trending_empty_state?(message)
-        within_block("Trending searches") { has_text?(message) }
+        within_block("trending") { has_text?(message) }
       end
 
       def has_content_gap_rows?(rows)
-        within_block("Content gaps") do
+        within_block("content_gaps") do
           next false unless has_css?("[data-test-search-term-row]", count: rows.size)
 
           rows.each_with_index.all? do |row, index|
             nth = "[data-test-search-term-row]:nth-child(#{index + 1})"
             has_css?("#{nth} a", text: row[:term]) && has_css?(nth, text: row[:searches].to_s) &&
-              has_css?("#{nth} #{BADGE_SELECTORS.fetch(row[:badge])}", text: row[:badge])
+              has_css?(
+                "#{nth} #{BADGE_SELECTORS.fetch(row[:badge])}",
+                text: I18n.t("#{I18N_PREFIX}.content_gaps.badge.#{row[:badge]}"),
+              )
           end
         end
       end
 
       def click_content_gap_term(term)
-        within_block("Content gaps") { find("[data-test-search-term-row] a", text: term).click }
+        within_block("content_gaps") { find("[data-test-search-term-row] a", text: term).click }
       end
 
       def hover_content_gap_badge(term)
-        within_block("Content gaps") do
+        within_block("content_gaps") do
           find("[data-test-search-term-row]", text: term).find(".db-pill").hover
         end
         self
@@ -127,14 +127,14 @@ module PageObjects
       end
 
       def has_content_gaps_empty_state?(message)
-        within_block("Content gaps") { has_text?(message) }
+        within_block("content_gaps") { has_text?(message) }
       end
 
       def has_logging_disabled_notice?(message)
         has_css?(SECTION, text: message) &&
           has_css?(
             "#{SECTION} a[href='/admin/site_settings/category/all_results?filter=log%20search%20queries']",
-            text: "log search queries",
+            text: logging_disabled_link_text,
           )
       end
 
@@ -160,8 +160,16 @@ module PageObjects
         "#{SECTION} [data-test-search-kpi='#{type}']"
       end
 
-      def within_block(title, &block)
+      def within_block(key, &block)
+        title = I18n.t("#{I18N_PREFIX}.#{key}.title")
         within(find("#{SECTION} .db-section__row-block", text: title), &block)
+      end
+
+      def logging_disabled_link_text
+        Nokogiri::HTML5
+          .fragment(I18n.t("#{I18N_PREFIX}.logging_disabled", basePath: ""))
+          .at_css("a")
+          .text
       end
     end
   end

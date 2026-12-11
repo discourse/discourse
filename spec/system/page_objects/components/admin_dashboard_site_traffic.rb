@@ -80,19 +80,19 @@ module PageObjects
       end
 
       def has_no_top_countries_card?
-        has_no_top_card?("Top countries")
+        has_no_top_card?("top_countries")
       end
 
       def has_no_top_referrers_card?
-        has_no_top_card?("Top referrers")
+        has_no_top_card?("top_referrers")
       end
 
       def has_no_top_entry_urls_card?
-        has_no_top_card?("Top entry URLs")
+        has_no_top_card?("top_entry_urls")
       end
 
       def has_top_country_rows?(rows)
-        within_top_card("Top countries") do
+        within_top_card("top_countries") do
           next false unless has_css?(".db-traffic__list-row", count: rows.size)
 
           rows.each_with_index.all? do |row, index|
@@ -105,7 +105,7 @@ module PageObjects
       end
 
       def has_top_referrer_rows?(rows)
-        within_top_card("Top referrers") do
+        within_top_card("top_referrers") do
           next false unless has_css?(".db-traffic__list-row", count: rows.size)
 
           rows.each_with_index.all? do |row, index|
@@ -124,7 +124,7 @@ module PageObjects
       end
 
       def has_top_entry_url_rows?(rows)
-        within_top_card("Top entry URLs") do
+        within_top_card("top_entry_urls") do
           next false unless has_css?(".db-traffic__list-row", count: rows.size)
 
           rows.each_with_index.all? do |row, index|
@@ -139,39 +139,39 @@ module PageObjects
       end
 
       def has_top_countries_empty_state?
-        has_empty_state_in?("Top countries", "No country data for this period.")
+        has_empty_state_in?("top_countries")
       end
 
       def has_top_referrers_empty_state?
-        has_empty_state_in?("Top referrers", "No referrer data for this period.")
+        has_empty_state_in?("top_referrers")
       end
 
       def has_top_entry_urls_empty_state?
-        has_empty_state_in?("Top entry URLs", "No entry URL data for this period.")
+        has_empty_state_in?("top_entry_urls")
       end
 
       def click_top_referrers_drilldown
-        within_top_card("Top referrers") { find("h3.db-section__row-block-title a").click }
+        within_top_card("top_referrers") { find("h3.db-section__row-block-title a").click }
       end
 
       def click_top_countries_drilldown
-        within_top_card("Top countries") { find("h3.db-section__row-block-title a").click }
+        within_top_card("top_countries") { find("h3.db-section__row-block-title a").click }
       end
 
       def click_top_entry_urls_drilldown
-        within_top_card("Top entry URLs") { find("h3.db-section__row-block-title a").click }
+        within_top_card("top_entry_urls") { find("h3.db-section__row-block-title a").click }
       end
 
       def has_top_referrers_drilldown?
-        within_top_card("Top referrers") { has_css?("h3.db-section__row-block-title a") }
+        within_top_card("top_referrers") { has_css?("h3.db-section__row-block-title a") }
       end
 
       def has_top_countries_drilldown?
-        within_top_card("Top countries") { has_css?("h3.db-section__row-block-title a") }
+        within_top_card("top_countries") { has_css?("h3.db-section__row-block-title a") }
       end
 
       def has_top_entry_urls_drilldown?
-        within_top_card("Top entry URLs") { has_css?("h3.db-section__row-block-title a") }
+        within_top_card("top_entry_urls") { has_css?("h3.db-section__row-block-title a") }
       end
 
       def has_bounce_rate?(value)
@@ -199,6 +199,12 @@ module PageObjects
         Tooltips.new("site-traffic-bounce-rate-tooltip").present?(text: text)
       end
 
+      def country_name(code)
+        page.evaluate_script(
+          "require('discourse/admin/lib/format-country').countryName(#{code.to_json})",
+        )
+      end
+
       private
 
       def has_kpi_value?(key, value)
@@ -209,16 +215,22 @@ module PageObjects
         has_no_css?("[data-test-kpi='#{key}']")
       end
 
-      def has_no_top_card?(title)
-        has_no_css?(".db-section__row-block", text: title)
+      def has_no_top_card?(key)
+        has_no_css?(".db-section__row-block", text: top_card_text(key, "title"))
       end
 
-      def within_top_card(title, &block)
-        within(".db-section__row-block", text: title, &block)
+      def within_top_card(key, &block)
+        within(".db-section__row-block", text: top_card_text(key, "title"), &block)
       end
 
-      def has_empty_state_in?(title, message)
-        within_top_card(title) { has_css?(".db-traffic__list-empty", text: message) }
+      def has_empty_state_in?(key)
+        within_top_card(key) do
+          has_css?(".db-traffic__list-empty", text: top_card_text(key, "empty"))
+        end
+      end
+
+      def top_card_text(key, name)
+        I18n.t("admin_js.admin.dashboard.site_traffic.#{key}.#{name}")
       end
     end
   end

@@ -28,7 +28,9 @@ describe "Admin Dashboard Redesign" do
     expect(page).to have_current_path(
       "/admin?end_date=2026-05-20&range=custom&start_date=2026-05-01",
     )
-    expect(dashboard).to have_custom_label("May 1, 2026 – May 20, 2026")
+    expect(dashboard).to have_custom_label(
+      "#{picker.format_date("2026-05-01", "ll")} – #{picker.format_date("2026-05-20", "ll")}",
+    )
 
     dashboard.select_preset("last_6_months")
 

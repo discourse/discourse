@@ -4,6 +4,21 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
   fab!(:admin)
 
   let(:traffic) { PageObjects::Pages::AdminSiteTrafficExplorer.new }
+  let(:date_range_picker) { PageObjects::Components::AdminDashboardDateRangePicker.new }
+  let(:likely_crawlers) { I18n.t("admin_js.admin.site_traffic_explorer.series.likely_crawler") }
+  let(:direct_or_unknown) { I18n.t("admin_site_traffic_explorer.direct_or_unknown") }
+
+  def date_range(from, to)
+    "#{date_range_picker.format_date(from, "ll")} – #{date_range_picker.format_date(to, "ll")}"
+  end
+
+  def seconds(count, key: "x_seconds")
+    I18n.t("js.dates.tiny.#{key}", count:).tr("\u00A0", " ")
+  end
+
+  def traffic_types(*types)
+    types.map { |type| I18n.t("admin_site_traffic_explorer.traffic_types.#{type}") }.join(", ")
+  end
 
   before do
     SiteSetting.improved_crawler_detection = true
@@ -88,9 +103,13 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
 
     traffic.visit(start_date: "2026-05-14", end_date: "2026-05-14")
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "2")
-    expect(traffic).to have_metric(label: "Bounce rate", value: "100%")
-    expect(traffic).to have_metric(label: "Average session duration", value: "0.5s")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "2")
+    expect(traffic).to have_metric(key: "bounce_rate", value: "100%")
+    half_a_second = "0#{I18n.t("js.number.format.separator")}5"
+    expect(traffic).to have_metric(
+      key: "average_session_duration",
+      value: seconds(half_a_second, key: "x_seconds.other"),
+    )
   end
 
   it "lets an admin preview traffic type filters before applying them",
@@ -116,22 +135,22 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
 
     traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
-    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_selected_legend_item(label: likely_crawlers)
 
-    traffic.toggle_chart_legend(label: "Likely crawlers")
+    traffic.toggle_chart_legend(label: likely_crawlers)
 
-    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_deselected_legend_item(label: likely_crawlers)
     expect(traffic).to have_apply_filters(count: 2)
 
-    traffic.toggle_chart_legend(label: "Likely crawlers")
+    traffic.toggle_chart_legend(label: likely_crawlers)
 
-    expect(traffic).to have_selected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_selected_legend_item(label: likely_crawlers)
     expect(traffic).to have_no_apply_filters
 
-    traffic.toggle_chart_legend(label: "Likely crawlers")
+    traffic.toggle_chart_legend(label: likely_crawlers)
     traffic.apply_filters
 
-    expect(traffic).to have_deselected_legend_item(label: "Likely crawlers")
+    expect(traffic).to have_deselected_legend_item(label: likely_crawlers)
     expect(traffic).to have_series_total(label: "likely-crawler", value: "0")
   end
 
@@ -211,12 +230,12 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
 
     expect(traffic).to have_page_title
-    expect(traffic).to have_date_range("May 1, 2026 – May 12, 2026")
+    expect(traffic).to have_date_range(date_range("2026-05-01", "2026-05-12"))
     expect(traffic).to have_no_filter_pills
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "3")
-    expect(traffic).to have_metric(label: "Logged-in share", value: "50%")
-    expect(traffic).to have_metric(label: "Bounce rate", value: "67%")
-    expect(traffic).to have_metric(label: "Average session duration", value: "20s")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "3")
+    expect(traffic).to have_metric(key: "logged_in_share", value: "50%")
+    expect(traffic).to have_metric(key: "bounce_rate", value: "67%")
+    expect(traffic).to have_metric(key: "average_session_duration", value: seconds(20))
     expect(traffic).to have_series_total(label: "logged-in-human", value: "2")
     expect(traffic).to have_series_total(label: "anonymous-human", value: "1")
     expect(traffic).to have_series_total(label: "likely-crawler", value: "1")
@@ -229,9 +248,9 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
     expect(traffic).to have_grouped_filter_pill(
       dimension: "traffic_type",
-      label: "Traffic type: Logged in, Anonymous",
+      label: "#{traffic.filter_name("traffic_type")}: #{traffic_types("logged_in", "anonymous")}",
     )
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "2")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "2")
     expect(traffic).to have_series_total(label: "logged-in-human", value: "2")
     expect(traffic).to have_series_total(label: "anonymous-human", value: "1")
     expect(traffic).to have_series_total(label: "likely-crawler", value: "0")
@@ -245,31 +264,31 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     traffic.go_forward
     expect(traffic).to have_grouped_filter_pill(
       dimension: "traffic_type",
-      label: "Traffic type: Logged in, Anonymous",
+      label: "#{traffic.filter_name("traffic_type")}: #{traffic_types("logged_in", "anonymous")}",
     )
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "2")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "2")
 
     traffic.remove_filter("traffic_type")
     expect(traffic).to have_no_filter_pills
 
     traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12", traffic_type: "likely_crawler")
-    expect(traffic).to have_filter_pill(dimension: "traffic_type", label: "Likely crawlers")
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "1")
+    expect(traffic).to have_filter_pill(
+      dimension: "traffic_type",
+      label: traffic_types("likely_crawler"),
+    )
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "1")
     expect(traffic).to have_series_total(label: "logged-in-human", value: "0")
     expect(traffic).to have_series_total(label: "anonymous-human", value: "0")
     expect(traffic).to have_series_total(label: "likely-crawler", value: "1")
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01&traffic_type=likely_crawler",
     )
-    traffic.remove_filter("traffic_type", label: "Likely crawlers")
+    traffic.remove_filter("traffic_type", label: traffic_types("likely_crawler"))
 
-    expect(traffic).to have_card_tabs(card: "acquisition", tabs: %w[Referrers Countries Networks])
-    expect(traffic).to have_card_tabs(card: "pages", tabs: ["Top URLs", "Entry URLs"])
-    expect(traffic).to have_card_tabs(
-      card: "visitors",
-      tabs: ["Browsers", "Languages", "IP addresses"],
-    )
-    expect(traffic).to have_row(card: "acquisition", label: "Direct / unknown", count: "2")
+    expect(traffic).to have_card_tabs(card: "acquisition", tabs: %w[referrers countries networks])
+    expect(traffic).to have_card_tabs(card: "pages", tabs: %w[top_urls entry_urls])
+    expect(traffic).to have_card_tabs(card: "visitors", tabs: %w[browsers languages ip_addresses])
+    expect(traffic).to have_row(card: "acquisition", label: direct_or_unknown, count: "2")
     expect(traffic).to have_row(
       card: "acquisition",
       label: "search.example/results?q=discourse",
@@ -278,7 +297,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     expect(traffic).to have_row(card: "pages", label: "/top", count: "2")
     expect(traffic).to have_url_link(card: "pages", label: "/top", href: "/top")
 
-    traffic.select_tab(card: "pages", tab: "Entry URLs")
+    traffic.select_tab(card: "pages", tab: "entry_urls")
     expect(traffic).to have_row(card: "pages", label: "/latest", count: "1")
     expect(traffic).to have_url_link(card: "pages", label: "/latest", href: "/latest")
     traffic.filter_by_clicking_row(card: "pages", label: "/latest")
@@ -288,8 +307,8 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
     traffic.remove_filter("entry_url")
 
-    traffic.filter_row(card: "acquisition", label: "Direct / unknown")
-    expect(traffic).to have_filter_pill(dimension: "referrer", label: "Direct / unknown")
+    traffic.filter_row(card: "acquisition", label: direct_or_unknown)
+    expect(traffic).to have_filter_pill(dimension: "referrer", label: direct_or_unknown)
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&referrer=&start_date=2026-05-01",
     )
@@ -305,7 +324,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
     traffic.remove_filter("referrer")
 
-    traffic.select_tab(card: "acquisition", tab: "Networks")
+    traffic.select_tab(card: "acquisition", tab: "networks")
     traffic.filter_row(card: "acquisition", label: "Example Network (AS64496)")
     expect(traffic).to have_filter_pill(dimension: "network", label: "Example Network (AS64496)")
     expect(page).to have_current_path(
@@ -313,62 +332,65 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     )
     traffic.remove_filter("network")
 
-    traffic.select_tab(card: "visitors", tab: "Browsers")
-    traffic.filter_row(card: "visitors", label: "Google Chrome")
-    expect(traffic).to have_filter_pill(dimension: "browser", label: "Google Chrome")
+    traffic.select_tab(card: "visitors", tab: "browsers")
+    traffic.filter_row(card: "visitors", label: I18n.t("browsers.chrome"))
+    expect(traffic).to have_filter_pill(dimension: "browser", label: I18n.t("browsers.chrome"))
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?browser=chrome&end_date=2026-05-12&range=custom&start_date=2026-05-01",
     )
     traffic.remove_filter("browser")
 
-    traffic.select_tab(card: "visitors", tab: "Languages")
-    expect(traffic).to have_row(card: "visitors", label: "English", count: "3")
-    traffic.filter_row(card: "visitors", label: "English")
-    expect(traffic).to have_filter_pill(dimension: "language", label: "English")
+    traffic.select_tab(card: "visitors", tab: "languages")
+    expect(traffic).to have_row(card: "visitors", label: traffic.language_name("en"), count: "3")
+    traffic.filter_row(card: "visitors", label: traffic.language_name("en"))
+    expect(traffic).to have_filter_pill(dimension: "language", label: traffic.language_name("en"))
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&language=en&range=custom&start_date=2026-05-01",
     )
     traffic.remove_filter("language")
 
-    traffic.select_tab(card: "visitors", tab: "Languages")
-    traffic.filter_row(card: "visitors", label: "Unknown")
-    expect(traffic).to have_filter_pill(dimension: "language", label: "Unknown")
+    traffic.select_tab(card: "visitors", tab: "languages")
+    traffic.filter_row(card: "visitors", label: I18n.t("admin_site_traffic_explorer.unknown"))
+    expect(traffic).to have_filter_pill(
+      dimension: "language",
+      label: I18n.t("admin_site_traffic_explorer.unknown"),
+    )
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&language=&range=custom&start_date=2026-05-01",
     )
     traffic.remove_filter("language")
 
-    traffic.select_tab(card: "acquisition", tab: "Countries")
-    traffic.filter_row(card: "acquisition", label: "United States")
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
-    expect(traffic).to have_metric(label: "Logged-in share", value: "67%")
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "2")
-    expect(traffic).to have_metric(label: "Bounce rate", value: "50%")
+    traffic.select_tab(card: "acquisition", tab: "countries")
+    traffic.filter_row(card: "acquisition", label: traffic.country_name("US"))
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
+    expect(traffic).to have_metric(key: "logged_in_share", value: "67%")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "2")
+    expect(traffic).to have_metric(key: "bounce_rate", value: "50%")
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?country=US&end_date=2026-05-12&range=custom&start_date=2026-05-01",
     )
 
     traffic.remove_filter("country")
-    traffic.select_tab(card: "acquisition", tab: "Countries")
-    traffic.filter_row(card: "acquisition", label: "United Kingdom")
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United Kingdom")
+    traffic.select_tab(card: "acquisition", tab: "countries")
+    traffic.filter_row(card: "acquisition", label: traffic.country_name("GB"))
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("GB"))
 
     traffic.remove_filter("country")
-    traffic.select_tab(card: "acquisition", tab: "Countries")
-    traffic.filter_row(card: "acquisition", label: "United States")
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
+    traffic.select_tab(card: "acquisition", tab: "countries")
+    traffic.filter_row(card: "acquisition", label: traffic.country_name("US"))
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
 
-    traffic.select_tab(card: "pages", tab: "Top URLs")
+    traffic.select_tab(card: "pages", tab: "top_urls")
     traffic.filter_row(card: "pages", label: "/top")
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
     expect(traffic).to have_filter_pill(dimension: "top_url", label: "/top")
-    expect(traffic).to have_metric(label: "Distinct sessions", value: "1")
-    expect(traffic).to have_metric(label: "Bounce rate", value: "0%")
+    expect(traffic).to have_metric(key: "distinct_sessions", value: "1")
+    expect(traffic).to have_metric(key: "bounce_rate", value: "0%")
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?country=US&end_date=2026-05-12&range=custom&start_date=2026-05-01&top_url=%2Ftop",
     )
 
-    traffic.select_tab(card: "visitors", tab: "IP addresses")
+    traffic.select_tab(card: "visitors", tab: "ip_addresses")
     traffic.filter_row(card: "visitors", label: "192.0.2.1")
     expect(traffic).to have_filter_pill(dimension: "ip", label: "192.0.2.1")
     expect(page).to have_current_path(
@@ -377,7 +399,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
 
     page.refresh
 
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
     expect(traffic).to have_filter_pill(dimension: "top_url", label: "/top")
     expect(traffic).to have_filter_pill(dimension: "ip", label: "192.0.2.1")
     expect(page).to have_current_path(
@@ -390,14 +412,14 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
 
     expect(traffic).to have_no_filter_pills
 
-    traffic.select_date_preset("Last 7 days")
+    traffic.select_date_preset("last_7_days")
 
-    expect(traffic).to have_date_range("Last 7 days")
+    expect(traffic).to have_date_range(I18n.t("js.date_range_picker.presets.last_7_days"))
     expect(page).to have_current_path("/admin/dashboard/site-traffic-explorer?range=last_7_days")
 
     traffic.select_custom_date_range(start_date: "2026-05-01", end_date: "2026-05-12")
 
-    expect(traffic).to have_date_range("May 1, 2026 – May 12, 2026")
+    expect(traffic).to have_date_range(date_range("2026-05-01", "2026-05-12"))
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
     )
@@ -424,23 +446,24 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     end
 
     traffic.visit(start_date: "2026-05-01", end_date: "2026-05-12")
-    traffic.select_filter_row(card: "visitors", label: "Unknown browser")
+    traffic.select_filter_row(card: "visitors", label: I18n.t("browsers.unknown"))
 
     traffic.expand("pages")
+    top_urls = I18n.t("admin_js.admin.site_traffic_explorer.dimensions.top_urls")
 
-    expect(traffic).to have_expanded_breakdown(title: "Top URLs")
+    expect(traffic).to have_expanded_breakdown(title: top_urls)
     additional_paths.each { |path| expect(traffic).to have_expanded_url_link(label: path) }
 
     additional_paths.each { |path| traffic.select_expanded_filter_row(label: path) }
 
-    expect(traffic).to have_expanded_breakdown(title: "Top URLs")
+    expect(traffic).to have_expanded_breakdown(title: top_urls)
     traffic.apply_expanded_filters
 
     expect(traffic).to have_grouped_filter_pill(
       dimension: "top_url",
-      label: "Top URL: #{additional_paths.first}, #{additional_paths.second}",
+      label: "#{traffic.filter_name("top_url")}: #{additional_paths.first(2).join(", ")}",
     )
-    expect(traffic).to have_filter_pill(dimension: "browser", label: "Unknown browser")
+    expect(traffic).to have_filter_pill(dimension: "browser", label: I18n.t("browsers.unknown"))
     expect(traffic).to have_no_expanded_breakdown
     expect(traffic).to have_apply_filters(count: 3)
     traffic.apply_filters
@@ -481,15 +504,15 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     traffic.select_filter_row(card: "acquisition", label: "one.example")
     traffic.select_filter_row(card: "acquisition", label: "two.example")
     traffic.select_filter_row(card: "acquisition", label: "three.example")
-    traffic.select_filter_row(card: "acquisition", label: "Direct / unknown")
-    traffic.select_tab(card: "acquisition", tab: "Countries")
-    traffic.select_filter_row(card: "acquisition", label: "United States")
+    traffic.select_filter_row(card: "acquisition", label: direct_or_unknown)
+    traffic.select_tab(card: "acquisition", tab: "countries")
+    traffic.select_filter_row(card: "acquisition", label: traffic.country_name("US"))
 
     expect(traffic).to have_grouped_filter_pill(
       dimension: "referrer",
-      label: "Referrer: one.example, two.example, three.example +1",
+      label: "#{traffic.filter_name("referrer")}: one.example, two.example, three.example +1",
     )
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
     expect(traffic).to have_apply_filters(count: 5)
     expect(page).to have_current_path(
       "/admin/dashboard/site-traffic-explorer?end_date=2026-05-12&range=custom&start_date=2026-05-01",
@@ -498,32 +521,32 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
     traffic.expand_filter_pill("referrer")
 
     expect(traffic).to have_filter_dropdown(
-      values: ["one.example", "two.example", "three.example", "Direct / unknown"],
+      values: ["one.example", "two.example", "three.example", direct_or_unknown],
     )
     traffic.remove_filter_value("three.example")
 
     expect(traffic).to have_filter_dropdown(
-      values: ["one.example", "two.example", "Direct / unknown"],
+      values: ["one.example", "two.example", direct_or_unknown],
     )
     traffic.expand_filter_pill("referrer")
 
     expect(traffic).to have_grouped_filter_pill(
       dimension: "referrer",
-      label: "Referrer: one.example, two.example, Direct / unknown",
+      label: "#{traffic.filter_name("referrer")}: one.example, two.example, #{direct_or_unknown}",
     )
 
-    traffic.select_tab(card: "acquisition", tab: "Referrers")
+    traffic.select_tab(card: "acquisition", tab: "referrers")
 
     expect(traffic).to have_filter_row_selected(card: "acquisition", label: "one.example")
     expect(traffic).to have_filter_row_unselected(card: "acquisition", label: "three.example")
 
-    traffic.select_filter_row(card: "acquisition", label: "Direct / unknown")
+    traffic.select_filter_row(card: "acquisition", label: direct_or_unknown)
     traffic.select_filter_row(card: "acquisition", label: "three.example")
     traffic.apply_filters
 
     expect(traffic).to have_grouped_filter_pill(
       dimension: "referrer",
-      label: "Referrer: one.example, two.example, three.example",
+      label: "#{traffic.filter_name("referrer")}: one.example, two.example, three.example",
     )
     expect(traffic).to have_no_apply_filters
     expect(page).to have_current_path(
@@ -538,20 +561,20 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
       ],
     )
 
-    traffic.select_tab(card: "acquisition", tab: "Countries")
+    traffic.select_tab(card: "acquisition", tab: "countries")
 
     expect(traffic).to have_rows(
       card: "acquisition",
-      rows: [{ label: "United States", count: "3" }],
+      rows: [{ label: traffic.country_name("US"), count: "3" }],
     )
 
     page.refresh
 
     expect(traffic).to have_grouped_filter_pill(
       dimension: "referrer",
-      label: "Referrer: one.example, two.example, three.example",
+      label: "#{traffic.filter_name("referrer")}: one.example, two.example, three.example",
     )
-    expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
+    expect(traffic).to have_filter_pill(dimension: "country", label: traffic.country_name("US"))
 
     traffic.clear_all
 
@@ -582,9 +605,16 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
 
     traffic.visit(start_date: "2026-05-01", end_date: "2026-08-17")
 
+    pageview_limit_start = Time.utc(2026, 8, 17, 22, 27)
     expect(traffic).to have_partial_data_warning(
       reason:
-        "Results include the most recent 2 pageviews, beginning Aug 17, 2026 at 10:27 PM. Earlier pageviews in the selected date range are not included; pageview data before May 20, 2026 is no longer available.",
+        I18n.t(
+          "admin_js.admin.site_traffic_explorer.partial.combined",
+          limit: 2,
+          pageviewLimitDate: traffic.format_utc_time(pageview_limit_start, "ll"),
+          pageviewLimitTime: traffic.format_utc_time(pageview_limit_start, "LT"),
+          date: date_range_picker.format_date("2026-05-20", "ll"),
+        ),
     )
   end
 
