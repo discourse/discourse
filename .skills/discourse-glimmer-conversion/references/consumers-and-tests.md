@@ -72,7 +72,7 @@ for compatibility, scope the `ember/no-empty-glimmer-component-classes` exceptio
 class and name the consumer.
 
 The function form, `api.modifyClass("component:x", (Superclass) => class extends ...)`,
-copies only prototype members onto the existing class (`lib/class-prepend.js`). An
+copies prototype and static members onto the existing class (`lib/class-prepend.js`). An
 overridden `constructor` never runs, and a base class field can't be replaced. Patch a
 getter, action, or `willDestroy` that the Glimmer class actually uses instead. A fix that
 must also work on older cores, which still have the classic component, can branch on

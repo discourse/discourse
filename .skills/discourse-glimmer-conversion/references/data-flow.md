@@ -19,7 +19,7 @@ the common entries of 3; check the rest of `MUTATING_COMPONENTS` by hand:
    `node_modules/@discourse/lint-configs/eslint-rules/no-unnecessary-tracked.mjs`; read it
    rather than a copy here. Common entries: `@value` on `Input`, `Textarea`, `DTextarea`,
    `TextField`, `DTextField`, `DDatePicker`; `@checked` on `Input`, `PreferenceCheckbox`;
-   `@selection` on `DRadioButton`; `@tags` on `TagChooser`. Add select-kit without
+   `@tags` on `TagChooser`. Add select-kit without
    `@onChange` (deprecated implicit mutation: `this.set("value", v)` in `select-kit.js`
    `_deprecateMutations`). When the value passed is a path into an arg's object
    (`@value={{this.composer.title}}`), it is case 4, not a binding of the arg.
@@ -93,7 +93,7 @@ When the child set several independent flags, one setter arg each is the smalles
 {{! before, templates/email-login.hbs }}
 <SecurityKeyForm @showSecurityKey={{this.showSecurityKey}} @showSecondFactor={{this.showSecondFactor}} />
 {{! after }}
-<SecurityKeyForm @setShowSecurityKey={{fn (mut this.showSecurityKey)}} @setShowSecondFactor={{fn (mut this.showSecondFactor)}} />
+<SecurityKeyForm @setShowSecondFactor={{fn (mut this.showSecondFactor)}} @setShowSecurityKey={{fn (mut this.showSecurityKey)}} />
 ```
 
 `{{fn (mut this.x)}}` at a call site is acceptable when the caller is classic or a
@@ -174,11 +174,11 @@ write to whatever `this.x` resolves to.
 
     ```hbs
     <input type="text" value={{@value}} {{on "input" (withEventValue @onChange)}} />
-    <input type="checkbox" checked={{@checked}} {{on "change" (withEventValue @onChange "target.checked")}} />
+    <input checked={{@checked}} type="checkbox" {{on "change" (withEventValue @onChange "target.checked")}} />
     ```
 
-`withEventValue` is `discourse/helpers/with-event-value`. `DTextField` and `DTextarea`
-expose `@onChange`; select-kit expects `@value` + `@onChange`.
+`withEventValue` is `discourse/helpers/with-event-value`. `DTextField` exposes
+`@onChange` (`DTextarea` does not); select-kit expects `@value` + `@onChange`.
 
 The write-through is not specific to built-in inputs. Any classic child that `this.set`s its
 own arg reaches the caller's property when the Glimmer component forwards the arg untouched

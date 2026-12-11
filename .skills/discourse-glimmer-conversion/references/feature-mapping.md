@@ -12,7 +12,7 @@ for attribute, argument, and modifier order.
 | `import { tagName, classNames, classNameBindings, attributeBindings } from "@ember-decorators/component";` | delete |
 | `import { observes, on } from "@ember-decorators/object";` | delete |
 | `import { computed, set, get } from "@ember/object";` | `import { action } from "@ember/object";` only; `set`/`get` stay only for untracked `EmberObject` boundaries |
-| `import { alias, or, ... } from "@ember/object/computed";` / `discourse/lib/decorators` macros | delete (autofixed by `discourse/no-computed-macros`) |
+| `import { alias, or, ... } from "@ember/object/computed";` / `discourse/lib/computed` macros | delete (autofixed by `discourse/no-computed-macros`) |
 | `import discourseComputed from "discourse/lib/decorators";` | delete (autofixed by `discourse/no-discourse-computed`) |
 | `import { tracked } from "@glimmer/tracking";` | add; `cached` from the same module when needed |
 | `import { modifier } from "ember-modifier";` | add when a lifecycle hook touched the DOM |
@@ -95,9 +95,11 @@ type and the CSS before choosing.
 `attributeBindings` of `"prop:attr"` → `attr={{this.prop}}`; bare `"role"` → `role={{this.role}}`
 (and if `role` was a class field, `role="button"`). `elementId = "x"` → `id="x"`;
 `this.set("elementId", ...)` in `init` → `id={{this.id}}` with a getter.
-A boolean bound to an `aria-*` attribute rendered as the string `"true"`/`"false"`; Glimmer
-drops an attribute whose value is `false`, so write `aria-pressed={{if this.active "true"
-"false"}}` (`DTapTile`). When unsure what the classic wrapper rendered, render it in a
+A camelCase binding that hits a DOM property (`@attributeBindings("ariaPressed")`, `DTapTile`)
+rendered a boolean as the string `"true"`/`"false"`; Glimmer drops an attribute whose value
+is `false`, so write `aria-pressed={{if this.active "true" "false"}}`. A hyphenated
+`"flag:aria-pressed"` binding already behaved like a template attribute (`true` → `""`,
+`false` → removed) and ports as `aria-pressed={{this.flag}}`. When unsure what the classic wrapper rendered, render it in a
 scratch test that asserts its `innerHTML` against a wrong value (the failure prints the
 markup), convert, and compare.
 
@@ -124,7 +126,7 @@ default tag when callers use it to select a fragment.
 ## Element event methods
 
 ```js
-// before (0c1a658f28c, html-with-links; now frontend/discourse/app/ui-kit/d-html-with-links.gjs)
+// before (0c1a658f28c, html-with-links; now frontend/discourse/app/ui-kit/d-html-with-links.gts)
 click(event) { ... }
 // after
 @action
@@ -138,12 +140,17 @@ click(event) { ... }
 Use the next-line directive for a noninteractive wrapper that must keep a delegated
 listener. In an external repo using ember-template-lint, use its corresponding directive.
 
-Method → DOM event: `click`→`click`, `doubleClick`→`dblclick`, `keyDown`→`keydown`,
-`keyUp`→`keyup`, `keyPress`→`keypress`, `mouseEnter`→`mouseenter`, `mouseLeave`→`mouseleave`,
-`mouseMove`→`mousemove`, `mouseDown`→`mousedown`, `mouseUp`→`mouseup`, `focusIn`→`focusin`,
-`focusOut`→`focusout`, `change`→`change`, `input`→`input`, `submit`→`submit`,
-`dragOver`→`dragover`, `dragStart`→`dragstart`, `drop`→`drop`, `touchStart`→`touchstart`,
-`touchEnd`→`touchend`, `paste`→`paste`, `scroll`→`scroll`.
+Method → DOM event, as Discourse dispatches them (`EVENTS` in `lib/ember-events.js`, plus
+`paste` from `customEvents` in `app.js`): `click`→`click`, `doubleClick`→`dblclick`,
+`contextMenu`→`contextmenu`, `keyDown`→`keydown`, `keyUp`→`keyup`, `keyPress`→`keypress`,
+`mouseDown`→`mousedown`, `mouseUp`→`mouseup`, `focusIn`→`focusin`, `focusOut`→`focusout`,
+`change`→`change`, `input`→`input`, `submit`→`submit`, `paste`→`paste`,
+`touchStart`→`touchstart`, `touchMove`→`touchmove`, `touchEnd`→`touchend`,
+`touchCancel`→`touchcancel`, `drag`→`drag`, `dragStart`→`dragstart`, `dragEnter`→`dragenter`,
+`dragLeave`→`dragleave`, `dragOver`→`dragover`, `dragEnd`→`dragend`, `drop`→`drop`.
+
+A method outside that list (`mouseEnter`, `mouseLeave`, `mouseMove`, `scroll`) never fired:
+Discourse doesn't dispatch those events. Don't wire a listener for it; report it as dead code.
 
 A listener on the wrapper still receives bubbling events from descendants. Port any
 `event.target.closest(...)` filter. In classic dispatch, returning `false` called
@@ -360,7 +367,7 @@ trackFocus = modifier((element) => {
 `focusTarget` comes from a getter on the composer service that changes while the title is
 mounted; read without `untrack` (from `@glimmer/validator`), the modifier would re-run on
 each change and `putCursorAtEnd` would steal focus. The alternatives are an instance flag
-(`ui-kit/modifiers/d-auto-focus.js` and its `didFocus`) or a snapshot into a plain field in
+(`ui-kit/modifiers/d-auto-focus.ts` and its `didFocus`) or a snapshot into a plain field in
 the constructor. The old hook's `if (composer.titleLength > 0) discourseDebounce(this,
 this._titleChanged, 10)` is not a mount concern: it is the first run of the `_titleChanged`
 effect (Observers case 3), so it drops out of the modifier.
@@ -456,7 +463,7 @@ Other things hooks commonly contain:
 |---|---|
 | `$(window).on("click.ns", ...)` / `document.addEventListener("click", ...)` to close on outside click | `{{dCloseOnClickOutside this.close}}` from `discourse/ui-kit/modifiers/d-close-on-click-outside` (`db90d22869f`, `991cbda4528`) |
 | `matchMedia(...)` listeners, window resize handlers feeding state | `new TrackedMediaQuery(query)` (`discourse/lib/tracked-media-query`) read from a getter, torn down in `willDestroy` (`991cbda4528`); element size → `dOnResize` |
-| `this.elementId` / `guidFor(this)` used to build ids | `dUniqueId` from `discourse/ui-kit/helpers/d-unique-id`, or a literal id |
+| `this.elementId` / `guidFor(this)` used to build ids | `dUniqueId` from `discourse/ui-kit/helpers/d-unique-id`, or a literal id. Each call returns a new id, so capture one (`{{#let (dUniqueId) as \|id\|}}` or a field) for an `id`/`for` pair |
 | `htmlSafe(...)` | `trustHTML` from `@ember/template` (autofixed by `discourse/deprecated-imports`) |
 
 ## Actions
@@ -516,9 +523,9 @@ body becomes class members.
 | `{{readonly x}}` | drop; args are already one-way |
 | `{{unbound x}}` | rare; keep only if the freeze was intentional |
 | `<Input @value={{this.arg}}>` where `arg` is an arg | see data-flow |
-| `{{component "name"}}` with a string | keep; the file path is unchanged |
+| `{{component "name"}}` with a string | only valid in a loose `.hbs` template (external repos): keep, the file path is unchanged. A strict `<template>` has no string lookup; import the component |
 | `{{yield}}`, `{{yield x}}`, named blocks | unchanged |
-| `elementId` / `{{this.elementId}}` in the template | `dUniqueId` from `discourse/ui-kit/helpers/d-unique-id`, or a literal id |
+| `elementId` / `{{this.elementId}}` in the template | `dUniqueId` from `discourse/ui-kit/helpers/d-unique-id` (captured once, as above), or a literal id |
 
 Keep branch exclusivity and string assembly when moving computations into the template.
 `TopicStatus` lost punctuation in an i18n key (`248501f4c7d`) and rendered both branches
