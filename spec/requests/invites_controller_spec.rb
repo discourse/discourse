@@ -492,7 +492,7 @@ RSpec.describe InvitesController do
     context "with invite to topic" do
       fab!(:topic)
 
-      it "works" do
+      it "creates an invite to the topic" do
         sign_in(user)
 
         post "/invites.json",
@@ -684,7 +684,7 @@ RSpec.describe InvitesController do
       context "when validations fail" do
         let(:email) { "test@mailinator.com" }
 
-        it "fails" do
+        it "returns validation errors for a disallowed email address" do
           create_invite
           expect(response).to have_http_status :unprocessable_entity
           expect(response.parsed_body["errors"]).to be_present
@@ -694,7 +694,7 @@ RSpec.describe InvitesController do
       context "when email address is too long" do
         let(:email) { "a" * 495 + "@example.com" }
 
-        it "fails" do
+        it "reports that the email address is invalid" do
           create_invite
           expect(response).to have_http_status :unprocessable_entity
           expect(response.parsed_body["errors"]).to be_present
@@ -731,7 +731,7 @@ RSpec.describe InvitesController do
     end
 
     context "with domain invite" do
-      it "works" do
+      it "allows an admin to create a domain invite" do
         sign_in(admin)
 
         post "/invites.json", params: { domain: "example.com" }
@@ -972,7 +972,7 @@ RSpec.describe InvitesController do
     end
 
     context "with link invite" do
-      it "works" do
+      it "creates a single-use invite link without an email address" do
         sign_in(admin)
 
         post "/invites.json"
@@ -1066,7 +1066,7 @@ RSpec.describe InvitesController do
     context "with invite to topic" do
       fab!(:topic)
 
-      it "works" do
+      it "creates topic invites through the bulk endpoint" do
         sign_in(admin)
 
         post "/invites/create-multiple.json",
@@ -1537,7 +1537,7 @@ RSpec.describe InvitesController do
           OmniAuth.config.test_mode = false
         end
 
-        it "should associate the invited user with authenticator records" do
+        it "associates the invited user with authenticator records" do
           SiteSetting.auth_overrides_name = true
           invite.update!(email: authenticated_email)
 
@@ -2215,7 +2215,8 @@ RSpec.describe InvitesController do
     end
 
     context "while logged in" do
-      fab!(:user) { sign_in(Fabricate(:user)) }
+      before { sign_in(user) }
+
       fab!(:invite) { Fabricate(:invite, invited_by: user) }
       fab!(:another_invite) { Fabricate(:invite, email: "last_name@example.com") }
 
@@ -2245,6 +2246,17 @@ RSpec.describe InvitesController do
         post "/invites/reinvite.json", params: { email: invite.email }
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to include(I18n.t("invite.email_invites_disabled"))
+      end
+
+      it "does not revive an expired invite when the user can no longer invite" do
+        SiteSetting.invite_allowed_groups = Group::AUTO_GROUPS[:staff]
+        invite.update_columns(expires_at: 1.day.ago)
+
+        post "/invites/reinvite.json", params: { email: invite.email }
+
+        expect(response.status).to eq(403)
+        expect(invite.reload).not_to be_redeemable
+        expect(Jobs::InviteEmail.jobs.size).to eq(0)
       end
     end
   end
