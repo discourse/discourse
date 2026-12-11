@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseAi::InferredConcepts::SampleData do
-  before { enable_current_plugin }
+  fab!(:vector_def, :cloudflare_embedding_def)
+
+  before do
+    enable_current_plugin
+    SiteSetting.ai_embeddings_selected_model = vector_def.id
+    SiteSetting.ai_embeddings_enabled = true
+  end
 
   it "creates linked sample data and removes it again" do
     described_class.new(topics: 4, days: 30, log: ->(_) {}).populate!
@@ -17,12 +23,19 @@ RSpec.describe DiscourseAi::InferredConcepts::SampleData do
       post_ids.size,
     )
     expect(TopicViewStat.where(topic_id: topic_ids)).to exist
+    expect(TopicViewItem.where(topic_id: topic_ids).where.not(user_id: nil)).to exist
+    expect(
+      DB.query_single(
+        "SELECT COUNT(*) FROM #{DiscourseAi::Embeddings::Schema::INFERRED_CONCEPTS_TABLE}",
+      ).first,
+    ).to eq(InferredConcept.count)
     expect { described_class.new(log: ->(_) {}).populate! }.to raise_error(/already present/)
 
     described_class.depopulate!(log: ->(_) {})
 
     expect(Topic.with_deleted.where(id: topic_ids)).to be_empty
     expect(InferredConcept.count).to eq(0)
+    expect(TopicViewItem.where(topic_id: topic_ids)).to be_empty
     expect(User.where(id: record["user_ids"])).to be_empty
     expect(described_class.populated?).to eq(false)
   end

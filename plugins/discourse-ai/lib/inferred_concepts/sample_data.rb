@@ -327,7 +327,8 @@ module DiscourseAi
         },
       ].freeze
 
-      # Cross-branch pairs that tend to appear on the same topics.
+      # Cross-branch pairs that tend to appear on the same topics
+      # ("Co-occurring concepts" on the admin concept page).
       RELATED = [
         ["Wi-Fi connectivity", "Cameras"],
         ["Wi-Fi connectivity", "Zigbee devices"],
@@ -341,6 +342,19 @@ module DiscourseAi
         ["Refunds", "Subscription plans"],
         ["Home screen widgets", "Scenes"],
         ["Usage reports", "Webhooks and API"],
+      ].freeze
+
+      # Cross-branch pairs that are semantically close. Synthetic embeddings put
+      # them (and siblings) near each other ("Neighbor concepts").
+      NEIGHBORS = [
+        ["Wi-Fi connectivity", "Zigbee devices"],
+        ["Firmware updates", "Door locks"],
+        %w[Cameras Notifications],
+        ["Usage reports", "Subscription plans"],
+        ["Scenes", "Voice assistants"],
+        ["Home screen widgets", "Scenes"],
+        ["Webhooks and API", "Schedules"],
+        ["Geofencing", "Door locks"],
       ].freeze
 
       SENTIMENT_LINES = {
@@ -396,6 +410,7 @@ module DiscourseAi
         create_users_and_groups
         create_concepts
         create_topics
+        create_concept_embeddings
 
         PluginStore.set(DiscourseAi::PLUGIN_NAME, STORE_KEY, @record)
         summary
@@ -417,6 +432,8 @@ module DiscourseAi
         InferredConceptPost.where(post_id: post_ids).delete_all
         InferredConceptTopic.where(topic_id: topic_ids).delete_all
         TopicViewStat.where(topic_id: topic_ids).delete_all
+        TopicViewItem.where(topic_id: topic_ids).delete_all
+        PostTiming.where(topic_id: topic_ids).delete_all
 
         system_user = Discourse.system_user
         Topic
@@ -441,6 +458,9 @@ module DiscourseAi
         User
           .where(id: record[:user_ids])
           .find_each do |user|
+            # Their topics are gone, but the stats still say "has old posts",
+            # which would stop staff from deleting the backdated users.
+            user.user_stat&.update_columns(first_post_created_at: nil, post_count: 0)
             UserDestroyer.new(system_user).destroy(
               user,
               delete_posts: true,
@@ -771,9 +791,86 @@ module DiscourseAi
           end
 
         TopicViewStat.insert_all(rows) if rows.present?
+        create_viewers(topic, leaf, rows)
         topic.update_columns(
           views: rows.sum { |row| row[:anonymous_views] + row[:logged_in_views] },
         )
+      end
+
+      # topic_views keeps one row per logged-in user and topic (the first view),
+      # which is what lets views be broken down by group. post_timings records
+      # which posts each of those users read.
+      def create_viewers(topic, leaf, view_rows)
+        logged_in = view_rows.sum { |row| row[:logged_in_views] }
+        count = [(logged_in / 3.0).ceil, @users.size - 6].min
+        return if count <= 0
+
+        group_members = leaf[:group] ? @group_members[leaf[:group]] : []
+        weights = @users.map { |user| group_members.include?(user) ? 4.0 : 1.0 }
+        viewers = []
+        pool = @users.dup
+        while viewers.size < count && pool.any?
+          picked = pick_weighted(pool, pool.map { |u| weights[@users.index(u)] })
+          viewers << pool.delete(picked)
+        end
+
+        days = view_rows.map { |row| row[:viewed_at] }
+        day_weights = view_rows.map { |row| row[:logged_in_views].to_f + 0.1 }
+        max_post = topic.posts.maximum(:post_number) || 1
+
+        TopicViewItem.insert_all(
+          viewers.map do |user|
+            { topic_id: topic.id, user_id: user.id, viewed_at: pick_weighted(days, day_weights) }
+          end,
+        )
+        PostTiming.insert_all(
+          viewers.flat_map do |user|
+            (1..@random.rand(1..max_post)).map do |post_number|
+              {
+                topic_id: topic.id,
+                post_number: post_number,
+                user_id: user.id,
+                msecs: @random.rand(2_000..30_000),
+              }
+            end
+          end,
+        )
+      end
+
+      # Synthetic vectors so "Neighbor concepts" works without calling an
+      # embeddings provider. Only written when an embedding model is selected;
+      # the real pipeline replaces them when concepts are re-embedded.
+      def create_concept_embeddings
+        return if !DiscourseAi::Embeddings.enabled?
+
+        vector_def = EmbeddingDefinition.find(SiteSetting.ai_embeddings_selected_model)
+        dims = vector_def.dimensions.to_i
+        random_vector = -> { Array.new(dims) { gaussian } }
+        schema = DiscourseAi::Embeddings::Schema.for(InferredConcept, vector_def: vector_def)
+
+        bases = {}
+        TAXONOMY.each { |root| bases[root[:name]] = random_vector.call }
+        shared = NEIGHBORS.to_h { |pair| [pair, random_vector.call] }
+
+        @concepts.each do |name, concept|
+          leaf = @leaves.find { |l| l[:name] == name }
+          vector =
+            if leaf
+              base = bases[leaf[:parent].name]
+              own = random_vector.call
+              mixed = base.each_with_index.map { |v, i| 0.55 * v + 0.6 * own[i] }
+              NEIGHBORS.each do |pair|
+                next if pair.exclude?(name)
+                mixed = mixed.each_with_index.map { |v, i| v + 0.6 * shared[pair][i] }
+              end
+              mixed
+            else
+              bases[name]
+            end
+          norm = Math.sqrt(vector.sum { |v| v * v })
+          schema.store(concept, vector.map { |v| (v / norm).round(5) }, "sample-data")
+        end
+        @embedded = vector_def.display_name
       end
 
       def summary
@@ -787,6 +884,8 @@ module DiscourseAi
             categories: #{@categories.keys.join(", ")}
             topic views over #{@days} days: #{TopicViewStat.where(topic_id: topic_ids).sum("anonymous_views + logged_in_views")}
             sentiment model: #{@sentiment_model}
+            logged-in viewers (topic_views): #{TopicViewItem.where(topic_id: topic_ids).count}
+            concept embeddings: #{@embedded ? "synthetic, for #{@embedded}" : "skipped (no embedding model selected)"}
         TEXT
         if !SiteSetting.inferred_concepts_enabled
           log.call(
