@@ -1769,8 +1769,8 @@ en:
           open_filter: "Open in /filter"
           ranking: "Top concepts"
           empty: "No concept activity matches these filters."
-          zoom_in: "Zoom in"
-          zoom_out: "Zoom out"
+          zoom_in: "Zoom in (or hold Ctrl / ⌘ and scroll)"
+          zoom_out: "Zoom out (or hold Ctrl / ⌘ and scroll)"
           fit: "Fit to screen"
         hierarchy:
           heading: "Hierarchy"

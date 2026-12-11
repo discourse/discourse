@@ -30,6 +30,8 @@ import {
 
 const PERIODS = [7, 28, 90];
 const ZOOM_STEP = 1.25;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 8;
 const RANKING_LIMIT = 15;
 const INITIAL_PARTICIPANT_ROWS = 3;
 const MORE_PARTICIPANT_ROWS = 10;
@@ -480,12 +482,12 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   zoomIn() {
-    this.zoom = Math.min(8, this.zoom * ZOOM_STEP);
+    this.zoom = Math.min(MAX_ZOOM, this.zoom * ZOOM_STEP);
   }
 
   @action
   zoomOut() {
-    this.zoom = Math.max(0.5, this.zoom / ZOOM_STEP);
+    this.zoom = Math.max(MIN_ZOOM, this.zoom / ZOOM_STEP);
   }
 
   @action
@@ -502,14 +504,54 @@ export default class AiConceptsActivityMap extends Component {
       pointermove: this.drag,
       pointerup: this.endDrag,
       pointerleave: this.endDrag,
+      wheel: this.wheelZoom,
     };
     Object.entries(listeners).forEach(([name, fn]) =>
-      element.addEventListener(name, fn)
+      element.addEventListener(name, fn, { passive: name !== "wheel" })
     );
     this.teardownCanvas = () =>
       Object.entries(listeners).forEach(([name, fn]) =>
         element.removeEventListener(name, fn)
       );
+  }
+
+  // Ctrl/Cmd + wheel (and trackpad pinch, which sends ctrlKey) zooms around the
+  // pointer. A plain wheel keeps scrolling the page.
+  @action
+  wheelZoom(event) {
+    if (!(event.ctrlKey || event.metaKey) || !this.layout?.bounds.width) {
+      return;
+    }
+    event.preventDefault();
+
+    const pixels = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    const zoom = Math.min(
+      MAX_ZOOM,
+      Math.max(MIN_ZOOM, this.zoom * Math.exp(-pixels * 0.002))
+    );
+    if (zoom === this.zoom) {
+      return;
+    }
+
+    // Keep the point under the pointer still: with uniform scaling,
+    // newViewX = pointX - (pointX - viewX) / factor.
+    const svg = event.currentTarget;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      svg.getScreenCTM().inverse()
+    );
+    const [viewX, viewY] = this.viewBox.split(" ").map(Number);
+    const factor = zoom / this.zoom;
+    const { x, y, width, height } = this.layout.bounds;
+    const newWidth = width / zoom;
+    const newHeight = height / zoom;
+    const newViewX = point.x - (point.x - viewX) / factor;
+    const newViewY = point.y - (point.y - viewY) / factor;
+
+    this.zoom = zoom;
+    this.pan = {
+      x: x + (width - newWidth) / 2 - newViewX,
+      y: y + (height - newHeight) / 2 - newViewY,
+    };
   }
 
   @action

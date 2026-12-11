@@ -73,6 +73,27 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     await render(<template><AiConceptsActivityMap /></template>);
 
     assert.dom(".ai-concepts-activity__node").exists({ count: 3 });
+
+    const viewWidth = () =>
+      Number(
+        document
+          .querySelector(".ai-concepts-activity__svg")
+          .getAttribute("viewBox")
+          .split(" ")[2]
+      );
+    const initialWidth = viewWidth();
+    await triggerEvent(".ai-concepts-activity__svg", "wheel", { deltaY: -200 });
+    assert.strictEqual(
+      viewWidth(),
+      initialWidth,
+      "plain scrolling doesn't zoom"
+    );
+    await triggerEvent(".ai-concepts-activity__svg", "wheel", {
+      deltaY: -200,
+      ctrlKey: true,
+    });
+    assert.true(viewWidth() < initialWidth, "ctrl + scroll zooms in");
+    await click(".ai-concepts-activity__controls button:last-child");
     assert.dom(".ai-concepts-activity__link").exists({ count: 1 });
     assert
       .dom(".ai-concepts-activity__rank-name")
