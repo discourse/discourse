@@ -862,6 +862,77 @@ module(
       }
     });
 
+    test("typing during a context reload brings back no row from the old context", async function (assert) {
+      const state = contextState();
+      const onChange = sinon.spy();
+      const pending = [];
+      let answerAll = false;
+      const load = (filter, opts) => {
+        if (answerAll || opts.context?.categoryId === 1) {
+          return rowsFor(opts.context);
+        }
+        const gate = deferred();
+        pending.push(gate);
+        return gate.promise;
+      };
+      const type = (text) => {
+        const field = find("[role='combobox']");
+        field.value = text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      // Reads before the loading feedback, which tests shorten to a few milliseconds, would
+      // replace the rows anyway.
+      const beforeFeedback = () =>
+        new Promise((resolve) => setTimeout(resolve, 0));
+      const answerPending = async () => {
+        answerAll = true;
+        pending.splice(0).forEach((gate) => gate.resolve(rowsFor(state)));
+        await settled();
+        answerAll = false;
+      };
+
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash categoryId=state.categoryId}}
+            @onChange={{onChange}}
+          />
+        </template>
+      );
+      await dSelect().open();
+
+      state.categoryId = 2;
+      try {
+        await waitUntil(() => pending.length === 1, {
+          timeout: 3000,
+          timeoutMessage: "the context change never re-queried",
+        });
+        type("1");
+        await beforeFeedback();
+
+        assert.false(
+          optionLabels().some((label) => label.startsWith("Cat 1")),
+          "the old context's rows don't return for the typed search"
+        );
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1"))
+          ?.click();
+        assert.true(onChange.notCalled, "nor can one be clicked");
+
+        await answerPending();
+        type("2");
+        await beforeFeedback();
+        assert.deepEqual(
+          optionLabels(),
+          ["Cat 2 A", "Cat 2 B"],
+          "once the new context has answered, typing keeps its rows while the search loads"
+        );
+      } finally {
+        await answerPending();
+      }
+    });
+
     test("a context reload leaves no row from the old context to pick", async function (assert) {
       const state = contextState();
       const pending = deferred();
