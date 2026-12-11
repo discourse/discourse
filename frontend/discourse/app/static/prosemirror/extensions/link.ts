@@ -9,7 +9,6 @@ import {
   getChangedRanges,
   markInputRule,
 } from "discourse/static/prosemirror/lib/plugin-utils";
-import OneboxRenderStep from "../lib/onebox-render-step.ts";
 
 /** ProseMirror's `isText`, narrowing `text` to the string every text node has. */
 function isTextNode(node: Node): node is Node & { text: string } {
@@ -215,30 +214,31 @@ const extension: RichEditorExtension = {
       },
 
       // Automatically adds and removes link marks when typing
-      appendTransaction(transactions, prevState, state) {
-        const transaction = prevState.tr;
-        transactions
-          .filter((tr) => tr.docChanged && tr.getMeta("addToHistory") !== false)
-          .flatMap((tr) => tr.steps)
-          .forEach((step) => {
-            if (
-              step instanceof ReplaceStep ||
-              step instanceof ReplaceAroundStep ||
-              step instanceof OneboxRenderStep
-            ) {
-              transaction.step(step);
-            }
-          });
+      appendTransaction(transactions, _prevState, state) {
+        const changedRanges: Array<{ from: number; to: number }> = [];
+        for (const transaction of transactions) {
+          for (const range of changedRanges) {
+            range.from = transaction.mapping.map(range.from, -1);
+            range.to = transaction.mapping.map(range.to);
+          }
 
-        const changedRanges = getChangedRanges(transaction).filter(
-          ({ step }) => !(step instanceof OneboxRenderStep)
-        );
+          if (transaction.getMeta("addToHistory") !== false) {
+            for (const change of getChangedRanges(transaction)) {
+              if (
+                change.step instanceof ReplaceStep ||
+                change.step instanceof ReplaceAroundStep
+              ) {
+                changedRanges.push(change.new);
+              }
+            }
+          }
+        }
 
         const tr = state.tr;
 
         changedRanges.forEach((change) => {
-          let from = change.new.from;
-          let to = change.new.to;
+          let from = change.from;
+          let to = change.to;
           if (from === to) {
             from = Math.max(from - 1, 0);
             to = Math.min(to + 1, state.doc.nodeSize - 2);
@@ -262,8 +262,8 @@ const extension: RichEditorExtension = {
 
             const text = node.text;
 
-            const changeStart = Math.max(0, change.new.from - pos);
-            const changeEnd = Math.min(text.length, change.new.to - pos);
+            const changeStart = Math.max(0, change.from - pos);
+            const changeEnd = Math.min(text.length, change.to - pos);
 
             let wordStart = changeStart;
             while (wordStart > 0 && !utils.isWhiteSpace(text[wordStart - 1])) {
