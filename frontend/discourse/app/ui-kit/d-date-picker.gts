@@ -64,9 +64,12 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     const container = this.args.containerId
       ? document.getElementById(this.args.containerId)
       : null;
-    this.#loadPikadayPicker(element, container);
+    // A run torn down mid-import must not attach its calendar after the next run's.
+    let cancelled = false;
+    this.#loadPikadayPicker(element, container, () => cancelled);
 
     return () => {
+      cancelled = true;
       this.#picker?.destroy();
       this.#picker = null;
     };
@@ -91,8 +94,12 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   onInput(event: Event) {
     const { value } = event.target as HTMLInputElement;
 
-    // Typed dates count before the field blurs, so submitting with Enter sees them.
-    if (!this.site.mobileView && moment(value, DATE_FORMAT, true).isValid()) {
+    // Typed and cleared dates count before the field blurs, so submitting with
+    // Enter sees them.
+    if (
+      !this.site.mobileView &&
+      (!value || moment(value, DATE_FORMAT, true).isValid())
+    ) {
       this.#handleSelection(value);
     }
   }
@@ -101,12 +108,12 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   onChange(event: Event) {
     const input = event.target as HTMLInputElement;
 
-    // Pikaday reports picked and typed dates, but not a cleared field. It also
-    // clears itself on Backspace anywhere on the page, so only a clear made in
-    // this picker counts.
+    // Pikaday reports a Delete in its calendar only as a change. It also clears
+    // itself on Backspace anywhere on the page, so only a clear made in this
+    // picker counts.
     if (
       this.site.mobileView ||
-      (!input.value && (!("firedBy" in event) || this.#hasFocus(input)))
+      (!input.value && "firedBy" in event && this.#hasFocus(input))
     ) {
       this.#handleSelection(input.value);
     }
@@ -119,10 +126,11 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   async #loadPikadayPicker(
     element: HTMLElement,
-    container: HTMLElement | null
+    container: HTMLElement | null,
+    isCancelled: () => boolean
   ) {
     const { default: PikadayClass } = await waitForPromise(import("pikaday"));
-    if (this.isDestroying) {
+    if (isCancelled()) {
       return;
     }
 

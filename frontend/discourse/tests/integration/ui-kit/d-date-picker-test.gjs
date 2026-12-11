@@ -1,8 +1,11 @@
+import { tracked } from "@glimmer/tracking";
+import { run } from "@ember/runloop";
 import {
   click,
   fillIn,
   find,
   render,
+  settled,
   triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
@@ -21,7 +24,7 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     assert.dom("input.date-picker").doesNotHaveAttribute("id");
   });
 
-  test("reports a cleared date", async function (assert) {
+  test("reports a cleared date before the field blurs", async function (assert) {
     let selected;
     const onSelect = (date) => (selected = date);
 
@@ -30,7 +33,8 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
         <DDatePicker @onSelect={{onSelect}} @value="2026-12-01" />
       </template>
     );
-    await fillIn("input.date-picker", "");
+    find("input.date-picker").value = "";
+    await triggerEvent("input.date-picker", "input");
 
     assert.strictEqual(selected, "");
   });
@@ -80,6 +84,23 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     await triggerKeyEvent(".other", "keydown", 8);
 
     assert.strictEqual(selected, undefined);
+  });
+
+  test("attaches one calendar when set up again while loading", async function (assert) {
+    const containerId = tracked("first");
+
+    await render(
+      <template>
+        <DDatePicker @containerId={{containerId.value}} />
+        <div id="first"></div>
+        <div id="second"></div>
+      </template>
+    );
+    run(() => (containerId.value = "second"));
+    run(() => (containerId.value = "first"));
+    await settled();
+
+    assert.dom(".pika-single").exists({ count: 1 });
   });
 
   test("reports a cleared native date", async function (assert) {
