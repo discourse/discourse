@@ -3,17 +3,18 @@
 class RenameExistingBotsGroup < ActiveRecord::Migration[8.0]
   def up
     # Free the name for the new `bots` automatic group (id 6), created by seeds.
-    group_id = DB.query_single(<<~SQL).first
-      UPDATE groups SET name = 'bots_legacy_' || id::text
-      WHERE lower(name) = 'bots' AND id <> 6
-      RETURNING id
+    group_id, old_name = DB.query_array(<<~SQL).first
+      SELECT id, name FROM groups WHERE lower(name) = 'bots' AND id <> 6
     SQL
 
     return if group_id.blank?
 
+    new_name = "bots_legacy_#{group_id}"
+    DB.exec("UPDATE groups SET name = :new_name WHERE id = :group_id", new_name:, group_id:)
+
     Migration::GroupMentionSlugRewriter.update_posts!(
-      old_slug: "bots",
-      new_slug: "bots_legacy_#{group_id}",
+      old_slug: old_name,
+      new_slug: new_name,
       group_id:,
     )
   end

@@ -4,6 +4,7 @@ import autoGroupFlairForUser from "discourse/lib/avatar-flair";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import type Site from "discourse/models/site";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
+import { i18n } from "discourse-i18n";
 
 /** The flair attributes of a user, such as a `User` model. */
 export interface DUserAvatarFlairUser {
@@ -64,10 +65,16 @@ export default class DUserAvatarFlair extends Component<DUserAvatarFlairSignatur
     return this.args.user?.flair_group_id === AUTO_GROUPS.bots.id;
   }
 
+  get botLabel() {
+    return this.isBotsFlair ? i18n("user.bot_account") : undefined;
+  }
+
   <template>
     {{#if this.flair}}
       <DAvatarFlair
+        aria-label={{this.botLabel}}
         class={{if this.isBotsFlair "--bot"}}
+        role={{if this.isBotsFlair "img"}}
         @flairBgColor={{this.flair.flairBgColor}}
         @flairColor={{this.flair.flairColor}}
         @flairName={{this.flair.flairName}}

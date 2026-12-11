@@ -4,6 +4,7 @@ import { resetFlair } from "discourse/lib/avatar-flair";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DUserAvatarFlair from "discourse/ui-kit/d-user-avatar-flair";
+import { i18n } from "discourse-i18n";
 
 function setupSiteGroups(that) {
   that.site.groups = [
@@ -210,6 +211,10 @@ module("Integration | ui-kit | DUserAvatarFlair", function (hooks) {
     await render(<template><DUserAvatarFlair @user={{this.args}} /></template>);
 
     assert.dom(".avatar-flair.--bot .d-icon-robot").exists();
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute("role", "img")
+      .hasAttribute("aria-label", i18n("user.bot_account"));
   });
 
   test("user-avatar-flair for user with no flairs", async function (assert) {
