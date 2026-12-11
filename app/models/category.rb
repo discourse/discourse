@@ -765,11 +765,11 @@ class Category < ActiveRecord::Base
   def publish_category
     return if skip_publish
 
-    category = Category.find_by(id: id)
+    category = Category.eager_load(:groups).where(id: id).to_a.first
     return unless category
 
     if category.read_restricted
-      group_ids = category.groups.pluck(:id)
+      group_ids = category.groups.map(&:id)
 
       if group_ids.present?
         MessageBus.publish(

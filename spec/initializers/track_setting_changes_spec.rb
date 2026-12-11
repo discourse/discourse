@@ -71,6 +71,42 @@ RSpec.describe "Setting changes" do
     end
   end
 
+  describe "Discourse ID metadata" do
+    before do
+      @test_provider = SiteSetting.provider
+      SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+      SiteSetting.refresh!
+      SiteSetting.discourse_id_client_id = "test-client"
+      SiteSetting.discourse_id_client_secret = "test-secret"
+    end
+
+    after do
+      SiteSetting.provider = @test_provider
+      SiteSetting.refresh!
+    end
+
+    it "queues metadata updates only after commit" do
+      Scheduler::Defer
+        .expects(:later)
+        .once
+        .with do |description|
+          expect(DB.transaction_open?).to eq(false)
+          description == "Update Discourse ID metadata"
+        end
+
+      SiteSetting.transaction(requires_new: true) { SiteSetting.title = "Updated site title" }
+    end
+
+    it "discards metadata updates on rollback" do
+      Scheduler::Defer.expects(:later).with("Update Discourse ID metadata").never
+
+      SiteSetting.transaction(requires_new: true) do
+        SiteSetting.title = "Updated site title"
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   describe "#must_approve_users" do
     before { SiteSetting.must_approve_users = false }
 

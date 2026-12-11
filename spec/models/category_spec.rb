@@ -1636,6 +1636,26 @@ RSpec.describe Category do
   end
 
   describe "messageBus" do
+    it "loads the category and broadcast groups in one query" do
+      group = Fabricate(:group)
+      category = Fabricate(:category)
+      category.set_permissions(group => :full)
+      category.save!
+
+      queries =
+        track_sql_queries do
+          messages = MessageBus.track_publish("/categories") { category.publish_category }
+          expect(messages.size).to eq(1)
+          expect(messages.first.group_ids).to contain_exactly(group.id)
+          expect(messages.first.data[:categories].first[:name]).to eq(category.name)
+        end
+
+      category_queries = queries.grep(/FROM "categories"/)
+      expect(category_queries.size).to eq(1)
+      expect(category_queries.first).to include('LEFT OUTER JOIN "groups"')
+      expect(queries.grep(/FROM "groups"/)).to be_empty
+    end
+
     it "does not publish category updates when the transaction rolls back" do
       category = Fabricate(:category)
 
