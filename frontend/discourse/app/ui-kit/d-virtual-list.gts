@@ -217,8 +217,8 @@ interface DVirtualListSignature<T> {
      * since suppressing them costs the implicit list semantics some screen readers
      * derive from the marker. The container's own box spacing is zeroed either
      * way, apart from the gap `--d-virtual-list-padding-block` adds before the
-     * first row, so a consumer that wants visible markers owns both `list-style`
-     * and the indent they need.
+     * first row and after the last, so a consumer that wants visible markers owns
+     * both `list-style` and the indent they need.
      */
     as?: string;
     /** Gives consumers a stable hook for sizing and styling the scroll viewport. */
@@ -400,7 +400,7 @@ interface DVirtualListSignature<T> {
  * For space before the first row and after the last, set
  * `--d-virtual-list-padding-block` on the viewport or an ancestor, in any
  * length unit. Rows still scroll to the viewport's edge, and the gap shows only
- * at the ends.
+ * at the ends. An empty list gets no gap, so space the `empty` block yourself.
  *
  * The token is read on mount and whenever the viewport is resized or
  * remeasured, so a media or container query can set it. Don't pad the viewport

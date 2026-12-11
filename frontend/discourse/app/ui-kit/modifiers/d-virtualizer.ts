@@ -448,9 +448,11 @@ export default class DVirtualizer<T> extends Modifier<
    * An empty list gets no height at all: the `empty` block renders inside this
    * element, and a self-centering empty state would collapse into a zero-height box.
    *
-   * It also writes the gap before the first row as padding inside that height.
-   * Absolutely placed rows ignore the padding, since their offset includes the gap.
-   * Pinned rows stay in normal flow, so the padding moves them below it.
+   * It also writes the gap before the first row as padding inside that height, so
+   * the padding follows the gap the engine was last given rather than a token
+   * changed since. Absolutely placed rows ignore the padding, since their offset
+   * includes the gap. Pinned rows stay in normal flow, so the padding moves them
+   * below it.
    *
    * @param options - `grow` raises the height but never lowers it.
    */

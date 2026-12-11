@@ -65,6 +65,49 @@ async function scrollTo(top) {
   await triggerEvent(scroller(), "scroll");
 }
 
+/**
+ * Renders an empty list whose scroller sets the token, so a test can check that
+ * the empty block gets no gap.
+ */
+async function renderEmptyList() {
+  await render(
+    <template>
+      {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+      <style>
+        .d-virtual-list {
+          height: 200px;
+          --d-virtual-list-padding-block: 16px;
+        }
+      </style>
+      <DVirtualList @estimateSize={{estimate}} @items={{(array)}}>
+        <:empty>
+          <p class="empty-message" style="margin: 0">Nothing here</p>
+        </:empty>
+      </DVirtualList>
+    </template>
+  );
+}
+
+/** Asserts that the sizer adds no gap around the empty block. */
+function assertEmptyHasNoGap(assert) {
+  const sizer = find(".d-virtual-list__sizer");
+  assert.strictEqual(
+    gapAbove(find(".empty-message")),
+    0,
+    "the empty block starts at the top edge"
+  );
+  assert.strictEqual(
+    getComputedStyle(sizer).paddingBlockStart,
+    "0px",
+    "no gap above the empty block"
+  );
+  assert.strictEqual(
+    getComputedStyle(sizer).paddingBlockEnd,
+    "0px",
+    "no gap below the empty block"
+  );
+}
+
 /** Lets a ResizeObserver deliver, then lets the flush it causes settle. */
 async function afterResizeDelivery() {
   await new Promise((resolve) =>
@@ -435,4 +478,62 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
       "the keyboard reveal follows the new value"
     );
   });
+
+  test("padding token: an empty list gets no gap", async function (assert) {
+    await renderEmptyList();
+
+    assertEmptyHasNoGap(assert);
+  });
 });
+
+module(
+  "Integration | ui-kit | DVirtualList | padding (render-all)",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("padding token: the list starts and ends that far from the scroller's edges", async function (assert) {
+      const items = buildRows(20);
+
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 200px;
+              font-size: 16px;
+              --d-virtual-list-padding-block: 1em;
+            }
+          </style>
+          <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </template>
+      );
+
+      assert.strictEqual(
+        gapAbove(row(0)),
+        16,
+        "the first row starts the token's length below the top edge"
+      );
+      assert.strictEqual(
+        scroller().scrollHeight,
+        20 * ROW_PX + 32,
+        "the scroll height holds the gap at both ends"
+      );
+
+      await scrollTo(maxScrollTop());
+
+      assert.strictEqual(
+        gapBelow(row(19)),
+        16,
+        "the list ends the token's length above the bottom edge"
+      );
+    });
+
+    test("padding token: an empty list gets no gap", async function (assert) {
+      await renderEmptyList();
+
+      assertEmptyHasNoGap(assert);
+    });
+  }
+);

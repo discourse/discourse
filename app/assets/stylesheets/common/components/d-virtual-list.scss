@@ -19,11 +19,18 @@
   overflow-anchor: none;
 
   &__sizer {
-    /* The modifier writes the gap before the first row as padding inside the
-       height it sets. */
+    /* The gap sits inside the height the modifier sets, which already counts
+       it. Rows in normal flow, as in the render-all fallback, take it from
+       here. */
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    padding-block: var(--d-virtual-list-padding-block, 0);
+
+    /* The gap belongs to rows. The empty block's spacing is the consumer's. */
+    &:has(> .d-virtual-list__empty) {
+      padding-block: 0;
+    }
 
     /* Removing the marker also removes the implicit list semantics in some
        screen readers, so only do it once the element is carrying an explicit
