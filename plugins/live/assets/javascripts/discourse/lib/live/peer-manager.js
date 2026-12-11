@@ -372,7 +372,11 @@ export default class PeerManager {
       return roomPeers.get(remoteUserId);
     }
 
+    // Both ends are Live clients, so BUNDLE is always accepted. Without
+    // max-bundle each m-line gathers its own candidates before the answer,
+    // multiplying what a many-address client must signal to every peer.
     const pc = new RTCPeerConnection({
+      bundlePolicy: "max-bundle",
       iceServers: this.#getIceServers(),
       iceTransportPolicy: this.#getIceTransportPolicy(),
     });

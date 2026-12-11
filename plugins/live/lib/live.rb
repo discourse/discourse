@@ -5,6 +5,11 @@ module ::Live
   ROOM_CHANNEL_PREFIX = "/live/rooms"
   ROOM_INDEX_CHANNEL = "/live/rooms/index"
 
+  # Signals only matter until the recipient's next poll, which a background
+  # tab makes once a minute. The default seven-day backlog would let a member
+  # park every signal they send in the shared Redis.
+  SIGNAL_BACKLOG_AGE = 2.minutes.to_i
+
   # Chat::Thread custom field marking a thread as a room's live session
   # thread, so it can be traced back to its room long after the live session
   # pointer in Redis has expired.
@@ -29,6 +34,13 @@ module ::Live
 
   def self.room_chat_channel(room_id)
     "#{ROOM_CHANNEL_PREFIX}/#{room_id}/chat"
+  end
+
+  # Signals get their own channel because MessageBus applies one expiry to a
+  # whole channel: a short-lived signal on the room channel would expire the
+  # roster backlog and restart the ids its subscribers resume from.
+  def self.room_signal_channel(room_id)
+    "#{ROOM_CHANNEL_PREFIX}/#{room_id}/signal"
   end
 
   def self.room_index_channel
