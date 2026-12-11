@@ -1,0 +1,304 @@
+import Component from "@glimmer/component";
+import { untrack } from "@glimmer/validator";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
+import { waitForPromise } from "@ember/test-waiters";
+import { modifier } from "ember-modifier";
+import type { MomentInput } from "moment";
+import type { CapabilitiesService } from "discourse/services/capabilities";
+import { i18n } from "discourse-i18n";
+
+/** Legacy global supplied by the application, without introducing a module import. */
+declare const moment: typeof import("moment");
+
+/**
+ * A date as a moment, typed by shape so that the published declarations don't import
+ * the moment types.
+ */
+export interface DDateInputDate {
+  year(): number;
+  month(): number;
+  date(): number;
+  hours(): number;
+  minutes(): number;
+}
+
+/** A date as a moment, a `Date`, or a string moment can parse. */
+type DateArg = DDateInputDate | Date | string | null | undefined;
+
+interface DateInputPicker {
+  setDate(date: DDateInputDate | null, preventOnSelect?: boolean): void;
+  setMinDate(date: DateArg): void;
+  destroy(): void;
+}
+
+interface DDateInputSignature {
+  Args: {
+    /** The selected date. */
+    date?: DateArg;
+
+    /** The earliest date that can be picked. */
+    relativeDate?: DateArg;
+
+    /** Called with the picked date, or `null` when the input is cleared. */
+    onChange?: (date: DDateInputDate | null) => void;
+
+    /**
+     * The placeholder of the input. Defaults to a sample date on Android and to the
+     * localized date format elsewhere.
+     */
+    placeholder?: string;
+
+    /** The id of the wrapper element. */
+    id?: string;
+
+    /** The id of the input. */
+    inputId?: string;
+
+    /** The name of the input. */
+    name?: string;
+
+    /** The accessible name of the input. */
+    ariaLabel?: string;
+
+    /** The id of an element to render the calendar into, instead of popping up. */
+    containerId?: string;
+
+    /** Whether the calendar renders outside the component. */
+    useGlobalPickerContainer?: boolean;
+  };
+  Element: HTMLDivElement;
+}
+
+// Mirrors the field order and separators Android's native date input uses,
+// which follow the browser locale rather than the site locale. Day 31 keeps
+// the order unambiguous.
+function numericDatePlaceholder() {
+  const sample = new Date(new Date().getFullYear(), 11, 31);
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(sample);
+}
+
+function isInputDateSupported() {
+  const input = document.createElement("input");
+  const value = "a";
+  input.setAttribute("type", "date");
+  input.setAttribute("value", value);
+  return input.value !== value;
+}
+
+function parseDate(date: DateArg) {
+  return moment(date as MomentInput);
+}
+
+function toggleHasValueClass(input: HTMLInputElement, value: string) {
+  input.classList.toggle("--has-value", !!value);
+}
+
+/**
+ * A date input that uses the native date picker where the browser has one, and a
+ * calendar otherwise.
+ */
+export default class DDateInput extends Component<DDateInputSignature> {
+  @service declare capabilities: CapabilitiesService;
+
+  useNativePicker = isInputDateSupported();
+
+  // Mount-only, as syncPicker applies later changes to the args.
+  setupPicker = modifier((element: HTMLElement) => {
+    let destroyed = false;
+
+    untrack(() => this.#loadPicker(element)).then((picker) => {
+      // The import can finish after teardown, when nothing would destroy it.
+      if (destroyed) {
+        picker.destroy();
+        return;
+      }
+
+      this.#picker = picker;
+
+      if (this.args.date) {
+        picker.setDate(parseDate(this.args.date), true);
+      }
+    });
+
+    return () => {
+      destroyed = true;
+      this.#picker?.destroy();
+      this.#picker = null;
+    };
+  });
+
+  syncPicker = modifier(
+    (_element: HTMLElement, [date, relativeDate]: [DateArg, DateArg]) => {
+      if (!this.#picker) {
+        return;
+      }
+
+      if (date) {
+        this.#picker.setDate(parseDate(date), true);
+      }
+
+      this.#picker.setMinDate(relativeDate);
+
+      if (!date) {
+        this.#picker.setDate(null);
+      }
+    }
+  );
+
+  #picker: DateInputPicker | null = null;
+
+  get placeholder() {
+    if (this.args.placeholder) {
+      return this.args.placeholder;
+    }
+
+    // iOS shows the chosen date in words, so a numeric pattern would mislead.
+    if (this.useNativePicker && this.capabilities.isAndroid) {
+      return numericDatePlaceholder();
+    }
+
+    return i18n("dates.placeholder");
+  }
+
+  get inputType() {
+    return this.useNativePicker ? "date" : "text";
+  }
+
+  @action
+  stopPropagation(event: Event) {
+    event.stopPropagation();
+  }
+
+  @action
+  onChangeDate(event: Event) {
+    const input = event.target as HTMLInputElement;
+    toggleHasValueClass(input, input.value);
+    this.#handleSelection(input.value);
+  }
+
+  #loadPicker(element: HTMLElement) {
+    const container = this.args.containerId
+      ? document.getElementById(this.args.containerId)
+      : null;
+
+    return this.useNativePicker
+      ? this.#loadNativePicker(element, container)
+      : this.#loadPikadayPicker(element, container);
+  }
+
+  async #loadPikadayPicker(
+    element: HTMLElement,
+    container: HTMLElement | null
+  ): Promise<DateInputPicker> {
+    const { default: Pikaday } = await waitForPromise(import("pikaday"));
+
+    const defaultOptions = {
+      field: element.querySelector(".date-picker"),
+      container: container || element.querySelector(".picker-container"),
+      bound: container === null,
+      format: "LL",
+      firstDay: 1,
+      i18n: {
+        previousMonth: i18n("dates.previous_month"),
+        nextMonth: i18n("dates.next_month"),
+        months: moment.months(),
+        weekdays: moment.weekdays(),
+        weekdaysShort: moment.weekdaysShort(),
+      },
+      minDate: this.args.relativeDate
+        ? parseDate(this.args.relativeDate).toDate()
+        : undefined,
+      onSelect: (date: Date) => this.#handleSelection(date),
+    };
+
+    const picker = new Pikaday({ ...defaultOptions, ...this._opts() });
+
+    return {
+      setDate: (date, preventOnSelect) =>
+        picker.setDate(date ? parseDate(date).toDate() : null, preventOnSelect),
+      setMinDate: (date) =>
+        picker.setMinDate(date ? parseDate(date).toDate() : null),
+      destroy: () => picker.destroy(),
+    };
+  }
+
+  #loadNativePicker(
+    element: HTMLElement,
+    container: HTMLElement | null
+  ): Promise<DateInputPicker> {
+    const input = (container || element).querySelector<HTMLInputElement>(
+      "input.date-picker"
+    )!;
+    input.onchange = () => this.#handleSelection(input.value);
+
+    const picker: DateInputPicker = {
+      setDate: (date) => {
+        input.value = date ? parseDate(date).format("YYYY-MM-DD") : "";
+        toggleHasValueClass(input, input.value);
+      },
+      setMinDate: (date) => {
+        const min = date ? parseDate(date).format("YYYY-MM-DD") : "";
+
+        // Assigning `min`, even to its current value, resets the browser's
+        // in-progress segment typing, so a year typed digit by digit would be
+        // cut short by the update each keystroke triggers.
+        if (input.min !== min) {
+          input.min = min;
+        }
+      },
+      destroy: () => {},
+    };
+
+    if (this.args.relativeDate) {
+      picker.setMinDate(this.args.relativeDate);
+    }
+
+    return Promise.resolve(picker);
+  }
+
+  #handleSelection(value: Date | string) {
+    if (this.isDestroying) {
+      return;
+    }
+
+    this.args.onChange?.(value ? moment(value) : null);
+  }
+
+  /** Extra Pikaday options, for subclasses. */
+  _opts(): object | null {
+    return null;
+  }
+
+  <template>
+    {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
+    <div
+      class="d-date-input"
+      id={{@id}}
+      ...attributes
+      {{on "click" this.stopPropagation}}
+      {{this.setupPicker}}
+    >
+      <input
+        aria-label={{@ariaLabel}}
+        class="date-picker"
+        id={{@inputId}}
+        max="9999-12-31"
+        name={{@name}}
+        placeholder={{this.placeholder}}
+        type={{this.inputType}}
+        {{on "input" this.onChangeDate}}
+        {{this.syncPicker @date @relativeDate}}
+      />
+
+      {{#unless @useGlobalPickerContainer}}
+        <div class="picker-container"></div>
+      {{/unless}}
+    </div>
+  </template>
+}
