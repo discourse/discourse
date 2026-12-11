@@ -1,4 +1,4 @@
-import { fillIn, render } from "@ember/test-helpers";
+import { blur, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -63,7 +63,7 @@ module(
       assert.deepEqual(data, { foo: new Date(2025, 4, 3, 11, 12) });
     });
 
-    test("clearing the time keeps the value", async function (assert) {
+    test("clearing the time restores it on blur", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
       const mutateData = (x) => (data = x);
 
@@ -78,6 +78,10 @@ module(
       );
 
       await fillIn(".form-kit__control-time", "");
+      await blur(".form-kit__control-time");
+
+      assert.dom(".form-kit__control-time").hasValue("11:12");
+
       await formKit().submit();
 
       assert.deepEqual(data, { foo: new Date(2025, 4, 22, 11, 12) });

@@ -51,6 +51,11 @@ export default class FKControlCalendar extends FKBaseControl {
   }
 
   @action
+  restoreTime(event) {
+    event.target.value ||= this.time ?? "";
+  }
+
+  @action
   setDate(date) {
     if (!date) {
       this.args.field.set(null);
@@ -115,6 +120,7 @@ export default class FKControlCalendar extends FKBaseControl {
         step="900"
         type="time"
         value={{this.time}}
+        {{on "blur" this.restoreTime}}
         {{on "input" (withEventValue this.setTime)}}
       />
     {{/if}}
