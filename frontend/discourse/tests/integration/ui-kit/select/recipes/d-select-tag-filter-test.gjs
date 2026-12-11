@@ -145,6 +145,31 @@ module(
         assert.dom(".d-select__panel .d-icon-magnifying-glass").exists();
       });
 
+      test("@showCounts shows each tag's topic count, which is hidden by default", async function (assert) {
+        stubSearch();
+        this.site.set("top_tags", TOP_TAGS);
+        const showCounts = tracked(false);
+        await render(
+          <template>
+            <DSelectTagFilter @showCounts={{showCounts.value}} />
+          </template>
+        );
+        await click(".d-select__trigger");
+        assert
+          .dom(".discourse-tag-count", optionNamed("alpha"))
+          .doesNotExist("a top tag shows no count");
+        await fillIn(".d-select__panel input", "bug");
+        assert
+          .dom(".discourse-tag-count", optionNamed("bug"))
+          .doesNotExist("a search result shows no count");
+
+        showCounts.value = true;
+        await settled();
+        assert.dom(".discourse-tag-count", optionNamed("bug")).hasText("x4");
+        await fillIn(".d-select__panel input", "");
+        assert.dom(".discourse-tag-count", optionNamed("alpha")).hasText("x5");
+      });
+
       test("a search shows the skeleton on its first keystroke, not the top tags", async function (assert) {
         stubSearch();
         this.site.set("top_tags", TOP_TAGS);
@@ -177,7 +202,9 @@ module(
               count: 5,
             },
           ]);
-        await render(<template><DSelectTagFilter /></template>);
+        await render(
+          <template><DSelectTagFilter @showCounts={{true}} /></template>
+        );
         await click(".d-select__trigger");
 
         const row = optionNamed("differential-equations");
@@ -528,7 +555,9 @@ module(
             }))
           )
         );
-        await render(<template><DSelectTagFilter /></template>);
+        await render(
+          <template><DSelectTagFilter @showCounts={{true}} /></template>
+        );
         await click(".d-select__trigger");
         assert.dom(".sr-only", optionNamed("alpha")).hasText("5 uses");
       });
@@ -1120,7 +1149,11 @@ module(
 
         await render(
           <template>
-            <DSelectTagFilter @multiple={{true}} @value={{held}} />
+            <DSelectTagFilter
+              @multiple={{true}}
+              @showCounts={{true}}
+              @value={{held}}
+            />
           </template>
         );
         assert

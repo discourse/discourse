@@ -96,10 +96,15 @@ export interface SiteTopTag {
   slug: string;
   /** The tag's description, when it has one, cut to 201 characters. */
   description?: string;
+  /** How many topics have the tag, counted as the tag search counts them. Top tags carry it. */
+  count?: number;
 }
 
 /** A tag as the navigation menu lists it. */
-export interface SiteSidebarTag extends Omit<SiteTopTag, "description"> {
+export interface SiteSidebarTag extends Omit<
+  SiteTopTag,
+  "description" | "count"
+> {
   description: string | null;
   pm_only: boolean;
 }

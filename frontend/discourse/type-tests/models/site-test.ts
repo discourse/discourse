@@ -74,9 +74,13 @@ interface ExpectedTopTag {
   name: string;
   slug: string;
   description?: string;
+  count?: number;
 }
 
-interface ExpectedSidebarTag extends Omit<ExpectedTopTag, "description"> {
+interface ExpectedSidebarTag extends Omit<
+  ExpectedTopTag,
+  "description" | "count"
+> {
   description: string | null;
   pm_only: boolean;
 }

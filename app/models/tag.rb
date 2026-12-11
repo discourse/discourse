@@ -166,6 +166,7 @@ class Tag < ActiveRecord::Base
     tag_data = DB.query <<~SQL
       SELECT tags.id as tag_id, tags.name as tag_name, tags.slug as tag_slug,
              LEFT(tags.description, #{TOP_TAG_DESCRIPTION_LENGTH}) AS tag_description,
+             tags.#{topic_count_column(guardian)} AS tag_topic_count,
              SUM(stats.topic_count) AS sum_topic_count
         FROM category_tag_stats stats
         JOIN tags ON stats.tag_id = tags.id AND stats.topic_count > 0
@@ -199,7 +200,7 @@ class Tag < ActiveRecord::Base
 
   def self.top_tag_row(row, name:)
     slug = row.tag_slug.presence || "#{row.tag_id}-tag"
-    top_tag = { id: row.tag_id, name:, slug: }
+    top_tag = { id: row.tag_id, name:, slug:, count: row.tag_topic_count }
     top_tag[:description] = row.tag_description if row.tag_description.present?
     top_tag
   end

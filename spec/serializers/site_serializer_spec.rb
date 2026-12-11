@@ -626,8 +626,8 @@ RSpec.describe SiteSerializer do
 
         expect(serialized[:top_tags]).to eq(
           [
-            { id: tag3.id, name: tag3.name, slug: tag3.slug },
-            { id: tag2.id, name: tag2.name, slug: tag2.slug },
+            { id: tag3.id, name: tag3.name, slug: tag3.slug, count: 0 },
+            { id: tag2.id, name: tag2.name, slug: tag2.slug, count: 0 },
           ],
         )
       end

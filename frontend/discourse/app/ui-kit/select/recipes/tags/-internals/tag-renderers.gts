@@ -66,6 +66,8 @@ export const TagOption: TemplateOnlyComponent<{
     record: SelectRecord;
     /** The select's resolved config, which carries its texts. */
     config?: SelectConfig;
+    /** Leaves out the tag's topic count. */
+    hideCount?: boolean;
     /** The resolved option drawn, which says whether it's an action or the create option; absent in the selection. */
     option?: SelectResolvedOption;
   };
@@ -77,7 +79,7 @@ export const TagOption: TemplateOnlyComponent<{
   {{else}}
     <span class="d-tag-option">
       {{dDiscourseTag (tagRecordName @record) noHref=true tagName="span"}}
-      {{#if @record.count}}
+      {{#if (and (tagCount @record) (not @hideCount))}}
         {{#let
           (rowText @config "tagCountBadge" (countValues @record))
           (rowText @config "tagCount" (countValues @record))

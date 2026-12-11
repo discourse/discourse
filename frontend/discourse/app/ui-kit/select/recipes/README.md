@@ -161,7 +161,8 @@ The tag family has three recipes, split by what the pick is for:
   otherwise change the page. With `@multiple` it holds tags in order and matches them to options by
   name, since an intersection URL holds them by name; it browses and searches as the single
   filter does, with no shortcuts, no tag cap and no name lookup. `@options` replaces the top tags
-  and the server search with the caller's own tags. The breadcrumbs pass
+  and the server search with the caller's own tags. Each tag shows its description; its topic
+  count shows only with `@showCounts={{true}}`. The breadcrumbs pass
   `breadcrumb-tag` and `breadcrumb-tag-intersection`.
 - **`DSelectTagGroup`** (kind `select-tag-group`) picks tag groups by name, one unless
   `@multiple={{true}}`. Held groups stay listed, marked selected.

@@ -94,6 +94,8 @@ interface DSelectTagFilterSignature {
     texts?: SelectTexts<SelectTagTextKey | "removeFilter" | "noTags">;
     /** Prevent opening or selecting. */
     disabled?: boolean;
+    /** Shows each tag's topic count next to its name. Off by default. */
+    showCounts?: boolean;
     /** Ids of visible captions that name the control, replacing "Filter by: tags". */
     ariaLabelledBy?: string;
   };
@@ -402,6 +404,7 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
         {{else}}
           <TagOption
             @config={{config}}
+            @hideCount={{not @showCounts}}
             @option={{option}}
             @record={{option.record}}
           />
