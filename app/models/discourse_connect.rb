@@ -354,9 +354,7 @@ class DiscourseConnect < DiscourseConnectBase
       UsernameChanger.override(user, username)
     end
 
-    if SiteSetting.auth_overrides_name && user.name != name && name.present?
-      user.name = name || User.suggest_name(username.presence || email)
-    end
+    user.name = name if SiteSetting.auth_overrides_name && !name.nil? && user.name != name
 
     if locale_force_update && SiteSetting.allowed_user_locales.present? && locale.present? &&
          SiteSetting.allowed_user_locale_values.include?(locale)
