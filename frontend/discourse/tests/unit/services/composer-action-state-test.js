@@ -63,6 +63,8 @@ module("Unit | Service | composer-action-state", function (hooks) {
 
   test("reply as a new group message refreshes suggested addresses after participant edits", async function (assert) {
     const composer = this.owner.lookup("service:composer");
+    const composerModel = { reply: "Original reply" };
+    composer.set("model", composerModel);
     sinon.stub(composer, "destroyDraft").resolves();
     sinon.stub(composer, "close");
     const open = sinon.stub(composer, "open").resolves();
@@ -88,6 +90,7 @@ module("Unit | Service | composer-action-state", function (hooks) {
 
     await this.composerActionState.selectAction("reply_as_new_group_message", {
       options: {},
+      composerModel,
       topic: pm,
     });
 
@@ -103,6 +106,69 @@ module("Unit | Service | composer-action-state", function (hooks) {
       pm.details.allowed_users.map((user) => user.username),
       ["sender", "overlapping", "direct"]
     );
+  });
+
+  test("reply as a new group message preserves text typed during recipient refresh", async function (assert) {
+    const composer = this.owner.lookup("service:composer");
+    const composerModel = { reply: "Original reply" };
+    composer.set("model", composerModel);
+    sinon.stub(composer, "destroyDraft").resolves();
+    sinon.stub(composer, "close");
+    const open = sinon.stub(composer, "open").resolves();
+    let finishReload;
+    const pm = {
+      ...topic(),
+      details: { reply_direct_usernames: ["recipient"], allowed_groups: [] },
+      reload: () => new Promise((resolve) => (finishReload = resolve)),
+    };
+
+    const selection = this.composerActionState.selectAction(
+      "reply_as_new_group_message",
+      { options: { reply: composerModel.reply }, composerModel, topic: pm }
+    );
+    composerModel.reply = "Original reply with more text";
+    finishReload();
+    await selection;
+
+    assert.strictEqual(
+      open.firstCall.args[0].reply,
+      "Original reply with more text",
+      "the new message contains the latest reply"
+    );
+  });
+
+  test("reply as a new group message leaves a different active composer untouched", async function (assert) {
+    const composer = this.owner.lookup("service:composer");
+    const composerModel = { reply: "Original reply" };
+    composer.set("model", composerModel);
+    const destroyDraft = sinon.stub(composer, "destroyDraft").resolves();
+    const close = sinon.stub(composer, "close");
+    const open = sinon.stub(composer, "open").resolves();
+    let finishReload;
+    const pm = {
+      ...topic(),
+      details: { reply_direct_usernames: ["recipient"], allowed_groups: [] },
+      reload: () => new Promise((resolve) => (finishReload = resolve)),
+    };
+
+    const selection = this.composerActionState.selectAction(
+      "reply_as_new_group_message",
+      { options: { reply: composerModel.reply }, composerModel, topic: pm }
+    );
+    const activeComposer = { reply: "Another draft" };
+    composer.set("model", activeComposer);
+    finishReload();
+    await selection;
+
+    assert.false(destroyDraft.called, "does not delete the active draft");
+    assert.false(close.called, "does not close the active composer");
+    assert.false(open.called, "does not replace the active composer");
+    assert.strictEqual(
+      composer.model,
+      activeComposer,
+      "keeps the active model"
+    );
+    assert.strictEqual(activeComposer.reply, "Another draft", "keeps its text");
   });
 
   test("selectAction returns false for plugin/custom actions", async function (assert) {

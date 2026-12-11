@@ -45,7 +45,11 @@ export default class ComposerActionStateService extends Service {
 
     switch (actionId) {
       case "reply_as_new_group_message":
-        await this.replyAsNewGroupMessageSelected(options, topic);
+        await this.replyAsNewGroupMessageSelected(
+          options,
+          topic,
+          composerModel
+        );
         return true;
       case "reply_as_new_topic":
         await this.replyAsNewTopicSelected(options, composerModel);
@@ -70,18 +74,20 @@ export default class ComposerActionStateService extends Service {
     }
   }
 
-  async replyAsNewGroupMessageSelected(options, topic) {
+  async replyAsNewGroupMessageSelected(options, topic, composerModel) {
+    const snapshot = this.snapshot;
     const recipients = await privateMessageRecipients(topic);
 
+    if (!composerModel || this.composer.model !== composerModel) {
+      return;
+    }
+
+    options.reply = composerModel.reply;
     options.action = PRIVATE_MESSAGE;
     options.recipients = recipients;
     options.archetypeId = "private_message";
 
-    await this.#replyFromExisting(
-      options,
-      this.postSnapshot,
-      this.topicSnapshot
-    );
+    await this.#replyFromExisting(options, snapshot.post, snapshot.topic);
   }
 
   async replyAsNewTopicSelected(options, composerModel) {
