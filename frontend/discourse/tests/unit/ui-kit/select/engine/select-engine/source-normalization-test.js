@@ -255,6 +255,37 @@ module(
         );
       });
 
+      test("a request the loader starts for a new filter that fails early is left for the list", async function (assert) {
+        const unhandled = [];
+        const onUnhandled = (event) => {
+          unhandled.push(event.reason);
+          event.preventDefault();
+        };
+        window.addEventListener("unhandledrejection", onUnhandled);
+        try {
+          const engine = new SelectEngine({
+            load(filter) {
+              return filter === ""
+                ? items(3)
+                : Promise.reject(new Error(`no ${filter}`));
+            },
+          });
+
+          await engine.loadOptions(engine.loadContext);
+          engine.setFilter("2", { listShown: true });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+
+          assert.deepEqual(unhandled, [], "the failure is not left unhandled");
+          await assert.rejects(
+            engine.loadOptions(engine.loadContext),
+            /no 2/,
+            "the list still gets the error"
+          );
+        } finally {
+          window.removeEventListener("unhandledrejection", onUnhandled);
+        }
+      });
+
       test("a request the loader starts for a new filter is cancelled with the query or the list's request", async function (assert) {
         const signals = {};
         const newEngine = () =>
