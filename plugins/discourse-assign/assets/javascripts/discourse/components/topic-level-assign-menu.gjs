@@ -26,7 +26,7 @@ function canAssignTopic(context) {
 const MAX_TRIGGER_AVATARS = 3;
 const MAX_POST_ROWS = 10;
 
-class TopicLevelAssignDropdown extends Component {
+export class TopicLevelAssignDropdown extends Component {
   @service currentUser;
   @service modal;
   @service siteSettings;
@@ -37,7 +37,7 @@ class TopicLevelAssignDropdown extends Component {
   get multiple() {
     return (
       this.siteSettings.assign_allow_multiple_topic_assignees ||
-      this.args.topic.topic_assignments?.length > 1
+      this.args.topic?.topic_assignments?.length > 1
     );
   }
 
@@ -50,7 +50,23 @@ class TopicLevelAssignDropdown extends Component {
   }
 
   get assignees() {
-    return this.args.topic.uniqueAssignees();
+    if (this.args.assignees) {
+      return this.args.assignees;
+    }
+    if (typeof this.args.topic?.uniqueAssignees === "function") {
+      return this.args.topic.uniqueAssignees();
+    }
+    const assignees = new Map();
+    for (const row of this.rows) {
+      const assignee = row.assignee;
+      assignees.set(
+        assignee.username
+          ? `user:${assignee.username}`
+          : `group:${assignee.name}`,
+        assignee
+      );
+    }
+    return [...assignees.values()];
   }
 
   get triggerAvatars() {
@@ -86,7 +102,7 @@ class TopicLevelAssignDropdown extends Component {
       });
     }
 
-    if (!topic.isAssigned()) {
+    if (!topic.assigned_to_user && !topic.assigned_to_group) {
       return [];
     }
 
@@ -143,14 +159,15 @@ class TopicLevelAssignDropdown extends Component {
   }
 
   get rows() {
-    return [...this.topicRows, ...this.postRows];
+    return this.args.rows || [...this.topicRows, ...this.postRows];
   }
 
   get showReassignToSelf() {
     return (
       !this.multiple &&
-      this.args.topic.isAssigned() &&
-      !this.args.topic.isAssignedTo(this.currentUser)
+      (this.args.topic?.assigned_to_user ||
+        this.args.topic?.assigned_to_group) &&
+      this.args.topic.assigned_to_user?.username !== this.currentUser?.username
     );
   }
 
@@ -162,8 +179,11 @@ class TopicLevelAssignDropdown extends Component {
   @action
   async editAssignments() {
     await this.#menu?.close();
+    if (this.args.onEdit) {
+      return this.args.onEdit();
+    }
     await this.modal.show(EditTopicAssignments, {
-      model: { topic: this.args.topic },
+      model: { topic: this.args.topic, onSuccess: this.args.onChange },
     });
   }
 
@@ -174,11 +194,15 @@ class TopicLevelAssignDropdown extends Component {
     topic.assigned_to_user = null;
     topic.assigned_to_group = null;
     await this.taskActions.reassignUserToTopic(this.currentUser, topic);
+    this.args.onChange?.();
   }
 
   @action
   async unassign(row) {
     await this.#menu?.close();
+    if (this.args.onUnassign) {
+      return this.args.onUnassign(row);
+    }
     const topic = this.args.topic;
 
     if (row.kind === "assignment") {
@@ -195,6 +219,7 @@ class TopicLevelAssignDropdown extends Component {
       // eslint-disable-next-line no-self-assign
       topic.indirectly_assigned_to = topic.indirectly_assigned_to;
     }
+    this.args.onChange?.();
   }
 
   <template>
@@ -203,7 +228,7 @@ class TopicLevelAssignDropdown extends Component {
       @modalForMobile={{true}}
       @onRegisterApi={{this.onRegisterApi}}
       @title={{this.triggerLabel}}
-      @triggerClass="btn-default topic-footer-button"
+      @triggerClass={{or @triggerClass "btn-default topic-footer-button"}}
     >
       <:trigger>
         <span class="assignment-avatars">
@@ -243,7 +268,9 @@ class TopicLevelAssignDropdown extends Component {
             >+{{this.overflowCount}}</span>
           {{/if}}
         </span>
-        <span class="unassign-label">{{this.triggerLabel}}</span>
+        {{#unless (eq @showLabel false)}}
+          <span class="unassign-label">{{this.triggerLabel}}</span>
+        {{/unless}}
       </:trigger>
       <:content>
         <DDropdownMenu class="topic-assign-menu" as |dropdown|>

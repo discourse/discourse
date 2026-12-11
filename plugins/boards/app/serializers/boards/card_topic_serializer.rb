@@ -22,6 +22,9 @@ module Boards
     attribute :all_assigned_users
     attribute :assignments
     attribute :topic_assignments
+    attribute :indirectly_assigned_to
+    attribute :assignment_note
+    attribute :assignment_status
 
     def unicode_title
       Emoji.gsub_emoji_to_unicode(object.title)
@@ -69,7 +72,7 @@ module Boards
 
     def assigned_to_group
       group = object.assignment.assigned_to
-      { name: group.name }
+      AssignedGroupSerializer.new(group, scope:, root: false).as_json
     end
 
     def include_assigned_to_group?
@@ -108,6 +111,44 @@ module Boards
 
     def include_topic_assignments?
       assignment_metadata_visible?
+    end
+
+    def indirectly_assigned_to
+      visible_assignments
+        .select { |assignment| assignment.target_type == "Post" }
+        .to_h do |assignment|
+          assignee = assignment.assigned_to
+          serializer = assignee.is_a?(User) ? BasicUserSerializer : AssignedGroupSerializer
+          [
+            assignment.target_id,
+            {
+              assigned_to: serializer.new(assignee, scope:, root: false).as_json,
+              post_number: assignment.target.post_number,
+              assignment_note: assignment.note,
+              assignment_status: assignment.status,
+            },
+          ]
+        end
+    end
+
+    def include_indirectly_assigned_to?
+      assignment_metadata_visible?
+    end
+
+    def assignment_note
+      object.assignment&.note
+    end
+
+    def assignment_status
+      object.assignment&.status
+    end
+
+    def include_assignment_note?
+      assignment_metadata_visible?
+    end
+
+    def include_assignment_status?
+      assignment_metadata_visible? && SiteSetting.enable_assign_status
     end
 
     private

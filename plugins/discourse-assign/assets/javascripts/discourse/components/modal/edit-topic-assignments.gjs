@@ -17,24 +17,34 @@ export default class EditTopicAssignments extends Component {
   @tracked editor;
   @tracked saving = false;
 
-  assignments = this.topic.assignments?.() || [];
+  assignments =
+    typeof this.topic?.assignments === "function"
+      ? this.topic.assignments()
+      : [];
   formApi = { submit: () => {} };
 
   constructor() {
     super(...arguments);
-    if (this.useCollection) {
+    if (this.args.model.collectionData) {
+      this.editor = this.args.model.collectionData;
+    } else if (this.useCollection) {
       this.#loadAssignments();
     }
   }
 
   get useCollection() {
     return (
+      Boolean(this.args.model.collectionData) ||
+      Array.isArray(this.topic?.assignments) ||
       this.siteSettings.assign_allow_multiple_topic_assignees ||
-      this.topic.topic_assignments?.length > 1
+      this.topic?.topic_assignments?.length > 1
     );
   }
 
   get title() {
+    if (this.args.model.title) {
+      return this.args.model.title;
+    }
     if (
       this.topic.isAssigned?.() ||
       this.topic.hasAssignedPosts?.() ||
@@ -67,10 +77,14 @@ export default class EditTopicAssignments extends Component {
   async saveCollection(data) {
     this.saving = true;
     try {
-      await this.taskActions.replaceTopicAssignments(
-        this.topic,
-        data.assignments
-      );
+      if (this.args.model.onSave) {
+        await this.args.model.onSave(data.assignments);
+      } else {
+        await this.taskActions.replaceTopicAssignments(
+          this.topic,
+          data.assignments
+        );
+      }
       this.args.model.onSuccess?.();
       this.args.closeModal();
     } catch (error) {
@@ -125,7 +139,7 @@ export default class EditTopicAssignments extends Component {
       <:body>
         {{#if
           (and
-            this.useCollection
+            (gt this.topic.topic_assignments.length 1)
             (not this.siteSettings.assign_allow_multiple_topic_assignees)
           )
         }}
@@ -136,10 +150,13 @@ export default class EditTopicAssignments extends Component {
         {{#if this.useCollection}}
           {{#if this.editor}}
             <TopicAssignments
+              @allowNotes={{@model.allowNotes}}
+              @allowStatuses={{@model.allowStatuses}}
               @collectionData={{this.editor}}
               @formApi={{this.formApi}}
               @onSubmit={{this.saveCollection}}
               @topicId={{this.topic.id}}
+              @useDefaultSearch={{@model.useDefaultSearch}}
             />
           {{else}}
             <DConditionalLoadingSpinner @condition={{true}} />

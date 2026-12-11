@@ -6,6 +6,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
 import AssignUser from "../components/modal/assign-user.gjs";
 import EditTopicAssignments from "../components/modal/edit-topic-assignments.gjs";
+import { TopicLevelAssignDropdown } from "../components/topic-level-assign-menu.gjs";
 import assignmentPayload from "../lib/assignment-payload.js";
 
 export default class TaskActions extends Service {
@@ -16,6 +17,14 @@ export default class TaskActions extends Service {
   #refreshVersions = new Map();
   #suggestionsByTarget = new Map();
   #suggestionsPromisesByTarget = new Map();
+
+  get assignmentEditor() {
+    return EditTopicAssignments;
+  }
+
+  get assignmentMenu() {
+    return TopicLevelAssignDropdown;
+  }
 
   suggestionsFor(targetId, targetType = "Topic") {
     manuallyTrack(this.suggestionsRevision);

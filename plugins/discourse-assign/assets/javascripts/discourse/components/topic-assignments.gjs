@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -29,7 +28,20 @@ export default class TopicAssignments extends Component {
   }
 
   get searchUrl() {
-    return this.taskActions.searchUrlFor(this.args.topicId);
+    return this.args.useDefaultSearch
+      ? undefined
+      : this.taskActions.searchUrlFor(this.args.topicId);
+  }
+
+  get allowNotes() {
+    return this.args.allowNotes !== false;
+  }
+
+  get allowStatuses() {
+    return (
+      this.args.allowStatuses !== false &&
+      this.siteSettings.enable_assign_status
+    );
   }
 
   get suggestions() {
@@ -167,7 +179,7 @@ export default class TopicAssignments extends Component {
                   class="topic-assignments-editor__name"
                 >{{assignment.group_name}}</span>
               {{/if}}
-              {{#unless assignment.showNote}}
+              {{#if (and this.allowNotes (not assignment.showNote))}}
                 <DButton
                   class="btn-transparent"
                   @action={{fn this.addNote index}}
@@ -177,7 +189,7 @@ export default class TopicAssignments extends Component {
                     username=(or assignment.username assignment.group_name)
                   }}
                 />
-              {{/unless}}
+              {{/if}}
               <DButton
                 class="btn-transparent topic-assignments-editor__remove"
                 @action={{fn collection.remove index}}
@@ -188,7 +200,7 @@ export default class TopicAssignments extends Component {
                 }}
               />
             </div>
-            {{#if this.siteSettings.enable_assign_status}}
+            {{#if this.allowStatuses}}
               <collection.Field
                 @name="status"
                 @title={{i18n "discourse_assign.assign_modal.status_label"}}
@@ -204,7 +216,7 @@ export default class TopicAssignments extends Component {
                 </field.Control>
               </collection.Field>
             {{/if}}
-            {{#if assignment.showNote}}
+            {{#if (and this.allowNotes assignment.showNote)}}
               <div class="topic-assignments-editor__note">
                 <collection.Field
                   @format="full"
@@ -261,6 +273,7 @@ export default class TopicAssignments extends Component {
                 @options={{hash
                   mobilePlacementStrategy="fixed"
                   maximum=1
+                  includeGroups=true
                   searchUrl=this.searchUrl
                   customSearchOptions=(hash
                     defaultSearchResults=this.suggestions

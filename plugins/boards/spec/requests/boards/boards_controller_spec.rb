@@ -160,6 +160,42 @@ RSpec.describe Boards::Api::BoardsController do
   end
 
   describe "GET /boards/api/boards/:id" do
+    it "includes user and group assignments for topic card avatars and menus" do
+      SiteSetting.assign_enabled = true
+      SiteSetting.assigns_public = true
+      topic = Fabricate(:topic, category:)
+      board = Fabricate(:boards_board, created_by: admin)
+      column = Fabricate(:boards_column, board:)
+      Fabricate(:boards_topic_card, board:, column:, topic:)
+      group = Fabricate(:group, flair_icon: "star")
+      user_assignment = Fabricate(:topic_assignment, topic:, assigned_to: writer)
+      group_assignment =
+        Fabricate(:topic_assignment, topic:, assigned_to: group, note: "Review the release")
+      post = Fabricate(:post, topic:)
+      Fabricate(:post_assignment, post:, assigned_to: group, note: "Check this reply")
+
+      sign_in(admin)
+      get "/boards/api/boards/#{board.id}.json"
+
+      expect(response.status).to eq(200)
+      payload = response.parsed_body.dig("columns", 0, "cards", 0, "topic")
+      expect(payload["topic_assignments"]).to contain_exactly(
+        include(
+          "id" => user_assignment.id,
+          "assigned_to" => include("username" => writer.username),
+        ),
+        include(
+          "id" => group_assignment.id,
+          "note" => group_assignment.note,
+          "assigned_to" => include("name" => group.name, "flair_url" => "star"),
+        ),
+      )
+      expect(payload["indirectly_assigned_to"][post.id.to_s]).to include(
+        "assigned_to" => include("name" => group.name, "flair_url" => "star"),
+        "assignment_note" => "Check this reply",
+      )
+    end
+
     it "returns full board payload with columns and cards" do
       topic = Fabricate(:topic, category: category)
       board =
