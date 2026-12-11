@@ -9,7 +9,6 @@ import EmberObject, {
 } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
-import { trackedArray } from "@ember/reactive/collections";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty, isPresent } from "@ember/utils";
@@ -1835,14 +1834,7 @@ export default class TopicController extends Controller {
         if (data.access_lost !== false) {
           this.router.transitionTo("userPrivateMessages", this.currentUser);
         } else {
-          topic.details.set(
-            "allowed_users",
-            trackedArray(
-              topic.details.allowed_users?.filter(
-                (user) => user.id !== this.currentUser.id
-              ) ?? []
-            )
-          );
+          topic.reload(opts).catch(popupAjaxError);
         }
         break;
       }
@@ -1937,14 +1929,7 @@ export default class TopicController extends Controller {
         if (data.access_lost !== false) {
           this.router.transitionTo("userPrivateMessages", this.currentUser);
         } else {
-          topic.details.set(
-            "allowed_users",
-            trackedArray(
-              topic.details.allowed_users?.filter(
-                (user) => user.id !== this.currentUser.id
-              ) ?? []
-            )
-          );
+          topic.reload().catch(popupAjaxError);
         }
         break;
       default: {

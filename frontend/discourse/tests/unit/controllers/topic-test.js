@@ -92,11 +92,21 @@ module("Unit | Controller | topic", function (hooks) {
     assert.false(nextRemoval.called);
   });
 
-  test("recipient removal redirects only when access is lost in either topic view", function (assert) {
+  test("recipient removal refreshes participants when group access remains in either topic view", async function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
     const model = this.store.createRecord("topic", { id: 1 });
     controller.setProperties({ model, currentUser: { id: 2 } });
     const transition = sinon.stub(controller.router, "transitionTo");
+    let refreshes = 0;
+    pretender.get("/t/1", () => {
+      refreshes++;
+      return response({
+        details: {
+          allowed_users: [{ id: 3, username: "sender" }],
+          allowed_groups: [{ id: 5, name: "invited_group" }],
+        },
+      });
+    });
 
     for (const nested of [false, true]) {
       model.set("is_nested_view", nested);
@@ -104,8 +114,21 @@ module("Unit | Controller | topic", function (hooks) {
         { id: 2, username: "recipient" },
         { id: 3, username: "sender" },
       ]);
+      model.details.set("allowed_groups", []);
       transition.resetHistory();
+      refreshes = 0;
       controller.onMessage({ type: "remove_allowed_user", access_lost: false });
+      await settled();
+      assert.strictEqual(
+        refreshes,
+        1,
+        "participant details are fetched from the server"
+      );
+      assert.deepEqual(
+        model.details.allowed_groups.map((group) => group.id),
+        [5],
+        "the newly invited visible group appears in the participant map"
+      );
       assert.false(
         transition.called,
         "retained access does not interrupt the topic view"
@@ -116,6 +139,7 @@ module("Unit | Controller | topic", function (hooks) {
         "the removed direct invitation disappears while other recipients remain"
       );
       controller.onMessage({ type: "remove_allowed_user", access_lost: false });
+      await settled();
       assert.strictEqual(
         model.details.allowed_users.length,
         1,
@@ -132,6 +156,11 @@ module("Unit | Controller | topic", function (hooks) {
         "subsequent invitations invalidate the recipient list in either view"
       );
       controller.onMessage({ type: "remove_allowed_user", access_lost: true });
+      assert.strictEqual(
+        refreshes,
+        2,
+        "access loss does not fetch topic details"
+      );
       assert.true(
         transition.calledOnceWith("userPrivateMessages", controller.currentUser)
       );
