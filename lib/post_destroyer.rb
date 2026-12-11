@@ -6,6 +6,7 @@
 #
 class PostDestroyer
   TOPIC_CLOSED_BY_AUTHOR_DELETION = "topic_closed_by_author_deletion"
+  IMMEDIATELY_WITHDRAWN = "immediately_withdrawn_by_author"
 
   def self.destroy_old_hidden_posts
     Post
@@ -87,7 +88,7 @@ class PostDestroyer
     should_reset_bumped_at = @post.is_last_reply? && !@post.whisper?
 
     if delete_removed_posts_after < 1 || post_is_reviewable? || can_moderate_this_topic? ||
-         permanent?
+         can_immediately_delete_own_content? || permanent?
       perform_delete
     elsif @user.id == @post.user_id
       mark_for_deletion(delete_removed_posts_after)
@@ -124,13 +125,19 @@ class PostDestroyer
 
   def recover
     staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
-    user_recovery = !staff_recovery && (@user.staff? || @user.id == @post.user_id)
+    own_soft_delete_recovery = !staff_recovery && guardian.can_recover_own_soft_deleted_post?(@post)
 
-    staff_recovered if staff_recovery
+    soft_delete_recovery = staff_recovery || own_soft_delete_recovery
+    user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
+
+    author_deleted_at = @post.deleted_at if own_soft_delete_recovery
+
+    staff_recovered if soft_delete_recovery
+    restore_reviewables_for_author_recovery(author_deleted_at) if own_soft_delete_recovery
     user_recovered if user_recovery
 
     @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
-    if (staff_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
+    if (soft_delete_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
       @topic.recover!(@user)
     end
     @topic.update_statistics!
@@ -164,6 +171,10 @@ class PostDestroyer
   end
 
   def staff_recovered
+    immediately_withdrawn = @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+
+    @post.save_custom_fields if @post.custom_fields.delete(IMMEDIATELY_WITHDRAWN)
+
     new_post_attrs = { user_deleted: false }
     new_post_attrs[:user_id] = Discourse::SYSTEM_USER_ID if !@post.user_id
     @post.update_columns(new_post_attrs)
@@ -188,7 +199,9 @@ class PostDestroyer
     end
 
     # skip also publishing topic stats because they weren't updated yet
-    @post.publish_change_to_clients! :recovered, { skip_topic_stats: true }
+    change_options = { skip_topic_stats: true }
+    change_options[:immediately_withdrawn] = true if immediately_withdrawn
+    @post.publish_change_to_clients!(:recovered, change_options)
     TopicTrackingState.publish_recover(@post.topic) if @post.topic && @post.is_first_post?
   end
 
@@ -196,6 +209,7 @@ class PostDestroyer
   # show up in the topic
   # Permanent option allows to hard delete.
   def perform_delete
+    immediately_withdrawn = false
     # All posts in the topic must be force deleted if the first is force
     # deleted (except @post which is destroyed by current instance).
     if @topic && @post.is_first_post? && permanent?
@@ -205,6 +219,13 @@ class PostDestroyer
     end
 
     Post.transaction do
+      if !permanent? && !@post.trashed? && !@post.user_deleted? && !can_moderate_this_topic? &&
+           !post_is_reviewable? && can_immediately_delete_own_content?
+        immediately_withdrawn = true
+        @post.custom_fields[IMMEDIATELY_WITHDRAWN] = true
+        @post.save_custom_fields
+      end
+
       permanent? ? @post.destroy! : @post.trash!(@user)
       if @post.topic
         make_previous_post_the_last_one
@@ -261,7 +282,10 @@ class PostDestroyer
     end
 
     feature_users_in_the_topic if @post.topic
-    @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted) if @post.topic
+    if @post.topic
+      change_options = immediately_withdrawn ? { immediately_withdrawn: true } : {}
+      @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted, change_options)
+    end
     if @post.topic && @post.post_number == 1
       TopicTrackingState.send(permanent? ? :publish_destroy : :publish_delete, @post.topic)
     end
@@ -340,6 +364,11 @@ class PostDestroyer
 
   def guardian
     @guardian ||= Guardian.new(@user)
+  end
+
+  def can_immediately_delete_own_content?
+    @user.id == @post.user_id && guardian.in_own_content_deletion_group? &&
+      guardian.can_delete_post_or_topic?(@post)
   end
 
   def can_moderate_this_topic?

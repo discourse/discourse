@@ -386,7 +386,11 @@ class PostsController < ApplicationController
       force_destroy: force_destroy,
     ).destroy
 
-    render body: nil
+    if !force_destroy && post.trashed? && post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
+      render json: { immediately_withdrawn: true }
+    else
+      render body: nil
+    end
   end
 
   def expand_embed
@@ -1223,7 +1227,14 @@ class PostsController < ApplicationController
     raise Discourse::NotFound unless post.topic ||= Topic.with_deleted.find_by(id: post.topic_id)
 
     if post.deleted_at.present? || post.topic.deleted_at.present?
-      raise Discourse::NotFound unless guardian.can_moderate_topic?(post.topic)
+      unless guardian.can_moderate_topic?(post.topic)
+        allowed_action = %w[show by_number by_date recover revisions latest_revision].include?(
+          action_name,
+        )
+        unless allowed_action && guardian.can_see_own_soft_deleted_post?(post)
+          raise Discourse::NotFound
+        end
+      end
     end
 
     raise Discourse::NotFound unless guardian.can_see?(post)

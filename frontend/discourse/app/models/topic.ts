@@ -1339,11 +1339,11 @@ export default class Topic extends RestModel {
     deleted_by: User,
     opts: { force_destroy?: boolean; [key: string]: unknown } = {}
   ): globalThis.Promise<void> {
-    return ajax(`/t/${this.id}`, {
+    return ajax<{ can_recover_own_deleted_topic?: boolean }>(`/t/${this.id}`, {
       data: { context: window.location.pathname, ...opts },
       type: "DELETE",
     })
-      .then(() => {
+      .then((result) => {
         this.setProperties({
           deleted_at: new Date().toISOString(),
           deleted_by,
@@ -1358,7 +1358,8 @@ export default class Topic extends RestModel {
             !deleted_by.visibleGroups!.some((group) =>
               this.category?.moderating_group_ids?.includes(group.id)
             ) &&
-            !deleted_by.can_delete_all_posts_and_topics)
+            !deleted_by.can_delete_all_posts_and_topics &&
+            !result?.can_recover_own_deleted_topic)
         ) {
           DiscourseURL.redirectTo("/");
         }

@@ -277,6 +277,11 @@ class Guardian
     is_staff? && can_moderate?(obj)
   end
 
+  def in_own_content_deletion_group?
+    !anonymous? && !user.anonymous? &&
+      user.in_any_groups?(SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups_map)
+  end
+
   def can_delete_all_posts_and_topics?
     @user.in_any_groups?(SiteSetting.delete_all_posts_and_topics_allowed_groups_map)
   end

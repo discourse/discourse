@@ -45,9 +45,12 @@ module NestedReplies
       json[:total_descendant_count] = descendant_counts[post.id] || 0
       json[:avatar_color] = avatar_color(post.user)
 
+      json[:deleted_post_placeholder] = post.deleted_at.present?
+      json[:can_view_deleted_content] = post.deleted_at.present? &&
+        (@guardian.is_staff? || !!@guardian.can_see_own_soft_deleted_post?(post))
+
       if post.deleted_at.present?
-        json[:deleted_post_placeholder] = true
-        unless @guardian.is_staff?
+        unless json[:can_view_deleted_content]
           json[:cooked] = ""
           json[:raw] = nil
           json[:actions_summary] = []
@@ -57,6 +60,7 @@ module NestedReplies
               :post_number,
               :reply_to_post_number,
               :deleted_post_placeholder,
+              :can_view_deleted_content,
               :cooked,
               :raw,
               :actions_summary,
