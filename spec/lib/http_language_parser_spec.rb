@@ -17,4 +17,14 @@ describe HttpLanguageParser do
     expect(HttpLanguageParser.parse("zh-CN")).to eq("zh_CN")
     expect(HttpLanguageParser.parse("zh_CN")).to eq("zh_CN")
   end
+
+  it "ignores languages listed after the maximum length" do
+    header = ("x" * HttpLanguageParser::MAX_HEADER_LENGTH) + ",fr"
+
+    expect(HttpLanguageParser.parse(header)).to eq(SiteSetting.default_locale)
+  end
+
+  it "returns the default locale when the value is not a string" do
+    expect(HttpLanguageParser.parse(["fr"])).to eq(SiteSetting.default_locale)
+  end
 end
