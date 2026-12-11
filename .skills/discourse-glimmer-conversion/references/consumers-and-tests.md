@@ -17,8 +17,7 @@ Inspect functions that receive the component instance. For example,
 implements legacy dependent keys with `context.get()`. This needs a plugin API change
 before the conversion. A plain arg callback can also depend on its receiver.
 `this.args.done()` supplies the args object where `this.done()` supplied the component.
-Preserve the receiver when it is part of the contract. In #43534 only the
-`WatchedWordUploader` test used it, so the test could assert the actual callback contract.
+Preserve the receiver when it is part of the contract.
 
 ### Extension changes
 
@@ -43,8 +42,8 @@ declarations under `frontend/discourse-types/declarations/` and restart `bin/dev
   by external consumers even if in-tree callers pass nothing.
 - Update an in-repo `api.modifyClass` patch for Glimmer args and lifecycle, or fold it
   into the component if appropriate. Before replacing a patch's `classNameBindings`,
-  check downstream CSS and selectors. For `SearchResultEntry`, a private plugin relied
-  on `.ai-result`. #44615 preserved the class through a value transformer.
+  check downstream CSS and selectors. A class that external code relies on can be kept
+  through a value transformer (#44615).
 
 ### Plugin outlets
 
@@ -118,23 +117,18 @@ assert.strictEqual(status.emoji, "mega", "writes the picked emoji to the status 
 - One test per redesigned two-way binding (callback fires, arg is not mutated). Render the
   converted component directly with a recording callback. A test through the real parent
   can miss callback removal when a [classic child writes through](data-flow.md#5-built-in-inputs-inside-the-converted-component).
-  The theme editor's in-place enum test still passed with `@onChange` removed. Make the
-  direct test fail when you remove the callback.
+  Make the direct test fail when you remove the callback.
 - A test for a `get()` read must change *only* the untracked field. If the same change also
   flips a tracked value the template reads around the getter (an `{{#if}}` block), the block
-  renders fresh and the test passes without the fix. `ComposerActionTitle` reads
-  `Composer#action` (plain) through `get()`; switching REPLY → EDIT also creates the reply
-  target that wraps the button, so the test switches EDIT → EDIT_SHARED_DRAFT, where the
-  target stays and only the `=== EDIT` check flips. Check the field is really untracked
-  first: `Post#can_edit` is a tracked accessor and needed no `get()`.
+  renders fresh and the test passes without the fix (`ComposerActionTitle`'s test switches
+  EDIT → EDIT_SHARED_DRAFT for this reason). Check the field is really untracked first: a
+  tracked accessor needs no `get()`.
 - A mutation that removes `@tracked` from a field written through `(mut this.x)` still
   passes: `mut` writes with `set()`, which notifies the template on any field. Only plain
   assignments (`this.x = v`) need the decorator to update the DOM.
-- A test category takes its subcategories from the site fixtures by id:
-  `Category#subcategories` reads `site.categoriesByParentId`, so
-  `store.createRecord("category", { id: 2, ... })` got fixture category 2's children, its
-  `isHidden` was false, and a muted-list test failed on the classic file as well. Use
-  childless fixture ids (3, 4); an id the site does not know breaks the category helpers.
+- A test category takes its subcategories from the site fixtures by id
+  (`Category#subcategories` reads `site.categoriesByParentId`). Use childless fixture ids
+  (3, 4); an id the site does not know breaks the category helpers.
 - `settled()` does not wait for an Uppy upload to complete. Hold the upload request in
   pretender to assert the in-flight state, then `waitUntil` the finished state.
 - `discourseLater` runs as soon as the test settles, so a delayed side effect fires inside
@@ -163,12 +157,10 @@ uses a PascalCase component name.
   picked up normally.
 - **After editing a file for a mutation run**, wait for `[ember] Rebuild complete ... <path>`
   in the `bin/dev` log, both after the mutation and after restoring it. A fixed `sleep` is not
-  enough for a widely imported module (`d-user-info` rebuilt 89 files), and the run then
-  tests the old bundle.
+  enough for a widely imported module, and the run then tests the old bundle.
 - **After copying other versions over your files and back** (to compare against the
-  classic file), the watcher can keep serving a stale module (`bulk-user-suspend-confirmation`
-  stayed at `origin/main`'s version for an hour; `touch` did not help). Restart `bin/dev`
-  before system specs, which load the same `frontend/discourse/dist`.
+  classic file), the watcher can keep serving a stale module, and `touch` does not help.
+  Restart `bin/dev` before system specs, which load the same `frontend/discourse/dist`.
 
 ### Components that mount a third-party editor
 

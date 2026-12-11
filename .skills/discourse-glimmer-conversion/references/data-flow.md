@@ -41,10 +41,9 @@ own state and use `@tracked` when the write must update a template or effect.
 For each written arg, look at every call site's owner (the parent component, controller,
 or route template) and answer: after the child writes, does the parent read the value?
 Check whether the parent renders the value, forwards it, reads it in a getter, or sends
-it in a request. Also check whether the parent writes it later. `AdminEditableField`
-opened edit mode and the caller closed it after saving (#43541). Local `@tracked` state
-broke the save path. The caller owns `@editing`, and the child requests a change through
-`@toggleEditing`.
+it in a request. Also check whether the parent writes it later: then the parent owns the
+state and the child requests a change through a callback (`AdminEditableField`'s `@editing`
+and `@toggleEditing`, #43541).
 
 ## 3. Choose the redesign
 
@@ -60,8 +59,8 @@ The parent passed a starting value and never looked again. The child keeps a loc
 ```
 
 A field initializer or constructor seeds a snapshot, including when the initializer wraps
-the arg in a function. Lint can miss the wrapped form. `GamificationLeaderboard` stayed
-mounted across `/leaderboard/:id` and kept the old period. Use
+the arg in a function (lint can miss that form), and a component can stay mounted across a
+route change. Use
 `@resettableTracked selectedTopicId = this.args.selectedTopicId;` when the copy must reset
 with the arg, or lift the state to the parent. A [guarded reset](feature-mapping.md#lifecycle)
 may need to keep state when an arg clears.
@@ -109,11 +108,9 @@ input and add the callback next to it: `@value={{this.x}} @onChange={{this.setX}
 Discourse-wide shape (select-kit, DTextField, form-kit).
 
 The callback must carry every value the binding did. `<Input @value>` wrote back on every
-change, clearing included. Pikaday's `onSelect` never fires for an emptied field, so
-`DDatePicker` also reports `""` from the input's `change` event. Pikaday fires that
-event itself, tagged `firedBy`, both for the component's reset while loading and for a
-user's Delete in the calendar. Skip only the one the component's own setup caused
-(#47303).
+change, clearing included, and a wrapped library's select callback may never fire for an
+emptied field. Report the cleared value from the input's own event, skipping only events
+the component's setup caused (`DDatePicker`, #47303).
 
 Classic `set()` notified only when the value changed. A setter callback into a `@tracked`
 field dirties it on every call. When the old write sat on a hot path (scroll, resize),
@@ -151,8 +148,7 @@ the action instead of writing into `info`.
 
 When the owner is a route controller, pass `@onChange={{@controller.someAction}}` or
 `{{fn (mut @controller.x)}}` from the route template. Sweep every invocation, bundled
-`plugins/` included: the styleguide's `DDatePicker` examples kept passing only `@value`
-and silently stopped updating (#47303). See
+`plugins/` included: a caller still passing only `@value` silently stops updating. See
 [consumer updates](consumers-and-tests.md#what-each-call-site-needs) for wrapper args
 and plugin outlets.
 
@@ -190,9 +186,8 @@ did (`changeValueCallback`, #43541 and #44570). Deriving the forwarded value wit
 or splitting a string can break its write-through behavior.
 
 When moving serialization from a child into a callback, check its defaults and the
-server's stored format. `url-list` relied on `ValueList` joining with newlines for
-`default_avatars`. The server splits that setting on newlines while the other list settings
-use `|` (#44570).
+server's stored format: `ValueList` joined with newlines, which one setting needs while
+the other list settings use `|` (#44570).
 
 ## 6. `{{action}}` and `{{mut}}` leftovers at call sites
 

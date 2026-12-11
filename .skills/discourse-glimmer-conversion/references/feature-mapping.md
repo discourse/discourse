@@ -82,8 +82,7 @@ A classic component with a wrapper whose template also splats `...attributes` on
 inner element applied invocation attributes to both, `id` included. CSS ancestor
 selectors, `getElementById`, and `<label for>` resolved to the wrapper. Put
 `...attributes` on the recreated wrapper and forward only what callers need on the inner
-element. `DDatePicker` first moved it to its `<input>`, and FormKit's
-`.form-kit__control-calendar .date-picker { display: none }` stopped matching (#47303).
+element; moving it to the inner element breaks callers' wrapper selectors (#47303).
 
 Use `dConcatClass` from `discourse/ui-kit/helpers/d-concat-class` for class bindings.
 Binding syntax: `"flag:on"` → `(if this.flag "on")`; `"flag:on:off"` → `(if this.flag "on"
@@ -170,10 +169,8 @@ when replacing the action helper's `value` option.
 ```
 
 Before adding a `?? DEFAULT` getter, check whether the default is observably different
-from `undefined` at every read site. `selectableUserBadges = null` (`badge-title`) was read
-only through `(badges || [])` and select-kit's `makeArray`, both of which treat `null` and
-`undefined` alike, so `this.args.selectableUserBadges` alone was faithful and the getter
-would have been noise. Add the getter when the default is a real value, when a consumer
+from `undefined` at every read site. A `null` default read only through `(x || [])` or
+`makeArray` needs no getter. Add the getter when the default is a real value, when a consumer
 distinguishes the two (`in`, `hasOwnProperty`, `=== null`, a `??` of its own), or when
 callers exist that do not pass the arg.
 
@@ -543,13 +540,12 @@ until it used `{{#if}}...{{else}}` (`94b309b05e0`).
 - `trackedArray`/`@trackedArray` content changes are bridged into `@computed` dependencies
   by core (`11fac4c6bca`), so classic consumers of a model you make tracked keep working.
 - To rerender on edits to a model field that changes in place, bump a private tracked
-  revision on each edit and read the model, rather than caching the last edit. The cached
-  draft outlived a save: `AdminThemeEditor` kept showing unsaved text after a save
-  replaced `theme_fields` and the user switched fields and back (#47303). Wrap the model
-  read in `untrack` when an external replacement must not reach an editor mid-typing;
-  CodeMirror replaces its whole document, undo history included, whenever `@value`
+  revision on each edit and read the model, rather than caching the last edit: a cached
+  draft outlives a save that replaces the model (`AdminThemeEditor`, #47303). Wrap the
+  model read in `untrack` when an external replacement must not reach an editor mid-typing;
+  a code editor replaces its whole document, undo history included, whenever `@value`
   changes.
 - A fallback shown for an empty value (starter code) belongs to opening the field, not to
-  every render. Re-deriving it after an edit emptied the field put it straight back into
-  CodeMirror. Keep per-field state in a `@cached` getter that reads the identifying args
+  every render: re-derived after an edit empties the field, it goes straight back into the
+  editor. Keep per-field state in a `@cached` getter that reads the identifying args
   (#47303).

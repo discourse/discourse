@@ -17,10 +17,11 @@ on `0-a-skill` from an explicit list of the files you touched.
 Run `git fetch origin main`, then
 `.skills/discourse-glimmer-conversion/scripts/rank-targets.py`. It reads
 `origin/main` directly and prints the live counts and risk ranking. It excludes files in
-open `glimmer-conversion` PRs, select-kit and its subclasses (never converted: select-kit is
-being replaced, see #47107), and subclasses that convert with a listed base. Use `--list` for the full classic inventory. The ranking weighs
-lifecycle and element work, mixins, subclasses, bindings, consumers, and size. Every pick
-still gets the [preflight](SKILL.md#preflight).
+open `glimmer-conversion` PRs, select-kit and its subclasses (see
+[scope](SKILL.md#step-0-scope)), and subclasses that convert with a listed base. Use
+`--list` for the full classic inventory. The ranking weighs lifecycle and element work,
+mixins, subclasses, bindings, consumers, and size. Every pick still gets the
+[preflight](SKILL.md#preflight).
 
 - **`DEAD?`** means the search found no consumer. Confirm reachability before proposing
   deletion in a separate PR, as in #43390 and #43531.
@@ -114,7 +115,12 @@ and `discourse-org` organizations, or under "Third-party repos". Also log follow
 work needed, such as groundwork, CI fixes to land a fix, or fixes the skill's checks found,
 with `(follow-up)` after the link. Keep PRs that were closed without merging, marked
 `(closed)`: the log counts PRs opened. A PR that deleted a dead component instead of
-converting it is marked `(removed as unused)`. Combine suffixes with a comma.
+converting it is marked `(removed as unused)`. A PR against a branch other than the default
+names the branch, as in `(d-compat/2026.11)`. Combine suffixes with a comma.
+
+A nested bullet is a component path, except under a `(follow-up)`, where it says what the PR
+did. A fix outside core can land before its conversion, so its component may have no core
+entry yet.
 `scripts/component-history.py` shows the counts of PRs outside core.
 
 Run `scripts/refresh-progress.py` after appending. A merged PR gets ☑️, an approved PR gets

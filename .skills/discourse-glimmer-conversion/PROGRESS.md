@@ -1,6 +1,6 @@
 # Glimmer conversion PRs
 
-☑️ merged · ✅ approved · no mark: open, or closed when marked `(closed)`
+☑️ merged · ✅ approved · no mark: open, or closed when marked `(closed)` · suffixes: see [PLAN.md](PLAN.md#record-the-pr)
 
 ## Core
 
@@ -269,10 +269,10 @@
   - CI fixes to land #1450
 - [discourse/discourse-sitelgroup-theme#62](https://github.com/discourse/discourse-sitelgroup-theme/pull/62) ☑️
   - categories-only
-- [discourse/discourse-sitelgroup-theme#63](https://github.com/discourse/discourse-sitelgroup-theme/pull/63) (closed)
-  - categories-only (d-compat/2026.11)
-- [discourse/discourse-sitelgroup-theme#64](https://github.com/discourse/discourse-sitelgroup-theme/pull/64) (closed)
-  - categories-only (d-compat/2026.10)
+- [discourse/discourse-sitelgroup-theme#63](https://github.com/discourse/discourse-sitelgroup-theme/pull/63) (closed, d-compat/2026.11)
+  - categories-only
+- [discourse/discourse-sitelgroup-theme#64](https://github.com/discourse/discourse-sitelgroup-theme/pull/64) (closed, d-compat/2026.10)
+  - categories-only
 - [discourse/discourse-asana-theme#208](https://github.com/discourse/discourse-asana-theme/pull/208) ☑️
   - d-navigation
 - [discourse/discourse-cartalk#49](https://github.com/discourse/discourse-cartalk/pull/49) ☑️
