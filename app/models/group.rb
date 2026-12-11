@@ -1015,7 +1015,7 @@ class Group < ActiveRecord::Base
   end
 
   def staff?
-    STAFF_GROUPS.include?(name.to_sym)
+    STAFF_GROUPS.any? { |group| AUTO_GROUPS[group] == id }
   end
 
   def self.member_of(groups, user)

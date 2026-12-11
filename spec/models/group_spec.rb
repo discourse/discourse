@@ -778,6 +778,21 @@ RSpec.describe Group do
     expect(g.human_users).to contain_exactly(admin, other_admin, other_user)
   end
 
+  describe "#staff?" do
+    it "is true for the staff groups, also when their names are localized" do
+      Group[:moderators].update!(name: "Moderatoren")
+
+      expect(Group[:admins].staff?).to eq(true)
+      expect(Group.find(Group::AUTO_GROUPS[:moderators]).staff?).to eq(true)
+      expect(Group[:staff].staff?).to eq(true)
+    end
+
+    it "is false for other groups" do
+      expect(Group[:trust_level_4].staff?).to eq(false)
+      expect(Fabricate(:group, name: "admins_club").staff?).to eq(false)
+    end
+  end
+
   describe ".reset_user_count" do
     fab!(:bot)
     fab!(:group)
