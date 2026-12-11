@@ -288,7 +288,10 @@ describe "Reviewables" do
         review_page.select_bundled_action(queued_post_reviewable, "delete_user")
 
         expect(dialog).to have_content(
-          "Are you sure you want to delete @#{queued_post_reviewable.target_created_by.username}?",
+          I18n.t(
+            "reviewables.actions.reject_user.delete.confirm",
+            username: queued_post_reviewable.target_created_by.username,
+          ),
         )
         expect(page).to have_css(".dialog-footer .btn-danger", text: I18n.t("js.delete"))
         dialog.click_danger
@@ -307,10 +310,13 @@ describe "Reviewables" do
         review_page.select_bundled_action(queued_post_reviewable, "delete_user")
 
         expect(modal).to have_action_title(
-          "Delete @#{queued_post_reviewable.target_created_by.username}?",
+          I18n.t(
+            "reviewables.actions.reject_user.delete.confirm_title",
+            username: queued_post_reviewable.target_created_by.username,
+          ),
         )
         expect(modal).to have_classification
-        modal.confirm("Delete user")
+        modal.confirm(I18n.t("reviewables.actions.reject_user.delete.title"))
 
         expect(review_page).to have_reviewable_with_problem_confirmed_status(queued_post_reviewable)
         expect(queued_post_reviewable.reload.target_created_by).to be_nil

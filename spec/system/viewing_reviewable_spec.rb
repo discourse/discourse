@@ -310,7 +310,13 @@ describe "Viewing reviewable item" do
       reviewable,
       I18n.t("js.review.pending_post_approval"),
     )
-    expect(review_page).to have_answers_starting_with(reviewable, ["Deny post", "Approve post"])
+    expect(review_page).to have_answers_starting_with(
+      reviewable,
+      [
+        I18n.t("reviewables.actions.deny_post.title"),
+        I18n.t("reviewables.actions.approve_post.action_title"),
+      ],
+    )
 
     review_page.select_action(reviewable, "post-approve")
 
@@ -330,7 +336,10 @@ describe "Viewing reviewable item" do
       )
       expect(review_page).to have_answers_starting_with(
         reviewable_queued_post,
-        ["Deny post", "Approve post"],
+        [
+          I18n.t("reviewables.actions.deny_post.title"),
+          I18n.t("reviewables.actions.approve_post.action_title"),
+        ],
       )
       expect(review_page).to have_first_answer(reviewable_queued_post, "reviewable-action-dropdown")
 
@@ -430,7 +439,10 @@ describe "Viewing reviewable item" do
       )
       expect(review_page).to have_answers_starting_with(
         reviewable,
-        ["Deny account", "Approve account"],
+        [
+          I18n.t("reviewables.actions.deny_account.title"),
+          I18n.t("reviewables.actions.approve_user.action_title"),
+        ],
       )
 
       review_page.click_approve_user_button
@@ -455,7 +467,10 @@ describe "Viewing reviewable item" do
     expect(review_page).to have_context_question(reviewable, I18n.t("js.review.account_review"))
     expect(review_page).to have_answers_starting_with(
       reviewable,
-      ["Deny account", "Approve account"],
+      [
+        I18n.t("reviewables.actions.deny_account.title"),
+        I18n.t("reviewables.actions.approve_user.action_title"),
+      ],
     )
 
     review_page.select_action(reviewable, "user-approve_account_review")
@@ -483,7 +498,13 @@ describe "Viewing reviewable item" do
         reviewable,
         I18n.t("js.review.context_question.approve_post"),
       )
-      expect(review_page).to have_answers_starting_with(reviewable, %w[Yes No])
+      expect(review_page).to have_answers_starting_with(
+        reviewable,
+        [
+          I18n.t("reviewables.actions.approve_post.title"),
+          I18n.t("reviewables.actions.reject_post_bundle.title"),
+        ],
+      )
       expect(review_page).to have_first_answer(reviewable, "approve-post")
     end
 

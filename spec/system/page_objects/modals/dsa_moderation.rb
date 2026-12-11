@@ -25,7 +25,7 @@ module PageObjects
       def has_dsa_learn_more_link?(url)
         has_css?(
           "[role='tooltip'] a[href='#{url}'][target='_blank']",
-          text: I18n.t("js.learn_more"),
+          text: Nokogiri::HTML5.fragment(I18n.t("js.dsa_statements.help")).at("a").text,
         )
       end
 

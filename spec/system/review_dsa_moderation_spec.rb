@@ -8,11 +8,15 @@ describe "Classifying reviewable moderation" do
   let(:modal) { PageObjects::Modals::DsaModeration.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:rule) { { ground: "Be respectful", explanation: "Personal attacks are not allowed." } }
-  let(:category) { "Other violation of terms and conditions" }
-  let(:changed_category) { "Scams and fraud" }
+  let(:category) { I18n.t("dsa_statements.categories.STATEMENT_CATEGORY_OTHER_VIOLATION_TC") }
+  let(:changed_category) { I18n.t("dsa_statements.categories.STATEMENT_CATEGORY_SCAMS_AND_FRAUD") }
+  let(:dsa_help) { I18n.t("js.dsa_statements.help").split("<br>").first }
+  let(:context_question) do
+    review_page.flagged_context_question("reviewable_flagged_post", "inappropriate")
+  end
 
   let(:note) do
-    "Classified this moderation decision for DSA reporting. Community rule: #{rule[:ground]} Category: #{category}"
+    I18n.t("dsa_statements.classification_note", ground: rule[:ground], category:).gsub("\n", " ")
   end
 
   before do
@@ -30,14 +34,14 @@ describe "Classifying reviewable moderation" do
 
     review_page.visit_reviewable(reviewable)
 
-    expect(review_page).to have_context_question(reviewable, "Is this post inappropriate?")
+    expect(review_page).to have_context_question(reviewable, context_question)
     expect(review_page).to have_no_standalone_classification
 
     review_page.select_bundled_action(reviewable, "post-agree_and_suspend", bundle_index: 1)
 
-    expect(modal).to have_action_title("Suspend User")
+    expect(modal).to have_action_title(I18n.t("admin_js.admin.user.suspend_modal_title"))
     expect(modal).to have_cancel_button
-    expect(review_page).to have_context_question(reviewable, "Is this post inappropriate?")
+    expect(review_page).to have_context_question(reviewable, context_question)
 
     penalty_modal.set_future_date("two_weeks")
 
@@ -46,17 +50,15 @@ describe "Classifying reviewable moderation" do
     penalty_modal.fill_in_suspend_reason("Repeated personal attacks.")
     modal.continue
 
-    expect(modal).to have_action_title("Suspend User")
+    expect(modal).to have_action_title(I18n.t("admin_js.admin.user.suspend_modal_title"))
     expect(modal).to have_classification
     expect(modal).to have_selected_rule(rule[:ground])
-    expect(modal).to have_focused_step("DSA classification")
+    expect(modal).to have_focused_step(I18n.t("js.dsa_statements.title"))
     expect(modal).to have_no_cancel_button
 
     modal.open_dsa_help
 
-    expect(modal).to have_classification_help(
-      "The EU Digital Services Act asks platforms to record why content was moderated.",
-    )
+    expect(modal).to have_classification_help(dsa_help)
     expect(modal).to have_dsa_learn_more_link(
       "https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms",
     )
@@ -75,8 +77,8 @@ describe "Classifying reviewable moderation" do
 
     modal.back
 
-    expect(modal).to have_focused_step("Action details")
-    expect(modal).to have_action_title("Suspend User")
+    expect(modal).to have_focused_step(I18n.t("js.review.moderation_steps.action"))
+    expect(modal).to have_action_title(I18n.t("admin_js.admin.user.suspend_modal_title"))
     expect(penalty_modal).to have_suspend_reason("Repeated personal attacks.")
 
     modal.continue
@@ -85,7 +87,7 @@ describe "Classifying reviewable moderation" do
 
     modal.click_previous_step
 
-    expect(modal).to have_focused_step("Action details")
+    expect(modal).to have_focused_step(I18n.t("js.review.moderation_steps.action"))
     expect(penalty_modal).to have_suspend_reason("Repeated personal attacks.")
 
     modal.continue
@@ -109,7 +111,7 @@ describe "Classifying reviewable moderation" do
 
     expect(modal).to have_selected_category(category)
 
-    modal.confirm("Suspend")
+    modal.confirm(I18n.t("admin_js.admin.user.suspend"))
 
     expect(modal).to be_closed
     expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
@@ -132,17 +134,21 @@ describe "Classifying reviewable moderation" do
 
     review_page.visit_reviewable(reviewable)
     review_page.select_bundled_action(reviewable, "post-agree_and_hide", bundle_index: 1)
-    modal.confirm("Save classification")
+    modal.confirm(I18n.t("js.dsa_statements.save"))
 
     expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
 
     sign_in(post.user)
     visit("/")
-    click_link("My messages")
-    click_link("Post hidden by community flags")
+    click_link(I18n.t("js.sidebar.sections.community.links.my_messages.content"))
+    click_link(I18n.t("system_messages.post_hidden.subject_template"))
 
     topic_page = PageObjects::Pages::Topic.new
-    expect(topic_page).to have_post_content(post_number: 1, content: "flagged as inappropriate")
+    flag_reason =
+      ActionView::Base.full_sanitizer.sanitize(
+        PrettyText.cook(I18n.t("flag_reasons.inappropriate", base_path: Discourse.base_path)),
+      )
+    expect(topic_page).to have_post_content(post_number: 1, content: flag_reason.strip)
     expect(topic_page).to have_collapsed_details(rule[:ground])
     topic_page.expand_details(rule[:ground])
     expect(topic_page).to have_post_content(post_number: 1, content: rule[:explanation])
@@ -160,17 +166,17 @@ describe "Classifying reviewable moderation" do
     review_page.visit_reviewable(reviewable)
     review_page.select_bundled_action(reviewable, "post-agree_and_edit", bundle_index: 1)
 
-    expect(modal).to have_action_title("Edit post")
-    expect(modal).to have_steps("DSA classification", "Edit post")
-    expect(modal).to have_selected_rule("Choose a community rule")
+    edit_post = I18n.t("reviewables.actions.agree_and_edit.title")
+    expect(modal).to have_action_title(edit_post)
+    expect(modal).to have_steps(I18n.t("js.dsa_statements.title"), edit_post)
+    expect(modal).to have_selected_rule(I18n.t("js.dsa_statements.rule_prompt"))
 
     modal.open_dsa_help
 
-    expect(modal).to have_classification_help(
-      "The EU Digital Services Act asks platforms to record why content was moderated.",
-    )
+    expect(modal).to have_classification_help(dsa_help)
 
-    category_help = "Select the EU Digital Services Act category that best describes the violation."
+    category_help =
+      ActionView::Base.full_sanitizer.sanitize(I18n.t("js.dsa_statements.category_help"))
     modal.hover_category_help
 
     expect(modal).to have_classification_help(category_help)
@@ -192,9 +198,13 @@ describe "Classifying reviewable moderation" do
 
     expect(modal).to have_no_classification_menu
 
-    modal.confirm("Continue to editor")
+    modal.confirm(I18n.t("js.review.continue_to_editor"))
 
-    expect(modal).to have_accessible_field_description("community_rule", "Required", invalid: true)
+    expect(modal).to have_accessible_field_description(
+      "community_rule",
+      I18n.t("js.form_kit.errors.required"),
+      invalid: true,
+    )
 
     modal.select_rule(rule[:ground])
 
@@ -203,7 +213,7 @@ describe "Classifying reviewable moderation" do
     expect(page).to have_no_text(rule[:explanation])
     expect(modal).to have_selected_category(category)
 
-    modal.confirm("Continue to editor")
+    modal.confirm(I18n.t("js.review.continue_to_editor"))
 
     expect(modal).to be_closed
     expect(composer).to be_opened
@@ -222,7 +232,7 @@ describe "Classifying reviewable moderation" do
 
     review_page.select_bundled_action(reviewable, "post-agree_and_edit", bundle_index: 1)
     modal.select_rule(rule[:ground])
-    modal.confirm("Continue to editor")
+    modal.confirm(I18n.t("js.review.continue_to_editor"))
 
     expect(composer).to be_opened
 

@@ -95,9 +95,7 @@ RSpec.describe "Illegal content notices" do
     expect(notice_modal).to have_verified_email
 
     notice_modal.enter_report(name: "Alex Morgan", explanation:)
-    expect(notice_modal).to have_declaration(
-      "I honestly believe that the facts and claims in this report are true and complete",
-    )
+    expect(notice_modal).to have_declaration(I18n.t("js.dsa_notice.declaration"))
     notice_modal.accept_declaration
     notice_modal.submit_report
     expect(notice_modal).to have_confirmation
