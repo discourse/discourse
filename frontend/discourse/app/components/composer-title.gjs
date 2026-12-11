@@ -1,7 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { on } from "@ember/modifier";
 import { get } from "@ember/object";
-import { next, schedule } from "@ember/runloop";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import { load } from "pretty-text/oneboxer";
@@ -11,7 +12,6 @@ import helperFn from "discourse/helpers/helper-fn";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import discourseDebounce from "discourse/lib/debounce";
-import { isTesting } from "discourse/lib/environment";
 import putCursorAtEnd from "discourse/lib/put-cursor-at-end";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -22,69 +22,58 @@ export default class ComposerTitle extends Component {
 
   @tracked isTitleFocused = false;
 
-  setupInput = modifier((element) => {
-    const titleInput = element.querySelector("input");
-    this.#input = titleInput;
+  onFocus = () => (this.isTitleFocused = true);
+  onBlur = () => (this.isTitleFocused = false);
 
-    const onFocus = () => (this.isTitleFocused = true);
-    const onBlur = () => (this.isTitleFocused = false);
-    titleInput.addEventListener("focus", onFocus);
-    titleInput.addEventListener("blur", onBlur);
+  setupInput = modifier((input) => {
+    this.#input = input;
 
     if (this.#focusTitle) {
-      schedule("afterRender", () => putCursorAtEnd(titleInput));
+      schedule("afterRender", () => putCursorAtEnd(input));
     }
 
-    return () => {
-      titleInput.removeEventListener("focus", onFocus);
-      titleInput.removeEventListener("blur", onBlur);
-      this.#input = null;
-    };
+    return () => (this.#input = null);
   });
 
   titleChanged = helperFn(() => {
-    if (get(this.args.composer, "titleLength") === 0) {
+    if (this.args.composer.titleLength === 0) {
       this.#autoPosted = false;
+      return;
     }
     if (this.#autoPosted || !this.watchForLink) {
       return;
     }
 
-    if (isTesting()) {
-      // not ideal but we don't want to run this in current
-      // runloop to avoid an error in console
-      next(() => this.#checkForUrl());
-    } else {
-      discourseDebounce(this, this.#checkForUrl, 500);
-    }
+    discourseDebounce(this, this.#checkForUrl, 500);
   });
 
   clearFeaturedLink = helperFn(() => {
-    const reply = get(this.args.composer, "reply");
+    const { reply } = this.args.composer;
     if (reply === this.#lastReply) {
       return;
     }
     this.#lastReply = reply;
 
-    schedule("afterRender", () => {
-      if (this.watchForLink && this.#bodyIsDefault()) {
-        this.args.composer.set("featuredLink", null);
-      }
-    });
+    if (this.watchForLink && this.#bodyIsDefault()) {
+      schedule("afterRender", () =>
+        this.args.composer.set("featuredLink", null)
+      );
+    }
   });
 
   #autoPosted = false;
   #focusTitle = this.args.focusTarget === "title";
   #input = null;
-  #lastReply = get(this.args.composer, "reply");
+  #lastReply = this.args.composer.reply;
 
   get watchForLink() {
-    return get(this.args.composer, "canEditTopicFeaturedLink");
+    return this.args.composer.canEditTopicFeaturedLink;
   }
 
   get disabled() {
     const { composer } = this.args;
-    return get(composer, "loading") || get(composer, "disableTitleInput");
+    // `loading` is a plain field written with `set()`.
+    return get(composer, "loading") || composer.disableTitleInput;
   }
 
   get validation() {
@@ -93,13 +82,13 @@ export default class ComposerTitle extends Component {
     }
 
     const { composer } = this.args;
-    const titleLength = get(composer, "titleLength");
+    const { titleLength } = composer;
     let reason;
     if (titleLength < 1) {
       reason = i18n("composer.error.title_missing");
-    } else if (get(composer, "missingTitleCharacters") > 0) {
+    } else if (composer.missingTitleCharacters > 0) {
       reason = i18n("composer.error.title_too_short", {
-        count: get(composer, "minimumTitleLength"),
+        count: composer.minimumTitleLength,
       });
     } else if (titleLength > this.siteSettings.max_topic_title_length) {
       reason = i18n("composer.error.title_too_long", {
@@ -119,9 +108,9 @@ export default class ComposerTitle extends Component {
   }
 
   get isAbsoluteUrl() {
-    const title = get(this.args.composer, "title");
+    const { title, titleLength } = this.args.composer;
     return (
-      get(this.args.composer, "titleLength") > 0 &&
+      titleLength > 0 &&
       /^(https?:)?\/\/[\w\.\-]+/i.test(title) &&
       !/\s/.test(title)
     );
@@ -129,10 +118,7 @@ export default class ComposerTitle extends Component {
 
   get titleAriaLabel() {
     const { composer } = this.args;
-    return (
-      get(composer, "categoryTitlePlaceholder") ||
-      i18n(get(composer, "titlePlaceholder"))
-    );
+    return composer.categoryTitlePlaceholder || i18n(composer.titlePlaceholder);
   }
 
   #changeTitle(val) {
@@ -143,10 +129,9 @@ export default class ComposerTitle extends Component {
 
   #bodyIsDefault() {
     const { composer } = this.args;
-    const reply = get(composer, "reply") || "";
+    const reply = composer.reply || "";
     return (
-      reply.length === 0 ||
-      reply === (get(composer, "category.topic_template") || "")
+      reply.length === 0 || reply === (composer.category?.topic_template || "")
     );
   }
 
@@ -160,7 +145,7 @@ export default class ComposerTitle extends Component {
     }
 
     const { composer } = this.args;
-    const title = get(composer, "title");
+    const { title } = composer;
 
     // only feature links to external sites
     if (
@@ -180,8 +165,8 @@ export default class ComposerTitle extends Component {
       refresh: false,
       ajax,
       synchronous: true,
-      categoryId: get(composer, "category.id"),
-      topicId: get(composer, "topic.id"),
+      categoryId: composer.category?.id,
+      topicId: composer.topic?.id,
     });
 
     const done = () => {
@@ -196,7 +181,7 @@ export default class ComposerTitle extends Component {
     if (loadOnebox && loadOnebox.then) {
       loadOnebox
         .then(() => {
-          const v = lookupCache(get(composer, "title"));
+          const v = lookupCache(composer.title);
           this.#updatePost(v ? v : link);
         })
         .finally(done);
@@ -210,7 +195,7 @@ export default class ComposerTitle extends Component {
     if (html) {
       const frag = document.createRange().createContextualFragment(html);
       const { composer } = this.args;
-      const title = get(composer, "title");
+      const { title } = composer;
 
       this.#autoPosted = true;
       composer.set("featuredLink", title);
@@ -248,7 +233,7 @@ export default class ComposerTitle extends Component {
   <template>
     {{this.titleChanged}}
     {{this.clearFeaturedLink}}
-    <div class="title-input" ...attributes {{this.setupInput}}>
+    <div class="title-input" ...attributes>
       <DTextField
         @aria-label={{this.titleAriaLabel}}
         @autocomplete="off"
@@ -258,6 +243,9 @@ export default class ComposerTitle extends Component {
         @placeholder={{@composer.categoryTitlePlaceholder}}
         @placeholderKey={{@composer.titlePlaceholder}}
         @value={{@composer.title}}
+        {{this.setupInput}}
+        {{on "focus" this.onFocus}}
+        {{on "blur" this.onBlur}}
       />
 
       <PluginOutlet
