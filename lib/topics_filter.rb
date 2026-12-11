@@ -91,8 +91,8 @@ class TopicsFilter
       filters_count += filter_conditions_count(filter, value)
 
       if filters_count > MAX_FILTERS
-        invalid_filter!("#{key_prefix}#{key}:#{value}")
-        next
+        raise Discourse::InvalidParameters,
+              "Too many topic filter conditions (maximum #{MAX_FILTERS})"
       end
 
       filters[filter] << [key_prefix, value]
@@ -403,7 +403,7 @@ class TopicsFilter
 
     if %w[tag users group].include?(filter) ||
          DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
-      return value.count("+") + 1
+      return value.gsub(/#{QUOTED_VALUE_PATTERN}/, "").count("+") + 1
     end
 
     1

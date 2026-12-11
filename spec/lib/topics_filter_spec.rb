@@ -179,7 +179,7 @@ RSpec.describe TopicsFilter do
       expect(filter.invalid_filters).to eq([])
     end
 
-    it "applies no more than the maximum number of filters and reports the rest" do
+    it "rejects queries with more than the maximum number of filters" do
       closed_topic = Fabricate(:topic, closed: true)
       query = Array.new(20, "status:closed").join(" ")
 
@@ -189,11 +189,10 @@ RSpec.describe TopicsFilter do
       expect(ids).to contain_exactly(closed_topic.id)
       expect(filter.invalid_filters).to eq([])
 
-      filter = TopicsFilter.new(guardian: Guardian.new)
-      ids = filter.filter_from_query_string("#{query} status:unlisted -status:closed").pluck(:id)
-
-      expect(ids).to contain_exactly(closed_topic.id)
-      expect(filter.invalid_filters).to eq(%w[status:unlisted -status:closed])
+      expect { filter.filter_from_query_string("#{query} status:unlisted") }.to raise_error(
+        Discourse::InvalidParameters,
+        /maximum 20/,
+      )
     end
 
     it "counts every name of a filter that requires all of its names" do
@@ -205,11 +204,9 @@ RSpec.describe TopicsFilter do
       expect(scope.to_sql.scan("EXISTS").size).to eq(20)
       expect(filter.invalid_filters).to eq([])
 
-      filter = TopicsFilter.new(guardian: Guardian.new)
-      scope = filter.filter_from_query_string("users:#{usernames.join("+")} status:open")
-
-      expect(scope.to_sql).not_to include("EXISTS")
-      expect(filter.invalid_filters).to eq(["users:#{usernames.join("+")}", "status:open"])
+      expect do
+        filter.filter_from_query_string("users:#{usernames.join("+")} status:open")
+      end.to raise_error(Discourse::InvalidParameters)
     end
 
     it "counts every comma-separated category slug as a separate filter" do
@@ -227,11 +224,9 @@ RSpec.describe TopicsFilter do
 
       over_limit = "#{within_limit},#{Fabricate(:category).slug}"
 
-      filter = TopicsFilter.new(guardian: Guardian.new)
-      ids = filter.filter_from_query_string(over_limit).pluck(:id)
-
-      expect(ids).to include(included.id, outside.id)
-      expect(filter.invalid_filters).to eq([over_limit])
+      expect { filter.filter_from_query_string(over_limit) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
     end
 
     it "counts every match-all term of a custom filter" do
@@ -256,17 +251,11 @@ RSpec.describe TopicsFilter do
 
       over_limit = "custom-match-all:#{(1..21).to_a.join("+")}"
 
-      filter = TopicsFilter.new(guardian: Guardian.new)
-      scope = filter.filter_from_query_string(over_limit)
-
-      expect(scope.to_sql).not_to include('FROM "topic_tags"')
-      expect(filter.invalid_filters).to eq([over_limit])
-
-      filter = TopicsFilter.new(guardian: Guardian.new)
-      scope = filter.filter_from_query_string("-#{over_limit}")
-
-      expect(scope.to_sql).not_to include('FROM "topic_tags"')
-      expect(filter.invalid_filters).to eq(["-#{over_limit}"])
+      [over_limit, "-#{over_limit}"].each do |query|
+        expect { filter.filter_from_query_string(query) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
     end
   end
 

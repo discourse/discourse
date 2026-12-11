@@ -2468,12 +2468,22 @@ RSpec.describe ListController do
     end
 
     it "keeps anonymous repeated filters from adding unbounded subqueries" do
-      query = Array.new(60) { |index| "tag:#{tag.name},other#{index}" }.join(" ")
+      query = Array.new(20) { |index| "tag:#{tag.name},other#{index}" }.join(" ")
 
       sql_queries = track_sql_queries { get "/filter.json", params: { q: query } }
 
       expect(response.status).to eq(200)
       expect(sql_queries.map { |sql| sql.scan('FROM "topic_tags"').size }.max).to eq(20)
+    end
+
+    it "rejects over-budget category filters instead of returning partially filtered results" do
+      categories = Fabricate.times(21, :category)
+
+      get "/filter.json", params: { q: "category:#{categories.map(&:slug).join(",")}" }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"].join).to include("maximum 20")
+      expect(response.parsed_body).not_to have_key("topic_list")
     end
 
     it "returns category definition topics if `show_category_definitions_in_topic_lists` site setting is enabled" do
