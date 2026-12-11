@@ -1266,6 +1266,39 @@ RSpec.describe TopicsBulkAction do
       SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
     end
 
+    it "leaves overflowing topics unchanged while updating topics within the limit" do
+      SiteSetting.max_tags_per_topic = 2
+      action =
+        TopicsBulkAction.new(
+          user,
+          [topic_1.id, topic_3.id],
+          type: "manage_tags",
+          add_tag_ids: [tag_3.id],
+        )
+
+      expect(action.perform!).to contain_exactly(topic_3.id)
+      expect(action.errors).to include(I18n.t("tags.too_many_tags_for_topic", count: 2))
+      expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2)
+      expect(topic_3.reload.tags).to contain_exactly(tag_1, tag_3)
+    end
+
+    it "checks the tag limit after removals and replacements" do
+      SiteSetting.max_tags_per_topic = 1
+      action =
+        TopicsBulkAction.new(
+          user,
+          [topic_1.id],
+          type: "manage_tags",
+          remove_tag_ids: [tag_2.id],
+          add_tag_ids: [tag_3.id],
+          replace_tags: [{ from_tag_id: tag_1.id, to_tag_id: tag_3.id }],
+        )
+
+      expect(action.perform!).to contain_exactly(topic_1.id)
+      expect(action.errors).to be_empty
+      expect(topic_1.reload.tags).to contain_exactly(tag_3)
+    end
+
     it "adds tags to each topic on top of its existing tags" do
       topic_ids =
         TopicsBulkAction.new(

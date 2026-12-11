@@ -361,20 +361,7 @@ class TopicsBulkAction
         next
       end
 
-      merged =
-        DiscourseTagging.tags_for_saving(t.tags.map(&:name) | tags, guardian, unlimited: true)
-      Tag
-        .where_name(merged)
-        .joins(:target_tag)
-        .includes(:target_tag)
-        .each { |tag| merged[merged.index(tag.name)] = tag.target_tag.name }
-      merged.uniq!
-
-      if merged.size > SiteSetting.max_tags_per_topic
-        @errors[I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic)] += 1
-        next
-      end
-      apply_tag_revision(t, merged)
+      apply_tag_revision(t, t.tags.map(&:name) | tags, check_limit: true)
     end
   end
 
@@ -403,16 +390,31 @@ class TopicsBulkAction
 
       next if final.sort == current.sort
 
-      apply_tag_revision(t, Tag.where(id: final).pluck(:name))
+      apply_tag_revision(t, Tag.where(id: final).pluck(:name), check_limit: true)
     end
   end
 
-  def apply_tag_revision(topic, tag_names)
+  def apply_tag_revision(topic, tag_names, check_limit: false)
     unless guardian.can_edit_tags?(topic)
       @errors[I18n.t("tags.user_not_permitted")] += 1
       return false
     end
     return false unless topic.first_post
+
+    if check_limit
+      tag_names = DiscourseTagging.tags_for_saving(tag_names, guardian, unlimited: true)
+      Tag
+        .where_name(tag_names)
+        .joins(:target_tag)
+        .includes(:target_tag)
+        .each { |tag| tag_names[tag_names.index(tag.name)] = tag.target_tag.name }
+      tag_names.uniq!
+
+      if tag_names.size > SiteSetting.max_tags_per_topic
+        @errors[I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic)] += 1
+        return false
+      end
+    end
 
     if topic.first_post.revise(@user, { tags: tag_names }, bulk_revision_opts)
       @changed_ids << topic.id

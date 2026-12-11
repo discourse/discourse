@@ -5637,6 +5637,31 @@ RSpec.describe TopicsController do
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
       end
 
+      it "rejects malformed bulk tag names without clearing existing tags" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        kept_tag = Fabricate(:tag)
+        target_topic = Fabricate(:topic_with_op, user: user, tags: [kept_tag])
+
+        %w[change_tags append_tags].each do |type|
+          [[true], [kept_tag.name, true]].each do |names|
+            put "/topics/bulk.json",
+                params: {
+                  topic_ids: [target_topic.id],
+                  operation: {
+                    type: type,
+                    tags: names,
+                  },
+                },
+                as: :json
+
+            expect(response.status).to eq(400)
+            expect(target_topic.reload.tags).to contain_exactly(kept_tag)
+          end
+        end
+      end
+
       it "limits bulk tag additions to max_tags_per_topic" do
         SiteSetting.max_tags_per_topic = 1
         operation = { type: "change_tags", tags: %w[first second] }

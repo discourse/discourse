@@ -1207,6 +1207,11 @@ class TopicsController < ApplicationController
 
     raise ActionController::ParameterMissing.new(:operation_type) if operation[:type].blank?
 
+    if %w[change_tags append_tags].include?(operation[:type]) && operation[:tags].is_a?(Array) &&
+         operation[:tags].any? { |name| !name.is_a?(String) }
+      raise Discourse::InvalidParameters.new(:tags)
+    end
+
     operator = TopicsBulkAction.new(current_user, topic_ids, operation, group: operation[:group])
     hijack(info: "topics bulk action #{operation[:type]}") do
       if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
@@ -1218,16 +1223,10 @@ class TopicsController < ApplicationController
              .any? { |topic| guardian.can_edit_tags?(topic) }
         if guardian.can_create_tag?
           existing_names =
-            Tag
-              .visible(guardian)
-              .where_name(operation[:tags].grep(String))
-              .pluck(:name)
-              .index_by(&:downcase)
-          operation[:tags] = operation[:tags]
-            .grep(String)
-            .map do |name|
-              existing_names[name.downcase] || DiscourseTagging.clean_tag(name, truncate: false)
-            end
+            Tag.visible(guardian).where_name(operation[:tags]).pluck(:name).index_by(&:downcase)
+          operation[:tags] = operation[:tags].map do |name|
+            existing_names[name.downcase] || DiscourseTagging.clean_tag(name, truncate: false)
+          end
         end
         long_names =
           operation[:tags]
