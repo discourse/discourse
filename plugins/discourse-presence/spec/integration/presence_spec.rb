@@ -343,6 +343,47 @@ RSpec.describe "discourse-presence" do
       names.each { |name| expect(PresenceChannel.new(name).config.invalidate_only).to eq(true) }
     end
 
+    it "uses current whisper permissions even if an earlier lookup repopulates the cache" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      post = Fabricate(:whisper, topic: public_topic, user: user)
+      moderator = Fabricate(:moderator)
+      client =
+        MessageBus::Client.new(
+          client_id: "current-whisper-viewer",
+          user_id: moderator.id,
+          group_ids: [Group::AUTO_GROUPS[:moderators]],
+          message_bus: MessageBus,
+        )
+
+      %w[edit translate].each do |operation|
+        name = "/discourse-presence/#{operation}/#{post.id}"
+        stale_config =
+          PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:moderators]])
+        PresenceChannel.redis.set(PresenceChannel.redis_key_config(name), stale_config.to_json)
+
+        channel = PresenceChannel.new(name)
+        expect(channel.can_view?(user_id: moderator.id)).to eq(false)
+        expect(channel.can_enter?(user_id: admin.id)).to eq(true)
+        expect(channel.config.invalidate_only).to eq(true)
+
+        messages =
+          MessageBus.track_publish(channel.message_bus_channel_name) do
+            channel.present(user_id: admin.id, client_id: "current-whisper-editor")
+          end
+        expect(messages.map(&:data)).to eq([{ "refresh" => true }])
+
+        message =
+          MessageBus::Message.new(
+            1,
+            1,
+            channel.message_bus_channel_name,
+            { "entering_users" => [{ "id" => admin.id }] },
+          )
+        message.group_ids = [Group::AUTO_GROUPS[:moderators]]
+        expect(client.allowed?(message)).to eq(false)
+      end
+    end
+
     it "uses refresh-only delivery for public whisper edits" do
       SiteSetting.whispers_allowed_groups = group.id.to_s
       post = Fabricate(:whisper, topic: public_topic, user: user)

@@ -11,15 +11,6 @@ enabled_site_setting :presence_enabled
 register_asset "stylesheets/presence.scss"
 
 after_initialize do
-  add_model_callback(Post, :after_update) do
-    if saved_change_to_post_type?
-      ActiveRecord.after_all_transactions_commit do
-        PresenceChannel.invalidate_config("/discourse-presence/edit/#{id}")
-        PresenceChannel.invalidate_config("/discourse-presence/translate/#{id}")
-      end
-    end
-  end
-
   restricted_whisper_config =
     lambda do |allowed_user_ids:, allowed_group_ids:|
       if SiteSetting.suppress_secured_categories_from_admin
@@ -180,7 +171,8 @@ after_initialize do
     false
   end
 
-  register_presence_channel_prefix("discourse-presence") do |channel_name|
+  # Post type and audience can change while an earlier config lookup is still in flight.
+  register_presence_channel_prefix("discourse-presence", cacheable: false) do |channel_name|
     staff_groups = [::Group::AUTO_GROUPS[:admins], ::Group::AUTO_GROUPS[:moderators]]
 
     if topic_id = channel_name[%r{/discourse-presence/reply/(\d+)}, 1]

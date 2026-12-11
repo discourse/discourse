@@ -1366,8 +1366,8 @@ class Plugin::Instance
 
   # Register a new PresenceChannel prefix. See {PresenceChannel.register_prefix}
   # for usage instructions
-  def register_presence_channel_prefix(prefix, &block)
-    DiscoursePluginRegistry.register_presence_channel_prefix([prefix, block], self)
+  def register_presence_channel_prefix(prefix, cacheable: true, &block)
+    DiscoursePluginRegistry.register_presence_channel_prefix([prefix, block, cacheable], self)
   end
 
   # Registers a new email notification filter. Notification is passed into block, and if all

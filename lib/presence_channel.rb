@@ -328,21 +328,26 @@ class PresenceChannel
   private
 
   def fetch_config(use_cache: true)
-    cached_config = (PresenceChannel.redis.get(redis_key_config) if use_cache)
+    prefix = name[%r{/([a-zA-Z0-9_-]+)/.*}, 1]
+    raise PresenceChannel::NotFound if prefix.nil?
+
+    config_block = @@configuration_blocks[prefix]
+    cacheable = true
+    if config_block.nil?
+      registration =
+        DiscoursePluginRegistry.presence_channel_prefixes.find { |entry| entry[0] == prefix }
+      config_block = registration&.[](1)
+      cacheable = registration&.[](2) != false
+    end
+    raise PresenceChannel::NotFound if config_block.nil?
+
+    cached_config = (PresenceChannel.redis.get(redis_key_config) if use_cache && cacheable)
 
     if cached_config == Config::NOT_FOUND
       raise PresenceChannel::NotFound
     elsif cached_config
       Config.from_json(cached_config)
     else
-      prefix = name[%r{/([a-zA-Z0-9_-]+)/.*}, 1]
-      raise PresenceChannel::NotFound if prefix.nil?
-
-      config_block = @@configuration_blocks[prefix]
-      config_block ||=
-        DiscoursePluginRegistry.presence_channel_prefixes.find { |t| t[0] == prefix }&.[](1)
-      raise PresenceChannel::NotFound if config_block.nil?
-
       result = config_block.call(name)
       to_cache =
         if result.is_a? Config
@@ -353,7 +358,7 @@ class PresenceChannel
           raise InvalidConfig.new "Expected PresenceChannel::Config or nil. Got a #{result.class.name}"
         end
 
-      if result.nil? || result.cacheable
+      if cacheable && (result.nil? || result.cacheable)
         DiscourseRedis.ignore_readonly do
           PresenceChannel.redis.set(redis_key_config, to_cache, ex: CONFIG_CACHE_SECONDS)
         end
