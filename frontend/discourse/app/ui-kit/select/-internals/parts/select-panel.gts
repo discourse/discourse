@@ -708,22 +708,6 @@ export default class SelectPanel<State> extends Component<
                 {{/let}}
               </DVirtualList>
 
-              {{#if @host.engine.atCapWithMore}}
-                {{#let (@host.engine.text "maxLoaded") as |narrow|}}
-                  {{#if narrow}}
-                    {{! Sits outside the listbox, which admits only list items. The text also
-              goes through the a11y service because a live region announces unreliably on
-              the render that mounts it. }}
-                    <div
-                      class="d-select__narrow"
-                      role={{unless (eq @reportsActive false) "status"}}
-                      {{didInsert @host.announcer.announceNarrow}}
-                    >
-                      {{narrow}}
-                    </div>
-                  {{/if}}
-                {{/let}}
-              {{/if}}
             {{else if
               (or @host.engine.serverPending @host.engine.canRevealMore)
             }}
@@ -740,7 +724,12 @@ export default class SelectPanel<State> extends Component<
                   {{yield to="skeleton"}}
                 </:skeleton>
               </LoadingList>
-            {{else if (or content.filter (not @hideEmptyQuery))}}
+            {{else if
+              (and
+                (not @host.engine.atCapWithMore)
+                (or content.filter (not @hideEmptyQuery))
+              )
+            }}
               {{! Recorded here too, not only on the list: a query that found nothing is a
             rendered state with a row count of zero, and leaving the previous count
             standing would size the next reload's skeleton to a list that is gone. }}
@@ -772,6 +761,24 @@ export default class SelectPanel<State> extends Component<
                     {{noResults}}
                   {{/if}}
                 </div>
+              {{/let}}
+            {{/if}}
+
+            {{#if @host.engine.atCapWithMore}}
+              {{#let (@host.engine.text "maxLoaded") as |narrow|}}
+                {{#if narrow}}
+                  {{! Sits outside the listbox, which admits only list items, and shows with or
+                    without rows: held values hidden from the list may be all that loaded. The
+                    text also goes through the a11y service because a live region announces
+                    unreliably on the render that mounts it. }}
+                  <div
+                    class="d-select__narrow"
+                    role={{unless (eq @reportsActive false) "status"}}
+                    {{didInsert @host.announcer.announceNarrow}}
+                  >
+                    {{narrow}}
+                  </div>
+                {{/if}}
               {{/let}}
             {{/if}}
           {{/let}}
