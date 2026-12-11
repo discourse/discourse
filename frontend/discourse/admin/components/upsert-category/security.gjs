@@ -8,11 +8,29 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import Category from "discourse/models/category";
 import PermissionType from "discourse/models/permission-type";
+import DAccessControlField from "discourse/ui-kit/d-access-control-field";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 export default class UpsertCategorySecurity extends Component {
+  @service currentUser;
   @service site;
+
+  get showAcl() {
+    return (
+      this.currentUser?.admin &&
+      this.args.category.id &&
+      Array.isArray(this.args.transientData?.acl)
+    );
+  }
+
+  get aclTarget() {
+    return {
+      type: "Category",
+      id: this.args.category.id,
+      name: i18n("category.acl.target_name"),
+    };
+  }
 
   get permissions() {
     return (
@@ -187,6 +205,31 @@ export default class UpsertCategorySecurity extends Component {
     this.#setFormPermissions(newPermissions);
   }
 
+  @action
+  transformAclPermissionOptions() {
+    return [
+      {
+        id: "moderate",
+        level: 1,
+        name: i18n("category.acl.permission_moderate"),
+        description: i18n("category.acl.permission_moderate_description"),
+      },
+      {
+        id: "manage_private_spaces",
+        level: 2,
+        name: i18n("category.acl.permission_manage_private_spaces"),
+        description: i18n(
+          "category.acl.permission_manage_private_spaces_description"
+        ),
+      },
+    ];
+  }
+
+  @action
+  onAclChange(acl) {
+    this.args.form.set("acl", acl);
+  }
+
   #setFormPermissions(permissions) {
     this.args.form.set("permissions", permissions);
   }
@@ -303,6 +346,19 @@ export default class UpsertCategorySecurity extends Component {
         </div>
 
       </@form.Container>
+
+      {{#if this.showAcl}}
+        {{! Owners are not edited here, so treat the target as new to skip the owner requirement. }}
+        <DAccessControlField
+          @aclTarget={{this.aclTarget}}
+          @description={{i18n "category.acl.description"}}
+          @form={{@form}}
+          @isNew={{true}}
+          @onChange={{this.onAclChange}}
+          @title={{i18n "category.acl.title"}}
+          @transformPermissionOptions={{this.transformAclPermissionOptions}}
+        />
+      {{/if}}
     {{/unless}}
 
     <PluginOutlet

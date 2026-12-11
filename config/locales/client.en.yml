@@ -5700,6 +5700,14 @@ en:
       color_palette: "Color palette"
       security: "Security"
       security_add_group: "Add a group"
+      acl:
+        title: "Moderation access"
+        description: "Grant groups or users moderation access to this category. Grants marked Propagate also apply to its subcategories."
+        target_name: "category"
+        permission_moderate: "Moderator"
+        permission_moderate_description: "Can moderate topics and posts in this category"
+        permission_manage_private_spaces: "Space manager"
+        permission_manage_private_spaces_description: "Can moderate and manage private spaces in this category"
       permissions:
         group: "Group"
         see: "See"

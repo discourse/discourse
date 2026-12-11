@@ -133,6 +133,14 @@ type CategorySearchResult = {
  * Server payload fields and values assigned by core; plugins can augment this interface.
  * The required fields are missing only on a new category before its first `save()`.
  */
+/** A local grant on a category, as the admin editor reads and writes it. */
+export interface CategoryAclEntry {
+  type: "group" | "user";
+  id: number;
+  permission: string;
+  apply_to_children?: boolean;
+}
+
 export interface CategoryFields {
   id: number;
   name: string;
@@ -192,6 +200,8 @@ export interface CategoryFields {
   auto_close_hours?: number | null;
   auto_close_based_on_last_post?: boolean | null;
   group_permissions?: CategoryPermission[];
+  /** Present only for site admins when category moderation ACLs are enabled. Never includes owners. */
+  acl?: CategoryAclEntry[];
   email_in?: string | null;
   email_in_allow_strangers?: boolean | null;
   mailinglist_mirror?: boolean;
@@ -1149,8 +1159,13 @@ export default class Category extends RestModel {
   /**
    * @param categoryTypeIds - ids of the category's types; when
    *   omitted, the server leaves the category's types unchanged.
+   * @param acl - the complete replacement ACL; when omitted the server leaves
+   *   the ACL unchanged, and an empty array clears it.
    */
-  save(categoryTypeIds?: string[]): Promise<{ category: CategoryFields }> {
+  save(
+    categoryTypeIds?: string[],
+    acl?: CategoryAclEntry[]
+  ): Promise<{ category: CategoryFields }> {
     const id = this.id;
     const url = id ? `/categories/${id}` : "/categories";
 
@@ -1222,6 +1237,7 @@ export default class Category extends RestModel {
         ...this._categoryTypeSaveProperties(id, categoryTypeIds),
         ...this._pluginSaveProperties(),
         category_types: categoryTypeIds,
+        ...(acl && { acl }),
       }),
       type: id ? "PUT" : "POST",
     });

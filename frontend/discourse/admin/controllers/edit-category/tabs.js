@@ -68,6 +68,17 @@ const SIMPLIFIED_FIELD_LIST = [
   "uploaded_background_dark",
 ];
 
+function normalizeAcl(acl) {
+  return acl
+    .map(({ type, id, permission, apply_to_children }) => ({
+      type,
+      id,
+      permission,
+      apply_to_children: Boolean(apply_to_children),
+    }))
+    .sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id);
+}
+
 const SHOW_ADVANCED_TABS_KEY = "category_edit_show_advanced_tabs";
 const DISCUSSION_TYPE_ID = "discussion";
 
@@ -204,6 +215,9 @@ export default class EditCategoryTabsController extends Controller {
         ...rtg,
       })
     );
+    if (Array.isArray(this.model.acl)) {
+      data.acl = this.model.acl.map((entry) => ({ ...entry }));
+    }
     data.category_setting = { ...(this.model.category_setting ?? {}) };
     data.custom_fields = { ...(this.model.custom_fields ?? {}) };
 
@@ -368,7 +382,7 @@ export default class EditCategoryTabsController extends Controller {
     }
 
     // eslint-disable-next-line no-unused-vars
-    const { visibility, category_type_ids, ...categoryData } = data;
+    const { visibility, category_type_ids, acl, ...categoryData } = data;
     this.model.setProperties(categoryData);
 
     // Category serialization converts an empty permission list to staff-only access.
@@ -401,7 +415,10 @@ export default class EditCategoryTabsController extends Controller {
       const previousTypes = new Set(
         Object.keys(this.model.categoryTypes ?? {})
       );
-      const result = await this.model.save(category_type_ids);
+      const result = await this.model.save(
+        category_type_ids,
+        this.#changedAcl(acl)
+      );
       const siteTextsChanged = await this._saveSiteTexts();
       const updatedModel = this.site.updateCategory(result.category);
       updatedModel.setupGroupsAndPermissions();
@@ -553,6 +570,19 @@ export default class EditCategoryTabsController extends Controller {
         );
       }
     });
+  }
+
+  // The server replaces the whole ACL, so a change sends the complete list.
+  #changedAcl(acl) {
+    if (!Array.isArray(acl) || !Array.isArray(this.model.acl)) {
+      return;
+    }
+
+    const current = normalizeAcl(acl);
+    const saved = normalizeAcl(this.model.acl);
+    return JSON.stringify(current) === JSON.stringify(saved)
+      ? undefined
+      : current;
   }
 
   async #wouldLoseAccess(category = this.model) {
