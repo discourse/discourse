@@ -24,19 +24,25 @@ describe "Homepage" do
     sign_in user
     visit "/"
 
-    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
+    expect(page).to have_css(
+      ".navigation-container .latest.active",
+      text: I18n.t("js.filters.latest.title"),
+    )
 
     user_preferences_interface_page.visit(user)
 
     homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
     homepage_picker.expand
-    homepage_picker.select_row_by_name("Hot")
+    homepage_picker.select_row_by_value(UserOption::HOMEPAGES.key("hot"))
 
     user_preferences_interface_page.save_changes
 
     visit "/"
 
-    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+    expect(page).to have_css(
+      ".navigation-container .hot.active",
+      text: I18n.t("js.filters.hot.title"),
+    )
   end
 
   it "allows users to reset their homepage preference to the site default" do
@@ -46,38 +52,53 @@ describe "Homepage" do
     sign_in user
     visit "/"
 
-    expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+    expect(page).to have_css(
+      ".navigation-container .hot.active",
+      text: I18n.t("js.filters.hot.title"),
+    )
 
     user_preferences_interface_page.visit(user)
 
     homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
     homepage_picker.expand
-    homepage_picker.select_row_by_name("Default")
+    homepage_picker.select_row_by_value(-1)
 
     user_preferences_interface_page.save_changes
 
     visit "/"
 
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+    expect(page).to have_css(
+      ".navigation-container .categories.active",
+      text: I18n.t("js.filters.categories.title"),
+    )
   end
 
   it "defaults to first top_menu item as anonymous homepage when default_homepage is not set" do
     SiteSetting.top_menu = "categories|latest|new"
     visit "/"
 
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+    expect(page).to have_css(
+      ".navigation-container .categories.active",
+      text: I18n.t("js.filters.categories.title"),
+    )
   end
 
   it "uses default_homepage for both anonymous and logged-in users" do
     SiteSetting.default_homepage = "categories"
     visit "/"
 
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+    expect(page).to have_css(
+      ".navigation-container .categories.active",
+      text: I18n.t("js.filters.categories.title"),
+    )
 
     sign_in user
     visit "/"
 
-    expect(page).to have_css(".navigation-container .categories.active", text: "Categories")
+    expect(page).to have_css(
+      ".navigation-container .categories.active",
+      text: I18n.t("js.filters.categories.title"),
+    )
   end
 
   it "diverges for a user-scoped homepage: logged-in users get it, anon falls back" do
@@ -86,12 +107,18 @@ describe "Homepage" do
 
     visit "/"
     expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .latest.active", text: "Latest")
+    expect(page).to have_css(
+      ".navigation-container .latest.active",
+      text: I18n.t("js.filters.latest.title"),
+    )
 
     sign_in user
     visit "/"
     expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .bookmarks.active", text: "Bookmarks")
+    expect(page).to have_css(
+      ".navigation-container .bookmarks.active",
+      text: I18n.t("js.filters.bookmarks.title"),
+    )
   end
 
   it "renders an empty state when a user-scoped homepage has no content" do
@@ -102,7 +129,10 @@ describe "Homepage" do
     visit "/"
 
     expect(page).to have_current_path("/")
-    expect(page).to have_css(".navigation-container .bookmarks.active", text: "Bookmarks")
+    expect(page).to have_css(
+      ".navigation-container .bookmarks.active",
+      text: I18n.t("js.filters.bookmarks.title"),
+    )
     expect(discovery.topic_list).to have_no_topics
   end
 
@@ -150,21 +180,24 @@ describe "Homepage" do
       homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
       homepage_picker.expand
       # user overrides theme custom homepage
-      homepage_picker.select_row_by_name("Hot")
+      homepage_picker.select_row_by_value(UserOption::HOMEPAGES.key("hot"))
       user_preferences_interface_page.save_changes
 
       expect(user.user_option.homepage_id).to eq(UserOption::HOMEPAGES.key("hot"))
 
       click_logo
 
-      expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+      expect(page).to have_css(
+        ".navigation-container .hot.active",
+        text: I18n.t("js.filters.hot.title"),
+      )
 
       user_preferences_interface_page.visit(user)
 
       homepage_picker = PageObjects::Components::SelectKit.new("#home-selector")
       homepage_picker.expand
       # user selects theme custom homepage again
-      homepage_picker.select_row_by_name("Default")
+      homepage_picker.select_row_by_value(-1)
       user_preferences_interface_page.save_changes
 
       click_logo

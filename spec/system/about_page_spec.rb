@@ -108,9 +108,16 @@ describe "About page" do
           about_page.visit
 
           expect(about_page.site_activities).to have_activity_item("visitors")
-          expect(about_page.site_activities.visitors).to have_text(
-            "0 visitors, about 0 from the EU",
-          )
+          # Ruby's I18n can't format MessageFormat strings, the browser's I18n can.
+          visitors_text = page.evaluate_script(<<~JS).strip
+              I18n.messageFormat("about.activities.visitors_MF", {
+                total_count: 0,
+                eu_count: 0,
+                total_formatted_number: "0",
+                eu_formatted_number: "0",
+              })
+            JS
+          expect(about_page.site_activities.visitors).to have_text(visitors_text)
           expect(about_page).to have_traffic_info_footer
         end
       end
