@@ -1015,6 +1015,7 @@ en:
           last_day: "Last 24 hours"
           last_week: "Last week"
           last_month: "Last month"
+          custom: "Custom..."
         credit_allocations: "Credit allocations"
 
       logs:
