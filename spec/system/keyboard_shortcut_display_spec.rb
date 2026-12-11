@@ -6,6 +6,10 @@ RSpec.describe "Keyboard shortcut display" do
   fab!(:current_user, :admin)
 
   let(:composer) { PageObjects::Components::Composer.new }
+  let(:modifier_prefix) do
+    keys = %w[command ctrl].map { |k| I18n.t("js.shortcut_modifier_key.#{k}") }
+    /#{Regexp.union(keys)}\+/
+  end
 
   before { sign_in(current_user) }
 
@@ -44,7 +48,7 @@ RSpec.describe "Keyboard shortcut display" do
     row.hover
 
     expect(row).to have_css(".d-shortcut__key", visible: :all)
-    expect(row["aria-keyshortcuts"]).to match(/(Command|Ctrl)\+/)
+    expect(row["aria-keyshortcuts"]).to match(modifier_prefix)
 
     screenshot_marker(label: "shortcut-composer-menu", only: :desktop)
     find(".toolbar-menu__heading-trigger").click
@@ -60,7 +64,7 @@ RSpec.describe "Keyboard shortcut display" do
     visit "/admin"
 
     expect(page).to have_css(".sidebar-search__shortcut-hint.d-shortcut .d-shortcut__key", count: 2)
-    expect(find(".sidebar-search__input")["aria-keyshortcuts"]).to match(/(Command|Ctrl)\+/)
+    expect(find(".sidebar-search__input")["aria-keyshortcuts"]).to match(modifier_prefix)
 
     screenshot_marker(label: "shortcut-sidebar-hint", only: :desktop)
   end

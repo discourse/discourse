@@ -107,7 +107,7 @@ describe "Drafts dropdown" do
     it "is still enabled" do
       category_page.visit(category)
 
-      expect(category_page).to have_button("New Topic", disabled: false)
+      expect(category_page).to have_button(I18n.t("js.topic.create"), disabled: false)
       expect(drafts_dropdown).to be_enabled
     end
   end
