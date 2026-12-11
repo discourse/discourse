@@ -40,6 +40,12 @@ module JsonApiKit
 
       def include_paths = resource.include_paths.map { relationship_paths.member_path(it) }.uniq
 
+      def include_targets
+        resource.include_paths.to_h do
+          [relationship_paths.member_path(it), relationship_paths.resources_along(it).last]
+        end
+      end
+
       def included_resources =
         resource.include_paths.flat_map { relationship_paths.resources_along(it) }.uniq
 
