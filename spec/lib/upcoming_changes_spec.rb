@@ -1189,6 +1189,84 @@ RSpec.describe UpcomingChanges do
     end
   end
 
+  describe ".permanent_upcoming_change_names" do
+    before do
+      described_class.clear_caches!
+      mock_upcoming_change_metadata(
+        {
+          enable_upload_debug_mode: {
+            impact: "other,developers",
+            status: :permanent,
+            impact_type: "other",
+            impact_role: "developers",
+          },
+          enable_user_tips: {
+            impact: "feature,all_members",
+            status: :stable,
+            impact_type: "feature",
+            impact_role: "all_members",
+          },
+        },
+      )
+    end
+
+    after { described_class.clear_caches! }
+
+    def record_status_change(name, new_value, was_conditionally_displayed: nil)
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: name,
+        event_data: {
+          "previous_value" => "stable",
+          "new_value" => new_value,
+          "was_conditionally_displayed" => was_conditionally_displayed,
+        }.compact,
+      )
+    end
+
+    it "includes active permanent upcoming changes" do
+      expect(described_class.permanent_upcoming_change_names).to include("enable_upload_debug_mode")
+    end
+
+    it "includes a retired change whose last recorded status was permanent and displayed" do
+      record_status_change("enable_removed_feature", "permanent", was_conditionally_displayed: true)
+
+      expect(described_class.permanent_upcoming_change_names).to include("enable_removed_feature")
+    end
+
+    it "includes a retired permanent change whose event predates display tracking" do
+      record_status_change("enable_removed_feature", "permanent")
+
+      expect(described_class.permanent_upcoming_change_names).to include("enable_removed_feature")
+    end
+
+    it "excludes a retired permanent change that was conditionally hidden on this site" do
+      record_status_change(
+        "enable_removed_feature",
+        "permanent",
+        was_conditionally_displayed: false,
+      )
+
+      expect(described_class.permanent_upcoming_change_names).not_to include(
+        "enable_removed_feature",
+      )
+    end
+
+    it "excludes a retired change whose last recorded status was not permanent" do
+      record_status_change("enable_removed_feature", "stable")
+
+      expect(described_class.permanent_upcoming_change_names).not_to include(
+        "enable_removed_feature",
+      )
+    end
+
+    it "excludes an existing non-permanent setting even if its latest event recorded permanent" do
+      record_status_change("enable_user_tips", "permanent")
+
+      expect(described_class.permanent_upcoming_change_names).not_to include("enable_user_tips")
+    end
+  end
+
   describe ".clear_caches!" do
     it "clears the latest new feature created_at cache" do
       Discourse.redis.set("latest_new_feature_created_at", Time.zone.now.iso8601)

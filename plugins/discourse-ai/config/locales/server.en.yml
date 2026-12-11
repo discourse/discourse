@@ -77,7 +77,6 @@ en:
     ai_ask_ai_report_max_asks: "Maximum number of asks analysed per report. Uses all asks in the selected period or the latest asks up to this limit, whichever is fewer. Larger reports need more model context and may cost more."
     ai_ask_ai_report_recipient_groups: "Groups that receive automatic weekly report PMs and can be included in manual report PMs. Reports include users’ questions. Leave empty to keep automatic reports on the dashboard only."
     discourse_ai_enabled: "Enable the discourse AI plugin."
-    enable_ai_bot_starred_conversations: "Allow users to star AI bot conversations and show them in a Starred sidebar section."
     ai_default_llm_model: "The default language model for AI features and agents that don't specify their own"
     ai_artifact_security: "The AI artifact system generates IFRAMEs with runnable code. Strict mode forces an extra click to run code. Lax mode runs code immediately. Hybrid mode allows user to supply data-ai-artifact-autorun to show right away. Disabled mode disables the artifact system."
     ai_artifact_authoring_allowed_groups: "Trusted groups that can create and revise AI artifacts on their own editable posts. With no groups selected, only admins can author directly. Artifact code can identify signed-in viewers and use artifact storage as them. This does not grant standalone sharing rights. Set {{setting:ai_artifact_security}} to strict to require a click for in-post previews."

@@ -634,11 +634,25 @@ module UpcomingChanges
       end
   end
 
-  # The setting names of all permanent upcoming changes. Used on the frontend
+  # The setting names of all permanent upcoming changes, including retired ones
+  # whose last recorded status on this site was permanent. Used on the frontend
   # to decide whether a notification should link to the upcoming changes page
   # or to the What's New page (where permanent changes are surfaced).
   def self.permanent_upcoming_change_names
-    permanent_upcoming_changes.map { |uc| uc[:setting].to_s }
+    active_names = permanent_upcoming_changes.map { |uc| uc[:setting].to_s }
+    retired_names =
+      current_statuses.filter_map { |name, status| name if retired_permanent?(name, status) }
+    active_names | retired_names
+  end
+
+  # Whether a setting has been removed from the codebase after reaching
+  # permanent status on this site. Changes removed before display state was
+  # tracked have no flag, so only an explicit false hides them.
+  def self.retired_permanent?(setting_name, status = current_statuses[setting_name.to_s])
+    return false if settings_provider.has_setting?(setting_name)
+    return false if status.nil?
+
+    status[:status] == "permanent" && status[:was_conditionally_displayed] != false
   end
 
   # No point in notifying admins on brand new sites, the upcoming change system

@@ -11,11 +11,6 @@ class SiteCategorySerializer < BasicCategorySerializer
     object.form_template_ids.sort
   end
 
-  def category_types
-    return {} if !SiteSetting.enable_simplified_category_creation
-    object.category_types
-  end
-
   def include_allow_global_tags?
     SiteSetting.tagging_enabled
   end
