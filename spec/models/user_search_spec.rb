@@ -269,6 +269,21 @@ RSpec.describe UserSearch do
     expect(results).to eq [sam, samantha].map(&:username)
   end
 
+  it "counts users in multiple matching groups only once before limiting results" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+
+    expect(search_for("mrb", groups: [group_1, group_2], limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
+  end
+
   it "raises when filtering by a group the user cannot see, even if its members are public" do
     hidden =
       Fabricate(

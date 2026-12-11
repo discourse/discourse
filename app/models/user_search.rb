@@ -42,7 +42,7 @@ class UserSearch
     users = users.where(id: @user_ids) if @user_ids
 
     if @groups
-      users = users.joins(:group_users).where("group_users.group_id IN (?)", @groups.map(&:id))
+      users = users.where(id: GroupUser.where(group_id: @groups.map(&:id)).select(:user_id))
     end
 
     if @can_review

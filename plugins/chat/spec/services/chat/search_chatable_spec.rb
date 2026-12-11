@@ -96,6 +96,20 @@ RSpec.describe Chat::SearchChatable do
           expect(result.users).to contain_exactly(sam)
         end
 
+        it "limits user candidates using the signed-in viewer's profile visibility" do
+          SiteSetting.hide_user_profiles_from_public = true
+          SiteSetting.hide_new_user_profiles = false
+          params[:term] = "recipient"
+          users =
+            11.times.map do |index|
+              Fabricate(:user, username: "recipient#{index}", last_seen_at: 2.days.ago)
+            end
+          users.last.update!(last_seen_at: 1.hour.ago)
+
+          expect(result.users.size).to eq(described_class::SEARCH_RESULT_LIMIT)
+          expect(result.users).to include(users.last)
+        end
+
         context "with match_quality" do
           fab!(:david) { Fabricate(:user, username: "david") }
           fab!(:davidb) { Fabricate(:user, username: "davidb") }
