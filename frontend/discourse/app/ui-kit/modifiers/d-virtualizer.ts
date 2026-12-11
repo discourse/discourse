@@ -236,6 +236,10 @@ export default class DVirtualizer<T> extends Modifier<
   #lastEmittedRange: VisibleRange | null = null;
   #named: DVirtualizerSignature<T>["Args"]["Named"] | null = null;
   #padding = 0;
+
+  /** Set when the gap changed while the list rested at its end. */
+  #returnToEnd = false;
+
   #stickyHeight = 0;
   #virtualizer: VirtualizerApi | null = null;
   #warnedZeroHeight = false;
@@ -404,6 +408,10 @@ export default class DVirtualizer<T> extends Modifier<
     if (padding === this.#padding) {
       return;
     }
+    // The new gap changes the total but not `scrollTop`, which would leave a list
+    // resting at its end short of it, and a bottom-anchored one no longer
+    // following appends. The flush returns it once the sizer has the new height.
+    this.#returnToEnd ||= virtualizer.isAtEnd();
     this.#padding = padding;
     this.#writeScrollPaddingEnd(element);
     updateElementVirtualizer(virtualizer, this.#buildOptions(this.#named));
@@ -455,17 +463,18 @@ export default class DVirtualizer<T> extends Modifier<
    * below it.
    *
    * @param options - `grow` raises the height but never lowers it.
+   * @returns Whether the height went up.
    */
-  #applySizerHeight({ grow = false } = {}) {
+  #applySizerHeight({ grow = false } = {}): boolean {
     const sizer = this.#sizer();
     if (!sizer || !this.#virtualizer) {
-      return;
+      return false;
     }
 
     if (!(this.#named?.items.length ?? 0)) {
       sizer.style.removeProperty("height");
       sizer.style.removeProperty("padding-block-start");
-      return;
+      return false;
     }
 
     if (this.#padding) {
@@ -476,10 +485,12 @@ export default class DVirtualizer<T> extends Modifier<
 
     const total = this.#virtualizer.getTotalSize();
     if (grow && total <= sizer.offsetHeight) {
-      return;
+      return false;
     }
 
+    const previous = parseFloat(sizer.style.height) || 0;
     sizer.style.height = `${total}px`;
+    return total > previous;
   }
 
   /**
@@ -813,8 +824,24 @@ export default class DVirtualizer<T> extends Modifier<
     // Settle a shrink before reading the window. Reading `scrollTop` during the
     // resync forces the browser to apply the height clamp, and pushes that
     // position into the engine before anything can be published.
-    this.#applySizerHeight();
+    const grew = this.#applySizerHeight();
     this.#resyncScrollOffset();
+
+    const returnToEnd = this.#returnToEnd;
+    this.#returnToEnd = false;
+    if (returnToEnd && count) {
+      const before = this.#element?.scrollTop;
+      this.#virtualizer.scrollToIndex(count - 1, { align: "end" });
+      this.#syncScrollOffset(before);
+    } else if (grew) {
+      // The browser clamps a scroll the engine wrote against the old height, such
+      // as keeping a growing last row at the end. A row growing into the gap
+      // after it doesn't raise the scroll height, so only the new height lets
+      // `_willUpdate` retry it.
+      const before = this.#element?.scrollTop;
+      this.#virtualizer._willUpdate();
+      this.#syncScrollOffset(before);
+    }
 
     const virtualItems = this.#virtualizer.getVirtualItems();
     const lastPinned = virtualItems.find(

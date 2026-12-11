@@ -1,3 +1,5 @@
+import { tracked } from "@glimmer/tracking";
+import { trustHTML } from "@ember/template";
 import {
   find,
   focus,
@@ -483,6 +485,165 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
     await renderEmptyList();
 
     assertEmptyHasNoGap(assert);
+  });
+
+  test("padding token: a bottom-anchored list at its end stays there when the token changes", async function (assert) {
+    const items = tracked(buildRows(ROW_COUNT));
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .padding-host {
+            container-type: inline-size;
+            width: 300px;
+          }
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 8px;
+          }
+          @container (min-width: 400px) {
+            .d-virtual-list {
+              --d-virtual-list-padding-block: 24px;
+            }
+          }
+        </style>
+        <div class="padding-host">
+          <DVirtualList
+            @anchor="bottom"
+            @estimateSize={{estimate}}
+            @items={{items.value}}
+            @key="id"
+            as |item|
+          >
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "precondition: the list rests at the end"
+    );
+
+    find(".padding-host").style.width = "500px";
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      getComputedStyle(scroller()).scrollPaddingBottom,
+      "24px",
+      "precondition: the new token applies"
+    );
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "the list still rests at the end"
+    );
+
+    items.value = [
+      ...items.value,
+      ...buildRows(ROW_COUNT + 1).slice(ROW_COUNT),
+    ];
+    await afterResizeDelivery();
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapBelow(row(ROW_COUNT)),
+      24,
+      "the list follows the appended row"
+    );
+  });
+
+  test("padding token: a list scrolled up stays put when the token changes", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .padding-host {
+            container-type: inline-size;
+            width: 300px;
+          }
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 8px;
+          }
+          @container (min-width: 400px) {
+            .d-virtual-list {
+              --d-virtual-list-padding-block: 24px;
+            }
+          }
+        </style>
+        <div class="padding-host">
+          <DVirtualList
+            @anchor="bottom"
+            @estimateSize={{estimate}}
+            @items={{items}}
+            @key="id"
+            as |item|
+          >
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+    await afterResizeDelivery();
+    await scrollTo(1000);
+    await afterResizeDelivery();
+
+    find(".padding-host").style.width = "500px";
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      getComputedStyle(scroller()).scrollPaddingBottom,
+      "24px",
+      "precondition: the new token applies"
+    );
+    assert.strictEqual(
+      scroller().scrollTop,
+      1000,
+      "the reader is not moved to the end"
+    );
+  });
+
+  test("padding token: a last row growing at the end keeps the gap below it", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+    const lastHeight = tracked(ROW_PX);
+    const rowStyle = (item) =>
+      trustHTML(
+        `height: ${item.id === ROW_COUNT - 1 ? lastHeight.value : ROW_PX}px`
+      );
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+        </style>
+        <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+          <div style={{rowStyle item}}>{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+    await scrollTo(maxScrollTop());
+    await afterResizeDelivery();
+
+    lastHeight.value = ROW_PX + 8;
+    await afterResizeDelivery();
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapBelow(row(ROW_COUNT - 1)),
+      16,
+      "the gap stays below the grown row"
+    );
   });
 });
 

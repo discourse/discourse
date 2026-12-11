@@ -98,6 +98,8 @@ export interface VirtualizerApi {
   _willUpdate(): void;
   getTotalSize(): number;
   getVirtualItems(): VirtualItem[];
+  /** Whether the scroll offset is within `scrollEndThreshold` of the end. */
+  isAtEnd(): boolean;
   measure(): void;
   measureElement(element: HTMLElement | null): void;
   scrollToIndex(index: number, options?: VirtualizerScrollOptions): void;
