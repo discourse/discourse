@@ -12,11 +12,9 @@ module DiscourseAi::AiBot::UserFlair
 
     if user_ids.any?
       group = ensure_group!
-      group.bulk_add(user_ids, automatic: true)
-      User
-        .where(id: user_ids)
-        .where("flair_group_id IS DISTINCT FROM ?", group.id)
-        .update_all(flair_group_id: group.id)
+      added_user_ids = group.bulk_add(user_ids, automatic: true)
+      # Only new members, so admin flair changes survive re-seeding
+      User.where(id: added_user_ids).update_all(flair_group_id: group.id) if added_user_ids.present?
     end
 
     stale_users = group.group_users
@@ -39,8 +37,9 @@ module DiscourseAi::AiBot::UserFlair
   def self.sync_user!(user, associated:)
     if associated
       group = ensure_group!
+      return if group.group_users.exists?(user_id: user.id)
       group.add(user, automatic: true)
-      user.update!(flair_group_id: group.id) if user.flair_group_id != group.id
+      user.update!(flair_group_id: group.id)
     elsif group = Group.find_by(name: GROUP_NAME)
       group.remove(user)
     end
@@ -82,9 +81,9 @@ module DiscourseAi::AiBot::UserFlair
   def self.ensure_group!
     group = Group.find_or_initialize_by(name: GROUP_NAME)
     group.bio_raw = I18n.t("discourse_ai.ai_bot.ai_users_bio") if group.bio_raw.blank?
+    group.flair_icon = FLAIR_ICON if group.new_record?
     group.assign_attributes(
       automatic: true,
-      flair_icon: FLAIR_ICON,
       full_name: I18n.t("discourse_ai.ai_bot.ai_users"),
       mentionable_level: Group::ALIAS_LEVELS[:nobody],
       messageable_level: Group::ALIAS_LEVELS[:nobody],

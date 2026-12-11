@@ -1816,7 +1816,6 @@ en:
 
     user:
       said: "%{username}:"
-      bot_account: "Automated account"
       profile: "Profile"
       profile_possessive: "%{username}'s profile"
       mute: "Mute"

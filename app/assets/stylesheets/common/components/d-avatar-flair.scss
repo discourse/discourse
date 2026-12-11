@@ -42,14 +42,11 @@
     background-color: var(--avatar-flair-background, var(--primary-200));
   }
 
-  &.--bot {
+  // Bots group flair keeps a palette-aware look until admins set colours
+  &.--bot:not(.rounded) {
     --avatar-flair-icon-scale: 0.7;
     background-color: var(--primary);
     color: var(--secondary);
     border-radius: var(--d-border-radius);
-
-    .d-icon {
-      fill: var(--secondary);
-    }
   }
 }

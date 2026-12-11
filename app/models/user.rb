@@ -194,6 +194,7 @@ class User < ActiveRecord::Base
   after_create :create_user_profile
   after_create :set_random_avatar
   after_create :ensure_in_trust_level_group
+  after_create :ensure_in_bots_group, if: :bot?
   after_create :set_default_categories_preferences
   after_create :set_default_tags_preferences
   after_create :set_default_sidebar_section_links
@@ -2124,6 +2125,10 @@ class User < ActiveRecord::Base
 
   def ensure_in_trust_level_group
     Group.user_trust_level_change!(id, trust_level)
+  end
+
+  def ensure_in_bots_group
+    Group.refresh_automatic_group!(:bots)
   end
 
   def create_user_stat
