@@ -60,6 +60,54 @@ RSpec.describe TopicViewDetailsSerializer do
     end
   end
 
+  describe "#reply_direct_usernames" do
+    it "omits overlapping recipients only when the viewer can see group membership" do
+      sender = Fabricate(:user, trust_level: TrustLevel[1])
+      recipient = Fabricate(:user)
+      direct_recipient = Fabricate(:user)
+      group = Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone])
+      group.add(recipient)
+      recipient.user_option.update!(allow_private_messages: false)
+      pm =
+        Fabricate(
+          :private_message_topic,
+          user: sender,
+          topic_allowed_users:
+            [sender, recipient, direct_recipient].map do |user|
+              Fabricate.build(:topic_allowed_user, user: user)
+            end,
+        )
+      expect(pm.invite_group(sender, group)).to eq(true)
+
+      details =
+        described_class.new(TopicView.new(pm, sender), scope: Guardian.new(sender)).as_json[
+          :topic_view_details
+        ]
+
+      expect(details[:allowed_users].map { |user| user[:id] }).to contain_exactly(
+        sender.id,
+        recipient.id,
+        direct_recipient.id,
+      )
+      expect(details[:reply_direct_usernames]).to contain_exactly(
+        sender.username,
+        direct_recipient.username,
+      )
+
+      group.update!(members_visibility_level: Group.visibility_levels[:owners])
+      details =
+        described_class.new(TopicView.new(pm.reload, sender), scope: Guardian.new(sender)).as_json[
+          :topic_view_details
+        ]
+
+      expect(details[:reply_direct_usernames]).to contain_exactly(
+        sender.username,
+        recipient.username,
+        direct_recipient.username,
+      )
+    end
+  end
+
   describe "#can_permanently_delete" do
     let(:post) do
       Fabricate(:post).tap do |post|

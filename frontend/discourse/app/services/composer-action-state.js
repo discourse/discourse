@@ -72,7 +72,10 @@ export default class ComposerActionStateService extends Service {
   async replyAsNewGroupMessageSelected(options, topic) {
     const recipients = [];
     const details = topic.details;
-    details.allowed_users.forEach((u) => recipients.push(u.username));
+    recipients.push(
+      ...(details.reply_direct_usernames ??
+        details.allowed_users.map((user) => user.username))
+    );
     details.allowed_groups.forEach((g) => recipients.push(g.name));
 
     options.action = PRIVATE_MESSAGE;

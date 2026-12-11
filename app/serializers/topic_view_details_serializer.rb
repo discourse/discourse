@@ -38,6 +38,7 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     :can_remove_self_id,
     :participants,
     :allowed_users,
+    :reply_direct_usernames,
   )
 
   has_one :created_by, serializer: BasicUserSerializer, embed: :objects
@@ -182,9 +183,29 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     object.topic.allowed_users
   end
 
+  def reply_direct_usernames
+    visible_group_ids =
+      object
+        .topic
+        .allowed_groups
+        .select { |group| scope.can_see_group_and_members?(group) }
+        .map(&:id)
+    group_user_ids =
+      GroupUser
+        .where(group_id: visible_group_ids, user_id: object.topic.allowed_users.map(&:id))
+        .pluck(:user_id)
+        .to_set
+
+    object.topic.allowed_users.filter_map do |user|
+      user.username if user == scope.user || !group_user_ids.include?(user.id)
+    end
+  end
+
   def include_allowed_users?
     object.personal_message
   end
+
+  alias include_reply_direct_usernames? include_allowed_users?
 
   def allowed_groups
     object.topic.allowed_groups

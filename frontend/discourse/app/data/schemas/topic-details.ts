@@ -41,6 +41,7 @@ export const TopicDetailsSchema: LegacyResourceSchema = withDefaults({
       "participants",
       "links",
       "allowed_users",
+      "reply_direct_usernames",
       "allowed_groups"
     ),
   ],

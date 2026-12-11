@@ -135,6 +135,8 @@ export interface TopicDetailsFields {
   links?: TopicDetailsLinkPayload[];
   /** Personal message recipients; loading wraps them in User. */
   allowed_users?: (User | TopicBasicUser)[];
+  /** Direct addresses for a new PM, excluding recipients covered by visible group membership. */
+  reply_direct_usernames?: string[];
   /** Loading wraps each row in an EmberObject that points back at the topic. */
   participants?: (TopicDetailsParticipantPayload & { topic?: Topic | null })[];
   /** Personal message groups. */

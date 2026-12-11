@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 
 function topic(id = 1) {
   return { id, title: `Topic ${id}` };
@@ -58,6 +59,37 @@ module("Unit | Service | composer-action-state", function (hooks) {
       topic: null,
       post: null,
     });
+  });
+
+  test("reply as a new group message uses the suggested direct addresses without changing participants", async function (assert) {
+    const composer = this.owner.lookup("service:composer");
+    sinon.stub(composer, "destroyDraft").resolves();
+    sinon.stub(composer, "close");
+    const open = sinon.stub(composer, "open").resolves();
+    const participants = [
+      { username: "sender" },
+      { username: "overlapping" },
+      { username: "direct" },
+    ];
+    const pm = {
+      ...topic(),
+      details: {
+        allowed_users: participants,
+        allowed_groups: [{ name: "team" }],
+        reply_direct_usernames: ["sender", "direct"],
+      },
+    };
+
+    await this.composerActionState.selectAction("reply_as_new_group_message", {
+      options: {},
+      topic: pm,
+    });
+
+    assert.strictEqual(open.firstCall.args[0].recipients, "sender,direct,team");
+    assert.deepEqual(
+      pm.details.allowed_users.map((user) => user.username),
+      ["sender", "overlapping", "direct"]
+    );
   });
 
   test("selectAction returns false for plugin/custom actions", async function (assert) {
