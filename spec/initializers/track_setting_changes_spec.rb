@@ -36,6 +36,41 @@ RSpec.describe "Setting changes" do
     end
   end
 
+  describe "#slug_generation_method" do
+    before do
+      @test_provider = SiteSetting.provider
+      SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+      SiteSetting.refresh!
+      SiteSetting.slug_generation_method = "ascii"
+    end
+
+    after do
+      SiteSetting.provider = @test_provider
+      SiteSetting.refresh!
+    end
+
+    it "queues the topic slug reset only after commit" do
+      Scheduler::Defer
+        .expects(:later)
+        .once
+        .with do |description|
+          expect(DB.transaction_open?).to eq(false)
+          description == "Null topic slug"
+        end
+
+      SiteSetting.transaction(requires_new: true) { SiteSetting.slug_generation_method = "encoded" }
+    end
+
+    it "discards the topic slug reset on rollback" do
+      Scheduler::Defer.expects(:later).with("Null topic slug").never
+
+      SiteSetting.transaction(requires_new: true) do
+        SiteSetting.slug_generation_method = "encoded"
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   describe "#must_approve_users" do
     before { SiteSetting.must_approve_users = false }
 

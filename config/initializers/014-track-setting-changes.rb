@@ -38,7 +38,7 @@ DiscourseEvent.on(:site_setting_changed) do |name, old_value, new_value|
   Report.clear_cache(:storage_stats) if %i[backup_location s3_backup_bucket].include?(name)
 
   if name == :slug_generation_method
-    Scheduler::Defer.later("Null topic slug") { Topic.update_all(slug: nil) }
+    DB.after_commit { Scheduler::Defer.later("Null topic slug") { Topic.update_all(slug: nil) } }
   end
 
   if name.to_s.include?("_icon") ||
