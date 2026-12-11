@@ -46,6 +46,15 @@ RSpec.describe AiTool do
     expect(runner.invoke).to eq("query" => "test")
   end
 
+  it "rejects renaming an assigned tool to the callable name of another selected tool" do
+    tool = Fabricate(:ai_tool, tool_name: "find_topics")
+    agent = Fabricate(:ai_agent, tools: ["ListTags", ["custom-0#{tool.id}", nil, false]])
+
+    expect(tool.update(tool_name: "tags")).to eq(false)
+    expect(tool.errors.full_messages).to include(match(/#{Regexp.escape(agent.name)}/))
+    expect(tool.reload.tool_name).to eq("find_topics")
+  end
+
   it "preserves existing nested array parameters while rejecting a new one" do
     tool = create_tool
     parameter = { "name" => "groups", "type" => "array", "item_type" => "array" }

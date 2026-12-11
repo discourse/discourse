@@ -6,6 +6,10 @@ en:
         max_prompt_tokens: "Context window"
     errors:
       models:
+        ai_tool:
+          attributes:
+            tool_name:
+              conflicts_with_agent: "is already in use in the agent %{agent}. Choose a different name."
         ai_agent:
           attributes:
             tools:

@@ -52,6 +52,24 @@ RSpec.describe DiscourseAi::AgentImporter do
       end
     end
 
+    it "restores an exact legacy vision tool selection while keeping it out of runtime tools" do
+      tool = Fabricate(:ai_tool, tool_name: "view_image", parameters: [])
+      agent = Fabricate(:ai_agent)
+      agent.update_column(:tools, [["custom-#{tool.id}", nil, true]])
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+      tool.destroy!
+
+      imported = described_class.new(json: export_json).import!
+      restored_tool = AiTool.find_by!(tool_name: "view_image")
+
+      expect(imported.tools).to eq([["custom-#{restored_tool.id}", nil, true]])
+      expect(imported.class_instance.new.force_tool_use).to be_empty
+      expect(
+        imported.class_instance.new.runtime_tools.map { |t| t.signature[:name] },
+      ).not_to include("view_image")
+    end
+
     it "restores a legacy vision tool alias for an agent with vision disabled" do
       tool = Fabricate(:ai_tool, name: "Legacy vision", tool_name: "legacy_vision", parameters: [])
       agent =

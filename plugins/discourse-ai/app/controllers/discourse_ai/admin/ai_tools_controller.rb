@@ -48,12 +48,13 @@ module DiscourseAi
       end
 
       def import
-        existing_tool = AiTool.find_by(tool_name: ai_tool_params[:tool_name])
+        tool_name = params.require(:ai_tool)[:tool_name]
+        existing_tool = AiTool.find_by(tool_name:) if tool_name.is_a?(String)
         force_update = params[:force].present? && params[:force].to_s.downcase == "true"
 
         if existing_tool && !force_update
           return(
-            render_json_error "Tool with tool_name '#{ai_tool_params[:tool_name]}' already exists. Use force=true to overwrite.",
+            render_json_error "Tool with tool_name '#{tool_name}' already exists. Use force=true to overwrite.",
                               status: :conflict
           )
         end
@@ -160,7 +161,8 @@ module DiscourseAi
         AiTool.validators_on(:script).each { |validator| validator.validate(@ai_tool) }
         return render_json_error(@ai_tool) if @ai_tool.errors.any?
 
-        parameters = params[:parameters]&.to_unsafe_h || {}
+        parameters = request_json["parameters"]
+        parameters = params[:parameters]&.to_unsafe_h || {} if !parameters.is_a?(Hash)
         test_bindings = secret_bindings_supplied? ? secret_bindings_params : nil
 
         # we need an llm so we have a tokenizer
@@ -213,7 +215,7 @@ module DiscourseAi
         @ai_tool = AiTool.includes(:secret_bindings).find(params[:id].to_i)
       end
 
-      def ai_tool_params
+      def ai_tool_params(existing_parameters: @ai_tool&.parameters)
         tool = params.require(:ai_tool)
         permitted =
           tool.permit(
@@ -231,24 +233,53 @@ module DiscourseAi
           )
 
         if tool[:parameters].is_a?(Array)
-          raw_parameters = tool[:parameters].grep(ActionController::Parameters)
+          raw_tool = request_json.fetch("ai_tool", request_json)
+          raw_parameters = raw_tool["parameters"] if raw_tool.is_a?(Hash)
+          raw_parameters =
+            tool[:parameters].map { |entry| entry.try(:to_unsafe_h) } unless raw_parameters.is_a?(
+            Array,
+          )
+          raw_parameters = raw_parameters.grep(Hash)
+          saved_declarations = Array(existing_parameters).dup
+
           raw_parameters
             .zip(permitted[:parameters])
             .each do |raw, parameter|
-              enum = raw[:enum]
+              enum = raw["enum"]
               next if !enum.is_a?(Array) || enum.none?(Array)
 
-              parameter[:enum] = array_enum_params(enum, parameter)
+              parameter[:enum] = array_enum_params(enum, parameter, saved_declarations)
             end
         end
 
         permitted.except(:rag_uploads)
       end
 
-      def array_enum_params(enum, parameter)
+      def request_json
+        return {} if request.content_mime_type&.symbol != :json || request.raw_post.blank?
+
+        # action dispatch removes null values from arrays before building params
+        @request_json ||=
+          begin
+            parsed = JSON.parse(request.raw_post)
+            parsed.is_a?(Hash) ? parsed : {}
+          end
+      end
+
+      def array_enum_params(enum, parameter, saved_declarations)
+        if parameter[:type] != "array" || !enum.all?(Array)
+          raise Discourse::InvalidParameters.new("parameters.enum")
+        end
+
+        if parameter[:item_type].nil?
+          declaration = parameter.to_h.merge("enum" => enum).compact
+          saved_index =
+            saved_declarations.index { |saved| saved.is_a?(Hash) && saved.compact == declaration }
+          return saved_declarations.delete_at(saved_index)["enum"] if saved_index
+        end
+
         scalars = [NilClass, String, Numeric, TrueClass, FalseClass]
-        valid_values = enum.flatten.all? { |value| scalars.any? { |type| value.is_a?(type) } }
-        if parameter[:type] != "array" || !enum.all?(Array) || !valid_values
+        unless enum.flatten.all? { |value| scalars.any? { |type| value.is_a?(type) } }
           raise Discourse::InvalidParameters.new("parameters.enum")
         end
 
@@ -312,7 +343,7 @@ module DiscourseAi
 
       def update_tool_with_optional_bindings(ai_tool, context: nil)
         AiTool.transaction do
-          ai_tool.assign_attributes(ai_tool_params)
+          ai_tool.assign_attributes(ai_tool_params(existing_parameters: ai_tool.parameters))
           ai_tool.save!(context:)
           if secret_bindings_supplied?
             apply_secret_bindings!(ai_tool)

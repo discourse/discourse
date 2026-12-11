@@ -36,6 +36,7 @@ class AiTool < ActiveRecord::Base
   validate :validate_parameters_enum
   validate :validate_parameter_item_types
   validate :validate_secret_contracts
+  validate :validate_assigned_function_name, on: :update
 
   def signature
     {
@@ -204,6 +205,26 @@ class AiTool < ActiveRecord::Base
 
     self.is_image_generation_tool =
       has_prompt_parameter && has_upload_create && has_chain_set_custom_raw
+  end
+
+  def validate_assigned_function_name
+    return if !will_save_change_to_tool_name? && !will_save_change_to_name?
+
+    AiAgent.lock_tool_configuration
+    old_display_name, old_tool_name = self.class.where(id:).pick(:name, :tool_name)
+    old_name = old_tool_name.presence || old_display_name
+    new_tool_name = will_save_change_to_tool_name? ? tool_name : old_tool_name
+    new_display_name = will_save_change_to_name? ? name : old_display_name
+    new_name = new_tool_name.presence || new_display_name
+    return if new_name.blank? || new_name == old_name
+    if new_name.casecmp?(old_name) &&
+         new_name.downcase != DiscourseAi::Agents::Tools::ViewImage.name
+      return
+    end
+
+    if (agent = AiAgent.agent_with_tool_name_conflict(id, new_name))
+      errors.add(:tool_name, :conflicts_with_agent, agent: agent.name)
+    end
   end
 
   def validate_parameters_enum

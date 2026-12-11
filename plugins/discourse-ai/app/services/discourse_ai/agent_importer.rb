@@ -37,6 +37,7 @@ module DiscourseAi
                 I18n.t("discourse_ai.errors.agent_already_exists", name: existing_agent.name)
         end
 
+        AiAgent.lock_tool_configuration if @data["custom_tools"].present?
         tool_name_to_id = import_custom_tools(@data["custom_tools"] || [], overwrite: overwrite)
         attrs = {
           description: agent_data["description"],

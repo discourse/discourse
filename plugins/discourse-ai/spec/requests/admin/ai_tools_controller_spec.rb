@@ -430,6 +430,42 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(ai_tool.reload.parameters.dig(0, "enum")).to eq(parameter[:enum])
     end
 
+    it "tests and saves script edits with an unchanged legacy array choice" do
+      choice = [42, nil, { "topic_id" => 42 }]
+      parameter = {
+        "name" => "categories",
+        "type" => "array",
+        "description" => "Categories",
+        "enum" => [choice],
+      }
+      ai_tool.update_column(:parameters, [parameter])
+      url = "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}"
+      edits = {
+        script: "function invoke(params) { return params.categories; }",
+        parameters: [parameter],
+      }
+
+      post "#{url}/test.json",
+           params: {
+             ai_tool: edits,
+             parameters: {
+               categories: choice,
+             },
+           },
+           as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["output"]).to eq(choice)
+
+      put "#{url}.json", params: { ai_tool: edits }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(ai_tool.reload).to have_attributes(script: edits[:script], parameters: [parameter])
+
+      edits[:parameters] = [parameter, parameter]
+      put "#{url}.json", params: { ai_tool: edits }, as: :json
+      expect(response).to have_http_status(:bad_request)
+      expect(ai_tool.reload.parameters).to eq([parameter])
+    end
+
     it "rejects numeric array choices when the item type is string or unset" do
       [nil, "string"].each do |item_type|
         parameter = {

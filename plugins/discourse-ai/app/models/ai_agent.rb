@@ -22,6 +22,13 @@ class AiAgent < ActiveRecord::Base
   MAX_AGENTS_PER_SITE = 500
   MAX_SUBAGENTS = 20
   MAX_RAG_DOCUMENT_SOURCES = 100
+  TOOL_CONFIGURATION_COLUMNS = %i[
+    tools
+    default_llm_id
+    force_default_llm
+    vision_enabled
+    subagent_ids
+  ].freeze
 
   attr_reader :pending_rag_upload_ids_queued_on_save
 
@@ -34,7 +41,6 @@ class AiAgent < ActiveRecord::Base
            if: :will_save_change_to_user_id?,
            unless: :external_bot?
   validate :system_agent_unchangeable, on: :update, if: :system
-  validate :forced_default_llm_preconditions
   validate :well_formated_examples
   validates :max_turn_tokens,
             numericality: {
@@ -62,10 +68,8 @@ class AiAgent < ActiveRecord::Base
   validates :rag_conversation_chunks, numericality: { greater_than: 0, maximum: 1000 }
   validates :forced_tool_count, numericality: { greater_than: -2, maximum: 100_000 }
 
-  validate :tools_can_not_be_duplicated
-  validate :native_tools_require_supported_forced_llm
+  validate :validate_tool_configuration
   validate :subagent_ids_are_valid
-  validate :subagents_can_not_use_spawn_agent
   validate :rag_document_sources_count_within_limit
   validate :bot_user_supported, if: :user_id_changed?
 
@@ -272,12 +276,152 @@ class AiAgent < ActiveRecord::Base
     @importing = false
   end
 
-  def tools_can_not_be_duplicated
+  def self.lock_tool_configuration
+    # lock tool assignments and callable-name changes in the same order
+    DB.exec("SELECT pg_advisory_xact_lock(hashtext('discourse-ai-tool-configuration'))")
+  end
+
+  def self.configured_tool_ids(tools)
+    Array(tools).map do |tool|
+      tool_id = (tool.is_a?(Array) ? tool.first : tool).to_s
+      tool_id.start_with?("custom-") ? tool_id.delete_prefix("custom-").to_i : tool_id
+    end
+  end
+
+  def self.configured_tool_class(tool_id)
+    DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_id) ||
+      DiscourseAi::Agents::Agent.external_tool_by_name(tool_id.to_s)
+  end
+
+  def self.builtin_tool_ids_by_function_name(tool_ids)
+    return {} if tool_ids.empty?
+
+    configurable_tools =
+      DiscourseAi::Agents::Agent.all_available_tools(include_unavailable: true).to_set
+
+    tool_ids.each_with_object({}) do |tool_id, ids_by_name|
+      tool_class = configured_tool_class(tool_id)
+      next if !configurable_tools.include?(tool_class)
+
+      name = tool_class.signature[:name].to_s.downcase
+      (ids_by_name[name] ||= []) << tool_id
+    end
+  end
+
+  def self.named_native_tool_id(name)
+    native_tools = DiscourseAi::Completions::NativeTools
+    if name.in?([native_tools::WEB_SEARCH, native_tools::WEB_FETCH])
+      "#{native_tools::PREFIX}#{name}"
+    end
+  end
+
+  def self.claude_native_tool_model_ids(model_ids)
+    LlmModel
+      .where(id: model_ids.compact.uniq)
+      .select(:id, :provider, :name, :provider_params)
+      .filter_map do |model|
+        if DiscourseAi::Completions::Dialects::Claude.can_translate?(model) &&
+             !model.lookup_custom_param("disable_native_tools")
+          model.id
+        end
+      end
+      .to_set
+  end
+
+  def self.agent_with_tool_name_conflict(tool_id, function_name)
+    name = function_name.downcase
+    assigned_agents = where(<<~SQL, "^custom-0*#{tool_id}$")
+        EXISTS (
+          SELECT 1
+          FROM json_array_elements(
+            CASE WHEN json_typeof(tools) = 'array' THEN tools ELSE '[]'::json END
+          ) AS configured(tool)
+          WHERE (CASE json_typeof(tool)
+                   WHEN 'array' THEN tool->>0
+                   WHEN 'string' THEN tool#>>'{}'
+                 END) ~ ?
+        )
+      SQL
+
+    if name == DiscourseAi::Agents::Tools::ViewImage.name
+      return assigned_agents.select(:id, :name).first
+    end
+
+    if name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name &&
+         DiscourseAi::Embeddings.enabled?
+      uploaded_agents = UploadReference.where(target_type: "AiAgent").select(:target_id)
+      if (agent_with_uploads = assigned_agents.where(id: uploaded_agents).select(:id, :name).first)
+        return agent_with_uploads
+      end
+    end
+
+    native_id = named_native_tool_id(name)
+
+    assigned_agents
+      .select(:id, :name, :tools, :subagent_ids, :default_llm_id)
+      .find_in_batches do |agents|
+        configured_ids =
+          agents.to_h { |agent| [agent, configured_tool_ids(agent.tools) - [tool_id]] }
+        custom_ids, builtin_ids =
+          configured_ids.values.flatten.uniq.partition { |id| id.is_a?(Integer) }
+
+        conflicting_ids = Array(builtin_tool_ids_by_function_name(builtin_ids)[name]).to_set
+        AiTool
+          .where(id: custom_ids)
+          .pluck(:id, :name, :tool_name)
+          .each do |id, display_name, tool_name|
+            conflicting_ids << id if (tool_name.presence || display_name).casecmp?(name)
+          end
+
+        if native_id
+          candidate_llm_ids =
+            agents.filter_map do |agent|
+              agent.default_llm_id if configured_ids.fetch(agent).include?(native_id)
+            end
+          native_models = claude_native_tool_model_ids(candidate_llm_ids)
+        end
+
+        conflict =
+          agents.find do |agent|
+            ids = configured_ids.fetch(agent)
+            (name == DiscourseAi::Agents::Tools::SpawnAgent.name && agent.subagent_ids.present?) ||
+              (
+                native_id && ids.include?(native_id) && native_models.include?(agent.default_llm_id)
+              ) || ids.any? { |id| conflicting_ids.include?(id) }
+          end
+        return conflict if conflict
+      end
+
+    nil
+  end
+
+  def validate_tool_configuration
+    changed_columns =
+      TOOL_CONFIGURATION_COLUMNS.select { |column| will_save_change_to_attribute?(column) }
+    previous = TOOL_CONFIGURATION_COLUMNS.to_h { |column| [column, attribute_in_database(column)] }
+
+    if changed_columns.present?
+      self.class.lock_tool_configuration
+      if persisted? && (stored = self.class.where(id:).pick(*TOOL_CONFIGURATION_COLUMNS))
+        previous = TOOL_CONFIGURATION_COLUMNS.zip(stored).to_h
+      end
+    end
+
+    configuration = previous.merge(changed_columns.to_h { |column| [column, self[column]] })
+    forced_default_llm_preconditions(configuration)
+    tools_can_not_be_duplicated(configuration, previous)
+    native_tools_require_supported_forced_llm(configuration)
+    subagents_can_not_use_spawn_agent(configuration)
+  end
+
+  def tools_can_not_be_duplicated(configuration, previous)
+    tools = configuration[:tools]
     return unless tools.is_a?(Array)
 
     seen_tools = Set.new
     custom_tool_ids = Set.new
     builtin_tool_ids = []
+    native_tool_ids_by_name = {}
 
     tools.each do |tool|
       tool_id = tool.is_a?(Array) ? tool.first : tool
@@ -297,29 +441,36 @@ class AiAgent < ActiveRecord::Base
 
       if custom_id
         custom_tool_ids.add(custom_id)
-      elsif !DiscourseAi::Completions::NativeTools.prefixed?(tool_id)
+      elsif DiscourseAi::Completions::NativeTools.prefixed?(tool_id)
+        name = DiscourseAi::Completions::NativeTools.strip_prefix(tool_id)
+        native_tool_ids_by_name[name] = tool_id if self.class.named_native_tool_id(name)
+      else
         builtin_tool_ids << tool_id
       end
     end
 
     return if errors.any? || custom_tool_ids.empty?
 
-    previous_tool_ids =
-      Array(tools_in_database)
-        .map do |tool|
-          tool_id = (tool.is_a?(Array) ? tool.first : tool).to_s
-          tool_id.start_with?("custom-") ? tool_id.delete_prefix("custom-").to_i : tool_id
-        end
-        .to_set
-    enabling_vision = vision_enabled && will_save_change_to_vision_enabled?
-    if !enabling_vision && builtin_tool_ids.empty? && custom_tool_ids.one? &&
-         previous_tool_ids.include?(custom_tool_ids.first)
+    previous_tool_ids = self.class.configured_tool_ids(previous[:tools]).to_set
+    enabling_vision = configuration[:vision_enabled] && !previous[:vision_enabled]
+    if !enabling_vision && builtin_tool_ids.empty? && native_tool_ids_by_name.empty? &&
+         custom_tool_ids.one? && previous_tool_ids.include?(custom_tool_ids.first)
       return
     end
 
-    builtin_tool_ids_by_name = builtin_tool_ids_by_function_name(builtin_tool_ids)
+    native_models =
+      if native_tool_ids_by_name.present?
+        self.class.claude_native_tool_model_ids(
+          [configuration[:default_llm_id], previous[:default_llm_id]],
+        )
+      else
+        Set.new
+      end
+    uses_named_native_tools = native_models.include?(configuration[:default_llm_id])
+    previously_used_named_native_tools = native_models.include?(previous[:default_llm_id])
+
+    builtin_tool_ids_by_name = self.class.builtin_tool_ids_by_function_name(builtin_tool_ids)
     reserved_tool_name = DiscourseAi::Agents::Tools::ViewImage.name
-    allow_legacy_vision_alias = @importing && !vision_enabled
     custom_tool_names = {}
     AiTool
       .where(id: custom_tool_ids)
@@ -329,9 +480,10 @@ class AiAgent < ActiveRecord::Base
         normalized_name = function_name.downcase
         newly_selected = !previous_tool_ids.include?(id)
 
-        if normalized_name == reserved_tool_name &&
-             (newly_selected || (enabling_vision && function_name != reserved_tool_name)) &&
-             (!allow_legacy_vision_alias || function_name == reserved_tool_name)
+        legacy_vision_import =
+          @importing && (function_name == reserved_tool_name || !configuration[:vision_enabled])
+        if normalized_name == reserved_tool_name && !legacy_vision_import &&
+             (newly_selected || (enabling_vision && function_name != reserved_tool_name))
           errors.add(:tools, :reserved_tool_name, tool: name, tool_name: function_name)
           break
         end
@@ -345,6 +497,14 @@ class AiAgent < ActiveRecord::Base
             newly_selected || !previous_tool_ids.include?(tool_id) ||
               (tool_name.present? && matches_configuration_id)
           end
+        native_tool_id = native_tool_ids_by_name[normalized_name]
+        if native_tool_id && uses_named_native_tools &&
+             (
+               newly_selected || !previous_tool_ids.include?(native_tool_id) ||
+                 !previously_used_named_native_tools
+             )
+          builtin_tool_id = DiscourseAi::Completions::NativeTools.find(native_tool_id).name
+        end
         if builtin_tool_id
           errors.add(
             :tools,
@@ -372,7 +532,8 @@ class AiAgent < ActiveRecord::Base
       end
   end
 
-  def native_tools_require_supported_forced_llm
+  def native_tools_require_supported_forced_llm(configuration)
+    tools = configuration[:tools]
     return unless tools.is_a?(Array)
 
     native_ids =
@@ -384,12 +545,14 @@ class AiAgent < ActiveRecord::Base
 
     return if native_ids.empty?
 
-    if !force_default_llm || default_llm.blank?
+    model_id = configuration[:default_llm_id]
+    model = model_id == default_llm_id ? default_llm : LlmModel.find_by(id: model_id)
+    if !configuration[:force_default_llm] || model.blank?
       errors.add(:tools, I18n.t("discourse_ai.ai_bot.agents.native_tool_requires_forced_llm"))
       return
     end
 
-    supported = DiscourseAi::Completions::NativeTools.supported_ids_for(default_llm)
+    supported = DiscourseAi::Completions::NativeTools.supported_ids_for(model)
     if (native_ids - supported).present?
       errors.add(:tools, I18n.t("discourse_ai.ai_bot.agents.native_tool_unsupported_by_llm"))
     end
@@ -460,15 +623,22 @@ class AiAgent < ActiveRecord::Base
             klass = DiscourseAi::Agents::Tools::Custom.class_instance(custom_tool_id)
           end
         else
-          klass = configured_tool_class(inner_name)
+          klass = self.class.configured_tool_class(inner_name)
           options[klass] = current_options if klass && current_options
         end
 
-        force_tool_use << klass if should_force_tool_use
+        force_tool_use << klass if should_force_tool_use && klass
         klass
       end
 
-    reserved_names = tools.filter_map { |tool| tool.signature[:name].to_s.downcase.presence }
+    reserved_names =
+      tools.filter_map do |tool|
+        function_name = tool.signature[:name].to_s
+        if tool.custom? && function_name == DiscourseAi::Agents::Tools::ViewImage.name
+          force_tool_use.delete(tool)
+        end
+        function_name.downcase.presence
+      end
     reserved_names << DiscourseAi::Agents::Tools::SpawnAgent.name if subagent_ids.present?
     ActiveRecord::Associations::Preloader.new(
       records: [self],
@@ -764,10 +934,12 @@ class AiAgent < ActiveRecord::Base
     end
   end
 
-  def subagents_can_not_use_spawn_agent
-    return if subagent_ids.blank?
+  def subagents_can_not_use_spawn_agent(configuration)
+    return if configuration[:subagent_ids].blank?
 
-    if configured_tool_function_names.any? { |name| name.to_s.casecmp("spawn_agent").zero? }
+    if configured_tool_function_names(configuration[:tools]).any? { |name|
+         name.to_s.casecmp?("spawn_agent")
+       }
       errors.add(:tools, I18n.t("discourse_ai.ai_bot.agents.subagent_tool_collision"))
     end
   end
@@ -785,37 +957,20 @@ class AiAgent < ActiveRecord::Base
     )
   end
 
-  def builtin_tool_ids_by_function_name(tool_ids)
-    return {} if tool_ids.empty?
-
-    configurable_tools =
-      DiscourseAi::Agents::Agent.all_available_tools(include_unavailable: true).to_set
-
-    tool_ids.each_with_object({}) do |tool_id, ids_by_name|
-      tool_class = configured_tool_class(tool_id)
-      next if !configurable_tools.include?(tool_class)
-
-      name = tool_class.signature[:name].to_s.downcase
-      (ids_by_name[name] ||= []) << tool_id
+  def configured_tool_function_names(tools)
+    custom_ids, builtin_ids =
+      self.class.configured_tool_ids(tools).uniq.partition { |id| id.is_a?(Integer) }
+    names =
+      AiTool
+        .where(id: custom_ids)
+        .pluck(:name, :tool_name)
+        .map { |name, tool_name| tool_name.presence || name }
+    if builtin_ids.any? { |tool_id|
+         self.class.configured_tool_class(tool_id) == DiscourseAi::Agents::Tools::SpawnAgent
+       }
+      names << DiscourseAi::Agents::Tools::SpawnAgent.name
     end
-  end
-
-  def configured_tool_class(tool_id)
-    DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_id) ||
-      DiscourseAi::Agents::Agent.external_tool_by_name(tool_id.to_s)
-  end
-
-  def configured_tool_function_names
-    Array(tools).filter_map do |tool_config|
-      tool_name = tool_config.is_a?(Array) ? tool_config.first : tool_config
-      next if tool_name.blank?
-
-      if tool_name.to_s.start_with?("custom-")
-        AiTool.find_by(id: tool_name.to_s.split("-", 2).last.to_i)&.function_call_name
-      else
-        configured_tool_class(tool_name)&.signature&.[](:name)
-      end
-    end
+    names.concat(self.class.builtin_tool_ids_by_function_name(builtin_ids).keys)
   end
 
   def remove_destroyed_agent_from_subagents
@@ -861,8 +1016,8 @@ class AiAgent < ActiveRecord::Base
     errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported"))
   end
 
-  def forced_default_llm_preconditions
-    if force_default_llm && default_llm_id.blank?
+  def forced_default_llm_preconditions(configuration)
+    if configuration[:force_default_llm] && configuration[:default_llm_id].blank?
       errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.forced_default_llm_required"))
     end
   end

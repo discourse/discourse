@@ -574,10 +574,13 @@ RSpec.describe AiAgent do
         subagent_ids: [child.id],
       )
 
+    message = I18n.t("discourse_ai.ai_bot.agents.subagent_tool_collision")
     expect(agent).not_to be_valid
-    expect(agent.errors[:tools]).to include(
-      I18n.t("discourse_ai.ai_bot.agents.subagent_tool_collision"),
-    )
+    expect(agent.errors[:tools]).to include(message)
+
+    agent.tools = ["SpawnAgent"]
+    expect(agent).not_to be_valid
+    expect(agent.errors[:tools]).to include(message)
   end
 
   it "exposes system agent thinking effort on class instances" do
@@ -709,6 +712,21 @@ RSpec.describe AiAgent do
     fab!(:gemini_model)
     fab!(:openai_chat_model) do
       Fabricate(:llm_model, url: "https://api.openai.com/v1/chat/completions")
+    end
+
+    it "rejects switching to a model where a native tool shares a configured name" do
+      claude_model = Fabricate(:llm_model, provider: "anthropic", name: "claude-test")
+      custom_tool = Fabricate(:ai_tool, tool_name: "web_search")
+      basic_agent.update!(
+        default_llm: gemini_model,
+        force_default_llm: true,
+        tools: ["native-web_search"],
+      )
+      model_editor = AiAgent.find(basic_agent.id)
+      basic_agent.update!(tools: ["native-web_search", ["custom-#{custom_tool.id}", nil, false]])
+
+      expect(model_editor.update(default_llm: claude_model)).to eq(false)
+      expect(model_editor.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
     end
 
     it "requires a forced default LLM that supports the native tool" do
@@ -1095,6 +1113,17 @@ RSpec.describe AiAgent do
       expect(agent).to be_valid,
       "expected #{modality} to be valid without a per-agent language model"
     end
+  end
+
+  it "checks the persisted default LLM when another request has cleared it" do
+    agent = Fabricate(:ai_agent, default_llm: llm_model, force_default_llm: false)
+    stale_agent = AiAgent.find(agent.id)
+    agent.update!(default_llm: nil)
+
+    expect(stale_agent.update(force_default_llm: true)).to eq(false)
+    expect(stale_agent.errors[:base]).to include(
+      I18n.t("discourse_ai.ai_bot.agents.forced_default_llm_required"),
+    )
   end
 
   it "requires a per-agent default LLM when it is forced" do
