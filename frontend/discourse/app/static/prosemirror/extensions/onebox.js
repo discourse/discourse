@@ -542,7 +542,6 @@ const extension = {
                   const $pos = tr.doc.resolve(decoration.from);
                   const from = $pos.before();
                   const to = $pos.after();
-                  const selection = tr.selection;
                   const nodes = splitParagraphAroundOnebox($pos, oneboxNode);
 
                   // Give the cursor somewhere to land after the onebox when it
@@ -556,24 +555,6 @@ const extension = {
                   }
 
                   OneboxRenderStep.replace(tr, from, to, nodes);
-
-                  // The step replaces the paragraph for undo. Map the selection
-                  // through just the link and its surrounding breaks.
-                  const index = $pos.index();
-                  const start = index > 1 ? decoration.from - 1 : from;
-                  const end =
-                    index + 2 < $pos.parent.childCount
-                      ? decoration.from + nodeAtPos.nodeSize + 1
-                      : to;
-                  const removed = end - start;
-                  const inserted =
-                    removed + tr.doc.content.size - $pos.doc.content.size;
-                  tr.setSelection(
-                    selection.map(
-                      tr.doc,
-                      new StepMap([start, removed, inserted])
-                    )
-                  );
                 } else {
                   failedUrls.full.add(decoration.spec.oneboxUrl);
                 }
@@ -612,6 +593,36 @@ const extension = {
         }
 
         const tr = state.tr;
+        const [render, ...appended] = transactions;
+        if (
+          render.steps.length &&
+          render.steps.every(
+            (step) => step instanceof OneboxRenderStep && !step.restoresLink
+          )
+        ) {
+          // A preview (including Redo) preserves the selection in the surrounding text.
+          let selection = prevState.selection;
+          render.docs.forEach((before, i) => {
+            const after = render.docs[i + 1] ?? render.doc;
+            const start = before.content.findDiffStart(after.content);
+            if (start !== null) {
+              const end = before.content.findDiffEnd(after.content);
+              selection = selection.map(
+                after,
+                new StepMap([start, end.a - start, end.b - start])
+              );
+            }
+          });
+          for (const next of appended) {
+            selection = next.selectionSet
+              ? next.selection
+              : selection.map(next.doc, next.mapping);
+          }
+          if (!selection.eq(state.selection)) {
+            tr.setSelection(selection);
+          }
+        }
+        const selection = tr.selection;
         const inspected = new Set();
         const pastLimit = oneboxesPastLimit(state.doc, maxOneboxes());
 
@@ -624,7 +635,7 @@ const extension = {
           });
         }
 
-        for (const position of [state.selection.from, leftPos]) {
+        for (const position of [selection.from, leftPos]) {
           const { from, to } = topBlockRange(state.doc, position);
           if (inspected.has(from)) {
             continue;
@@ -640,7 +651,7 @@ const extension = {
               return;
             }
 
-            if (selectionInSameBlock(state.doc, nodePos, state.selection)) {
+            if (selectionInSameBlock(state.doc, nodePos, selection)) {
               return;
             }
 
@@ -657,7 +668,9 @@ const extension = {
           oneboxToLink(state, tr, node, pos, node.marks);
         }
 
-        return tr.steps.length ? tr.setMeta("addToHistory", false) : null;
+        return tr.docChanged || tr.selectionSet
+          ? tr.setMeta("addToHistory", false)
+          : null;
       },
     });
 

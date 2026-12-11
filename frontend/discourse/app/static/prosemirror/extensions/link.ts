@@ -230,7 +230,9 @@ const extension: RichEditorExtension = {
             }
           });
 
-        const changedRanges = getChangedRanges(transaction);
+        const changedRanges = getChangedRanges(transaction).filter(
+          ({ step }) => !(step instanceof OneboxRenderStep)
+        );
 
         const tr = state.tr;
 

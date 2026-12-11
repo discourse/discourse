@@ -114,6 +114,40 @@ module(
       assert.strictEqual(editor.value, "x");
     });
 
+    test("preview-only Redo keeps the line break before another link", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      view.dispatch(view.state.tr.insertText(" see https://example.org today"));
+      const original = editor.value;
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+
+      undo(view.state, view.dispatch);
+      redo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, original);
+    });
+
+    test("preview-only Redo preserves the caret in a later paragraph", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x\n\nsecond\n\nthird");
+      const { view } = editor;
+      pretender.get("/onebox", () => [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ]);
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      moveCursorTo(view, view.state.doc.content.size - 1);
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+
+      undo(view.state, view.dispatch);
+      redo(view.state, view.dispatch);
+      view.dispatch(view.state.tr.insertText("!"));
+      assert.strictEqual(view.state.doc.lastChild.textContent, "third!");
+    });
+
     test("Redo keeps the typed Markdown when a preview and typing share an undo group", async function (assert) {
       const editor = await typePastOnebox(assert);
       const { view } = editor;
