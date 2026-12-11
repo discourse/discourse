@@ -127,6 +127,7 @@ zh_CN:
         colors:
           title: "颜色"
         design_variables:
+          title: "设计变量"
           type: "类型"
           default: "默认"
         dialog:

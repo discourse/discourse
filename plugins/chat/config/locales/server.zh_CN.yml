@@ -7,6 +7,7 @@
 zh_CN:
   site_settings:
     chat_separate_sidebar_mode: "为论坛和聊天显示单独的边栏模式。"
+    chat_thread_improvements: "允许直接回复聊天线程中的特定消息，并允许将线程回复广播回频道。"
     chat_pinned_messages: "在聊天频道中启用置顶消息。"
     chat_allowed_groups: "这些群组中的用户可以聊天，但匿名用户除外，他们只有在被添加到此设置后才能查看聊天记录。添加匿名用户还可以让搜索引擎索引公共频道。请注意，管理员和版主始终可以访问聊天记录。"
     chat_channel_retention_days: "普通频道中的聊天记录将保留指定天数。设置为“0”则永久保留消息。当匿名用户可以查看聊天记录时，已删除的消息也会随着时间推移从搜索引擎结果中消失，因此较短的保留期限会限制可通过搜索找到的聊天记录数量。"
@@ -116,6 +117,7 @@ zh_CN:
       original_message_not_found: "找不到您要回复信息的上级内容，或相关内容已被删除。"
       thread_invalid_for_channel: "该消息串不是所提供频道的一部分。"
       thread_does_not_match_parent: "消息串与父消息不匹配。"
+      broadcast_not_allowed: "此消息无法在频道中显示。"
       invalid_direct_message: "您无权创建此直接消息。"
       pin_limit_reached: "此频道已达到置顶消息的最大数量 (%{limit})。"
       message_already_pinned: "此消息已置顶。"
