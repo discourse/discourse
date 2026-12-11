@@ -12,7 +12,8 @@ module DiscourseAi
     # Topics count towards their concepts and all of the concepts' ancestors.
     class ActivityMap
       MAX_TOP_TOPICS = 5
-      MAX_PARTICIPANTS = 10
+      PARTICIPANTS_PAGE_SIZE = 60
+      MAX_PARTICIPANTS_PAGE_SIZE = 200
       NEIGHBOR_MIN_SIMILARITY = 0.25
       MAX_NEIGHBORS_PER_CONCEPT = 3
 
@@ -55,13 +56,29 @@ module DiscourseAi
 
       # Top topics and participants for one concept (and its descendants)
       # under the same filters.
-      def concept_details(concept_id)
+      #
+      # With `participants_offset`, only the next page of participants is returned.
+      def concept_details(concept_id, participants_offset: nil, participants_limit: nil)
         concepts = active_concepts
         topics = topic_metrics.index_by(&:id)
         topic_ids = topic_ids_by_concept(topics.keys, concepts)[concept_id.to_i].to_a
+        limit =
+          (participants_limit.presence || PARTICIPANTS_PAGE_SIZE).to_i.clamp(
+            1,
+            MAX_PARTICIPANTS_PAGE_SIZE,
+          )
+        offset = participants_offset.to_i.clamp(0, nil)
+
         if topic_ids.empty?
           return { top_topics: { views: [], posts: [] }, participants: [], participants_count: 0 }
         end
+
+        rows = participants(topic_ids, limit:, offset:)
+        page = {
+          participants: rows.map { |row| row.except(:total) },
+          participants_count: rows.first&.dig(:total) || 0,
+        }
+        return page if participants_offset.present?
 
         concept_topics = topic_ids.map { |id| topics[id] }
         top_topics =
@@ -80,17 +97,12 @@ module DiscourseAi
               end
           end
 
-        rows = participants(topic_ids)
-        {
-          top_topics: top_topics,
-          participants: rows.map { |row| row.except(:total) },
-          participants_count: rows.first&.dig(:total) || 0,
-        }
+        page.merge(top_topics: top_topics)
       end
 
       # People who posted, liked or read posts created in the range, ranked by
       # posts, then likes, then reads. Limited to group members when filtered.
-      def participants(topic_ids)
+      def participants(topic_ids, limit:, offset:)
         DB
           .query(
             <<~SQL,
@@ -148,7 +160,7 @@ module DiscourseAi
                 AND u.active
                 #{@group_id ? "AND u.id IN (SELECT user_id FROM group_users WHERE group_id = :group_id)" : ""}
               ORDER BY posts DESC, likes DESC, reads DESC, u.username_lower
-              LIMIT :limit
+              LIMIT :limit OFFSET :offset
             SQL
             topic_ids: topic_ids,
             regular: Post.types[:regular],
@@ -156,7 +168,8 @@ module DiscourseAi
             start_date: @start_date,
             end_date: @end_date,
             group_id: @group_id,
-            limit: MAX_PARTICIPANTS,
+            limit: limit,
+            offset: offset,
           )
           .map do |row|
             {

@@ -8,6 +8,7 @@ import { trustHTML } from "@ember/template";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { number } from "discourse/lib/formatter";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
 import Category from "discourse/models/category";
 import CategorySelector from "discourse/select-kit/components/category-selector";
@@ -17,6 +18,8 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 import {
   buildActivityLayout,
@@ -28,6 +31,9 @@ import {
 const PERIODS = [7, 28, 90];
 const ZOOM_STEP = 1.25;
 const RANKING_LIMIT = 15;
+const INITIAL_PARTICIPANT_ROWS = 3;
+const MORE_PARTICIPANT_ROWS = 10;
+const AVATAR_CELL = 44; // avatar width + grid gap, keep in sync with the SCSS
 
 function sentimentFill(concept) {
   const net = netSentiment(concept);
@@ -41,8 +47,8 @@ export default class AiConceptsActivityMap extends Component {
   @service site;
 
   @tracked period = 28;
-  @tracked fromDate = moment().subtract(28, "days").startOf("day");
-  @tracked toDate = moment().endOf("day");
+  @tracked fromDate = moment().subtract(28, "days").startOf("day").toDate();
+  @tracked toDate = moment().endOf("day").toDate();
   @tracked categories = [];
   @tracked groupId = null;
   @tracked metric = "views";
@@ -50,6 +56,11 @@ export default class AiConceptsActivityMap extends Component {
   @tracked data = null;
   @tracked loading = true;
   @tracked details = null;
+  @tracked participants = [];
+  @tracked participantsCount = 0;
+  @tracked participantRows = INITIAL_PARTICIPANT_ROWS;
+  @tracked participantColumns = 6;
+  @tracked loadingParticipants = false;
   @tracked loadingTopTopics = false;
   @tracked zoom = 1;
   @tracked pan = { x: 0, y: 0 };
@@ -210,10 +221,6 @@ export default class AiConceptsActivityMap extends Component {
         }))
         .filter((c) => c.id),
       topTopics: this.details?.top_topics?.[this.metric] || [],
-      participants: (this.details?.participants || []).map((user) => ({
-        ...user,
-        summary: this.participantSummary(user),
-      })),
       sentimentBar: segments.map((s) => ({
         key: s.key,
         style: trustHTML(`width: ${(s.share * 100).toFixed(1)}%`),
@@ -224,8 +231,8 @@ export default class AiConceptsActivityMap extends Component {
 
   get filterParams() {
     return {
-      start_date: this.fromDate.format("YYYY-MM-DD"),
-      end_date: this.toDate.format("YYYY-MM-DD"),
+      start_date: moment(this.fromDate).format("YYYY-MM-DD"),
+      end_date: moment(this.toDate).format("YYYY-MM-DD"),
       category_ids: this.categories.map((c) => c.id),
       group_id: this.groupId,
     };
@@ -235,6 +242,35 @@ export default class AiConceptsActivityMap extends Component {
     return this.data?.group_views
       ? i18n("discourse_ai.concepts.activity.post_reads")
       : i18n("discourse_ai.concepts.activity.views");
+  }
+
+  get participantGrid() {
+    const capacity = this.participantRows * this.participantColumns;
+    const overflow = this.participantsCount > capacity;
+    const shown = overflow ? capacity - 1 : this.participantsCount;
+    return {
+      people: this.participants.slice(0, shown).map((user) => ({
+        ...user,
+        badge: this.participantBadge(user),
+        title: `${user.username}: ${this.participantSummary(user)}`,
+      })),
+      more: overflow ? this.participantsCount - shown : 0,
+      moreLabel: `+${number(this.participantsCount - shown)}`,
+      moreTitle: i18n("discourse_ai.concepts.activity.more_participants", {
+        count: this.participantsCount - shown,
+      }),
+    };
+  }
+
+  // One count per avatar, in order of precedence: posts, likes, reads.
+  participantBadge(user) {
+    const [icon, count] =
+      user.posts > 0
+        ? ["reply", user.posts]
+        : user.likes > 0
+          ? ["heart", user.likes]
+          : ["eye", user.reads];
+    return { icon, count: number(count) };
   }
 
   participantSummary(user) {
@@ -308,8 +344,8 @@ export default class AiConceptsActivityMap extends Component {
   @action
   selectPeriod(days) {
     this.period = days;
-    this.toDate = moment().endOf("day");
-    this.fromDate = moment().subtract(days, "days").startOf("day");
+    this.toDate = moment().endOf("day").toDate();
+    this.fromDate = moment().subtract(days, "days").startOf("day").toDate();
     this.load();
   }
 
@@ -320,8 +356,8 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   changeDateRange({ from, to }) {
-    this.fromDate = moment(from);
-    this.toDate = moment(to);
+    this.fromDate = moment(from).toDate();
+    this.toDate = moment(to).toDate();
   }
 
   @action
@@ -352,6 +388,62 @@ export default class AiConceptsActivityMap extends Component {
   }
 
   @action
+  measureParticipants(entries) {
+    const width = entries[0].contentRect.width;
+    this.participantColumns = Math.max(
+      1,
+      Math.floor((width + 4) / AVATAR_CELL)
+    );
+    this.loadMissingParticipants();
+  }
+
+  @action
+  async showMoreParticipants() {
+    this.participantRows =
+      this.participantRows === INITIAL_PARTICIPANT_ROWS
+        ? MORE_PARTICIPANT_ROWS
+        : this.participantRows + MORE_PARTICIPANT_ROWS;
+    await this.loadMissingParticipants();
+  }
+
+  // Fetches the next page when the grid has room for more people than loaded.
+  async loadMissingParticipants() {
+    if (this.loadingParticipants || !this.selectedId) {
+      return;
+    }
+    const needed = Math.min(
+      this.participantsCount,
+      this.participantRows * this.participantColumns
+    );
+    if (this.participants.length >= needed) {
+      return;
+    }
+
+    const id = this.selectedId;
+    this.loadingParticipants = true;
+    try {
+      const result = await ajax(
+        "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+        {
+          data: {
+            ...this.filterParams,
+            concept_id: id,
+            participants_offset: this.participants.length,
+            participants_limit: needed - this.participants.length,
+          },
+        }
+      );
+      if (this.selectedId === id) {
+        this.participants = [...this.participants, ...result.participants];
+      }
+    } catch (e) {
+      popupAjaxError(e);
+    } finally {
+      this.loadingParticipants = false;
+    }
+  }
+
+  @action
   selectWithKeyboard(id, event) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -361,6 +453,9 @@ export default class AiConceptsActivityMap extends Component {
 
   async loadTopTopics() {
     this.details = null;
+    this.participants = [];
+    this.participantsCount = 0;
+    this.participantRows = INITIAL_PARTICIPANT_ROWS;
     const id = this.selectedId;
     if (!id) {
       return;
@@ -373,6 +468,8 @@ export default class AiConceptsActivityMap extends Component {
       );
       if (this.selectedId === id) {
         this.details = result;
+        this.participants = result.participants;
+        this.participantsCount = result.participants_count;
       }
     } catch (e) {
       popupAjaxError(e);
@@ -460,11 +557,14 @@ export default class AiConceptsActivityMap extends Component {
       params.get("end_date")
     ) {
       this.period = "custom";
-      this.fromDate = moment(params.get("start_date")).startOf("day");
-      this.toDate = moment(params.get("end_date")).endOf("day");
+      this.fromDate = moment(params.get("start_date")).startOf("day").toDate();
+      this.toDate = moment(params.get("end_date")).endOf("day").toDate();
     } else if (PERIODS.includes(parseInt(period, 10))) {
       this.period = parseInt(period, 10);
-      this.fromDate = moment().subtract(this.period, "days").startOf("day");
+      this.fromDate = moment()
+        .subtract(this.period, "days")
+        .startOf("day")
+        .toDate();
     }
     this.categories = (params.get("category_ids") || "")
       .split(",")
@@ -483,8 +583,8 @@ export default class AiConceptsActivityMap extends Component {
     DiscourseURL.replaceState(
       applyQueryParams(this.router.currentURL, {
         period: this.period === 28 ? null : this.period,
-        start_date: custom ? this.fromDate.format("YYYY-MM-DD") : null,
-        end_date: custom ? this.toDate.format("YYYY-MM-DD") : null,
+        start_date: custom ? moment(this.fromDate).format("YYYY-MM-DD") : null,
+        end_date: custom ? moment(this.toDate).format("YYYY-MM-DD") : null,
         category_ids: this.categories.map((c) => c.id).join(","),
         group_id: this.groupId,
         metric: this.metric === "views" ? null : this.metric,
@@ -751,25 +851,38 @@ export default class AiConceptsActivityMap extends Component {
                     </ul>
                   {{/if}}
 
-                  {{#if this.selected.participants.length}}
+                  {{#if this.participantsCount}}
                     <h4>{{i18n
-                        "discourse_ai.concepts.activity.participants"
-                        count=this.details.participants_count
+                        "discourse_ai.concepts.activity.top_participants"
                       }}</h4>
-                    <ul class="ai-concepts-activity__participants">
-                      {{#each this.selected.participants as |participant|}}
-                        <li class="ai-concepts-activity__participant">
-                          <DUserAvatar @size="small" @user={{participant}} />
-                          <span class="ai-concepts-activity__participant-info">
-                            <span
-                              class="ai-concepts-activity__participant-name"
-                            >{{participant.username}}</span>
-                            <span
-                              class="ai-concepts-activity__participant-counts"
-                            >{{participant.summary}}</span>
-                          </span>
+                    <ul
+                      class="ai-concepts-activity__participants"
+                      {{dOnResize this.measureParticipants}}
+                    >
+                      {{#each this.participantGrid.people as |participant|}}
+                        <li
+                          class="ai-concepts-activity__participant"
+                          title={{participant.title}}
+                        >
+                          <DUserAvatar @size="large" @user={{participant}} />
+                          <span
+                            class="ai-concepts-activity__participant-badge"
+                          >{{dIcon
+                              participant.badge.icon
+                            }}{{participant.badge.count}}</span>
                         </li>
                       {{/each}}
+                      {{#if this.participantGrid.more}}
+                        <li class="ai-concepts-activity__participant --more">
+                          <DButton
+                            class="btn-transparent ai-concepts-activity__more"
+                            @action={{this.showMoreParticipants}}
+                            @disabled={{this.loadingParticipants}}
+                            @translatedLabel={{this.participantGrid.moreLabel}}
+                            @translatedTitle={{this.participantGrid.moreTitle}}
+                          />
+                        </li>
+                      {{/if}}
                     </ul>
                   {{/if}}
 

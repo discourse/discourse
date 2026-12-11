@@ -605,6 +605,19 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
           params: {
             concept_id: parent_concept.id,
+            participants_offset: 1,
+            participants_limit: 1,
+          }
+
+      expect(response.parsed_body.keys).to contain_exactly("participants", "participants_count")
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [other_post.user.username],
+      )
+      expect(response.parsed_body["participants_count"]).to eq(3)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
             group_id: group.id,
           }
 

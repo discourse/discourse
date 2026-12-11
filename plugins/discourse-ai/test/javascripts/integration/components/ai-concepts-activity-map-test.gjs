@@ -17,30 +17,45 @@ const concept = (id, name, parentId, views) => ({
   topic_count: 2,
 });
 
+const people = (offset, limit) =>
+  Array.from({ length: limit }, (_, i) => ({
+    id: offset + i + 10,
+    username: `user${offset + i}`,
+    avatar_template: "/a/{size}.png",
+    posts: offset + i === 0 ? 2 : 0,
+    likes: offset + i === 1 ? 3 : 0,
+    reads: 5,
+  }));
+
 module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   setupRenderingTest(hooks);
 
   test("draws concepts, ranks leaves and shows details for the selected concept", async function (assert) {
+    const PARTICIPANTS = 100;
+    let pageRequest;
+
     pretender.get(
       "/admin/plugins/discourse-ai/ai-concepts/activity.json",
       (request) => {
-        if (request.queryParams.concept_id) {
+        const query = request.queryParams;
+        if (query.participants_offset) {
+          pageRequest = query;
+          return response({
+            participants: people(
+              Number(query.participants_offset),
+              Number(query.participants_limit)
+            ),
+            participants_count: PARTICIPANTS,
+          });
+        }
+        if (query.concept_id) {
           return response({
             top_topics: {
               views: [{ id: 9, title: "Hub drops Wi-Fi", url: "/t/hub/9" }],
               posts: [],
             },
-            participants_count: 3,
-            participants: [
-              {
-                id: 5,
-                username: "ada",
-                avatar_template: "/a/{size}.png",
-                posts: 2,
-                likes: 1,
-                reads: 0,
-              },
-            ],
+            participants: people(0, 60),
+            participants_count: PARTICIPANTS,
           });
         }
         return response({
@@ -68,11 +83,37 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     assert.dom(".ai-concepts-activity__details").includesText("Wifi");
     assert.dom(".ai-concepts-activity__topics").includesText("Hub drops Wi-Fi");
     assert
-      .dom(".ai-concepts-activity__participant")
-      .includesText("ada")
-      .includesText("2 posts · 1 like");
-    assert
       .dom(".ai-concepts-activity__node.--related")
       .exists("neighbor is highlighted");
+
+    assert
+      .dom(".ai-concepts-activity__details")
+      .includesText("Top participants");
+    assert
+      .dom(".ai-concepts-activity__participant-badge .d-icon-reply")
+      .exists({ count: 1 }, "posts take precedence");
+    assert
+      .dom(".ai-concepts-activity__participant-badge .d-icon-heart")
+      .exists({ count: 1 }, "then likes");
+    assert.dom(".ai-concepts-activity__participant-badge .d-icon-eye").exists();
+
+    const avatars = () =>
+      document.querySelectorAll(
+        ".ai-concepts-activity__participant:not(.--more)"
+      ).length;
+    const initial = avatars();
+    assert.true(initial > 0, "shows avatars");
+    assert.true(initial < PARTICIPANTS, "starts with a few rows");
+    assert
+      .dom(".ai-concepts-activity__more")
+      .hasText(`+${PARTICIPANTS - initial}`);
+
+    await click(".ai-concepts-activity__more");
+
+    assert.true(avatars() > initial, "shows more rows");
+    assert.true(
+      Number(pageRequest?.participants_offset) >= 60,
+      "fetches the next page"
+    );
   });
 });

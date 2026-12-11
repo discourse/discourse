@@ -62,7 +62,12 @@ module DiscourseAi
           )
 
         if params[:concept_id].present?
-          render json: map.concept_details(params[:concept_id])
+          render json:
+                   map.concept_details(
+                     params[:concept_id],
+                     participants_offset: params[:participants_offset],
+                     participants_limit: params[:participants_limit],
+                   )
         else
           render json: map.call
         end

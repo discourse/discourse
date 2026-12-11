@@ -1753,9 +1753,10 @@ en:
           children: "Child concepts"
           neighbors: "Neighbor concepts"
           top_topics: "Top topics"
-          participants:
-            one: "%{count} person took part"
-            other: "Most active of %{count} people"
+          top_participants: "Top participants"
+          more_participants:
+            one: "Show %{count} more participant"
+            other: "Show %{count} more participants"
           participant_posts:
             one: "%{count} post"
             other: "%{count} posts"

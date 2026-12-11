@@ -880,35 +880,60 @@ a.ai-concept-pill {
 }
 
 .ai-concepts-activity__participants {
+  --participant-size: 40px;
   list-style: none;
   margin: 0 0 var(--space-3);
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--participant-size));
+  gap: 4px; // keep in sync with AVATAR_CELL in ai-concepts-activity-map.gjs
 }
 
 .ai-concepts-activity__participant {
-  display: flex;
+  position: relative;
+  width: var(--participant-size);
+  height: var(--participant-size);
+
+  .avatar {
+    width: var(--participant-size);
+    height: var(--participant-size);
+  }
+
+  &.--more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-low);
+  }
+}
+
+.ai-concepts-activity__participant-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: 2px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--secondary);
+  border: 1px solid var(--primary-low);
+  font-size: var(--font-down-3);
+  line-height: 1.4;
+  color: var(--primary-high);
+  pointer-events: none;
+
+  .d-icon {
+    font-size: 0.85em;
+    color: var(--primary-medium);
+  }
 }
 
-.ai-concepts-activity__participant-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: var(--line-height-medium);
-}
-
-.ai-concepts-activity__participant-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ai-concepts-activity__participant-counts {
-  font-size: var(--font-down-1);
-  color: var(--primary-medium);
+.ai-concepts-activity__more {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-size: var(--font-down-2);
+  font-weight: bold;
 }
