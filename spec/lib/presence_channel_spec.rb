@@ -85,6 +85,15 @@ RSpec.describe PresenceChannel do
     end
   end
 
+  it "ignores configs cached before invalidation-only delivery was introduced" do
+    legacy_key = Discourse.redis.namespace_key("_presence_/test/refresh_config")
+    PresenceChannel.redis.set(legacy_key, PresenceChannel::Config.new(public: true).to_json)
+
+    expect(PresenceChannel.new("/test/refresh").config.invalidate_only).to eq(true)
+  ensure
+    PresenceChannel.redis.del(legacy_key)
+  end
+
   it "retains invalidation-only publication when loading a cached configuration" do
     PresenceChannel.new("/test/refresh")
     channel = PresenceChannel.new("/test/refresh")

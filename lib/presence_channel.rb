@@ -266,6 +266,14 @@ class PresenceChannel
     PresenceChannel.redis.del(*config_cache_keys) if config_cache_keys.present?
   end
 
+  def self.invalidate_config(name)
+    redis.del(redis_key_config(name))
+  end
+
+  def self.redis_key_config(name)
+    Discourse.redis.namespace_key("_presence_#{name}_v2_config")
+  end
+
   # Shortcut to access a redis client for all PresenceChannel activities.
   # PresenceChannel must use the same Redis server as MessageBus, so that
   # actions can be applied atomically. For the vast majority of Discourse
@@ -461,7 +469,7 @@ class PresenceChannel
   # when the count for a user reaches 0, the key is deleted
   # We use this hash to efficiently count the number of present users
   def redis_key_config
-    Discourse.redis.namespace_key("_presence_#{name}_config")
+    self.class.redis_key_config(name)
   end
 
   # This list contains all active presence channels, ranked with the expiration timestamp of their least-recently-seen  client_id

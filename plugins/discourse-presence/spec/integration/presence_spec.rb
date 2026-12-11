@@ -307,6 +307,26 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "refreshes cached edit and translation configs when a post becomes a whisper" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      post = Fabricate(:post, topic: public_topic, user: user)
+      names = ["/discourse-presence/edit/#{post.id}", "/discourse-presence/translate/#{post.id}"]
+      names.each { |name| expect(PresenceChannel.new(name).config.invalidate_only).to eq(false) }
+
+      post.update!(post_type: Post.types[:whisper])
+
+      names.each do |name|
+        channel = PresenceChannel.new(name)
+        expect(channel.config.invalidate_only).to eq(true)
+        expect(channel.can_enter?(user_id: admin.id)).to eq(true)
+        messages =
+          MessageBus.track_publish(channel.message_bus_channel_name) do
+            channel.present(user_id: admin.id, client_id: "converted-whisper")
+          end
+        expect(messages.map(&:data)).to eq([{ "refresh" => true }])
+      end
+    end
+
     it "uses refresh-only delivery for public whisper edits" do
       SiteSetting.whispers_allowed_groups = group.id.to_s
       post = Fabricate(:whisper, topic: public_topic, user: user)

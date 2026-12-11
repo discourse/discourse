@@ -11,6 +11,13 @@ enabled_site_setting :presence_enabled
 register_asset "stylesheets/presence.scss"
 
 after_initialize do
+  add_model_callback(Post, :after_commit, on: :update) do
+    if saved_change_to_post_type?
+      PresenceChannel.invalidate_config("/discourse-presence/edit/#{id}")
+      PresenceChannel.invalidate_config("/discourse-presence/translate/#{id}")
+    end
+  end
+
   restricted_whisper_config =
     lambda do |allowed_user_ids:, allowed_group_ids:|
       if SiteSetting.suppress_secured_categories_from_admin
