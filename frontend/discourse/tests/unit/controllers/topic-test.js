@@ -73,6 +73,41 @@ module("Unit | Controller | topic", function (hooks) {
     );
   });
 
+  test("share follow-up PM aborts when leaving the source during recipient refresh", async function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const topic = this.store.createRecord("topic", {
+      id: 1,
+      archetype: "private_message",
+      title: "Original message",
+    });
+    topic.details.updateFromJson({ allowed_users: [], allowed_groups: [] });
+    controller.set("model", topic);
+    sinon
+      .stub(controller.quoteState, "markdown")
+      .resolves({ markdown: "", opts: {} });
+    let finishReload;
+    const reload = sinon
+      .stub(topic, "reload")
+      .returns(new Promise((resolve) => (finishReload = resolve)));
+    const open = sinon.stub().resolves();
+    controller.set("composer", { open });
+
+    const reply = controller.replyAsNewTopic({ topic, url: "/t/1/1" });
+    await Promise.resolve();
+    assert.true(
+      reload.calledOnce,
+      "recipient refresh is pending before navigation"
+    );
+    controller.set("model", null);
+    finishReload();
+    await reply;
+
+    assert.true(
+      open.notCalled,
+      "does not open a composer for the abandoned topic"
+    );
+  });
+
   test("removing a direct recipient requires confirmation without group membership information", async function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
     const model = this.store.createRecord("topic", { id: 1 });

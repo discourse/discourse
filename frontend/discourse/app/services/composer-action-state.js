@@ -76,9 +76,13 @@ export default class ComposerActionStateService extends Service {
 
   async replyAsNewGroupMessageSelected(options, topic, composerModel) {
     const snapshot = this.snapshot;
-    const recipients = await privateMessageRecipients(topic);
+    const recipients = await privateMessageRecipients(topic, this.dialog);
 
-    if (!composerModel || this.composer.model !== composerModel) {
+    if (
+      recipients === null ||
+      !composerModel ||
+      this.composer.model !== composerModel
+    ) {
       return;
     }
 

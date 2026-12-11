@@ -94,6 +94,7 @@ interface ExpectedTopicDetailsFields {
   /** Loading wraps these in User; drafts may hold payloads. */
   allowed_users?: (User | ExpectedBasicUser)[];
   reply_direct_usernames?: string[];
+  reply_unavailable_usernames?: string[];
 }
 
 declare module "discourse/models/topic-details" {

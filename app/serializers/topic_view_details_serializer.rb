@@ -39,6 +39,7 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     :participants,
     :allowed_users,
     :reply_direct_usernames,
+    :reply_unavailable_usernames,
   )
 
   has_one :created_by, serializer: BasicUserSerializer, embed: :objects
@@ -197,8 +198,30 @@ class TopicViewDetailsSerializer < ApplicationSerializer
         .to_set
 
     object.topic.allowed_users.filter_map do |user|
-      user.username if user == scope.user || !group_user_ids.include?(user.id)
+      if (user == scope.user || !group_user_ids.include?(user.id)) &&
+           !reply_unavailable_usernames.include?(user.username)
+        user.username
+      end
     end
+  end
+
+  def reply_unavailable_usernames
+    @reply_unavailable_usernames ||=
+      begin
+        users = object.topic.allowed_users.includes(:user_option)
+        blocked_ids =
+          UserCommScreener.new(
+            acting_user: scope.user,
+            target_user_ids: users.map(&:id),
+          ).preventing_actor_communication
+
+        users.filter_map do |user|
+          if user != scope.user &&
+               (blocked_ids.include?(user.id) || !scope.can_send_private_message?(user))
+            user.username
+          end
+        end
+      end
   end
 
   def include_allowed_users?
@@ -206,6 +229,7 @@ class TopicViewDetailsSerializer < ApplicationSerializer
   end
 
   alias include_reply_direct_usernames? include_allowed_users?
+  alias include_reply_unavailable_usernames? include_allowed_users?
 
   def allowed_groups
     object.topic.allowed_groups

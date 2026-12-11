@@ -1474,21 +1474,30 @@ export default class TopicController extends Controller {
 
   @action
   async replyAsNewTopic(post) {
+    const topic = this.model;
     const composerController = this.composer;
     const { quoteState } = this;
     const { markdown: buffer, opts } = await quoteState.markdown();
+    if (this.model !== topic) {
+      return;
+    }
+
     const quotedText = buildQuote(post, buffer, opts);
 
     quoteState.clear();
 
     let options;
-    if (this.get("model.isPrivateMessage")) {
-      const recipients = await privateMessageRecipients(post.topic);
+    if (topic.isPrivateMessage) {
+      const recipients = await privateMessageRecipients(topic, this.dialog);
+
+      if (this.model !== topic || recipients === null) {
+        return;
+      }
 
       options = {
         action: Composer.PRIVATE_MESSAGE,
         archetypeId: "private_message",
-        draftKey: post.topic.draft_key,
+        draftKey: topic.draft_key,
         recipients,
       };
     } else {
@@ -1503,7 +1512,7 @@ export default class TopicController extends Controller {
     }
 
     composerController.open(options).then(() => {
-      const title = escapeExpression(this.model.title);
+      const title = escapeExpression(topic.title);
       const postUrl = `${location.protocol}//${location.host}${post.url}`;
       const postLink = `[${title}](${postUrl})`;
       const text = `${i18n("post.continue_discussion", {

@@ -3223,6 +3223,7 @@ en:
       remove_group: "Remove group"
       remove_user: "Remove user"
       remove_direct_invitation_title: "Remove direct invitation"
+      unavailable_direct_recipients: "These users cannot be addressed directly in a new message: %{usernames}. They will not be added as direct recipients. Continue with the remaining recipients?"
 
     email: "Email"
     username: "Username"

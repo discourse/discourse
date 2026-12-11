@@ -61,7 +61,7 @@ RSpec.describe TopicViewDetailsSerializer do
   end
 
   describe "#reply_direct_usernames" do
-    it "omits overlapping recipients only when the viewer can see group membership" do
+    it "checks direct message eligibility independently of group membership visibility" do
       sender = Fabricate(:user, trust_level: TrustLevel[1])
       recipient = Fabricate(:user)
       direct_recipient = Fabricate(:user)
@@ -94,6 +94,8 @@ RSpec.describe TopicViewDetailsSerializer do
         direct_recipient.username,
       )
 
+      expect(details[:reply_unavailable_usernames]).to contain_exactly(recipient.username)
+
       group.update!(members_visibility_level: Group.visibility_levels[:owners])
       details =
         described_class.new(TopicView.new(pm.reload, sender), scope: Guardian.new(sender)).as_json[
@@ -102,9 +104,17 @@ RSpec.describe TopicViewDetailsSerializer do
 
       expect(details[:reply_direct_usernames]).to contain_exactly(
         sender.username,
-        recipient.username,
         direct_recipient.username,
       )
+      expect(details[:reply_unavailable_usernames]).to contain_exactly(recipient.username)
+
+      recipient.user_option.update!(allow_private_messages: true)
+      details =
+        described_class.new(TopicView.new(pm.reload, sender), scope: Guardian.new(sender)).as_json[
+          :topic_view_details
+        ]
+      expect(details[:reply_direct_usernames]).to include(recipient.username)
+      expect(details[:reply_unavailable_usernames]).to be_empty
     end
   end
 
