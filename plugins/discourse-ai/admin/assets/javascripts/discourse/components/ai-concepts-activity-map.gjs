@@ -532,14 +532,14 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   endDrag(event) {
-    const moved =
-      this.dragStart &&
-      Math.hypot(
-        event.clientX - this.dragStart.x,
-        event.clientY - this.dragStart.y
-      ) > 3;
+    const start = this.dragStart;
     this.dragStart = null;
-    if (!moved && event.target.tagName === "svg") {
+    // A click on the empty canvas (not a drag, and not just leaving it) clears the selection.
+    const clicked =
+      start &&
+      event.type === "pointerup" &&
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 3;
+    if (clicked && event.target.tagName === "svg") {
       this.select(null);
     }
   }

@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -81,6 +81,11 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     await click(".ai-concepts-activity__rank-name");
 
     assert.dom(".ai-concepts-activity__details").includesText("Wifi");
+
+    await triggerEvent(".ai-concepts-activity__svg", "pointerleave");
+    assert
+      .dom(".ai-concepts-activity__details")
+      .exists("leaving the canvas keeps the selection");
     assert.dom(".ai-concepts-activity__topics").includesText("Hub drops Wi-Fi");
     assert
       .dom(".ai-concepts-activity__node.--related")
