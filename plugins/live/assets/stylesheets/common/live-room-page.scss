@@ -1336,6 +1336,7 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
     // flowing, so the chip stays and says so.
     &.--reconnecting {
       border-style: dashed;
+      border-color: var(--primary-medium);
     }
 
     .avatar {
@@ -1360,6 +1361,16 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
     border-radius: 999px;
     background: var(--success-low);
     color: var(--success);
+    font-size: var(--font-down-2);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  &-reconnecting-badge {
+    padding: 0.05em 0.4em;
+    border-radius: 999px;
+    background: var(--primary-low);
+    color: var(--primary-high);
     font-size: var(--font-down-2);
     font-weight: 600;
     flex-shrink: 0;

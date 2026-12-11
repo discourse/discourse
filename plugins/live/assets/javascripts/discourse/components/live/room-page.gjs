@@ -1007,7 +1007,7 @@ export default class LiveRoomPage extends Component {
                       </span>
                     {{/if}}
                     {{#if entry.reconnecting}}
-                      <span class="live-room-page__audience-reconnecting">
+                      <span class="live-room-page__audience-reconnecting-badge">
                         {{i18n "live.room.reconnecting"}}
                       </span>
                     {{/if}}
