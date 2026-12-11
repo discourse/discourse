@@ -262,7 +262,16 @@ acceptance("Chat | Command center", function (needs) {
       "activates full-page chat state on chat route"
     );
 
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.dom(".chat-composer__input").exists("renders chat composer input");
+    await triggerKeyEvent(
+      ".chat-composer__input",
+      "keydown",
+      "K",
+      metaModifier
+    );
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center from focused chat composer on mod+K");
     assert.strictEqual(
       find("[data-group]")?.dataset.group,
       "chat",
