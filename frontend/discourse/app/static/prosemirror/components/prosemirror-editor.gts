@@ -383,13 +383,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         const nextState = this.view.state.apply(tr);
-        if (
-          shouldPublishMarkdown(
-            tr,
-            this.#lastSerialized,
-            this.convertToMarkdown
-          )
-        ) {
+        if (shouldPublishMarkdown(tr)) {
           pendingEdit = tr;
         }
 

@@ -66,7 +66,11 @@ class OneboxToolbarPluginView {
     }
 
     const node = selection.node;
-    if (node.type.name !== "onebox" && node.type.name !== "onebox_inline") {
+    if (
+      node.type.name !== "onebox" &&
+      node.type.name !== "onebox_line" &&
+      node.type.name !== "onebox_inline"
+    ) {
       this.#resetToolbar();
       return;
     }
@@ -208,7 +212,7 @@ class OneboxToolbarPluginView {
     this.#menuInstance = null;
     this.#menuType = type;
 
-    if (type === "onebox") {
+    if (type === "onebox" || type === "onebox_line") {
       this.#showBlockToolbar(trigger);
     } else {
       this.#showInlineToolbar(trigger);
@@ -294,6 +298,7 @@ const extension = {
           const node = selection.node;
           if (
             node.type.name !== "onebox" &&
+            node.type.name !== "onebox_line" &&
             node.type.name !== "onebox_inline"
           ) {
             return false;

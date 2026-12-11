@@ -194,6 +194,12 @@
     padding-top: 0.2rem;
   }
 
+  p > .onebox-wrapper {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+  }
+
   .onebox-wrapper {
     white-space: normal;
   }

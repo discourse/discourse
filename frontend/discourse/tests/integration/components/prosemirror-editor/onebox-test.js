@@ -100,10 +100,13 @@ module(
       assert.dom(".ProseMirror .onebox-loading").doesNotExist();
       assert.true(redo(view.state, view.dispatch));
       assert.dom(".onebox-wrapper").exists();
-      assert.strictEqual(view.state.doc.lastChild.textContent, "next");
+      assert.strictEqual(
+        view.state.doc.lastChild.lastChild.textContent,
+        "next"
+      );
       assert.strictEqual(editor.value, `${URL}\nnext`);
       assert.strictEqual(
-        view.state.tr.insertText("!").doc.lastChild.textContent,
+        view.state.tr.insertText("!").doc.lastChild.lastChild.textContent,
         "next!"
       );
       undo(view.state, view.dispatch);
@@ -116,6 +119,44 @@ module(
       assert.strictEqual(editor.value, `${URL}\n`);
       undo(view.state, view.dispatch);
       assert.strictEqual(editor.value, "x");
+    });
+
+    for (const SelectionType of [NodeSelection, TextSelection]) {
+      test(`copying only a card via ${SelectionType.name} pastes it as a standalone card`, async function (assert) {
+        const editor = await typePastOnebox(assert);
+        const { view } = editor;
+        await settled();
+        view.dispatch(
+          view.state.tr.setSelection(SelectionType.create(view.state.doc, 1, 2))
+        );
+        const { dom, text } = view.serializeForClipboard(
+          view.state.selection.content()
+        );
+        assert.strictEqual(text, URL);
+        moveCursorTo(view, view.state.doc.content.size - 1);
+        view.dispatch(view.state.tr.split(view.state.selection.from));
+        view.dispatch(view.state.tr.insertText("/docs"));
+        moveCursorTo(view, view.state.doc.content.size - 1 - "/docs".length);
+        view.pasteHTML(dom.innerHTML);
+        await settled();
+        assert.strictEqual(editor.value, `${URL}\nnext\n\n${URL}\n\n/docs`);
+      });
+    }
+
+    test("formatting a card on a Shift+Enter line preserves the formatted URL", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      await settled();
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 2))
+      );
+      toggleMark(view.state.schema.marks.strong)(view.state, view.dispatch);
+      view.dispatch(
+        view.state.tr.insertText("!", view.state.doc.content.size - 1)
+      );
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `**${URL}**\nnext!`);
     });
 
     test("preview-only Redo keeps the line break before another link", async function (assert) {
@@ -177,7 +218,7 @@ module(
       redo(view.state, view.dispatch);
       assert.dom(".onebox-wrapper").exists();
       view.dispatch(view.state.tr.insertText("?"));
-      assert.strictEqual(view.state.doc.firstChild.textContent, "first!?");
+      assert.strictEqual(editor.value, `first!?\n${URL}\nlast`);
     });
 
     test("undoing an edit and then the preview restores the original Markdown", async function (assert) {
@@ -186,6 +227,7 @@ module(
       await settled();
       const end = view.state.doc.content.size - 1;
       view.dispatch(view.state.tr.insertText("!", end));
+      assert.strictEqual(editor.value, `${URL}\nnext!`);
       undo(view.state, view.dispatch);
       assert.dom(".onebox-wrapper").exists();
       undo(view.state, view.dispatch);
@@ -282,9 +324,15 @@ module(
       assert.true(redo(view.state, view.dispatch));
       await settled();
       assert.dom(".onebox-wrapper").exists({ count: 2 });
-      assert.strictEqual(view.state.doc.child(0).attrs.url, URL);
-      assert.strictEqual(view.state.doc.child(1).attrs.url, OTHER_URL);
-      assert.strictEqual(view.state.doc.lastChild.textContent, "tail!");
+      assert.strictEqual(view.state.doc.firstChild.child(0).attrs.url, URL);
+      assert.strictEqual(
+        view.state.doc.firstChild.child(2).attrs.url,
+        OTHER_URL
+      );
+      assert.strictEqual(
+        view.state.doc.lastChild.lastChild.textContent,
+        "tail!"
+      );
     });
 
     // Oneboxes are parsed as links with "linkify" markup
@@ -656,10 +704,7 @@ module(
       );
     });
 
-    // A URL alone on a line within a multi-line paragraph (a hard break, e.g.
-    // shift+enter) must split into a clean block onebox plus a paragraph for the
-    // following line — not a stray empty paragraph wrapping the block.
-    test("a URL followed by a hard break and text splits into onebox + paragraph", async function (assert) {
+    test("a full card on a Shift+Enter line keeps the paragraph and hard break", async function (assert) {
       const [editor] = await setupRichEditor(assert, "x");
       const { view } = editor;
       const { schema } = view.state;
@@ -680,9 +725,8 @@ module(
 
       assert.dom(".onebox-wrapper").exists("becomes a full onebox");
       assert.strictEqual(
-        view.state.doc.firstChild.type.name,
-        "onebox",
-        "the onebox is the first node — no empty paragraph before it"
+        view.state.doc.firstChild.child(1).type.name,
+        "hard_break"
       );
       assert.strictEqual(
         editor.value,

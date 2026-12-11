@@ -70,19 +70,10 @@ export default class OneboxRenderStep extends Step {
 
 Step.jsonID("discourseOneboxRender", OneboxRenderStep);
 
-export function shouldPublishMarkdown(
-  tr: Transaction,
-  published: string | undefined,
-  serialize: (doc: Node) => string
-): boolean {
-  if (!tr.docChanged || tr.getMeta("addToHistory") === false) {
-    return false;
-  }
-
-  const first = tr.steps[0];
-  if (!(first instanceof OneboxRenderStep)) {
-    return true;
-  }
-  // Undo only rewrites Markdown if an edit already published the rendered card.
-  return first.restoresLink && published === serialize(tr.before);
+export function shouldPublishMarkdown(tr: Transaction): boolean {
+  return (
+    tr.docChanged &&
+    tr.getMeta("addToHistory") !== false &&
+    !(tr.steps[0] instanceof OneboxRenderStep)
+  );
 }
