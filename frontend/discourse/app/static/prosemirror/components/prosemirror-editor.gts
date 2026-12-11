@@ -64,7 +64,7 @@ import { createSchema } from "../core/schema.js";
 import Serializer from "../core/serializer.js";
 import placeholder from "../extensions/placeholder.ts";
 import type GlimmerNodeView from "../lib/glimmer-node-view.js";
-import OneboxRenderStep from "../lib/onebox-render-step.js";
+import { docToSerialize } from "../lib/onebox-render-step.js";
 import * as utils from "../lib/plugin-utils.js";
 import TextManipulation, {
   type CustomState,
@@ -383,23 +383,15 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         const nextState = this.view.state.apply(tr);
-        const lastEdit = tr.steps.findLastIndex(
-          (step) => !(step instanceof OneboxRenderStep)
-        );
-        if (lastEdit >= 0 && tr.getMeta("addToHistory") !== false) {
+        const doc = docToSerialize(tr, nextState.doc);
+        if (doc) {
           pendingEdit = tr;
         }
 
         // A plugin can dispatch a newer edit while the view updates.
         this.view.updateState(nextState);
-        if (pendingEdit === tr) {
+        if (doc && pendingEdit === tr) {
           pendingEdit = undefined;
-          // Redo can replay a user edit followed by a preview in the same transaction.
-          const lastStep = tr.steps.at(-1);
-          const doc =
-            lastStep instanceof OneboxRenderStep && !lastStep.restoresLink
-              ? tr.docs[lastEdit + 1]
-              : nextState.doc;
           const value = this.convertToMarkdown(doc);
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });

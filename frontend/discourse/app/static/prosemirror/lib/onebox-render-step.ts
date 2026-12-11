@@ -69,3 +69,26 @@ export default class OneboxRenderStep extends Step {
 }
 
 Step.jsonID("discourseOneboxRender", OneboxRenderStep);
+
+/** The Markdown document to publish for an edit, including history replay. */
+export function docToSerialize(
+  tr: Transaction,
+  appliedDoc: Node
+): Node | undefined {
+  if (!tr.docChanged || tr.getMeta("addToHistory") === false) {
+    return;
+  }
+
+  const tail = tr.steps.at(-1);
+  if (!(tail instanceof OneboxRenderStep)) {
+    return appliedDoc;
+  }
+
+  const lastEdit = tr.steps.findLastIndex(
+    (step) => !(step instanceof OneboxRenderStep)
+  );
+  if (lastEdit >= 0) {
+    // Undo restores the link. On Redo, read the document before it became a preview.
+    return tail.restoresLink ? appliedDoc : tr.docs[lastEdit + 1];
+  }
+}
