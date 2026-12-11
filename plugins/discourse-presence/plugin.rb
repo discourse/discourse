@@ -135,6 +135,23 @@ after_initialize do
       )
     end
 
+  whisper_post_config =
+    lambda do |post, topic|
+      audience = whisper_config.call(topic)
+      next audience unless post.hidden?
+
+      users =
+        User.where(id: audience.allowed_user_ids).or(
+          User.where(id: GroupUser.where(group_id: audience.allowed_group_ids).select(:user_id)),
+        )
+
+      PresenceChannel::Config.new(
+        allowed_user_ids: users.select { |user| user.guardian.can_see_post?(post) }.map(&:id),
+        cacheable: false,
+        invalidate_only: true,
+      )
+    end
+
   intersect_configs =
     lambda do |audience, restriction|
       universal_groups = [::Group::AUTO_GROUPS[:everyone], ::Group::AUTO_GROUPS[:logged_in_users]]
@@ -201,7 +218,7 @@ after_initialize do
       config.allowed_group_ids = staff_groups
 
       if post.whisper?
-        audience = whisper_config.call(topic)
+        audience = whisper_post_config.call(post, topic)
         next(post.locked? ? intersect_configs.call(audience, config) : audience)
       end
 
@@ -268,7 +285,7 @@ after_initialize do
 
       config.allowed_group_ids.uniq!
 
-      post.whisper? ? intersect_configs.call(whisper_config.call(topic), config) : config
+      post.whisper? ? intersect_configs.call(whisper_post_config.call(post, topic), config) : config
     end
   rescue ActiveRecord::RecordNotFound
     nil

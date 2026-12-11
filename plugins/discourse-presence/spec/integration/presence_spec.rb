@@ -146,6 +146,36 @@ RSpec.describe "discourse-presence" do
       expect(c.config.allowed_user_ids).to eq(nil)
     end
 
+    it "requires hidden whisper visibility for edit and translation presence" do
+      group.add(user2)
+      whisper_group = Fabricate(:group, users: [user, user2])
+      SiteSetting.whispers_allowed_groups = whisper_group.id.to_s
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_allowed_groups = whisper_group.id.to_s
+      SiteSetting.hidden_post_visible_groups = Group::AUTO_GROUPS[:staff].to_s
+      post = Fabricate(:whisper, topic: private_topic, user: user2, hidden: true)
+
+      expect(user.guardian.can_see_post?(post)).to eq(false)
+      expect(user2.guardian.can_see_post?(post)).to eq(true)
+
+      %w[edit translate].each do |operation|
+        channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
+        expect(channel.can_view?(user_id: user.id)).to eq(false)
+        expect(channel.can_enter?(user_id: user.id)).to eq(false)
+        expect(channel.can_view?(user_id: user2.id)).to eq(true)
+        expect(channel.can_enter?(user_id: user2.id)).to eq(true)
+        expect(channel.can_view?(user_id: admin.id)).to eq(true)
+      end
+
+      SiteSetting.hidden_post_visible_groups = whisper_group.id.to_s
+
+      %w[edit translate].each do |operation|
+        channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
+        expect(channel.can_view?(user_id: user.id)).to eq(true)
+        expect(channel.can_enter?(user_id: user.id)).to eq(true)
+      end
+    end
+
     it "preserves admin whisper presence when whispers are enabled for a custom group" do
       SiteSetting.whispers_allowed_groups = group.id.to_s
       post = Fabricate(:whisper, topic: public_topic, user: user)
