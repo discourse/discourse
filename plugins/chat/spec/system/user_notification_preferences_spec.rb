@@ -64,7 +64,7 @@ RSpec.describe "User notification preferences | Chat notifications" do
     expect(page).to have_css(".chat-sound-preview")
 
     combo(".chat-sound").expand
-    combo(".chat-sound").select_row_by_name("None")
+    combo(".chat-sound").select_row_by_name(I18n.t("js.chat.sounds.none"))
     expect(page).to have_no_css(".chat-sound-preview")
   end
 

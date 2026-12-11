@@ -22,7 +22,10 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
   it "does not show plugin links in the admin sidebar in safe mode" do
     visit("/safe-mode")
     find("#btn-enter-safe-mode").click
-    expect(sidebar).to have_section_link("Admin", href: "/admin")
+    expect(sidebar).to have_section_link(
+      I18n.t("js.sidebar.sections.community.links.admin.content"),
+      href: "/admin",
+    )
     sidebar.click_link_in_section("community", "admin")
     expect(sidebar).to have_section("admin-root")
     expect(sidebar).to have_no_section_link("Chat", href: "/admin/plugins/chat")

@@ -218,12 +218,15 @@ RSpec.describe "Create channel" do
             end
 
             it "displays the correct warning" do
-              # NOTE: This has to be hardcoded because the I18n module in ruby
-              # does not support messageFormat.
               first_group = [group_1.name, group_2.name, group_3.name].sort.first
-              expect(dialog).to have_content(
-                "Automatically add 1 user from @#{first_group} and 2 other groups?",
-              )
+              # Ruby's I18n can't format MessageFormat strings, the browser's I18n can.
+              warning = page.evaluate_script(<<~JS, "@#{first_group}")
+                I18n.messageFormat(
+                  "chat.create_channel.auto_join_users.warning_multiple_groups_MF",
+                  { groupCount: 2, userCount: 1, groupName: arguments[0] }
+                )
+              JS
+              expect(dialog).to have_content(warning.squish)
             end
           end
         end

@@ -47,9 +47,13 @@ RSpec.describe "Chat with mobile tab bar", mobile: true do
 
     tab_bar.click_create
 
-    expect(tab_bar).to have_create_actions("New chat", "New topic", "New personal message")
+    expect(tab_bar).to have_create_actions(
+      I18n.t("js.chat.new_chat"),
+      I18n.t("js.mobile_tab_bar.new_topic"),
+      I18n.t("js.mobile_tab_bar.new_personal_message"),
+    )
 
-    tab_bar.click_create_action("New chat")
+    tab_bar.click_create_action(I18n.t("js.chat.new_chat"))
 
     expect(page).to have_css(".chat-modal-new-message")
   end

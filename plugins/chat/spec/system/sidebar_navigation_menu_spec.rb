@@ -193,7 +193,12 @@ RSpec.describe "Sidebar navigation menu" do
         visit("/")
 
         link = sidebar_page.dms_section.find(".channel-#{dm_channel_1.id}")
-        expect(link["title"]).to eq("Chat with <script>alert('hello')</script>")
+        expect(link["title"]).to eq(
+          I18n.t(
+            "js.chat.placeholder_users",
+            commaSeparatedNames: "<script>alert('hello')</script>",
+          ),
+        )
         expect(link).to have_text("<script>alert('hello')</script>")
         expect(link).to have_no_css("script")
       end

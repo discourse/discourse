@@ -268,7 +268,10 @@ describe "Single thread in side panel" do
 
         chat_page.visit_thread(thread)
 
-        expect(page).to have_selector(".chat-thread .chat-message-separator__text", text: "Today")
+        expect(page).to have_selector(
+          ".chat-thread .chat-message-separator__text",
+          text: I18n.t("js.chat.chat_message_separator.today"),
+        )
       end
     end
   end

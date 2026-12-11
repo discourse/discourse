@@ -58,7 +58,9 @@ describe "Thread preview" do
         chat_page.visit_channel(channel_1)
 
         expect(channel_page).to have_thread_indicator(message_1)
-        expect(channel_page).to have_css(".chat-user-avatar[data-username='deleted']")
+        expect(channel_page).to have_css(
+          ".chat-user-avatar[data-username='#{I18n.t("chat.deleted_chat_username")}']",
+        )
       end
     end
   end

@@ -124,7 +124,7 @@ RSpec.describe "Chat | composer | channel" do
       channel_page.composer.input.send_keys("Hello #{incomplete_emoji_term}")
 
       expect(page).to have_css(".autocomplete.ac-emoji")
-      find(".autocomplete.ac-emoji ul li", text: "more").click
+      find(".autocomplete.ac-emoji ul li", text: I18n.t("js.composer.more_emoji")).click
       expect(page).to have_css(".emoji-picker")
 
       emoji_element = find(".emoji-picker .emoji[data-emoji]", match: :first)

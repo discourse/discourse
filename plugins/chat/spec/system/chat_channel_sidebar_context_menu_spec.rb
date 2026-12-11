@@ -72,7 +72,7 @@ RSpec.describe "Chat channel sidebar context menu" do
             expect(page).to have_css(".chat-channel-sidebar-link-menu__star-channel")
           end
       end
-      dialog = find('[role="dialog"][aria-label="Open channel menu"]')
+      dialog = find("[role='dialog'][aria-label='#{I18n.t("js.chat.open_channel_menu")}']")
       star = center_of(dialog.find(".chat-channel-sidebar-link-menu__star-channel"))
       tap_screen_at(star[:x], star[:y])
 

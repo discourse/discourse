@@ -395,7 +395,10 @@ RSpec.describe "Chat channel" do
       Fabricate(:chat_message, chat_channel: channel_1, created_at: 2.days.ago)
       chat_page.visit_channel(channel_1)
 
-      expect(page).to have_selector(".chat-message-separator__text", text: "Today")
+      expect(page).to have_selector(
+        ".chat-message-separator__text",
+        text: I18n.t("js.chat.chat_message_separator.today"),
+      )
     end
   end
 

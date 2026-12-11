@@ -69,7 +69,7 @@ RSpec.describe "Archive channel" do
           tag_chooser.select_row_by_name(tag.name)
           tag_chooser.collapse
 
-          click_button(I18n.t("js.chat.channel_archive.title"))
+          click_button("chat-confirm-archive-channel")
 
           expect(page).to have_css(".chat-channel-archive-status", wait: 15)
 
@@ -106,7 +106,7 @@ RSpec.describe "Archive channel" do
             expect(page).to have_current_path("#{channel_1.relative_url}/info/settings")
             click_button(I18n.t("js.chat.channel_settings.archive_channel"))
             find("#split-topic-name").fill_in(with: "An interesting topic for cats")
-            click_button(I18n.t("js.chat.channel_archive.title"))
+            click_button("chat-confirm-archive-channel")
 
             expect(page).to have_no_css(".chat-channel-unread-indicator")
           end
