@@ -471,15 +471,8 @@ module Live
 
     def participants
       guardian.ensure_can_join_live_room!(@room)
-      render json: {
-               participants:
-                 Live::RoomBroadcaster.participant_entries(
-                   @room,
-                   Live::ParticipantTracker.list(@room.id),
-                   guardian: guardian,
-                   metadata: Live::ParticipantTracker.get_all_metadata(@room.id),
-                 ),
-             }
+      participants, _resuming_ids = Live::RoomBroadcaster.roster(@room, guardian: guardian)
+      render json: { participants: participants }
     end
 
     def state

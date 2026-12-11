@@ -374,6 +374,10 @@ export default {
                 classes.push("live-sidebar-participant--hand-raised");
               }
 
+              if (this.participant.reconnecting) {
+                classes.push("live-sidebar-participant--reconnecting");
+              }
+
               if (this.participant.idle_state === "idle") {
                 classes.push("live-sidebar-participant--idle");
               } else if (this.participant.idle_state === "afk") {
@@ -403,6 +407,9 @@ export default {
               if (this.#isAudiblySpeaking) {
                 title = `${title} — ${i18n("live.participant.status_speaking")}`;
               }
+              if (this.participant.reconnecting) {
+                title = `${title} — ${i18n("live.participant.status_reconnecting")}`;
+              }
               return title;
             }
 
@@ -420,6 +427,7 @@ export default {
 
             get suffixArgs() {
               return {
+                isReconnecting: !!this.participant.reconnecting,
                 isHandRaised: this.#isHandRaised,
                 isScreenSharing: this.participant.is_screen_sharing,
                 isVideoOn: this.participant.is_video_on,

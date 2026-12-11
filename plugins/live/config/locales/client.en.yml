@@ -83,6 +83,7 @@ en:
         updated: "Room updated successfully."
         save: "Save"
         connecting: "Connecting to peers…"
+        reconnecting: "Reconnecting"
         disconnected: "You left the room."
         participants: "Listeners"
         mic_on: "Mute microphone"
@@ -121,6 +122,9 @@ en:
         participant_count:
           one: "%{count} in room"
           other: "%{count} in room"
+        reconnecting_count:
+          one: "%{count} reconnecting"
+          other: "%{count} reconnecting"
         stage_speaker_count:
           one: "%{count} on stage"
           other: "%{count} on stage"
@@ -353,6 +357,7 @@ en:
         status_video: "Camera on"
         status_ptt: "Push to talk enabled"
         status_hand_raised: "Wants to speak"
+        status_reconnecting: "Reconnecting"
       flagging:
         notify_moderators_description: "This participant requires staff attention for a reason not listed above."
       review:

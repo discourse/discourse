@@ -8,11 +8,18 @@ const CURRENT_USER_ID = 10;
 function buildHandler({ peerIds }) {
   const peers = new Map(peerIds.map((id) => [id, {}]));
   const destroyed = [];
+  const created = [];
 
   const handler = new RosterHandler({
     peerManager: {
       getRoomPeers: () => peers,
       has: (_roomId, userId) => peers.has(userId),
+      create: async (_roomId, userId) => {
+        created.push(userId);
+        peers.set(userId, {});
+        return peers.get(userId);
+      },
+      initiateOffer: async () => {},
       destroy: (_roomId, userId) => {
         destroyed.push(userId);
         peers.delete(userId);
@@ -29,7 +36,7 @@ function buildHandler({ peerIds }) {
     getLocalVideoKind: () => null,
   });
 
-  return { handler, destroyed };
+  return { handler, destroyed, created };
 }
 
 module("Live | Unit | Lib | roster-handler", function () {
@@ -42,6 +49,70 @@ module("Live | Unit | Lib | roster-handler", function () {
     });
 
     assert.deepEqual(destroyed, [30], "only the departed peer is destroyed");
+  });
+
+  test("keeps a reconnecting member's peer without creating one toward them", async function (assert) {
+    const { handler, destroyed, created } = buildHandler({ peerIds: [20] });
+
+    await handler.handleParticipants(ROOM_ID, {
+      participants: [
+        { id: CURRENT_USER_ID },
+        { id: 20, reconnecting: true },
+        { id: 30, reconnecting: true },
+      ],
+      resuming_ids: [20, 30],
+    });
+
+    assert.deepEqual(destroyed, [], "the existing peer is kept");
+    assert.deepEqual(
+      created,
+      [],
+      "no peer is created toward a reconnecting member"
+    );
+  });
+
+  test("applies a reconnecting stage member's current role to their existing media", async function (assert) {
+    const removed = [];
+    const room = {
+      id: ROOM_ID,
+      room_type: "stage",
+      active_participants: [{ id: CURRENT_USER_ID, role: "participant" }],
+    };
+    const handler = new RosterHandler({
+      peerManager: {
+        getRoomPeers: () =>
+          new Map([
+            [20, {}],
+            [30, {}],
+          ]),
+        has: () => true,
+        remoteVideoTrack: () => null,
+      },
+      presencePending: { has: () => false, clear() {} },
+      getCurrentUserId: () => CURRENT_USER_ID,
+      getChatSound: () => null,
+      getRoom: () => room,
+      isActiveRoom: () => false,
+      isConnectingRoom: () => false,
+      isMeshRoom: () => true,
+      getLocalVideoKind: () => null,
+      getRemoteUserIds: () => [20, 30],
+      removeRemoteStream: (_roomId, userId) => removed.push(userId),
+    });
+
+    await handler.handleParticipants(ROOM_ID, {
+      participants: [
+        { id: CURRENT_USER_ID, role: "participant" },
+        { id: 20, role: "participant", reconnecting: true },
+      ],
+      resuming_ids: [20, 30],
+    });
+
+    assert.deepEqual(
+      removed,
+      [20],
+      "drops the demoted member's stream and keeps the unlisted resuming one"
+    );
   });
 
   test("destroys peers absent from the roster when nothing is resuming", async function (assert) {
@@ -439,6 +510,59 @@ module("Live | Unit | Lib | roster-handler", function () {
       scheduledRetries,
       [],
       "does not wait on an offer retry timer"
+    );
+  });
+
+  test("rebuilding mesh peers skips reconnecting members", async function (assert) {
+    let localStream = null;
+    const created = [];
+
+    const handler = new RosterHandler({
+      peerManager: {
+        getRoomPeers: () => new Map(),
+        has: () => false,
+        destroyRoom() {},
+        attachMicTrack: async () => false,
+        create: async (_roomId, userId) => {
+          created.push(userId);
+        },
+        initiateOffer: async () => {},
+        scheduleOfferRetry() {},
+      },
+      signaling: { clearForRoom() {}, clearHttpQueue() {} },
+      presencePending: { has: () => false, clear() {} },
+      getCurrentUserId: () => 50,
+      getChatSound: () => null,
+      getRoom: () => ({
+        id: ROOM_ID,
+        room_type: "open",
+        active_participants: [
+          { id: 50, role: "participant" },
+          { id: 2, role: "participant" },
+          { id: 3, role: "participant", reconnecting: true },
+        ],
+      }),
+      isActiveRoom: () => true,
+      isConnectingRoom: () => false,
+      isMeshRoom: () => true,
+      removeAllRemoteStreams() {},
+      getLocalVideoKind: () => null,
+      getLocalStream: () => localStream,
+      acquireMicrophone: async () => {
+        localStream = { getAudioTracks: () => [{ kind: "audio" }] };
+        return true;
+      },
+      setMicEnabled() {},
+      stopLocalAudio() {},
+      ensureLocalAudioMonitor() {},
+    });
+
+    assert.true(await handler.acquireDeferredMicrophone(ROOM_ID));
+    await Promise.resolve();
+    assert.deepEqual(
+      created,
+      [2],
+      "leaves the reconnecting member to the roster once they return"
     );
   });
 

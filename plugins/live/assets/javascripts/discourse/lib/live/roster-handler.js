@@ -172,6 +172,14 @@ export default class RosterHandler {
           continue;
         }
 
+        // The server lost contact with this member but kept their session
+        // resumable: they stay on the roster flagged as reconnecting and an
+        // existing peer keeps carrying media, but no new peer is created
+        // toward a tab that may be gone, and a pending one isn't confirmed.
+        if (participant.reconnecting) {
+          continue;
+        }
+
         if (isStage) {
           const theyCanSpeak =
             participant.role === "moderator" || participant.role === "speaker";
@@ -474,9 +482,16 @@ export default class RosterHandler {
         )
         .map((participant) => Number(participant.id))
     );
+    // A resuming member the roster lists carries their current role; only one
+    // left out of it keeps its media unchecked until it returns.
+    const listedIds = new Set(
+      participants.map((participant) => Number(participant.id))
+    );
 
     for (const userId of this.#getRemoteUserIds(roomId)) {
-      if (!allowedToPublish.has(userId) && !resumingIds.has(userId)) {
+      const unlistedResuming =
+        resumingIds.has(userId) && !listedIds.has(userId);
+      if (!allowedToPublish.has(userId) && !unlistedResuming) {
         this.#removeRemoteStream(roomId, userId);
       }
     }
@@ -649,10 +664,14 @@ export default class RosterHandler {
 
     for (const participant of participants) {
       const participantId = Number(participant?.id);
+      // A rebuilt peer toward a reconnecting member can exhaust its offer
+      // retries before they return, and an existing peer then stops the
+      // roster from offering again once they do.
       if (
         !participantId ||
         participantId <= 0 ||
-        participantId === this.#getCurrentUserId()
+        participantId === this.#getCurrentUserId() ||
+        participant.reconnecting
       ) {
         continue;
       }

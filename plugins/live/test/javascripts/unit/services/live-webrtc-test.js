@@ -582,6 +582,16 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     globalThis.MediaStream = this.originalMediaStream;
   });
 
+  test("counts only present members toward the video publisher cap", function (assert) {
+    this.room.active_participants = [
+      { id: 1, is_video_on: true },
+      { id: 2, is_screen_sharing: true, reconnecting: true },
+      { id: 3 },
+    ];
+
+    assert.strictEqual(this.subject.videoPublisherCount(this.room.id), 1);
+  });
+
   test("notifies call participants when the private chat is disconnected", async function (assert) {
     await this.subject.join(this.room);
     const toasts = this.owner.lookup("service:toasts");

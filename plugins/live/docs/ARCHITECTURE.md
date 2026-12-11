@@ -38,7 +38,7 @@ Live adds lightweight WebRTC live rooms to Discourse without proxying audio/vide
 2. Clients refresh presence with `POST /live/rooms/:id/heartbeat` every 10 seconds (TTL is 30 seconds) without re-broadcasting participants.
 3. On mesh calls, each participant receiving the broadcast spins up `RTCPeerConnection` objects (only lower user IDs send offers to avoid glare) and relays SDP/ICE payloads via `POST /live/rooms/:id/signal`. On LiveKit calls the client instead opens a single connection to the SFU and publishes/subscribes there; the `signal` endpoint rejects payloads for those rooms.
 4. Audio flows directly peer-to-peer (or through the site's own LiveKit server); Discourse only transports JSON signaling events.
-5. Sidebar avatars and the room screen update automatically as MessageBus notifications arrive — the roster is driven by Redis presence on both transports, never by media state.
+5. Sidebar avatars and the room screen update automatically as MessageBus notifications arrive — the roster is driven by Redis presence on both transports, never by media state. A member whose presence lapses while their participant session is still resumable stays on the roster flagged `reconnecting`: mesh media may still be flowing to them, so they must never become invisible listeners.
 
 ## Room chat
 

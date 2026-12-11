@@ -190,6 +190,7 @@ export default class LiveVideoTile extends Component {
         (if this.isPortrait "--portrait")
         (if @isSelf "--self")
         (if this.isSpeaking "--speaking")
+        (if this.participant.reconnecting "--reconnecting")
       }}
       data-user-id={{this.participant.id}}
       style={{this.tileStyle}}
@@ -223,6 +224,11 @@ export default class LiveVideoTile extends Component {
           <span
             class="live-video-tile__role --{{this.participant.role}}"
           >{{this.stageRoleBadge}}</span>
+        {{/if}}
+        {{#if this.participant.reconnecting}}
+          <span class="live-video-tile__role --reconnecting">
+            {{i18n "live.room.reconnecting"}}
+          </span>
         {{/if}}
         {{#if this.participant.is_muted}}
           {{dIcon "microphone-slash"}}

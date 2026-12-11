@@ -336,6 +336,25 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       .exists("keeps the other screen share in the rail");
   });
 
+  test("a reconnecting sharer whose video isn't arriving doesn't take the presentation", async function (assert) {
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.active_participants[1].is_screen_sharing = true;
+    this.room.active_participants[1].reconnecting = true;
+    this.room.active_participants[2].is_screen_sharing = true;
+    this.owner.lookup("service:live-webrtc").remoteStreamFor = () => ({
+      getVideoTracks: () => [],
+    });
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(
+        ".live-room-page__presentation-main .live-video-tile[data-user-id='3']"
+      )
+      .exists("features the share that is actually arriving");
+  });
+
   test("spotlights a selected participant for the viewer", async function (assert) {
     this.room.active_participants[1].is_screen_sharing = true;
     this.room.active_participants[2].is_screen_sharing = true;

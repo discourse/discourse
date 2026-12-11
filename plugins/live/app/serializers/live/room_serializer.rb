@@ -76,11 +76,13 @@ module Live
     end
 
     def active_participants
+      users, reconnecting_ids = roster
       Live::RoomBroadcaster.participant_entries(
         object,
-        tracked_participants,
+        users,
         guardian: scope,
         metadata: participant_metadata,
+        reconnecting_ids: reconnecting_ids,
       )
     end
 
@@ -221,6 +223,21 @@ module Live
           directory_entry.participant_users
         else
           Live::ParticipantTracker.list(object.id)
+        end
+    end
+
+    # Members the server has lost contact with but who can still resume their
+    # mesh call stay listed, flagged, on every payload.
+    def roster
+      return @roster if defined?(@roster)
+
+      @roster =
+        if directory_entry
+          reconnecting = directory_entry.reconnecting_users
+          [tracked_participants + reconnecting, reconnecting.map(&:id)]
+        else
+          roster = Live::ParticipantTracker.roster(object.id)
+          [roster.users, roster.reconnecting_ids]
         end
     end
 

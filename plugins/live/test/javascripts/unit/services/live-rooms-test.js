@@ -149,4 +149,35 @@ module("Live | Unit | Service | live-rooms", function (hooks) {
       "stops listening once no handler remains"
     );
   });
+
+  test("keeps a reconnecting member in the roster so they stay visible", function (assert) {
+    const service = this.owner.lookup("service:live-rooms");
+
+    service.upsertRoom({
+      id: 1,
+      slug: "watercooler",
+      active_participants: [{ id: 1, username: "adam" }],
+    });
+
+    service.handleRoomBroadcast({
+      room_id: 1,
+      type: "participants",
+      participants: [
+        { id: 1, username: "adam" },
+        { id: 2, username: "mia", reconnecting: true },
+      ],
+      resuming_ids: [2],
+    });
+
+    const entries = service.roomById(1).active_participants;
+    assert.deepEqual(
+      entries.map((entry) => entry.username),
+      ["adam", "mia"],
+      "the lapsed member is still listed"
+    );
+    assert.true(
+      entries.find((entry) => entry.id === 2).reconnecting,
+      "and is marked as reconnecting"
+    );
+  });
 });
