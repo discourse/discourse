@@ -57,6 +57,19 @@ acceptance("Composer topic featured links", function (needs) {
     );
   });
 
+  test("clears the featured link when the body is emptied", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    await selectKit(".category-chooser").expand();
+    await selectKit(".category-chooser").selectRowByValue(2);
+    await fillIn("#reply-title", "http://www.example.com/has-title.html");
+    await fillIn(".d-editor-input", " ");
+    await fillIn(".d-editor-input", "");
+
+    const composer = this.owner.lookup("service:composer");
+    assert.strictEqual(composer.model.featuredLink, null);
+  });
+
   test("onebox result doesn't include a title", async function (assert) {
     await visit("/");
     await click("#create-topic");

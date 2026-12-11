@@ -60,11 +60,11 @@ export default class ComposerTitle extends Component {
   });
 
   clearFeaturedLink = helperFn(() => {
-    const replyLength = get(this.args.composer, "replyLength");
-    if (replyLength === this.#lastReplyLength) {
+    const reply = get(this.args.composer, "reply");
+    if (reply === this.#lastReply) {
       return;
     }
-    this.#lastReplyLength = replyLength;
+    this.#lastReply = reply;
 
     schedule("afterRender", () => {
       if (this.watchForLink && this.#bodyIsDefault()) {
@@ -76,7 +76,7 @@ export default class ComposerTitle extends Component {
   #autoPosted = false;
   #focusTitle = this.args.focusTarget === "title";
   #input = null;
-  #lastReplyLength = get(this.args.composer, "replyLength");
+  #lastReply = get(this.args.composer, "reply");
 
   get watchForLink() {
     return get(this.args.composer, "canEditTopicFeaturedLink");
