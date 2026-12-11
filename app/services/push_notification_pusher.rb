@@ -145,6 +145,16 @@ class PushNotificationPusher
     DB.after_commit { confirm_subscription(user, subscription.id) } if send_confirmation == "true"
   end
 
+  def self.renew(user, old_endpoint, push_params, user_auth_token_id:)
+    PushSubscription.validate_endpoint!(old_endpoint)
+    old = user.push_subscriptions.where(user_auth_token_id:).with_endpoint(old_endpoint)
+    return unless old.lock.exists?
+    return if revoked_endpoint?(push_params[:endpoint])
+
+    old.delete_all if old_endpoint != push_params[:endpoint]
+    subscribe(user, push_params, false, user_auth_token_id:)
+  end
+
   def self.confirm_subscription(user, subscription_id)
     subscription = user.push_subscriptions.with_unexpired_login.find_by(id: subscription_id)
     return unless subscription

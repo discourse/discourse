@@ -99,49 +99,31 @@ self.addEventListener('notificationclick', function(event) {
   event.waitUntil(focusOrOpenWindow(event));
 });
 
-function postPushSubscription(action, subscription, csrf) {
-  var json = subscription.toJSON();
-
-  return fetch('<%= Discourse.base_url %>/push_notifications/' + action + '.json', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'X-CSRF-Token': csrf
-    },
-    body: new URLSearchParams({
-      "subscription[endpoint]": json.endpoint,
-      "subscription[keys][auth]": json.keys.auth,
-      "subscription[keys][p256dh]": json.keys.p256dh,
-      "send_confirmation": false
-    })
-  });
-}
-
 self.addEventListener('pushsubscriptionchange', function(event) {
   var oldSubscription = event.oldSubscription;
+  // Only the previous endpoint can identify the login that opted in.
+  if (!oldSubscription) {
+    return;
+  }
 
   event.waitUntil(
-    Promise.resolve(
-      event.newSubscription ||
-        (oldSubscription && self.registration.pushManager.subscribe(oldSubscription.options))
-    ).then(function(newSubscription) {
-      // without either subscription the next page load restores it instead
-      if (!newSubscription) {
-        return;
-      }
-
-      return fetch('<%= Discourse.base_url %>/session/csrf', {
-        headers: { Accept: 'application/json' }
+    Promise.resolve(event.newSubscription || self.registration.pushManager.subscribe(oldSubscription.options))
+      .then(function(newSubscription) {
+        return fetch('<%= Discourse.base_url %>/session/csrf', {
+          headers: { Accept: 'application/json' }
+        })
+          .then(function(response) { return response.json(); })
+          .then(function(json) {
+            return fetch('<%= Discourse.base_url %>/push_notifications/renew.json', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': json.csrf },
+              body: JSON.stringify({
+                old_endpoint: oldSubscription.endpoint,
+                subscription: newSubscription.toJSON()
+              })
+            });
+          });
       })
-        .then(function(response) { return response.json(); })
-        .then(function(json) {
-          var requests = [postPushSubscription('subscribe', newSubscription, json.csrf)];
-          if (oldSubscription && oldSubscription.endpoint !== newSubscription.endpoint) {
-            requests.push(postPushSubscription('unsubscribe', oldSubscription, json.csrf));
-          }
-          return Promise.all(requests);
-        });
-    })
   );
 });
 

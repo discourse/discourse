@@ -8,8 +8,11 @@ import {
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import KeyValueStore from "discourse/lib/key-value-store";
 import {
+  consentPromptDismissedKey,
+  isPushNotificationsEnabled,
   isPushNotificationsSupported,
   keyValueStore as pushNotificationKeyValueStore,
+  register,
   subscribe as subscribePushNotification,
   unsubscribe as unsubscribePushNotification,
   userSubscriptionKey as pushNotificationUserSubscriptionKey,
@@ -23,13 +26,27 @@ const SUBSCRIBED = "subscribed";
 
 @disableImplicitInjections
 export default class DesktopNotificationsService extends Service {
+  @service appEvents;
   @service currentUser;
+  @service router;
   @service site;
   @service siteSettings;
   @service toasts;
 
   @tracked isEnabledBrowser = false;
   @tracked isEnabledPush = false;
+
+  #fallbackUser;
+  #workerEvents = new AbortController();
+
+  #onWorkerMessage = (event) => {
+    if (event.data?.url) {
+      this.router.transitionTo(event.data.url);
+      this.appEvents.trigger("push-notification-opened", {
+        url: event.data.url,
+      });
+    }
+  };
 
   constructor() {
     super(...arguments);
@@ -38,6 +55,11 @@ export default class DesktopNotificationsService extends Service {
       ? keyValueStore.getItem("notifications-disabled") === ENABLED
       : false;
     this.isEnabledPush = this.isGrantedPermission && this.#hasStoredPushChoice;
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.#workerEvents.abort();
   }
 
   get isNotSupported() {
@@ -94,6 +116,46 @@ export default class DesktopNotificationsService extends Service {
       : false;
   }
 
+  async initializePush() {
+    const user = this.currentUser;
+    navigator.serviceWorker?.addEventListener(
+      "message",
+      this.#onWorkerMessage,
+      {
+        signal: this.#workerEvents.signal,
+      }
+    );
+
+    this.#fallbackUser = null;
+    if (!isPushNotificationsEnabled(user)) {
+      if (!user.isInDoNotDisturb()) {
+        await unsubscribePushNotification(user);
+      }
+      return;
+    }
+
+    if (this.isGrantedPermission) {
+      if (
+        (await register(user, this.siteSettings.vapid_public_key_bytes)) ===
+        false
+      ) {
+        this.#fallbackUser = user;
+      }
+    } else if (
+      pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
+      "true"
+    ) {
+      pushNotificationKeyValueStore.remove(consentPromptDismissedKey);
+    }
+  }
+
+  shouldShowBrowserAlerts(user) {
+    if (isPushNotificationsEnabled(user)) {
+      return this.#fallbackUser === user;
+    }
+    return keyValueStore.getItem("notifications-disabled") !== DISABLED;
+  }
+
   setIsEnabledBrowser(value) {
     const status = value ? ENABLED : DISABLED;
     keyValueStore.setItem("notifications-disabled", status);
@@ -113,14 +175,13 @@ export default class DesktopNotificationsService extends Service {
       status
     );
 
+    this.#fallbackUser = null;
     this.isEnabledPush = value;
   }
 
   @action
   async disable() {
-    if (this.isEnabledBrowser) {
-      this.setIsEnabledBrowser(false);
-    }
+    this.setIsEnabledBrowser(false);
     // the stored choice outlives a lost permission and would bring push back
     if (this.isEnabledPush || this.#hasStoredPushChoice) {
       await unsubscribePushNotification(this.currentUser, () => {

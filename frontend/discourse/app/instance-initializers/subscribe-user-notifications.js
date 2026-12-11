@@ -4,19 +4,11 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import {
   alertChannel,
-  disable as disableDesktopNotifications,
   init as initDesktopNotifications,
   onNotification as onDesktopNotification,
 } from "discourse/lib/desktop-notifications";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
-import {
-  consentPromptDismissedKey,
-  isPushNotificationsEnabled,
-  keyValueStore as pushNotificationKeyValueStore,
-  register as registerPushNotifications,
-  unsubscribe as unsubscribePushNotifications,
-} from "discourse/lib/push-notifications";
 import { currentThemeId } from "discourse/lib/theme-selector";
 import Notification from "discourse/models/notification";
 
@@ -27,7 +19,6 @@ class SubscribeUserNotificationsInit {
   @service desktopNotifications;
   @service messageBus;
   @service pmTopicTrackingState;
-  @service router;
   @service site;
   @service siteSettings;
   @service store;
@@ -80,37 +71,8 @@ class SubscribeUserNotificationsInit {
     if (!isTesting()) {
       this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
 
-      initDesktopNotifications(this.messageBus);
-
-      if (isPushNotificationsEnabled(this.currentUser)) {
-        disableDesktopNotifications();
-
-        if (this.desktopNotifications.isGrantedPermission) {
-          registerPushNotifications(
-            this.currentUser,
-            this.router,
-            this.appEvents,
-            this.siteSettings.vapid_public_key_bytes
-          )?.then((registered) => {
-            // keep alerting through this tab until a later boot restores push
-            if (
-              registered === false &&
-              isPushNotificationsEnabled(this.currentUser)
-            ) {
-              this.desktopNotifications.setIsEnabledBrowser(true);
-            }
-          });
-        } else if (
-          pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
-          "true"
-        ) {
-          // The stored choice is kept so push returns with the permission.
-          // Enabling from the consent banner hid it; a dismissal still stands.
-          pushNotificationKeyValueStore.remove(consentPromptDismissedKey);
-        }
-      } else if (!this.currentUser.isInDoNotDisturb()) {
-        unsubscribePushNotifications(this.currentUser);
-      }
+      initDesktopNotifications(this.messageBus, this.desktopNotifications);
+      this.desktopNotifications.initializePush();
     }
   }
 

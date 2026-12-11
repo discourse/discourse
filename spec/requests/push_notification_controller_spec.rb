@@ -29,6 +29,59 @@ RSpec.describe PushNotificationController do
   context "when logged in" do
     before { sign_in(user) }
 
+    describe "POST /push_notifications/renew" do
+      let(:replacement) { subscription.merge(endpoint: "https://push.example/new") }
+
+      def renew(replacement)
+        post "/push_notifications/renew.json",
+             params: {
+               old_endpoint: subscription[:endpoint],
+               subscription: replacement,
+             },
+             as: :json
+      end
+
+      before { post "/push_notifications/subscribe.json", params: { subscription: } }
+
+      it "rotates an endpoint belonging to the current login" do
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        row = user.push_subscriptions.sole
+        expect(row.parsed_data).to eq(replacement.deep_stringify_keys)
+        expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
+      end
+
+      it "refreshes the keys when the endpoint is unchanged" do
+        rotated = subscription.merge(keys: { p256dh: "new-key", auth: "new-auth" })
+        renew(rotated)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.sole.parsed_data).to eq(rotated.deep_stringify_keys)
+      end
+
+      it "ignores renewal after switching accounts" do
+        other_user = Fabricate(:user)
+        sign_out
+        sign_in(other_user)
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(other_user.push_subscriptions).to be_empty
+      end
+
+      it "ignores an endpoint belonging to another login for the same account" do
+        old = user.push_subscriptions.sole
+        reset!
+        sign_in(user)
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to contain_exactly(old)
+        expect(old.reload.parsed_data).to eq(subscription.deep_stringify_keys)
+      end
+    end
+
     it "rejects missing, blank, and non-string endpoints without storing subscriptions" do
       [nil, "", " ", 1, false, true, [], {}].each do |endpoint|
         post "/push_notifications/subscribe.json",

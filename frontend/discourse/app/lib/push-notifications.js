@@ -66,20 +66,13 @@ function pushSubscriptionOptions(applicationServerKey) {
   };
 }
 
-export function register(user, router, appEvents, applicationServerKey) {
+export function register(user, applicationServerKey) {
   if (!isPushNotificationsSupported()) {
     return;
   }
   if (Notification.permission === "denied" || !user) {
     return;
   }
-
-  navigator.serviceWorker.addEventListener("message", (event) => {
-    if ("url" in event.data) {
-      router.transitionTo(event.data.url);
-      appEvents.trigger("push-notification-opened", { url: event.data.url });
-    }
-  });
 
   return navigator.serviceWorker.ready.then(
     async (serviceWorkerRegistration) => {

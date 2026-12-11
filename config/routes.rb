@@ -2104,6 +2104,7 @@ Discourse::Application.routes.draw do
       get "/:testem_id/tests" => "qunit#core", :constraints => { testem_id: /\d+/ }
     end
 
+    post "/push_notifications/renew" => "push_notification#renew"
     post "/push_notifications/subscribe" => "push_notification#subscribe"
     post "/push_notifications/unsubscribe" => "push_notification#unsubscribe"
 

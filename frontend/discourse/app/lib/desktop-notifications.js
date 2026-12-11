@@ -7,6 +7,7 @@ import Site from "discourse/models/site";
 import User from "discourse/models/user";
 import { i18n } from "discourse-i18n";
 
+let desktopNotifications;
 let primaryTab = false;
 let liveEnabled = false;
 let havePermission = null;
@@ -25,7 +26,8 @@ export function clearDesktopNotificationHandlers() {
 }
 
 // Called from an initializer
-function init(messageBus) {
+function init(messageBus, service) {
+  desktopNotifications = service;
   liveEnabled = false;
   mbClientId = messageBus.clientId;
 
@@ -135,11 +137,7 @@ function canUserReceiveNotifications(user) {
     return false;
   }
 
-  if (keyValueStore.getItem("notifications-disabled") === "disabled") {
-    return false;
-  }
-
-  return true;
+  return desktopNotifications.shouldShowBrowserAlerts(user);
 }
 
 // Call-in point from message bus

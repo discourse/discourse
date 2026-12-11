@@ -21,8 +21,6 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     get: (key) => (key === "id" ? 42 : undefined),
     isInDoNotDisturb: () => false,
   };
-  const router = { transitionTo() {} };
-  const appEvents = { trigger() {} };
 
   function revokedSubscription() {
     const endpoint = "https://permanently-removed.invalid/fcm/send/abc";
@@ -72,7 +70,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
   test("restores a subscription the browser dropped", async function (assert) {
     keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
 
-    await register(user, router, appEvents, "1|2|3");
+    await register(user, "1|2|3");
     await settled();
 
     assert.true(this.pushManager.subscribe.calledOnce);
@@ -91,7 +89,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
   test("does not subscribe a user who turned push off", async function (assert) {
     keyValueStore.setItem(userSubscriptionKey(user), "false");
 
-    await register(user, router, appEvents, "1|2|3");
+    await register(user, "1|2|3");
     await settled();
 
     assert.true(this.pushManager.subscribe.notCalled);
@@ -107,7 +105,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
       }),
     };
 
-    await register(user, router, appEvents, "1|2|3");
+    await register(user, "1|2|3");
     await settled();
 
     assert.true(this.pushManager.subscribe.notCalled);
@@ -122,7 +120,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     this.pushManager.subscribe = sinon.stub().rejects(new Error("offline"));
     sinon.stub(console, "error");
 
-    const registered = await register(user, router, appEvents, "1|2|3");
+    const registered = await register(user, "1|2|3");
 
     assert.false(registered);
     assert.strictEqual(this.subscribeRequests.length, 0);
@@ -133,7 +131,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     pretender.post("/push_notifications/subscribe", () => response(500, {}));
     sinon.stub(console, "error");
 
-    const registered = await register(user, router, appEvents, "1|2|3");
+    const registered = await register(user, "1|2|3");
 
     assert.false(registered);
   });
@@ -144,11 +142,11 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     sinon.stub(console, "error");
 
     assert.false(
-      await register(user, router, appEvents, "1|2|3"),
+      await register(user, "1|2|3"),
       "a failed restore enables the fallback"
     );
     assert.false(
-      await register(user, router, appEvents, "1|2|3"),
+      await register(user, "1|2|3"),
       "the next boot keeps the fallback when registration still fails"
     );
 
@@ -157,7 +155,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     );
 
     assert.true(
-      await register(user, router, appEvents, "1|2|3"),
+      await register(user, "1|2|3"),
       "a later boot reports success once the server accepts the subscription"
     );
     assert.true(
@@ -182,7 +180,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
       return Promise.resolve(restored);
     };
 
-    await register(user, router, appEvents, "1|2|3");
+    await register(user, "1|2|3");
     await settled();
 
     assert.true(restored.unsubscribe.calledOnce);
@@ -222,7 +220,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     const revoked = revokedSubscription();
     this.pushManager.subscription = revoked;
 
-    const registered = await register(user, router, appEvents, "1|2|3");
+    const registered = await register(user, "1|2|3");
 
     assert.true(registered);
     assert.true(revoked.unsubscribe.calledOnce);
@@ -238,7 +236,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     const revoked = revokedSubscription();
     this.pushManager.subscribe = sinon.stub().resolves(revoked);
 
-    const registered = await register(user, router, appEvents, "1|2|3");
+    const registered = await register(user, "1|2|3");
 
     assert.false(registered);
     assert.true(revoked.unsubscribe.calledOnce);
@@ -265,7 +263,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
       .rejects(new Error("storage"));
     sinon.stub(console, "error");
 
-    const registered = await register(user, router, appEvents, "1|2|3");
+    const registered = await register(user, "1|2|3");
     await settled();
 
     assert.notStrictEqual(registered, false);
