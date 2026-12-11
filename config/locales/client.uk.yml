@@ -123,6 +123,7 @@ uk:
         access_permission_remove: "Вилучити"
         access_permission_remove_description: "Видалити дозвіл для цього отримувача"
         add_group: "Додати користувача або групу"
+        grantee_removed: "Видалено %{name}"
         mandatory_acl_tooltip: "Цей дозвіл обов'язковий для %{name} і його не можна видалити"
         mandatory: "Обов’язкове"
         disallowed: "Заборонено"
@@ -395,8 +396,6 @@ uk:
       pl_PL:
         name: Польська
       pt:
-        name: Португальська
-      pt_BR:
         name: Португальська
       ro:
         name: Румунська
@@ -1892,6 +1891,30 @@ uk:
         rate_limit_error: "Архіви можна завантажувати один раз на добу, будь ласка, повторіть спробу завтра."
       new_private_message: "Нове повідомлення"
       private_message: "Повідомлення"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Відвідини"
+        visit_days:
+          one: "%{formatted_number} день"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} днів"
+          other: "%{formatted_number} днів"
+        topics_started: "Розпочаті теми"
+        replies: "Відповіді"
+        more_groups: "+ще %{count}"
+        trust_level: "Рівень довіри"
+        featured_topic_replies:
+          one: "%{formatted_number} відповідь"
+          few: "%{formatted_number} відповіді"
+          many: "%{formatted_number} відповідей"
+          other: "%{formatted_number} відповідь"
+        featured_topic_likes:
+          one: "%{formatted_number} вподобання"
+          few: "%{formatted_number} вподобань"
+          many: "%{formatted_number} вподобання"
+          other: "%{formatted_number} вподобання"
       private_messages: "Повідомлення"
       upcoming_changes:
         title: "Майбутні зміни"

@@ -804,6 +804,8 @@ ru:
         category_id: "Категория"
       post:
         raw: "Текст сообщения"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "Обо мне"
       user:

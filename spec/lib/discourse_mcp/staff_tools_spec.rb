@@ -311,6 +311,24 @@ describe DiscourseMcp::Tools do
     end
   end
 
+  describe DiscourseMcp::Tools::SiteSettingSupport do
+    it "masks PEM settings even without secret metadata" do
+      setting = {
+        setting: :example_pem,
+        value: "placeholder signing material",
+        default: "placeholder default",
+        secret: false,
+      }
+
+      expect(described_class.project(setting)).to include(
+        secret: true,
+        value: nil,
+        default: nil,
+        editable_by_this_tool: false,
+      )
+    end
+  end
+
   describe DiscourseMcp::Tools::ListSiteSettings do
     it "is admin-only and masks secret values" do
       expect do

@@ -65,9 +65,9 @@ export { extraKeyboardShortcutsHelp as extraKeyboardShortcutsHelp };
 export const PLATFORM_KEY_MODIFIER = capabilities.isApple ? "meta" : "ctrl";
 
 const NESTED_POST_CONTENT_SELECTOR = [
-  ":scope > .nested-post__main > .nested-post__article",
+  ":scope > .nested-post__main > .nested-post__article:not([hidden])",
   ":scope > .nested-post__main > .nested-post__collapsed-bar",
-  ":scope > .nested-post__main > .nested-post__placeholder",
+  ":scope > .nested-post__main > .nested-post__placeholder:not([hidden])",
 ].join(", ");
 
 const NESTED_POST_SELECTOR = [
@@ -78,21 +78,21 @@ const NESTED_POST_SELECTOR = [
 const SELECTED_POST_SELECTOR = [
   ".topic-post.selected article[data-post-id]",
   ".nested-view__op-article[data-keyboard-selected][data-post-id]",
-  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article[data-post-id]",
+  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article:not([hidden])[data-post-id]",
   ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__collapsed-bar[data-post-number]",
-  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__placeholder[data-post-number]",
+  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__placeholder:not([hidden])[data-post-number]",
 ].join(", ");
 
 const SELECTED_POST_LIKE_BUTTON_SELECTOR = [
   ".topic-post.selected button.toggle-like",
   ".nested-view__op-article[data-keyboard-selected] button.toggle-like",
-  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article button.toggle-like",
+  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article:not([hidden]) button.toggle-like",
 ].join(", ");
 
 const SELECTED_POST_DATE_SELECTOR = [
   ".topic-post.selected a.post-date",
   ".nested-view__op-article[data-keyboard-selected] a.post-date",
-  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article a.post-date",
+  ".nested-post[data-keyboard-selected] > .nested-post__main > .nested-post__article:not([hidden]) a.post-date",
 ].join(", ");
 
 const DEFAULT_BINDINGS = {
@@ -783,7 +783,9 @@ export default class KeyboardShortcutLib extends Service {
       this._lastMoveTime && now - this._lastMoveTime < 1.5 * animationDuration;
     this._lastMoveTime = now;
 
-    const posts = Array.from(document.querySelectorAll(NESTED_POST_SELECTOR));
+    const posts = Array.from(
+      document.querySelectorAll(NESTED_POST_SELECTOR)
+    ).filter((post) => !post.closest("[hidden]"));
     if (!posts.length) {
       return;
     }

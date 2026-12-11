@@ -283,8 +283,6 @@ be:
         name: Польская
       pt:
         name: Партугальская
-      pt_BR:
-        name: Партугальская
       ro:
         name: Румынская
       ru:
@@ -940,6 +938,19 @@ be:
       edit: "Рэдагаваць налады"
       new_private_message: "Новае паведамленне"
       private_message: "Паведамленне"
+      profile_page:
+        visits: "наведванне"
+        visit_days:
+          one: "%{formatted_number} дзень"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} дзён"
+          other: "%{formatted_number} дзён"
+        replies: "Адказы"
+        featured_topic_likes:
+          one: "%{formatted_number} падабайка"
+          few: "%{formatted_number} падабайкі"
+          many: "%{formatted_number} падабаек"
+          other: "%{formatted_number} падабаек"
       private_messages: "Паведамленні"
       user_notifications:
         filters:
@@ -1711,6 +1722,7 @@ be:
     category:
       none: "(без катэгорыі)"
       all: "Усе катэгорыі"
+      choose: "Катэгорыя…"
       edit: "Рэдагаваць"
       view: "Прагляд тэм у катэгорыі"
       general: "Агульныя"

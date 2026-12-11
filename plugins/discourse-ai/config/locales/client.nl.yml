@@ -665,27 +665,18 @@ nl:
           fewer: "Minder weergeven"
         tools_modal:
           configured_status: "Geconfigureerd"
+          description: "Beschrijving"
           group: "Groep"
           tool: "Tool"
           selected: "geselecteerd (%{count})"
           all_groups: "Alle groepen"
           group_count: "%{name} (%{count})"
+          selected_count_label: "geselecteerd"
+          mcp_server_assigned: "Toegewezen"
+          mcp_server_unassigned: "Niet toegewezen"
           configure: "Configureren"
           back: "Terug naar tools"
         mcp_servers: "MCP-servers"
-        mcp_server_tools_help: "Bepaalde MCP-servers geven standaard al hun tools vrij. Beperk ze per agent om het gebruik van tokens te verminderen en de keuze van tools gericht te houden."
-        mcp_server_tool_count:
-          one: "%{count} tool"
-          other: "%{count} tools"
-        mcp_server_enabled_tool_count:
-          one: "%{count} tool ingeschakeld"
-          other: "%{count} tools ingeschakeld"
-        mcp_server_all_tools_enabled: "Alle tools ingeschakeld"
-        mcp_server_enabled_tools:
-          one: "%{count} van %{total} tool ingeschakeld"
-          other: "%{count} van %{total} tools ingeschakeld"
-        mcp_server_choose_tools: "Kies tools"
-        mcp_server_edit_tools: "Tools bewerken"
         tool_strategies:
           all: "Toepassen op alle antwoorden"
           replies:
@@ -738,16 +729,6 @@ nl:
           one: "~%{tokens} tokens, %{count} tool"
           other: "~%{tokens} tokens, %{count} tools"
         mcp_server_tokens_only: "~%{tokens} tokens"
-        mcp_tools_modal:
-          title: "%{name} tools"
-          summary: "Standaard kan deze agent elke tool van deze server gebruiken. Selecteer een kleinere set om de toegang te beperken en de promptkosten te verlagen."
-          filter_placeholder: "Filter tools"
-          select_all: "Selecteer alles"
-          clear_all: "Alles wissen"
-          selection_summary:
-            one: "%{count} van %{total} tool geselecteerd"
-            other: "%{count} van %{total} tools geselecteerd"
-          empty: "Er zijn geen tools die aan dit filter voldoen."
         tool_tokens_warning: "Overtollige tools verminderen de AI-prestaties doordat ze waardevol conversatiegeheugen in beslag nemen. Overweeg om niet-essentiële tools te verwijderen."
         tool_count_warning: "De definitie van elke tool wordt bij elk verzoek naar het model gestuurd. Het hebben van veel tools verhoogt het gebruik van tokens en kan het model verwarren, wat leidt tot een slechtere toolselectie. Behoud alleen tools die deze agent echt nodig heeft."
         forced_tools: "Geforceerde tools"

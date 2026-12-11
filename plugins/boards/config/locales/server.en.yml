@@ -24,6 +24,8 @@ en:
         acl_update_failed: "Failed to update board permissions."
         acl_create_failed: "Failed to create board permissions."
     errors:
+      too_many_acl: "You can set up to %{max} board permissions at a time."
+      too_many_owner_user_ids: "You can set up to %{max} board owners at a time."
       slug_unavailable: "That board slug is already in use. Please choose another slug."
       board_not_found: "Board not found"
       board_read_forbidden: "You do not have permission to view this board"

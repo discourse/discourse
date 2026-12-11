@@ -1,15 +1,15 @@
 import { i18n } from "discourse-i18n";
 import { buildScope } from "../expression-context.js";
-import { expressionUtils } from "../expression-language/index.js";
+import { expressionUtils } from "../expression-language/index.ts";
 import { buildArgumentInfo } from "./argument-info.js";
-import { buildAutoCloseBraces } from "./auto-close-braces.js";
+import { buildAutoCloseBraces } from "./auto-close-braces.ts";
 import { buildCompletions } from "./completions.js";
 import { buildDragDrop } from "./drag-drop.js";
 import { buildExpressionEvaluation } from "./expression-evaluation.js";
-import { buildFocusEmptyArea } from "./focus-empty-area.js";
+import { buildFocusEmptyArea } from "./focus-empty-area.ts";
 import { buildHoverTooltip } from "./hover-tooltip.js";
 import { buildReferencePills } from "./reference-pills.js";
-import { buildTheme } from "./theme.js";
+import { buildTheme } from "./theme.ts";
 import { buildValidation } from "./validation.js";
 
 export default function buildExpressionExtensions(

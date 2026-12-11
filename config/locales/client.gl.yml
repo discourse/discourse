@@ -38,6 +38,7 @@ gl:
         access_permission_editor: "Editor"
         access_permission_owner: "Propietario"
         access_permission_remove: "Retirar"
+        grantee_removed: "Retirou ao %{name} o"
     number:
       format:
         separator: ","
@@ -934,6 +935,22 @@ gl:
       edit: "Editar preferencias"
       new_private_message: "Nova mensaxe"
       private_message: "Mensaxe"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} día"
+          other: "%{formatted_number} días"
+        replies: "Réplicas"
+        more_groups: "+%{count} máis"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gústame"
+          other: "%{formatted_number} gústame"
       private_messages: "Mensaxes"
       upcoming_changes:
         for_user:
@@ -2799,6 +2816,7 @@ gl:
     category:
       none: "(sen categoría)"
       all: "Todas as categorías"
+      choose: "Categoría…"
       edit: "Editar"
       edit_dialog_title: "Editar: %{categoryName}"
       view: "Ver os temas na categoría"

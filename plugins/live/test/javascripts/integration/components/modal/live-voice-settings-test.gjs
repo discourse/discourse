@@ -13,7 +13,6 @@ import { NOISE_SUPPRESSION_MODES } from "discourse/plugins/live/discourse/lib/li
 const INPUT = ".live-voice-settings__input-select";
 const OUTPUT = ".live-voice-settings__output-select";
 const NOISE_SUPPRESSION = ".live-voice-settings__noise-suppression-select";
-const SUBTITLES_MODEL = ".live-voice-settings__subtitles-model-select";
 const QUALITY = ".live-voice-settings__quality-select";
 
 class LiveWebrtcStub extends Service {
@@ -34,7 +33,6 @@ class LiveWebrtcStub extends Service {
   inputDevicePicks = [];
   noiseSuppressionPicks = [];
   outputDevicePicks = [];
-  sttModelPicks = [];
   voiceQualityPicks = [];
 
   allowedVoiceQualityTiers() {
@@ -44,12 +42,6 @@ class LiveWebrtcStub extends Service {
   setNoiseSuppressionMode(mode) {
     this.noiseSuppressionPicks.push(mode);
     this.noiseSuppressionMode = mode;
-  }
-
-  @action
-  setSttModel(model) {
-    this.sttModelPicks.push(model);
-    this.sttModel = model;
   }
 
   @action
@@ -276,35 +268,6 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
     assert
       .dSelect(NOISE_SUPPRESSION)
       .isDisabled("the mode can't change until the current one starts");
-  });
-
-  test("picks a subtitles model", async function (assert) {
-    this.liveWebrtc.subtitlesAvailable = true;
-    this.listing.resolve();
-    await render(
-      <template><LiveVoiceSettingsModal @inline={{true}} /></template>
-    );
-
-    assert
-      .dSelect(SUBTITLES_MODEL)
-      .hasName(
-        i18n("live.voice_settings.subtitles_models.ultra"),
-        "the trigger names the current model"
-      );
-
-    await dSelect(SUBTITLES_MODEL).open();
-
-    assert
-      .dSelect(SUBTITLES_MODEL)
-      .hasOptions(["ultra", "redux"], "every model is offered");
-
-    await dSelect(SUBTITLES_MODEL).select("redux");
-
-    assert.deepEqual(
-      this.liveWebrtc.sttModelPicks,
-      ["redux"],
-      "the picked model is handed to the call"
-    );
   });
 
   test("picks a voice quality", async function (assert) {

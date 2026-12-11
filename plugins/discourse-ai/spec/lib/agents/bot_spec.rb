@@ -286,6 +286,62 @@ RSpec.describe DiscourseAi::Agents::Bot do
         end
       end
 
+      it "loads a selected MCP tool when connector tools reach the discovery threshold" do
+        server = Fabricate(:ai_mcp_server, auth_type: "none")
+        record = Fabricate(:ai_agent, tools: ["ListTags"])
+        record.ai_agent_mcp_servers.create!(
+          ai_mcp_server: server,
+          selected_tool_names: ["search_issues"],
+        )
+        AiMcpServer.stubs(:validate_hostname_public!).returns(true)
+        stub_request(:post, server.url).to_return do |request|
+          result =
+            case JSON.parse(request.body)["method"]
+            when "server/discover"
+              { supportedVersions: ["2026-07-28"], capabilities: { tools: {} } }
+            when "tools/list"
+              {
+                tools:
+                  %w[search_issues search_projects].map do |name|
+                    { name:, inputSchema: { type: "object" } }
+                  end,
+              }
+            when "tools/call"
+              { content: [{ type: "text", text: "Found one issue" }] }
+            end
+          { status: 200, body: { jsonrpc: "2.0", result: }.to_json }
+        end
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+        discover =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "discover-mcp",
+            name: "tool_discovery",
+            parameters: {
+              queries: %w[search_issues search_projects],
+            },
+          )
+        search =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "search-issues",
+            name: "search_issues",
+            parameters: {
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [discover, search, "Done"],
+        ) do |_, _, prompts|
+          result = agent_bot.reply(discovery_context)
+          expect(prompts.first.tools.map(&:name)).to contain_exactly("tool_discovery")
+          expect(prompts.first.messages.first[:content]).to include("search_issues", "tags")
+          expect(prompts.first.messages.first[:content]).not_to include("search_projects")
+          expect(prompts[1].tools.map(&:name)).to contain_exactly("tool_discovery", "search_issues")
+          expect(result).to include(
+            a_collection_including({ result: "Found one issue" }.to_json, "tool", "search_issues"),
+          )
+        end
+      end
+
       it "lets the model find and call the right tool after using an unknown name" do
         record = Fabricate(:ai_agent, tools: %w[ListCategories ListTags])
         agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)

@@ -487,6 +487,40 @@ describe Chat::ChannelUnreadsQuery do
       )
     end
 
+    context "when the thread's original message has been deleted" do
+      before { message.update!(deleted_at: 1.minute.ago) }
+
+      it "does not count replies in the thread" do
+        expect(query.first).to eq(
+          {
+            mention_count: 0,
+            unread_count: 0,
+            watched_threads_unread_count: 0,
+            channel_id: channel_1.id,
+          },
+        )
+      end
+    end
+
+    context "when the thread is forced and its original message has been deleted" do
+      before do
+        channel_1.update!(threading_enabled: false)
+        thread.update!(force: true)
+        message.update!(deleted_at: 1.minute.ago)
+      end
+
+      it "does not count replies in the thread" do
+        expect(query.first).to eq(
+          {
+            mention_count: 0,
+            unread_count: 0,
+            watched_threads_unread_count: 0,
+            channel_id: channel_1.id,
+          },
+        )
+      end
+    end
+
     context "for multiple channels" do
       fab!(:channel_2, :category_channel)
       fab!(:message_2) { Fabricate(:chat_message, chat_channel: channel_2, user: current_user) }

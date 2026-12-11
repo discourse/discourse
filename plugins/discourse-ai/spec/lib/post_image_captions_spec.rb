@@ -243,7 +243,44 @@ describe DiscourseAi::PostImageCaptions do
     expect(text_without_image).to eq("body")
   end
 
-  it "does not delete other locale descriptions during localized cooking" do
+  it "keeps descriptions when a localization is missing post images", :aggregate_failures do
+    store_description("A default locale description")
+    store_description("A Japanese description", locale: "ja")
+    localization =
+      Fabricate(
+        :post_localization,
+        post: post,
+        locale: "ja",
+        raw: "No image",
+        cooked: "<p>No image</p>",
+      )
+
+    Jobs::ProcessLocalizedCooked.new.execute(post_localization_id: localization.id)
+
+    expect(AiPostImageCaption.where(post_id: post.id).pluck(:locale)).to contain_exactly(
+      SiteSetting.default_locale,
+      "ja",
+    )
+  end
+
+  it "keeps descriptions when a localization in the original locale is missing post images" do
+    store_description("A default locale description")
+    store_description("A Japanese description", locale: "ja")
+    localization =
+      Fabricate(
+        :post_localization,
+        post: post,
+        locale: SiteSetting.default_locale,
+        raw: "No image",
+        cooked: "<p>No image</p>",
+      )
+
+    Jobs::ProcessLocalizedCooked.new.execute(post_localization_id: localization.id)
+
+    expect(AiPostImageCaption.where(post_id: post.id).count).to eq(2)
+  end
+
+  it "deletes descriptions in every locale for images removed from the post" do
     store_description("A default locale description")
     store_description("A Japanese description", locale: "ja")
     other_upload = create_image_upload("An image of discobot in action.png", "other-image.png")
@@ -251,18 +288,15 @@ describe DiscourseAi::PostImageCaptions do
     post.update_column(:cooked, post.cook(post.raw, topic_id: post.topic_id))
     post.link_post_uploads
 
-    described_class.process_cooked(Nokogiri::HTML5.fragment(post.cooked), post, locale: "ja")
+    described_class.process_cooked(
+      Nokogiri::HTML5.fragment(post.cooked),
+      post,
+      locale: SiteSetting.default_locale,
+    )
 
-    expect(
-      AiPostImageCaption.exists?(
-        post_id: post.id,
-        locale: SiteSetting.default_locale,
-        base62_sha1: upload.base62_sha1,
-      ),
-    ).to eq(true)
-    expect(
-      AiPostImageCaption.exists?(post_id: post.id, locale: "ja", base62_sha1: upload.base62_sha1),
-    ).to eq(false)
+    expect(AiPostImageCaption.exists?(post_id: post.id, base62_sha1: upload.base62_sha1)).to eq(
+      false,
+    )
   end
 
   it "adds descriptions while storing localized cooked", :aggregate_failures do

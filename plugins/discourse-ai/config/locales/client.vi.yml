@@ -345,10 +345,13 @@ vi:
           more: "+%{count} khác"
           fewer: "Hiển thị ít hơn"
         tools_modal:
+          description: "Mô tả"
           group: "Nhóm"
           selected: "đã chọn (%{count})"
           all_groups: "Các nhóm"
           group_count: "%{name} (%{count})"
+          selected_count_label: "đã chọn"
+          mcp_server_assigned: "Được chỉ định"
           configure: "Cấu hình"
         name: "Tên"
         edit: "Sửa"
@@ -358,9 +361,6 @@ vi:
         user: Thành viên
         save: "Lưu lại"
         enabled: "Kích hoạt"
-        mcp_tools_modal:
-          select_all: "Chọn hết"
-          clear_all: "Xóa hết"
         duplicate: "Nhân bản"
         copy_name: "Bản sao của %{name}"
         delete: "Xóa"

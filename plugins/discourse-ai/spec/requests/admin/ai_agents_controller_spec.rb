@@ -602,6 +602,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           "name" => "Jira",
           "tool_count" => 1,
           "token_count" => an_instance_of(Integer),
+          "available_for_agent" => true,
           "tools" => [a_hash_including("name" => "search_issues")],
         ),
       )
@@ -1020,6 +1021,218 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response.parsed_body.dig("ai_agent", "rag_uploads")).to eq([])
     end
 
+    it "serializes upload list saves, source refreshes, and promotion on the same agent" do
+      agent_id = DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::General)
+      upload = Fabricate(:upload)
+      source =
+        RagDocumentSource.create!(
+          target: AiAgent.find(agent_id),
+          url: "https://example.com/kb",
+          pending_upload: upload,
+        )
+      fragment = Fabricate(:rag_document_fragment, target: source.target, upload:)
+      DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+        fragment,
+        [0.1] * embedding_definition.dimensions,
+        "digest",
+      )
+      save_uploads = -> do
+        put "/admin/plugins/discourse-ai/ai-agents/#{agent_id}.json",
+            params: {
+              ai_agent: {
+                rag_uploads: [],
+              },
+            },
+            as: :json
+      end
+
+      stub_request(:get, source.url).to_return(
+        status: 200,
+        headers: {
+          "Content-Type" => "text/plain",
+        },
+        body: "Replacement knowledge",
+      )
+      refresh = -> { DiscourseAi::Rag::DocumentSourceRefresher.refresh(source.reload) }
+
+      PG.connect(AiAgent.connection.raw_connection.conninfo_hash.compact_blank) do |observer|
+        probe = "SELECT id FROM ai_agents WHERE id = $1 FOR UPDATE NOWAIT"
+        [save_uploads, refresh, -> { source.promote_pending_upload!(upload) }].each do |operation|
+          expect(observer.exec_params(probe, [agent_id]).ntuples).to eq(1)
+          AiAgent.transaction(requires_new: true) do
+            operation.call
+            expect { observer.exec_params(probe, [agent_id]) }.to raise_error(PG::LockNotAvailable)
+            raise ActiveRecord::Rollback
+          end
+        end
+      end
+
+      source.promote_pending_upload!(upload)
+      save_uploads.call
+
+      expect(response).to have_http_status(:ok)
+      expect(source.target.uploads).to include(upload)
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+    end
+
+    context "with a URL source next to a manual upload" do
+      fab!(:manual_upload) { Fabricate(:upload, extension: "txt") }
+
+      let(:embedding) { [0.1] * embedding_definition.dimensions }
+      let(:agent_url) { "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json" }
+      let(:source) { RagDocumentSource.create!(target: ai_agent, url: "https://example.com/kb") }
+      let(:manual_fragment) do
+        Fabricate(:rag_document_fragment, target: ai_agent, upload: manual_upload)
+      end
+
+      before do
+        stub_request(:post, embedding_definition.url).to_return(
+          status: 200,
+          body: JSON.dump(embedding),
+        )
+        DiscourseAi::Rag::WebPageFetcher.stubs(:fetch).returns(
+          not_modified: false,
+          url: "https://example.com/kb",
+          text: "Knowledge from the URL source.",
+          etag: nil,
+          last_modified: nil,
+        )
+
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [manual_upload.id])
+        DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+          manual_fragment,
+          embedding,
+          "digest",
+        )
+      end
+
+      def digest(upload)
+        Jobs::DigestRagUpload.new.execute(
+          upload_id: upload.id,
+          target_id: ai_agent.id,
+          target_type: "AiAgent",
+        )
+      end
+
+      def refresh_source
+        DiscourseAi::Rag::DocumentSourceRefresher.refresh(source)
+        source.reload.pending_upload.tap { |upload| digest(upload) }
+      end
+
+      def generate_embeddings
+        Jobs::GenerateRagEmbeddings.jobs.each do |job|
+          Jobs::GenerateRagEmbeddings.new.execute(job["args"].first.symbolize_keys)
+        end
+        Jobs::GenerateRagEmbeddings.jobs.clear
+      end
+
+      it "keeps the manual upload attached after the source is promoted" do
+        source_upload = refresh_source
+        generate_embeddings
+        expect(source.reload.upload_id).to eq(source_upload.id)
+
+        get "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}/edit.json"
+
+        rag_uploads = response.parsed_body.dig("ai_agent", "rag_uploads")
+        expect(rag_uploads.map { |upload| upload["id"] }).to eq([manual_upload.id])
+
+        put agent_url,
+            params: {
+              ai_agent: {
+                rag_uploads: rag_uploads.map { |upload| { id: upload["id"] } },
+                rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+                rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+              },
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(RagDocumentFragment.exists?(manual_fragment.id)).to eq(true)
+        expect(ai_agent.reload.uploads.pluck(:id)).to contain_exactly(
+          manual_upload.id,
+          source_upload.id,
+        )
+      end
+
+      it "keeps a single pending digest when the agent is saved before indexing starts" do
+        DiscourseAi::Rag::DocumentSourceRefresher.refresh(source)
+        pending_upload_id = source.reload.pending_upload_id
+
+        put agent_url, params: { ai_agent: { rag_uploads: [{ id: manual_upload.id }] } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        pending_jobs =
+          Jobs::DigestRagUpload.jobs.select do |job|
+            job["args"].first["upload_id"] == pending_upload_id
+          end
+        expect(pending_jobs.size).to eq(1)
+      end
+
+      it "finishes indexing the source when the agent is saved during a refresh" do
+        pending_upload = refresh_source
+
+        put agent_url, params: { ai_agent: { rag_uploads: [{ id: manual_upload.id }] } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(RagDocumentFragment.where(target: ai_agent, upload: pending_upload)).to exist
+
+        generate_embeddings
+
+        expect(source.reload).to have_attributes(
+          upload_id: pending_upload.id,
+          pending_upload_id: nil,
+          indexing_status: "indexed",
+        )
+      end
+
+      it "queues one digest per upload when a refresh reuses the active upload" do
+        source_upload = refresh_source
+        generate_embeddings
+        expect(refresh_source.id).to eq(source_upload.id)
+        expect(source.reload).to have_attributes(
+          upload_id: source_upload.id,
+          pending_upload_id: source_upload.id,
+        )
+        Jobs::DigestRagUpload.jobs.clear
+
+        put agent_url,
+            params: {
+              ai_agent: {
+                rag_chunk_tokens: ai_agent.rag_chunk_tokens + 1,
+              },
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(
+          Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] },
+        ).to contain_exactly(source_upload.id, manual_upload.id)
+      end
+
+      it "digests the source again when the chunk settings change during a refresh" do
+        pending_upload = refresh_source
+
+        expect_enqueued_with(job: :digest_rag_upload, args: { upload_id: pending_upload.id }) do
+          put agent_url,
+              params: {
+                ai_agent: {
+                  rag_chunk_tokens: ai_agent.rag_chunk_tokens + 1,
+                },
+              },
+              as: :json
+        end
+        expect(response).to have_http_status(:ok)
+
+        digest(pending_upload)
+        generate_embeddings
+
+        expect(source.reload).to have_attributes(
+          upload_id: pending_upload.id,
+          indexing_status: "indexed",
+        )
+      end
+    end
+
     it "synchronizes the bot account activation when saving the enabled toggle" do
       bot = ai_agent.create_user!
 
@@ -1038,8 +1251,102 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       end
     end
 
+    it "preserves RAG attachments during User API key updates" do
+      DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+      chunk_settings = {
+        rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+        rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+      }
+      upload = Fabricate(:upload)
+      source =
+        RagDocumentSource.create!(target: ai_agent, url: "https://example.com/docs", upload: upload)
+      UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+      fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+      key = Fabricate(:user_api_key, user: admin, scopes: [UserApiKeyScope.new(name: "write")])
+
+      put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+          params: {
+            ai_agent: {
+              name: "UpdatedByUserAPI",
+              rag_uploads: [],
+              rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+              rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
+              rag_document_sources_attributes: [
+                { id: source.id, _destroy: true },
+                { url: "https://example.com/new" },
+              ],
+            },
+          },
+          headers: {
+            "User-Api-Key" => key.key,
+          }
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.name).to eq("UpdatedByUserAPI")
+      expect(ai_agent.rag_document_sources.pluck(:id)).to eq([source.id])
+      expect(source.reload.upload_id).to eq(upload.id)
+      expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      expect(ai_agent).to have_attributes(chunk_settings)
+    end
+
     context "with scoped api key" do
-      it "allows updates with a properly scoped API key" do
+      it "preserves URL-backed RAG sources during scoped updates" do
+        upload = Fabricate(:upload)
+        source =
+          RagDocumentSource.create!(
+            target: ai_agent,
+            url: "https://example.com/docs",
+            upload: upload,
+          )
+        other_source = RagDocumentSource.create!(target: ai_agent, url: "https://example.com/other")
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+        api_key = Fabricate(:api_key, user: admin, created_by: admin)
+        ApiKeyScope.create!(resource: "ai", action: "update_agents", api_key_id: api_key.id)
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                name: "UpdatedByAPI",
+                rag_document_sources_attributes: [
+                  { id: source.id, _destroy: true },
+                  {
+                    id: other_source.id,
+                    url: "https://example.com/changed",
+                    refresh_interval_hours: 48,
+                  },
+                  { url: "https://example.com/new" },
+                ],
+              },
+            },
+            headers: {
+              "Api-Key" => api_key.key,
+              "Api-Username" => admin.username,
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.name).to eq("UpdatedByAPI")
+        expect(ai_agent.rag_document_sources.pluck(:id)).to contain_exactly(
+          source.id,
+          other_source.id,
+        )
+        expect(source.reload.upload_id).to eq(upload.id)
+        expect(other_source.reload.url).to eq("https://example.com/other")
+        expect(other_source.refresh_interval_hours).to eq(24)
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      end
+
+      it "allows updates with a properly scoped API key while preserving RAG attachments" do
+        DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+        chunk_settings = {
+          rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+          rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+        }
+        upload = Fabricate(:upload)
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
         api_key = Fabricate(:api_key, user: admin, created_by: admin)
 
         scope =
@@ -1056,6 +1363,9 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
               ai_agent: {
                 name: "UpdatedByAPI",
                 description: "Updated via API key",
+                rag_uploads: [],
+                rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+                rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
               },
             },
             headers: {
@@ -1067,6 +1377,9 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         ai_agent.reload
         expect(ai_agent.name).to eq("UpdatedByAPI")
         expect(ai_agent.description).to eq("Updated via API key")
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+        expect(ai_agent).to have_attributes(chunk_settings)
 
         scope.update!(action: "fake")
 

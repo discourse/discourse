@@ -31,6 +31,7 @@ lv:
       manage:
         access_permission_owner: "Īpašnieks"
         access_permission_remove: "Atcelt"
+        grantee_removed: "Izdzēsa %{name}"
     number:
       format:
         separator: ","
@@ -891,6 +892,21 @@ lv:
       edit: "Mainīt iestatījumus"
       new_private_message: "Jauns ziņa"
       private_message: "Ziņa"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Apmeklējumi"
+        visit_days:
+          zero: "%{formatted_number} dienas"
+          one: "%{formatted_number} diena"
+          other: "%{formatted_number} dienas"
+        replies: "Atbildes"
+        more_groups: "+vēl %{count}"
+        featured_topic_replies:
+          zero: "%{formatted_number} atbildes"
+          one: "%{formatted_number} atbilde"
+          other: "%{formatted_number} atbildes"
       private_messages: "Ziņas"
       upcoming_changes:
         for_user:

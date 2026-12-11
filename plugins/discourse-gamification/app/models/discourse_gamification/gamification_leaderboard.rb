@@ -55,7 +55,7 @@ module DiscourseGamification
 
     def self.scores_for(leaderboard_id, page: 0, for_user_id: false, period: nil, user_limit: nil)
       offset = PAGE_SIZE * page
-      limit = user_limit || PAGE_SIZE
+      limit = (user_limit || PAGE_SIZE).clamp(0, PAGE_SIZE)
       period = period || "all_time"
 
       leaderboard = find(leaderboard_id)

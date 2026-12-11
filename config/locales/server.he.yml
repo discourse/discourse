@@ -735,6 +735,8 @@ he:
         category_id: "קטגוריה"
       post:
         raw: "גוף"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "עלי"
       user:

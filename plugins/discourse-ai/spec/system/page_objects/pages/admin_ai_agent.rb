@@ -174,24 +174,19 @@ module PageObjects
         )
       end
 
-      def select_mcp_server(server)
-        mcp_server_selector.pick_name(server.name)
+      def open_mcp_group(server)
+        page.find(".ai-agent-tools-modal [data-tool-group='mcp-#{server.id}']").click
         self
       end
 
-      def open_mcp_tool_selector(server_name)
-        find_mcp_server_item(server_name).find(".ai-agent-editor__mcp-server-action").click
+      def set_mcp_tool(server, name, checked:)
+        page.find(mcp_tool_selector(server, name)).set(checked)
         self
       end
 
-      def has_mcp_server_summary?(server_name, summary_text)
-        find_mcp_server_item(server_name).has_text?(summary_text)
-      end
-
-      def has_mcp_server_action?(server_name, label)
-        find_mcp_server_item(server_name).has_css?(
-          ".ai-agent-editor__mcp-server-action",
-          text: label,
+      def has_mcp_tool?(server, name, checked:)
+        page.has_css?(
+          "#{mcp_tool_selector(server, name)}#{checked ? ":checked" : ":not(:checked)"}",
         )
       end
 
@@ -201,12 +196,8 @@ module PageObjects
         PageObjects::Components::AiSelect.within("#control-subagent_ids")
       end
 
-      def mcp_server_selector
-        PageObjects::Components::AiSelect.within("#control-mcp_server_ids")
-      end
-
-      def find_mcp_server_item(server_name)
-        page.find(".ai-agent-editor__mcp-server-item", text: server_name)
+      def mcp_tool_selector(server, name)
+        ".ai-agent-tools-modal input[data-tool-id='mcp-#{server.id}:#{name}']"
       end
     end
   end

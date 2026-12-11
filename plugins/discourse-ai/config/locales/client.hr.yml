@@ -223,10 +223,12 @@ hr:
           more: "+%{count} još"
           fewer: "Prikaži manje"
         tools_modal:
+          description: "Opis"
           group: "Grupa"
           selected: "odabrano (%{count})"
           all_groups: "Sve grupe"
           group_count: "%{name} (%{count})"
+          selected_count_label: "odabran"
         name: "Ime"
         edit: "Uredi"
         export: "Izvoz"
@@ -234,8 +236,6 @@ hr:
         user: Korisnik
         save: "Spremi"
         enabled: "Omogućeno?"
-        mcp_tools_modal:
-          clear_all: "Obriši sve"
         allowed_groups: "Dopuštene grupe"
         duplicate: "Dupliciraj"
         copy_name: "Kopija %{name}"

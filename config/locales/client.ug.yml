@@ -68,6 +68,7 @@ ug:
         access_permission_editor: "تەھرىر"
         access_permission_owner: "ئىگىسى"
         access_permission_remove: "چىقىرىۋەت"
+        grantee_removed: "%{name} چىقىرىۋېتىلدى"
         required_permission_not_added: "بۇ %{typeName} كەم دېگەندە بىر ئىجازەت بېرىلگەن نىشان %{permission} ئىجازەتكە ئىگە بولۇشى كېرەك"
     carousel:
       go_to_slide: "%{index}-سىيرىلمىغا يۆتكەل"
@@ -279,8 +280,6 @@ ug:
       pl_PL:
         name: پولەكچە
       pt:
-        name: پورتۇگالچە
-      pt_BR:
         name: پورتۇگالچە
       ro:
         name: رۇمىنچە
@@ -1545,6 +1544,24 @@ ug:
         rate_limit_error: "ھېساب ئارخىپىنى كۈندە بىر قېتىم چۈشۈرگىلى بولىدۇ، ئەتە قايتا سىناڭ."
       new_private_message: "يېڭى ئۇچۇر"
       private_message: "ئۇچۇر"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "زىيارەت"
+        visit_days:
+          one: "%{formatted_number} كۈن"
+          other: "%{formatted_number} كۈن"
+        topics_started: "باشلىغان تېما"
+        replies: "جاۋاب"
+        more_groups: "+%{count} تېخىمۇ كۆپ"
+        trust_level: "ئىشەنچ دەرىجىسى"
+        featured_topic_replies:
+          one: "%{formatted_number} جاۋاب"
+          other: "%{formatted_number} جاۋاب"
+        featured_topic_likes:
+          one: "%{formatted_number} ياقتۇرۇش"
+          other: "%{formatted_number} ياقتۇرۇش"
       private_messages: "ئۇچۇر"
       upcoming_changes:
         title: "كەلگۈسى ئۆزگىرىش"
@@ -4412,6 +4429,7 @@ ug:
     category:
       none: "(سەھىپە يوق)"
       all: "ھەممە سەھىپە"
+      choose: "سەھىپە…"
       edit: "تەھرىر"
       edit_title: "بۇ سەھىپىنى تەھرىرلەيدۇ"
       edit_dialog_title: "تەھرىر: %{categoryName}"

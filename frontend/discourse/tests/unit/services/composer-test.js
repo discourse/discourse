@@ -76,6 +76,59 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
+  test("mention warnings escape text values", async function (assert) {
+    setComposerModel(this);
+
+    const bodies = [];
+    this.owner
+      .lookup("service:app-events")
+      .on("composer-messages:create", (message) => {
+        bodies.push(message.body);
+      });
+
+    this.composer.cannotSeeMention({
+      name: "research & development",
+      reason: "category",
+    });
+    this.composer.cannotSeeMention({
+      name: "research & development",
+      reason: "not_mentionable",
+      isGroup: true,
+      notifiedCount: 1,
+    });
+    this.composer.cannotSeeMention({
+      name: "research",
+      reason: "category & topic",
+    });
+    this.composer.groupsMentioned({
+      name: "research & development",
+      userCount: 1,
+      maxMentions: 100,
+    });
+    await settled();
+
+    assert.true(
+      bodies[0].includes("research &amp; development"),
+      "escapes the username"
+    );
+    assert.true(
+      bodies[1].includes("research &amp; development"),
+      "escapes the group name"
+    );
+    assert.true(
+      bodies[2].includes("category &amp; topic"),
+      "escapes an unknown reason in the translation fallback"
+    );
+    assert.true(
+      bodies[3].includes("@research &amp; development"),
+      "escapes the mentioned group label"
+    );
+    assert.true(
+      bodies[3].includes("/g/research &amp; development/members"),
+      "escapes the mentioned group link"
+    );
+  });
+
   test("closing clears the mounted editor override", function (assert) {
     setComposerModel(this);
     this.composer.set("allowPreview", false);
