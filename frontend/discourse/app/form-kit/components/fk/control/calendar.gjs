@@ -69,6 +69,15 @@ export default class FKControlCalendar extends FKBaseControl {
   }
 
   @action
+  setNativeDate(date) {
+    if (date) {
+      this.setDate(date);
+    } else {
+      this.args.field.set(null);
+    }
+  }
+
+  @action
   formatForInput(date) {
     return moment(date).format("YYYY-MM-DD");
   }
@@ -99,7 +108,7 @@ export default class FKControlCalendar extends FKBaseControl {
         name={{@field.name}}
         type="date"
         value={{this.date}}
-        {{on "change" (withEventValue this.setDate)}}
+        {{on "change" (withEventValue this.setNativeDate)}}
       />
     {{/if}}
 

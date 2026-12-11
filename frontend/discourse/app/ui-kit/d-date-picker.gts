@@ -28,6 +28,13 @@ interface DDatePickerSignature {
     /** Called with the picked date as a `YYYY-MM-DD` string, or `""` when cleared. */
     onSelect?: (date: string) => void;
 
+    /**
+     * Called as the user types, before the field commits the text on blur, with the
+     * date parsed as on blur, or `""` when the text isn't a date. Lets a form submitted
+     * with Enter see the typed date. Partial text can parse to a date too.
+     */
+    onInput?: (date: string) => void;
+
     /** The id of the wrapper element. */
     id?: string;
 
@@ -103,14 +110,20 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
       return;
     }
 
-    // Typed dates count before the field blurs, so submitting with Enter sees
-    // them. They parse as Pikaday parses them on blur, and text that isn't a
-    // date clears the selection.
     const { value } = event.target as HTMLInputElement;
-    const parsed = moment(value, DATE_FORMAT);
-    const date = value && parsed.isValid() ? parsed.format(DATE_FORMAT) : "";
-    this.#typed = { text: value, date };
-    this.#handleSelection(date);
+    // Pikaday ignores an emptied field on blur.
+    if (!value) {
+      this.#typed = null;
+      this.#handleSelection("");
+      return;
+    }
+
+    if (this.args.onInput) {
+      const parsed = moment(value, DATE_FORMAT);
+      const date = parsed.isValid() ? parsed.format(DATE_FORMAT) : "";
+      this.#typed = { text: value, date };
+      this.args.onInput(date);
+    }
   }
 
   @action

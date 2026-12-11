@@ -41,9 +41,9 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
 
   test("reports a typed date before the field blurs", async function (assert) {
     let selected;
-    const onSelect = (date) => (selected = date);
+    const onInput = (date) => (selected = date);
 
-    await render(<template><DDatePicker @onSelect={{onSelect}} /></template>);
+    await render(<template><DDatePicker @onInput={{onInput}} /></template>);
     find("input.date-picker").value = "2026-12-05";
     await triggerEvent("input.date-picker", "input");
     assert.strictEqual(selected, "2026-12-05");
@@ -67,11 +67,11 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
 
   test("keeps the typed text when the date is written back", async function (assert) {
     const value = tracked("2026-12-01");
-    const onSelect = (date) => (value.value = date);
+    const onInput = (date) => (value.value = date);
 
     await render(
       <template>
-        <DDatePicker @onSelect={{onSelect}} @value={{value.value}} />
+        <DDatePicker @onInput={{onInput}} @value={{value.value}} />
       </template>
     );
     find("input.date-picker").value = "2026-1";
@@ -83,11 +83,11 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
 
   test("follows the value once typed text is committed", async function (assert) {
     const value = tracked("2026-12-01");
-    const onSelect = (date) => (value.value = date);
+    const onInput = (date) => (value.value = date);
 
     await render(
       <template>
-        <DDatePicker @onSelect={{onSelect}} @value={{value.value}} />
+        <DDatePicker @onInput={{onInput}} @value={{value.value}} />
       </template>
     );
     await fillIn("input.date-picker", "not a date");
@@ -97,6 +97,17 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     await settled();
 
     assert.dom("input.date-picker").hasNoValue();
+  });
+
+  test("reports typed dates only to @onInput", async function (assert) {
+    let selected;
+    const onSelect = (date) => (selected = date);
+
+    await render(<template><DDatePicker @onSelect={{onSelect}} /></template>);
+    find("input.date-picker").value = "2026-12-2";
+    await triggerEvent("input.date-picker", "input");
+
+    assert.strictEqual(selected, undefined);
   });
 
   test("reports a date cleared with Delete in the calendar", async function (assert) {
