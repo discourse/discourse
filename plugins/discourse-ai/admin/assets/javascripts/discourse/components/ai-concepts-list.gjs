@@ -20,12 +20,11 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTabs from "discourse/ui-kit/d-tabs";
 import { i18n } from "discourse-i18n";
-import AiConceptsActivityMap from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-activity-map";
 import AiConceptsHierarchy from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
 
 const SEED_STATUS_CHANNEL = "/discourse-ai/admin/inferred-concepts/seed";
-const VIEWS = ["list", "tree", "depth_map", "activity"];
+const VIEWS = ["list", "tree", "depth_map"];
 
 export default class AiConceptsList extends Component {
   @service adminPluginNavManager;
@@ -780,13 +779,6 @@ export default class AiConceptsList extends Component {
               @selectedId={{this.selectedConceptId}}
               @view="depth_map"
             />
-          </tabs.Tab>
-          <tabs.Tab
-            data-view="activity"
-            @key="activity"
-            @label={{i18n "discourse_ai.concepts.views.activity"}}
-          >
-            <AiConceptsActivityMap />
           </tabs.Tab>
         </DTabs>
       {{else}}

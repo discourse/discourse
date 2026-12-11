@@ -2,6 +2,7 @@ import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { dashboardIdentifier } from "discourse/plugins/discourse-ai/discourse/components/admin-report-concept-activity";
 import AiConceptsActivityMap from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-activity-map";
 
 const concept = (id, name, parentId, views) => ({
@@ -58,19 +59,29 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
             participants_count: PARTICIPANTS,
           });
         }
-        return response({
-          concepts: [
-            concept(1, "Setup", null, 100),
-            concept(2, "Wifi", 1, 70),
-            concept(3, "Zigbee", null, 40),
-          ],
-          neighbors: [{ a: 2, b: 3, similarity: 0.4 }],
-          group_views: false,
-        });
       }
     );
 
-    await render(<template><AiConceptsActivityMap /></template>);
+    const data = {
+      concepts: [
+        concept(1, "Setup", null, 100),
+        concept(2, "Wifi", 1, 70),
+        concept(3, "Zigbee", null, 40),
+      ],
+      neighbors: [{ a: 2, b: 3, similarity: 0.4 }],
+      group_views: false,
+    };
+    const filterParams = { start_date: "2026-11-01", end_date: "2026-12-01" };
+
+    await render(
+      <template>
+        <AiConceptsActivityMap
+          @data={{data}}
+          @filterParams={{filterParams}}
+          @metric="views"
+        />
+      </template>
+    );
 
     assert.dom(".ai-concepts-activity__node").exists({ count: 3 });
 
@@ -140,6 +151,19 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     assert.true(
       Number(pageRequest?.participants_offset) >= 60,
       "fetches the next page"
+    );
+  });
+
+  test("builds dashboard identifiers from the set filters", function (assert) {
+    assert.strictEqual(dashboardIdentifier({ metric: "views" }), "default");
+    assert.strictEqual(
+      dashboardIdentifier({
+        category: 4,
+        include_subcategories: false,
+        group: 12,
+        metric: "posts",
+      }),
+      "category=4&group=12&metric=posts"
     );
   });
 });

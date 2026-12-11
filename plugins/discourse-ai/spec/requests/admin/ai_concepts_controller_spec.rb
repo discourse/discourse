@@ -555,11 +555,11 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     end
 
     def concept_row(id)
-      response.parsed_body["concepts"].find { |row| row["id"] == id }
+      response.parsed_body.dig("report", "data", "concepts").find { |row| row["id"] == id }
     end
 
-    it "rolls topic activity up to ancestors and splits views by group via post reads" do
-      get "/admin/plugins/discourse-ai/ai-concepts/activity.json"
+    it "reports activity rolled up to ancestors, with group views from post reads" do
+      get "/admin/reports/concept_activity.json"
 
       expect(response.status).to eq(200)
       expect(concept_row(parent_concept.id)).to include(
@@ -571,16 +571,46 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       )
       expect(concept_row(child_concept.id)["views"]).to eq(7)
 
-      get "/admin/plugins/discourse-ai/ai-concepts/activity.json", params: { group_id: group.id }
-
-      expect(concept_row(child_concept.id)).to include("views" => 1, "posts" => 1)
-
-      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+      get "/admin/reports/concept_activity.json",
           params: {
-            category_ids: [Fabricate(:category).id],
+            filters: {
+              group: group.id,
+              metric: "posts",
+            },
           }
 
-      expect(response.parsed_body["concepts"]).to be_empty
+      expect(concept_row(child_concept.id)).to include("views" => 1, "posts" => 1)
+      expect(response.parsed_body.dig("report", "data", "metric")).to eq("posts")
+
+      get "/admin/reports/concept_activity.json",
+          params: {
+            filters: {
+              category: Fabricate(:category).id,
+            },
+          }
+
+      expect(response.parsed_body.dig("report", "data", "concepts")).to be_empty
+    end
+
+    it "can be mounted on the admin dashboard with preset filters" do
+      provider = DiscourseAi::InferredConcepts::ActivityDashboardProvider
+      identifier = provider.identifier_for({ "group" => group.id, "metric" => "posts" })
+
+      # `post` is the fabricated post in this block, so use `process`.
+      process :post,
+              "/admin/dashboard/reports/mount.json",
+              params: {
+                source: provider.source_name,
+                identifier: identifier,
+              }
+      expect(response.status).to eq(201)
+
+      payload = provider.fetch_many([identifier], guardian: admin.guardian)[identifier]
+      expect(payload[:metric]).to eq("posts")
+      expect(payload[:concepts].find { |row| row[:id] == child_concept.id }[:views]).to eq(1)
+      expect(
+        provider.resolve_many([identifier, "group=-999", "bogus=1"], guardian: admin.guardian).keys,
+      ).to eq([identifier])
     end
 
     it "returns top topics and ranked participants for a concept and its descendants" do
@@ -634,7 +664,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
           params: {
             concept_id: parent_concept.id,
-            group_id: group.id,
+            group: group.id,
           }
 
       expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(

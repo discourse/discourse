@@ -1015,7 +1015,6 @@ en:
           last_day: "Last 24 hours"
           last_week: "Last week"
           last_month: "Last month"
-          custom: "Custom..."
         credit_allocations: "Credit allocations"
 
       logs:
@@ -1734,14 +1733,7 @@ en:
           list: "List"
           tree: "Tree"
           depth_map: "Depth map"
-          activity: "Activity map"
         activity:
-          last_days:
-            one: "Last day"
-            other: "Last %{count} days"
-          custom: "Custom"
-          all_categories: "All categories"
-          everyone: "Everyone"
           views: "Views"
           post_reads: "Post reads"
           posts: "Posts"
@@ -1754,6 +1746,9 @@ en:
           neighbors: "Neighbor concepts"
           top_topics: "Top topics"
           top_participants: "Top participants"
+          add_to_dashboard: "Add to dashboard"
+          add_to_dashboard_title: "Show this map on the admin dashboard with the current filters"
+          added_to_dashboard: "Added to the admin dashboard"
           more_participants:
             one: "Show %{count} more participant"
             other: "Show %{count} more participants"

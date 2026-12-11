@@ -3,19 +3,13 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { service } from "@ember/service";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { trustHTML } from "@ember/template";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { number } from "discourse/lib/formatter";
-import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
-import Category from "discourse/models/category";
-import CategorySelector from "discourse/select-kit/components/category-selector";
-import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
-import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -28,7 +22,6 @@ import {
   sentimentSegments,
 } from "../lib/concept-activity-layout.js";
 
-const PERIODS = [7, 28, 90];
 const ZOOM_STEP = 1.25;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 8;
@@ -45,18 +38,7 @@ function sentimentFill(concept) {
 }
 
 export default class AiConceptsActivityMap extends Component {
-  @service router;
-  @service site;
-
-  @tracked period = 28;
-  @tracked fromDate = moment().subtract(28, "days").startOf("day").toDate();
-  @tracked toDate = moment().endOf("day").toDate();
-  @tracked categories = [];
-  @tracked groupId = null;
-  @tracked metric = "views";
   @tracked selectedId = null;
-  @tracked data = null;
-  @tracked loading = true;
   @tracked details = null;
   @tracked participants = [];
   @tracked participantsCount = 0;
@@ -69,31 +51,9 @@ export default class AiConceptsActivityMap extends Component {
 
   dragStart = null;
 
-  constructor() {
-    super(...arguments);
-    this.#readQueryParams();
-  }
-
   willDestroy() {
     super.willDestroy(...arguments);
     this.teardownCanvas?.();
-  }
-
-  get groupOptions() {
-    return this.site.groups
-      .filter((group) => !group.automatic)
-      .map((group) => ({ id: group.id, name: group.name }));
-  }
-
-  get periodOptions() {
-    return PERIODS.map((days) => ({
-      days,
-      label: i18n("discourse_ai.concepts.activity.last_days", { count: days }),
-    }));
-  }
-
-  get isCustomPeriod() {
-    return this.period === "custom";
   }
 
   get conceptsById() {
@@ -231,13 +191,16 @@ export default class AiConceptsActivityMap extends Component {
     };
   }
 
+  get data() {
+    return this.args.data;
+  }
+
+  get metric() {
+    return this.args.metric || "views";
+  }
+
   get filterParams() {
-    return {
-      start_date: moment(this.fromDate).format("YYYY-MM-DD"),
-      end_date: moment(this.toDate).format("YYYY-MM-DD"),
-      category_ids: this.categories.map((c) => c.id),
-      group_id: this.groupId,
-    };
+    return this.args.filterParams || {};
   }
 
   get viewsLabel() {
@@ -322,70 +285,20 @@ export default class AiConceptsActivityMap extends Component {
     return this.data.concepts.some((c) => c.parent_id === id);
   }
 
+  // The report refetches data when its filters change.
   @action
-  async load() {
-    this.loading = true;
-    try {
-      this.data = await ajax(
-        "/admin/plugins/discourse-ai/ai-concepts/activity.json",
-        { data: this.filterParams }
-      );
-      this.#writeQueryParams();
-      if (this.selectedId && !this.conceptsById.has(this.selectedId)) {
-        this.selectedId = null;
-      }
-      this.loadTopTopics();
-      this.resetView();
-    } catch (e) {
-      popupAjaxError(e);
-    } finally {
-      this.loading = false;
-    }
-  }
-
-  @action
-  selectPeriod(days) {
-    this.period = days;
-    this.toDate = moment().endOf("day").toDate();
-    this.fromDate = moment().subtract(days, "days").startOf("day").toDate();
-    this.load();
-  }
-
-  @action
-  customPeriod() {
-    this.period = "custom";
-  }
-
-  @action
-  changeDateRange({ from, to }) {
-    this.fromDate = moment(from).toDate();
-    this.toDate = moment(to).toDate();
-  }
-
-  @action
-  changeCategories(categories) {
-    this.categories = categories;
-    this.load();
-  }
-
-  @action
-  changeGroup(groupId) {
-    this.groupId = groupId;
-    this.load();
-  }
-
-  @action
-  setMetric(metric) {
-    this.metric = metric;
-    this.#writeQueryParams();
+  dataChanged() {
     this.resetView();
+    if (this.selectedId && !this.conceptsById.has(this.selectedId)) {
+      this.selectedId = null;
+    }
+    this.loadTopTopics();
   }
 
   @action
   select(id, event) {
     event?.stopPropagation();
     this.selectedId = id;
-    this.#writeQueryParams();
     this.loadTopTopics();
   }
 
@@ -459,7 +372,7 @@ export default class AiConceptsActivityMap extends Component {
     this.participantsCount = 0;
     this.participantRows = INITIAL_PARTICIPANT_ROWS;
     const id = this.selectedId;
-    if (!id) {
+    if (!id || this.args.compact) {
       return;
     }
     this.loadingTopTopics = true;
@@ -586,229 +499,112 @@ export default class AiConceptsActivityMap extends Component {
     }
   }
 
-  #readQueryParams() {
-    const url = this.router.currentURL;
-    if (!url) {
-      return;
-    }
-    const params = new URLSearchParams(url.split("?")[1] || "");
-    const period = params.get("period");
-    if (
-      period === "custom" &&
-      params.get("start_date") &&
-      params.get("end_date")
-    ) {
-      this.period = "custom";
-      this.fromDate = moment(params.get("start_date")).startOf("day").toDate();
-      this.toDate = moment(params.get("end_date")).endOf("day").toDate();
-    } else if (PERIODS.includes(parseInt(period, 10))) {
-      this.period = parseInt(period, 10);
-      this.fromDate = moment()
-        .subtract(this.period, "days")
-        .startOf("day")
-        .toDate();
-    }
-    this.categories = (params.get("category_ids") || "")
-      .split(",")
-      .map((id) => Category.findById(parseInt(id, 10)))
-      .filter(Boolean);
-    this.groupId = parseInt(params.get("group_id"), 10) || null;
-    this.metric = params.get("metric") === "posts" ? "posts" : "views";
-    this.selectedId = parseInt(params.get("concept"), 10) || null;
-  }
-
-  #writeQueryParams() {
-    if (!this.router.currentURL) {
-      return;
-    }
-    const custom = this.isCustomPeriod;
-    DiscourseURL.replaceState(
-      applyQueryParams(this.router.currentURL, {
-        period: this.period === 28 ? null : this.period,
-        start_date: custom ? moment(this.fromDate).format("YYYY-MM-DD") : null,
-        end_date: custom ? moment(this.toDate).format("YYYY-MM-DD") : null,
-        category_ids: this.categories.map((c) => c.id).join(","),
-        group_id: this.groupId,
-        metric: this.metric === "views" ? null : this.metric,
-        concept: this.selectedId,
-      })
-    );
-  }
-
   <template>
-    <div class="ai-concepts-activity" {{didInsert this.load}}>
-      <div class="ai-concepts-activity__filters">
-        <div class="ai-concepts-activity__period-buttons">
-          {{#each this.periodOptions as |option|}}
-            <DButton
-              class={{if
-                (eq this.period option.days)
-                "btn-primary"
-                "btn-default"
-              }}
-              @action={{fn this.selectPeriod option.days}}
-              @translatedLabel={{option.label}}
-            />
-          {{/each}}
-          <DButton
-            class={{if this.isCustomPeriod "btn-primary" "btn-default"}}
-            @action={{this.customPeriod}}
-            @label="discourse_ai.concepts.activity.custom"
-          />
-        </div>
-
-        {{#if this.isCustomPeriod}}
-          <div class="ai-concepts-activity__custom-dates">
-            <DDateTimeInputRange
-              @from={{this.fromDate}}
-              @onChange={{this.changeDateRange}}
-              @showFromTime={{false}}
-              @showToTime={{false}}
-              @to={{this.toDate}}
-            />
-            <DButton @action={{this.load}} @label="refresh" />
-          </div>
-        {{/if}}
-
-        <div class="ai-concepts-activity__filters-row">
-          <CategorySelector
-            class="ai-concepts-activity__categories"
-            @categories={{this.categories}}
-            @onChange={{this.changeCategories}}
-            @options={{hash
-              none="discourse_ai.concepts.activity.all_categories"
-            }}
-          />
-          <ComboBox
-            class="ai-concepts-activity__group"
-            @content={{this.groupOptions}}
-            @onChange={{this.changeGroup}}
-            @options={{hash
-              none="discourse_ai.concepts.activity.everyone"
-              filterable=true
-            }}
-            @value={{this.groupId}}
-          />
-          <div class="ai-concepts-activity__metric">
-            <DButton
-              class={{if (eq this.metric "views") "btn-primary" "btn-default"}}
-              @action={{fn this.setMetric "views"}}
-              @translatedLabel={{this.viewsLabel}}
-            />
-            <DButton
-              class={{if (eq this.metric "posts") "btn-primary" "btn-default"}}
-              @action={{fn this.setMetric "posts"}}
-              @label="discourse_ai.concepts.activity.posts"
-            />
-          </div>
-        </div>
-      </div>
-
-      <DConditionalLoadingSpinner @condition={{this.loading}}>
-        <div class="ai-concepts-activity__body">
-          <div class="ai-concepts-activity__canvas">
-            {{#if this.layout.nodes.length}}
-              <svg
-                class="ai-concepts-activity__svg"
-                viewBox={{this.viewBox}}
-                {{didInsert this.setupCanvas}}
-              >
-                <g class="ai-concepts-activity__links">
-                  {{#each this.layout.links as |link|}}
-                    <path
-                      class="ai-concepts-activity__link
-                        {{if link.active '--active'}}"
-                      d={{link.d}}
-                    />
-                  {{/each}}
-                </g>
-                {{#each this.layout.nodes as |node|}}
-                  <g
-                    aria-label={{node.name}}
-                    aria-pressed={{if
-                      (eq node.state "selected")
-                      "true"
-                      "false"
-                    }}
-                    class="ai-concepts-activity__node --depth-{{node.depth}}
-                      {{if node.state (concat '--' node.state)}}"
-                    data-concept-id={{node.id}}
-                    role="button"
-                    tabindex="0"
-                    transform={{node.transform}}
-                    {{on "click" (fn this.select node.id)}}
-                    {{on "keydown" (fn this.selectWithKeyboard node.id)}}
-                  >
-                    <title>{{node.name}}</title>
-                    <circle
-                      class="ai-concepts-activity__disc"
-                      r={{node.r}}
-                      style={{node.fill}}
-                    />
-                    {{#each node.segments as |segment|}}
-                      <path
-                        class="ai-concepts-activity__segment --{{segment.key}}"
-                        d={{segment.d}}
-                      />
-                    {{/each}}
-                  </g>
+    <div
+      class="ai-concepts-activity {{if @compact '--compact'}}"
+      {{didUpdate this.dataChanged @data}}
+    >
+      <div class="ai-concepts-activity__body">
+        <div class="ai-concepts-activity__canvas">
+          {{#if this.layout.nodes.length}}
+            <svg
+              class="ai-concepts-activity__svg"
+              viewBox={{this.viewBox}}
+              {{didInsert this.setupCanvas}}
+            >
+              <g class="ai-concepts-activity__links">
+                {{#each this.layout.links as |link|}}
+                  <path
+                    class="ai-concepts-activity__link
+                      {{if link.active '--active'}}"
+                    d={{link.d}}
+                  />
                 {{/each}}
-                <g class="ai-concepts-activity__labels">
-                  {{#each this.layout.nodes as |node|}}
-                    {{#if node.label}}
-                      <text
-                        class="ai-concepts-activity__label
-                          {{node.label.className}}
-                          {{if (eq node.state 'dimmed') '--dimmed'}}"
-                        style={{node.label.size}}
-                        transform={{node.transform}}
-                        y={{node.label.y}}
-                      >{{node.label.text}}</text>
-                    {{/if}}
+              </g>
+              {{#each this.layout.nodes as |node|}}
+                <g
+                  aria-label={{node.name}}
+                  aria-pressed={{if (eq node.state "selected") "true" "false"}}
+                  class="ai-concepts-activity__node --depth-{{node.depth}}
+                    {{if node.state (concat '--' node.state)}}"
+                  data-concept-id={{node.id}}
+                  role="button"
+                  tabindex="0"
+                  transform={{node.transform}}
+                  {{on "click" (fn this.select node.id)}}
+                  {{on "keydown" (fn this.selectWithKeyboard node.id)}}
+                >
+                  <title>{{node.name}}</title>
+                  <circle
+                    class="ai-concepts-activity__disc"
+                    r={{node.r}}
+                    style={{node.fill}}
+                  />
+                  {{#each node.segments as |segment|}}
+                    <path
+                      class="ai-concepts-activity__segment --{{segment.key}}"
+                      d={{segment.d}}
+                    />
                   {{/each}}
                 </g>
-              </svg>
-              <div class="ai-concepts-activity__controls">
-                <DButton
-                  class="btn-flat btn-small"
-                  @action={{this.zoomOut}}
-                  @icon="magnifying-glass-minus"
-                  @title="discourse_ai.concepts.activity.zoom_out"
-                />
-                <DButton
-                  class="btn-flat btn-small"
-                  @action={{this.zoomIn}}
-                  @icon="magnifying-glass-plus"
-                  @title="discourse_ai.concepts.activity.zoom_in"
-                />
-                <DButton
-                  class="btn-flat btn-small"
-                  @action={{this.resetView}}
-                  @icon="expand"
-                  @title="discourse_ai.concepts.activity.fit"
-                />
-              </div>
-              <div class="ai-concepts-activity__legend">
-                <span class="--negative">{{i18n
-                    "discourse_ai.concepts.activity.negative"
-                  }}</span>
-                <span class="--neutral">{{i18n
-                    "discourse_ai.concepts.activity.neutral"
-                  }}</span>
-                <span class="--positive">{{i18n
-                    "discourse_ai.concepts.activity.positive"
-                  }}</span>
-                <span class="--unclassified">{{i18n
-                    "discourse_ai.concepts.activity.unclassified"
-                  }}</span>
-              </div>
-            {{else}}
-              <p class="ai-concepts-activity__empty">{{i18n
-                  "discourse_ai.concepts.activity.empty"
-                }}</p>
-            {{/if}}
-          </div>
+              {{/each}}
+              <g class="ai-concepts-activity__labels">
+                {{#each this.layout.nodes as |node|}}
+                  {{#if node.label}}
+                    <text
+                      class="ai-concepts-activity__label
+                        {{node.label.className}}
+                        {{if (eq node.state 'dimmed') '--dimmed'}}"
+                      style={{node.label.size}}
+                      transform={{node.transform}}
+                      y={{node.label.y}}
+                    >{{node.label.text}}</text>
+                  {{/if}}
+                {{/each}}
+              </g>
+            </svg>
+            <div class="ai-concepts-activity__controls">
+              <DButton
+                class="btn-flat btn-small"
+                @action={{this.zoomOut}}
+                @icon="magnifying-glass-minus"
+                @title="discourse_ai.concepts.activity.zoom_out"
+              />
+              <DButton
+                class="btn-flat btn-small"
+                @action={{this.zoomIn}}
+                @icon="magnifying-glass-plus"
+                @title="discourse_ai.concepts.activity.zoom_in"
+              />
+              <DButton
+                class="btn-flat btn-small"
+                @action={{this.resetView}}
+                @icon="expand"
+                @title="discourse_ai.concepts.activity.fit"
+              />
+            </div>
+            <div class="ai-concepts-activity__legend">
+              <span class="--negative">{{i18n
+                  "discourse_ai.concepts.activity.negative"
+                }}</span>
+              <span class="--neutral">{{i18n
+                  "discourse_ai.concepts.activity.neutral"
+                }}</span>
+              <span class="--positive">{{i18n
+                  "discourse_ai.concepts.activity.positive"
+                }}</span>
+              <span class="--unclassified">{{i18n
+                  "discourse_ai.concepts.activity.unclassified"
+                }}</span>
+            </div>
+          {{else}}
+            <p class="ai-concepts-activity__empty">{{i18n
+                "discourse_ai.concepts.activity.empty"
+              }}</p>
+          {{/if}}
+        </div>
 
+        {{#unless @compact}}
           <div class="ai-concepts-activity__sidebar">
             {{#if this.selected}}
               <AdminConfigAreaCard
@@ -969,8 +765,8 @@ export default class AiConceptsActivityMap extends Component {
               </AdminConfigAreaCard>
             {{/if}}
           </div>
-        </div>
-      </DConditionalLoadingSpinner>
+        {{/unless}}
+      </div>
     </div>
   </template>
 }

@@ -204,6 +204,8 @@ after_initialize do
   ].each { |a_module| a_module.inject_into(self) }
 
   DiscourseAi::InferredConcepts::TopicsFilter.register(self)
+  DiscourseAi::InferredConcepts::ActivityReport.register!(self)
+  register_admin_dashboard_report_source(DiscourseAi::InferredConcepts::ActivityDashboardProvider)
 
   register_problem_check ProblemCheck::AiLlmStatus
   register_problem_check ProblemCheck::AiSpamScanErrors

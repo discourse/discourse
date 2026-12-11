@@ -936,3 +936,35 @@ a.ai-concept-pill {
   font-size: var(--font-down-2);
   font-weight: bold;
 }
+
+.admin-report-concept-activity__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+.ai-concepts-activity.--compact {
+  height: 100%;
+
+  .ai-concepts-activity__body {
+    grid-template-columns: 1fr;
+    height: 100%;
+  }
+
+  .ai-concepts-activity__canvas {
+    min-height: 0;
+    height: 100%;
+    border: none;
+  }
+
+  .ai-concepts-activity__svg {
+    height: 100%;
+    min-height: 14em;
+  }
+
+  // The card is small: the full report has the legend and zoom controls.
+  .ai-concepts-activity__legend,
+  .ai-concepts-activity__controls {
+    display: none;
+  }
+}

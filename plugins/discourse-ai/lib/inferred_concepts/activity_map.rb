@@ -222,8 +222,7 @@ module DiscourseAi
       end
 
       def category_ids
-        return [] if @category_ids.empty?
-        (@category_ids + Category.where(parent_category_id: @category_ids).pluck(:id)).uniq
+        @category_ids
       end
 
       # Starts from activity in the range (indexed by date) rather than from every
