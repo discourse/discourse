@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
+import { untrack } from "@glimmer/validator";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";
@@ -186,19 +187,27 @@ export default class DNavigation extends Component {
 
   @cached
   get navItems() {
-    const items = NavItem.buildList(this.args.category, {
-      filterType: this.filterType,
-      noSubcategories: this.args.noSubcategories,
-      currentRouteQueryParams: this.router.currentRoute?.queryParams,
-      tag: this.args.tag,
-      siteSettings: this.siteSettings,
-      skipCategoriesNavItem: this.args.skipCategoriesNavItem,
-    });
+    const { category, noSubcategories, skipCategoriesNavItem, tag } = this.args;
+    const { filterType } = this;
+    const currentRouteQueryParams = this.router.currentRoute?.queryParams;
 
-    return applyValueTransformer("navigation-items", items, {
-      category: this.args.category,
-      tag: this.args.tag,
-      filterType: this.filterType,
+    // Building the list, and its extension hooks, write to items they just read,
+    // which a tracked render can't allow. So only the inputs above are tracked.
+    return untrack(() => {
+      const items = NavItem.buildList(category, {
+        filterType,
+        noSubcategories,
+        currentRouteQueryParams,
+        tag,
+        siteSettings: this.siteSettings,
+        skipCategoriesNavItem,
+      });
+
+      return applyValueTransformer("navigation-items", items, {
+        category,
+        tag,
+        filterType,
+      });
     });
   }
 
@@ -273,12 +282,7 @@ export default class DNavigation extends Component {
         this.args.editCategory();
         break;
       case "editTag":
-        this.router.transitionTo(
-          "tag.edit.tab",
-          this.args.tag.slug,
-          this.args.tag.id,
-          "general"
-        );
+        this.editTag();
         break;
     }
   }

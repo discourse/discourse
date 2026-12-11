@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { untrack } from "@glimmer/validator";
 import EmberObject, { computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import type RouterService from "@ember/routing/router-service";
@@ -310,12 +309,8 @@ export default class NavItem extends EmberObject {
       if (item.customHref) {
         // The public href contract is string; an untyped extension can still return undefined.
         item.href = item.customHref(category, args) as string;
-      } else {
-        // Untracked: callers build lists in getters, which can't write what they read.
-        const href = untrack(() => item.href);
-        if (href) {
-          item.href = getURL(href);
-        }
+      } else if (item.href) {
+        item.href = getURL(item.href);
       }
 
       if (item.forceActive && item.forceActive(category, args)) {
