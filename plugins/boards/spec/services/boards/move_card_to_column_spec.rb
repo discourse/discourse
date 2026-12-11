@@ -168,6 +168,36 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the first category offered for a category-only fix requires more tags" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:existing_tag, :tag)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user, tags: [existing_tag]) }
+      fab!(:first_category) { Fabricate(:category, minimum_required_tags: 2) }
+      fab!(:second_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [first_category.id, second_category.id])
+      end
+
+      it "moves the topic to the next category using its existing tags" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(second_category)
+        expect(topic.tags).to contain_exactly(existing_tag)
+      end
+    end
+
     context "when a board tag must replace a sibling column tag in the same group" do
       fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
       fab!(:reviewed_tag) { Fabricate(:tag, name: "reviewed") }
@@ -336,6 +366,56 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the configured destination category requires the column tag" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user) }
+      fab!(:destination_tag, :tag)
+      fab!(:required_group) { Fabricate(:tag_group, tags: [destination_tag]) }
+      fab!(:destination_category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        destination.update!(move_to_category: destination_category, tag: destination_tag)
+      end
+
+      it "applies both column settings and preserves the card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(destination_category)
+        expect(topic.tags).to contain_exactly(destination_tag)
+      end
+
+      it "rolls back the placement when the category requires a different tag" do
+        original_category_id = topic.category_id
+        required_group.update!(tags: [Fabricate(:tag)])
+
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category_id).to eq(original_category_id)
+          expect(topic.tags).to be_empty
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+    end
+
     context "when placement changes the topic to a category hidden from the actor" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
 
@@ -395,24 +475,23 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
-    context "when the destination tag cannot be applied inside a caller transaction" do
-      fab!(:destination_tag, :tag)
-      fab!(:destination_category, :category)
+    context "when a move hides the topic inside a caller transaction" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
       fab!(:source) { Fabricate(:boards_column, board:) }
       fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
 
       let(:params) { super().except(:topic_id).merge(card_id: card.id) }
 
       before do
-        destination.update!(tag: destination_tag, move_to_category: destination_category)
-        SiteSetting.tagging_enabled = false
+        SiteSetting.suppress_secured_categories_from_admin = true
+        destination.update!(move_to_category: private_category)
       end
 
       it "rolls back the failed move while letting the caller commit its changes" do
         original_category = topic.category
 
         Boards::Board.transaction(requires_new: true) do
-          expect(result).to fail_a_step(:verify_column_tags)
+          expect(result).to fail_a_policy(:can_see_topic)
           board.update!(name: "Renamed by the caller")
         end
 

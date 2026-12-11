@@ -171,9 +171,10 @@ module Boards
         source_card
       else
         params = { board_id: board.id, column_id: column.id }
+        category_id = column.move_to_category_id || constraint_fix["category_id"]
         # Repairing the topic after placement lets topic sync keep the moved card.
         options = {
-          topic_category_id: constraint_fix["category_id"],
+          topic_category_id: (category_id if topic && topic.category_id != category_id),
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
         }
         result =
@@ -207,7 +208,7 @@ module Boards
     def apply_topic_placement(topic:, column:, guardian:, constraint_fix:)
       guardian.ensure_can_edit!(topic)
       if constraint_fix.present?
-        TopicMutator.apply_constraint_fix!(
+        TopicMutator.apply_category_and_tags!(
           topic:,
           column:,
           guardian:,

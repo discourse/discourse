@@ -9,6 +9,8 @@ module Boards
     option :guardian
 
     def call
+      return {} if categories_needed.blank? && tags_needed.blank?
+
       categories =
         if categories_needed.present?
           by_id = Category.where(id: categories_needed).index_by(&:id)
@@ -19,15 +21,21 @@ module Boards
           [column.move_to_category || topic.category]
         end
       return if categories.empty?
+
+      column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
       if tags_needed.blank?
-        return categories_needed.present? ? { "category_id" => categories.first.id } : {}
+        tag_names = Tag.where(id: column_tag_ids).pluck(:name)
+        selected_category =
+          categories.find do |candidate|
+            DiscourseTagging.validate_category_tags(guardian, topic.dup, candidate, tag_names)
+          end
+        return selected_category ? { "category_id" => selected_category.id } : {}
       end
 
       sibling_tags = Tag.where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
       candidates = tags_needed - sibling_tags.pluck(:name)
       return {} if candidates.empty?
 
-      column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
       categories.each do |category|
         required_tag_groups =
           if category && !guardian.is_admin?
