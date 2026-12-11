@@ -860,7 +860,7 @@ module(
     });
 
     test("a slow re-query replaces the superseded rows with the skeleton", async function (assert) {
-      const query = heldQueryLoad(pageOf(ALL_ITEMS, 0));
+      const query = heldQueryLoad(Promise.resolve(pageOf(ALL_ITEMS, 0)));
 
       await render(
         <template>

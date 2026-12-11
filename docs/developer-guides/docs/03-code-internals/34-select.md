@@ -170,6 +170,12 @@ compare by identity.
 `@minChars` waits for that many characters before searching. A loader that answers with a promise
 waits for the user to stop typing (`@debounce`). One that answers at once filters at once.
 
+While a new search loads, the previous results stay on screen. Placeholder rows replace them if
+the answer is slow. They replace them at once when the results come from another source: after
+`@loadContext` changes, or when a loader that answered at once answers the new search with a
+promise. A loader that lists local records for an empty search and asks the server otherwise
+gets this by answering the empty search without a promise.
+
 While a search is loading, Enter selects nothing and announces "Still loading…". The user presses
 Enter again once results arrive.
 

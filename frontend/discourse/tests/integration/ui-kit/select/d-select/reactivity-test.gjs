@@ -868,7 +868,10 @@ module(
       const pending = [];
       let answerAll = false;
       const load = (filter, opts) => {
-        if (answerAll || opts.context?.categoryId === 1) {
+        if (answerAll) {
+          return Promise.resolve(rowsFor(opts.context));
+        }
+        if (opts.context?.categoryId === 1) {
           return rowsFor(opts.context);
         }
         const gate = deferred();
