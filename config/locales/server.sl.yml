@@ -262,12 +262,6 @@ sl:
       admins: "Administratorji"
       moderators: "Moderatorji"
       staff: "Osebje"
-  education:
-    until_posts:
-      one: "%{count} prispevek"
-      two: "%{count} prispevka"
-      few: "%{count} prispevki"
-      other: "%{count} prispevkov"
   activerecord:
     attributes:
       category:

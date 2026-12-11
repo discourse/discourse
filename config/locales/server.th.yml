@@ -134,9 +134,6 @@ th:
       admins: "แอดมิน"
       moderators: "ผู้ดูแลระบบ"
       staff: "ทีมงาน"
-  education:
-    until_posts:
-      other: "%{count} โพส"
   activerecord:
     attributes:
       category:

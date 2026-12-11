@@ -240,6 +240,8 @@ pt:
         name: Polaco
       pt:
         name: Português (Portugal)
+      pt_BR:
+        name: Português (Brasil)
       ro:
         name: Romeno
       ru:
