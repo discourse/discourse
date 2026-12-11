@@ -633,17 +633,6 @@
       outline: none;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      &::after {
-        transition: opacity calc(120ms * var(--d-select-motion, 1)) ease-out;
-      }
-
-      .discourse-no-touch &:hover::after,
-      &.--active::after {
-        transition-duration: 0s;
-      }
-    }
-
     &.--sticky {
       background: var(--secondary);
     }
