@@ -30,10 +30,10 @@ describe "User tips" do
 
       visit("/")
 
-      expect(tooltip).to be_present(text: "Your first notification!")
+      expect(tooltip).to be_present(text: I18n.t("js.user_tips.first_notification.title"))
 
       # Find an element with no action to simulate clicking outside the user tip
-      find("th.topic-list-data span", text: "Topic").click
+      find("th.topic-list-data span", text: I18n.t("js.topic.title")).click
 
       expect(tooltip).to be_not_present
     end
@@ -47,18 +47,18 @@ describe "User tips" do
 
       discovery.topic_list.visit_topic(topics[0])
 
-      expect(tooltip).to be_present(text: "Topic timeline")
+      expect(tooltip).to be_present(text: I18n.t("js.user_tips.topic_timeline.title"))
 
       tooltip.find(".user-tip__buttons .btn-primary").click
 
-      expect(tooltip).to be_present(text: "Keep reading!")
+      expect(tooltip).to be_present(text: I18n.t("js.user_tips.suggested_topics.title"))
     end
 
     it "can skip all tips" do
       sign_in(user)
       visit("/")
 
-      tooltip.find(".user-tip__buttons .btn", text: "Skip tips").click
+      tooltip.find(".user-tip__buttons .btn", text: I18n.t("js.user_tips.skip")).click
 
       expect(tooltip).to be_not_present
 

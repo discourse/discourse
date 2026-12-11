@@ -32,7 +32,7 @@ describe "User selector" do
 
       within(".autocomplete.ac-user") do |el|
         expect(el).to have_selector(".selected .d-icon-users")
-        expect(el.find(".selected .username")).to have_content("admins")
+        expect(el.find(".selected .username")).to have_content(Group[:admins].name)
       end
     end
   end

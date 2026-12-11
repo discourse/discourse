@@ -127,7 +127,10 @@ describe "Sign up via email code" do
     expect(page).to have_css(".code-login-form__signup-details-step")
 
     fill_in("code-login-username", with: "takenname")
-    expect(page).to have_css(".code-login-form__error", text: "username")
+    expect(page).to have_css(
+      ".code-login-form__error",
+      text: I18n.t("js.code_login.username_unavailable", suggestion: "takenname1"),
+    )
     expect(page).to have_css(".code-login-form__continue-to-site[disabled]")
   end
 
@@ -420,7 +423,12 @@ describe "Sign up via email code" do
 
     expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
     approval_email = ActionMailer::Base.deliveries.last
-    expect(approval_email.body.to_s).to include("logging in at:")
+    login_prompt =
+      I18n.t("user_notifications.signup_after_approval.text_body_template")[
+        /^(.+)\n%\{login_url\}/,
+        1
+      ]
+    expect(approval_email.body.to_s).to include(login_prompt)
     expect(approval_email.body.to_s).not_to include("request a fresh login code")
 
     user_menu = PageObjects::Components::UserMenu.new

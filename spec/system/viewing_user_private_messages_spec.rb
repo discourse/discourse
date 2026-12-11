@@ -18,7 +18,9 @@ describe "Viewing user private messages" do
     it "allows the user to view the default messages inbox" do
       user_private_messages_page.visit(user)
 
-      expect(user_private_messages_page).to have_right_inbox_dropdown_value("Inbox")
+      expect(user_private_messages_page).to have_right_inbox_dropdown_value(
+        I18n.t("js.user.messages.inbox"),
+      )
     end
 
     it "allows the user to view the group messages inbox of a group" do
@@ -50,7 +52,9 @@ describe "Viewing user private messages" do
       set_subfolder "/forum"
 
       page.visit "/forum/u/#{user.username}/messages"
-      expect(user_private_messages_page).to have_right_inbox_dropdown_value("Inbox")
+      expect(user_private_messages_page).to have_right_inbox_dropdown_value(
+        I18n.t("js.user.messages.inbox"),
+      )
     end
   end
 end

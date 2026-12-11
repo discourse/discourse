@@ -23,7 +23,12 @@ describe "PM user removal" do
 
     expect(page).to have_selector(
       ".small-action-contents",
-      text: "Removed @#{other_user.username} just now",
+      text:
+        I18n.t(
+          "js.action_codes.removed_user",
+          who: "@#{other_user.username}",
+          when: I18n.t("js.now"),
+        ),
     )
   end
 
@@ -58,6 +63,9 @@ describe "PM user removal" do
 
     find(".group[data-id='#{group.id}'] .remove-invited").click
 
-    expect(page).to have_selector(".small-action-contents", text: "Removed @#{group.name} just now")
+    expect(page).to have_selector(
+      ".small-action-contents",
+      text: I18n.t("js.action_codes.removed_group", who: "@#{group.name}", when: I18n.t("js.now")),
+    )
   end
 end

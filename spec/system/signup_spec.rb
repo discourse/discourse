@@ -163,7 +163,10 @@ shared_examples "signup scenarios" do
           I18n.t("js.user_fields.required", name: occupation.name),
         )
         expect(signup_page).to have_no_css(".account-created")
-        expect(signup_page).to have_css(".tip.bad", text: 'Please enter a value for "Occupation"')
+        expect(signup_page).to have_css(
+          ".tip.bad",
+          text: I18n.t("js.user_fields.required", name: occupation.name),
+        )
 
         signup_page.fill_custom_field(occupation.name, "Jedi")
         expect(signup_page).to have_valid_fields
