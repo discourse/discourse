@@ -4182,6 +4182,7 @@ en:
       select_all: "Select All"
       clear_all: "Clear All"
       too_short: "Your search term is too short."
+      request_failed: "There was a problem loading your search results. Please try again."
       open_advanced: "Open advanced search"
       clear_search: "Clear search"
       sort_or_bulk_actions: "Sort or bulk select results"
