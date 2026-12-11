@@ -152,7 +152,9 @@ describe "Admin Users Page" do
       wait_for_bulk_delete_subscription
       confirmation_modal.confirm
 
-      expect(confirmation_modal).to have_content("Starting bulk delete…")
+      expect(confirmation_modal).to have_content(
+        I18n.t("admin_js.admin.users.bulk_actions.delete.confirmation_modal.bulk_delete_starting"),
+      )
       expect(confirmation_modal).to have_successful_log_entry_for_user(
         user: user_1,
         position: 1,

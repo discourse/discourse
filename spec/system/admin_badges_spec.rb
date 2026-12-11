@@ -30,7 +30,7 @@ describe "Admin Badges Page" do
       expect(form.field("show_posts")).to be_unchecked
       expect(form.field("icon")).to be_enabled
       expect(form.field("icon")).to have_value("user-pen")
-      expect(form.container("name")).to have_content(badge.name.strip)
+      expect(form.container("name")).to have_content(badge.display_name.strip)
       expect(form.container("description")).to have_content(
         Nokogiri::HTML5.fragment(badge.description).text.strip,
       )
@@ -158,7 +158,8 @@ describe "Admin Badges Page" do
 
       expect(page).to have_css(".badge-grouping-item", minimum: 6)
 
-      system_row = find(".badge-grouping-item", text: "Getting Started")
+      system_row =
+        find(".badge-grouping-item", text: I18n.t("js.badges.badge_grouping.getting_started.name"))
       custom_row = find(".badge-grouping-item", text: "Custom grouping")
 
       # A system grouping can be neither renamed nor removed, so it draws neither

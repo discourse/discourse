@@ -52,7 +52,7 @@ module PageObjects
       def has_locale_description?
         has_css?(
           ".admin-config-area-about__locale-selector .form-kit__container-help-text",
-          text: "Only translatable About page fields are shown.",
+          text: I18n.t("admin_js.admin.config_areas.about.locale_selector.description"),
         )
       end
     end
