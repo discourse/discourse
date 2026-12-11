@@ -4275,7 +4275,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("reveal: a row below the viewport scrolls in at the bottom, and one taller than the viewport from its start", async function (assert) {
+    test("reveal: a row below the viewport stops above the scroll padding, unless that would hide its start", async function (assert) {
       await render(
         <template>
           <div
@@ -4288,7 +4288,7 @@ module(
             class="scroller"
             id="reveal-listbox"
             role="listbox"
-            style="position: relative; height: 100px; overflow-y: auto"
+            style="position: relative; height: 100px; overflow-y: auto; scroll-padding: 10px 0"
             {{dRovingFocus
               focusStrategy="active-descendant"
               entryFocus="none"
@@ -4300,8 +4300,9 @@ module(
             <div class="a" role="option" style="height: 40px">A</div>
             <div class="b" role="option" style="height: 40px">B</div>
             <div class="c" role="option" style="height: 40px">C</div>
-            <div class="d" role="option" style="height: 160px">D</div>
-            <div class="e" role="option" style="height: 40px">E</div>
+            <div class="d" role="option" style="height: 85px">D</div>
+            <div class="e" role="option" style="height: 160px">E</div>
+            <div class="f" role="option" style="height: 40px">F</div>
           </div>
         </template>
       );
@@ -4316,14 +4317,27 @@ module(
       assert.dom(".c").hasClass("--active");
       assert.strictEqual(
         scroller.scrollTop,
-        20,
-        "a row that fits moves in only as far as it must"
+        30,
+        "a row that fits moves in only as far as the bottom padding"
       );
 
       await triggerKeyEvent(".controller", "keydown", "ArrowDown");
 
       assert.dom(".d").hasClass("--active");
-      assert.strictEqual(top(".d"), 0, "the tall row shows from its start");
+      assert.strictEqual(
+        top(".d") + 85,
+        90,
+        "a row that fits above the bottom padding stops there, even into the top padding"
+      );
+
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        10,
+        "a row taller than that shows from its start"
+      );
     });
   }
 );

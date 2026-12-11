@@ -288,7 +288,9 @@ function listenForAlignToStart(
 /**
  * Routes the engine's end alignment through the caller's `alignToStart`. The
  * engine resolves a jump's alignment once and keeps re-aiming with it, so this
- * hooks the offset it re-aims with rather than the jump itself.
+ * hooks the offset it re-aims with rather than the jump itself, and hands back
+ * the start offset under the end alignment so each re-aim decides again with the
+ * row's latest size.
  */
 function installAlignToStart(engine: ElementEngine) {
   const offsetForIndex = engine.getOffsetForIndex;
@@ -298,9 +300,11 @@ function installAlignToStart(engine: ElementEngine) {
       return result;
     }
     const size = engine.measurementsCache[index]?.size;
-    return size != null && ALIGN_TO_START.get(engine)?.(index, size)
-      ? offsetForIndex(index, "start")
-      : result;
+    const start =
+      size != null && ALIGN_TO_START.get(engine)?.(index, size)
+        ? offsetForIndex(index, "start")
+        : undefined;
+    return start ? ([start[0], "end"] as const) : result;
   };
 }
 
