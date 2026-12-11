@@ -237,6 +237,13 @@ export default class DVirtualizer<T> extends Modifier<
   #named: DVirtualizerSignature<T>["Args"]["Named"] | null = null;
   #padding = 0;
 
+  /**
+   * Rows handed to `measureElement`, measured by the next flush. A row inserted in the render
+   * that changes `@items` arrives before this modifier hands the engine the new list, so
+   * measuring it at once would file its size under the key the previous list had at its index.
+   */
+  #pendingMeasure = new Set<HTMLElement>();
+
   /** Set when the gap changed while the list rested at its end. */
   #returnToEnd = false;
 
@@ -699,29 +706,10 @@ export default class DVirtualizer<T> extends Modifier<
         }
       },
       measureElement: (element) => {
-        // The engine resolves the row from the `data-index` that `place` stamps. Given
-        // anything it cannot resolve it warns, then observes the element under a key no
-        // row has, for the life of the list. Refuse it here rather than poison the cache.
-        // Checked against the item count rather than just parsed, because an index past
-        // the end resolves to no row just as surely as a missing one.
-        if (!(element instanceof HTMLElement)) {
-          return;
+        if (element instanceof HTMLElement) {
+          this.#pendingMeasure.add(element);
+          this.#scheduleFlush();
         }
-        // Read the raw attribute first: `Number("")` is 0, so an empty `data-index`
-        // would otherwise pass as a valid index into the first row.
-        const raw = element.dataset.index;
-        if (raw === undefined || raw.trim() === "") {
-          return;
-        }
-        const index = Number(raw);
-        if (
-          !Number.isInteger(index) ||
-          index < 0 ||
-          index >= (this.#named?.items.length ?? 0)
-        ) {
-          return;
-        }
-        this.#virtualizer?.measureElement(element);
       },
       visibleRange: () =>
         this.#freezeRange(this.#virtualizer?.range ?? null) ?? undefined,
@@ -859,10 +847,13 @@ export default class DVirtualizer<T> extends Modifier<
   }
 
   #flush() {
-    this.#flushScheduled = false;
     if (!this.#virtualizer || isDestroying(this)) {
+      this.#flushScheduled = false;
       return;
     }
+    // Still flagged as scheduled, so the size changes this reports join this flush.
+    this.#measurePending();
+    this.#flushScheduled = false;
 
     const count = this.#named?.items.length ?? 0;
     if (
@@ -1180,6 +1171,26 @@ export default class DVirtualizer<T> extends Modifier<
       : null;
   }
 
+  /** Measures the rows queued by `measureElement`, against the list the engine now holds. */
+  #measurePending() {
+    const count = this.#named?.items.length ?? 0;
+    for (const element of this.#pendingMeasure) {
+      // The engine observes a row it cannot resolve under a key no row has, so refuse it.
+      // `Number("")` is 0, so an empty `data-index` is refused before it is parsed.
+      const raw = element.dataset.index;
+      const index = raw?.trim() ? Number(raw) : NaN;
+      if (
+        element.isConnected &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < count
+      ) {
+        this.#virtualizer?.measureElement(element);
+      }
+    }
+    this.#pendingMeasure.clear();
+  }
+
   #scheduleFlush() {
     if (this.#flushScheduled || isDestroying(this)) {
       return;
@@ -1267,6 +1278,7 @@ export default class DVirtualizer<T> extends Modifier<
     this.#cleanup?.();
     this.#cleanup = null;
     this.#virtualizer = null;
+    this.#pendingMeasure.clear();
     // Drop the publish and edge bookkeeping with the engine that produced it.
     // This path is not only destruction: the disabled-virtualization branch tears
     // down a live modifier, and a later re-enable builds a FRESH engine that must
