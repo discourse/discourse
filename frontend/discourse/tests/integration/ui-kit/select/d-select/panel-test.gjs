@@ -844,6 +844,30 @@ module(
       );
     });
 
+    test("a theme that turns off the height transition under a broader one never leaves the panel held", async function (assert) {
+      themeStyle = document.createElement("style");
+      themeStyle.textContent =
+        "#ember-testing .d-select__panel { transition: all 150ms, height 0s; }";
+      document.head.append(themeStyle);
+      await open();
+
+      await fillIn("[role='combobox']", "zzz");
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      assert.dom(PANEL).doesNotHaveClass("--sizing", "nothing is clipped");
+      assert.strictEqual(
+        find(PANEL).style.height,
+        "",
+        "the panel takes its new height"
+      );
+
+      await fillIn("[role='combobox']", "");
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      assert.true(
+        find(PANEL).offsetHeight > 100,
+        "a later change still reaches the panel"
+      );
+    });
+
     test("a change made in an animation frame never shows the new height before the ease", async function (assert) {
       slowMotion();
       await open();

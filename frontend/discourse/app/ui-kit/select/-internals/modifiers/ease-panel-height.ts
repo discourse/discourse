@@ -20,14 +20,15 @@ interface EasePanelHeightSignature {
  * select's motion. Only a transition of `height` counts. When there is none, or it takes no time
  * because motion is off or reduced, a change is left alone and nothing is measured.
  *
- * A change to the panel's content is checked in the next animation frame. A change outside the
- * list, such as the list giving way to a message, also holds the panel at the height it was
- * painted at until then, so one made inside a frame callback is not shown at its new height
- * before the ease starts. Checking in a frame comes after a render's later passes, such as a
- * list measuring its rows, so a passing state is never eased to. A resize observer keeps the
- * painted height; it never changes it, since resizing an observed element from its own callback
- * is an error. Whether the panel eases is read from its style once per check, not on every
- * change.
+ * A change to the panel's content is checked in the next animation frame, after a render's later
+ * passes such as the list measuring its rows, so a passing state is never eased to. A change
+ * outside the list, such as the list giving way to a message, also holds the panel at the height
+ * it was painted at until then, so one made inside a frame callback is not shown at its new
+ * height before the ease starts. Only nodes and text added or removed start a check, not
+ * attributes or sizes, so a row that grows later, as when an image loads, resizes the panel
+ * without easing. A resize observer keeps the painted height; it never changes it, since
+ * resizing an observed element from its own callback is an error. Whether the panel eases is
+ * read from its style once per check, not on every change.
  *
  * While it eases the panel carries `--sizing`, and `--sizing-gutter` when the list will scroll
  * once settled.
@@ -168,6 +169,19 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     // Commits the old height, so setting the new one transitions from it.
     void element.offsetHeight;
     element.style.height = `${to}px`;
+
+    // Only a running height transition ends in the event that releases the panel. A style can
+    // still give `height` none, as `transition: all 150ms, height 0s` does.
+    const started = element
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation instanceof CSSTransition &&
+          animation.transitionProperty === "height"
+      );
+    if (!started) {
+      this.#release();
+    }
   }
 
   /** Lets the panel take its own height again, and eases on if the content changed meanwhile. */
