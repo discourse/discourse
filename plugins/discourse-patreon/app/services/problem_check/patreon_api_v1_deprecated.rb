@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ProblemCheck::PatreonApiV1Deprecated < ProblemCheck
-  self.priority = "low"
+  self.priority = "high"
 
   def call
     return no_problem if !SiteSetting.patreon_enabled?
