@@ -1,9 +1,10 @@
 import { getOwner } from "@ember/owner";
-import { click, find, render, waitUntil } from "@ember/test-helpers";
+import { click, fillIn, find, render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import AiToolEditorForm from "discourse/plugins/discourse-ai/discourse/components/ai-tool-editor-form";
 
@@ -11,13 +12,14 @@ const ROWS = ".rag-uploader__uploads-list tr";
 
 let model;
 
-function renderForm() {
+function renderForm(isNew = false) {
   const tools = { content: [model] };
 
   return render(
     <template>
       <AiToolEditorForm
         @editingModel={{model}}
+        @isNew={{isNew}}
         @model={{model}}
         @tools={{tools}}
       />
@@ -44,6 +46,130 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
       ],
       save: sinon.stub().resolves(),
     };
+  });
+
+  test("saves a new tool using the name and description supplied once", async function (assert) {
+    Object.assign(model, {
+      name: "",
+      tool_name: "",
+      description: "",
+      summary: "",
+    });
+    await renderForm(true);
+
+    await fillIn('[name="name"]', "Find Forum Topics");
+    await fillIn('[name="summary"]', "Find recent topics in a category.");
+    await click(".ai-tool-editor__save");
+
+    const saved = model.save.firstCall.args[0];
+    assert.strictEqual(saved.tool_name, "find_forum_topics");
+    assert.strictEqual(saved.description, saved.summary);
+  });
+
+  test("copies the current name and description when a preset first uses separate values", async function (assert) {
+    model.description = model.summary;
+    await renderForm(true);
+
+    await fillIn('[name="name"]', "Local Weather");
+    await fillIn('[name="summary"]', "Find local weather.");
+    await click('[name="generate_tool_name"]');
+    await click('[name="use_shared_description"]');
+    await click(".ai-tool-editor__save");
+
+    const saved = model.save.firstCall.args[0];
+    assert.strictEqual(saved.tool_name, "local_weather");
+    assert.strictEqual(saved.description, "Find local weather.");
+  });
+
+  test("keeps separate agent values when sharing is turned on and back off", async function (assert) {
+    model.tool_name = "lookup_weather";
+    await renderForm();
+
+    for (const name of ["generate_tool_name", "use_shared_description"]) {
+      await click(`[name="${name}"]`);
+      await click(`[name="${name}"]`);
+    }
+    await click(".ai-tool-editor__save");
+
+    const saved = model.save.firstCall.args[0];
+    assert.strictEqual(saved.tool_name, model.tool_name);
+    assert.strictEqual(saved.description, model.description);
+  });
+
+  test("keeps an existing array parameter without an item type when saving edits", async function (assert) {
+    model.parameters = [
+      { name: "values", description: "Values to process", type: "array" },
+    ];
+    await renderForm();
+
+    await fillIn('[name="summary"]', "Find local weather.");
+    await click(".ai-tool-editor__save");
+
+    assert.deepEqual(model.save.firstCall.args[0].parameters, model.parameters);
+  });
+
+  test("runs a test with an allowed value that matches the select placeholder value", async function (assert) {
+    const allowedValue = "__NONE__";
+    model.parameters = [
+      {
+        name: "choice",
+        type: "string",
+        description: "Value to return",
+        required: true,
+        enum: [allowedValue],
+      },
+    ];
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-tools/test.json",
+      (request) => {
+        assert.deepEqual(JSON.parse(request.requestBody).parameters, {
+          choice: allowedValue,
+        });
+        return response({ output: "Finished" });
+      }
+    );
+    await renderForm(true);
+
+    await click('[aria-label="Tool editor"] .btn:nth-child(2)');
+    const fieldName = "arg_0";
+    const form = formKit(".ai-tool-editor__test form");
+    const option = [...find(`select[name="${fieldName}"]`).options].find(
+      (entry) => entry.label.trim() === allowedValue
+    );
+    await form.field(fieldName).select(option.value);
+    await form.submit();
+
+    assert.dom(".ai-tool-editor__test [role=status]").hasText('"Finished"');
+  });
+
+  test("tests a typed array without splitting a multiline item", async function (assert) {
+    const excerpt = "First line\nSecond line";
+    model.parameters = [
+      {
+        name: "excerpts",
+        type: "array",
+        item_type: "string",
+        description: "Text excerpts",
+        required: true,
+      },
+    ];
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-tools/test.json",
+      (request) => {
+        assert.deepEqual(JSON.parse(request.requestBody).parameters, {
+          excerpts: [excerpt],
+        });
+        return response({ output: "Finished" });
+      }
+    );
+    await renderForm(true);
+
+    await click('[aria-label="Tool editor"] .btn:nth-child(2)');
+    const form = formKit(".ai-tool-editor__test form");
+    await fillIn('textarea[name="arg_0"]', JSON.stringify([excerpt], null, 2));
+    await form.submit();
+
+    assert.dom(".ai-tool-editor__test [role=status]").hasText('"Finished"');
   });
 
   test("keeps the other uploads when one is removed", async function (assert) {

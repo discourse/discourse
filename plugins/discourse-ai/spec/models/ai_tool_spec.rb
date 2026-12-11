@@ -46,6 +46,19 @@ RSpec.describe AiTool do
     expect(runner.invoke).to eq("query" => "test")
   end
 
+  it "preserves existing nested array parameters while rejecting a new one" do
+    tool = create_tool
+    parameter = { "name" => "groups", "type" => "array", "item_type" => "array" }
+
+    tool.parameters = [parameter]
+    expect(tool).not_to be_valid
+
+    tool.update_columns(parameters: [parameter])
+    tool.reload
+    expect(tool.update(script: "function invoke(params) { return params.groups; }")).to eq(true)
+    expect(tool.reload.parameters).to eq([parameter])
+  end
+
   it "validates secret contracts" do
     tool =
       create_tool(

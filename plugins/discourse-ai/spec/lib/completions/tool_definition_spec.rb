@@ -201,6 +201,12 @@ RSpec.describe DiscourseAi::Completions::ToolDefinition do
         expect(result[:numbers]).to eq([1, 2, 3])
       end
 
+      it "ignores valid JSON that does not contain an array" do
+        %w[null 1 {} "scalar"].each do |value|
+          expect(tool.coerce_parameters(numbers: value)[:numbers]).to be_nil
+        end
+      end
+
       it "handles mixed type arrays appropriately" do
         result = tool.coerce_parameters(numbers: [1, "two", 3.5])
         expect(result[:numbers]).to eq([1, nil, 3])

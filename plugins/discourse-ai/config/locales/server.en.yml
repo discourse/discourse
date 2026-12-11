@@ -424,6 +424,7 @@ en:
         skipped: "Upload %{upload_id} (%{filename}) was not sent: %{message}"
 
     tools:
+      invalid_parameter_item_type: "Parameter %{name} must use a supported array item type."
       custom_name: "%{name} (custom)"
       api_run_failed: "The custom AI tool could not complete."
       catalog_names:

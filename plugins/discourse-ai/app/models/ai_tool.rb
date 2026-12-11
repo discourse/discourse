@@ -34,6 +34,7 @@ class AiTool < ActiveRecord::Base
             }
 
   validate :validate_parameters_enum
+  validate :validate_parameter_item_types
   validate :validate_secret_contracts
 
   def signature
@@ -226,6 +227,35 @@ class AiTool < ActiveRecord::Base
           "Parameter '#{param["name"]}' at index #{index}: enum values must be unique",
         )
       end
+    end
+  end
+
+  def validate_parameter_item_types
+    return unless parameters.is_a?(Array)
+
+    parameters.each do |param|
+      next if !param.is_a?(Hash) || param["item_type"].nil?
+      if param["type"] == "array"
+        item_type = param["item_type"]
+        supported_types =
+          DiscourseAi::Completions::ToolDefinition::ParameterDefinition::ALLOWED_TYPES
+        if item_type == "array"
+          # preserve existing declarations without adding new schemas with untyped nested items
+          if Array(parameters_in_database).any? { |saved|
+               saved.is_a?(Hash) &&
+                 saved.values_at("name", "type", "item_type") == [param["name"], "array", "array"]
+             }
+            next
+          end
+        elsif supported_types.any? { |type| type.to_s == item_type }
+          next
+        end
+      end
+
+      errors.add(
+        :parameters,
+        I18n.t("discourse_ai.tools.invalid_parameter_item_type", name: param["name"]),
+      )
     end
   end
 

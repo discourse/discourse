@@ -25,7 +25,11 @@ module DiscourseAi
                 if parameter.item_type
                   parameters << "<array_item_type>#{parameter.item_type}</array_item_type>\n"
                 end
-                parameters << "<options>#{parameter.enum.join(",")}</options>\n" if parameter.enum
+                if parameter.enum
+                  options =
+                    parameter.type == :array ? parameter.enum.to_json : parameter.enum.join(",")
+                  parameters << "<options>#{options}</options>\n"
+                end
                 parameters << "</parameter>\n"
               end
             end
@@ -47,7 +51,7 @@ module DiscourseAi
 
           @instructions ||=
             begin
-              has_arrays = raw_tools.any? { |tool| tool.parameters&.any? { |p| p.type == "array" } }
+              has_arrays = raw_tools.any? { |tool| tool.parameters&.any? { |p| p.type == :array } }
 
               <<~TEXT.strip
               #{tool_preamble(include_array_tip: has_arrays)}
@@ -85,7 +89,10 @@ module DiscourseAi
 
           if parsed[:arguments]
             parameters << "<parameters>\n"
-            parsed[:arguments].each { |k, v| parameters << "<#{k}>#{v}</#{k}>\n" }
+            parsed[:arguments].each do |name, value|
+              value = value.to_json if value.is_a?(Array)
+              parameters << "<#{name}>#{value}</#{name}>\n"
+            end
             parameters << "</parameters>\n"
           end
 

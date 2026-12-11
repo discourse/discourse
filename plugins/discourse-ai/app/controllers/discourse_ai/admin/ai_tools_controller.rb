@@ -5,7 +5,9 @@ module DiscourseAi
     class AiToolsController < ::Admin::AdminController
       requires_plugin PLUGIN_NAME
 
-      before_action :find_ai_tool, only: %i[test edit update destroy export]
+      before_action :find_ai_tool,
+                    only: %i[test edit update destroy export],
+                    if: -> { action_name != "test" || request.path_parameters.key?(:id) }
 
       def index
         ai_tools = AiTool.includes(:secret_bindings)
@@ -151,9 +153,13 @@ module DiscourseAi
       end
 
       def test
+        @ai_tool ||= AiTool.new(created_by: current_user)
         # Mutate the in-memory model with unsaved edits (script, parameters, contracts)
         # so the test run reflects the form state without persisting anything.
         @ai_tool.assign_attributes(ai_tool_params) if params[:ai_tool]
+        AiTool.validators_on(:script).each { |validator| validator.validate(@ai_tool) }
+        return render_json_error(@ai_tool) if @ai_tool.errors.any?
+
         parameters = params[:parameters]&.to_unsafe_h || {}
         test_bindings = secret_bindings_supplied? ? secret_bindings_params : nil
 
@@ -208,9 +214,9 @@ module DiscourseAi
       end
 
       def ai_tool_params
-        params
-          .require(:ai_tool)
-          .permit(
+        tool = params.require(:ai_tool)
+        permitted =
+          tool.permit(
             :name,
             :tool_name,
             :description,
@@ -220,10 +226,44 @@ module DiscourseAi
             :rag_chunk_overlap_tokens,
             :rag_llm_model_id,
             rag_uploads: [:id],
-            parameters: [:name, :type, :description, :required, enum: []],
+            parameters: [:name, :type, :item_type, :description, :required, enum: []],
             secret_contracts: [:alias],
           )
-          .except(:rag_uploads)
+
+        if tool[:parameters].is_a?(Array)
+          raw_parameters = tool[:parameters].grep(ActionController::Parameters)
+          raw_parameters
+            .zip(permitted[:parameters])
+            .each do |raw, parameter|
+              enum = raw[:enum]
+              next if !enum.is_a?(Array) || enum.none?(Array)
+
+              parameter[:enum] = array_enum_params(enum, parameter)
+            end
+        end
+
+        permitted.except(:rag_uploads)
+      end
+
+      def array_enum_params(enum, parameter)
+        scalars = [NilClass, String, Numeric, TrueClass, FalseClass]
+        valid_values = enum.flatten.all? { |value| scalars.any? { |type| value.is_a?(type) } }
+        if parameter[:type] != "array" || !enum.all?(Array) || !valid_values
+          raise Discourse::InvalidParameters.new("parameters.enum")
+        end
+
+        definition = DiscourseAi::Completions::ToolDefinition
+        item_type = parameter[:item_type] || definition::DEFAULT_ARRAY_ITEM_TYPE.to_s
+        if definition::ParameterDefinition::ALLOWED_TYPES.none? { |type| type.to_s == item_type }
+          raise Discourse::InvalidParameters.new("parameters.enum")
+        end
+
+        schema = JSONSchemer.schema({ "type" => "array", "items" => { "type" => item_type } })
+        if enum.any? { |choice| !schema.valid?(choice) }
+          raise Discourse::InvalidParameters.new("parameters.enum")
+        end
+
+        enum
       end
 
       def ai_tool_logger_fields

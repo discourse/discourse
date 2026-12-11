@@ -217,6 +217,35 @@ RSpec.describe DiscourseAi::Agents::Agent do
     expect(tool_instance.parameters[:status]).to eq("open")
   end
 
+  it "preserves false and checks it against a custom tool's allowed values" do
+    parameter = { name: "enabled", description: "Enable processing", type: "boolean" }
+    custom_tool =
+      Fabricate(
+        :ai_tool,
+        parameters: [
+          parameter.merge(enum: [true, false]),
+          parameter.merge(name: "enabled_only", enum: [true]),
+          { name: "title", description: "Optional title", type: "string" },
+        ],
+      )
+    agent_record = Fabricate(:ai_agent, tools: ["custom-#{custom_tool.id}"])
+    tool_call =
+      DiscourseAi::Completions::ToolCall.new(
+        name: custom_tool.tool_name,
+        id: "boolean-choice",
+        parameters: {
+          enabled: false,
+          enabled_only: false,
+          title: false,
+        },
+      )
+
+    tool_instance =
+      agent_record.class_instance.new.find_tool(tool_call, bot_user: user, llm: nil, context:)
+
+    expect(tool_instance.parameters).to eq(enabled: false)
+  end
+
   it "can coerce integers" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(

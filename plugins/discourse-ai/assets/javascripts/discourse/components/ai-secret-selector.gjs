@@ -54,7 +54,7 @@ export default class AiSecretSelector extends Component {
           @onChange={{this.onSelectSecret}}
           @options={{hash
             filterable=true
-            none="discourse_ai.secrets.select_secret"
+            none=(or @placeholder "discourse_ai.secrets.select_secret")
           }}
           @value={{@value}}
         />
@@ -62,14 +62,15 @@ export default class AiSecretSelector extends Component {
           class="btn-default ai-secret-selector__add-btn"
           @action={{this.openCreateModal}}
           @icon="plus"
-          @title="discourse_ai.secrets.create_new"
+          @label={{@createLabel}}
+          @title={{unless @createLabel "discourse_ai.secrets.create_new"}}
         />
       {{else}}
         <DButton
           class="btn-default ai-secret-selector__add-btn"
           @action={{this.openCreateModal}}
           @icon="plus"
-          @label="discourse_ai.secrets.add_secret"
+          @label={{or @createLabel "discourse_ai.secrets.add_secret"}}
         />
       {{/if}}
     </div>

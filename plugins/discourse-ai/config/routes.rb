@@ -203,6 +203,7 @@ Discourse::Application.routes.draw do
          constraints: {
            tool_id: /[1-9]\d*/,
          }
+    post "/ai-tools/test", to: "discourse_ai/admin/ai_tools#test"
     post "/ai-tools/:id/test", to: "discourse_ai/admin/ai_tools#test"
     get "/ai-tools/:id/export", to: "discourse_ai/admin/ai_tools#export", format: :json
     post "/ai-tools/import", to: "discourse_ai/admin/ai_tools#import"

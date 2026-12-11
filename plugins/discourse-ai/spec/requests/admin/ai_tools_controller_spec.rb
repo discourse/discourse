@@ -69,6 +69,12 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "returns 404 for a blank tool id" do
+      get "/admin/plugins/discourse-ai/ai-tools/%20/export.json"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it "does not include secret bindings in export payload" do
       ai_tool.update!(secret_contracts: [{ alias: "external_api_key" }])
       AiToolSecretBinding.create!(
@@ -395,6 +401,52 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
         expect(ai_tool.reload.parameters.dig(0, "enum")).to contain_exactly("g", "d")
       end
     end
+
+    it "persists array-valued choices and returns them in the updated tool" do
+      parameter = {
+        name: "categories",
+        type: "array",
+        item_type: "string",
+        description: "Categories to search",
+        enum: [%w[help docs], ["feedback"]],
+      }
+
+      put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
+          params: {
+            ai_tool: {
+              parameters: [parameter],
+            },
+          },
+          as: :json
+
+      expect(response).to be_successful
+      expect(response.parsed_body.dig("ai_tool", "parameters", 0, "enum")).to eq(parameter[:enum])
+      expect(ai_tool.reload.parameters.dig(0, "enum")).to eq(parameter[:enum])
+    end
+
+    it "rejects numeric array choices when the item type is string or unset" do
+      [nil, "string"].each do |item_type|
+        parameter = {
+          name: "categories",
+          type: "array",
+          item_type:,
+          description: "Categories to search",
+          enum: [[42]],
+        }.compact
+
+        expect {
+          put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
+              params: {
+                ai_tool: {
+                  parameters: [parameter],
+                },
+              },
+              as: :json
+        }.not_to change { ai_tool.reload.parameters }
+
+        expect(response).to have_http_status(:bad_request)
+      end
+    end
   end
 
   describe "DELETE #destroy" do
@@ -428,6 +480,30 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
   end
 
   describe "#test" do
+    it "runs a new tool with typed inputs without saving it" do
+      expect {
+        post "/admin/plugins/discourse-ai/ai-tools/test.json",
+             params: {
+               ai_tool: {
+                 script: "function invoke(params) { return params; }",
+               },
+               parameters: {
+                 limit: 3,
+                 include_closed: false,
+                 tags: %w[help docs],
+               },
+             },
+             as: :json
+      }.not_to change(AiTool, :count)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["output"]).to eq(
+        "limit" => 3,
+        "include_closed" => false,
+        "tags" => %w[help docs],
+      )
+    end
+
     it "runs an existing tool and returns the result" do
       post "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}/test.json",
            params: {

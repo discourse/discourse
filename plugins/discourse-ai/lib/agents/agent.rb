@@ -750,9 +750,10 @@ module DiscourseAi
             value = strip_quotes(value).to_i
           end
 
-          value = nil if param[:enum] && value && !param[:enum].include?(value)
+          next if value.nil? || (value == false && param[:type].to_s != "boolean")
+          next if param[:enum] && !param[:enum].include?(value)
 
-          arguments[name.to_sym] = value if value
+          arguments[name.to_sym] = value
         end
         arguments
       end
