@@ -6830,6 +6830,15 @@ en:
       duplicate_ids: "has duplicate ids"
       reserved_id: "has a reserved keyword as id: %{id}"
       unsafe_description: "has an unsafe HTML description"
+      unsafe_translation: "The translated description contains unsupported HTML."
+      invalid_translation_source: "Correct and save the original form template before previewing its translations."
+      translation_too_long:
+        one: "The translation must be at most %{count} character."
+        other: "The translation must be at most %{count} characters."
+      translations_too_long:
+        one: "All translations for this language must total at most %{count} character."
+        other: "All translations for this language must total at most %{count} characters."
+      stale_translation: "The form or its translations changed. Reload the translations and try again."
       invalid_tag_group: "has invalid tag group: %{tag_group_name}"
 
   emoji:

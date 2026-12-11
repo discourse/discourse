@@ -8,6 +8,7 @@ export interface FormTemplateFields {
   template: string;
   /** Liquid that renders the post; blank uses the default layout. */
   output_template: string | null;
+  locale?: string | null;
 }
 
 /** Form input; new templates have no id. */
@@ -16,6 +17,7 @@ export interface FormTemplateInput {
   name: string;
   template: string;
   output_template?: string;
+  locale?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging

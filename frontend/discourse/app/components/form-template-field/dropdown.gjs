@@ -1,10 +1,15 @@
 import { trustHTML } from "@ember/template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import ChoiceLabel from "./choice-label.gjs";
+
+function isSelected(choice, value) {
+  return value != null && String(choice) === String(value);
+}
 
 const Dropdown = <template>
   <div class="control-group form-template-field" data-field-type="dropdown">
     {{#if @attributes.label}}
-      <label class="form-template-field__label">
+      <label class="form-template-field__label" dir="auto">
         {{@attributes.label}}
         {{#if @validations.required}}
           {{dIcon "asterisk" class="form-template-field__required-indicator"}}
@@ -13,12 +18,13 @@ const Dropdown = <template>
     {{/if}}
 
     {{#if @attributes.description}}
-      <span class="form-template-field__description">
+      <span class="form-template-field__description" dir="auto">
         {{trustHTML @attributes.description}}
       </span>
     {{/if}}
 
     <select
+      aria-label={{@attributes.label}}
       class="form-template-field__dropdown"
       name={{@id}}
       required={{if @validations.required "required" ""}}
@@ -34,10 +40,9 @@ const Dropdown = <template>
         >{{@attributes.none_label}}</option>
       {{/if}}
       {{#each @choices as |choice|}}
-        <option
-          selected={{eq @value choice}}
-          value={{choice}}
-        >{{choice}}</option>
+        <option selected={{isSelected choice @value}} value={{choice}}>
+          <ChoiceLabel @choice={{choice}} @labels={{@choiceLabels}} />
+        </option>
       {{/each}}
     </select>
   </div>

@@ -7013,6 +7013,39 @@ ALTER SEQUENCE public.flags_id_seq OWNED BY public.flags.id;
 
 
 --
+-- Name: form_template_localizations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.form_template_localizations (
+    id bigint NOT NULL,
+    form_template_id bigint NOT NULL,
+    locale character varying(20) NOT NULL,
+    entries jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.form_template_localizations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.form_template_localizations_id_seq OWNED BY public.form_template_localizations.id;
+
+
+--
 -- Name: form_templates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -7022,7 +7055,8 @@ CREATE TABLE public.form_templates (
     template text NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    output_template text
+    output_template text,
+    locale character varying(20)
 );
 
 
@@ -15855,6 +15889,13 @@ ALTER TABLE ONLY public.flags ALTER COLUMN id SET DEFAULT nextval('public.flags_
 
 
 --
+-- Name: form_template_localizations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations ALTER COLUMN id SET DEFAULT nextval('public.form_template_localizations_id_seq'::regclass);
+
+
+--
 -- Name: form_templates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18703,6 +18744,14 @@ ALTER TABLE ONLY public.flags
 
 
 --
+-- Name: form_template_localizations form_template_localizations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations
+    ADD CONSTRAINT form_template_localizations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: form_templates form_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21308,6 +21357,13 @@ CREATE INDEX idx_notifications_speedup_unread_count ON public.notifications USIN
 --
 
 CREATE UNIQUE INDEX idx_on_decision_model_id_usage_date_85aaac4721 ON public.decision_model_credit_daily_usages USING btree (decision_model_id, usage_date);
+
+
+--
+-- Name: idx_on_form_template_id_locale_26f46e9b56; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_form_template_id_locale_26f46e9b56 ON public.form_template_localizations USING btree (form_template_id, locale);
 
 
 --
@@ -27253,6 +27309,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211132555'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),

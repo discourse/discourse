@@ -340,6 +340,11 @@ Discourse::Application.routes.draw do
       scope "/customize", constraints: AdminConstraint.new do
         resources :form_templates, constraints: AdminConstraint.new, path: "/form-templates" do
           collection { get "preview" => "form_templates#preview" }
+          member do
+            get "translations" => "form_template_translations#show"
+            put "translations" => "form_template_translations#update"
+            post "translations/preview" => "form_template_translations#preview"
+          end
         end
 
         get "themes/:id/:target/:field_name/edit" => "themes#index"

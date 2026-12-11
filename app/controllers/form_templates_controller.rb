@@ -7,20 +7,20 @@ class FormTemplatesController < ApplicationController
   before_action :ensure_form_templates_enabled
 
   def index
-    form_templates = accessible_form_templates.order(:id)
+    form_templates = templates_for_display.order(:id)
     render_serialized(form_templates, FormTemplateSerializer, root: "form_templates")
   end
 
   def show
     params.require(:id)
 
-    template = accessible_form_templates.find_by(id: params[:id])
+    template = templates_for_display.find_by(id: params[:id])
 
     raise Discourse::NotFound if template.nil?
 
     template.process!(guardian)
 
-    render_serialized(template, FormTemplateSerializer, root: "form_template")
+    render_serialized(template, FormTemplateSerializer, root: "form_template", include_fields: true)
   end
 
   def render_output
@@ -31,6 +31,11 @@ class FormTemplatesController < ApplicationController
   end
 
   private
+
+  def templates_for_display
+    templates = accessible_form_templates
+    SiteSetting.content_localization_enabled ? templates.includes(:localizations) : templates
+  end
 
   def accessible_form_templates
     unassigned = FormTemplate.where.not(id: CategoryFormTemplate.select(:form_template_id))

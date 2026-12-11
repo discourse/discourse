@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class FormTemplate < ActiveRecord::Base
+  include Localizable
+
+  normalizes :locale, with: ->(value) { value.presence&.tr("-", "_") }
+  validates :locale, length: { maximum: 20 }, allow_nil: true
+  validate :validate_locale
+
   validates :name,
             presence: true,
             uniqueness: true,
@@ -23,6 +29,8 @@ class FormTemplate < ActiveRecord::Base
 
   has_many :category_form_templates, dependent: :destroy
   has_many :categories, through: :category_form_templates
+
+  after_update :prune_removed_translation_entries, if: :saved_change_to_template?
 
   class NotAllowed < StandardError
   end
@@ -80,6 +88,22 @@ class FormTemplate < ActiveRecord::Base
 
   private
 
+  def validate_locale
+    if locale.present? && !LocaleSiteSetting.supported_locales.include?(locale)
+      errors.add(:locale, :invalid)
+    end
+  end
+
+  def prune_removed_translation_entries
+    return if !localizations.exists?
+
+    keys = FormTemplateTranslations.new(self).slots.keys
+    localizations.find_each do |localization|
+      entries = localization.entries.slice(*keys)
+      localization.update!(entries:) if entries != localization.entries
+    end
+  end
+
   def validate_output_template
     FormTemplate::OutputRenderer.parse(output_template) if output_template.present?
   rescue Liquid::Error => e
@@ -100,6 +124,7 @@ end
 #  template        :text             not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
+#  locale          :string(20)
 #
 # Indexes
 #

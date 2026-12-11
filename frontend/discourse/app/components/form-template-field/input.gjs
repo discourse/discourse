@@ -5,7 +5,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 const FormTemplateFieldInput = <template>
   <div class="control-group form-template-field" data-field-type="input">
     {{#if @attributes.label}}
-      <label class="form-template-field__label">
+      <label class="form-template-field__label" dir="auto">
         {{@attributes.label}}
         {{#if @validations.required}}
           {{dIcon "asterisk" class="form-template-field__required-indicator"}}
@@ -14,12 +14,13 @@ const FormTemplateFieldInput = <template>
     {{/if}}
 
     {{#if @attributes.description}}
-      <span class="form-template-field__description">
+      <span class="form-template-field__description" dir="auto">
         {{trustHTML @attributes.description}}
       </span>
     {{/if}}
 
     <Input
+      aria-label={{@attributes.label}}
       class="form-template-field__input"
       disabled={{@attributes.disabled}}
       maxlength={{@validations.maximum}}

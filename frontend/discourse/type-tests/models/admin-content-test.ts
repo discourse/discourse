@@ -38,6 +38,7 @@ type TemplateData = {
   name: string;
   template: string;
   output_template: string | null;
+  locale?: string | null;
 };
 type PaletteData = {
   id: number;
@@ -459,6 +460,7 @@ FormTemplate.create({ id: 84, name: "Bug report", template: "- type: input" });
 expectTypeOf(template.id).toEqualTypeOf<number>();
 expectTypeOf(template.name).toEqualTypeOf<string>();
 expectTypeOf(template.template).toEqualTypeOf<string>();
+expectTypeOf(template.locale).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<TemplateData[]>();
 expectTypeOf(
   FormTemplate.findById("84")

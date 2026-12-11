@@ -6,6 +6,12 @@ export interface FormTemplatePayload {
   id: number;
   name: string;
   template: string;
+  translated_fields?: Array<{
+    kind: "label" | "description" | "placeholder" | "none_label" | "choice";
+    field_id: string;
+    source: string;
+    translation: string;
+  }>;
 }
 
 export default class FormTemplate extends RestModel {

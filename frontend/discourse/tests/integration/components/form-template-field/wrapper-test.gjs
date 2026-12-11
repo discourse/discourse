@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { render, settled, waitUntil } from "@ember/test-helpers";
+import { fillIn, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import noop from "discourse/helpers/noop";
@@ -48,9 +48,9 @@ module(
       assert.deepEqual(selections, [2]);
     });
 
-    test("ignores an older template response after switching templates", async function (assert) {
+    test("restores the original template when switching back before another request finishes", async function (assert) {
       const requests = { secondRequested: false };
-      for (const id of [1, 2, 3]) {
+      for (const id of [1, 2]) {
         pretender.get(
           `/form-templates/${id}.json`,
           () => {
@@ -81,13 +81,13 @@ module(
 
       templateId.value = 2;
       await waitUntil(() => requests.secondRequested);
-      templateId.value = 3;
+      templateId.value = 1;
       await settled();
 
-      assert.dom("[name='field-3']").exists("the current template is rendered");
+      assert.dom("[name='field-1']").exists("the current template is rendered");
       assert.deepEqual(
         selections,
-        [1, 3],
+        [1, 1],
         "the stale schema is never selected"
       );
     });
@@ -104,6 +104,30 @@ module(
         .dom(".form-template-field")
         .doesNotExist("A form template field should not exist");
       assert.dom(".alert").exists("an alert message should exist");
+    });
+
+    test("previewing a tag chooser does not require an active composer", async function (assert) {
+      const content = `- type: tag-chooser
+  id: platform
+  attributes:
+    label: Platform
+    none_label: Choose a platform
+    tag_group: Platforms
+  choices:
+    - id: 1
+      name: windows
+    - id: 2
+      name: linux`;
+      await render(
+        <template>
+          <Wrapper @content={{content}} @onChange={{noop}} @preview={{true}} />
+        </template>
+      );
+
+      await fillIn("[name='platform']", "LINUX");
+
+      assert.dom("[name='platform']").hasValue("LINUX");
+      assert.false(Boolean(this.owner.lookup("service:composer").model));
     });
 
     test("renders a component based on the component type found in the content YAML", async function (assert) {

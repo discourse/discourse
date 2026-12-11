@@ -13,6 +13,10 @@ module LocalizationGuardian
     SiteSetting.content_localization_enabled && is_admin?
   end
 
+  def can_localize_form_templates?
+    SiteSetting.enable_form_templates && SiteSetting.content_localization_enabled && is_admin?
+  end
+
   def can_localize_post?(post_or_post_id)
     return false if !SiteSetting.content_localization_enabled
     return false if anonymous?

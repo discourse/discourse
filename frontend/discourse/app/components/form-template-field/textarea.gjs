@@ -44,7 +44,7 @@ export default class FormTemplateFieldTextarea extends Component {
   <template>
     <div class="control-group form-template-field" data-field-type="textarea">
       {{#if @attributes.label}}
-        <label class="form-template-field__label">
+        <label class="form-template-field__label" dir="auto">
           {{@attributes.label}}
           {{#if @validations.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}
@@ -53,12 +53,13 @@ export default class FormTemplateFieldTextarea extends Component {
       {{/if}}
 
       {{#if @attributes.description}}
-        <span class="form-template-field__description">
+        <span class="form-template-field__description" dir="auto">
           {{trustHTML @attributes.description}}
         </span>
       {{/if}}
 
       <Textarea
+        aria-label={{@attributes.label}}
         class="form-template-field__textarea"
         maxlength={{@validations.maximum}}
         minlength={{@validations.minimum}}

@@ -9892,6 +9892,29 @@ en:
 
       form_templates:
         nav_title: "Templates"
+        translations:
+          title: "Translations"
+          source_language: "Original language"
+          target_language: "Translation language"
+          choose_language: "Select a language"
+          set_source_language: "Set and save the original language to add translations."
+          locale_status: "%{language} (%{status})"
+          field: "%{field} · %{kind}"
+          preview: "Preview translation"
+          confirm: "Confirm translation"
+          post_preview: "Post preview"
+          preview_error: "Could not render the post preview."
+          status:
+            complete: "Complete"
+            missing: "Missing text"
+            needs_review: "Needs review"
+          fields:
+            name: "Form name"
+            label: "Label"
+            description: "Description"
+            placeholder: "Placeholder"
+            none_label: "Empty choice label"
+            choice: "Choice"
         title: "Form Templates"
         help: "Create a form template structure that can be used to create new topics."
         new_template: "New Template"

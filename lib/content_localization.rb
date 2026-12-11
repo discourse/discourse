@@ -118,6 +118,11 @@ class ContentLocalization
       section.locale.present? && !section.in_user_locale?
   end
 
+  def self.show_translated_form_template?(form_template)
+    SiteSetting.content_localization_enabled && form_template.locale.present? &&
+      !form_template.in_user_locale?
+  end
+
   def self.show_translated_sidebar_url?(sidebar_url, scope)
     SiteSetting.content_localization_enabled && sidebar_url.locale.present? &&
       !sidebar_url.in_user_locale?

@@ -9,6 +9,7 @@ import CodeEditor from "discourse/components/code-editor";
 import Form from "discourse/components/form";
 import FormTemplateFormPreview from "discourse/components/modal/form-template-form-preview";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
@@ -19,10 +20,12 @@ export default class FormTemplateForm extends Component {
   @service router;
   @service dialog;
   @service modal;
+  @service siteSettings;
 
   @tracked formSubmitted = false;
   @tracked templateContent = this.args.model?.template || "";
   @tracked processedTemplateContent = "";
+  @tracked sourceLocale = this.args.model?.locale;
   @tracked templateName = this.args.model?.name || "";
 
   @tracked showFormTemplateFormPreview;
@@ -102,6 +105,10 @@ export default class FormTemplateForm extends Component {
       output_template: this.#outputForm?.get("outputTemplate") || "",
     };
 
+    if (this.siteSettings.content_localization_enabled) {
+      postData.locale = this.sourceLocale ?? "";
+    }
+
     if (this.isEditing) {
       postData["id"] = this.args.model.id;
     }
@@ -116,6 +123,11 @@ export default class FormTemplateForm extends Component {
         popupAjaxError(e);
         this.formSubmitted = false;
       });
+  }
+
+  @action
+  changeSourceLocale(locale) {
+    this.sourceLocale = locale;
   }
 
   @action
@@ -186,6 +198,24 @@ export default class FormTemplateForm extends Component {
           @value={{this.templateName}}
         />
       </div>
+      {{#if this.siteSettings.content_localization_enabled}}
+        <div class="control-group">
+          <label for="form-template-source-locale">
+            {{i18n "admin.form_templates.translations.source_language"}}
+          </label>
+          <ComboBox
+            @content={{this.siteSettings.available_locales}}
+            @id="form-template-source-locale"
+            @onChange={{this.changeSourceLocale}}
+            @options={{hash
+              filterable=true
+              none="admin.form_templates.translations.choose_language"
+            }}
+            @value={{this.sourceLocale}}
+            @valueProperty="value"
+          />
+        </div>
+      {{/if}}
       <div class="control-group form-templates__editor">
         <div class="form-templates__quick-insert-field-buttons">
           <span>

@@ -223,7 +223,11 @@ export default class FormTemplateFieldUpload extends Component {
       {{this.registerWithComposer}}
     >
       {{#if @attributes.label}}
-        <label class="form-template-field__label">
+        <label
+          class="form-template-field__label"
+          dir="auto"
+          for={{this.fileUploadElementId}}
+        >
           {{@attributes.label}}
           {{#if @validations.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}

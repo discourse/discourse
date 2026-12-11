@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action, set } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -12,6 +13,8 @@ import { i18n } from "discourse-i18n";
 export default class TagChooserField extends Component {
   @service composer;
   @service dialog;
+
+  @tracked previewTags = [];
 
   get formattedChoices() {
     if (!this.args.choices) {
@@ -42,7 +45,9 @@ export default class TagChooserField extends Component {
   }
 
   get tags() {
-    return this.composer.get("model.tags") || [];
+    return this.args.preview
+      ? this.previewTags
+      : this.composer.get("model.tags") || [];
   }
 
   @action
@@ -81,6 +86,9 @@ export default class TagChooserField extends Component {
 
   @action
   syncWithComposerTags() {
+    if (this.args.preview) {
+      return;
+    }
     if (this.args.attributes.multiple) {
       this.args.onChange?.(this.tags);
     } else {
@@ -111,6 +119,12 @@ export default class TagChooserField extends Component {
     const selectedTags = filteredTagNames.map((name) =>
       this.formattedChoices.find((choice) => choice.name === name)
     );
+
+    if (this.args.preview) {
+      this.previewTags = selectedTags;
+      this.args.onChange?.();
+      return;
+    }
 
     set(
       this.composer.model,
@@ -144,7 +158,7 @@ export default class TagChooserField extends Component {
       {{didUpdate this.syncWithComposerTags this.composer.model.tags}}
     >
       {{#if @attributes.label}}
-        <label class="form-template-field__label">
+        <label class="form-template-field__label" dir="auto">
           {{@attributes.label}}
           {{#if @validations.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}
@@ -153,12 +167,13 @@ export default class TagChooserField extends Component {
       {{/if}}
 
       {{#if @attributes.description}}
-        <span class="form-template-field__description">
+        <span class="form-template-field__description" dir="auto">
           {{trustHTML @attributes.description}}
         </span>
       {{/if}}
 
       <select
+        aria-label={{@attributes.label}}
         class="form-template-field__multi-select"
         multiple={{@attributes.multiple}}
         name={{@id}}

@@ -2,11 +2,14 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import ChoiceLabel from "./choice-label.gjs";
 
 export default class FormTemplateFieldMultiSelect extends Component {
   @action
   isSelected(option) {
-    return this.args.value?.includes(option);
+    return [this.args.value]
+      .flat()
+      .some((value) => value != null && String(value) === String(option));
   }
 
   <template>
@@ -15,7 +18,7 @@ export default class FormTemplateFieldMultiSelect extends Component {
       data-field-type="multi-select"
     >
       {{#if @attributes.label}}
-        <label class="form-template-field__label">
+        <label class="form-template-field__label" dir="auto">
           {{@attributes.label}}
           {{#if @validations.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}
@@ -24,12 +27,13 @@ export default class FormTemplateFieldMultiSelect extends Component {
       {{/if}}
 
       {{#if @attributes.description}}
-        <span class="form-template-field__description">
+        <span class="form-template-field__description" dir="auto">
           {{trustHTML @attributes.description}}
         </span>
       {{/if}}
 
       <select
+        aria-label={{@attributes.label}}
         class="form-template-field__multi-select"
         multiple="multiple"
         name={{@id}}
@@ -48,7 +52,7 @@ export default class FormTemplateFieldMultiSelect extends Component {
           <option
             selected={{this.isSelected choice}}
             value={{choice}}
-          >{{choice}}</option>
+          ><ChoiceLabel @choice={{choice}} @labels={{@choiceLabels}} /></option>
         {{/each}}
       </select>
     </div>

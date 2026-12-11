@@ -25,7 +25,7 @@ class Admin::FormTemplatesController < Admin::StaffController
     begin
       template.validate!
       template.process!(guardian)
-      render_serialized(template, FormTemplateSerializer, root: "form_template")
+      render_serialized(template, FormTemplateSerializer, root: "form_template", localize: false)
     rescue FormTemplate::NotAllowed => err
       render_json_error(err.message)
     end
@@ -73,7 +73,14 @@ class Admin::FormTemplatesController < Admin::StaffController
   private
 
   def template_params
-    params.permit(:name, :template, :output_template)
+    permitted = params.permit(:name, :template, :output_template)
+    if guardian.can_localize_form_templates? && params.key?(:locale)
+      locale = params[:locale]
+      raise Discourse::InvalidParameters.new(:locale) unless locale.nil? || locale.is_a?(String)
+
+      permitted[:locale] = locale
+    end
+    permitted
   end
 
   def ensure_form_templates_enabled

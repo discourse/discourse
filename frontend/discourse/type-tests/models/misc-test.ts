@@ -235,14 +235,26 @@ expectTypeOf<ModelFor<"badge_grouping">>().toEqualTypeOf<BadgeGrouping>();
 
 /* FormTemplate: the factories return plain JSON, not instances. */
 
+type FormTemplateData = {
+  id: number;
+  name: string;
+  template: string;
+  translated_fields?: Array<{
+    kind: "label" | "description" | "placeholder" | "none_label" | "choice";
+    field_id: string;
+    source: string;
+    translation: string;
+  }>;
+};
+
 expectTypeOf<Awaited<ReturnType<typeof FormTemplate.findAll>>>().toEqualTypeOf<
-  { id: number; name: string; template: string }[]
+  FormTemplateData[]
 >();
 FormTemplate.findById(83);
 expectTypeOf<
   Awaited<ReturnType<typeof FormTemplate.findById>>
 >().toEqualTypeOf<{
-  form_template: { id: number; name: string; template: string };
+  form_template: FormTemplateData;
 }>();
 
 /* ReviewableHistory: side-loaded with reviewables. */

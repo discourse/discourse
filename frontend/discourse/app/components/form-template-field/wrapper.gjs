@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action, get } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { next } from "@ember/runloop";
@@ -18,9 +18,11 @@ import UploadField from "./upload.gjs";
 const FormTemplateField = <template>
   <@component
     @attributes={{@content.attributes}}
+    @choiceLabels={{@content.choiceLabels}}
     @choices={{@content.choices}}
     @id={{@content.id}}
     @onChange={{@onChange}}
+    @preview={{@preview}}
     @uppyComposerUpload={{@uppyComposerUpload}}
     @validations={{@content.validations}}
     @value={{@initialValue}}
@@ -37,7 +39,9 @@ export default class FormTemplateFieldWrapper extends Component {
   /** @type {unknown} */
   @tracked parsedTemplate = null;
 
-  initialValues = this.args.initialValues ?? {};
+  @tracked initialValues = this.args.initialValues ?? {};
+  @tracked loadedTemplateId;
+  @tracked translatedFields;
 
   fieldTypes = {
     checkbox: CheckboxField,
@@ -63,12 +67,14 @@ export default class FormTemplateFieldWrapper extends Component {
       this.#fetchTemplate(this.args.id);
     }
 
-    next(this, () => {
-      this.composer.set(
-        "allowPreview",
-        this.siteSettings.show_preview_for_form_templates
-      );
-    });
+    if (!this.args.preview) {
+      next(this, () => {
+        this.composer.set(
+          "allowPreview",
+          this.siteSettings.show_preview_for_form_templates
+        );
+      });
+    }
   }
 
   // child components expect an onChange function
@@ -76,9 +82,52 @@ export default class FormTemplateFieldWrapper extends Component {
     return this.args.onChange || (() => {});
   }
 
+  @cached
+  get displayTemplate() {
+    const fields = this.args.translatedFields ?? this.translatedFields;
+    if (!fields?.length) {
+      return this.parsedTemplate;
+    }
+
+    const byId = new Map();
+    for (const entry of fields) {
+      const entries = byId.get(entry.field_id) ?? [];
+      entries.push(entry);
+      byId.set(entry.field_id, entries);
+    }
+    return this.parsedTemplate.map((field) => {
+      const entries = byId.get(String(field.id));
+      if (!entries) {
+        return field;
+      }
+
+      const attributes = { ...field.attributes };
+      const choiceLabels = new Map();
+      for (const { kind, source, translation } of entries) {
+        if (kind === "choice") {
+          choiceLabels.set(source, translation);
+        } else {
+          attributes[kind] = translation;
+        }
+      }
+      return { ...field, attributes, choiceLabels };
+    });
+  }
+
+  @action
+  initialValue(fieldId) {
+    return Object.hasOwn(this.initialValues, fieldId)
+      ? this.initialValues[fieldId]
+      : undefined;
+  }
+
   @action
   refreshTemplate() {
+    if (this.args.id === this.loadedTemplateId && this.parsedTemplate) {
+      return;
+    }
     this.parsedTemplate = null;
+    this.loadedTemplateId = undefined;
     if (Array.isArray(this.args?.id) && this.args?.id.length === 0) {
       return;
     }
@@ -89,14 +138,15 @@ export default class FormTemplateFieldWrapper extends Component {
   async #fetchTemplate(id) {
     const sequence = ++this.#templateLoadSequence;
     const response = await FormTemplate.findById(id);
-    const templateContent = await response.form_template.template;
-    return this.#loadTemplate(templateContent, id, sequence);
+    const { template, translated_fields } = response.form_template;
+    return this.#loadTemplate(template, id, sequence, translated_fields);
   }
 
   async #loadTemplate(
     templateContent,
     id = this.args.id,
-    sequence = ++this.#templateLoadSequence
+    sequence = ++this.#templateLoadSequence,
+    translatedFields
   ) {
     try {
       const promise = import("js-yaml");
@@ -110,7 +160,10 @@ export default class FormTemplateFieldWrapper extends Component {
         return;
       }
       this.parsedTemplate = load(templateContent);
+      this.translatedFields = translatedFields;
+      this.loadedTemplateId = id;
       this.args.onSelectFormTemplate?.(this.parsedTemplate, id);
+      this.initialValues = this.args.initialValues ?? {};
     } catch (e) {
       this.error = e;
     }
@@ -122,12 +175,13 @@ export default class FormTemplateFieldWrapper extends Component {
       {{didUpdate this.refreshTemplate @id}}
     >
       {{#if this.parsedTemplate}}
-        {{#each this.parsedTemplate as |content|}}
+        {{#each this.displayTemplate as |content|}}
           <FormTemplateField
             @component={{get this.fieldTypes content.type}}
             @content={{content}}
-            @initialValue={{get this.initialValues content.id}}
+            @initialValue={{this.initialValue content.id}}
             @onChange={{this.onChange}}
+            @preview={{@preview}}
             @uppyComposerUpload={{@uppyComposerUpload}}
           />
         {{/each}}
