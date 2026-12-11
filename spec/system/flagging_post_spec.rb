@@ -98,7 +98,9 @@ describe "Flagging post" do
 
       flag_modal.confirm_flag
 
-      expect(page).to have_content(I18n.t("js.post.actions.by_you.notify_user"))
+      expect(page).to have_content(
+        I18n.t("js.post.actions.by_you.notify_user", locale: current_user.locale),
+      )
     end
   end
 

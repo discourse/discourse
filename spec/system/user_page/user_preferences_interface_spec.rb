@@ -51,7 +51,7 @@ describe "User preferences | Interface" do
 
         dropdown = PageObjects::Components::SelectKit.new("#home-selector")
 
-        expect(dropdown).to have_selected_name("Unread")
+        expect(dropdown).to have_selected_name(I18n.t("js.filters.unread.title"))
       end
     end
 

@@ -200,7 +200,9 @@ describe "Bookmarking posts and topics" do
       )
     end
 
-    it "prefills the name of the bookmark and the custom reminder date and time" do
+    # The reminder alert is checked against an English date format.
+    it "prefills the name of the bookmark and the custom reminder date and time",
+       english_only: true do
       visit_topic_and_open_bookmark_menu(post_2, expand_actions: false)
       bookmark_menu.click_menu_option("edit")
       expect(bookmark_modal.name.value).to eq("test name")
