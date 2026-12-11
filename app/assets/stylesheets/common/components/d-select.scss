@@ -368,8 +368,8 @@
     // The popup keeps the widest width it has had, up to the content's max-width.
     &.--fits-options {
       // The floors stop at the panel's room inside the ceiling; the trigger's width still wins.
+      // No percentage term: Firefox and Safari then ignore the floor when they size the popup.
       min-width: max(
-        100%,
         min(
           var(--d-select-menu-min-width, 12em),
           var(--d-select-panel-max-width, 100dvw)
