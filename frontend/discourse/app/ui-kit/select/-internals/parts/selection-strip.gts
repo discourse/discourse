@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -15,6 +16,10 @@ import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import dRovingFocus, {
   type DRovingFocusApi,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
+import AnimatedPresence, {
+  exited,
+  type PresenceEntry,
+} from "discourse/ui-kit/select/-internals/animated-presence";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
   type SelectHeldRow,
@@ -86,15 +91,29 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
   /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
 
-  /** Scrolls a chip added since the last render into the strip's view, so a pick is seen. */
+  /**
+   * Placeholders show while the held labels load, and items that go meanwhile must not come
+   * back only to exit.
+   */
+  resetPresence = createModifier(() => {
+    this.#presence.reset();
+  });
+
+  /**
+   * Scrolls a chip added since the last render into the strip's view, so a pick is seen. Its
+   * entries are the strip's items one for one, exiting ones included.
+   */
   revealAdded = createModifier<{
     Element: HTMLElement;
-    Args: { Positional: [chips: readonly SelectHeldRow[] | undefined] };
-  }>((element, [chips = []]) => {
+    Args: { Positional: [entries: readonly PresenceEntry<SelectHeldRow>[]] };
+  }>((element, [entries]) => {
     const previous = this.#keys;
-    this.#keys = new Set(chips.map((chip) => chip.key));
+    const held = entries.filter((entry) => !entry.exiting);
+    this.#keys = new Set(held.map((entry) => entry.key));
     const index = previous
-      ? chips.findLastIndex((chip) => !previous.has(chip.key))
+      ? entries.findLastIndex(
+          (entry) => !entry.exiting && !previous.has(entry.key)
+        )
       : -1;
     if (index < 0) {
       return;
@@ -110,6 +129,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
 
   /** The held keys last rendered, to tell a new chip from one already shown. */
   #keys: Set<unknown> | null = null;
+  #presence = new AnimatedPresence<SelectHeldRow>();
 
   /** Stable prefix for label and removal-hint associations. */
   get idPrefix(): string {
@@ -119,6 +139,19 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
   /** One inert placeholder per held value while labels resolve. */
   get skeletons(): number[] {
     return makeArray(this.args.value).map((_, index) => index);
+  }
+
+  /**
+   * The held items, plus removed ones kept on screen while they exit.
+   *
+   * @param chips - The held items.
+   * @returns The items to render, in order.
+   */
+  @action
+  stripEntries(
+    chips: readonly SelectHeldRow[] | undefined
+  ): PresenceEntry<SelectHeldRow>[] {
+    return this.#presence.withExits(chips);
   }
 
   /** Pressing the strip's own background or scrollbar leaves typing in the query input. */
@@ -224,6 +257,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
           {{dOnResize @onResize}}
           {{didInsert @onResize}}
           {{willDestroy @onResize}}
+          {{this.resetPresence}}
           {{on "focusin" this.keepQueryFocus}}
         >
           {{#each this.skeletons as |index|}}
@@ -234,90 +268,113 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
         </ul>
       </:loading>
       <:content as |chips|>
-        <ul
-          aria-label={{@engine.text "stripLabel"}}
-          class="d-select__strip"
-          role="list"
-          tabindex="-1"
-          {{dOnResize @onResize}}
-          {{didInsert @onResize}}
-          {{willDestroy @onResize}}
-          {{dRovingFocus
-            itemSelector=".d-select__strip-remove"
-            disabledItems="focusable"
-            itemsKey=chips
-            orientation="horizontal"
-            restoreLostFocus=false
-            onRegisterApi=@onRegisterRoving
-          }}
-          {{this.revealAdded chips}}
-          {{on "focusin" this.keepQueryFocus}}
-        >
-          {{#each chips key="key" as |chip index|}}
-            {{#let (this.isLockedChip chip) as |locked|}}
-              <li
-                class="d-select__strip-item {{if locked '--locked'}}"
-                data-name={{@engine.getSelectionLabel chip.record}}
-                data-value={{this.chipValue chip}}
-              >
-                <button
-                  {{! A locked item stays focusable so its name says why it can't be removed. }}
-                  aria-disabled={{if locked "true"}}
-                  aria-label={{if
-                    (and this.capabilities.touch (not locked))
-                    (@engine.text
-                      "removeSelected"
-                      (hash item=(@engine.getSelectionLabel chip.record))
-                    )
-                  }}
-                  aria-labelledby={{this.removeLabelledBy index locked}}
-                  class="d-select__strip-remove"
-                  disabled={{@locked}}
-                  tabindex="-1"
-                  type="button"
-                  {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
-                  {{on "pointerdown" this.preventPointerBlur}}
-                  {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
-                  {{on "mousedown" this.preventPointerBlur}}
-                  {{on "click" (fn this.removeSelected chip index)}}
-                  {{on "keydown" (fn this.handleKeydown chip index)}}
+        {{#let (this.stripEntries chips) as |entries|}}
+          <ul
+            aria-label={{@engine.text "stripLabel"}}
+            class="d-select__strip"
+            role="list"
+            tabindex="-1"
+            {{dOnResize @onResize}}
+            {{didInsert @onResize}}
+            {{willDestroy @onResize}}
+            {{dRovingFocus
+              itemSelector=".d-select__strip-remove"
+              disabledItems="focusable"
+              itemsKey=chips
+              orientation="horizontal"
+              restoreLostFocus=false
+              onRegisterApi=@onRegisterRoving
+            }}
+            {{this.revealAdded entries}}
+            {{on "focusin" this.keepQueryFocus}}
+          >
+            {{#each entries key="key" as |entry|}}
+              {{#let
+                entry.item entry.index (this.isLockedChip entry.item)
+                as |chip index locked|
+              }}
+                {{! An exiting item is only a picture of one, out of reach until its exit ends. }}
+                <li
+                  aria-hidden={{if entry.exiting "true"}}
+                  class="d-select__strip-item
+                    {{if locked '--locked'}}
+                    {{if entry.exiting '--exiting'}}"
+                  data-name={{@engine.getSelectionLabel chip.record}}
+                  data-value={{this.chipValue chip}}
+                  inert={{entry.exiting}}
+                  {{exited entry.done}}
                 >
-                  <span
-                    aria-hidden="true"
-                    class="d-select__strip-label"
-                    id="{{this.idPrefix}}-{{index}}-label"
-                  >
-                    <HeldValue
-                      @engine={{@engine}}
-                      @icon={{true}}
-                      @record={{chip.record}}
-                      @selectionBlock={{@hasSelectionBlock}}
-                      @unresolvedBlock={{@hasUnresolvedBlock}}
-                    >
-                      <:selection as |option|>
-                        {{~yield option to="selection"~}}
-                      </:selection>
-                      <:unresolved as |option|>
-                        {{~yield option to="unresolved"~}}
-                      </:unresolved>
-                    </HeldValue>
-                  </span>
-                  <span class="sr-only" id="{{this.idPrefix}}-{{index}}-hint">
-                    {{~#if locked~}}
-                      {{~@engine.text
-                        "lockedHint"
+                  <button
+                    {{! A locked item stays focusable so its name says why it can't be removed. }}
+                    aria-disabled={{if locked "true"}}
+                    aria-label={{if
+                      (and this.capabilities.touch (not locked))
+                      (@engine.text
+                        "removeSelected"
                         (hash item=(@engine.getSelectionLabel chip.record))
-                      ~}}
-                    {{~else~}}
-                      {{~@engine.text "removeHint"~}}
-                    {{~/if~}}
-                  </span>
-                  {{dIcon (if locked "lock" "xmark")}}
-                </button>
-              </li>
-            {{/let}}
-          {{/each}}
-        </ul>
+                      )
+                    }}
+                    aria-labelledby={{unless
+                      entry.exiting
+                      (this.removeLabelledBy index locked)
+                    }}
+                    class="d-select__strip-remove"
+                    disabled={{@locked}}
+                    tabindex="-1"
+                    type="button"
+                    {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
+                    {{on "pointerdown" this.preventPointerBlur}}
+                    {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
+                    {{on "mousedown" this.preventPointerBlur}}
+                    {{on "click" (fn this.removeSelected chip index)}}
+                    {{on "keydown" (fn this.handleKeydown chip index)}}
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="d-select__strip-label"
+                      id={{unless
+                        entry.exiting
+                        (concat this.idPrefix "-" index "-label")
+                      }}
+                    >
+                      <HeldValue
+                        @engine={{@engine}}
+                        @icon={{true}}
+                        @record={{chip.record}}
+                        @selectionBlock={{@hasSelectionBlock}}
+                        @unresolvedBlock={{@hasUnresolvedBlock}}
+                      >
+                        <:selection as |option|>
+                          {{~yield option to="selection"~}}
+                        </:selection>
+                        <:unresolved as |option|>
+                          {{~yield option to="unresolved"~}}
+                        </:unresolved>
+                      </HeldValue>
+                    </span>
+                    <span
+                      class="sr-only"
+                      id={{unless
+                        entry.exiting
+                        (concat this.idPrefix "-" index "-hint")
+                      }}
+                    >
+                      {{~#if locked~}}
+                        {{~@engine.text
+                          "lockedHint"
+                          (hash item=(@engine.getSelectionLabel chip.record))
+                        ~}}
+                      {{~else~}}
+                        {{~@engine.text "removeHint"~}}
+                      {{~/if~}}
+                    </span>
+                    {{dIcon (if locked "lock" "xmark")}}
+                  </button>
+                </li>
+              {{/let}}
+            {{/each}}
+          </ul>
+        {{/let}}
       </:content>
     </DAsyncContent>
   </template>

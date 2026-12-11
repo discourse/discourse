@@ -1,5 +1,40 @@
+import Helper from "@ember/component/helper";
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+
+type IconMarkup = ReturnType<typeof dIcon>;
+
+interface CaretMarkupSignature {
+  Args: { Positional: [caret: string, turn: string | undefined] };
+  Return: IconMarkup;
+}
+
+/**
+ * Draws the caret, and reuses its last markup while the glyph and turn stay the same.
+ *
+ * The engine recomputes the caret on every value change, because extensions may base it on
+ * the value. Glimmer replaces trusted markup whenever it gets a new object, even an identical
+ * one, and a new element would replay the stylesheet's entrance.
+ */
+class CaretMarkup extends Helper<CaretMarkupSignature> {
+  #caret?: string;
+  #markup?: IconMarkup;
+  #turn?: string;
+
+  compute([
+    caret,
+    turn,
+  ]: CaretMarkupSignature["Args"]["Positional"]): IconMarkup {
+    if (!this.#markup || caret !== this.#caret || turn !== this.#turn) {
+      this.#caret = caret;
+      this.#turn = turn;
+      this.#markup = dIcon(caret, {
+        class: `d-select__caret ${turn ?? ""}`.trim(),
+      });
+    }
+    return this.#markup;
+  }
+}
 
 interface TriggerFrameSignature {
   /** The component's arguments. */
@@ -16,6 +51,8 @@ interface TriggerFrameSignature {
     captionIsName?: boolean;
     /** The already-resolved caret icon (open/closed is decided by the parent). */
     caret: string;
+    /** The caret's turn modifier, which turns it while the list is open. */
+    caretTurn?: string;
     /** Whether to render the caret (the parent defaults this to `true`). */
     showCaret?: boolean;
     /**
@@ -96,7 +133,7 @@ const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
   {{#if @pending}}
     {{dIcon "spinner" class="d-select__pending-icon"}}
   {{else if @showCaret}}
-    {{dIcon @caret class="d-select__caret"}}
+    {{CaretMarkup @caret @caretTurn}}
   {{/if}}
 </template>;
 

@@ -17,6 +17,12 @@ body {
   max-height: 100vh;
 }
 
+// A select's motion settles at once under tests, so a measurement sees the final layout. A test
+// of the motion itself sets it again on its host.
+:root {
+  --d-select-motion: 0;
+}
+
 #ember-testing {
   background-color: #fff;
   width: 200%;

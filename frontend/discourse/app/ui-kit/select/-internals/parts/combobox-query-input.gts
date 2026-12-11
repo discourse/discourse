@@ -318,11 +318,14 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       aria-label={{this.labelAttribute}}
       aria-labelledby={{@labelledBy}}
       aria-owns={{this.ownsId}}
+      autocapitalize="off"
       autocomplete="off"
+      autocorrect="off"
       class="d-select__input"
       disabled={{@disabled}}
       placeholder={{this.placeholderAttribute}}
       role={{if this.isCombobox "combobox"}}
+      spellcheck="false"
       type={{if this.isCombobox "text" "search"}}
       value={{this.value}}
       ...attributes

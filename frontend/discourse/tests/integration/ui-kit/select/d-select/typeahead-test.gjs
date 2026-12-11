@@ -38,13 +38,16 @@ function spyAnnounce(context) {
 module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("the trigger is one combobox input field, present before opening", async function (assert) {
+  test("the trigger is one combobox input field, present before opening, that never corrects what is typed", async function (assert) {
     await render(<template><Host /></template>);
 
     assert
       .dom("[role='combobox']")
       .exists("the trigger itself is the combobox input")
       .hasAttribute("aria-autocomplete", "list")
+      .hasAttribute("autocapitalize", "off", "names keep their case")
+      .hasAttribute("autocorrect", "off", "names are not corrected")
+      .hasAttribute("spellcheck", "false", "names are not marked misspelt")
       .hasAttribute("aria-expanded", "false", "closed until opened")
       .hasAttribute(
         "aria-label",

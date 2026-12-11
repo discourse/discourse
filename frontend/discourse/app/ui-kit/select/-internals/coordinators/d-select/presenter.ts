@@ -23,6 +23,52 @@ export const SELECT_VARIANTS = {
 export type SelectVariant =
   (typeof SELECT_VARIANTS)[keyof typeof SELECT_VARIANTS];
 
+/** Where each direction an icon name can end in points, in degrees clockwise from right. */
+const CARET_DIRECTIONS: Record<string, number> = {
+  right: 0,
+  down: 90,
+  left: 180,
+  up: 270,
+};
+
+/**
+ * Icon families whose directions are one glyph turned, and whose sideways glyphs right-to-left
+ * layouts mirror (`rtl.scss`), which the stylesheet's quarter turns rely on. Other pairs swap.
+ */
+const TURNING_CARETS = new Set([
+  "angle",
+  "angles",
+  "arrow",
+  "caret",
+  "chevron",
+]);
+
+/** The caret modifier for each clockwise turn from the closed glyph to the open one. */
+const CARET_TURNS: Record<number, string> = {
+  90: "--turn-cw",
+  180: "--turn-half",
+  270: "--turn-ccw",
+};
+
+/**
+ * The modifier that turns the closed caret into the open one, when the two are one glyph of
+ * {@link TURNING_CARETS} pointing two ways, such as `angle-down` and `angle-up`.
+ *
+ * @param closed - The icon shown while the list is closed.
+ * @param open - The icon shown while the list is open.
+ * @returns The turn modifier, or `undefined` when the open glyph has to replace the closed one.
+ */
+function caretTurn(closed: string, open: string): string | undefined {
+  const from = /^(.+)-(up|down|left|right)$/.exec(closed);
+  const to = /^(.+)-(up|down|left|right)$/.exec(open);
+  if (!from || !to || from[1] !== to[1] || !TURNING_CARETS.has(from[1]!)) {
+    return undefined;
+  }
+  const degrees =
+    (CARET_DIRECTIONS[to[2]!]! - CARET_DIRECTIONS[from[2]!]! + 360) % 360;
+  return CARET_TURNS[degrees];
+}
+
 interface DSelectPresenterArgs extends SelectPresenterArgs {
   /** The held value. */
   value?: SelectValue;
@@ -247,7 +293,10 @@ export default class DSelectPresenter
     return this.triggerTakesFocus && this.isDisabled ? "true" : undefined;
   }
 
-  /** The resolved caret icon for the current open/closed state. */
+  /**
+   * The resolved caret icon for the current open/closed state. A pair that is one glyph
+   * pointing two ways keeps the closed glyph, and {@link caretTurn} turns it instead.
+   */
   get caretIcon(): string {
     const arg = this.#engine.config.caretIcon;
     if (typeof arg === "string") {
@@ -257,9 +306,23 @@ export default class DSelectPresenter
     if (!arg && this.menuItem) {
       return "angle-right";
     }
-    return this.#isExpanded()
-      ? (arg?.open ?? "angle-up")
-      : (arg?.closed ?? "angle-down");
+    const closed = arg?.closed ?? "angle-down";
+    const open = arg?.open ?? "angle-up";
+    // The open state is read only when the glyph swaps, so opening never re-renders a caret
+    // that turns, and the turn can animate.
+    return !caretTurn(closed, open) && this.#isExpanded() ? open : closed;
+  }
+
+  /**
+   * The modifier that turns the caret while the list is open, so the glyph is not replaced and
+   * the stylesheet can animate the turn.
+   */
+  get caretTurn(): string | undefined {
+    const arg = this.#engine.config.caretIcon;
+    if (typeof arg === "string" || (!arg && this.menuItem)) {
+      return undefined;
+    }
+    return caretTurn(arg?.closed ?? "angle-down", arg?.open ?? "angle-up");
   }
 
   /** The caret shows unless a consumer explicitly opts out (icon-only triggers). */

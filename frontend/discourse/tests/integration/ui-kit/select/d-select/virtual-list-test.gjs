@@ -1635,7 +1635,7 @@ module(
       await openSelect();
     }
 
-    test("a sticky row stays visible and clickable at the bottom of a long list", async function (assert) {
+    test("a sticky row stays at the list's top edge, visible and clickable, at the bottom of a long list", async function (assert) {
       const onSelect = sinon.spy();
       await renderSticky(onSelect);
 
@@ -1645,8 +1645,17 @@ module(
       assert.true(!!sticky, "the sticky row is still mounted");
       const rect = sticky.getBoundingClientRect();
       const box = viewport().getBoundingClientRect();
-      assert.true(rect.top >= box.top - 1, "its top is inside the viewport");
-      assert.true(rect.bottom <= box.bottom + 1, "and so is its bottom");
+      // The test container is scaled, so the border is converted to the rects' units.
+      const scale = box.height / viewport().offsetHeight;
+      const top = box.top + viewport().clientTop * scale;
+      assert.true(
+        Math.abs(rect.top - top) <= 0.5,
+        `it sticks at the list's top edge, so no scrolled row shows above it (row ${rect.top}, edge ${top})`
+      );
+      assert.true(
+        rect.bottom <= box.bottom + 1,
+        "and its bottom is inside the list"
+      );
 
       await click(sticky);
       assert.true(onSelect.calledOnce, "clicking it runs its action");
@@ -1703,9 +1712,10 @@ module(
       assert.strictEqual(activeText(), "Item 20", "the cursor is on Item 20");
 
       // Measured in layout pixels: the test container is scaled, so rect distances are not the
-      // units scrollTop uses. A row's start is its placement offset; the zone is the viewport's
-      // scroll padding.
+      // units scrollTop uses. A row's start is its placement offset inside the viewport's
+      // padding; the zone is the viewport's scroll padding.
       const startOf = (element) =>
+        parseFloat(getComputedStyle(viewport()).paddingTop) +
         Number(/translateY\(([\d.]+)px\)/.exec(element.style.transform)[1]);
       const zone = parseFloat(getComputedStyle(viewport()).scrollPaddingTop);
       assert.true(zone > 0, "the sticky row reserves a zone");
@@ -1717,10 +1727,43 @@ module(
       await triggerKeyEvent("[role='combobox']", "keydown", "ArrowUp");
 
       assert.strictEqual(activeText(), "Item 19", "the cursor moved up");
-      const previous = find(`${OPTION_SELECTOR}.--active`);
+      // Compared on screen, where the sticky row really ends, so a zone that is too small fails.
+      const previous = find(
+        `${OPTION_SELECTOR}.--active`
+      ).getBoundingClientRect();
+      const sticky = find(
+        `${STICKY_SELECTOR}.--sticky-last`
+      ).getBoundingClientRect();
       assert.true(
-        viewport().scrollTop <= startOf(previous) - zone + 1,
-        `the active row starts below the zone (scrollTop ${viewport().scrollTop}, row ${startOf(previous)}, zone ${zone})`
+        previous.top >= sticky.bottom - 0.5,
+        `the active row starts below the sticky row (row ${previous.top}, sticky row ${sticky.bottom})`
+      );
+    });
+
+    test("ArrowDown keeps the list's end gap below the active row", async function (assert) {
+      await renderSticky();
+      const style = getComputedStyle(viewport());
+      const gap = parseFloat(
+        style.getPropertyValue("--d-virtual-list-padding-block")
+      );
+      assert.true(gap > 0, "the list keeps a gap at its ends");
+
+      for (let i = 0; i < 21; i++) {
+        await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+      }
+      assert.true(viewport().scrollTop > 0, "the cursor scrolled the list");
+
+      // The test container is scaled, so the padding is converted to the rects' units.
+      const box = viewport().getBoundingClientRect();
+      const scale = box.height / viewport().offsetHeight;
+      const edge =
+        box.bottom - (parseFloat(style.borderBottomWidth) + gap) * scale;
+      const active = find(
+        `${OPTION_SELECTOR}.--active`
+      ).getBoundingClientRect();
+      assert.true(
+        active.bottom <= edge + 0.5,
+        `the active row ends above the gap (row ${active.bottom}, gap starts at ${edge})`
       );
     });
   }

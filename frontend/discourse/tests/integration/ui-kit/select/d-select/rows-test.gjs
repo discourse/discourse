@@ -1330,7 +1330,7 @@ module(
       assert.dom(active).exists("an unheld option is active");
       await triggerKeyEvent(".d-select__input", "keydown", "ArrowLeft");
       assert.strictEqual(
-        getComputedStyle(active).outlineStyle,
+        getComputedStyle(active, "::after").outlineStyle,
         "none",
         "only the strip shows a focus indicator"
       );
@@ -2076,17 +2076,26 @@ module(
       );
     });
 
-    test("the create row has a plus icon, says Add once, then the typed text", async function (assert) {
+    test("the create row has a plus icon in place of a checkbox, says Add once, then the typed text", async function (assert) {
       await render(
         <template>
           <DSelect
             @allowCreate={{true}}
             @createOption={{createKeyed}}
+            @multiple={{true}}
             @options={{ITEMS}}
           />
         </template>
       );
+      await click("[role='combobox']");
+      assert
+        .dom("[role='option'] .d-select__option-selected-icon")
+        .exists("the options draw their checkboxes");
+
       await fillIn("[role='combobox']", "dragonfruit");
+      assert
+        .dom("[role='option'].--create .d-select__option-selected-icon")
+        .doesNotExist("the create row draws no checkbox beside its plus");
 
       const text = find("[role='option'].--create").textContent.trim();
       assert.true(/^Add\b/.test(text), `starts with Add: ${text}`);
@@ -2394,6 +2403,78 @@ module(
       assert
         .dom("[role='option'].--create")
         .includesText("apx", "once settled it offers the new text");
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | select | DSelect | cursor in a touch sheet",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      forceMobile();
+      document.documentElement.classList.add("discourse-touch");
+    });
+
+    hooks.afterEach(function () {
+      document.documentElement.classList.remove("discourse-touch");
+    });
+
+    /** Whether the row draws the cursor's fill and ring. */
+    function showsCursor(row) {
+      const style = getComputedStyle(row, "::after");
+      return style.opacity === "1" && style.outlineStyle !== "none";
+    }
+
+    test("a multi typeahead's active row shows the cursor, so Enter's pick is seen", async function (assert) {
+      await render(
+        <template>
+          <DSelect @multiple={{true}} @options={{ITEMS}} @variant="typeahead" />
+        </template>
+      );
+      await click(".d-select__trigger");
+      await fillIn(".fk-d-menu-modal .d-select__input", "a");
+
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.dom(active).exists("typing activates a row");
+      assert.true(showsCursor(active), "the active row shows the cursor");
+    });
+
+    test("an arrow key in a static sheet shows the cursor on the row it reaches", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="static" /></template>
+      );
+      await click(".d-select__trigger");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.dom(active).exists("the arrow key moves the cursor");
+      assert.true(showsCursor(active), "the row it reaches shows the cursor");
+      assert.strictEqual(
+        getComputedStyle(active).outlineStyle,
+        "none",
+        "the browser's own focus ring doesn't double the cursor"
+      );
+    });
+
+    test("a static sheet opened without a visible focus, as by a tap, shows the cursor only after a key", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="static" /></template>
+      );
+      await click(".d-select__trigger");
+      // Test clicks leave focus visible, so focus the row as a tap would.
+      const entry = document.activeElement;
+      entry.blur();
+      entry.focus({ focusVisible: false });
+
+      assert.dom(entry).hasClass("--active", "the sheet opens on the row");
+      assert.false(showsCursor(entry), "the row shows no cursor");
+
+      await triggerKeyEvent(entry, "keydown", "ArrowDown");
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.notStrictEqual(active, entry, "the arrow key moves the cursor");
+      assert.true(showsCursor(active), "the row it reaches shows the cursor");
     });
   }
 );

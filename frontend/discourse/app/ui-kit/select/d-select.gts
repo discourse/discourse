@@ -31,6 +31,7 @@ import SelectHost, {
   type SelectHostArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
+import easePanelHeight from "discourse/ui-kit/select/-internals/modifiers/ease-panel-height";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/d-select/single-trigger-display";
@@ -252,8 +253,10 @@ export interface DSelectSignature {
      */
     iconOnly?: boolean;
     /**
-     * The caret icon. A bare string is used in both states; a `{ open, closed }` hash swaps on
-     * open (keyed off the overlay's expanded state). Defaults to `angle-up` / `angle-down`.
+     * The caret icon. A bare string is used in both states. A `{ open, closed }` hash that names
+     * one glyph pointing two ways, such as `angle-right` and `angle-down`, keeps the closed glyph
+     * and turns it while open; any other pair swaps glyphs on open. Defaults to `angle-up` /
+     * `angle-down`.
      */
     caretIcon?: string | { open?: string; closed?: string };
     /**
@@ -809,8 +812,12 @@ export default class DSelect extends Component<DSelectSignature> {
       ...attributes
       @ariaLabel={{this.presenter.ariaLabelText}}
       @ariaLabelledBy={{this.presenter.ariaLabelledBy}}
+      {{! Where no side has room for the panel, it shrinks to the room on its side, and only
+        its list scrolls, rather than being pushed back over the trigger. }}
+      @constrainHeightToViewport={{true}}
       @contentClass={{this.contentClass}}
       @contentRole={{this.presenter.panelContentRole}}
+      @crossAxisShift={{false}}
       {{! DMenu only vetoes its own trigger open; keyboard opens and edits check isLocked
         themselves. }}
       @disabled={{this.presenter.isLocked}}
@@ -867,6 +874,7 @@ export default class DSelect extends Component<DSelectSignature> {
           @captionId={{this.presenter.captionId}}
           @captionIsName={{this.presenter.captionIsName}}
           @caret={{this.presenter.caretIcon}}
+          @caretTurn={{this.presenter.caretTurn}}
           @clearLabel={{this.presenter.clearLabel}}
           @icon={{this.presenter.icon}}
           @onClear={{this.interaction.handleClear}}
@@ -975,6 +983,7 @@ export default class DSelect extends Component<DSelectSignature> {
         <div
           class="d-select__panel"
           data-select-id={{this.listboxId}}
+          {{easePanelHeight}}
           {{on "focusout" this.interaction.handlePanelFocusOut}}
           {{this.watchSelectionStrip}}
           {{this.host.watchLoadContext}}

@@ -229,6 +229,65 @@
     }
   }
 
+  // A caret whose open glyph is the closed one pointing another way turns instead of being
+  // replaced. Right-to-left layouts mirror sideways glyphs, so quarter turns go the other way.
+  &__trigger[aria-expanded="true"] &__caret {
+    &.--turn-half {
+      rotate: 180deg;
+    }
+
+    &.--turn-cw {
+      rotate: 90deg;
+
+      .rtl & {
+        rotate: -90deg;
+      }
+    }
+
+    &.--turn-ccw {
+      rotate: -90deg;
+
+      .rtl & {
+        rotate: 90deg;
+      }
+    }
+  }
+
+  // The chevron keeps its quiet colour at rest and darkens while the trigger is in use.
+  @media (prefers-reduced-motion: no-preference) {
+    &__trigger:not(.--menu-item) &__caret {
+      transition:
+        color calc(120ms * var(--d-select-motion, 1)) ease-out,
+        rotate calc(150ms * var(--d-select-motion, 1))
+          var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+    }
+  }
+
+  &__trigger:is(:hover, :focus-within, [aria-expanded="true"]) {
+    &:not(.--menu-item) .d-select__caret {
+      color: var(--primary);
+    }
+
+    // An icon taking another's place grows in. Only while the trigger is in use, so page loads
+    // and re-renders stay still.
+    @media (prefers-reduced-motion: no-preference) {
+      :is(.d-select__caret, .d-select__pending-icon, .d-select__clear .d-icon) {
+        transition:
+          color calc(120ms * var(--d-select-motion, 1)) ease-out,
+          opacity calc(120ms * var(--d-select-motion, 1)) ease-out,
+          rotate calc(150ms * var(--d-select-motion, 1))
+            var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1)),
+          scale calc(150ms * var(--d-select-motion, 1))
+            var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+
+        @starting-style {
+          opacity: 0;
+          scale: 0.6;
+        }
+      }
+    }
+  }
+
   // Names what a slow source is loading, above its skeleton rows. It shares an option row's
   // padding and type size so it stands in for one row without changing the panel's height.
   &__loading-status {
@@ -238,6 +297,20 @@
     padding: 0.5em var(--d-select-option-padding-inline);
     color: var(--primary-medium);
     list-style: none;
+  }
+
+  // The skeleton fades in, and the results fade in when they replace it.
+  @media (prefers-reduced-motion: no-preference) {
+    &__listbox.--loading,
+    &__loading-status,
+    &__panel > .d-virtual-list,
+    &.--list:focus-within > .d-virtual-list {
+      transition: opacity calc(150ms * var(--d-select-motion, 1)) ease-out;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 
   &__content {
@@ -254,6 +327,31 @@
 
     > .fk-d-menu__inner-content {
       width: 100%;
+    }
+
+    // Unfolds from the edge that meets the trigger, quicker and closer than float-kit's own
+    // entrance. The exit is short because float-kit returns focus once it ends.
+    @media (prefers-reduced-motion: no-preference) {
+      &.fk-d-menu.-animated[data-placement] {
+        --d-select-panel-from: translateY(
+            calc(-1 * var(--d-select-panel-offset, 4px))
+          )
+          scale(var(--d-select-panel-scale, 0.97));
+        transform-origin: top center;
+        animation: d-select-panel-in calc(150ms * var(--d-select-motion, 1))
+          var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1)) forwards;
+      }
+
+      &.fk-d-menu.-animated[data-placement^="top"] {
+        --d-select-panel-from: translateY(var(--d-select-panel-offset, 4px))
+          scale(var(--d-select-panel-scale, 0.97));
+        transform-origin: bottom center;
+      }
+
+      &.fk-d-menu.-animated.-closing[data-placement] {
+        animation: d-select-panel-out calc(90ms * var(--d-select-motion, 1))
+          ease-in forwards;
+      }
     }
   }
 
@@ -295,7 +393,34 @@
       flex-shrink: 0;
     }
 
-    &:has(> .d-select__strip:focus-within) .d-select__option.--active {
+    // Runs only between the pixel heights the panel is held at while `--sizing`; its height is
+    // otherwise `auto`, which never transitions. With no duration the panel is never held.
+    @media (prefers-reduced-motion: no-preference) {
+      transition: height calc(90ms * var(--d-select-motion, 1))
+        var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    // Set while the panel eases to a new height. The list is briefly shorter or taller than its
+    // rows, so its scrollbar is hidden, but it still scrolls to follow the keyboard cursor. When
+    // the list will scroll once settled, its scrollbar keeps its room, unseen.
+    &.--sizing {
+      box-sizing: border-box;
+      overflow: clip;
+
+      > .d-virtual-list {
+        scrollbar-width: none;
+      }
+    }
+
+    &.--sizing-gutter > .d-virtual-list {
+      scrollbar-color: transparent transparent;
+      scrollbar-gutter: stable;
+      scrollbar-width: auto;
+    }
+
+    &:has(> .d-select__strip:focus-within)
+      .d-select__option.--active:not(:hover)::after {
+      opacity: 0;
       outline: none;
     }
 
@@ -343,6 +468,18 @@
     display: flex;
     min-width: 0;
     max-width: 100%;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity calc(140ms * var(--d-select-motion, 1)) ease-out,
+        scale calc(160ms * var(--d-select-motion, 1))
+          var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+
+      @starting-style {
+        opacity: 0;
+        scale: 0.85;
+      }
+    }
   }
 
   &__strip-remove {
@@ -398,20 +535,27 @@
     color: var(--primary-medium);
   }
 
+  // Block padding is left to DVirtualList, whose sizer this list is: it holds the rows' gap.
   &__listbox {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding-inline: 0;
   }
 
-  // DVirtualList's outer element scrolls; its inner listbox must not.
+  // DVirtualList's outer element scrolls; its inner listbox must not. The list places its rows
+  // itself, so it takes the rows' block inset through its padding token, not as padding.
   &__panel .d-virtual-list,
   &__listbox.--loading {
+    --d-virtual-list-padding-block: var(--d-select-row-inset, var(--space-1));
     flex: 0 1 auto;
     min-height: 0;
     max-height: var(--d-select-list-max-height, 20em);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  &__listbox.--loading {
+    padding-block: var(--d-select-row-inset, var(--space-1));
   }
 
   // Exposed on the containers so a row without a selection marker, and the mobile panel's search
@@ -421,7 +565,8 @@
     --d-select-option-padding-inline: 0.75em;
 
     &:has(> .d-select__chips .d-select__chip-list:focus-within)
-      .d-select__option.--active {
+      .d-select__option.--active:not(:hover)::after {
+      opacity: 0;
       outline: none;
     }
 
@@ -430,6 +575,8 @@
   }
 
   &__option {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--d-select-option-gap);
@@ -441,34 +588,101 @@
     // and only `anywhere` lets it shrink below its longest word.
     overflow-wrap: anywhere;
 
+    // The fills are drawn inset from the list's edges, on layers behind the content, so the row
+    // itself keeps its box and anything lined up with its padding stays put. The lower layer is
+    // the selected fill; the upper one is the hover, press and cursor fill, which fades out.
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--d-select-row-inset, var(--space-1));
+      z-index: -1;
+      border-radius: var(--d-border-radius);
+      pointer-events: none;
+    }
+
+    &::after {
+      background: var(--d-hover);
+      opacity: 0;
+    }
+
+    .discourse-no-touch &:not([aria-disabled="true"]):hover::after,
+    .discourse-touch &:not([aria-disabled="true"]):active::after,
+    &.--active::after {
+      opacity: 1;
+    }
+
+    // The cursor adds a fine accent ring that carries the contrast, also on a selected row. A row
+    // holding focus draws no ring of its own, which would double it.
+    &.--active::after {
+      outline: 1px solid var(--tertiary);
+      outline-offset: -1px;
+    }
+
+    &.--active:focus-visible {
+      outline: none;
+    }
+
+    // A row holding focus shows the cursor only where the browser would show focus, so a sheet
+    // opened by touch doesn't start on a highlighted row nobody chose. A key press shows it.
+    &.--active:focus:not(:focus-visible, :hover, :active)::after {
+      opacity: 0;
+      outline: none;
+    }
+
     &.--sticky {
       background: var(--secondary);
     }
 
+    // The line under the pinned rows keeps the same gap from their fills as the list's edges do.
     &.--sticky-last {
+      padding-block-end: calc(
+        0.5em + var(--d-select-row-inset, var(--space-1))
+      );
       border-block-end: 1px solid var(--primary-low);
-    }
 
-    // The cursor is an outline, not a fill, so it stays visible on a selected row.
-    &.--active {
-      outline: 2px solid var(--tertiary);
-      outline-offset: -2px;
-    }
-
-    .discourse-no-touch &:not([aria-disabled="true"]):hover {
-      background: var(--d-hover);
+      &::before,
+      &::after {
+        inset-block-end: var(--d-select-row-inset, var(--space-1));
+      }
     }
 
     // Set on the row, so a custom option block can't hide the selected state.
     &.--selected {
-      background: var(--d-selected);
       color: var(--d-selected-text-color);
       font-weight: 700;
+
+      &::before {
+        background: var(--d-selected);
+      }
+
+      // A selected row under the pointer or the cursor uses the paired hover token.
+      &::after {
+        background: var(--d-selected-hover);
+      }
+
+      // The checkbox carries the state, so toggling never reflows the label.
+      &:has(.d-select__option-selected-icon.--checkbox) {
+        font-weight: inherit;
+      }
     }
 
-    // A selected row under the pointer uses the paired hover token.
-    .discourse-no-touch &.--selected:not([aria-disabled="true"]):hover {
-      background: var(--d-selected-hover);
+    // A run of selected rows reads as one block.
+    &.--selected:not(.--sticky-last):has(+ .d-select__option.--selected) {
+      &::before,
+      &::after {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+    }
+
+    &.--selected:not(.--sticky-last) + &.--selected {
+      &::before,
+      &::after {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+      }
     }
 
     &[aria-disabled="true"] {
@@ -513,12 +727,55 @@
   &__option-selected-icon {
     flex: none;
     visibility: hidden;
+    opacity: 0;
+    scale: 0.5;
     color: var(--tertiary);
 
-    // A checkbox always shows; it is muted until selected.
+    // The check pops in, and shrinks away when deselected.
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        visibility calc(120ms * var(--d-select-motion, 1)),
+        opacity calc(120ms * var(--d-select-motion, 1)) ease-out,
+        scale calc(180ms * var(--d-select-motion, 1))
+          cubic-bezier(0.3, 0, 0, 1.5);
+    }
+
+    .d-select__option.--selected & {
+      opacity: 1;
+      scale: 1;
+    }
+
+    // A checkbox always shows; it is muted until selected. Its tick is a second glyph over the
+    // box, which pops in when the row is selected and shrinks away when it is not.
     &.--checkbox {
+      display: inline-grid;
       visibility: visible;
+      opacity: 1;
+      scale: 1;
       color: var(--primary-medium);
+
+      > .d-icon {
+        grid-area: 1 / 1;
+        width: 100%;
+        height: 100%;
+      }
+
+      > .d-select__option-tick {
+        opacity: 0;
+        scale: 0.5;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition:
+            opacity calc(120ms * var(--d-select-motion, 1)) ease-out,
+            scale calc(180ms * var(--d-select-motion, 1))
+              cubic-bezier(0.3, 0, 0, 1.5);
+        }
+
+        .d-select__option.--selected & {
+          opacity: 1;
+          scale: 1;
+        }
+      }
     }
   }
 
@@ -909,6 +1166,32 @@
     .discourse-no-touch &.--locked:hover {
       background: var(--primary-low);
     }
+
+    // A chip added while choosing grows in. Only then, so page loads and re-renders stay still.
+    @media (prefers-reduced-motion: no-preference) {
+      .d-select__trigger[aria-expanded="true"] &,
+      .d-select.--list:focus-within & {
+        transition:
+          opacity calc(140ms * var(--d-select-motion, 1)) ease-out,
+          scale calc(160ms * var(--d-select-motion, 1))
+            var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+
+        @starting-style {
+          opacity: 0;
+          scale: 0.85;
+        }
+      }
+    }
+  }
+
+  // A removed chip, still rendered while it shrinks away.
+  :is(&__chip, &__strip-item).--exiting {
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: d-select-chip-out calc(120ms * var(--d-select-motion, 1))
+        ease-in forwards;
+    }
   }
 
   &__chip-remove {
@@ -952,10 +1235,15 @@
 
     > .d-virtual-list,
     > .d-select__listbox.--loading {
+      --d-virtual-list-padding-block: var(--d-select-row-inset, var(--space-1));
       min-height: 0;
       max-height: var(--d-select-list-max-height, 20em);
       overflow-y: auto;
       overscroll-behavior: contain;
+    }
+
+    > .d-select__listbox.--loading {
+      padding-block: var(--d-select-row-inset, var(--space-1));
     }
 
     .filter-input-container {
@@ -967,7 +1255,8 @@
       margin: 0;
     }
 
-    &:not(:focus-within) .d-select__option.--active {
+    &:not(:focus-within) .d-select__option.--active:not(:hover)::after {
+      opacity: 0;
       outline: none;
     }
 
@@ -1040,6 +1329,26 @@
     margin-inline-start: auto;
     color: var(--primary-medium);
     pointer-events: none;
+  }
+}
+
+@keyframes d-select-panel-in {
+  from {
+    opacity: 0;
+    transform: var(--d-select-panel-from);
+  }
+}
+
+@keyframes d-select-panel-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes d-select-chip-out {
+  to {
+    opacity: 0;
+    scale: 0.85;
   }
 }
 

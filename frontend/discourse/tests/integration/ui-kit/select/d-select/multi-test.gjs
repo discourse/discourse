@@ -27,6 +27,11 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import {
+  finishExits,
+  normalMotion,
+  slowMotion,
+} from "discourse/tests/helpers/ui-kit/select/d-select-motion";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
@@ -35,6 +40,14 @@ import {
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
+
+/** The chips in field order, each marked when it is exiting. */
+function chipStates() {
+  return findAll(".d-select__chip").map(
+    (chip) =>
+      `${chip.dataset.name}${chip.classList.contains("--exiting") ? " (exiting)" : ""}`
+  );
+}
 
 class MultiHost extends Component {
   @tracked value = this.args.value ?? [];
@@ -184,6 +197,112 @@ module(
 
       await click(".d-select__chip .d-select__chip-remove");
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
+    });
+
+    test("with motion on, a removed chip stays out of reach of keys and assistive technology until its exit ends", async function (assert) {
+      slowMotion();
+      try {
+        await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
+        await click(
+          ".d-select__chip[data-name='Banana'] .d-select__chip-remove"
+        );
+
+        assert
+          .dom(".d-select__chip:not(.--exiting)")
+          .exists({ count: 2 }, "two chips are held");
+        const exiting = find(".d-select__chip.--exiting");
+        assert
+          .dom(exiting)
+          .hasAttribute("data-name", "Banana", "the removed chip is exiting");
+        assert.true(exiting.inert, "nothing in it can be reached");
+        assert
+          .dom(exiting)
+          .hasAttribute("aria-hidden", "true", "and it is not announced");
+        assert
+          .dom("[id]", exiting)
+          .doesNotExist("it has no ids that a held chip could share");
+        assert.true(
+          accessibleName(
+            find(
+              ".d-select__chip[data-name='Cherry pie'] .d-select__chip-remove"
+            )
+          ).startsWith("Cherry"),
+          "the next chip is still named after its own label"
+        );
+
+        const apple = find(
+          ".d-select__chip[data-name='Apple'] .d-select__chip-remove"
+        );
+        apple.focus();
+        await triggerKeyEvent(apple, "keydown", "ArrowRight");
+        assert
+          .dom(document.activeElement.closest(".d-select__chip"))
+          .hasAttribute("data-name", "Cherry pie", "arrow keys pass over it");
+
+        await finishExits();
+        assert.dom(".d-select__chip").exists({ count: 2 }, "then it is gone");
+      } finally {
+        normalMotion();
+      }
+    });
+
+    test("with motion on, a value set from outside lets only the dropped chips exit, in their places", async function (assert) {
+      slowMotion();
+      try {
+        const held = tracked([1, 2, 3]);
+        const onChange = (next) => (held.value = next);
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{held.value}}
+            />
+          </template>
+        );
+
+        held.value = [1, 3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana (exiting)", "Cherry pie"],
+          "a chip dropped from the middle exits between its neighbours"
+        );
+
+        held.value = [3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple (exiting)", "Banana (exiting)", "Cherry pie"],
+          "the kept chip shows once, after the two exiting"
+        );
+
+        held.value = [];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple (exiting)", "Banana (exiting)", "Cherry pie (exiting)"],
+          "chips removed one after another exit in their original order"
+        );
+
+        held.value = [1, 2, 3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana", "Cherry pie"],
+          "values set back while exiting are present again, each once"
+        );
+
+        await finishExits();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana", "Cherry pie"],
+          "and nothing exits afterwards"
+        );
+      } finally {
+        normalMotion();
+      }
     });
 
     test("each chip is a list item with an inner remove button named for its label", async function (assert) {
@@ -585,7 +704,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("multi rows draw an empty box unselected and a checked box selected", async function (assert) {
+    test("multi rows draw a box, and only a selected row shows its tick", async function (assert) {
       await render(
         <template>
           <DefaultHost @multiple={{true}} @value={{array 1}} />
@@ -593,19 +712,41 @@ module(
       );
       await click("[role='combobox']");
 
-      assert
-        .dom("[role='option'][aria-selected='true'] .d-icon-far-square-check")
-        .exists("the selected row draws a checked box");
+      const tick = (state) =>
+        find(
+          `[role='option'][aria-selected='${state}'] .d-select__option-selected-icon .d-icon-far-square-check`
+        );
       assert
         .dom("[role='option'][aria-selected='false'] .d-icon-far-square")
         .exists("an unselected row draws an empty box rather than a gap");
+      assert.strictEqual(
+        getComputedStyle(tick(true)).opacity,
+        "1",
+        "the selected row shows its tick"
+      );
+      assert.strictEqual(
+        getComputedStyle(tick(false)).opacity,
+        "0",
+        "an unselected row hides its tick"
+      );
       assert
-        .dom("svg.d-select__option-selected-icon")
+        .dom(".d-select__option-selected-icon svg")
         .hasAttribute(
           "aria-hidden",
           "true",
           "the glyphs stay hidden from assistive tech, leaving aria-selected as the state channel"
         );
+
+      const row = find("[role='option'][aria-selected='false']");
+      const unselected = tick(false);
+      await click(row);
+      assert.dom(row).hasAttribute("aria-selected", "true");
+      assert.strictEqual(
+        row.querySelector(".d-icon-far-square-check"),
+        unselected,
+        "selecting a row keeps its tick, so the tick can animate in and out"
+      );
+      assert.strictEqual(getComputedStyle(unselected).opacity, "1");
     });
 
     test("a consumer @selectedIcon keeps its show-when-selected behaviour", async function (assert) {
