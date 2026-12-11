@@ -238,14 +238,14 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
     return record.id === ALL_TAGS_ID || record.id === NO_TAG_ID;
   }
 
+  /**
+   * Searches the server for a typed query. Lists the top tags, or `@options`, without a promise,
+   * so the select shows its skeleton at once when a search replaces them.
+   */
   @action
-  async load(filter: string) {
+  load(filter: string) {
     if (filter && !this.args.options) {
-      const result = await searchTags(filter, {
-        context: { everyTag: true, categoryId: this.args.categoryId },
-        siteSettings: this.siteSettings,
-      });
-      return result.items.map((row) => this.#option(row, tagSettings(row)));
+      return this.#search(filter);
     }
     // A tag shows its description; the caller's own settings come on top.
     const options =
@@ -352,6 +352,14 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       this.args.multiple ? { ...tag, nameKey: nameKey(tag) } : tag,
       settings
     );
+  }
+
+  async #search(filter: string) {
+    const result = await searchTags(filter, {
+      context: { everyTag: true, categoryId: this.args.categoryId },
+      siteSettings: this.siteSettings,
+    });
+    return result.items.map((row) => this.#option(row, tagSettings(row)));
   }
 
   <template>

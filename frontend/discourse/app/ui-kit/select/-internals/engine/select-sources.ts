@@ -173,10 +173,11 @@ export class PagedQuery {
   startedAbort?: AbortController;
 
   /**
-   * Whether the query follows a change of `@loadContext` that no page has answered yet, so the
-   * rows on screen are invalid.
+   * Whether the rows on screen came from another source than this query's, and no page has
+   * answered it yet: after a change of `@loadContext`, or a synchronous answer followed by a
+   * promise. Those rows are invalid.
    */
-  fromContextChange = false;
+  replacesRows = false;
 
   /** The request in flight, released when it settles or is aborted. */
   request?: Promise<SelectLoadResult>;
@@ -409,25 +410,27 @@ export class PagedSource {
     const previous = this.#state.query;
     previous.startedAbort?.abort();
     const query = new PagedQuery();
-    // Typing before the new context's first page lands must not bring the old rows back.
-    query.fromContextChange =
+    // Typing before the new source's first page lands must not bring the old rows back.
+    query.replacesRows =
       !!opts.contextChanged ||
-      (previous.fromContextChange && previous.settledReveal == null);
+      (previous.replacesRows && previous.settledReveal == null);
     this.#state.query = query;
   }
 
   /**
-   * Whether the current query, or one it replaced before any page landed, followed a change of
-   * `@loadContext`.
+   * Whether the current query, or one it replaced before any page landed, replaces rows from
+   * another source.
    */
-  fromContextChange(): boolean {
-    return this.#state.query.fromContextChange;
+  replacesRows(): boolean {
+    return this.#state.query.replacesRows;
   }
 
   /**
    * Asks the loader for the current query's first page now, outside render. A synchronous answer
    * is stored at once, so the list renders it instead of the previous query's rows. A promise or
-   * a throw is left for the list's own request, so the loader is never asked twice.
+   * a throw is left for the list's own request, so the loader is never asked twice. Only a loader
+   * that last answered synchronously is asked here, so a promise means the rows on screen came
+   * from another source.
    */
   loadNow(): void {
     const query = this.#state.query;
@@ -448,6 +451,7 @@ export class PagedSource {
       Promise.resolve(answer).catch(() => {});
       query.started = () => answer;
       query.startedAbort = controller;
+      query.replacesRows = true;
       return;
     }
     this.#acceptPage(query, answer as SelectLoadResult);

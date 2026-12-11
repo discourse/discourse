@@ -736,11 +736,12 @@ export default class SelectEngine {
   }
 
   /**
-   * Whether a server source is loading for a changed `@loadContext`. The rows on screen belong to
-   * the old context, so they must not stay pickable.
+   * Whether a server source is loading rows that replace another source's: after a changed
+   * `@loadContext`, or when a loader that answered synchronously answers with a promise. The rows
+   * on screen don't answer the query, so they must not stay pickable.
    */
-  get contextReloadPending(): boolean {
-    return this.serverPending && (this.#paged?.fromContextChange() ?? false);
+  get replacingRows(): boolean {
+    return this.serverPending && (this.#paged?.replacesRows() ?? false);
   }
 
   /** Whether a server source has not finished its first page yet. */

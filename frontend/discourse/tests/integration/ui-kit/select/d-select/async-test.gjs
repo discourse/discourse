@@ -1522,6 +1522,45 @@ module(
       assert.deepEqual(names(), ["Bilberry"], "the answer replaces them");
     });
 
+    test("a promise after a synchronous answer shows the skeleton on the keystroke", async function (assert) {
+      const answers = {};
+      const load = (filter) =>
+        filter
+          ? new Promise((resolve) => (answers[filter] = resolve))
+          : [
+              { id: 1, name: "Apple" },
+              { id: 2, name: "Banana" },
+            ];
+      const names = () =>
+        findAll("[role='option']").map((option) => option.textContent.trim());
+      await render(<template><DSelect @load={{load}} /></template>);
+      await click("[role='combobox']");
+      assert.deepEqual(names(), ["Apple", "Banana"]);
+
+      const input = find("[role='combobox']");
+      input.value = "b";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      assert.true(Boolean(answers.b), "the query is asked at once");
+      await rerender();
+      assert.deepEqual(names(), [], "the earlier rows are gone");
+      assert
+        .dom(".d-select__skeleton")
+        .exists("the skeleton shows in the keystroke's render");
+
+      input.value = "bi";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await rerender();
+      assert.deepEqual(
+        names(),
+        [],
+        "typing on before an answer doesn't bring the earlier rows back"
+      );
+      await waitUntil(() => answers.bi);
+      answers.bi([{ id: 3, name: "Bilberry" }]);
+      await settled();
+      assert.deepEqual(names(), ["Bilberry"], "the answer replaces it");
+    });
+
     test("retained rows hold keyboard activation before the skeleton", async function (assert) {
       let resolve;
       let requested = false;

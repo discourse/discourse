@@ -7,6 +7,7 @@ import {
   find,
   findAll,
   render,
+  rerender,
   settled,
   triggerKeyEvent,
 } from "@ember/test-helpers";
@@ -142,6 +143,27 @@ module(
         await click(".d-select__trigger");
 
         assert.dom(".d-select__panel .d-icon-magnifying-glass").exists();
+      });
+
+      test("a search shows the skeleton on its first keystroke, not the top tags", async function (assert) {
+        stubSearch();
+        this.site.set("top_tags", TOP_TAGS);
+        await render(<template><DSelectTagFilter /></template>);
+        await click(".d-select__trigger");
+        assert.true(Boolean(optionNamed("alpha")), "the top tags are listed");
+
+        const input = find(".d-select__panel input");
+        input.value = "u";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await rerender();
+        assert.dom("[role='option']").doesNotExist("no top tag stays listed");
+        assert.dom(".d-select__skeleton").exists();
+
+        await settled();
+        assert.deepEqual(
+          findAll("[role='option']").map((row) => row.textContent.trim()),
+          ["bug", "ui"]
+        );
       });
 
       test("tag drop parity: a long tag keeps its count on its line", async function (assert) {

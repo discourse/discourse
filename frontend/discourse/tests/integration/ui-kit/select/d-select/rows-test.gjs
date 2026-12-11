@@ -2364,7 +2364,9 @@ module(
       const allowCreate = sinon.spy(() => true);
       const load = (filter) => {
         asked.push(filter);
-        return filter === "apx" ? pending.promise : [{ id: 1, name: "Apple" }];
+        return filter === "apx"
+          ? pending.promise
+          : Promise.resolve([{ id: 1, name: "Apple" }]);
       };
 
       await render(
