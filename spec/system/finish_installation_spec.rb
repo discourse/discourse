@@ -166,7 +166,9 @@ RSpec.describe "Finish Installation" do
         expect(finish_installation_page).to have_password_error
 
         finish_installation_page.fill_username("newadmin").fill_password("short").submit
-        expect(finish_installation_page).to have_password_error("too short")
+        expect(finish_installation_page).to have_password_error(
+          I18n.t("activerecord.errors.messages.too_short", count: SiteSetting.min_password_length),
+        )
       end
 
       it "registers admin and redirects to confirm email page" do

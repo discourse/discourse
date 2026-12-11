@@ -47,16 +47,18 @@ describe "Admin User Page" do
     admin_user_page.visit(user)
 
     state = ".admin-user__trust-level-state"
-    expect(page).to have_css(state, exact_text: "Automatic")
+    automatic = I18n.t("admin_js.admin.user.trust_level_automatic")
+    lock_level = I18n.t("admin_js.admin.user.lock_trust_level")
+    expect(page).to have_css(state, exact_text: automatic)
     page.execute_script("document.body.dataset.trustLevelTest = 'same-page'")
-    click_button "Lock level"
+    click_button lock_level
 
-    expect(page).to have_css(state, exact_text: "Locked")
+    expect(page).to have_css(state, exact_text: I18n.t("admin_js.admin.user.trust_level_locked"))
     expect(admin_user_page).to have_change_trust_level_dropdown_enabled
-    click_button "Unlock level"
+    click_button I18n.t("admin_js.admin.user.unlock_trust_level")
 
-    expect(page).to have_css(state, exact_text: "Automatic")
-    expect(page).to have_button("Lock level")
+    expect(page).to have_css(state, exact_text: automatic)
+    expect(page).to have_button(lock_level)
     expect(page).to have_css(".change-trust-level-dropdown .select-kit-header[data-value='0']")
     expect(page).to have_css("body[data-trust-level-test='same-page']")
   end
@@ -102,7 +104,9 @@ describe "Admin User Page" do
       admin_user_page.visit(user)
 
       expect(page).to have_css(".display-row.username")
-      expect(page.title).to eq("#{user.username} - Users - Admin - Discourse")
+      expect(page.title).to eq(
+        "#{user.username} - #{I18n.t("admin_js.admin.config.users.title")} - #{I18n.t("js.admin_title")} - #{SiteSetting.title}",
+      )
       expect(admin_user_page).to have_suspend_button
       expect(admin_user_page).to have_silence_button
 
@@ -297,7 +301,11 @@ describe "Admin User Page" do
         suspend_user_modal.perform
 
         expect(suspend_user_modal).to have_error_message(
-          "User was already suspended by #{current_user.username} just now.",
+          I18n.t(
+            "user.already_suspended",
+            staff: current_user.username,
+            time_ago: I18n.t("datetime.distance_in_words_verbose.less_than_x_seconds"),
+          ),
         )
         expect(suspend_user_modal).to be_open
       end
@@ -391,7 +399,7 @@ describe "Admin User Page" do
       admin_users_page.user_row(user.id).username.click
 
       # ensure the automatic groups are displayed
-      page.find(".admin-user__automatic-groups").has_text?("trust_level")
+      page.find(".admin-user__automatic-groups").has_text?(Group[:trust_level_0].name)
     end
 
     describe "with user action logs" do

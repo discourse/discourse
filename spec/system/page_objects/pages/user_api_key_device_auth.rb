@@ -20,19 +20,22 @@ module PageObjects
       def has_write_warning?
         has_css?(
           ".authorize-api-key__write-warning",
-          text: I18n.t("user_api_key.write_scope_warning"),
+          text: I18n.t("js.user_api_key.write_scope_warning"),
         )
       end
 
       def has_unregistered_app_warning?
         has_css?(
           ".authorize-api-key__unregistered-warning",
-          text: I18n.t("user_api_key.device.unregistered_app_warning"),
+          text: I18n.t("js.user_api_key.device.unregistered_app_warning"),
         )
       end
 
       def has_expiry_notice?(application_name:)
-        has_css?(".authorize-api-key__expiry", text: "Expires:")
+        has_css?(
+          ".authorize-api-key__expiry",
+          text: I18n.t("js.user_api_key.device.expiry_notice", expires_at: "").strip,
+        )
       end
 
       def enter_code(code)
@@ -48,33 +51,36 @@ module PageObjects
       end
 
       def click_continue
-        click_button(I18n.t("user_api_key.device.continue"))
+        click_button(I18n.t("js.user_api_key.device.continue"))
         self
       end
 
       def click_authorize
         if has_css?(
              ".authorize-api-key__buttons .btn-primary",
-             text: I18n.t("user_api_key.authorize"),
+             text: I18n.t("js.user_api_key.authorize"),
              wait: 0,
            )
           find(
             ".authorize-api-key__buttons .btn-primary",
-            text: I18n.t("user_api_key.authorize"),
+            text: I18n.t("js.user_api_key.authorize"),
           ).click
         else
-          click_button(I18n.t("user_api_key.authorize"))
+          click_button(I18n.t("js.user_api_key.authorize"))
         end
         self
       end
 
       def has_invalid_code_message?
-        has_css?(".form-kit__errors", text: I18n.t("user_api_key.device.invalid_code"))
+        has_css?(".form-kit__errors", text: I18n.t("js.user_api_key.device.invalid_code"))
       end
 
       def has_completion_message?
-        has_css?(".authorize-api-key h1", text: I18n.t("user_api_key.device.complete"), wait: 10) &&
-          has_css?(".authorize-api-key p", text: I18n.t("user_api_key.device.return_to_cli"))
+        has_css?(
+          ".authorize-api-key h1",
+          text: I18n.t("js.user_api_key.device.complete"),
+          wait: 10,
+        ) && has_css?(".authorize-api-key p", text: I18n.t("js.user_api_key.device.return_to_cli"))
       end
     end
   end

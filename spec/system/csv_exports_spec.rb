@@ -11,6 +11,10 @@ RSpec.describe "CSV Exports" do
     sign_in(admin)
   end
 
+  def export_complete_subject(export_title)
+    I18n.t("system_messages.csv_export_succeeded.subject_template", export_title:)
+  end
+
   context "with user list" do
     fab!(:group1, :group)
     fab!(:group2, :group)
@@ -51,10 +55,10 @@ RSpec.describe "CSV Exports" do
 
     it "exports data" do
       visit "admin/users/list/active"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[User List] Data export complete"
+      click_link export_complete_subject("User List")
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
@@ -147,10 +151,10 @@ RSpec.describe "CSV Exports" do
 
     it "exports data" do
       visit "admin/logs/staff_action_logs"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[Staff Action] Data export complete"
+      click_link export_complete_subject("Staff Action")
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
@@ -179,15 +183,17 @@ RSpec.describe "CSV Exports" do
 
     it "exports the Bookmarks report" do
       visit "admin/reports/bookmarks"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[Bookmarks] Data export complete"
+      click_link export_complete_subject(I18n.t("reports.bookmarks.title"))
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
       expect(exported_data.length).to be(2)
-      expect(exported_data.first).to eq(%w[Day Count])
+      expect(exported_data.first).to eq(
+        [I18n.t("reports.default.labels.day"), I18n.t("reports.default.labels.count")],
+      )
       expect(exported_data.second).to eq([Time.current.strftime("%Y-%m-%d"), "1"])
     ensure
       csv_export_pm_page.clear_downloads
@@ -200,10 +206,10 @@ RSpec.describe "CSV Exports" do
 
     it "exports data" do
       visit "admin/logs/screened_emails"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[Screened Email] Data export complete"
+      click_link export_complete_subject("Screened Email")
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
@@ -237,10 +243,10 @@ RSpec.describe "CSV Exports" do
 
     it "exports data" do
       visit "admin/logs/screened_ip_addresses"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[Screened Ip] Data export complete"
+      click_link export_complete_subject("Screened Ip")
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
@@ -269,10 +275,10 @@ RSpec.describe "CSV Exports" do
 
     it "exports data" do
       visit "admin/logs/screened_urls"
-      click_button "Export"
+      click_button I18n.t("admin_js.admin.export_csv.button_text")
 
       visit "/u/#{admin.username}/messages"
-      click_link "[Screened Url] Data export complete"
+      click_link export_complete_subject("Screened Url")
       expect(csv_export_pm_page).to have_download_link
       exported_data = csv_export_pm_page.download_and_extract
 
