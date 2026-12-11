@@ -27,8 +27,12 @@ describe "Admin Welcome Banner Config" do
 
       config_page.visit
 
-      expect(config_page.header_new_members_value).to eq("Welcome, %{preferred_display_name}!")
-      expect(config_page.search_placeholder_value).to eq("Search")
+      expect(config_page.header_new_members_value).to eq(
+        I18n.t("js.welcome_banner.header.new_members"),
+      )
+      expect(config_page.search_placeholder_value).to eq(
+        I18n.t("js.welcome_banner.search_placeholder"),
+      )
 
       config_page.select_locale("fr")
 
@@ -54,7 +58,9 @@ describe "Admin Welcome Banner Config" do
       expect(french_override.value).to eq("Bonjour %{preferred_display_name}!")
 
       config_page.visit
-      expect(config_page.header_new_members_value).to eq("Welcome, %{preferred_display_name}!")
+      expect(config_page.header_new_members_value).to eq(
+        I18n.t("js.welcome_banner.header.new_members"),
+      )
     end
 
     it "does not overwrite existing translation overrides when switching locales without changes" do

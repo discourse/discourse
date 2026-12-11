@@ -37,7 +37,7 @@ describe "Welcome banner" do
         expect(banner).to be_visible
         expect(banner).to have_no_subheader
         TranslationOverride.upsert!(
-          "en",
+          I18n.locale,
           "js.welcome_banner.subheader.anonymous_members",
           "Something about us.",
         )
@@ -45,7 +45,7 @@ describe "Welcome banner" do
         expect(banner).to have_anonymous_subheader
 
         TranslationOverride.upsert!(
-          "en",
+          I18n.locale,
           "js.welcome_banner.subheader.logged_in_members",
           "We are so cool!",
         )
