@@ -97,6 +97,24 @@ module SystemHelpers
     SiteSetting.port = Capybara.server_port
     SiteSetting.external_system_avatars_url = ""
     SiteSetting.enable_user_tips = false
+
+    # Runs system specs with the site and the spec process in another language,
+    # e.g. `SYSTEM_SPEC_LOCALE=de bin/rspec spec/system`. Specs that use
+    # `I18n.t` for interface texts then expect the translated text. Examples
+    # tagged `english_only` check English wording or formats and stay in English.
+    # Seeded categories, topics and automatic groups get their names in that
+    # language, like on a site that was set up in it.
+    if (locale = ENV["SYSTEM_SPEC_LOCALE"]).present? &&
+         !RSpec.current_example&.metadata&.[](:english_only)
+      SiteSetting.default_locale = locale
+      I18n.locale = locale
+      SeedData::Categories.with_default_locale.update
+      # A site set up in that language has no redirect from the English slug.
+      Permalink.where(category_id: SiteSetting.uncategorized_category_id).delete_all
+      SeedData::Topics.with_default_locale.update
+      localize_automatic_group_names
+    end
+
     if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?
       s3_host = URI(ENV.fetch("S3_SYSTEM_TEST_ENDPOINT")).host
       s3_bucket = ENV.fetch("S3_SYSTEM_TEST_BUCKET")
@@ -105,6 +123,20 @@ module SystemHelpers
           SiteSetting.allowed_internal_hosts.to_s.split("|") + [s3_host, "#{s3_bucket}.#{s3_host}"]
         ).join("|")
     end
+  end
+
+  # Only the names, like `Group.refresh_automatic_group!` sets them: refreshing
+  # would also change who is in the trust level groups.
+  def localize_automatic_group_names
+    Group
+      .where(id: Group::AUTO_GROUPS.values)
+      .each do |group|
+        key = Group::AUTO_GROUPS.key(group.id)
+        name = I18n.t("groups.default_names.#{key}")
+        group.name = name if Group.can_use_name?(name, group)
+        group.full_name = I18n.t("groups.default_full_names.#{key}")
+        group.save!(validate: false) if group.changed?
+      end
   end
 
   # Waits until the browser has handled every MessageBus message published so
