@@ -38,7 +38,7 @@ describe "PM user removal" do
     sign_in(recipient)
     pm =
       create_post(
-        user: other_user,
+        user: current_user,
         target_usernames: [recipient.username],
         archetype: Archetype.private_message,
       ).topic
