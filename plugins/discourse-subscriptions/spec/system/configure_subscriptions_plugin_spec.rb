@@ -5,6 +5,14 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
 
   let(:config_page) { PageObjects::Pages::AdminSubscriptionsConfig.new }
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  let(:tab_labels) do
+    [
+      I18n.t("admin_js.admin.plugins.change_settings_short"),
+      I18n.t("js.discourse_subscriptions.admin.products.title"),
+      I18n.t("js.discourse_subscriptions.admin.coupons.title"),
+      I18n.t("js.discourse_subscriptions.admin.subscriptions.title"),
+    ]
+  end
 
   before do
     SiteSetting.discourse_subscriptions_enabled = true
@@ -20,7 +28,7 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
     config_page.visit
 
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/products")
-    expect(config_page).to have_tabs("Settings", "Products", "Coupons", "Subscriptions")
+    expect(config_page).to have_tabs(*tab_labels)
   end
 
   it "takes the admin to the settings tab when only the secret key is set" do
@@ -34,9 +42,9 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
   it "opens Settings by default without Stripe keys and explains the empty Products tab" do
     config_page.visit
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/settings")
-    expect(config_page).to have_tabs("Settings", "Products", "Coupons", "Subscriptions")
+    expect(config_page).to have_tabs(*tab_labels)
 
-    config_page.click_tab("Products")
+    config_page.click_tab(I18n.t("js.discourse_subscriptions.admin.products.title"))
 
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/products")
     expect(config_page).to have_stripe_unconfigured_notice
@@ -48,7 +56,7 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
     config_page.visit
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/settings")
 
-    config_page.click_tab("Products")
+    config_page.click_tab(I18n.t("js.discourse_subscriptions.admin.products.title"))
 
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/products")
     expect(config_page).to have_stripe_unconfigured_notice

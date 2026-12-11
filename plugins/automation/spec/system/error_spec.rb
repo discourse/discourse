@@ -14,7 +14,9 @@ describe "DiscourseAutomation | error" do
   context "when saving the form with an error" do
     it "shows the error correctly" do
       new_automation_page.visit
-      find(".admin-section-landing__header-filter").set("create a post")
+      find(".admin-section-landing__header-filter").set(
+        I18n.t("discourse_automation.scriptables.post.title"),
+      )
       find(".admin-section-landing-item", match: :first).click
 
       automation_page.set_name("aaaaa").set_triggerables("recurring").update
