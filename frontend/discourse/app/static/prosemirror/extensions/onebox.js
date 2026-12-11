@@ -87,6 +87,21 @@ function bareLink(node) {
   }
 }
 
+function previewHref(node, parent, index) {
+  if (node?.type.name === "onebox_inline") {
+    return node.attrs.url;
+  }
+  const link = bareLink(node);
+  // Formatting can split one link into several text nodes.
+  if (
+    link &&
+    !link.isInSet(parent.maybeChild(index - 1)?.marks ?? []) &&
+    !link.isInSet(parent.maybeChild(index + 1)?.marks ?? [])
+  ) {
+    return link.attrs.href;
+  }
+}
+
 function takesOneboxSlot(doc, node, pos) {
   if (ONEBOX_NODE_TYPES.has(node.type.name)) {
     return true;
@@ -256,32 +271,41 @@ const extension = {
 
     // Scans for linkified URLs and creates onebox loading decorations.
     // `forceUrl` bypasses selection/topLevel/failed checks for that URL.
-    function scanForOneboxLinks(doc, decoSet, tr, forceUrl) {
+    function scanForOneboxLinks(doc, decoSet, tr, forceUrl, leftBlock) {
       const decorations = [];
       if (isNestedDoc(doc)) {
         return decorations;
       }
 
       const pastLimit = oneboxesPastLimit(doc, maxOneboxes());
-      doc.descendants((node, pos) => {
-        const link = bareLink(node);
-
+      const { from, to } = leftBlock ?? { from: 0, to: doc.content.size };
+      doc.nodesBetween(from, to, (node, pos, parent, index) => {
+        const inlineCard = node.type.name === "onebox_inline";
+        if (leftBlock && !inlineCard) {
+          return;
+        }
+        const href = previewHref(node, parent, index);
         if (
-          link &&
-          getLinkify().test(node.text) &&
+          href &&
+          (inlineCard || getLinkify().test(node.text)) &&
           !pastLimit.has(pos) &&
           decoSet.find(pos, pos + node.nodeSize).length === 0
         ) {
-          const isForced = forceUrl === link.attrs.href;
-
-          if (!isForced && !isOutsideSelection(pos, node.nodeSize, tr)) {
+          const isForced = forceUrl === href;
+          let oneboxType = oneboxTypeAtPos(doc, pos);
+          if (inlineCard) {
+            if (
+              oneboxType !== "full" ||
+              selectionInSameBlock(doc, pos, tr.selection)
+            ) {
+              return;
+            }
+          } else if (!isForced && !isOutsideSelection(pos, node.nodeSize, tr)) {
             return;
           }
 
-          let oneboxType = oneboxTypeAtPos(doc, pos);
-
           // Hold a trailing-whitespace link inline while the cursor is on its
-          // line, so the user can keep typing; appendTransaction promotes it.
+          // line, so the user can keep typing.
           if (
             !isForced &&
             oneboxType === "full" &&
@@ -291,15 +315,11 @@ const extension = {
             oneboxType = "inline";
           }
 
-          if (
-            !isForced &&
-            isTopLevel(link.attrs.href) &&
-            oneboxType === "inline"
-          ) {
+          if (!isForced && isTopLevel(href) && oneboxType === "inline") {
             return;
           }
 
-          if (!isForced && failedUrls[oneboxType].has(link.attrs.href)) {
+          if (!isForced && failedUrls[oneboxType].has(href)) {
             return;
           }
 
@@ -309,7 +329,7 @@ const extension = {
               pos + node.nodeSize,
               { class: "onebox-loading", nodeName: "span" },
               {
-                oneboxUrl: link.attrs.href,
+                oneboxUrl: href,
                 oneboxType,
                 forceRetry: isForced,
               }
@@ -337,7 +357,7 @@ const extension = {
         init() {
           return DecorationSet.empty;
         },
-        apply(tr, set) {
+        apply(tr, set, oldState) {
           const meta = tr.getMeta(plugin);
 
           if (meta?.removeDecorations) {
@@ -356,6 +376,7 @@ const extension = {
             );
           }
 
+          let leftBlock;
           if (!tr.docChanged) {
             if (meta?.inlineOneboxes) {
               const decosToUpdate = set.find(
@@ -413,7 +434,16 @@ const extension = {
             }
 
             if (!meta?.forceOneboxUrl && !meta?.removeDecorations?.length) {
-              return set;
+              if (!tr.selectionSet || oldState.selection.eq(tr.selection)) {
+                return set;
+              }
+              leftBlock = topBlockRange(tr.doc, oldState.selection.from);
+              if (
+                tr.selection.from >= leftBlock.from &&
+                tr.selection.to <= leftBlock.to
+              ) {
+                return set;
+              }
             }
           }
 
@@ -421,7 +451,8 @@ const extension = {
             tr.doc,
             set,
             tr,
-            meta?.forceOneboxUrl
+            meta?.forceOneboxUrl,
+            leftBlock
           );
 
           return set.add(tr.doc, decorations);
@@ -556,11 +587,21 @@ const extension = {
             const tr = view.state.tr;
 
             for (const decoration of sortedDecos) {
-              const nodeAtPos = tr.doc.nodeAt(decoration.from);
-
-              const matchingLink = bareLink(nodeAtPos);
+              const $pos = tr.doc.resolve(decoration.from);
+              const nodeAtPos = $pos.nodeAfter;
+              const inlineCard = nodeAtPos?.type.name === "onebox_inline";
+              const href = previewHref(nodeAtPos, $pos.parent, $pos.index());
               if (
-                matchingLink?.attrs.href !== decoration.spec.oneboxUrl ||
+                href !== decoration.spec.oneboxUrl ||
+                nodeAtPos.nodeSize !== decoration.to - decoration.from ||
+                $pos.textOffset !== 0 ||
+                (inlineCard &&
+                  (decoration.spec.oneboxType !== "full" ||
+                    selectionInSameBlock(
+                      tr.doc,
+                      decoration.from,
+                      tr.selection
+                    ))) ||
                 (decoration.spec.oneboxType === "full" &&
                   oneboxTypeAtPos(tr.doc, decoration.from) !== "full")
               ) {
@@ -592,10 +633,9 @@ const extension = {
                 if (decoration.spec.oneboxHtml) {
                   const { schema } = view.state;
                   const attrs = {
-                    url: nodeAtPos.text,
+                    url: inlineCard ? nodeAtPos.attrs.url : nodeAtPos.text,
                     html: decoration.spec.oneboxHtml,
                   };
-                  const $pos = tr.doc.resolve(decoration.from);
                   if (
                     $pos.nodeBefore?.type === schema.nodes.hard_break ||
                     $pos.parent.maybeChild($pos.index() + 1)?.type ===
@@ -607,7 +647,7 @@ const extension = {
                       decoration.to,
                       schema.nodes.onebox_line.create({
                         ...attrs,
-                        href: matchingLink.attrs.href,
+                        href,
                       })
                     );
                   } else {
@@ -651,22 +691,12 @@ const extension = {
         };
       },
 
-      // Promote an inline onebox to a full preview once it ends up alone on its
-      // line (e.g. after Enter, or surrounding text is removed), matching how it
-      // cooks. Resets it to a link so scanForOneboxLinks reuses the fetch path.
       appendTransaction(transactions, prevState, state) {
-        const docChanged = transactions.some((tr) => tr.docChanged);
-        const selectionChanged = !prevState.selection.eq(state.selection);
-
-        if ((!docChanged && !selectionChanged) || isNestedDoc(state.doc)) {
+        if (
+          !transactions.some((tr) => tr.docChanged) ||
+          isNestedDoc(state.doc)
+        ) {
           return;
-        }
-
-        // Re-check the block the cursor just left, mapped to the near side of
-        // any split so it lands in the paragraph left behind (e.g. by Enter).
-        let leftPos = prevState.selection.from;
-        for (const tr of transactions) {
-          leftPos = tr.mapping.map(leftPos, -1);
         }
 
         const tr = state.tr;
@@ -688,52 +718,21 @@ const extension = {
             tr.setSelection(selection);
           }
         }
-        const selection = tr.selection;
-        const inspected = new Set();
         const pastLimit = oneboxesPastLimit(state.doc, maxOneboxes());
 
         // a marked-up url no longer oneboxes, and the preview can't show it
-        if (docChanged) {
-          state.doc.descendants((node, nodePos) => {
-            if (
-              node.type.name === "onebox_line" &&
-              (node.marks.length ||
-                oneboxTypeAtPos(state.doc, nodePos) !== "full") &&
-              !pastLimit.has(nodePos)
-            ) {
-              oneboxToLink(state, tr, node, nodePos, node.marks);
-            } else if (
-              node.type.name === "onebox_inline" &&
-              node.marks.length
-            ) {
-              tr.setNodeMarkup(tr.mapping.map(nodePos), null, node.attrs, []);
-            }
-          });
-        }
-
-        for (const position of [selection.from, leftPos]) {
-          const { from, to } = topBlockRange(state.doc, position);
-          if (inspected.has(from)) {
-            continue;
+        state.doc.descendants((node, nodePos) => {
+          if (
+            node.type.name === "onebox_line" &&
+            (node.marks.length ||
+              oneboxTypeAtPos(state.doc, nodePos) !== "full") &&
+            !pastLimit.has(nodePos)
+          ) {
+            oneboxToLink(state, tr, node, nodePos, node.marks);
+          } else if (node.type.name === "onebox_inline" && node.marks.length) {
+            tr.setNodeMarkup(tr.mapping.map(nodePos), null, node.attrs, []);
           }
-          inspected.add(from);
-
-          state.doc.nodesBetween(from, to, (node, nodePos) => {
-            if (node.type.name !== "onebox_inline" || pastLimit.has(nodePos)) {
-              return;
-            }
-
-            if (oneboxTypeAtPos(state.doc, nodePos) !== "full") {
-              return;
-            }
-
-            if (selectionInSameBlock(state.doc, nodePos, selection)) {
-              return;
-            }
-
-            oneboxToLink(state, tr, node, nodePos, []);
-          });
-        }
+        });
 
         for (const pos of pastLimit) {
           const node = state.doc.nodeAt(pos);
@@ -744,9 +743,7 @@ const extension = {
           oneboxToLink(state, tr, node, pos, node.marks);
         }
 
-        return tr.docChanged || tr.selectionSet
-          ? tr.setMeta("addToHistory", false)
-          : null;
+        return tr.docChanged || tr.selectionSet ? tr : null;
       },
     });
 
