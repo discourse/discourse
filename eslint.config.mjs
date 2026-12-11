@@ -59,7 +59,6 @@ export default [
       "frontend/discourse/app/ui-kit/d-access-control/-internals/grantee-chooser.gjs",
       "frontend/discourse/app/ui-kit/d-autocomplete-results.gjs",
       "frontend/discourse/app/ui-kit/d-calendar-date-time-input.gjs",
-      "frontend/discourse/app/ui-kit/d-date-input.gjs",
       "frontend/discourse/app/ui-kit/d-date-picker.gjs",
       "frontend/discourse/app/ui-kit/d-editor.gjs",
       "frontend/discourse/app/ui-kit/d-future-date-input.gjs",
