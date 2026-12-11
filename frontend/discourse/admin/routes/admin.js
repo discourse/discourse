@@ -7,8 +7,8 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
   @service adminSidebarStateManager;
-  @service modal;
   @service keyboardShortcuts;
+  @service modal;
 
   @tracked initialSidebarState;
 

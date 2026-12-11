@@ -64,4 +64,33 @@ module("Unit | Service | chat | anonymous", function (hooks) {
       "per-channel subscriptions are skipped"
     );
   });
+
+  test("anonymousUserCanViewPublicChat respects login_required", function (assert) {
+    const chatChannelsManager = getOwner(this).lookup(
+      "service:chat-channels-manager"
+    );
+
+    this.siteSettings.enable_public_channels = true;
+    this.siteSettings.login_required = false;
+
+    assert.true(
+      this.chat.anonymousUserCanViewPublicChat,
+      "allows anonymous public chat view when login is not required"
+    );
+    assert.true(
+      chatChannelsManager.anonymousUserCanViewPublicChat,
+      "allows anonymous public chat channels when login is not required"
+    );
+
+    this.siteSettings.login_required = true;
+
+    assert.false(
+      this.chat.anonymousUserCanViewPublicChat,
+      "disables anonymous public chat view when login_required is enabled"
+    );
+    assert.false(
+      chatChannelsManager.anonymousUserCanViewPublicChat,
+      "disables anonymous public chat channels when login_required is enabled"
+    );
+  });
 });

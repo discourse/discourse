@@ -5160,3 +5160,10 @@ experimental:
       impact: "feature,all_members"
       body_class: true
       learn_more_url: "https://meta.discourse.org/t/-/0"
+  enable_command_center:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "conceptual"
+      impact: "feature,all_members"
