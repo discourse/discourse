@@ -6812,6 +6812,8 @@ en:
     form_template_chooser:
       select_template: "Select form templates"
     form_templates:
+      draft_form_unavailable: "The original form is no longer available. Your answers are in the composer."
+      discard_answers_confirmation: "Changing the form will discard your answers. Continue?"
       upload_field:
         type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"

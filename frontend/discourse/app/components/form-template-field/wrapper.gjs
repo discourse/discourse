@@ -172,6 +172,7 @@ export default class FormTemplateFieldWrapper extends Component {
   <template>
     <div
       class="form-template-form__wrapper"
+      data-form-template-id={{this.loadedTemplateId}}
       {{didUpdate this.refreshTemplate @id}}
     >
       {{#if this.parsedTemplate}}

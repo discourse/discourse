@@ -60,8 +60,13 @@ export default class extends DiscourseRoute {
     const { title, body, tags } = params;
 
     next(() => {
-      this.composer.openNewTopic({ title, body, category, tags });
-      this.composer.set("formTemplateInitialValues", params);
+      this.composer.openNewTopic({
+        title,
+        body,
+        category,
+        tags,
+        formTemplateInitialValues: params,
+      });
     });
   }
 

@@ -24,7 +24,7 @@ import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
 import renderFormTemplate, {
-  getFormTemplateObject,
+  collectFormTemplateAnswers,
 } from "discourse/lib/form-template-validation";
 import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
@@ -126,6 +126,8 @@ export default class ComposerService extends Service {
   /** @type {string | null} */
   @tracked selectedTranslationLocale = null;
 
+  @tracked formTemplateChangeSequence = 0;
+
   /** @type {number | null} */
   messageCount = null;
 
@@ -145,10 +147,10 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   lastValidatedAt = null;
-
   isUploading = false;
   isProcessingUpload = false;
   isCancellable;
+
   uploadProgress;
 
   /** @type {import("discourse/models/topic").default | null} */
@@ -344,9 +346,17 @@ export default class ComposerService extends Service {
     return NEW_PRIVATE_MESSAGE_KEY + "_" + new Date().getTime();
   }
 
-  @computed("model.category", "skipFormTemplate")
+  @computed(
+    "model.category",
+    "model.formTemplateUnavailable",
+    "skipFormTemplate"
+  )
   get formTemplateIds() {
-    if (!this.siteSettings.enable_form_templates || this.skipFormTemplate) {
+    if (
+      !this.siteSettings.enable_form_templates ||
+      this.skipFormTemplate ||
+      this.model?.formTemplateUnavailable
+    ) {
       return null;
     }
 
@@ -358,6 +368,15 @@ export default class ComposerService extends Service {
       this.formTemplateIds?.length > 0 &&
       !this.get("model.replyingToTopic") &&
       !this.get("model.editingPost")
+    );
+  }
+
+  get activeFormTemplateId() {
+    const { formTemplateIds, model } = this;
+    return (
+      formTemplateIds?.find(
+        (id) => String(id) === String(model?.formTemplateId)
+      ) ?? formTemplateIds?.[0]
     );
   }
 
@@ -817,6 +836,13 @@ export default class ComposerService extends Service {
 
   @action
   onSelectFormTemplate(formTemplate, id) {
+    if (
+      this.model.formTemplateId &&
+      String(this.model.formTemplateId) !== String(id)
+    ) {
+      this.formTemplateInitialValues = undefined;
+      this.model.set("formTemplateValues", undefined);
+    }
     this.selectedFormTemplate = formTemplate;
     this.model.set("formTemplateId", id);
   }
@@ -892,7 +918,52 @@ export default class ComposerService extends Service {
 
   @action
   updateCategory(categoryId) {
-    this.model.categoryId = categoryId;
+    if (String(categoryId) === String(this.model.categoryId)) {
+      return;
+    }
+    const category = Category.findById(categoryId);
+    const activeId = this.activeFormTemplateId;
+    const sharesForm =
+      this.hasFormTemplate &&
+      category
+        ?.get("form_template_ids")
+        ?.some((id) => String(id) === String(activeId));
+    if (this.hasFormTemplate && !sharesForm) {
+      this.confirmFormTemplateChange(() => this.#updateCategory(categoryId));
+    } else {
+      if (sharesForm) {
+        this.model.set("formTemplateId", activeId);
+      }
+      this.#updateCategory(categoryId);
+    }
+  }
+
+  confirmFormTemplateChange(didConfirm) {
+    this.captureFormTemplateDraft();
+    const model = this.model;
+    const applyChange = () => {
+      if (this.model !== model) {
+        return;
+      }
+      this.formTemplateChangeSequence++;
+      if (model.formTemplateValues) {
+        model.set("reply", "");
+      }
+      didConfirm();
+    };
+    const answers = Object.values(model.formTemplateValues ?? {});
+    if (
+      answers.some((value) =>
+        Array.isArray(value) ? value.length > 0 : Boolean(value)
+      )
+    ) {
+      this.dialog.yesNoConfirm({
+        message: i18n("form_templates.discard_answers_confirmation"),
+        didConfirm: applyChange,
+      });
+    } else {
+      applyChange();
+    }
   }
 
   @action
@@ -1346,6 +1417,7 @@ export default class ComposerService extends Service {
       const model = this.model;
       const categoryId = model.categoryId;
       const templateId = model.formTemplateId;
+      const changeSequence = this.formTemplateChangeSequence;
       this.#renderingForm = true;
       try {
         const result = await renderFormTemplate(
@@ -1357,7 +1429,8 @@ export default class ComposerService extends Service {
         if (
           model !== this.model ||
           categoryId !== model.categoryId ||
-          templateId !== model.formTemplateId
+          templateId !== model.formTemplateId ||
+          changeSequence !== this.formTemplateChangeSequence
         ) {
           return;
         }
@@ -1799,7 +1872,14 @@ export default class ComposerService extends Service {
   }
 
   @action
-  async openNewTopic({ title, body, category, tags, formTemplate } = {}) {
+  async openNewTopic({
+    title,
+    body,
+    category,
+    tags,
+    formTemplate,
+    formTemplateInitialValues,
+  } = {}) {
     const sharedDraftsCategoryId = this.site.shared_drafts_category_id;
     const isSharedDraftCategory =
       !!sharedDraftsCategoryId && category?.id === sharedDraftsCategoryId;
@@ -1815,6 +1895,7 @@ export default class ComposerService extends Service {
       prioritizedCategoryId: categoryId,
       topicCategoryId: categoryId,
       formTemplateId: formTemplate?.id,
+      formTemplateInitialValues,
       topicTitle: title,
       topicBody: body,
       topicTags: tags,
@@ -1996,6 +2077,68 @@ export default class ComposerService extends Service {
     this.appEvents.trigger("composer-service:last-validated-at-cleared");
   }
 
+  clearFormTemplateDraft() {
+    this.formTemplateInitialValues = undefined;
+    this.selectedFormTemplate = null;
+    this.model?.setProperties({
+      formTemplateId: undefined,
+      formTemplateValues: undefined,
+    });
+  }
+
+  captureFormTemplateDraft() {
+    if (!this.hasFormTemplate) {
+      this.clearFormTemplateDraft();
+      return;
+    }
+
+    const form = document.querySelector("#form-template-form");
+    const id = this.activeFormTemplateId;
+    const loadedTemplate = form?.querySelector("[data-form-template-id]");
+    if (loadedTemplate?.dataset.formTemplateId === String(id)) {
+      const answers = collectFormTemplateAnswers(
+        form,
+        this.selectedFormTemplate,
+        false
+      );
+      if (!answers) {
+        return;
+      }
+      this.formTemplateInitialValues = answers;
+      if (
+        this.model.formTemplateValues ||
+        Object.values(answers).some((value) =>
+          Array.isArray(value) ? value.length > 0 : Boolean(value)
+        )
+      ) {
+        this.model.setProperties({
+          formTemplateId: id,
+          formTemplateValues: answers,
+        });
+      }
+    }
+  }
+
+  formTemplateChanged() {
+    this.captureFormTemplateDraft();
+    this._shouldSaveDraft();
+  }
+
+  #updateCategory(categoryId) {
+    if (this.model.formTemplateUnavailable) {
+      this.model.set("formTemplateUnavailable", false);
+    }
+    this.model.categoryId = categoryId;
+    if (
+      !this.hasFormTemplate ||
+      !this.formTemplateIds.some(
+        (id) => String(id) === String(this.model.formTemplateId)
+      )
+    ) {
+      this.clearFormTemplateDraft();
+    }
+  }
+
   @bind
   _beaconSaveDraft() {
     if (!this._saveDraftDebounce || !this.model || !this.model.canSaveDraft) {
@@ -2004,6 +2147,7 @@ export default class ComposerService extends Service {
 
     cancel(this._saveDraftDebounce);
     this._saveDraftDebounce = null;
+    this.captureFormTemplateDraft();
 
     const draftSequence = this.model.draftSequence;
     this.model.set("draftSequence", draftSequence + 1);
@@ -2089,7 +2233,34 @@ export default class ComposerService extends Service {
       composerModel = model;
     }
 
+    this.formTemplateInitialValues = opts.formTemplateInitialValues;
     this.set("model", composerModel);
+    if (opts.draft) {
+      this.formTemplateInitialValues = undefined;
+      if (
+        this.hasFormTemplate &&
+        this.formTemplateIds.some(
+          (id) => String(id) === String(composerModel.formTemplateId)
+        )
+      ) {
+        this.formTemplateInitialValues = composerModel.formTemplateValues;
+      } else if (composerModel.formTemplateValues) {
+        const reply = Object.entries(composerModel.formTemplateValues)
+          .filter(([, value]) =>
+            Array.isArray(value) ? value.length > 0 : Boolean(value)
+          )
+          .map(([id, value]) => `### ${id}\n\n${[value].flat().join("\n")}`)
+          .join("\n\n");
+        composerModel.set("reply", reply || composerModel.reply);
+        composerModel.set("formTemplateUnavailable", true);
+        this.clearFormTemplateDraft();
+        this.toasts.warning({
+          data: { message: i18n("form_templates.draft_form_unavailable") },
+        });
+      } else {
+        this.clearFormTemplateDraft();
+      }
+    }
 
     composerModel.setProperties({
       composeState: Composer.OPEN,
@@ -2178,15 +2349,10 @@ export default class ComposerService extends Service {
     if (this.model.draftSaving) {
       this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
-      // This is a temporary solution to avoid losing the current form template state
-      // until we have a proper draft system for these forms
-      if (this.hasFormTemplate) {
-        const form = document.querySelector("#form-template-form");
-        if (form) {
-          this.set("formTemplateInitialValues", getFormTemplateObject(form));
-        }
+      this.captureFormTemplateDraft();
+      if (!this.model.canSaveDraft) {
+        return;
       }
-
       this._saveDraftPromise = this.model
         .saveDraft()
         .then(() => {

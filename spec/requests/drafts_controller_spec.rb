@@ -50,6 +50,28 @@ RSpec.describe DraftsController do
       expect(response.parsed_body["drafts"].first["title"]).to eq(nil)
     end
 
+    it "includes an excerpt of saved form answers without a generated post" do
+      sign_in(user)
+      Draft.set(
+        user,
+        "new_topic",
+        0,
+        {
+          formTemplateId: 1,
+          formTemplateValues: {
+            name: "John Smith",
+            impact: %w[Audio Video],
+            confirmed: true,
+          },
+        }.to_json,
+      )
+
+      get "/drafts.json"
+      expect(response.parsed_body["drafts"].first["excerpt"]).to eq(
+        "John Smith Audio Video confirmed",
+      )
+    end
+
     it "returns the translated topic title" do
       viewer = Fabricate(:user, locale: "ja")
       SiteSetting.content_localization_enabled = true

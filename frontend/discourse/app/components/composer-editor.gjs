@@ -128,16 +128,9 @@ export default class ComposerEditor extends Component {
     });
   }
 
-  @computed("composer.formTemplateIds")
+  @computed("composer.formTemplateIds", "composer.model.formTemplateId")
   get selectedFormTemplateId() {
-    const ids = this.composer.formTemplateIds || [];
-    const selectedId =
-      this._selectedFormTemplateId || this.composer.model.formTemplateId;
-    return ids.find((id) => String(id) === String(selectedId)) ?? ids[0];
-  }
-
-  set selectedFormTemplateId(value) {
-    this._selectedFormTemplateId = value;
+    return this.composer.activeFormTemplateId;
   }
 
   get composerRedesign() {
@@ -307,6 +300,13 @@ export default class ComposerEditor extends Component {
     return applyValueTransformer("composer-force-editor-mode", null, {
       model: this.composer.model,
     });
+  }
+
+  get formPreview() {
+    const preview = this.preview;
+    return preview?.changeSequence === this.composer.formTemplateChangeSequence
+      ? preview.html
+      : null;
   }
 
   @observes("composer.focusTarget")
@@ -572,6 +572,7 @@ export default class ComposerEditor extends Component {
 
   @action
   updateFormPreview() {
+    this.composer.formTemplateChanged();
     this.#formPreviewSequence++;
     this._updateFormPreview();
   }
@@ -583,11 +584,14 @@ export default class ComposerEditor extends Component {
 
   @action
   updateSelectedFormTemplateId(formTemplateId) {
-    const id = Array.isArray(formTemplateId)
-      ? formTemplateId[0]
-      : formTemplateId;
-    this.composer.onSelectFormTemplate(null, id);
-    this.selectedFormTemplateId = id ?? [];
+    const id =
+      (Array.isArray(formTemplateId) ? formTemplateId[0] : formTemplateId) ??
+      this.composer.formTemplateIds?.[0];
+    if (String(id) !== String(this.selectedFormTemplateId)) {
+      this.composer.confirmFormTemplateChange(() => {
+        this.composer.onSelectFormTemplate(null, id);
+      });
+    }
   }
 
   @action
@@ -602,15 +606,23 @@ export default class ComposerEditor extends Component {
     }
     return {
       sequence: this.#formPreviewSequence,
+      changeSequence: this.composer.formTemplateChangeSequence,
       model,
       categoryId: model.categoryId,
       templateId: this.selectedFormTemplateId,
     };
   }
 
-  #isCurrentFormPreview({ sequence, model, categoryId, templateId }) {
+  #isCurrentFormPreview({
+    sequence,
+    changeSequence,
+    model,
+    categoryId,
+    templateId,
+  }) {
     return (
       sequence === this.#formPreviewSequence &&
+      changeSequence === this.composer.formTemplateChangeSequence &&
       !this.isDestroying &&
       model === this.composer.model &&
       categoryId === model.categoryId &&
@@ -643,7 +655,7 @@ export default class ComposerEditor extends Component {
         return;
       }
       request.model.set("reply", result.raw);
-      this.preview = preview;
+      this.preview = { changeSequence: request.changeSequence, html: preview };
     } catch (error) {
       // the preview runs on every keystroke, so a rejected render keeps the
       // last good preview and leaves reporting to the save
@@ -1134,7 +1146,7 @@ export default class ComposerEditor extends Component {
             @forcePreview={{this.forcePreview}}
             @onPreviewUpdated={{this.previewUpdated}}
             @outletArgs={{this.outletArgs}}
-            @preview={{this.preview}}
+            @preview={{this.formPreview}}
             {{didInsert this._composerEditorInitPreview}}
             {{willDestroy this._composerEditorDestroyPreview}}
           />

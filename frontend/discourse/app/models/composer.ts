@@ -96,6 +96,8 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
+  formTemplateUnavailable?: boolean;
+  formTemplateValues?: Record<string, boolean | string | string[]>;
   /** JSON of the form template id and answers, sent when creating the post. */
   formTemplateData?: string | null;
   composerHeight?: string | number;
@@ -231,6 +233,9 @@ const CLOSED = "closed",
     locale: "locale",
     reply_to_post_number: "reply_to_post_number",
     reply_to_user: "reply_to_user",
+    formTemplateId: "formTemplateId",
+    formTemplateUnavailable: "formTemplateUnavailable",
+    formTemplateValues: "formTemplateValues",
   },
   _add_draft_fields: Record<string, string> = {},
   FAST_REPLY_LENGTH_THRESHOLD = 10000;
@@ -562,12 +567,24 @@ export default class Composer extends RestModel {
     return (this.title || "").trim() !== (this.originalTitle || "").trim();
   }
 
-  @computed("replyDirty", "titleDirty", "canEditTitle", "hasMetaData")
+  @computed("formTemplateValues")
+  get hasFormTemplateAnswers() {
+    return this.formTemplateValues != null;
+  }
+
+  @computed(
+    "replyDirty",
+    "titleDirty",
+    "canEditTitle",
+    "hasMetaData",
+    "hasFormTemplateAnswers"
+  )
   get anyDirty() {
     return (
       this.replyDirty ||
       (this.canEditTitle && this.titleDirty) ||
-      this.hasMetaData
+      this.hasMetaData ||
+      this.hasFormTemplateAnswers
     );
   }
 
@@ -1014,7 +1031,8 @@ export default class Composer extends RestModel {
     "reply",
     "titleLengthValid",
     "replyLength",
-    "minimumPostLength"
+    "minimumPostLength",
+    "hasFormTemplateAnswers"
   )
   get canSaveDraft() {
     if (this.action === Composer.ADD_TRANSLATION) {
@@ -1027,6 +1045,10 @@ export default class Composer extends RestModel {
 
     if (this.disableDrafts) {
       return false;
+    }
+
+    if (this.hasFormTemplateAnswers) {
+      return true;
     }
 
     // Title is only edited when editing topic OP or making a new topic.
@@ -1525,7 +1547,12 @@ export default class Composer extends RestModel {
   }
 
   serializeDraftData() {
-    return this.serialize(_draft_serializer);
+    const data = this.serialize(_draft_serializer);
+    if (this.hasFormTemplateAnswers) {
+      // the form answers are the draft; the generated post is reproducible
+      delete data.reply;
+    }
+    return data;
   }
 
   saveDraft() {
@@ -1665,6 +1692,9 @@ export default class Composer extends RestModel {
       originalText: opts.originalText,
       originalTitle: opts.originalTitle,
       originalTags: opts.originalTags,
+      formTemplateId: opts.formTemplateId,
+      formTemplateUnavailable: opts.formTemplateUnavailable,
+      formTemplateValues: opts.formTemplateValues,
     });
 
     if (opts.post) {

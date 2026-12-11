@@ -24,7 +24,16 @@ class DraftSerializer < ApplicationSerializer
              :archived
 
   def cooked
-    object.parsed_data["reply"] || ""
+    data = object.parsed_data
+    if data["reply"].blank? && data["formTemplateValues"].is_a?(Hash)
+      answers =
+        data["formTemplateValues"]
+          .flat_map { |key, value| value == true ? [key] : Array(value).grep(String) }
+          .join(" ")
+      CGI.escapeHTML(answers.truncate(301, omission: ""))
+    else
+      data["reply"] || ""
+    end
   end
 
   def draft_username

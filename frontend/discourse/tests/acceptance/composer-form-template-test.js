@@ -4,6 +4,7 @@ import {
   fillIn,
   find,
   settled,
+  triggerEvent,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
@@ -92,6 +93,7 @@ acceptance("Composer Form Template", function (needs) {
   });
   needs.settings({
     enable_form_templates: true,
+    show_preview_for_form_templates: true,
     general_category_id: 1,
     default_composer_category: 1,
   });
@@ -112,6 +114,27 @@ acceptance("Composer Form Template", function (needs) {
         slug: "test-too",
         permission: 1,
         topic_template: "",
+      },
+      {
+        id: 3,
+        name: "Other form category",
+        slug: "other-form-category",
+        permission: 1,
+        form_template_ids: [2],
+      },
+      {
+        id: 4,
+        name: "Shared form category",
+        slug: "shared-form-category",
+        permission: 1,
+        form_template_ids: [2, 1],
+      },
+      {
+        id: 5,
+        name: "One shared form",
+        slug: "one-shared-form",
+        permission: 1,
+        form_template_ids: [1],
       },
     ],
   });
@@ -220,6 +243,229 @@ acceptance("Composer Form Template", function (needs) {
       );
   });
 
+  test("Restores form answers from a saved draft independently of the post output", async function (assert) {
+    let savedDraft;
+    let draftKey;
+    pretender.post("/form-templates/render.json", () =>
+      response({ raw: "Generated output ".repeat(1000) })
+    );
+    pretender.post("/drafts.json", (request) => {
+      const data = parsePostData(request.requestBody);
+      draftKey = data.draft_key;
+      savedDraft = JSON.parse(data.data);
+      return response({ success: "OK", draft_sequence: 1 });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    await fillIn(".form-template-field__input[name='full-name']", "John Smith");
+    await click(".toggle-minimize");
+
+    assert.strictEqual(
+      savedDraft?.formTemplateValues?.["full-name"],
+      "John Smith"
+    );
+    assert.strictEqual(
+      savedDraft.reply,
+      undefined,
+      "does not duplicate the generated post in the draft"
+    );
+
+    const composer = this.owner.lookup("service:composer");
+    composer.close();
+    await composer.open({ draft: savedDraft, draftKey, draftSequence: 1 });
+    await settled();
+
+    assert
+      .dom(".form-template-field__input[name='full-name']")
+      .hasValue("John Smith");
+
+    await fillIn(".form-template-field__input[name='full-name']", "");
+    await click(".toggle-minimize");
+
+    assert.strictEqual(savedDraft.formTemplateValues["full-name"], "");
+  });
+
+  test("restores multi-select answers with translated choice labels", async function (assert) {
+    let savedDraft;
+    let draftKey;
+    let translatedFields = [];
+    pretender.get("/form-templates/1.json", () =>
+      response({
+        form_template: {
+          ...FORM_TEMPLATES[0],
+          template:
+            FORM_TEMPLATES[0].template +
+            `
+      - type: multi-select
+        id: impact
+        attributes:
+          label: Impact
+        choices:
+          - Audio
+          - Video
+          - Text
+          `,
+          translated_fields: translatedFields,
+        },
+      })
+    );
+    pretender.post("/drafts.json", (request) => {
+      const data = parsePostData(request.requestBody);
+      draftKey = data.draft_key;
+      savedDraft = JSON.parse(data.data);
+      return response({ success: "OK", draft_sequence: 1 });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    const selector = "select[name='impact']";
+    for (const option of find(selector).options) {
+      option.selected = ["Audio", "Video"].includes(option.value);
+    }
+    await triggerEvent(selector, "input");
+    await click(".toggle-minimize");
+    assert.deepEqual(savedDraft.formTemplateValues.impact, ["Audio", "Video"]);
+
+    const composer = this.owner.lookup("service:composer");
+    composer.close();
+    translatedFields = [
+      {
+        kind: "choice",
+        field_id: "impact",
+        source: "Audio",
+        translation: "Son",
+      },
+      {
+        kind: "choice",
+        field_id: "impact",
+        source: "Video",
+        translation: "Vidéo",
+      },
+    ];
+    await composer.open({ draft: savedDraft, draftKey, draftSequence: 1 });
+    await settled();
+
+    assert.deepEqual(
+      Array.from(find(selector).selectedOptions, (option) => [
+        option.value,
+        option.textContent.trim(),
+      ]),
+      [
+        ["Audio", "Son"],
+        ["Video", "Vidéo"],
+      ]
+    );
+  });
+
+  test("saves only the selected category's form answers in a draft", async function (assert) {
+    let savedDraft;
+    let draftKey;
+    pretender.post("/drafts.json", (request) => {
+      const data = parsePostData(request.requestBody);
+      draftKey = data.draft_key;
+      savedDraft = JSON.parse(data.data);
+      return response({ success: "OK", draft_sequence: 1 });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    await fillIn("[name='full-name']", "John Smith");
+    const chooser = selectKit(".category-chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue(3);
+    await click(".dialog-footer .btn-primary");
+    await fillIn("[name='activity-date']", "2026-01-12");
+    assert.dom(".d-editor-preview").includesText("2026-01-12");
+    await click(".toggle-minimize");
+
+    assert.strictEqual(savedDraft.formTemplateId, 2);
+    assert.deepEqual(savedDraft.formTemplateValues, {
+      "activity-date": "2026-01-12",
+    });
+    const composer = this.owner.lookup("service:composer");
+    composer.close();
+    await composer.open({ draft: savedDraft, draftKey, draftSequence: 1 });
+    await settled();
+    assert.dom("[name='activity-date']").hasValue("2026-01-12");
+    assert.dom("[name='full-name']").doesNotExist();
+  });
+
+  test("clears form answers when switching to a category without a form", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    await fillIn("[name='full-name']", "John Smith");
+    const composer = this.owner.lookup("service:composer");
+    assert.true(composer.model.hasFormTemplateAnswers);
+    assert.true(composer.model.reply.includes("John Smith"));
+    assert.dom(".d-editor-preview").includesText("John Smith");
+    const chooser = selectKit(".category-chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue(2);
+    await click(".dialog-footer .btn-default");
+    assert.dom("[name='full-name']").hasValue("John Smith");
+    await chooser.expand();
+    await chooser.selectRowByValue(2);
+    await click(".dialog-footer .btn-primary");
+    assert.false(composer.model.hasFormTemplateAnswers);
+    assert.strictEqual(composer.model.formTemplateId, undefined);
+    assert.dom("[name='full-name']").doesNotExist();
+    assert.dom(".d-editor-input").hasValue("");
+  });
+
+  test("restores the saved answers as text when the original form is no longer available", async function (assert) {
+    let savedDraft;
+    let draftKey;
+    pretender.post("/drafts.json", (request) => {
+      const data = parsePostData(request.requestBody);
+      draftKey = data.draft_key;
+      savedDraft = JSON.parse(data.data);
+      return response({ success: "OK", draft_sequence: 1 });
+    });
+    await visit("/");
+    const composer = this.owner.lookup("service:composer");
+    await composer.open({
+      draft: {
+        action: "createTopic",
+        categoryId: 3,
+        formTemplateId: 1,
+        formTemplateValues: {
+          "full-name": "John Smith",
+          description: "Community manager",
+        },
+        reply: "Excerpt only",
+      },
+      draftKey: "new_topic",
+      draftSequence: 1,
+    });
+    await settled();
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        "### full-name\n\nJohn Smith\n\n### description\n\nCommunity manager"
+      );
+    assert.false(composer.model.hasFormTemplateAnswers);
+    await click(".toggle-minimize");
+    assert.true(savedDraft.formTemplateUnavailable);
+    await composer.open({ draft: savedDraft, draftKey, draftSequence: 1 });
+    await settled();
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        "### full-name\n\nJohn Smith\n\n### description\n\nCommunity manager"
+      );
+    assert.dom("[name='activity-date']").doesNotExist();
+    composer.close();
+    await composer.open({ draft: savedDraft, draftKey, draftSequence: 1 });
+    await settled();
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        "### full-name\n\nJohn Smith\n\n### description\n\nCommunity manager"
+      );
+    assert.dom("[name='activity-date']").doesNotExist();
+  });
+
   test("does not submit while the form template has no fields to answer", async function (assert) {
     let posted = false;
     pretender.post("/form-templates/render.json", () =>
@@ -270,6 +516,7 @@ acceptance("Composer Form Template", function (needs) {
     const chooser = selectKit(".form-template-chooser");
     await chooser.expand();
     await chooser.selectRowByValue(2);
+    await click(".dialog-footer .btn-primary");
     await click("#reply-control button.create");
     assert.deepEqual(submissions, [], "the previous answers are not submitted");
 
@@ -282,6 +529,33 @@ acceptance("Composer Form Template", function (needs) {
       [{ id: 2, answers: { "activity-date": "2026-01-12" } }],
       "only the selected template and its answers are submitted"
     );
+  });
+
+  test("prefills a form from a new-topic link", async function (assert) {
+    await visit("/new-topic?full-name=John%20Smith");
+    assert.dom("[name='full-name']").hasValue("John Smith");
+    const chooser = selectKit(".category-chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue(4);
+    assert.dom(".dialog-footer").doesNotExist();
+    assert.dom("[name='full-name']").hasValue("John Smith");
+  });
+
+  test("keeps the active form and its answers when returning to a category with multiple forms", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    const templateChooser = selectKit(".form-template-chooser");
+    await templateChooser.expand();
+    await templateChooser.selectRowByValue(2);
+    const categoryChooser = selectKit(".category-chooser");
+    await categoryChooser.expand();
+    await categoryChooser.selectRowByValue(5);
+    await fillIn("[name='full-name']", "John Smith");
+    await categoryChooser.expand();
+    await categoryChooser.selectRowByValue(1);
+    assert.dom(".dialog-footer").doesNotExist();
+    assert.dom("[name='full-name']").hasValue("John Smith");
+    assert.strictEqual(templateChooser.header().value(), "1");
   });
 
   test("Composer opens with the specified form template selected", async function (assert) {
