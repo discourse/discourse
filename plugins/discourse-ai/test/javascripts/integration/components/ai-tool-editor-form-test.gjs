@@ -12,8 +12,8 @@ const ROWS = ".rag-uploader__uploads-list tr";
 
 let model;
 
-function renderForm(isNew = false, settings) {
-  const tools = { content: [model] };
+function renderForm(isNew = false, settings, otherTools = []) {
+  const tools = { content: [model, ...otherTools] };
 
   return render(
     <template>
@@ -65,6 +65,39 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     const saved = model.save.firstCall.args[0];
     assert.strictEqual(saved.tool_name, "find_forum_topics");
     assert.strictEqual(saved.description, saved.summary);
+  });
+
+  test("checks the provider-compatible generated name for collisions", async function (assert) {
+    Object.assign(model, { name: "", tool_name: "" });
+    const suffix = "a".repeat(65);
+    const taken = "_2fa_" + suffix.slice(0, 59);
+    await renderForm(true, {}, [{ id: 2, tool_name: taken }]);
+
+    await fillIn('[name="name"]', "2FA " + suffix);
+    await click(".ai-tool-editor__save");
+
+    assert.true(model.save.notCalled);
+    assert
+      .dom('[name="generate_tool_name"]')
+      .hasAttribute("aria-invalid", "true");
+
+    await fillIn('[name="name"]', "3FA " + suffix);
+    await click(".ai-tool-editor__save");
+
+    assert.strictEqual(
+      model.save.firstCall.args[0].tool_name,
+      "_3fa_" + suffix.slice(0, 59)
+    );
+  });
+
+  test("keeps a legacy digit-leading identifier supplied by the display name", async function (assert) {
+    Object.assign(model, { name: "2fa_lookup", tool_name: "" });
+    await renderForm();
+
+    await fillIn('[name="name"]', "Account lookup");
+    await click(".ai-tool-editor__save");
+
+    assert.strictEqual(model.save.firstCall.args[0].tool_name, "2fa_lookup");
   });
 
   test("shows a validation error when generation produces a reserved tool name", async function (assert) {

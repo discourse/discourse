@@ -19,9 +19,10 @@ import RagOptionsFk from "./rag-options-fk.gjs";
 import RagUploader from "./rag-uploader.gjs";
 
 function generatedName(name) {
-  return slugify(name ?? "")
-    .replaceAll("-", "_")
-    .slice(0, 100);
+  const slug = slugify(name ?? "").replaceAll("-", "_");
+  const identifier = /^\d/.test(slug) ? `_${slug}` : slug;
+  // gemini on vertex ai limits function names to 64 characters
+  return identifier.slice(0, 64);
 }
 
 function needsManualName(name) {
@@ -55,11 +56,22 @@ export default class AiToolEditorForm extends Component {
   #explicitNameGeneration = false;
   #form;
 
+  get #savedToolName() {
+    const { name, tool_name: toolName } = this.args.editingModel;
+    if (toolName?.trim()) {
+      return toolName;
+    }
+    if (!this.args.isNew && name && !/[^a-zA-Z0-9_]/.test(name)) {
+      return name;
+    }
+    return "";
+  }
+
   @action
   async changeName(data, value, { name, set }) {
     await set(name, value);
     if (data.generate_tool_name) {
-      const savedToolName = this.args.editingModel.tool_name;
+      const savedToolName = this.#savedToolName;
       const keepSavedToolName =
         !this.args.isNew &&
         !this.#explicitNameGeneration &&
@@ -147,10 +159,7 @@ export default class AiToolEditorForm extends Component {
   @action
   validateToolName(data, { addError, removeError }) {
     const name = generatedName(data.name);
-    const saved = this.args.editingModel;
-    const savedToolName = saved.tool_name?.trim()
-      ? saved.tool_name
-      : saved.name;
+    const savedToolName = this.#savedToolName;
     if (
       !data.generate_tool_name ||
       !name ||
@@ -164,7 +173,8 @@ export default class AiToolEditorForm extends Component {
     const isTaken = this.args.tools.content.some(
       (tool) =>
         tool.id !== this.args.model.id &&
-        (tool.tool_name || tool.name)?.toLowerCase() === name
+        (tool.tool_name?.trim() ? tool.tool_name : tool.name)?.toLowerCase() ===
+          name
     );
 
     if (isReserved || isTaken) {
@@ -286,7 +296,7 @@ export default class AiToolEditorForm extends Component {
         secretBindings.get(contract.alias) ?? contract.ai_secret_id ?? null,
     }));
     const name = tool.name ?? "";
-    const toolName = tool.tool_name ?? "";
+    const toolName = this.#savedToolName;
     const description = tool.description ?? "";
     const summary = tool.summary ?? description;
     const generated = generatedName(name);
