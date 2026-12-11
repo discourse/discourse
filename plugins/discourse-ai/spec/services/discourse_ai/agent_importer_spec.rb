@@ -52,6 +52,33 @@ RSpec.describe DiscourseAi::AgentImporter do
       end
     end
 
+    it "restores a legacy vision tool alias for an agent with vision disabled" do
+      tool = Fabricate(:ai_tool, name: "Legacy vision", tool_name: "legacy_vision", parameters: [])
+      agent =
+        Fabricate(:ai_agent, vision_enabled: false, tools: [["custom-#{tool.id}", nil, false]])
+      tool.update_column(:tool_name, "VIEW_IMAGE")
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+      tool.destroy!
+
+      imported = described_class.new(json: export_json).import!
+
+      expect(imported.vision_enabled).to eq(false)
+      runtime_tools = imported.class_instance.new.runtime_tools
+      expect(runtime_tools.map { |runtime_tool| runtime_tool.signature[:name] }).to include(
+        "VIEW_IMAGE",
+      )
+
+      expect(imported.update(vision_enabled: true)).to eq(false)
+      expect(imported.errors.of_kind?(:tools, :reserved_tool_name)).to eq(true)
+
+      imported.update!(tools: [], vision_enabled: true)
+      expect { described_class.new(json: export_json).import!(overwrite: true) }.to raise_error(
+        ActiveRecord::RecordInvalid,
+        /reserved name VIEW_IMAGE/,
+      )
+    end
+
     context "when conflicts exist" do
       fab!(:existing_tool) { Fabricate(:ai_tool, name: "Web Browser", tool_name: "browse_web") }
       fab!(:another_tool) { Fabricate(:ai_tool, name: "Calculator", tool_name: "calculator") }
@@ -139,7 +166,10 @@ RSpec.describe DiscourseAi::AgentImporter do
 
       before { export_agent.destroy }
 
-      it "overwrites existing agent" do
+      it "overwrites an existing agent without revalidating its unchanged RAG sources" do
+        source = RagDocumentSource.create!(target: existing_agent, url: "https://example.com/guide")
+        legacy_url = "http://example.com:9000/guide"
+        source.update_column(:url, legacy_url)
         importer = described_class.new(json: export_json)
         agent = importer.import!(overwrite: true)
 
@@ -148,6 +178,7 @@ RSpec.describe DiscourseAi::AgentImporter do
         expect(agent.system_prompt).to eq("New prompt")
         expect(agent.allowed_group_ids).to eq([Group::AUTO_GROUPS[:staff]])
         expect(agent.tools.length).to eq(2)
+        expect(source.reload.url).to eq(legacy_url)
       end
 
       it "overwrites existing custom tools" do

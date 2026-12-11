@@ -265,6 +265,13 @@ class AiAgent < ActiveRecord::Base
     DiscourseAi::AiHelper::Assistant.clear_prompt_cache!
   end
 
+  def save_for_import!
+    @importing = true
+    save!
+  ensure
+    @importing = false
+  end
+
   def tools_can_not_be_duplicated
     return unless tools.is_a?(Array)
 
@@ -304,12 +311,14 @@ class AiAgent < ActiveRecord::Base
           tool_id.start_with?("custom-") ? tool_id.delete_prefix("custom-").to_i : tool_id
         end
         .to_set
-    if builtin_tool_ids_by_name.empty? && custom_tool_ids.one? &&
+    enabling_vision = vision_enabled && will_save_change_to_vision_enabled?
+    if !enabling_vision && builtin_tool_ids_by_name.empty? && custom_tool_ids.one? &&
          previous_tool_ids.include?(custom_tool_ids.first)
       return
     end
 
     reserved_tool_name = DiscourseAi::Agents::Tools::ViewImage.name
+    allow_legacy_vision_alias = @importing && !vision_enabled
     custom_tool_names = {}
     AiTool
       .where(id: custom_tool_ids)
@@ -319,7 +328,9 @@ class AiAgent < ActiveRecord::Base
         normalized_name = function_name.downcase
         newly_selected = !previous_tool_ids.include?(id)
 
-        if newly_selected && normalized_name == reserved_tool_name
+        if normalized_name == reserved_tool_name &&
+             (newly_selected || (enabling_vision && function_name != reserved_tool_name)) &&
+             (!allow_legacy_vision_alias || function_name == reserved_tool_name)
           errors.add(:tools, :reserved_tool_name, tool: name, tool_name: function_name)
           break
         end

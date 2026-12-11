@@ -58,16 +58,12 @@ module DiscourseAi
           attrs[:subagent_ids] = resolve_subagent_ids(agent_data["subagents"])
         end
 
-        if existing_agent && overwrite
-          existing_agent.update!(**attrs)
-          sync_mcp_server_assignments(existing_agent, mcp_server_assignments)
-          existing_agent
-        else
-          attrs[:name] = agent_data["name"]
-          AiAgent
-            .create!(**attrs)
-            .tap { |agent| sync_mcp_server_assignments(agent, mcp_server_assignments) }
-        end
+        agent = existing_agent if overwrite
+        agent ||= AiAgent.new(name: agent_data["name"])
+        agent.assign_attributes(attrs)
+        agent.save_for_import!
+        sync_mcp_server_assignments(agent, mcp_server_assignments)
+        agent
       end
     end
 
