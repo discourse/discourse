@@ -156,7 +156,7 @@ class ReviewablePostVotingComment < Reviewable
     return if user.blank?
 
     context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
-    return if context_topic.blank?
+    return if context_topic.blank? || context_topic.trashed?
 
     ModerationNotice.enqueue(
       user:,
