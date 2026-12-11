@@ -700,11 +700,10 @@ module(
         </template>
       );
       await dSelect().open();
-      const picking = click(
-        findAll("[role='option']").find((row) =>
-          row.textContent.includes("Act later")
-        )
-      );
+      // Clicked synchronously, so the update starts before the context changes.
+      findAll("[role='option']")
+        .find((row) => row.textContent.includes("Act later"))
+        .click();
       try {
         state.categoryId = 2;
         await waitUntil(() => contexts.includes(2), {
@@ -713,7 +712,6 @@ module(
         });
       } finally {
         gate.resolve();
-        await picking;
         await settled();
       }
 
@@ -864,7 +862,7 @@ module(
       }
     });
 
-    test("the static root holds Enter during a context reload", async function (assert) {
+    test("a context reload leaves no row from the old context to pick", async function (assert) {
       const state = contextState();
       const pending = deferred();
       const onChange = sinon.spy();
@@ -902,6 +900,15 @@ module(
         assert.true(
           onChange.notCalled,
           "a row from the old context is not picked"
+        );
+
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1"))
+          ?.click();
+        assert.true(onChange.notCalled, "nor can one be clicked");
+        assert.false(
+          optionLabels().some((label) => label.startsWith("Cat 1")),
+          "the old context's rows are gone while the new ones load"
         );
       } finally {
         pending.resolve(rowsFor({ categoryId: 2 }));
