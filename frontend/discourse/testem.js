@@ -53,9 +53,12 @@ class Reporter extends TapReporter {
   deprecationDetails = new Map();
   #pageTestTotals = new Map();
   #printedTestTotal = null;
+  #testPageCount;
 
-  constructor() {
+  constructor(silent, out, config) {
     super(...arguments);
+
+    this.#testPageCount = config.get("test_page")?.length ?? 1;
 
     // Colors are enabled automatically in dev env, just need to toggle them on in GH
     if (process.env.GITHUB_ACTIONS) {
@@ -95,9 +98,13 @@ class Reporter extends TapReporter {
     } else if (tag === "summary-line") {
       this.out.write(`\n${metadata.message}\n`);
     } else if (tag === "test-total") {
-      // Parallel test pages each report their own total. A page that reports
-      // again replaces its earlier one.
+      // Pages may run one after another, so print only once every page has
+      // reported. A page that reports again replaces its earlier total.
       this.#pageTestTotals.set(metadata.page, metadata.total);
+      if (this.#pageTestTotals.size < this.#testPageCount) {
+        return;
+      }
+
       let total = 0;
       for (const pageTotal of this.#pageTestTotals.values()) {
         total += pageTotal;

@@ -3,7 +3,14 @@
 # Prints how many examples a run will execute before the first one starts, so
 # tools that follow the output can show progress against a total.
 class ExampleCountAnnouncer
-  TURBO_SUBPROCESS_FORMATTER = "TurboTests::JsonRowsFormatter"
+  # Any other formatter may write machine-readable output to the same stream,
+  # such as JSON lines or a turbo_rspec subprocess's partial results. RSpec
+  # adds the deprecation formatter to every run.
+  HUMAN_READABLE_FORMATTERS = [
+    RSpec::Core::Formatters::ProgressFormatter,
+    RSpec::Core::Formatters::DocumentationFormatter,
+    RSpec::Core::Formatters::DeprecationFormatter,
+  ]
 
   def self.install(config)
     config.reporter.register_listener(new(config), :start)
@@ -14,9 +21,7 @@ class ExampleCountAnnouncer
   end
 
   def start(notification)
-    # A turbo_rspec subprocess runs only part of the suite. Its stdout goes to
-    # the parent's output, where its count would pass for the total.
-    return if @config.formatters.any? { |f| f.class.name == TURBO_SUBPROCESS_FORMATTER }
+    return if @config.formatters.any? { |f| HUMAN_READABLE_FORMATTERS.exclude?(f.class) }
 
     count = RSpec::Core::Formatters::Helpers.pluralize(notification.count, "example")
     @config.output_stream.puts "Running #{count}"
