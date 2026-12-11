@@ -12,17 +12,18 @@ from common import run
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "PROGRESS.md")
 MERGED, APPROVED = "☑️", "✅"
-ENTRY = re.compile(r"^(- \[#(\d+)\]\([^)]*\))(?: (?:☑️|✅))?(.*)$")
-REPO = ["--repo", "discourse/discourse"]
+ENTRY = re.compile(r"^(- \[[^\]]*#(\d+)\]\(https://github\.com/([^/]+/[^/]+)/pull/\d+\))(?: (?:☑️|✅))?(.*)$")
+CORE = "discourse/discourse"
 
 # one call for every labeled PR; an unlabeled entry falls back to its own lookup
 labeled = {str(pr["number"]): pr for pr in json.loads(run(
-    ["gh", "pr", "list", *REPO, "--state", "all", "--label", "glimmer-conversion", "--limit", "500",
+    ["gh", "pr", "list", "--repo", CORE, "--state", "all", "--label", "glimmer-conversion", "--limit", "500",
      "--json", "number,state,reviewDecision"]))}
 
 
-def status(number):
-    pr = labeled.get(number) or json.loads(run(["gh", "pr", "view", number, *REPO, "--json", "state,reviewDecision"]))
+def status(repo, number):
+    pr = (repo == CORE and labeled.get(number)) or json.loads(
+        run(["gh", "pr", "view", number, "--repo", repo, "--json", "state,reviewDecision"]))
     if pr["state"] == "MERGED":
         return MERGED
     return APPROVED if pr["reviewDecision"] == "APPROVED" else None
@@ -34,13 +35,13 @@ for i, line in enumerate(lines):
     m = ENTRY.match(line)
     if not m or f" {MERGED}" in line:
         continue
-    head, number, rest = m.groups()
-    mark = status(number)
+    head, number, repo, rest = m.groups()
+    mark = status(repo, number)
     new = f"{head} {mark}{rest}" if mark else f"{head}{rest}"
     if new != line:
         lines[i] = new
         changed += 1
-        print(f"#{number}: {mark or 'unmarked'}")
+        print(f"{repo}#{number}: {mark or 'unmarked'}")
 
 open(PATH, "w").write("\n".join(lines))
 print(f"{changed} entries updated")

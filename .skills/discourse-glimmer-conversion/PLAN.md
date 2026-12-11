@@ -78,6 +78,11 @@ component. Use short, unambiguous paths such as `ui-kit/d-tap-tile` or
 `plugins/discourse-assign/connectors/assigned-list`. Keep `connectors/` in connector paths
 to distinguish them from components with the same name.
 
+Log a fix outside core the same way, as `[owner/repo#N](url)` with the component it
+follows. It goes under "Plugins and themes outside core" for repos in the `discourse` and
+`discourse-org` organizations, or under "Third-party repos". Leave out PRs that were closed
+without merging. `scripts/component-history.py` shows the count for each section.
+
 Run `scripts/refresh-progress.py` after appending. A merged PR gets ☑️, an approved PR gets
 ✅, and other entries have no mark. The script leaves merged entries alone and rechecks the
 rest. Commit the log with the skill, separately from the conversion.

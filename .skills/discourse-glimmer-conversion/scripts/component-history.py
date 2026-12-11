@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Chart classic vs Glimmer component counts per half-year (or quarter), for core and for bundled plugins and themes.
 
+Above the charts, count the campaign PRs logged in PROGRESS.md: to core, to other repos in the `discourse` and
+`discourse-org` organizations, and to third-party repos.
+
 Reads origin/main through git (no checkout) and counts every component the app source defines: each
 component class or `.extend(...)`, each `<template>` outside a class body (`const X = <template>`,
 inline `renderInOutlet` components), each `templateOnly()`, and each template-only `.hbs` without a
@@ -24,6 +27,7 @@ import datetime
 import html
 import json
 import os
+import re
 
 from common import EXPORT_CLASS_RE, Modules, in_component_dir, reexports, run, superclass
 
@@ -32,6 +36,9 @@ REF = "origin/main"
 INFRA = ("/lib/plugin-connectors", "/instance-initializers/component-templates", "/widgets/render-glimmer")
 GROUPS = [("core", "Core"), ("bundled", "Bundled plugins and themes")]
 PERIODS = {"half": (6, "H"), "quarter": (3, "Q")}
+PROGRESS = os.path.join(os.path.dirname(__file__), "..", "PROGRESS.md")
+PR_ENTRY = re.compile(r"^- \[[^\]]*#\d+\]\(https://github\.com/([^/]+)/([^/]+)/pull/\d+\)( ☑️)?", re.M)
+PR_GROUPS = [("core", "Core"), ("org", "Plugins and themes outside core"), ("third", "Third-party repos")]
 
 
 def snapshots(years, period):
@@ -55,6 +62,18 @@ def snapshots(years, period):
     if not out or out[-1][1] != head[1]:
         out.append(("Now", head[1], head[0]))
     return out
+
+
+def pr_counts():
+    counts = {g: {"total": 0, "merged": 0} for g, _ in PR_GROUPS}
+    for owner, repo, merged in PR_ENTRY.findall(open(PROGRESS).read()):
+        if (owner, repo) == ("discourse", "discourse"):
+            group = "core"
+        else:
+            group = "org" if owner in ("discourse", "discourse-org") else "third"
+        counts[group]["total"] += 1
+        counts[group]["merged"] += bool(merged)
+    return counts
 
 
 def group_of(path):
@@ -132,6 +151,10 @@ svg .count { fill: var(--text-secondary); }
   display: none; white-space: nowrap; }
 .tip b { display: block; margin-bottom: 2px; }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.stats { display: flex; gap: 40px; margin: 0 0 28px; }
+.stat span { display: block; color: var(--text-secondary); }
+.stat b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--text-muted); font-size: 13px; }
 details { margin-top: 8px; color: var(--text-secondary); }
 table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 th, td { padding: 2px 12px 2px 0; text-align: right; }
@@ -250,7 +273,15 @@ def table(rows, group):
     )
 
 
-def render(rows, period):
+def stats(prs):
+    tiles = "".join(
+        f'<div class="stat"><span>{title}</span><b>{prs[g]["total"]}</b><small>{prs[g]["merged"]} merged</small></div>'
+        for g, title in PR_GROUPS
+    )
+    return f'<section class="chart"><h2>Campaign PRs</h2><div class="stats">{tiles}</div></section>'
+
+
+def render(rows, period, prs):
     charts = "".join(
         f'<section class="chart"><h2>{title}</h2>{svg_chart(rows, g)}{table(rows, g)}</section>'
         for g, title in GROUPS
@@ -260,6 +291,7 @@ def render(rows, period):
 <style>{CSS}</style></head><body><div class="viz-root">
 <h1>Classic vs Glimmer components</h1>
 <p class="sub">Discourse {REF}, first-parent commit before each {"half-year" if period == "half" else "quarter"} start (UTC). Bundled counts grow as plugin and theme repos get merged into core.</p>
+{stats(prs)}
 <div class="legend"><span style="--c:var(--series-2)">Classic</span><span style="--c:var(--series-1)">Glimmer</span></div>
 {charts}<div class="tip"></div></div><script>{JS}</script></body></html>"""
 
@@ -281,7 +313,7 @@ def main():
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:
-        f.write(render(rows, args.period))
+        f.write(render(rows, args.period, pr_counts()))
     if args.json:
         with open(args.json, "w") as f:
             json.dump(rows, f, indent=2)

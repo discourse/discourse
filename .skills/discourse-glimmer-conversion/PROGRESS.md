@@ -2,6 +2,8 @@
 
 ☑️ merged · ✅ approved · no mark: in review
 
+## Core
+
 - [#43357](https://github.com/discourse/discourse/pull/43357) ☑️
   - badge-title
 - [#43385](https://github.com/discourse/discourse/pull/43385) ☑️
@@ -180,7 +182,7 @@
   - group-flair-inputs
   - plugins/discourse-ai/ai-bot-conversations
   - plugins/discourse-gamification/gamification-leaderboard
-- [#46763](https://github.com/discourse/discourse/pull/46763) ✅
+- [#46763](https://github.com/discourse/discourse/pull/46763) ☑️
   - category-list-item
   - discovery-topics-list
   - modal/share-topic
@@ -195,7 +197,7 @@
   - wizard/fields/text
   - plugins/chat/chat-drawer
   - plugins/poll/poll-breakdown-chart
-- [#46801](https://github.com/discourse/discourse/pull/46801)
+- [#46801](https://github.com/discourse/discourse/pull/46801) ☑️
   - ui-kit/d-future-date-input
 - [#47049](https://github.com/discourse/discourse/pull/47049) ☑️
   - composer-messages
@@ -208,27 +210,71 @@
   - ui-kit/d-save-controls
 - [#47066](https://github.com/discourse/discourse/pull/47066) ☑️
   - group-manage-save-button
-- [#47101](https://github.com/discourse/discourse/pull/47101) (removed as unused)
+- [#47101](https://github.com/discourse/discourse/pull/47101) ☑️ (removed as unused)
   - admin/silence-details
-- [#47102](https://github.com/discourse/discourse/pull/47102)
+- [#47102](https://github.com/discourse/discourse/pull/47102) ☑️
   - basic-topic-list
   - composer-user-selector
   - admin/edit-category-tab
   - groups-form-profile-fields
   - ui-kit/d-radio-button
-- [#47178](https://github.com/discourse/discourse/pull/47178)
+- [#47178](https://github.com/discourse/discourse/pull/47178) ☑️
   - groups-form-membership-fields
   - invite-panel
   - modal/sidebar-section-form
   - plugins/discourse-local-dates/modal/local-dates-create
   - plugins/discourse-subscriptions/campaign-banner
-- [#47303](https://github.com/discourse/discourse/pull/47303)
+- [#47303](https://github.com/discourse/discourse/pull/47303) ✅
   - admin/admin-theme-editor
   - date-picker-future
   - date-picker-past
   - discourse-topic
   - ui-kit/d-date-picker
-- [#47372](https://github.com/discourse/discourse/pull/47372)
+- [#47372](https://github.com/discourse/discourse/pull/47372) ☑️
   - d-navigation
-- [#47373](https://github.com/discourse/discourse/pull/47373)
+- [#47373](https://github.com/discourse/discourse/pull/47373) ✅
   - composer-title
+
+## Plugins and themes outside core
+
+- [discourse/discourse-shared-edits#182](https://github.com/discourse/discourse-shared-edits/pull/182) ☑️
+  - composer-messages
+- [discourse/discourse-upload-warning#34](https://github.com/discourse/discourse-upload-warning/pull/34) ☑️
+  - composer-messages
+- [discourse/discourse-arduino-theme#84](https://github.com/discourse/discourse-arduino-theme/pull/84) ☑️
+  - d-navigation
+- [discourse/discourse-composer-category-controls#34](https://github.com/discourse/discourse-composer-category-controls/pull/34) ☑️
+  - d-navigation
+- [discourse/discourse-custom-new-topic-text#38](https://github.com/discourse/discourse-custom-new-topic-text/pull/38) ☑️
+  - d-navigation
+- [discourse/discourse-category-experts#242](https://github.com/discourse/discourse-category-experts/pull/242) ☑️
+  - search-advanced-options
+- [discourse/discourse-global-communities#1450](https://github.com/discourse/discourse-global-communities/pull/1450) ☑️
+  - search-advanced-options
+- [discourse/discourse-sitelgroup-theme#62](https://github.com/discourse/discourse-sitelgroup-theme/pull/62) ☑️
+  - categories-only
+- [discourse/discourse-asana-theme#208](https://github.com/discourse/discourse-asana-theme/pull/208) ☑️
+  - d-navigation
+- [discourse/discourse-cartalk#49](https://github.com/discourse/discourse-cartalk/pull/49) ☑️
+  - date-picker-past
+- [discourse/discourse-global-communities#1461](https://github.com/discourse/discourse-global-communities/pull/1461) ☑️
+  - date-picker-past
+- [discourse/discourse-global-communities#1462](https://github.com/discourse/discourse-global-communities/pull/1462) ☑️
+  - basic-topic-list
+
+## Third-party repos
+
+- [paviliondev/discourse-custom-wizard#339](https://github.com/paviliondev/discourse-custom-wizard/pull/339)
+  - ui-kit/d-time-input
+- [paviliondev/live-topic-timer#2](https://github.com/paviliondev/live-topic-timer/pull/2) ☑️
+  - topic-timer-info
+- [paviliondev/discourse-custom-wizard#343](https://github.com/paviliondev/discourse-custom-wizard/pull/343) ☑️
+  - admin/value-list
+- [merefield/discourse-process-manager#24](https://github.com/merefield/discourse-process-manager/pull/24) ☑️
+  - ui-kit/d-textarea
+- [nathan-nz/category-new-topic-button#1](https://github.com/nathan-nz/category-new-topic-button/pull/1)
+  - d-navigation
+- [Arkshine/discourse-chat-sidebar#6](https://github.com/Arkshine/discourse-chat-sidebar/pull/6) ☑️
+  - plugins/chat/chat-drawer
+- [paviliondev/discourse-custom-wizard#344](https://github.com/paviliondev/discourse-custom-wizard/pull/344)
+  - d-navigation
