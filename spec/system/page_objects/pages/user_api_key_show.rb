@@ -34,7 +34,7 @@ module PageObjects
       end
 
       def click_authorize
-        click_button(I18n.t("user_api_key.authorize"))
+        click_button(I18n.t("js.user_api_key.authorize"))
         self
       end
 
@@ -49,7 +49,7 @@ module PageObjects
 
       def has_authorization_form?
         has_css?(".authorize-api-key h1", text: "Test Application") &&
-          has_button?(I18n.t("user_api_key.authorize"))
+          has_button?(I18n.t("js.user_api_key.authorize"))
       end
 
       def has_payload?
@@ -57,14 +57,14 @@ module PageObjects
       end
 
       def has_copied_button?
-        has_button?(I18n.t("user_api_key.copied"))
+        has_button?(I18n.t("js.user_api_key.copied"))
       end
 
       def has_otp_form?
         has_css?(
           ".authorize-api-key h1",
-          text: I18n.t("user_api_key.otp_description", application_name: "Test Application"),
-        ) && has_button?(I18n.t("user_api_key.authorize"))
+          text: I18n.t("js.user_api_key.otp_description", application_name: "Test Application"),
+        ) && has_button?(I18n.t("js.user_api_key.authorize"))
       end
 
       def has_no_sidebar?

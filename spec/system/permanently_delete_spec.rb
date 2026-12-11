@@ -53,7 +53,10 @@ describe "Permanently delete" do
       topic_page.permanently_delete_post(post)
 
       expect(dialog).to be_open
-      expect(dialog).to have_content("before permanently deleting this post")
+      # Only the text after the time left, which depends on how long the spec ran.
+      expect(dialog).to have_content(
+        I18n.t("post.cannot_permanently_delete.wait_or_different_admin").split("%{time_left}").last,
+      )
       dialog.click_ok
       expect(Post.with_deleted.exists?(post.id)).to eq(true)
     end

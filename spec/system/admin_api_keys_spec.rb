@@ -213,7 +213,7 @@ describe "Admin API Keys Page" do
     expect(form.field("user_mode")).to have_value("single")
   end
 
-  it "expires new keys after six months unless the admin picks another expiry" do
+  it "expires new keys after six months unless the admin picks another expiry", timezone: "UTC" do
     form = PageObjects::Components::FormKit.new(".form-kit")
 
     visit "/admin/api/keys/new"
