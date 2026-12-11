@@ -154,7 +154,12 @@ class CategoriesController < ApplicationController
       @category.permission = CategoryGroup.permission_types[:full]
     end
 
-    render_serialized(@category, CategorySerializer, include_acl: true)
+    render_serialized(
+      @category,
+      CategorySerializer,
+      include_acl: true,
+      include_restricted_child_access_groups: true,
+    )
   end
 
   def evaluate_permissions
@@ -305,6 +310,31 @@ class CategoriesController < ApplicationController
       on_failed_policy(:nested_replies_enabled) { raise Discourse::InvalidAccess }
       on_failed_policy(:can_edit_category) { raise Discourse::InvalidAccess }
       on_failed_policy(:category_nested_replies_enabled) { raise Discourse::InvalidAccess }
+      on_failure { render json: failed_json, status: :unprocessable_entity }
+    end
+  end
+
+  def create_restricted_child
+    Category::CreateRestrictedChild.call(
+      guardian:,
+      params: {
+        parent_category_id: params[:id],
+        name: params[:name].to_s,
+        description: params[:description].to_s,
+        access_group_id: params[:access_group_id],
+      },
+    ) do
+      on_success do |category:|
+        category = Category.find(category.id)
+        Category.set_permission!(guardian, category)
+        render_serialized(category, CategorySerializer, status: :created)
+      end
+      on_failed_contract { raise Discourse::InvalidParameters }
+      on_model_not_found(:parent_category) { raise Discourse::NotFound }
+      on_failed_policy(:can_manage_parent) { raise Discourse::NotFound }
+      on_failed_policy(:access_group_selectable) do
+        raise Discourse::InvalidParameters.new(:access_group_id)
+      end
       on_failure { render json: failed_json, status: :unprocessable_entity }
     end
   end

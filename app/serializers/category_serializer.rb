@@ -48,13 +48,26 @@ class CategorySerializer < SiteCategorySerializer
              :emoji,
              :icon,
              :category_type_settings,
-             :available_category_types
+             :available_category_types,
+             :restricted_child_access_groups
 
   has_one :category_setting, serializer: CategorySettingSerializer, embed: :objects
   has_many :category_localizations, serializer: CategoryLocalizationSerializer, embed: :objects
 
   def include_moderating_group_ids?
     SiteSetting.enable_category_group_moderation?
+  end
+
+  # Only the groups the viewer may pick for a delegated restricted child; names
+  # and ids of groups they cannot see are never exposed.
+  def include_restricted_child_access_groups?
+    options[:include_restricted_child_access_groups] && include_can_manage_private_space?
+  end
+
+  def restricted_child_access_groups
+    Categories::RestrictedChildAccessGroups
+      .for(scope, object)
+      .map { |group| { id: group.id, name: group.name } }
   end
 
   def include_category_setting?

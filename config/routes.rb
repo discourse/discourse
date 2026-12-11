@@ -1476,6 +1476,7 @@ Discourse::Application.routes.draw do
     resources :categories, only: %i[index create update destroy]
     post "categories/evaluate_permissions" => "categories#evaluate_permissions"
     post "categories/:id/convert_nested_replies" => "categories#convert_nested_replies"
+    post "categories/:id/create_restricted_child" => "categories#create_restricted_child"
     post "categories/reorder" => "categories#reorder"
     get "categories/types" => "categories#types"
     get "categories/find" => "categories#find"

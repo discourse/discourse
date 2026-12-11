@@ -7,6 +7,7 @@ import { tagName } from "@ember-decorators/component";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
+import CreatePrivateSubcategoryButton from "discourse/components/create-private-subcategory-button";
 import CreateTopicButton from "discourse/components/create-topic-button";
 import MobileTabBarViews from "discourse/components/mobile-tab-bar/views";
 import NavigationBar from "discourse/components/navigation-bar";
@@ -474,6 +475,10 @@ export default class DNavigation extends Component {
             @title="tagging.edit"
           />
         {{/if}}
+      {{/if}}
+
+      {{#if this.category}}
+        <CreatePrivateSubcategoryButton @category={{this.category}} />
       {{/if}}
 
       {{#if this.showTagInfoButton}}
