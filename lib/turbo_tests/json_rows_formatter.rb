@@ -3,15 +3,7 @@
 module TurboTests
   # An RSpec formatter used for each subprocess during parallel test execution
   class JsonRowsFormatter
-    RSpec::Core::Formatters.register(
-      self,
-      :close,
-      :example_failed,
-      :example_passed,
-      :example_pending,
-      :message,
-      :seed,
-    )
+    RSpec::Core::Formatters.register(self, :dump_summary, :message)
 
     attr_reader :output
 
@@ -19,24 +11,9 @@ module TurboTests
       @output = output
     end
 
-    def example_passed(notification)
-      output_row(type: :example_passed, example: JsonExample.new(notification.example).to_json)
-    end
-
-    def example_pending(notification)
-      output_row(type: :example_pending, example: JsonExample.new(notification.example).to_json)
-    end
-
-    def example_failed(notification)
-      output_row(type: :example_failed, example: JsonExample.new(notification.example).to_json)
-    end
-
-    def seed(notification)
-      output_row(type: :seed, seed: notification.seed)
-    end
-
-    def close(notification)
-      output_row(type: :close)
+    def dump_summary(notification)
+      count = notification.errors_outside_of_examples_count
+      output_row(type: :non_example_errors, count:) if count.positive?
     end
 
     def message(notification)

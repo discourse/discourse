@@ -794,7 +794,7 @@ RSpec.describe "users" do
   end
 
   path "/session/forgot_password.json" do
-    SiteSetting.hide_email_address_taken = false
+    before { SiteSetting.hide_email_address_taken = false }
 
     post "Send password reset email" do
       tags "Users"

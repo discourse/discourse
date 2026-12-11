@@ -2,17 +2,14 @@
 require "swagger_helper"
 
 RSpec.describe "backups" do
+  include BackupsHelpers
+
   let(:admin) { Fabricate(:admin) }
   let(:backup_filename) { "2021-02-10-065935.tar.gz" }
   let(:backup_filename2) { "2021-02-11-065935.tar.gz" }
 
   def create_backup_files(*filenames)
-    @paths =
-      filenames.map do |filename|
-        path = backup_path(filename)
-        File.open(path, "w") { |f| f.write("test backup") }
-        path
-      end
+    filenames.each { |filename| File.write(backup_path(filename), "test backup") }
   end
 
   def backup_path(filename)
@@ -22,15 +19,15 @@ RSpec.describe "backups" do
   before do
     Jobs.run_immediately!
     sign_in(admin)
-    SiteSetting.backup_location = BackupLocationSiteSetting::LOCAL
+    @backup_root = setup_local_backups
+    BackupRestore::LocalBackupStore.stubs(:base_directory).returns(@backup_root)
     create_backup_files(backup_filename)
   end
 
   after do
     Discourse.redis.flushdb
 
-    @paths&.each { |path| File.delete(path) if File.exist?(path) }
-    @paths = nil
+    teardown_local_backups(root_directory: @backup_root) if @backup_root
   end
 
   path "/admin/backups.json" do

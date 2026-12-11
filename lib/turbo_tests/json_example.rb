@@ -8,6 +8,7 @@ module TurboTests
 
     def to_json
       {
+        id: @rspec_example.id,
         execution_result: execution_result_to_json(@rspec_example.execution_result),
         location: @rspec_example.location,
         full_description: @rspec_example.full_description,

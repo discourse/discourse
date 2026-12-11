@@ -81,19 +81,20 @@ RSpec.shared_context "with shared backup restore context" do
   )
     freeze_time(DateTime.parse("2019-12-24 14:31:48"))
 
-    source_file = File.join(Rails.root, "spec/fixtures/backups", backup_filename)
-    if url
-      stub_request(:get, "https://example.com/backups/backup_since_v1.6.tar.gz").to_return(
-        body: File.new(source_file),
-        status: 200,
-      )
-    else
-      target_directory = BackupRestore::LocalBackupStore.base_directory
-      target_file = File.join(target_directory, backup_filename)
-      FileUtils.copy_file(source_file, target_file)
-    end
-
     Dir.mktmpdir do |root_directory|
+      source_file = File.join(Rails.root, "spec/fixtures/backups", backup_filename)
+      if url
+        stub_request(:get, "https://example.com/backups/backup_since_v1.6.tar.gz").to_return(
+          body: File.new(source_file),
+          status: 200,
+        )
+      else
+        backup_directory = File.join(root_directory, "backups")
+        Dir.mkdir(backup_directory)
+        BackupRestore::LocalBackupStore.stubs(:base_directory).returns(backup_directory)
+        FileUtils.copy_file(source_file, File.join(backup_directory, backup_filename))
+      end
+
       current_db = RailsMultisite::ConnectionManagement.current_db
       file_handler =
         BackupRestore::BackupFileHandler.new(
@@ -131,18 +132,6 @@ RSpec.shared_context "with shared backup restore context" do
 
       file_handler.clean_up
       expect(Dir.exist?(tmp_directory)).to eq(false)
-    end
-  ensure
-    if !url
-      FileUtils.rm(target_file)
-
-      # We don't want to delete the directory unless it is empty, otherwise this could be annoying
-      # when tests run for the "default" database in a development environment.
-      begin
-        FileUtils.rmdir(target_directory)
-      rescue StandardError
-        nil
-      end
     end
   end
 end

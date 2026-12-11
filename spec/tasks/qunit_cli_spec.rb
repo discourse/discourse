@@ -2,7 +2,7 @@
 
 describe "bin/qunit" do
   def run(*args, env: {})
-    out, err, status = Open3.capture3(env, "bin/qunit", "--dry-run", *args, chdir: Rails.root.to_s)
+    out, err, status = Open3.capture3(env, "bin/qunit", "--dry-run", *args, chdir: @checkout.to_s)
 
     parsed_args, parsed_env =
       if parsed_result = out.match(/Executing: (?<args>\[.+?\])\nwith env: (?<env>\{.+?\})/m)
@@ -20,35 +20,38 @@ describe "bin/qunit" do
   end
 
   let(:core_test_file) do
-    Dir.glob("#{Rails.root.join("frontend/discourse/tests/integration/**/*-test.js")}").first
+    Dir.glob(@checkout.join("frontend/discourse/tests/integration/**/*-test.js")).first
   end
 
-  let(:plugin_directory) { "qunit-cli-spec-#{Process.pid}" }
-  let(:plugin_name) { "qunit-cli-spec-plugin-#{Process.pid}" }
-  let(:other_plugin_name) { "qunit-cli-spec-other-#{Process.pid}" }
+  let(:plugin_directory) { "qunit-cli-spec" }
+  let(:plugin_name) { "qunit-cli-spec-plugin" }
+  let(:other_plugin_name) { "qunit-cli-spec-other" }
   let(:plugin_test_file) do
-    Rails.root.join("plugins", plugin_directory, "test/javascripts/unit/example-test.js").to_s
+    @checkout.join("plugins", plugin_directory, "test/javascripts/unit/example-test.js").to_s
   end
 
-  def create_plugin(directory, name)
-    plugin_path = Rails.root.join("plugins", directory)
+  def create_plugin(directory, name:)
+    plugin_path = @checkout.join("plugins", directory)
     FileUtils.mkdir_p(plugin_path.join("test/javascripts/unit"))
     File.write(plugin_path.join("plugin.rb"), "# name: #{name}\n")
     FileUtils.touch(plugin_path.join("test/javascripts/unit/example-test.js"))
   end
 
-  before do
-    create_plugin(plugin_directory, plugin_name)
-    create_plugin(other_plugin_name, other_plugin_name)
-  end
-
-  after do
-    FileUtils.rm_rf(Rails.root.join("plugins", plugin_directory))
-    FileUtils.rm_rf(Rails.root.join("plugins", other_plugin_name))
+  around do |example|
+    Dir.mktmpdir("qunit-cli-spec") do |directory|
+      @checkout = Pathname.new(directory)
+      FileUtils.mkdir(@checkout.join("bin"))
+      FileUtils.cp(Rails.root.join("bin/qunit"), @checkout.join("bin/qunit"))
+      FileUtils.ln_s(Rails.root.join("frontend"), @checkout.join("frontend"))
+      FileUtils.ln_s(Rails.root.join("script"), @checkout.join("script"))
+      create_plugin(plugin_directory, name: plugin_name)
+      create_plugin(other_plugin_name, name: other_plugin_name)
+      example.run
+    end
   end
 
   def core_test_files_in(dir)
-    Dir.glob(Rails.root.join("frontend/discourse/tests/#{dir}/**/*-test.{js,gjs,ts,gts}")).sort
+    Dir.glob(@checkout.join("frontend/discourse/tests/#{dir}/**/*-test.{js,gjs,ts,gts}")).sort
   end
 
   let(:default_watchdog_env) do
@@ -99,7 +102,7 @@ describe "bin/qunit" do
         "--query",
         "target=core&testem=1",
         "--file-path",
-        core_test_file.sub("#{Rails.root.join("frontend/discourse/tests/")}", ""),
+        core_test_file.delete_prefix("#{@checkout.join("frontend/discourse/tests/")}"),
         "--random",
         a_string_matching(/\A[a-zA-Z0-9]{8}\z/),
         "--path",
@@ -141,7 +144,10 @@ describe "bin/qunit" do
         "PLUGIN_TARGETS" => a_string_matching(/,/),
       ),
     )
-    expect(result.env["PLUGIN_TARGETS"].split(",")).to include(plugin_name, other_plugin_name)
+    expect(result.env["PLUGIN_TARGETS"].split(",")).to contain_exactly(
+      plugin_name,
+      other_plugin_name,
+    )
   end
 
   it "allows running tests for multiple plugins" do
@@ -322,7 +328,7 @@ describe "bin/qunit" do
           },
           "bin/qunit",
           core_test_file,
-          chdir: Rails.root.to_s,
+          chdir: @checkout.to_s,
         )
 
       expect(status.exitstatus).to eq(1)

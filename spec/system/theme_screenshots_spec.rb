@@ -76,10 +76,13 @@ describe "Theme screenshots" do
   it "captures screenshots" do
     FileUtils.rm_f(Dir.glob(File.join(raw_dir, "*.png")))
 
-    run_marker_matrix(device: "desktop") if DEVICES.include?("desktop")
-    run_marker_matrix(device: "mobile") if DEVICES.include?("mobile")
+    failed_groups =
+      %w[desktop mobile]
+        .intersection(DEVICES)
+        .flat_map { |device| run_marker_matrix(device: device) }
 
     generate_comparison_html
+    expect(failed_groups).to be_empty, failed_groups.join("\n\n")
   end
 
   private
@@ -99,48 +102,60 @@ describe "Theme screenshots" do
     specs = discover_marker_specs
     if specs.empty?
       puts "No specs with screenshot_marker markers found."
-      return
+      return []
     end
 
     puts "Found #{specs.size} spec(s) with markers: #{specs.map { |s| File.basename(s) }.join(", ")}"
 
-    marker_groups = load_marker_groups(specs)
+    themes.flat_map do |theme|
+      modes.flat_map do |mode|
+        run_marker_leg(specs: specs, theme: theme, mode: mode, device: device)
+      end
+    end
+  end
+
+  def run_marker_leg(specs:, theme:, mode:, device:)
+    outer_example = RSpec.current_example
+    world = RSpec.world
+    existing_groups = world.example_groups.dup
+    existing_group_counts = world.example_group_counts_by_spec_file.dup
+    existing_filtered_examples = world.filtered_examples.dup
+    reporter = RSpec.configuration.reporter
+    specs.each { |spec_file| load spec_file }
+    marker_groups = world.example_groups - existing_groups
     filter_marker_examples(marker_groups, specs, device)
-    filter_device_split(marker_groups, device)
-    apply_device_metadata(marker_groups, device)
+    groups = filter_device_split(marker_groups, device)
+    apply_device_metadata(groups, device)
 
     # `group.run` sets `RSpec.current_example` per inner example and leaves it
     # `nil` when the group finishes. The outer example's after-hooks (e.g.
     # rails_helper's `extra_failure_lines`) read it, so restore it after each
     # inner run.
-    outer_example = RSpec.current_example
-    begin
-      themes.each do |theme|
-        modes.each do |mode|
-          with_screenshot_env(theme: theme, mode: mode, device: device) do
-            marker_groups.each do |group|
-              group.run(RSpec.configuration.reporter)
-              RSpec.current_example = outer_example
-            end
-          end
-        end
-      end
-    ensure
-      RSpec.current_example = outer_example
-      cleanup_marker_groups(marker_groups)
-    end
-  end
+    with_screenshot_env(theme: theme, mode: mode, device: device) do
+      groups.filter_map do |group|
+        failure_count = reporter.failed_examples.size
+        passed = group.run(reporter)
+        RSpec.current_example = outer_example
+        next if passed
 
-  # Loads each marker spec file via `load` so its `describe` blocks register new
-  # example groups in `RSpec.world`.
-  def load_marker_groups(spec_files)
-    groups = []
-    spec_files.each do |spec_file|
-      before = RSpec.world.example_groups.dup
-      load spec_file
-      groups.concat(RSpec.world.example_groups - before)
+        details =
+          reporter
+            .failed_examples
+            .drop(failure_count)
+            .map do |failed_example|
+              RSpec::Core::Notifications::FailedExampleNotification.new(
+                failed_example,
+              ).fully_formatted(nil)
+            end
+        "#{theme[:name]} / #{mode} / #{device}: #{group.description}#{details.join}"
+      end
     end
-    groups
+  ensure
+    RSpec.current_example = outer_example
+    world.example_groups.replace(existing_groups)
+    world.example_group_counts_by_spec_file.replace(existing_group_counts)
+    world.filtered_examples.replace(existing_filtered_examples)
+    world.instance_variable_set(:@descending_declaration_line_numbers_by_file, nil)
   end
 
   # Filter specs that don't include a `screenshot_marker`
@@ -213,7 +228,7 @@ describe "Theme screenshots" do
   # without this pattern are unaffected.
   def filter_device_split(groups, device)
     groups.each { |g| filter_device_split_recursively(g, device) }
-    groups.reject! { |g| empty_group?(g) }
+    groups.reject { |g| empty_group?(g) }
   end
 
   def filter_device_split_recursively(group, device)
@@ -241,10 +256,6 @@ describe "Theme screenshots" do
     group.metadata[:mobile] = true
     group.examples.each { |ex| ex.metadata[:mobile] = true }
     group.children.each { |child| set_mobile_recursively(child) }
-  end
-
-  def cleanup_marker_groups(groups)
-    groups.each { |g| RSpec.world.example_groups.delete(g) }
   end
 
   def with_screenshot_env(theme:, mode:, device:)

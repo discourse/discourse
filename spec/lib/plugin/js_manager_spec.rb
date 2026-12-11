@@ -4,7 +4,7 @@ require "listen"
 
 RSpec.describe Plugin::JsManager do
   describe ".bundle_analysis_assets" do
-    let(:directory_name) { "js-manager-spec-plugin" }
+    let(:directory_name) { "js-manager-spec-plugin-#{SecureRandom.hex(8)}" }
     let(:generated) { Rails.root.join("app/assets/generated/#{directory_name}/js/plugins") }
 
     before do

@@ -14,7 +14,7 @@ RSpec.describe ThemeStore::GitImporter do
     let(:branch) { "dev" }
 
     before do
-      hex = "xxx"
+      hex = SecureRandom.hex
       SecureRandom.stubs(:hex).returns(hex)
 
       FinalDestination::SSRFDetector

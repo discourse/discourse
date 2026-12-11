@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 RSpec.describe UserAvatarsController do
+  around do |example|
+    Dir.mktmpdir do |proxy_path|
+      stub_const(UserAvatarsController, :PROXY_PATH, Pathname.new(proxy_path)) { example.run }
+    end
+  end
+
   describe "#refresh_gravatar" do
     fab!(:user)
     fab!(:upload) { Fabricate(:upload, user: user) }
@@ -56,16 +62,9 @@ RSpec.describe UserAvatarsController do
   describe "#proxy_avatar cache eviction" do
     let(:proxy_path) { UserAvatarsController::PROXY_PATH }
 
-    before do
-      UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false)
-      FileUtils.rm_rf(proxy_path)
-    end
-
-    after { FileUtils.rm_rf(proxy_path) }
+    before { UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false) }
 
     it "evicts oldest cached files in batch when the cache grows beyond the limit" do
-      FileUtils.mkdir_p(proxy_path)
-
       old_files =
         5.times.map do |i|
           path = "#{proxy_path}/old_file_#{i}.png"
@@ -102,7 +101,6 @@ RSpec.describe UserAvatarsController do
       sha = Digest::SHA1.hexdigest(url)
       path = "#{proxy_path}/#{sha}.png"
 
-      FileUtils.mkdir_p(proxy_path)
       File.write(path, "image")
 
       allow_any_instance_of(UserAvatarsController).to receive(
