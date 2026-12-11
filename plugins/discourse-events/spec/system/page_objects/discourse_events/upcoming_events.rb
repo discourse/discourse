@@ -174,7 +174,60 @@ module PageObjects
           has_css?(".fc-daygrid-body tr td:nth-child(1).fc-day-mon", minimum: 1)
         end
 
+        def month_title(date)
+          calendar_format(date, year: "numeric", month: "long")
+        end
+
+        def day_title(date)
+          calendar_format(date, year: "numeric", month: "long", day: "numeric")
+        end
+
+        def week_title(start_date, end_date)
+          calendar_format(
+            start_date,
+            end_date,
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            separator: " – ",
+          )
+        end
+
+        def list_time_range(start_time, end_time)
+          calendar_format(
+            "2000-01-01T#{start_time}",
+            "2000-01-01T#{end_time}",
+            hour: "numeric",
+            minute: "2-digit",
+            meridiem: "short",
+          )
+        end
+
         private
+
+        # Formats with FullCalendar in the site's locale, the same way the calendar's title and list do.
+        def calendar_format(start_value, end_value = nil, **format)
+          page.evaluate_async_script(<<~JS, start_value, end_value, format)
+            const [start, end, format, done] = arguments;
+            const { getCurrentBcp47Locale } = require(
+              "discourse/plugins/discourse-events/discourse/lib/calendar-locale"
+            );
+            require("discourse/lib/load-full-calendar")
+              .default()
+              .then(({ Calendar, DayGrid }) => {
+                const calendar = new Calendar(document.createElement("div"), {
+                  locale: getCurrentBcp47Locale(),
+                  plugins: [DayGrid],
+                  timeZone: "UTC",
+                });
+                done(
+                  end
+                    ? calendar.formatRange(start, end, format)
+                    : calendar.formatDate(start, format)
+                );
+              });
+          JS
+        end
 
         def list_event_links(title, minimum:)
           all(".fc-list-event-title a", text: title, exact_text: true, minimum:)

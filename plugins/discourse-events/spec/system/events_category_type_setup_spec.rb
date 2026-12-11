@@ -18,19 +18,22 @@ RSpec.describe "Events Category Type Setup" do
   it "preloads defaults and configures site settings + calendar_categories on save" do
     visit("/new-category/setup")
     category_type_card.find_type_card("events").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "events"))
+    expect(page).to have_content(
+      I18n.t("js.category.create_with_type", typeName: I18n.t("category_types.events.title")),
+    )
 
-    expect(form.field("name").value).to eq("Events")
+    name = I18n.t("category_types.events.name")
+    expect(form.field("name").value).to eq(name)
     expect(category_page).to have_style_emoji("spiral_calendar")
 
     expect(banner).to be_visible
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/c/events/\d+\z})
+    expect(page).to have_current_path(%r{\A/c/#{Slug.for(name)}/\d+\z})
     expect(SiteSetting.discourse_events_enabled).to eq(true)
     expect(SiteSetting.discourse_post_event_enabled).to eq(true)
 
-    category = Category.find_by(name: "Events")
+    category = Category.find_by(name:)
     expect(SiteSetting.events_calendar_categories.split("|")).to include(category.id.to_s)
     expect(SiteSetting.calendar_categories).to include(
       "categoryId=#{category.id};weekends=true;defaultView=month",
@@ -51,7 +54,9 @@ RSpec.describe "Events Category Type Setup" do
       visit("/new-category/setup")
       category_type_card.find_type_card("events").click
 
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "events"))
+      expect(page).to have_content(
+        I18n.t("js.category.create_with_type", typeName: I18n.t("category_types.events.title")),
+      )
       expect(form.field("name").value).to eq("")
       expect(category_page).to have_no_style_emoji
     end

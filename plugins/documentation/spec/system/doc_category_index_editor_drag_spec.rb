@@ -35,6 +35,7 @@ describe "Doc Category Index Editor | dragging" do
       editor.add_section(title: "Guides")
       editor.add_manual_link(title: "First", url: "/first")
       editor.add_manual_link(title: "Second", url: "/second")
+      expect(editor).to have_finished_counting_unindexed_topics
     end
 
     it "reorders a link dropped above another" do
@@ -71,6 +72,7 @@ describe "Doc Category Index Editor | dragging" do
       editor.add_manual_link(title: "First", url: "/first")
       editor.add_section(title: "Reference")
       editor.add_manual_link(title: "Second", url: "/second")
+      expect(editor).to have_finished_counting_unindexed_topics
     end
 
     it "moves a link into another section" do

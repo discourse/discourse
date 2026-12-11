@@ -7,6 +7,27 @@ describe "Upcoming Events" do
   let(:post_event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
   let(:upcoming_events) { PageObjects::Pages::DiscourseEvents::UpcomingEvents.new }
 
+  def with_local_time(title)
+    "#{title} (#{I18n.t("js.discourse_events.local_time")})"
+  end
+
+  # Event dates are formatted with moment in the browser, in the site's locale.
+  def moment_format(time, format)
+    page.evaluate_script("moment(#{time.to_json}).format(#{format.to_json})")
+  end
+
+  def date_and_time(time)
+    moment_format(time, "ddd, MMM D LT")
+  end
+
+  def time_only(time)
+    moment_format(time, "LT")
+  end
+
+  def tomorrow_at(time)
+    I18n.t("js.discourse_local_dates.relative_dates.tomorrow", time: time_only(time))
+  end
+
   before do
     SiteSetting.discourse_events_enabled = true
     SiteSetting.discourse_post_event_enabled = true
@@ -176,19 +197,26 @@ describe "Upcoming Events" do
         upcoming_events.open_year_view
 
         expect(upcoming_events).to have_event_with_time(
-          "Local time event (Local time)",
-          "8:05am - 10:05am",
+          with_local_time("Local time event"),
+          upcoming_events.list_time_range("08:05", "10:05"),
         )
-        expect(upcoming_events).to have_event_with_time("Event with CET time", "1:00pm - 3:00pm")
+        expect(upcoming_events).to have_event_with_time(
+          "Event with CET time",
+          upcoming_events.list_time_range("13:00", "15:00"),
+        )
 
-        upcoming_events.open_list_occurrence("Local time event (Local time)")
+        upcoming_events.open_list_occurrence(with_local_time("Local time event"))
         expect(post_event_page).to have_popup_title("Local time event")
-        expect(post_event_page).to have_popup_dates("Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)")
+        expect(post_event_page).to have_popup_dates(
+          "#{date_and_time("2025-09-11 08:05")} (CET) → #{time_only("2025-09-11 10:05")} (CET)",
+        )
         post_event_page.close_popup
 
         upcoming_events.open_list_occurrence("Event with CET time")
         expect(post_event_page).to have_popup_title("Event with CET time")
-        expect(post_event_page).to have_popup_dates("Tomorrow 1:00 PM → 3:00 PM")
+        expect(post_event_page).to have_popup_dates(
+          "#{tomorrow_at("2025-09-11 13:00")} → #{time_only("2025-09-11 15:00")}",
+        )
       end
 
       describe "with same timezone as user" do
@@ -205,13 +233,16 @@ describe "Upcoming Events" do
           upcoming_events.visit
           upcoming_events.open_year_view
 
-          expect(upcoming_events).to have_event_with_time("Same timezone event", "8:05am - 9:05am")
+          expect(upcoming_events).to have_event_with_time(
+            "Same timezone event",
+            upcoming_events.list_time_range("08:05", "09:05"),
+          )
 
           upcoming_events.open_list_occurrence("Same timezone event")
 
           expect(page).to have_css(
             ".event__section.event-dates",
-            text: "Fri, Sep 12 8:05 AM → 9:05 AM",
+            text: "#{date_and_time("2025-09-12 08:05")} → #{time_only("2025-09-12 09:05")}",
           )
         end
       end
@@ -225,27 +256,38 @@ describe "Upcoming Events" do
           title: "Recurring local event",
           attributes:
             'showLocalTime=true timezone=CET start="2025-09-11 08:05" end="2025-09-11 10:05"',
-          list_title: "Recurring local event (Local time)",
-          list_time: "8:05am - 10:05am",
+          list_title: with_local_time("Recurring local event"),
+          list_time: %w[08:05 10:05],
           popup_times: [
-            "Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)",
-            "Thu, Sep 18 8:05 AM (CET) → 10:05 AM (CET)",
+            -> do
+              "#{date_and_time("2025-09-11 08:05")} (CET) → #{time_only("2025-09-11 10:05")} (CET)"
+            end,
+            -> do
+              "#{date_and_time("2025-09-18 08:05")} (CET) → #{time_only("2025-09-18 10:05")} (CET)"
+            end,
           ],
         },
         {
           title: "Recurring CET event",
           attributes: 'timezone=CET start="2025-09-11 19:00" end="2025-09-11 20:00"',
-          list_time: "1:00pm - 2:00pm",
-          popup_times: ["Tomorrow 1:00 PM → 2:00 PM (New York)", "Thu, Sep 18 1:00 PM → 2:00 PM"],
+          list_time: %w[13:00 14:00],
+          popup_times: [
+            -> do
+              "#{tomorrow_at("2025-09-11 13:00")} → #{time_only("2025-09-11 14:00")} (New York)"
+            end,
+            -> { "#{date_and_time("2025-09-18 13:00")} → #{time_only("2025-09-18 14:00")}" },
+          ],
         },
         {
           title: "Recurring same TZ event",
           attributes:
             'showLocalTime=true timezone="America/New_York" start="2025-09-12 08:05" end="2025-09-12 10:05"',
-          list_time: "8:05am - 10:05am",
+          list_time: %w[08:05 10:05],
           popup_times: [
-            "Fri, Sep 12 8:05 AM → 10:05 AM (New York)",
-            "Fri, Sep 19 8:05 AM → 10:05 AM",
+            -> do
+              "#{date_and_time("2025-09-12 08:05")} → #{time_only("2025-09-12 10:05")} (New York)"
+            end,
+            -> { "#{date_and_time("2025-09-19 08:05")} → #{time_only("2025-09-19 10:05")}" },
           ],
         },
       ]
@@ -266,7 +308,7 @@ describe "Upcoming Events" do
       cases.each do |variant|
         expect(upcoming_events).to have_event_with_time(
           variant.fetch(:list_title, variant[:title]),
-          variant[:list_time],
+          upcoming_events.list_time_range(*variant[:list_time]),
           occurrences: 2,
         )
       end
@@ -275,7 +317,7 @@ describe "Upcoming Events" do
         variant[:popup_times].each_with_index do |text, index|
           upcoming_events.open_list_occurrence(variant.fetch(:list_title, variant[:title]), index:)
           expect(post_event_page).to have_popup_title(variant[:title])
-          expect(post_event_page).to have_popup_dates(text)
+          expect(post_event_page).to have_popup_dates(text.call)
           post_event_page.close_popup
         end
       end
@@ -380,15 +422,15 @@ describe "Upcoming Events" do
 
           upcoming_events.next
 
-          expect(page).to have_content("September 2025")
+          expect(page).to have_content(upcoming_events.month_title("2025-09-01"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/9/1")
 
           upcoming_events.prev
-          expect(page).to have_content("August 2025")
+          expect(page).to have_content(upcoming_events.month_title("2025-08-01"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/8/1")
 
           upcoming_events.prev
-          expect(page).to have_content("July 2025")
+          expect(page).to have_content(upcoming_events.month_title("2025-07-01"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
         end
 
@@ -397,15 +439,15 @@ describe "Upcoming Events" do
 
           upcoming_events.next
 
-          expect(page).to have_content("Aug 11 – 17, 2025")
+          expect(page).to have_content(upcoming_events.week_title("2025-08-11", "2025-08-17"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
 
           upcoming_events.prev
-          expect(page).to have_content("Aug 4 – 10, 2025")
+          expect(page).to have_content(upcoming_events.week_title("2025-08-04", "2025-08-10"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
 
           upcoming_events.prev
-          expect(page).to have_content("Jul 28 – Aug 3, 2025")
+          expect(page).to have_content(upcoming_events.week_title("2025-07-28", "2025-08-03"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
         end
 
@@ -414,7 +456,7 @@ describe "Upcoming Events" do
 
           upcoming_events.prev
 
-          expect(page).to have_content("July 31, 2025")
+          expect(page).to have_content(upcoming_events.day_title("2025-07-31"))
           upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
         end
 
@@ -426,7 +468,7 @@ describe "Upcoming Events" do
 
             upcoming_events.next
 
-            expect(page).to have_content("August 5, 2025")
+            expect(page).to have_content(upcoming_events.day_title("2025-08-05"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/8/5")
           end
 
@@ -435,15 +477,15 @@ describe "Upcoming Events" do
 
             upcoming_events.next
 
-            expect(page).to have_content("Aug 11 – 17, 2025")
+            expect(page).to have_content(upcoming_events.week_title("2025-08-11", "2025-08-17"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
 
             upcoming_events.prev
-            expect(page).to have_content("Aug 4 – 10, 2025")
+            expect(page).to have_content(upcoming_events.week_title("2025-08-04", "2025-08-10"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
 
             upcoming_events.prev
-            expect(page).to have_content("Jul 28 – Aug 3, 2025")
+            expect(page).to have_content(upcoming_events.week_title("2025-07-28", "2025-08-03"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
           end
 
@@ -452,7 +494,7 @@ describe "Upcoming Events" do
 
             upcoming_events.prev
 
-            expect(page).to have_content("July 31, 2025")
+            expect(page).to have_content(upcoming_events.day_title("2025-07-31"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
           end
 
@@ -461,7 +503,7 @@ describe "Upcoming Events" do
 
             upcoming_events.prev
 
-            expect(page).to have_content("July 2025")
+            expect(page).to have_content(upcoming_events.month_title("2025-07-01"))
             upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
           end
         end
@@ -527,7 +569,7 @@ describe "Upcoming Events" do
          time: Time.utc(2025, 9, 15) do
         upcoming_events.visit
 
-        upcoming_events.expect_content("September 15, 2025")
+        upcoming_events.expect_content(upcoming_events.day_title("2025-09-15"))
         upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/9/15")
       end
     end
@@ -538,7 +580,7 @@ describe "Upcoming Events" do
 
         upcoming_events.open_week_view
 
-        upcoming_events.expect_content("Sep 15 – 21, 2025")
+        upcoming_events.expect_content(upcoming_events.week_title("2025-09-15", "2025-09-21"))
         upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/9/15")
       end
     end

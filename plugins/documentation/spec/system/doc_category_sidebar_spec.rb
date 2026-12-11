@@ -405,8 +405,18 @@ describe "Doc Category Sidebar" do
       expect(page).to have_css(".sidebar-no-results")
 
       no_results_description = page.find(".sidebar-no-results__description")
+      description =
+        I18n.t(
+          "js.documentation.sidebar.filter.no_results.description",
+          filter: "missing",
+          content_search_url: "",
+          site_search_url: "",
+        )
       expect(no_results_description.text).to eq(
-        "We couldn’t find anything matching ‘missing’.\nDo you want to perform a search on this category or a site wide search instead?",
+        description
+          .split("<br><br>")
+          .map { |line| ActionView::Base.full_sanitizer.sanitize(line) }
+          .join("\n"),
       )
 
       suggested_category_search = page.find(".docs-sidebar-suggested-category-search")

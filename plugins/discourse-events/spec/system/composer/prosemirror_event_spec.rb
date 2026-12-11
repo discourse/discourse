@@ -18,11 +18,17 @@ describe "Composer - ProseMirror - Event Editor" do
       composer.toggle_rich_editor
 
       expect(rich).to have_css(".composer-event-node")
-      expect(rich).to have_css(".composer-event__status", text: "Public")
+      expect(rich).to have_css(
+        ".composer-event__status",
+        text: I18n.t("js.discourse_post_event.models.event.status.public.title"),
+      )
       expect(rich.find(".composer-event__name-input").value).to eq("Team Meeting")
       expect(rich.find(".composer-event__location-input").value).to eq("Conference Room")
       expect(rich.find(".composer-event__max-attendees-input").value).to eq("50")
-      expect(rich).to have_css(".composer-event__month", text: "DEC")
+      expect(rich).to have_css(
+        ".composer-event__month",
+        text: page.evaluate_script("moment('2024-12-20').format('MMM').toUpperCase()"),
+      )
       expect(rich).to have_css(".composer-event__day", text: "20")
       expect(rich).to have_css(".composer-event__date-input")
       expect(rich).to have_css(".composer-event__more-dropdown")
@@ -76,7 +82,10 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(rich.find(".composer-event__description-textarea").value).to eq(
         "Daily standup meeting",
       )
-      expect(rich).to have_css(".composer-event__status", text: "Private")
+      expect(rich).to have_css(
+        ".composer-event__status",
+        text: I18n.t("js.discourse_post_event.models.event.status.private.title"),
+      )
       expect(rich).to have_css(".composer-event__location-external-link")
 
       # Verify date inputs have values
@@ -169,7 +178,9 @@ describe "Composer - ProseMirror - Event Editor" do
       composer.toggle_rich_editor
 
       location_input = rich.find(".composer-event__location-input")
-      expect(location_input["placeholder"]).to include("location")
+      expect(location_input["placeholder"]).to eq(
+        I18n.t("js.discourse_post_event.composer.location_or_url_placeholder"),
+      )
       location_input.fill_in(with: "https://zoom.us/meeting")
       expect(rich).to have_css(".composer-event__location-external-link")
       location_input.fill_in(with: "Conference Room A")
@@ -227,7 +238,10 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(rich.find(".composer-event__description-textarea").value).to eq(
         "Detailed meeting description",
       )
-      expect(rich).to have_css(".composer-event__status", text: "Private")
+      expect(rich).to have_css(
+        ".composer-event__status",
+        text: I18n.t("js.discourse_post_event.models.event.status.private.title"),
+      )
     end
 
     it "handles special characters and long values" do
