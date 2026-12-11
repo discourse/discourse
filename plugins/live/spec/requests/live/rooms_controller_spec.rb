@@ -215,6 +215,28 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(403)
     end
+
+    it "marks a member whose presence lapsed but whose session is resumable as reconnecting" do
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+      sign_in(user)
+
+      get "/live/rooms/#{room.id}.json"
+
+      expect(response.status).to eq(200)
+      participants = response.parsed_body["room"]["active_participants"]
+      expect(participants.map { |p| p["id"] }).to contain_exactly(user.id, other_participant.id)
+      expect(participants.find { |p| p["id"] == other_participant.id }).to include(
+        "reconnecting" => true,
+      )
+    end
   end
 
   describe "#create" do
@@ -725,7 +747,7 @@ RSpec.describe Live::RoomsController do
       expect(Live::ParticipantTracker.participant_session?(room.id, user.id)).to eq(false)
     end
 
-    it "flags lapsed members with a resumable session so peers keep their media" do
+    it "keeps lapsed members with a resumable session on the roster so peers keep their media" do
       sign_in(user)
       session_id = establish_presence!(room, user)
       establish_presence!(room, other_participant)
@@ -744,7 +766,15 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(204)
       participants_message = published.find { |data| data[:type] == "participants" }
-      expect(participants_message[:participants].map { |p| p[:id] }).to contain_exactly(user.id)
+      expect(participants_message[:participants].map { |p| p[:id] }).to contain_exactly(
+        user.id,
+        other_participant.id,
+      )
+      reconnecting = participants_message[:participants].find { |p| p[:id] == other_participant.id }
+      expect(reconnecting[:reconnecting]).to eq(true)
+      expect(participants_message[:participants].find { |p| p[:id] == user.id }).not_to have_key(
+        :reconnecting,
+      )
       expect(participants_message[:resuming_ids]).to contain_exactly(other_participant.id)
     end
 
@@ -1546,6 +1576,29 @@ RSpec.describe Live::RoomsController do
 
       entry = response.parsed_body["participants"].find { |p| p["id"] == private_room_member.id }
       expect(entry).to include("can_publish_video" => true, "can_screen_share" => false)
+    end
+
+    it "lists a member whose presence lapsed but whose session is resumable as reconnecting" do
+      sign_in(user)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      expect(response.status).to eq(200)
+      participants = response.parsed_body["participants"]
+      expect(participants.map { |p| p["id"] }).to contain_exactly(user.id, other_participant.id)
+      expect(participants.find { |p| p["id"] == other_participant.id }).to include(
+        "reconnecting" => true,
+      )
+      expect(participants.find { |p| p["id"] == user.id }).not_to have_key("reconnecting")
     end
   end
 

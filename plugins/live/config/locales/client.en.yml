@@ -83,6 +83,7 @@ en:
         updated: "Room updated successfully."
         save: "Save"
         connecting: "Connecting to peers…"
+        reconnecting: "Reconnecting"
         disconnected: "You left the room."
         participants: "Listeners"
         mic_on: "Mute microphone"
@@ -121,6 +122,9 @@ en:
         participant_count:
           one: "%{count} in room"
           other: "%{count} in room"
+        reconnecting_count:
+          one: "%{count} reconnecting"
+          other: "%{count} reconnecting"
         stage_speaker_count:
           one: "%{count} on stage"
           other: "%{count} on stage"

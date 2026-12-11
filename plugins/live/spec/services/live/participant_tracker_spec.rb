@@ -211,6 +211,64 @@ RSpec.describe Live::ParticipantTracker do
     end
   end
 
+  describe ".roster" do
+    def lapse_presence(user_id)
+      key = "#{described_class::KEY_NAMESPACE}:#{room.id}:participants"
+      Discourse.redis.zadd(key, 1.hour.ago.to_f, user_id)
+    end
+
+    it "keeps a resumable member on the roster, apart from present members" do
+      described_class.add(room.id, user1.id)
+      described_class.add(room.id, user2.id)
+      described_class.update_metadata(room.id, user2.id, { role: "participant" })
+      described_class.create_participant_session!(room.id, user2.id)
+      lapse_presence(user2.id)
+
+      users, reconnecting_ids = described_class.roster(room.id)
+
+      expect(users.map(&:id)).to contain_exactly(user1.id, user2.id)
+      expect(reconnecting_ids).to contain_exactly(user2.id)
+    end
+
+    it "leaves out members whose session expired with their presence" do
+      described_class.add(room.id, user1.id)
+      described_class.update_metadata(room.id, user2.id, { role: "participant" })
+      lapse_presence(user2.id)
+
+      users, reconnecting_ids = described_class.roster(room.id)
+
+      expect(users.map(&:id)).to contain_exactly(user1.id)
+      expect(reconnecting_ids).to be_empty
+    end
+
+    it "lists only present members in a LiveKit room" do
+      described_class.pin_transport!(room.id, "livekit")
+      described_class.add(room.id, user1.id)
+      described_class.add(room.id, user2.id)
+      described_class.update_metadata(room.id, user2.id, { role: "participant" })
+      described_class.create_participant_session!(room.id, user2.id)
+      lapse_presence(user2.id)
+
+      users, reconnecting_ids = described_class.roster(room.id)
+
+      expect(users.map(&:id)).to contain_exactly(user1.id)
+      expect(reconnecting_ids).to be_empty
+    end
+
+    it "drops a resumable session whose user record is gone" do
+      deleted_user_id = 999_999
+      described_class.add(room.id, user1.id)
+      described_class.update_metadata(room.id, deleted_user_id, { role: "participant" })
+      described_class.create_participant_session!(room.id, deleted_user_id)
+      lapse_presence(deleted_user_id)
+
+      users, reconnecting_ids = described_class.roster(room.id)
+
+      expect(users.map(&:id)).to contain_exactly(user1.id)
+      expect(reconnecting_ids).to be_empty
+    end
+  end
+
   describe ".raise_hand" do
     it "sets the raise timestamp and returns true on the first raise" do
       freeze_time do

@@ -172,6 +172,15 @@ export default class RosterHandler {
           continue;
         }
 
+        // The server lost contact with this member but kept their session
+        // resumable: they stay on the roster flagged as reconnecting and an
+        // existing peer keeps carrying media, but no new peer is created
+        // toward a tab that may be gone.
+        if (participant.reconnecting) {
+          this.#presencePending.clear(roomId, participantId);
+          continue;
+        }
+
         if (isStage) {
           const theyCanSpeak =
             participant.role === "moderator" || participant.role === "speaker";
@@ -649,10 +658,14 @@ export default class RosterHandler {
 
     for (const participant of participants) {
       const participantId = Number(participant?.id);
+      // A rebuilt peer toward a reconnecting member can exhaust its offer
+      // retries before they return, and an existing peer then stops the
+      // roster from offering again once they do.
       if (
         !participantId ||
         participantId <= 0 ||
-        participantId === this.#getCurrentUserId()
+        participantId === this.#getCurrentUserId() ||
+        participant.reconnecting
       ) {
         continue;
       }

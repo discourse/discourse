@@ -223,6 +223,7 @@ export default class LiveRoomPage extends Component {
         : participant.username,
       handRaised: !!participant.hand_raised_at,
       invited: !!participant.speak_invited_at,
+      reconnecting: participant.reconnecting === true,
     }));
   }
 
@@ -980,6 +981,7 @@ export default class LiveRoomPage extends Component {
                       (if entry.isSelf "--self")
                       (if entry.handRaised "--hand-raised")
                       (if entry.invited "--invited")
+                      (if entry.reconnecting "--reconnecting")
                     }}
                     data-user-id={{entry.participant.id}}
                     @action={{this.openAudienceMemberMenu}}
@@ -1002,6 +1004,11 @@ export default class LiveRoomPage extends Component {
                     {{#if entry.invited}}
                       <span class="live-room-page__audience-invited-badge">
                         {{i18n "live.stage.invited_badge"}}
+                      </span>
+                    {{/if}}
+                    {{#if entry.reconnecting}}
+                      <span class="live-room-page__audience-reconnecting">
+                        {{i18n "live.room.reconnecting"}}
                       </span>
                     {{/if}}
                   </DButton>

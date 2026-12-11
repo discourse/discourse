@@ -199,16 +199,24 @@ module Live
       # resumable: likely cut off from the server rather than gone, so clients
       # keep their existing media connections instead of tearing them down.
       def resuming_user_ids(room_id)
-        present = user_ids(room_id).to_set
-        candidates = redis.hkeys(metadata_key(room_id)).map(&:to_i)
-        candidates = candidates.select { |id| id.positive? && present.exclude?(id) }
-        return [] if candidates.empty?
+        resumable_user_ids(room_id, user_ids(room_id))
+      end
 
-        exists =
-          redis.pipelined do |pipeline|
-            candidates.each { |id| pipeline.exists(participant_session_key(room_id, id)) }
+      # Present members plus resumable ones, whose mesh media keeps flowing and
+      # so must stay listed (flagged reconnecting). One presence read feeds
+      # both, so a lapse mid-read can't list someone twice. LiveKit reports
+      # departures itself (see vacant?).
+      def roster(room_id)
+        present_ids = user_ids(room_id)
+        resuming_ids =
+          if pinned_transport(room_id) == "livekit"
+            []
+          else
+            resumable_user_ids(room_id, present_ids)
           end
-        candidates.zip(exists).filter_map { |id, count| id if count.to_i > 0 }
+        users = User.where(id: present_ids + resuming_ids).to_a
+
+        [users, users.map(&:id) & resuming_ids]
       end
 
       # Short-lived tombstone for a deliberate departure (leave/kick), letting
@@ -543,6 +551,19 @@ module Live
       end
 
       private
+
+      def resumable_user_ids(room_id, present_ids)
+        present = present_ids.to_set
+        candidates = redis.hkeys(metadata_key(room_id)).map(&:to_i)
+        candidates = candidates.select { |id| id.positive? && present.exclude?(id) }
+        return [] if candidates.empty?
+
+        exists =
+          redis.pipelined do |pipeline|
+            candidates.each { |id| pipeline.exists(participant_session_key(room_id, id)) }
+          end
+        candidates.zip(exists).filter_map { |id, count| id if count.to_i > 0 }
+      end
 
       def deserialize_all_metadata(raw)
         raw
