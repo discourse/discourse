@@ -13,41 +13,41 @@ describe "Admin Dashboard Redesign | Site Advice section" do
 
       expect(dashboard).to have_no_site_advice
 
-      Fabricate(:admin_notice, identifier: "host_names", priority: "low")
-      Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
+      host_names = Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+      starttls = Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
 
       dashboard.visit
 
       expect(dashboard).to have_site_advice_at_top
       expect(dashboard).to have_site_advice_title(
-        "2 issues require your attention based on your site configuration",
+        I18n.t("admin_js.admin.dashboard.site_advice.title", count: 2),
       )
-      expect(dashboard).to have_first_site_advice_problem("STARTTLS disabled")
-      expect(dashboard).to have_site_advice_problem("default localhost hostname")
-      expect(dashboard).to have_ignore_button_for("STARTTLS disabled")
-      expect(dashboard).to have_ignore_button_for("default localhost hostname")
+      expect(dashboard).to have_first_site_advice_problem(starttls)
+      expect(dashboard).to have_site_advice_problem(host_names)
+      expect(dashboard).to have_ignore_button_for(starttls)
+      expect(dashboard).to have_ignore_button_for(host_names)
       expect(dashboard).to have_site_advice_refresh_button
     end
 
     it "lets an admin ignore a problem and refresh the list in place" do
       ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
 
-      Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+      host_names = Fabricate(:admin_notice, identifier: "host_names", priority: "low")
       resolved = Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
 
       dashboard.visit
-      dashboard.ignore_site_advice_problem("default localhost hostname")
+      dashboard.ignore_site_advice_problem(host_names)
 
-      expect(dashboard).to have_no_site_advice_problem("default localhost hostname")
+      expect(dashboard).to have_no_site_advice_problem(host_names)
 
       resolved.destroy!
-      Fabricate(:admin_notice, identifier: "subfolder_ends_in_slash", priority: "low")
+      subfolder = Fabricate(:admin_notice, identifier: "subfolder_ends_in_slash", priority: "low")
 
       dashboard.refresh_site_advice
 
-      expect(dashboard).to have_no_site_advice_problem("default localhost hostname")
-      expect(dashboard).to have_no_site_advice_problem("STARTTLS disabled")
-      expect(dashboard).to have_site_advice_problem("subfolder setup is incorrect")
+      expect(dashboard).to have_no_site_advice_problem(host_names)
+      expect(dashboard).to have_no_site_advice_problem(resolved)
+      expect(dashboard).to have_site_advice_problem(subfolder)
     end
   end
 
@@ -57,12 +57,12 @@ describe "Admin Dashboard Redesign | Site Advice section" do
     before { sign_in(moderator) }
 
     it "shows the advice read-only, without any Ignore buttons" do
-      Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+      host_names = Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 
       dashboard.visit
 
       expect(dashboard).to have_site_advice
-      expect(dashboard).to have_site_advice_problem("default localhost hostname")
+      expect(dashboard).to have_site_advice_problem(host_names)
       expect(dashboard).to have_no_ignore_buttons
       expect(dashboard).to have_site_advice_refresh_button
     end

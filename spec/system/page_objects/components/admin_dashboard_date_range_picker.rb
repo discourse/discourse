@@ -15,9 +15,15 @@ module PageObjects
       end
 
       def pick_day(date)
-        parsed = Date.parse(date.to_s)
-        find("#{SELECTOR}__day[aria-label='#{parsed.strftime("%B %-d, %Y")}']:not(.--muted)").click
+        find("#{SELECTOR}__day[aria-label='#{format_date(date, "LL")}']:not(.--muted)").click
         self
+      end
+
+      # Formats like the client does, with moment.js in the site's locale.
+      def format_date(date, format)
+        page.evaluate_script(
+          "moment(#{Date.parse(date.to_s).iso8601.to_json}).format(#{format.to_json})",
+        )
       end
 
       def apply

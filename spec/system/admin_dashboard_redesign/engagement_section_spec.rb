@@ -208,9 +208,10 @@ describe "Admin Dashboard Redesign | Engagement section" do
     dashboard.visit
 
     expect(engagement).to have_headline(
-      "Engagement is up in the selected period",
-      "Stickiness, daily engagement, and new signups have all improved, showing that more " \
-        "members are joining and participating in your community.",
+      I18n.t("admin_js.admin.dashboard.sections.engagement.headline.titles.engagement_up"),
+      I18n.t(
+        "admin_js.admin.dashboard.sections.engagement.headline.summaries.all_metrics_improved",
+      ),
     )
   end
 end

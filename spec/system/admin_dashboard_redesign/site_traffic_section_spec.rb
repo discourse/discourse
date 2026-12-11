@@ -5,6 +5,25 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
   fab!(:moderator)
 
   let(:dashboard) { PageObjects::Pages::AdminDashboard.new }
+  let(:date_range_picker) { PageObjects::Components::AdminDashboardDateRangePicker.new }
+
+  def traffic_text(key, **)
+    I18n.t("admin_js.admin.dashboard.site_traffic.#{key}", **).tr("\u00A0", " ")
+  end
+
+  def headline(period, count)
+    traffic_text("headline.#{period}", count:, formatted_count: count.to_s)
+  end
+
+  def comparison(key, from, to, count: nil, from_year: false)
+    start_format = from_year ? "long_with_year_no_time" : "long_no_year_no_time"
+    traffic_text(
+      "comparison_tooltip.#{key}",
+      count:,
+      start: date_range_picker.format_date(from, I18n.t("js.dates.#{start_format}")),
+      end: date_range_picker.format_date(to, I18n.t("js.dates.long_with_year_no_time")),
+    )
+  end
 
   before do
     AdminDashboardSectionConfiguration.update(
@@ -39,38 +58,36 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
 
     traffic = dashboard.site_traffic
 
-    expect(traffic).to have_headline("45 pageviews in the last 30 days")
-    expect(traffic).to have_up_trend("up 800%")
-    expect(traffic).to have_metric("Logged-in share", "78%")
+    expect(traffic).to have_headline(headline("last_30_days", 45))
+    expect(traffic).to have_up_trend(traffic_text("trend.up", percent: "800%"))
+    expect(traffic).to have_metric(traffic_text("kpi.logged_in_share.label"), "78%")
 
     traffic.hover_comparison_tooltip
     expect(traffic).to have_comparison_tooltip(
-      "Compared with the previous 30 days (Mar 16 – Apr 14, 2026)",
+      comparison("previous_30_days", "2026-03-16", "2026-04-14"),
     )
 
     traffic.hover_logged_in_share_tooltip
-    expect(traffic).to have_logged_in_share_tooltip(
-      "The share of pageviews from logged-in members.",
-    )
+    expect(traffic).to have_logged_in_share_tooltip(traffic_text("kpi.logged_in_share.tooltip"))
 
     dashboard.select_preset("last_7_days")
 
-    expect(traffic).to have_headline("30 pageviews in the last 7 days")
-    expect(traffic).to have_trend("up 100%")
+    expect(traffic).to have_headline(headline("last_7_days", 30))
+    expect(traffic).to have_trend(traffic_text("trend.up", percent: "100%"))
 
     traffic.hover_comparison_tooltip
     expect(traffic).to have_comparison_tooltip(
-      "Compared with the previous 7 days (May 1 – May 7, 2026)",
+      comparison("previous_7_days", "2026-05-01", "2026-05-07"),
     )
 
     dashboard.select_preset("last_3_months")
 
-    expect(traffic).to have_headline("50 pageviews in the last 3 months")
-    expect(traffic).to have_trend("up 100%")
+    expect(traffic).to have_headline(headline("last_3_months", 50))
+    expect(traffic).to have_trend(traffic_text("trend.up", percent: "100%"))
 
     traffic.hover_comparison_tooltip
     expect(traffic).to have_comparison_tooltip(
-      "Compared with the previous 3 months (Nov 18, 2025 – Feb 14, 2026)",
+      comparison("previous_3_months", "2025-11-18", "2026-02-14", from_year: true),
     )
   end
 
@@ -83,8 +100,8 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     dashboard.visit
     traffic = dashboard.site_traffic
 
-    expect(traffic).to have_headline("20 pageviews in the last 30 days")
-    expect(traffic).to have_down_trend("down 75%")
+    expect(traffic).to have_headline(headline("last_30_days", 20))
+    expect(traffic).to have_down_trend(traffic_text("trend.down", percent: "75%"))
   end
 
   it "shows staff traffic for a selected custom date range",
@@ -96,12 +113,12 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     dashboard.visit_with_query(range: "custom", start_date: "2026-05-01", end_date: "2026-05-03")
     traffic = dashboard.site_traffic
 
-    expect(traffic).to have_headline("20 pageviews in the selected period")
-    expect(traffic).to have_trend("up 100%")
+    expect(traffic).to have_headline(headline("selected_period", 20))
+    expect(traffic).to have_trend(traffic_text("trend.up", percent: "100%"))
 
     traffic.hover_comparison_tooltip
     expect(traffic).to have_comparison_tooltip(
-      "Compared with the previous 3 days (Apr 28 – Apr 30, 2026)",
+      comparison("previous_days", "2026-04-28", "2026-04-30", count: 3),
     )
   end
 
@@ -119,8 +136,8 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     dashboard.visit
     traffic = dashboard.site_traffic
 
-    expect(traffic).to have_headline("9 pageviews in the last 30 days")
-    expect(traffic).to have_no_metric("Logged-in share")
+    expect(traffic).to have_headline(headline("last_30_days", 9))
+    expect(traffic).to have_no_metric(traffic_text("kpi.logged_in_share.label"))
   end
 
   it "shows staff a zero-value traffic chart when no pageviews were recorded",
@@ -130,7 +147,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
     dashboard.visit
     traffic = dashboard.site_traffic
 
-    expect(traffic).to have_headline("0 pageviews in the last 30 days")
+    expect(traffic).to have_headline(headline("last_30_days", 0))
     expect(traffic).to have_no_trend
     expect(traffic).to have_no_comparison_tooltip
     expect(traffic).to have_chart
@@ -227,9 +244,9 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
 
       expect(traffic).to have_top_country_rows(
         [
-          { country: "DE", name: "Germany", percent: 70 },
-          { country: "US", name: "United States", percent: 20 },
-          { country: "GB", name: "United Kingdom", percent: 10 },
+          { country: "DE", name: traffic.country_name("DE"), percent: 70 },
+          { country: "US", name: traffic.country_name("US"), percent: 20 },
+          { country: "GB", name: traffic.country_name("GB"), percent: 10 },
         ],
       )
       expect(traffic).to have_top_referrer_rows(
@@ -239,12 +256,10 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
         ],
       )
 
-      expect(traffic).to have_metric("Direct traffic", "10%")
+      expect(traffic).to have_metric(traffic_text("kpi.direct_traffic.label"), "10%")
 
       traffic.hover_direct_traffic_tooltip
-      expect(traffic).to have_direct_traffic_tooltip(
-        "The share of pageviews that came directly to your community, such as by typing your URL or using a browser bookmark.",
-      )
+      expect(traffic).to have_direct_traffic_tooltip(traffic_text("kpi.direct_traffic.tooltip"))
     end
 
     it "lets admins identify the URLs that started the most browser entries in the selected period",
@@ -289,7 +304,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       expect(traffic).to have_top_referrers_drilldown
       expect(traffic).to have_top_countries_drilldown
       expect(traffic).to have_top_entry_urls_drilldown
-      expect(traffic).to have_no_metric("Direct traffic")
+      expect(traffic).to have_no_metric(traffic_text("kpi.direct_traffic.label"))
     end
 
     it "drills into the full top referrers report scoped to the dashboard period",
@@ -353,7 +368,9 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
       traffic = dashboard.site_traffic
 
       expect(traffic).to have_bounce_rate("25%")
-      expect(traffic).to have_average_session_duration("1m 0s")
+      expect(traffic).to have_average_session_duration(
+        I18n.t("js.dates.tiny.x_minutes_seconds", minutes: 1, seconds: 0).tr("\u00A0", " "),
+      )
     end
 
     it "shows staff a placeholder and tooltip when no visits fall in the period",
@@ -366,7 +383,7 @@ describe "Admin Dashboard Redesign | Site Traffic section" do
 
       traffic.hover_bounce_rate_tooltip
       expect(traffic).to have_session_metric_tooltip(
-        "Shown once visits are recorded for this period.",
+        traffic_text("kpi.session_metrics.empty_tooltip"),
       )
     end
   end
