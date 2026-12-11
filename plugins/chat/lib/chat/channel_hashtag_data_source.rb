@@ -15,7 +15,7 @@ module Chat
     end
 
     def self.ref_for(channel_id)
-      Chat::Channel.where(id: channel_id, deleted_at: nil).pick(:slug)
+      Chat::CategoryChannel.where(id: channel_id, deleted_at: nil).pick(:slug)
     end
 
     def self.channel_to_hashtag_item(guardian, channel)
