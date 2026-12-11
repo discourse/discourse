@@ -1,12 +1,10 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import Component from "@ember/component";
 import { concat } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
 import CodeEditor from "discourse/components/code-editor";
 import { isDocumentRTL } from "discourse/lib/text-direction";
 import DButton from "discourse/ui-kit/d-button";
@@ -34,30 +32,33 @@ const ADVANCED_FIELDS = [
 const COLOR_VARS_REGEX =
   /\$(primary|secondary|tertiary|quaternary|header_background|header_primary|highlight|danger|success|love)(\s|;|-(low|medium|high))/g;
 
-@tagName("")
 export default class AdminThemeEditor extends Component {
   @service router;
 
   @tracked showAdvanced;
-  currentTargetName;
 
-  @computed("fieldName", "currentTargetName", "theme")
+  // What was typed into the open field, reset as another one opens. It is shown
+  // as typed: the stored value can differ, and a save replaces it.
+  @cached
+  get _typed() {
+    void this.args.theme;
+    void this.args.currentTargetName;
+    void this.args.fieldName;
+    return tracked(null);
+  }
+
   get activeSection() {
-    const themeValue = this.theme.getField(
-      this.currentTargetName,
-      this.fieldName
-    );
-    if (!themeValue && this.fieldName === "js") {
+    const typed = this._typed.value;
+    if (typed !== null) {
+      return typed;
+    }
+
+    const { currentTargetName, fieldName, theme } = this.args;
+    const themeValue = theme.getField(currentTargetName, fieldName);
+    if (!themeValue && fieldName === "js") {
       return JS_DEFAULT_VALUE;
     }
     return themeValue;
-  }
-
-  set activeSection(value) {
-    if (this.fieldName === "js" && value === JS_DEFAULT_VALUE) {
-      value = "";
-    }
-    this.theme.setField(this.currentTargetName, this.fieldName, value);
   }
 
   /**
@@ -69,7 +70,7 @@ export default class AdminThemeEditor extends Component {
   get colorVariableWarnings() {
     if (
       this.activeSectionMode !== "scss" ||
-      this.fieldName?.startsWith("color_definitions")
+      this.args.fieldName?.startsWith("color_definitions")
     ) {
       return [];
     }
@@ -94,7 +95,7 @@ export default class AdminThemeEditor extends Component {
   }
 
   get visibleTargets() {
-    return this.theme.targets.filter((target) => {
+    return this.args.theme.targets.filter((target) => {
       if (target.edited) {
         return true;
       }
@@ -105,9 +106,8 @@ export default class AdminThemeEditor extends Component {
     });
   }
 
-  @computed("currentTargetName", "showAdvanced", "theme.fields")
   get visibleFields() {
-    let fields = this.theme.fields[this.currentTargetName];
+    let fields = this.args.theme.fields[this.args.currentTargetName];
     if (!this.showAdvanced) {
       fields = fields.filter(
         (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
@@ -116,27 +116,25 @@ export default class AdminThemeEditor extends Component {
     return fields;
   }
 
-  @computed("currentTargetName", "fieldName", "theme.fields")
   get currentField() {
-    return this.theme.fields[this.currentTargetName].find(
-      (field) => field.name === this.fieldName
+    return this.args.theme.fields[this.args.currentTargetName].find(
+      (field) => field.name === this.args.fieldName
     );
   }
 
-  @computed("currentTargetName", "fieldName")
   get activeSectionMode() {
-    if (this.fieldName === "color_definitions") {
+    const { fieldName } = this.args;
+    if (fieldName === "color_definitions") {
       return "scss";
     }
-    if (this.fieldName === "js") {
+    if (fieldName === "js") {
       return "javascript";
     }
-    return this.fieldName && this.fieldName.includes("scss") ? "scss" : "html";
+    return fieldName?.includes("scss") ? "scss" : "html";
   }
 
-  @computed("currentTargetName", "fieldName")
   get placeholder() {
-    if (this.fieldName && this.fieldName === "color_definitions") {
+    if (this.args.fieldName === "color_definitions") {
       const example =
         ":root {\n" +
         "  --mytheme-tertiary-or-highlight: #{dark-light-choose($tertiary, $highlight)};\n" +
@@ -153,38 +151,53 @@ export default class AdminThemeEditor extends Component {
     return "";
   }
 
-  @computed("maximized")
   get maximizeIcon() {
-    return this.maximized ? "discourse-compress" : "discourse-expand";
+    return this.args.maximized ? "discourse-compress" : "discourse-expand";
   }
 
-  @computed("maximized")
   get maximizeTitle() {
-    return this.maximized
+    return this.args.maximized
       ? "admin.customize.theme.minimize_editor"
       : "admin.customize.theme.maximize_editor";
   }
 
-  @computed("currentTargetName", "fieldName", "theme.theme_fields.@each.error")
   get error() {
-    return this.theme.getError(this.currentTargetName, this.fieldName);
+    return this.args.theme.getError(
+      this.args.currentTargetName,
+      this.args.fieldName
+    );
+  }
+
+  @action
+  setActiveSection(value) {
+    this._typed.value = value;
+    if (this.args.fieldName === "js" && value === JS_DEFAULT_VALUE) {
+      value = "";
+    }
+    this.args.theme.setField(
+      this.args.currentTargetName,
+      this.args.fieldName,
+      value
+    );
   }
 
   @action
   toggleMaximize() {
-    this.toggleProperty("maximized");
+    this.args.setMaximized?.(!this.args.maximized);
   }
 
   @action
   toggleShowAdvanced() {
     this.showAdvanced = !this.showAdvanced;
     if (
-      !this.visibleTargets.some((t) => t.name === this.currentTargetName) ||
-      !this.visibleFields.some((f) => f.name === this.fieldName)
+      !this.visibleTargets.some(
+        (t) => t.name === this.args.currentTargetName
+      ) ||
+      !this.visibleFields.some((f) => f.name === this.args.fieldName)
     ) {
       this.router.replaceWith(
-        this.editRouteName,
-        this.theme.id,
+        this.args.editRouteName,
+        this.args.theme.id,
         this.visibleTargets[0].name,
         this.visibleFields[0].name
       );
@@ -197,7 +210,7 @@ export default class AdminThemeEditor extends Component {
         <div class="editor-information__title">
           <DButton
             class="btn-default btn-small editor-back-button"
-            @action={{this.goBack}}
+            @action={{@goBack}}
             @icon="chevron-left"
             @title="go_back"
           />
@@ -206,11 +219,11 @@ export default class AdminThemeEditor extends Component {
             {{i18n "admin.customize.theme.edit_css_html"}}
             <LinkTo
               class="editor-theme-name"
-              @model={{this.theme.id}}
+              @model={{@theme.id}}
               @replace={{true}}
-              @route={{this.showRouteName}}
+              @route={{@showRouteName}}
             >
-              {{this.theme.name}}
+              {{@theme.name}}
             </LinkTo>
           </span>
         </div>
@@ -239,9 +252,9 @@ export default class AdminThemeEditor extends Component {
                 <LinkTo
                   class={{if target.edited "edited" "blank"}}
                   title={{this.field.title}}
-                  @models={{array this.theme.id target.name this.fieldName}}
+                  @models={{array @theme.id target.name @fieldName}}
                   @replace={{true}}
-                  @route={{this.editRouteName}}
+                  @route={{@editRouteName}}
                 >
                   {{#if target.error}}{{dIcon "triangle-exclamation"}}{{/if}}
                   {{#if target.icon}}{{dIcon target.icon}}{{/if}}
@@ -260,13 +273,9 @@ export default class AdminThemeEditor extends Component {
               <LinkTo
                 class={{if field.edited "edited" "blank"}}
                 title={{field.title}}
-                @models={{array
-                  this.theme.id
-                  this.currentTargetName
-                  field.name
-                }}
+                @models={{array @theme.id @currentTargetName field.name}}
                 @replace={{true}}
-                @route={{this.editRouteName}}
+                @route={{@editRouteName}}
               >
                 {{#if field.error}}{{dIcon "triangle-exclamation"}}{{/if}}
                 {{#if field.icon}}{{dIcon field.icon}}{{/if}}
@@ -293,8 +302,8 @@ export default class AdminThemeEditor extends Component {
         @autofocus={{true}}
         @language={{this.activeSectionMode}}
         @lineWarnings={{this.colorVariableWarnings}}
-        @onChange={{fn (mut this.activeSection)}}
-        @onSave={{this.save}}
+        @onChange={{this.setActiveSection}}
+        @onSave={{@save}}
         @placeholder={{this.placeholder}}
         @value={{this.activeSection}}
       />

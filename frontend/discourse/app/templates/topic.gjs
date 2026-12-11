@@ -58,8 +58,8 @@ export default <template>
 
   <DiscourseTopic
     @enteredAt={{@controller.enteredAt}}
-    @hasScrolled={{@controller.hasScrolled}}
     @multiSelect={{@controller.multiSelect}}
+    @setHasScrolled={{fn (mut @controller.hasScrolled)}}
     @topic={{@controller.model}}
   >
     <TopicSkipLinks

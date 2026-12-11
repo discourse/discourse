@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { fillIn, focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -41,6 +41,47 @@ module(
       assert.deepEqual(data, {
         foo: new Date(`${moment().format("YYYY-MM")}-22T11:12:00`),
       });
+    });
+
+    test("keeps the date when the calendar is cleared with Delete", async function (assert) {
+      let data = { foo: new Date("2025-05-10T11:12:00") };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await focus(".pika-button[data-pika-day='10']");
+      await triggerKeyEvent(".pika-button[data-pika-day='10']", "keydown", 46);
+      await formKit().submit();
+
+      assert.deepEqual(data, { foo: new Date("2025-05-10T11:12:00") });
+    });
+
+    test("clears the date from the native date input", async function (assert) {
+      let data = { foo: new Date("2025-05-10T11:12:00") };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control @expandedDatePickerOnDesktop={{false}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await fillIn(".form-kit__control-date", "");
+      await formKit().submit();
+
+      assert.deepEqual(data, { foo: null });
     });
 
     test("@includeTime", async function (assert) {

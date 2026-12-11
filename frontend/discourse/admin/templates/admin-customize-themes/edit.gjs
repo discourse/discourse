@@ -14,6 +14,7 @@ export default <template>
         @goBack={{@controller.goBack}}
         @maximized={{@controller.maximized}}
         @save={{@controller.save}}
+        @setMaximized={{fn (mut @controller.maximized)}}
         @showRouteName={{@controller.showRouteName}}
         @theme={{@controller.model}}
       />

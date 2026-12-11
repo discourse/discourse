@@ -232,6 +232,19 @@ acceptance("User Status", function (needs) {
       .hasText("1h", "shows user status timer on the menu");
   });
 
+  test("it's impossible to save a custom expiry without a date", async function (assert) {
+    this.siteSettings.enable_user_status = true;
+
+    await visit("/");
+    await openUserStatusModal();
+    await fillIn(".user-status-description", userStatus);
+    await pickEmoji(userStatusEmoji);
+    await click("#tap_tile_custom");
+    await fillIn("#custom-date > input", "");
+
+    assert.dom(".btn-primary").isDisabled();
+  });
+
   test("it's impossible to set status without description", async function (assert) {
     this.siteSettings.enable_user_status = true;
 

@@ -1,4 +1,4 @@
-import { click, findAll, render } from "@ember/test-helpers";
+import { click, fillIn, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -64,6 +64,24 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
     await click("#tap_tile_custom");
     assert.dom("#custom-date > input").hasValue("2100-12-11");
     assert.dom("#custom-time").hasValue("18:00");
+  });
+
+  test("reports no time when the custom date is cleared", async function (assert) {
+    const onTimeSelected = sinon.spy();
+
+    await render(
+      <template>
+        <DTimeShortcutPicker
+          @_itsatrap={{this.itsatrap}}
+          @onTimeSelected={{onTimeSelected}}
+        />
+      </template>
+    );
+
+    await click("#tap_tile_custom");
+    await fillIn("#custom-date > input", "");
+
+    assert.deepEqual(onTimeSelected.lastCall.args, ["custom", null]);
   });
 
   test("shows 'Next Monday' instead of 'Monday' on Sundays", async function (assert) {
