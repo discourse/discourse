@@ -99,9 +99,7 @@ RSpec.describe DiscourseMcp::Tools do
     it "rejects paths outside the guide directories, symlinks, and oversized files" do
       @root.join("private.md").write("Private data")
       @root.join(".skills/example/references/private.md").make_symlink(@root.join("private.md"))
-      @root.join(".skills/example/large.md").write(
-        "x" * (DiscourseMcp::Tools::AuthoringGuideSupport::MAX_BYTES + 1),
-      )
+      @root.join(".skills/example/large.md").write("x" * (AuthoringGuides::MAX_BYTES + 1))
       paths = %w[
         private.md
         ../private.md

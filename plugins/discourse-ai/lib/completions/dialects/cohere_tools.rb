@@ -44,7 +44,7 @@ module DiscourseAi
             tool.parameters.each do |p|
               name = p.name
               defs[name] = {
-                description: p.description,
+                description: [p.description, p.schema_hint].compact.join(" "),
                 type: cohere_type(p.type, p.item_type),
                 required: p.required,
               }
@@ -68,19 +68,23 @@ module DiscourseAi
 
         attr_reader :raw_tools
 
-        def cohere_type(type, item_type)
+        def cohere_type(type, item_type = nil)
           type = type.to_s
           case type
           when "string"
             "str"
+          when "integer"
+            "int"
           when "number"
-            item_type == "integer" ? "int" : "float"
+            "float"
+          when "json"
+            "Any"
           when "boolean"
             "bool"
           when "object"
             item_type ? "Dict[#{item_type}]" : "Dict"
           when "array"
-            item_type ? "List[#{item_type}]" : "List"
+            item_type ? "List[#{cohere_type(item_type)}]" : "List"
           else
             type
           end

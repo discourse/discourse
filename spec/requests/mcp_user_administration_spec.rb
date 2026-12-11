@@ -384,6 +384,9 @@ describe "MCP user administration tools" do
       ),
     )
     expect(structured_content["meta"]).to include("page" => 0, "limit" => 1, "has_more" => false)
+
+    call_tool("discourse_list_users", { page: 2**62, limit: 2 })
+    expect(response.parsed_body.dig("result", "isError")).to eq(true)
   end
 
   it "lets staff list users without exposing or logging emails they cannot inspect" do
@@ -405,6 +408,14 @@ describe "MCP user administration tools" do
       "username" => target_user.username,
       "email" => nil,
     )
+
+    call_tool("discourse_list_users", { filter: target_user.email, include_emails: true })
+    expect(structured_content["users"]).to be_empty
+
+    SiteSetting.moderators_view_ips = true
+    target_user.update!(ip_address: "192.0.2.1")
+    call_tool("discourse_list_users", { filter: "192.0.2.0/24" })
+    expect(structured_content["users"].pluck("username")).to include(target_user.username)
   end
 
   it "hides full names from moderators listing users when names are disabled" do

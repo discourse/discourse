@@ -62,11 +62,13 @@ module DiscourseAi
       rescue => exception
         return error("cancelled", child_record) if @context.cancel_manager&.cancelled?
 
-        if exception.is_a?(DiscourseAi::Completions::ContextPreparation::Error) &&
-             exception.reason == "turn_budget_exhausted"
-          result = error("token_limit", child_record)
-          result[:response] = exception.raw_context.to_json if exception.raw_context.present?
-          return result
+        if exception.is_a?(DiscourseAi::Completions::ContextPreparation::Error)
+          return error("cancelled", child_record) if exception.reason == "cancelled"
+          if exception.reason == "turn_budget_exhausted"
+            result = error("token_limit", child_record)
+            result[:response] = exception.raw_context.to_json if exception.raw_context.present?
+            return result
+          end
         end
 
         Rails.logger.error(
@@ -137,6 +139,7 @@ module DiscourseAi
             format_dates: @context.format_dates,
             bypass_response_format: false,
             guardian: @context.guardian,
+            allow_private_forum_reads: @context.allow_private_forum_reads,
             server_owned_tools: @context.server_owned_tools,
             execution_context: child_execution,
             subagent_execution_state: @context.subagent_execution_state,
@@ -148,6 +151,7 @@ module DiscourseAi
         child_context.topic_id = @context.topic_id
         child_context.post_id = @context.post_id
         child_context.private_message = @context.private_message?
+        child_context.allow_reply = @context.allow_reply
         child_context.temporal_context = @context.temporal_context
         child_context.user_language = @context.user_language
         child_context

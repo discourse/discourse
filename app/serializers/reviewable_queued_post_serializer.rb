@@ -22,7 +22,9 @@ class ReviewableQueuedPostSerializer < ReviewableSerializer
 
   def attributes
     data = super
-    data[:payload]&.delete("raw_email") unless scope&.can_view_raw_emails?
+    if !@options.fetch(:include_raw_email, true) || !scope&.can_view_raw_emails?
+      data[:payload]&.delete("raw_email")
+    end
     data
   end
 

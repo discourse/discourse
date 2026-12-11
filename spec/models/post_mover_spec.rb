@@ -32,6 +32,38 @@ RSpec.describe PostMover do
       end.not_to change { [Post.count, reply.reload.topic_id, topic.reload.closed] }
     end
 
+    it "acquires both posting locks before the move transaction" do
+      Fabricate(:post, topic: destination_topic)
+      source_post = Fabricate(:post, topic: destination_topic)
+      lock_ids = [topic.id, destination_topic.id].sort
+      held = []
+      acquired = []
+      move_locks = []
+      observe_move = ->(post, *) { move_locks << held.dup if post.id == source_post.id }
+      DiscourseEvent.on(:post_moved, &observe_move)
+      allow(PostCreator).to receive(:with_topic_lock).and_wrap_original do |method, id, &block|
+        acquired << [id, held.dup, DB.transaction_open?]
+        method.call(id) do
+          held.push(id)
+          begin
+            block.call
+          ensure
+            held.pop
+          end
+        end
+      end
+
+      described_class.new(destination_topic, admin, [source_post.id]).to_topic(topic.id)
+
+      expect(acquired.first(2)).to eq(
+        [[lock_ids.first, [], false], [lock_ids.last, [lock_ids.first], false]],
+      )
+      expect(move_locks).to eq([lock_ids])
+      expect(source_post.reload.topic_id).to eq(topic.id)
+    ensure
+      DiscourseEvent.off(:post_moved, &observe_move)
+    end
+
     it "does not emit topic_created when moving to an existing topic" do
       mover = described_class.new(topic, admin, [reply.id])
 

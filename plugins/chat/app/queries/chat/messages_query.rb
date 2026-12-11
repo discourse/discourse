@@ -51,7 +51,8 @@ module Chat
       page_size: PAST_MESSAGE_LIMIT + FUTURE_MESSAGE_LIMIT,
       direction: nil,
       target_date: nil,
-      include_target_message_id: false
+      include_target_message_id: false,
+      centered_page_size: nil
     )
       include_bookmarks = guardian.user.present?
       messages = base_query(channel: channel, include_bookmarks: include_bookmarks)
@@ -78,11 +79,13 @@ module Chat
           target_message_id,
           channel,
           messages,
-          include_bookmarks: include_bookmarks,
+          include_bookmarks:,
+          page_size: centered_page_size,
+          channel_stream_only: thread_id.blank?,
         )
       else
         if target_date.present?
-          query_by_date(target_date, channel, messages)
+          query_by_date(target_date, channel, messages, page_size: centered_page_size)
         else
           query_paginated_messages(
             direction,
@@ -124,31 +127,35 @@ module Chat
       )
     end
 
-    def self.query_around_target(target_message_id, channel, messages, include_bookmarks: true)
+    def self.query_around_target(
+      target_message_id,
+      channel,
+      messages,
+      include_bookmarks: true,
+      page_size: nil,
+      channel_stream_only: false
+    )
       target_message =
         base_query(channel: channel, include_bookmarks: include_bookmarks).with_deleted.find_by(
           id: target_message_id,
         )
 
-      past_messages, can_load_more_past =
-        fetch_page(
-          messages.where(
-            "(chat_messages.created_at, chat_messages.id) < (?, ?)",
-            target_message.created_at,
-            target_message.id,
-          ).order(created_at: :desc, id: :desc),
-          PAST_MESSAGE_LIMIT,
+      past =
+        messages.where(
+          "(chat_messages.created_at, chat_messages.id) < (?, ?)",
+          target_message.created_at,
+          target_message.id,
         )
-
-      future_messages, can_load_more_future =
-        fetch_page(
-          messages.where(
-            "(chat_messages.created_at, chat_messages.id) > (?, ?)",
-            target_message.created_at,
-            target_message.id,
-          ).order(created_at: :asc, id: :asc),
-          FUTURE_MESSAGE_LIMIT,
+      future =
+        messages.where(
+          "(chat_messages.created_at, chat_messages.id) > (?, ?)",
+          target_message.created_at,
+          target_message.id,
         )
+      # a thread-only target only locates the surrounding rows in a channel list.
+      page_size -= 1 if page_size && (!channel_stream_only || target_message.channel_stream?)
+      past_messages, future_messages, can_load_more_past, can_load_more_future =
+        fetch_centered_pages(past, future, page_size)
 
       {
         past_messages: past_messages,
@@ -209,24 +216,12 @@ module Chat
       }
     end
 
-    def self.query_by_date(target_date, channel, messages)
-      past_messages, can_load_more_past =
-        fetch_page(
-          messages.where("chat_messages.created_at <= ?", target_date.to_time.utc).order(
-            created_at: :desc,
-            id: :desc,
-          ),
-          PAST_MESSAGE_LIMIT,
-        )
-
-      future_messages, can_load_more_future =
-        fetch_page(
-          messages.where("chat_messages.created_at > ?", target_date.to_time.utc).order(
-            created_at: :asc,
-            id: :asc,
-          ),
-          FUTURE_MESSAGE_LIMIT,
-        )
+    def self.query_by_date(target_date, channel, messages, page_size: nil)
+      instant = target_date.to_time.utc
+      past = messages.where("chat_messages.created_at <= ?", instant)
+      future = messages.where("chat_messages.created_at > ?", instant)
+      past_messages, future_messages, can_load_more_past, can_load_more_future =
+        fetch_centered_pages(past, future, page_size, prioritize_future: page_size == 1)
 
       {
         target_message_id: future_messages.first&.id,
@@ -237,6 +232,22 @@ module Chat
         can_load_more_future: can_load_more_future,
       }
     end
+
+    def self.fetch_centered_pages(past, future, page_size, prioritize_future: false)
+      past = past.order(created_at: :desc, id: :desc)
+      future = future.order(created_at: :asc, id: :asc)
+      past_limit = page_size ? (page_size + 1) / 2 : PAST_MESSAGE_LIMIT
+      past_limit = 0 if prioritize_future
+      past_messages, can_load_more_past = fetch_page(past, past_limit)
+      future_limit = page_size ? page_size - past_messages.size : FUTURE_MESSAGE_LIMIT
+      future_messages, can_load_more_future = fetch_page(future, future_limit)
+      if page_size && can_load_more_past && future_messages.size < future_limit
+        past_messages, can_load_more_past = fetch_page(past, page_size - future_messages.size)
+      end
+
+      [past_messages, future_messages, can_load_more_past, can_load_more_future]
+    end
+    private_class_method :fetch_centered_pages
 
     # A page that is exactly full doesn't mean more follow, so look one row past it.
     def self.fetch_page(scope, limit)

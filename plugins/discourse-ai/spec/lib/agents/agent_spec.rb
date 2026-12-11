@@ -538,6 +538,24 @@ RSpec.describe DiscourseAi::Agents::Agent do
       prompt.tools.map(&:name)
     end
 
+    it "keeps a saved custom tool when its name matches the MCP topic reader" do
+      custom_tool = Fabricate(:ai_tool, tool_name: "discourse_read_topic", enabled: true)
+      agent =
+        Fabricate(
+          :ai_agent,
+          tools: ["Read", ["custom-#{custom_tool.id}", {}, true]],
+        ).class_instance.new
+
+      expect(prompt_tool_names(agent.craft_prompt(with_cc))).to contain_exactly(
+        "read",
+        custom_tool.tool_name,
+      )
+      call = DiscourseAi::Completions::ToolCall.new(id: "custom", name: custom_tool.tool_name)
+      expect(
+        agent.find_tool(call, bot_user: Discourse.system_user, llm: nil, context: with_cc),
+      ).to be_a(DiscourseAi::Agents::Tools::Custom)
+    end
+
     context "when a agent has no uploads" do
       it "doesn't expose the uploaded document search tool" do
         expect(prompt_tool_names(ai_agent.craft_prompt(with_cc))).not_to include(

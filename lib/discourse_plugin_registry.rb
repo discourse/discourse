@@ -170,6 +170,10 @@ class DiscoursePluginRegistry
         .filter_map { |h| { plugin: h[:plugin].name, klass: h[:value] } if h[:plugin].enabled? }
         .uniq
     end
+
+    singleton.define_singleton_method("disabled_reviewable_types") do
+      public_send(:_raw_reviewable_types).map { |entry| entry[:value] }.uniq - reviewable_types
+    end
   end
 
   def self.register_auth_provider(auth_provider)

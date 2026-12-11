@@ -293,8 +293,8 @@ describe "Data Explorer MCP tools" do
     it "does not restore a query hidden after the initial lookup" do
       authorize("mcp:data-explorer:write", actor: admin)
       original_name = query.name
-      allow(DiscourseDataExplorer::McpTools::Support).to receive(
-        :query!,
+      allow(DiscourseDataExplorer::QueryOperations).to receive(
+        :find_visible!,
       ).and_wrap_original do |original, *args, **kwargs|
         loaded = original.call(*args, **kwargs)
         DiscourseDataExplorer::Query.where(id: loaded.id).update_all(hidden: true)

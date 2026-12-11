@@ -2285,6 +2285,12 @@ RSpec.describe GroupsController do
     fab!(:bot)
     let(:group) { Fabricate(:group, users: [user1, user2, user3]) }
 
+    it "returns a bad request for a member offset beyond the database range" do
+      get "/groups/#{group.name}/members.json", params: { offset: 2**63 }
+
+      expect(response).to have_http_status(:bad_request)
+    end
+
     it "prevents crawlers from indexing group member lists" do
       get "/g/#{group.name}/members", headers: { "User-Agent" => "Googlebot" }
 

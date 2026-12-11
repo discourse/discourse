@@ -12,6 +12,11 @@ class McpPrimitive < ActiveRecord::Base
   def exposed?
     enabled? && !emergency_blocked?
   end
+
+  def registered_primitive
+    primitive = DiscourseMcp.registry.find(kind, identifier)
+    primitive if primitive&.policy_identifier == identifier
+  end
 end
 
 # == Schema Information

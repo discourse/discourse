@@ -152,6 +152,7 @@ module DiscourseAi
               custom_instructions: custom_instructions,
               feature_name: "bot",
               authorization_user_id: current_user.id,
+              conversation_modality: :streaming,
               # A continued PM must already include the bot; never re-add one that was removed.
               add_user_to_pm: !continuing,
             ) do |partial|

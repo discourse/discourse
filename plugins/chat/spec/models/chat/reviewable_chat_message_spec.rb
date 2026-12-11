@@ -29,6 +29,36 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(notification.url).to eq("/review/#{reviewable.id}")
   end
 
+  it "leaves room for forum notifications when the requester disables chat" do
+    recipient = Fabricate(:admin)
+    forum_notification =
+      Fabricate(
+        :notification,
+        user: recipient,
+        topic: Fabricate(:topic),
+        notification_type: Notification.types[:edited],
+      )
+    ReviewableNote.create!(reviewable:, user: moderator, content: "@#{recipient.username}")
+    feed = recipient.notification_feed
+
+    expect(
+      feed.recent(
+        limit: 1,
+        include_moderation: true,
+        chat_notifications: :all,
+        requester_only: true,
+      ).sole,
+    ).to be_reviewable_mention
+    expect(
+      feed.recent(
+        limit: 1,
+        include_moderation: true,
+        chat_notifications: :none,
+        requester_only: true,
+      ),
+    ).to eq([forum_notification])
+  end
+
   describe "#actions_for" do
     it "requires classification for restrictive chat actions" do
       reviewable.update!(target_created_by: user)

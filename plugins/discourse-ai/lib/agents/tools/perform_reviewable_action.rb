@@ -42,7 +42,7 @@ module DiscourseAi
         end
 
         def invoke
-          if !guardian.can_see_review_queue?
+          if !context.allow_private_forum_reads || !guardian.can_see_review_queue?
             return(
               error_response(
                 I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.not_allowed"),
@@ -59,11 +59,13 @@ module DiscourseAi
           end
 
           # AI tool approvals require a person's decision, not another agent tool call.
-          reviewable =
-            Reviewable
-              .viewable_by(guardian.user)
-              .where.not(type: ReviewableAiToolAction.sti_name)
-              .find_by(id: parameters[:reviewable_id])
+          scope =
+            Reviewable.viewable_by(guardian.user).where.not(type: ReviewableAiToolAction.sti_name)
+          if decision_automation != :full && (context.topic_id || context.channel_id)
+            participant = guardian.user if private_conversation_for?(guardian.user)
+            scope = scope.excluding_private_conversations(participant)
+          end
+          reviewable = scope.find_by(id: parameters[:reviewable_id])
           if !reviewable
             return(
               error_response(
@@ -71,6 +73,10 @@ module DiscourseAi
               )
             )
           end
+
+          claim_error =
+            ReviewableClaimedTopic.action_error(topic_id: reviewable.topic_id, user: guardian.user)
+          return error_response(I18n.t(claim_error)) if claim_error
 
           action_id = parameters[:action_id].to_s.to_sym
           available_actions = reviewable.actions_for(guardian)
@@ -91,16 +97,6 @@ module DiscourseAi
             )
           end
 
-          note = reviewable.reviewable_notes.build(user: acting_user, content: reason)
-          if !note.save
-            return(
-              error_response(
-                note.errors.full_messages.join(", ").presence ||
-                  I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.action_failed"),
-              )
-            )
-          end
-
           begin
             result =
               reviewable.perform(
@@ -109,6 +105,7 @@ module DiscourseAi
                 version: reviewable.version,
                 guardian: guardian,
                 decision_automation: decision_automation,
+                audit_note: reason,
               )
           rescue Reviewable::InvalidAction
             return(
@@ -120,6 +117,8 @@ module DiscourseAi
                 ),
               )
             )
+          rescue ActiveRecord::RecordInvalid => error
+            return error_response(error.record.errors.full_messages.to_sentence)
           rescue Reviewable::UpdateConflict
             return(
               error_response(
@@ -155,7 +154,7 @@ module DiscourseAi
         def decision_automation
           return :partial if context.reviewable_id
           if context.feature_context.key?(:automation_id) ||
-               %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
+               %w[llm_triage llm_tagger ai_tool_action].include?(context.feature_name)
             return :full
           end
           :partial if context.feature_name == "bot" && (context.post_id || context.message_id)

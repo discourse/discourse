@@ -716,6 +716,10 @@ class Guardian
     )
   end
 
+  def api_authenticated?
+    is_api? || request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV)
+  end
+
   private
 
   def is_my_own?(obj)

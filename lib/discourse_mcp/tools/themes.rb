@@ -1,16 +1,10 @@
 # frozen_string_literal: true
 
+require "theme_administration"
+
 module DiscourseMcp
   module Tools
     module ThemeSupport
-      ASSIGNABLE_FIELDS = %w[
-        name
-        color_scheme_id
-        dark_color_scheme_id
-        user_selectable
-        enabled
-        auto_update
-      ].freeze
       # Mirrors Theme.targets / ThemeField.types; inlined so registration does not
       # depend on app autoloading during boot.
       TARGETS = %w[
@@ -68,69 +62,6 @@ module DiscourseMcp
 
       module_function
 
-      def ensure_admin!(guardian)
-        guardian.ensure_is_admin!
-      end
-
-      def normalize_fields(fields)
-        Array(fields).map do |field|
-          normalized =
-            field.slice("name", "target", "value", "type", "type_id", "upload_id").compact_blank
-          normalized["value"] = field["value"] if field.key?("value")
-          if normalized["type"].present? && !ThemeField.types.key?(normalized["type"].to_sym)
-            raise ToolError, I18n.t("mcp.errors.theme_field_type_invalid", type: normalized["type"])
-          end
-          if field.key?("value") && !field["value"].is_a?(String)
-            raise ToolError,
-                  I18n.t("mcp.errors.theme_field_value_required", name: normalized["name"])
-          end
-          type_id =
-            normalized["type_id"] ||
-              (ThemeField.types[normalized["type"].to_sym] if normalized["type"].present?) ||
-              ThemeField.guess_type(name: normalized["name"], target: normalized["target"])
-          upload_field = [
-            ThemeField.types[:theme_upload_var],
-            ThemeField.types[:theme_screenshot_upload_var],
-          ].include?(type_id)
-
-          if normalized["upload_id"].present?
-            if normalized["value"].present?
-              raise ToolError, I18n.t("mcp.errors.theme_field_source_conflict")
-            end
-            unless upload_field
-              raise ToolError,
-                    I18n.t("mcp.errors.theme_inline_field_upload", name: normalized["name"])
-            end
-            unless Upload.exists?(id: normalized["upload_id"])
-              raise ToolError, I18n.t("mcp.errors.theme_field_upload_not_found")
-            end
-          elsif !normalized.key?("value")
-            raise ToolError,
-                  I18n.t("mcp.errors.theme_field_value_required", name: normalized["name"])
-          end
-
-          if normalized["value"].present? && type_id && Theme.targets[normalized["target"]&.to_sym]
-            candidate =
-              ThemeField.new(
-                name: normalized["name"],
-                target_id: Theme.targets[normalized["target"].to_sym],
-                type_id: type_id,
-              )
-            if [
-                 ThemeField.types[:html],
-                 ThemeField.types[:scss],
-                 ThemeField.types[:js],
-                 ThemeField.types[:yaml],
-                 ThemeField.types[:json],
-               ].include?(type_id) && candidate.file_path.nil?
-              raise ToolError, I18n.t("mcp.errors.theme_field_location_invalid")
-            end
-          end
-
-          normalized
-        end
-      end
-
       def theme_json(theme)
         {
           id: theme.id,
@@ -138,7 +69,7 @@ module DiscourseMcp
           component: theme.component,
           enabled: theme.enabled,
           activation: {
-            applies_to_default_theme: applies_to_default_theme?(theme),
+            applies_to_default_theme: ThemeAdministration.applies_to_default_theme?(theme),
             note:
               "Enabled does not mean applied. Components must be attached to a theme; standalone themes must be default or selected by a user. Browser appearance is not verified.",
           },
@@ -152,7 +83,7 @@ module DiscourseMcp
           created_at: theme.created_at.iso8601,
           updated_at: theme.updated_at.iso8601,
           theme_fields: theme.theme_fields.map { |field| theme_field_json(field) },
-          code_revision: code_revision(theme),
+          code_revision: ThemeAdministration.code_revision(theme),
           settings:
             theme.settings.values.map do |setting|
               ThemeSettingsSerializer.new(setting, root: false).as_json
@@ -162,22 +93,6 @@ module DiscourseMcp
               { key: translation.key, value: translation.value, default: translation.default }
             end,
         }
-      end
-
-      def applies_to_default_theme?(theme)
-        if theme.component?
-          theme.enabled? && theme.parent_theme_ids.include?(SiteSetting.default_theme_id)
-        else
-          theme.default?
-        end
-      end
-
-      # Ticks the admin's "Customize your site" onboarding step, but only for a
-      # change visitors see.
-      def record_site_customization(theme, user)
-        return if !applies_to_default_theme?(theme)
-
-        AdminOnboarding.complete_step("select_theme", user)
       end
 
       def theme_field_json(field)
@@ -193,39 +108,19 @@ module DiscourseMcp
       end
 
       def code_revision(theme)
-        Digest::SHA256.hexdigest(
-          theme
-            .theme_fields
-            .reorder(:id)
-            .pluck(:target_id, :name, :type_id, :value, :upload_id)
-            .to_json,
-        )
+        ThemeAdministration.code_revision(theme)
       end
 
-      def raise_create_failure!(result)
-        if result["result.policy.ensure_remote_themes_are_not_allowlisted"]&.failure?
-          raise Discourse::InvalidAccess
-        end
+      def error_message(error)
+        return error.message if error.code.nil?
 
-        contract = result["result.contract.default"]
-        raise ToolError, contract.errors.full_messages.to_sentence if contract&.failure?
-
-        model_failure = result["result.model.theme"]
-        raise ToolError, model_failure.exception.message if model_failure&.exception
-
-        theme = result[:theme]
-        raise ToolError, theme.errors.full_messages.join(", ") if theme&.errors.present?
-
-        raise ToolError, I18n.t("mcp.errors.theme_create_failed")
-      end
-
-      def ensure_fields_editable!(theme)
-        raise Discourse::InvalidAccess if !::Theme.allowed_remote_theme_ids.nil?
-        raise Discourse::InvalidAccess if theme.remote_theme&.is_git?
+        key = error.code.is_a?(String) ? error.code : "mcp.errors.#{error.code}"
+        I18n.t(key, **error.details)
       end
     end
 
     class SetThemeCode
+      JAVASCRIPT_NAME = ThemeAdministration::JAVASCRIPT_NAME
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
@@ -240,73 +135,29 @@ module DiscourseMcp
           theme: SchemaDefinition::OBJECT,
           verification: SchemaDefinition::OBJECT,
         )
-      JAVASCRIPT_NAME = "discourse/api-initializers/mcp-theme-code.js"
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         guardian.ensure_is_admin!
-        theme = Theme.find_by(id: arguments.fetch("theme_id"))
-        raise ToolError, I18n.t("mcp.errors.theme_not_found") unless theme
-        guardian.ensure_can_edit_theme!(theme)
-        ThemeSupport.ensure_fields_editable!(theme)
-        provided = %w[css javascript].select { |key| arguments.key?(key) }
-        raise ToolError, I18n.t("mcp.errors.theme_code_required") if provided.empty?
-        provided.each do |key|
-          unless arguments[key].is_a?(String) && arguments[key].length <= 65_536
-            raise ToolError, I18n.t("mcp.errors.theme_code_too_large")
-          end
-        end
-
-        Theme.transaction do
-          theme.lock!
-          unless arguments["expected_code_revision"] == ThemeSupport.code_revision(theme)
-            raise ToolError, I18n.t("mcp.errors.theme_code_stale")
-          end
-          fields = []
-          if provided.include?("css")
-            fields << { "target" => "common", "name" => "scss", "value" => arguments["css"] }
-          end
-          if provided.include?("javascript")
-            fields << {
-              "target" => "extra_js",
-              "name" => JAVASCRIPT_NAME,
-              "value" => arguments["javascript"],
-            }
-          end
-          UpdateTheme.call(
-            arguments: {
-              "theme_id" => theme.id,
-              "theme_fields" => fields,
-            },
-            request_context: request_context,
+        theme =
+          ThemeAdministration.set_code!(
+            guardian:,
+            theme_id: arguments.fetch("theme_id"),
+            expected_code_revision: arguments.fetch("expected_code_revision"),
+            code: arguments.slice("css", "javascript"),
           )
-          theme.reload
-          if provided.include?("css") && arguments["css"].present?
-            theme
-              .theme_fields
-              .find_by!(target_id: Theme.targets[:common], name: "scss")
-              .compile_scss
-          end
-          if provided.include?("javascript") && (javascript = theme.load_all_extra_js).present?
-            compiler = ThemeJavascriptCompiler.new(theme.id, theme.name, minify: false)
-            compiler.append_tree(javascript)
-            if error = compiler.error
-              raise ToolError, I18n.t("mcp.errors.theme_code_js_invalid", message: error.message)
-            end
-          end
-          ToolHelpers.text_and_structured(
-            theme: ThemeSupport.theme_json(theme),
-            verification: {
-              saved: true,
-              compilation_checked: true,
-              browser_verified: false,
-              note:
-                "Saved and compilation checked; this does not verify selectors, imports in other files, or rendered browser behavior.",
-            },
-          )
-        end
-      rescue SassC::SyntaxError, SassC::NotRenderedError, AssetProcessor::TranspileError => error
-        raise ToolError, I18n.t("mcp.errors.theme_code_compile_failed", message: error.message)
+        ToolHelpers.text_and_structured(
+          theme: ThemeSupport.theme_json(theme),
+          verification: {
+            saved: true,
+            compilation_checked: true,
+            browser_verified: false,
+            note:
+              "Saved and compilation checked; this does not verify selectors, imports in other files, or rendered browser behavior.",
+          },
+        )
+      rescue ThemeAdministration::Failure => error
+        raise ToolError, ThemeSupport.error_message(error)
       end
     end
 
@@ -316,11 +167,10 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        ThemeSupport.ensure_admin!(request_context.guardian)
-        theme = ::Theme.include_relations.find_by(id: arguments.fetch("theme_id"))
-        raise ToolError, I18n.t("mcp.errors.theme_not_found") if theme.blank?
-
+        theme = ThemeAdministration.get!(request_context.guardian, arguments.fetch("theme_id"))
         ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))
+      rescue ThemeAdministration::Failure => error
+        raise ToolError, ThemeSupport.error_message(error)
       end
     end
 
@@ -349,27 +199,11 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        guardian.ensure_can_create_theme!
-
-        result =
-          Themes::Create.call(
-            guardian:,
-            params: {
-              name: arguments.fetch("name"),
-              user_id: request_context.user_id,
-              user_selectable: arguments.fetch("user_selectable", false),
-              color_scheme_id: arguments["color_scheme_id"],
-              component: arguments.fetch("component", false),
-              default: arguments.fetch("default", false),
-              theme_fields: ThemeSupport.normalize_fields(arguments["theme_fields"]),
-            },
-          )
-
-        ThemeSupport.raise_create_failure!(result) if result.failure?
-
-        ThemeSupport.record_site_customization(result.theme, guardian.user)
-        ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(result.theme))
+        theme =
+          ThemeAdministration.create!(guardian: request_context.guardian, attributes: arguments)
+        ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))
+      rescue ThemeAdministration::Failure => error
+        raise ToolError, ThemeSupport.error_message(error)
       end
     end
 
@@ -400,140 +234,16 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        ThemeSupport.ensure_admin!(guardian)
-
-        theme = ::Theme.include_relations.find_by(id: arguments.fetch("theme_id"))
-        raise ToolError, I18n.t("mcp.errors.theme_not_found") if theme.blank?
-
-        guardian.ensure_can_edit_theme!(theme)
-        child_theme_ids = arguments["child_theme_ids"]
-        parent_theme_ids = arguments["parent_theme_ids"]
-        if arguments.key?("component") && arguments["component"] != theme.component?
-          if arguments["component"]
-            child_theme_ids = []
-          else
-            parent_theme_ids = []
-          end
-        end
-        if !guardian.can_edit_theme_relations?(
-             theme,
-             child_theme_ids: child_theme_ids,
-             parent_theme_ids: parent_theme_ids,
-           )
-          raise Discourse::InvalidAccess
-        end
-
-        ensure_system_theme_editable!(theme, arguments)
-        if arguments.keys == ["theme_id"]
-          raise ToolError, I18n.t("mcp.errors.theme_update_required")
-        end
-
-        if arguments["default"] && arguments.fetch("component", theme.component?)
-          raise ToolError, I18n.t("themes.errors.component_no_default")
-        end
-
-        original_json = ThemeSerializer.new(theme, root: false).to_json
-        ::Theme.transaction do
-          if arguments.key?("component") && arguments["component"] != theme.component?
-            raise ToolError, I18n.t("themes.errors.component_no_default") if theme.default?
-            if arguments["component"]
-              theme.switch_to_component!
-            else
-              theme.switch_to_theme!
-            end
-            theme.reload
-            guardian.ensure_can_edit_theme!(theme)
-          end
-          assign_changes(theme, arguments)
-          if !theme.save
-            raise ToolError,
-                  theme.errors.full_messages.join(", ").presence ||
-                    I18n.t("mcp.errors.theme_update_failed")
-          end
-
-          apply_default(theme, arguments)
-          theme = ::Theme.include_relations.find(theme.id)
-          logger = StaffActionLogger.new(guardian.user)
-          logger.log_theme_change(original_json, theme)
-          if theme.component? && arguments.key?("enabled")
-            if theme.enabled?
-              logger.log_theme_component_enabled(theme)
-            else
-              logger.log_theme_component_disabled(theme)
-            end
-          end
-          ThemeSupport.record_site_customization(theme, guardian.user)
-        end
-
+        theme =
+          ThemeAdministration.update!(
+            guardian: request_context.guardian,
+            theme_id: arguments.fetch("theme_id"),
+            attributes: arguments.except("theme_id"),
+          )
         ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))
-      rescue Discourse::InvalidParameters,
-             ::Theme::InvalidFieldTargetError,
-             ::Theme::InvalidFieldTypeError => error
-        raise ToolError, error.message.presence || I18n.t("mcp.errors.theme_update_failed")
+      rescue ThemeAdministration::Failure => error
+        raise ToolError, ThemeSupport.error_message(error)
       end
-
-      def self.ensure_system_theme_editable!(theme, arguments)
-        return if !theme.system?
-
-        requested = arguments.keys - %w[theme_id]
-        raise Discourse::InvalidAccess if (requested - ::Theme::EDITABLE_SYSTEM_ATTRIBUTES).present?
-      end
-      private_class_method :ensure_system_theme_editable!
-
-      def self.assign_changes(theme, arguments)
-        ThemeSupport::ASSIGNABLE_FIELDS.each do |field|
-          theme.public_send("#{field}=", arguments[field]) if arguments.key?(field)
-        end
-
-        if arguments.key?("child_theme_ids")
-          ids = arguments["child_theme_ids"]
-          if ids.present? &&
-               (theme.component? || Theme.where(id: ids, component: true).count != ids.uniq.length)
-            raise ToolError, I18n.t("mcp.errors.theme_children_must_be_components")
-          end
-          theme.child_theme_ids = ids
-        end
-        if arguments.key?("parent_theme_ids")
-          ids = arguments["parent_theme_ids"]
-          if ids.present? &&
-               (
-                 !theme.component? ||
-                   Theme.where(id: ids, component: false).count != ids.uniq.length
-               )
-            raise ToolError, I18n.t("mcp.errors.theme_parents_must_be_themes")
-          end
-          theme.parent_theme_ids = ids
-        end
-
-        return if !arguments.key?("theme_fields")
-
-        ThemeSupport.ensure_fields_editable!(theme)
-        ThemeSupport
-          .normalize_fields(arguments["theme_fields"])
-          .each do |field|
-            theme.set_field(
-              target: field.fetch("target"),
-              name: field.fetch("name"),
-              value: field["value"],
-              type: field["type"],
-              type_id: field["type_id"],
-              upload_id: field["upload_id"],
-            )
-          end
-      end
-      private_class_method :assign_changes
-
-      def self.apply_default(theme, arguments)
-        return if !arguments.key?("default")
-
-        if arguments["default"]
-          theme.set_default!
-        elsif theme.default?
-          ::Theme.clear_default!
-        end
-      end
-      private_class_method :apply_default
     end
   end
 end

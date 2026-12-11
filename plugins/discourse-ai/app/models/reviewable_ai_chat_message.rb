@@ -25,6 +25,11 @@ class ReviewableAiChatMessage < Reviewable
     @chat_message ||= target || Chat::Message.with_deleted.find_by(id: target_id)
   end
 
+  def private_source_conversation?
+    channel = chat_message&.chat_channel
+    !channel || channel.direct_message_channel?
+  end
+
   def chat_message_creator
     @chat_message_creator ||= chat_message.user
   end

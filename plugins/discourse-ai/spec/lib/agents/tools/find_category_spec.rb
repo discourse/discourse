@@ -54,6 +54,23 @@ RSpec.describe DiscourseAi::Agents::Tools::FindCategory do
     )
   end
 
+  it "counts visible subcategories and limits group names to the moderator's view" do
+    SiteSetting.moderators_manage_categories = true
+    moderator = Fabricate(:moderator)
+    secret_group =
+      Fabricate(:group, name: "hidden-group", visibility_level: Group.visibility_levels[:owners])
+    public_category.category_groups.create!(group_id: Group::AUTO_GROUPS[:everyone])
+    public_category.category_groups.create!(group: secret_group)
+    Fabricate(:private_category, group: secret_group, parent_category: public_category)
+    Fabricate(:category, parent_category: public_category)
+    context = bot_context(moderator, private_message: true)
+
+    row = results(tool(public_category.name, context:).invoke).first
+
+    expect(row).to include("id" => public_category.id, "subcategory_count" => 1)
+    expect(row["permissions"]).not_to include(secret_group.name)
+  end
+
   it "matches slugs and lists an exact name match first" do
     exact = Fabricate(:category, name: "Volunteer")
 
@@ -100,6 +117,14 @@ RSpec.describe DiscourseAi::Agents::Tools::FindCategory do
   describe ".available_for_context?" do
     it "is offered to category managers in private messages" do
       expect(described_class.available_for_context?(context)).to eq(true)
+    end
+
+    it "stops offering private category results after a PM becomes public" do
+      expect(described_class.available_for_context?(context)).to eq(true)
+
+      Topic.find(context.topic_id).update!(archetype: Archetype.default, category: public_category)
+
+      expect(described_class.available_for_context?(context)).to eq(false)
     end
 
     it "is not offered in public topics, where replies are public" do

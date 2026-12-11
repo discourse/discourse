@@ -15,11 +15,17 @@ module DiscourseAi
         end
 
         def localized_name
-          I18n.t("discourse_ai.ai_bot.tool_options.#{tool.signature[:name]}.#{name}.name")
+          I18n.t("discourse_ai.ai_bot.tool_options.#{translation_key}.#{name}.name")
         end
 
         def localized_description
-          I18n.t("discourse_ai.ai_bot.tool_options.#{tool.signature[:name]}.#{name}.description")
+          I18n.t("discourse_ai.ai_bot.tool_options.#{translation_key}.#{name}.description")
+        end
+
+        private
+
+        def translation_key
+          tool.translation_key || tool.signature[:name]
         end
       end
     end

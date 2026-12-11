@@ -86,6 +86,24 @@ RSpec.describe DiscourseMcp::Tools::SetTopicClosed do
       ).to include(closed: true)
     end
 
+    it "requires private message write scope when the topic converts before closing" do
+      Fabricate(:post, topic:)
+      converted = false
+      allow(PostCreator).to receive(:with_topic_lock).and_wrap_original do |lock, topic_id, &block|
+        if topic_id == topic.id && !converted
+          converted = true
+          TopicConverter.new(topic, admin, silent: true).convert_to_private_message
+        end
+        lock.call(topic_id, &block)
+      end
+
+      expect { invoke(true) }.to raise_error(DiscourseMcp::Error) do |error|
+        expect(error.http_status).to eq(403)
+      end
+      expect(topic.reload).to be_private_message
+      expect(topic).not_to be_closed
+    end
+
     it "rejects invalid closed values without changing the topic" do
       [nil, "false", 0].each do |closed|
         expect { invoke(closed) }.to raise_error(Discourse::InvalidParameters)

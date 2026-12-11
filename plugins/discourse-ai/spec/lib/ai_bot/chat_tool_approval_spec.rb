@@ -14,12 +14,13 @@ RSpec.describe DiscourseAi::AiBot::ChatToolApproval do
 
   fab!(:dm_channel) { Fabricate(:direct_message_channel, users: [admin, target_user]) }
 
-  def create_reviewable(username: target_user.username)
+  def create_reviewable(user: target_user)
     action =
       AiToolAction.create!(
         tool_name: "suspend_user",
         tool_parameters: {
-          username: username,
+          username: user.username,
+          approval_user_id: user.id,
           duration_days: 3,
           reason: "spam",
         },
@@ -283,7 +284,11 @@ RSpec.describe DiscourseAi::AiBot::ChatToolApproval do
       reviewable = create_reviewable
       thread = Fabricate(:chat_thread, channel: dm_channel, original_message_user: admin)
       reviewable.update!(
-        payload: reviewable.payload.merge("chat_message_id" => thread.original_message_id),
+        payload:
+          reviewable.payload.merge(
+            "chat_message_id" => thread.original_message_id,
+            "visibility_user_id" => admin.id,
+          ),
       )
       message = message_for(reviewable)
 
@@ -395,8 +400,31 @@ RSpec.describe DiscourseAi::AiBot::ChatToolApproval do
       }.not_to change { target_user.reload.suspended? }
     end
 
+    it "repairs a resolved card after its first rewrite fails" do
+      reviewable = create_reviewable
+      message = message_for(reviewable)
+      interaction = interaction_for(reviewable, user: admin, message: message)
+      event = UserHistory.actions[:suspend_user]
+      Chat::Publisher.expects(:publish_edit!).raises(IOError)
+
+      described_class.handle_interaction(interaction)
+
+      expect(reviewable.reload).to be_approved
+      expect(message.reload.blocks).to be_present
+      Chat::Publisher.unstub(:publish_edit!)
+
+      expect {
+        Jobs::ResumeAiToolApproval.new.execute(reviewable_id: reviewable.id)
+        described_class.handle_interaction(interaction)
+      }.not_to change { UserHistory.where(action: event, target_user_id: target_user.id).count }
+      expect(message.reload.blocks).to be_blank
+      expect(message.message.scan(admin.username).length).to eq(1)
+    end
+
     it "keeps the buttons and surfaces the real reason when the action fails" do
-      reviewable = create_reviewable(username: "does_not_exist")
+      user = Fabricate(:user)
+      reviewable = create_reviewable(user:)
+      user.destroy!
       message = message_for(reviewable)
 
       described_class.handle_interaction(
@@ -415,6 +443,81 @@ RSpec.describe DiscourseAi::AiBot::ChatToolApproval do
   end
 
   describe "end-to-end via Chat::CreateMessageInteraction" do
+    it "rolls back a failed tool action before publishing its approval error" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      ai_agent.update!(
+        tools: ["UpdateUser"],
+        allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+        allow_chat_direct_messages: true,
+      )
+      channel = Fabricate(:direct_message_channel, users: [admin, bot_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      action =
+        AiToolAction.create!(
+          tool_name: "discourse_update_user",
+          ai_agent:,
+          bot_user_id: bot_user.id,
+          tool_parameters: {
+            username: admin.username,
+            bio_raw: "A proposed profile bio",
+            name: "a" * 300,
+          },
+        )
+      reviewable =
+        ReviewableAiToolAction.needs_review!(
+          target: action,
+          created_by: bot_user,
+          payload: {
+            chat_message_id: source.id,
+            requester_user_id: admin.id,
+            reviewer_user_id: admin.id,
+          },
+        )
+      card =
+        Fabricate(
+          :chat_message,
+          chat_channel: channel,
+          user: bot_user,
+          blocks: described_class.pending_blocks(reviewable.id),
+        )
+      original_bio = admin.user_profile.bio_raw
+
+      Chat::CreateMessageInteraction.call(
+        params: {
+          message_id: card.id,
+          channel_id: channel.id,
+          action_id: described_class.build_action_id("approve", reviewable.id),
+        },
+        guardian: admin.guardian,
+      )
+
+      expect(card.reload.message).to include(
+        I18n.t("discourse_ai.ai_bot.chat_tool_approval.failed", error: "").strip,
+      )
+      expect(admin.user_profile.reload.bio_raw).to eq(original_bio)
+      expect(reviewable.reload).to be_pending
+    end
+
+    it "keeps Agent approvals pending for delegated chat interactions" do
+      reviewable = create_reviewable
+      message = message_for(reviewable)
+      request =
+        ActionDispatch::TestRequest.create(
+          Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV => true,
+        )
+
+      Chat::CreateMessageInteraction.call(
+        params: {
+          message_id: message.id,
+          channel_id: dm_channel.id,
+          action_id: described_class.build_action_id("reject", reviewable.id),
+        },
+        guardian: Guardian.new(admin, request),
+      )
+
+      expect(reviewable.reload).to be_pending
+    end
+
     it "approves through the real interaction service (transaction + event)" do
       reviewable = create_reviewable
       message = message_for(reviewable)

@@ -19,5 +19,10 @@ RSpec.describe AiAgentMcpServer do
     expect(assignment.tools_for_serialization).to eq([{ name: "search_issues", token_count: 3 }])
     expect(assignment.tool_count).to eq(1)
     expect(assignment.token_count).to eq(3)
+
+    override = AiMcpServer.new
+    override.stubs(:tools_for_serialization).returns([{ name: "search_issues", token_count: 7 }])
+    expect(assignment.token_count(server: override)).to eq(7)
+    expect(assignment.token_count).to eq(3)
   end
 end

@@ -45,6 +45,36 @@ class PostRevision < ActiveRecord::Base
     revisions.where(unlisted: false, number: loaded_numbers).last || revisions.last
   end
 
+  def self.moderatable_post(guardian:, post_id:)
+    post = Post.with_deleted.find_by(id: post_id)
+    return unless post
+
+    topic = Topic.with_deleted.find_by(id: post.topic_id)
+    return unless topic && guardian.can_see?(topic)
+
+    post.association(:topic).target = topic
+    return if (post.trashed? || topic.trashed?) && !guardian.can_moderate_topic?(topic)
+
+    post if guardian.can_see?(post)
+  end
+
+  def self.find_visible_for(post, guardian, number: nil)
+    return if post.hidden? && !guardian.can_view_hidden_post_revisions?
+
+    revision =
+      if number
+        find_by(post_id: post.id, number:)
+      else
+        latest_for(post, guardian, include_unlisted: true)
+      end
+    return unless revision
+    return if revision.hidden? && !guardian.can_view_hidden_post_revisions?
+
+    revision.post = post
+    guardian.ensure_can_see!(revision)
+    revision
+  end
+
   def categories
     return [] if modifications["category_id"].blank?
 

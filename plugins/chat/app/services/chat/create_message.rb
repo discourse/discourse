@@ -22,6 +22,7 @@ module Chat
     #   @option params [Array<Integer>] :context_post_ids IDs of the currently visible posts in drawer mode
     #   @option params [String] :staged_id arbitrary string that will be sent back to the client
     #   @param [Hash] options
+    #   @option options [Boolean] :preserve_drafts Preserve the sender's composer drafts
     #   @option options [Chat::IncomingWebhook] :incoming_chat_webhook
     #   @return [Service::Base::Context]
 
@@ -30,6 +31,7 @@ module Chat
       attribute :enforce_membership, :boolean, default: false
       attribute :process_inline, :boolean, default: -> { Rails.env.test? }
       attribute :force_thread, :boolean, default: false
+      attribute :preserve_drafts, :boolean, default: false
       attribute :strip_whitespaces, :boolean, default: true
       attribute :created_by_sdk, :boolean, default: false
     end
@@ -208,7 +210,9 @@ module Chat
       message_instance.save!
     end
 
-    def delete_drafts(channel:, guardian:)
+    def delete_drafts(channel:, guardian:, options:)
+      return if options.preserve_drafts
+
       Chat::Draft.where(user: guardian.user, chat_channel: channel).destroy_all
     end
 

@@ -73,6 +73,106 @@ RSpec.describe "Admin Assistant appearance changes" do
     )
   end
 
+  it "clears the Chat confirmation in an open tab after a review queue decision" do
+    topic = Fabricate(:topic)
+    card =
+      post_approval_card(
+        DiscourseAi::Agents::Tools::CloseTopic,
+        { topic_id: topic.id, closed: true, reason: "Discussion finished." },
+      )
+    reviewable = ReviewableAiToolAction.sole
+    chat_page.visit_channel(channel)
+    expect(chat_channel.message_by_id(card.id)).to have_button(approve_label)
+
+    Jobs.run_immediately!
+    within_window(open_new_window(:tab)) do
+      review_page = PageObjects::Pages::Review.new
+      review_page.visit_reviewable(reviewable)
+      click_button(I18n.t("discourse_ai.reviewables.ai_tool_action.approve.title"))
+    end
+
+    within(chat_channel.message_by_id(card.id)) do
+      expect(page).to have_text("Approved by @#{admin.username}")
+      expect(page).to have_no_button(approve_label)
+    end
+  end
+
+  it "shows the theme outcome on the approval after it runs in the background" do
+    ai_agent.update!(tools: ["InstallTheme"], allow_personal_messages: true)
+    SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+    source = Fabricate(:private_message_post, user: admin, recipient: ai_agent.user)
+    action =
+      AiToolAction.create!(
+        tool_name: "discourse_install_theme",
+        tool_parameters: {
+          remote_url: "https://example.com/theme.git",
+          confirm_external_code: true,
+          confirm_run_migrations: true,
+        },
+        ai_agent:,
+        bot_user_id: ai_agent.user_id,
+        post_id: source.id,
+      )
+    reviewable =
+      ReviewableAiToolAction.needs_review!(
+        target: action,
+        created_by: ai_agent.user,
+        reviewable_by_moderator: true,
+        payload: {
+          requester_user_id: admin.id,
+          reviewer_user_id: admin.id,
+        },
+      )
+    Fabricate(
+      :post,
+      user: ai_agent.user,
+      topic: source.topic,
+      raw: "<div data-ai-tool-approval-reviewable-id='#{reviewable.id}'></div>",
+    )
+
+    PageObjects::Pages::Topic.new.visit_topic(source.topic)
+    click_button(I18n.t("js.discourse_ai.ai_tool_approval.approve"))
+    expect(page).to have_text("Execution queued")
+
+    within_window(open_new_window(:tab)) do
+      review_page = PageObjects::Pages::Review.new
+      review_page.visit_reviewable(reviewable)
+      expect(page).to have_text("Execution queued")
+
+      reviewable.reload.payload["tool_execution"]["status"] = "running"
+      reviewable.save!
+      reviewable.update_column(:updated_at, 2.hours.ago)
+      Jobs::ExecuteApprovedAiToolAction.new.execute(reviewable_id: reviewable.id)
+      click_button("Refresh execution status")
+      expect(page).to have_text(
+        "Execution outcome is unknown. Check whether the change was applied",
+      )
+
+      reviewable.reload.update!(
+        payload:
+          reviewable.payload.merge(
+            "tool_execution" => {
+              "status" => "succeeded",
+              "performer_id" => admin.id,
+              "result" => {
+                "theme" => {
+                  "name" => "Test theme",
+                  "remote_theme_id" => 42,
+                },
+              },
+            },
+          ),
+      )
+      click_button("Refresh execution status")
+      expect(page).to have_text("Execution succeeded")
+      expect(page).to have_text("Test theme")
+    end
+
+    click_button("Refresh execution status")
+    expect(page).to have_text("Execution succeeded")
+    expect(page).to have_text("Test theme")
+  end
+
   it "saves new palettes to preview, then makes them live, each once approved" do
     generated =
       DiscourseAi::Agents::Tools::GenerateAppearanceChange.new(

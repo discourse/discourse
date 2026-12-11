@@ -3,9 +3,27 @@
 module DiscourseEvents
   module Events
     class Finder
-      def self.search(user, params = {})
-        guardian = Guardian.new(user)
+      def self.upcoming(guardian:, limit: 50, include_private_messages: false)
+        limit = Discourse::Utils.exact_integer(limit)
+        raise Discourse::InvalidParameters unless limit&.between?(1, 100)
+        return Event.none if guardian.anonymous? && SiteSetting.login_required
 
+        events = search_with_guardian(guardian, after: "now", include_ongoing: true, limit:)
+        events =
+          events.where.not(
+            topics: {
+              archetype: Archetype.private_message,
+            },
+          ) if !include_private_messages
+        events.preload(post: :topic)
+      end
+
+      def self.search(user, params = {})
+        search_with_guardian(Guardian.new(user), params)
+      end
+
+      def self.search_with_guardian(guardian, params)
+        user = guardian.user
         build_base_query(guardian, user, params)
           .then { |query| filter_by_post_id(query, params) }
           .then { |query| filter_by_topic_id(query, params) }
@@ -18,6 +36,7 @@ module DiscourseEvents
           .then { |query| apply_ordering(query, params) }
           .then { |query| apply_limit(query, params) }
       end
+      private_class_method :search_with_guardian
 
       def self.time_param(value, name)
         return if value.blank?

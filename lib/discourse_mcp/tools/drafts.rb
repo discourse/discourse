@@ -20,33 +20,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         draft_key = arguments.fetch("draft_key")
-        ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :read)
+        result =
+          Draft.read(
+            guardian: request_context.guardian,
+            key: draft_key,
+            sequence: arguments["sequence"],
+            include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+          )
+        return ToolHelpers.text_and_structured(draft_key:, found: false) unless result
 
-        sequence =
-          if arguments.key?("sequence")
-            arguments.fetch("sequence")
-          else
-            DraftSequence.current(user, draft_key)
-          end
-        draft = Draft.get(user, draft_key, sequence)
-
-        return ToolHelpers.text_and_structured(draft_key:, found: false) if draft.blank?
-
-        parsed = JSON.parse(draft)
-        parsed = {} if !parsed.is_a?(Hash)
-        ToolHelpers.ensure_private_message_draft_scope!(
-          draft_key,
-          request_context,
-          access: :read,
-          action: parsed["action"],
-          archetype: parsed["archetypeId"],
-        )
-
+        parsed = result.data
         ToolHelpers.text_and_structured(
           draft_key:,
-          sequence:,
+          sequence: result.sequence,
           found: true,
           data: {
             title: parsed["title"],
@@ -56,21 +43,10 @@ module DiscourseMcp
             action: parsed["action"],
           },
         )
+      rescue Draft::PrivateMessageNotAllowed
+        request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_READ)
       rescue Draft::OutOfSequence
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
-      rescue JSON::ParserError
-        ToolHelpers.text_and_structured(
-          draft_key:,
-          sequence:,
-          found: true,
-          data: {
-            title: nil,
-            reply: nil,
-            category_id: nil,
-            tags: [],
-            action: nil,
-          },
-        )
       end
     end
 
@@ -99,53 +75,31 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         draft_key = arguments.fetch("draft_key")
-        action = arguments["action"] || default_action(draft_key)
-        ToolHelpers.ensure_private_message_draft_scope!(
-          draft_key,
-          request_context,
-          access: :write,
-          action:,
-        )
-        ToolHelpers.ensure_private_message_stored_draft_scope!(
-          Draft.find_by(user_id: user.id, draft_key:),
-          request_context,
-          access: :write,
-        )
-
-        if !Draft.exists?(user_id: user.id, draft_key:) &&
-             Draft.where(user_id: user.id).count >= SiteSetting.max_drafts_per_user
-          raise DiscourseMcp::ToolError, I18n.t("draft.too_many_drafts.title")
-        end
-
-        data = { reply: arguments.fetch("reply") }
-        data[:action] = action if action.present?
-        data[:title] = arguments["title"] if arguments.key?("title")
-        data[:categoryId] = arguments["category_id"] if arguments.key?("category_id")
-        data[:tags] = arguments["tags"] if arguments["tags"].present?
-
-        if (match = draft_key.match(/\Atopic_(\d+)\z/))
-          data[:topic_id] = match[1].to_i
-        end
-
-        serialized_data = data.to_json
-        if serialized_data.length > SiteSetting.max_draft_length
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_too_long")
-        end
-
-        sequence = Draft.set(user, draft_key, arguments.fetch("sequence", 0), serialized_data)
+        sequence =
+          Draft.write(
+            guardian: request_context.guardian,
+            key: draft_key,
+            reply: arguments.fetch("reply"),
+            title: arguments["title"],
+            category_id: arguments["category_id"],
+            tags: arguments["tags"],
+            action: arguments["action"],
+            sequence: arguments.fetch("sequence", 0),
+            include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_WRITE),
+          )
         ToolHelpers.text_and_structured(draft_key:, sequence:, saved: true)
+      rescue Draft::PrivateMessageNotAllowed
+        request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_WRITE)
+      rescue Draft::TopicNotFound
+        raise ToolError, I18n.t("mcp.errors.topic_not_found")
+      rescue Draft::LimitExceeded
+        raise ToolError, I18n.t("draft.too_many_drafts.title")
+      rescue Draft::ContentTooLong
+        raise ToolError, I18n.t("mcp.errors.draft_too_long")
       rescue Draft::OutOfSequence
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
       end
-
-      def self.default_action(draft_key)
-        return "createTopic" if draft_key == Draft::NEW_TOPIC
-        return "privateMessage" if draft_key == Draft::NEW_PRIVATE_MESSAGE
-        "reply" if draft_key.match?(/\Atopic_\d+\z/)
-      end
-      private_class_method :default_action
     end
 
     class DeleteDraft
@@ -162,16 +116,16 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         draft_key = arguments.fetch("draft_key")
-        ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :write)
-        ToolHelpers.ensure_private_message_stored_draft_scope!(
-          Draft.find_by(user_id: user.id, draft_key:),
-          request_context,
-          access: :write,
+        Draft.delete_for_user(
+          guardian: request_context.guardian,
+          key: draft_key,
+          sequence: arguments.fetch("sequence"),
+          include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_WRITE),
         )
-        Draft.clear(user, draft_key, arguments.fetch("sequence"))
         ToolHelpers.text_and_structured(draft_key:, deleted: true)
+      rescue Draft::PrivateMessageNotAllowed
+        request_context.ensure_scopes!(Scopes::PRIVATE_MESSAGES_WRITE)
       rescue Draft::OutOfSequence
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.draft_sequence_conflict")
       end

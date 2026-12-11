@@ -7,6 +7,55 @@
 class PostDestroyer
   TOPIC_CLOSED_BY_AUTHOR_DELETION = "topic_closed_by_author_deletion"
 
+  def self.set_deleted_by_author(post_id:, guardian:, deleted:)
+    actor = guardian.user or raise Discourse::InvalidAccess
+    raise Discourse::InvalidParameters.new(:deleted) if [true, false].exclude?(deleted)
+
+    posts = deleted ? Post.all : Post.with_deleted
+    authored_post = posts.where(id: post_id, user_id: actor.id)
+    topic_id = authored_post.pick(:topic_id)
+    return unless topic_id
+
+    PostCreator.with_topic_lock(topic_id) do
+      post = authored_post.find_by(topic_id:)
+      next unless post
+
+      post.topic ||= Topic.with_deleted.find_by(id: topic_id)
+      ensure_can_set_deleted!(post, guardian:, deleted:)
+      yield post if block_given?
+      enforce_deletion_rate_limits!(post, guardian:)
+
+      destroyer = new(actor, post)
+      deleted ? destroyer.destroy : destroyer.recover
+      post
+    end
+  end
+
+  def self.ensure_can_set_deleted!(post, guardian:, deleted:)
+    if deleted
+      guardian.ensure_can_delete_post_or_topic!(post)
+    else
+      guardian.ensure_can_recover_post!(post)
+    end
+  end
+
+  def self.enforce_deletion_rate_limits!(post, guardian:)
+    return if guardian.can_moderate_topic?(post.topic)
+
+    RateLimiter.new(
+      guardian.user,
+      "delete_post_per_min",
+      SiteSetting.max_post_deletions_per_minute,
+      1.minute,
+    ).performed!
+    RateLimiter.new(
+      guardian.user,
+      "delete_post_per_day",
+      SiteSetting.max_post_deletions_per_day,
+      1.day,
+    ).performed!
+  end
+
   def self.destroy_old_hidden_posts
     Post
       .where(deleted_at: nil, hidden: true)

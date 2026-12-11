@@ -56,7 +56,19 @@ module DiscourseAi
         end
 
         def invoke
-          if !guardian.can_see_review_queue?
+          automated = automated_moderation?
+          requester = context.user
+          guardian = automated ? self.guardian : context.guardian || requester&.guardian
+          allowed =
+            context.allow_private_forum_reads && guardian&.can_see_review_queue? &&
+              (
+                automated ||
+                  (
+                    requester&.human? && guardian.user == requester &&
+                      private_conversation_for?(requester)
+                  )
+              )
+          if !allowed
             return(
               error_response(I18n.t("discourse_ai.ai_bot.list_reviewables.errors.not_allowed"))
             )
@@ -91,28 +103,13 @@ module DiscourseAi
             filters[:from_date] = parameters[:max_hours_old].to_i.hours.ago
           end
 
+          filters[:has_notes] = ActiveModel::Type::Boolean.new.cast(parameters[:has_notes])
           relation = Reviewable.list_for(guardian.user, **filters)
-
-          if parameters.key?(:has_notes) && !parameters[:has_notes].nil?
-            notes_exists = <<~SQL
-              EXISTS(
-                SELECT 1 FROM reviewable_notes
-                WHERE reviewable_notes.reviewable_id = reviewables.id
-              )
-            SQL
-            relation =
-              (
-                if ActiveModel::Type::Boolean.new.cast(parameters[:has_notes])
-                  relation.where(notes_exists)
-                else
-                  relation.where("NOT #{notes_exists}")
-                end
-              )
-          end
+          relation = relation.excluding_private_conversations(requester) unless automated
 
           rows =
             Reviewable.with_deleted_content do
-              relation.map { |reviewable| serialize_reviewable(reviewable) }
+              relation.map { |reviewable| serialize_reviewable(reviewable, guardian) }
             end
 
           if rows.empty?
@@ -138,7 +135,15 @@ module DiscourseAi
 
         private
 
-        def serialize_reviewable(reviewable)
+        def automated_moderation?
+          %w[llm_triage llm_tagger ai_tool_action].include?(context.feature_name) ||
+            (
+              context.feature_name&.start_with?("automation - ") &&
+                context.feature_context[:automation_id].present?
+            )
+        end
+
+        def serialize_reviewable(reviewable, guardian)
           result = {
             id: reviewable.id,
             type: reviewable.type,
@@ -156,7 +161,7 @@ module DiscourseAi
 
           result[:created_by] = reviewable.created_by.username if reviewable.created_by
 
-          result[:available_actions] = available_action_ids(reviewable)
+          result[:available_actions] = available_action_ids(reviewable, guardian)
 
           case reviewable
           when ReviewableQueuedPost
@@ -188,7 +193,9 @@ module DiscourseAi
           result
         end
 
-        def available_action_ids(reviewable)
+        def available_action_ids(reviewable, guardian)
+          return [] if reviewable.requires_human_approval?
+
           actions = reviewable.actions_for(guardian)
           actions.bundles.flat_map { |bundle| bundle.actions.map { |a| a.server_action } }
         end

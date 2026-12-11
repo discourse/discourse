@@ -8,6 +8,15 @@ class UserCreator
     new(guardian, attributes).create
   end
 
+  def self.create_with_generated_password(guardian, attributes)
+    guardian.ensure_is_admin!
+    password_length = SiteSetting.min_password_length.clamp(48, UserPassword::MAX_PASSWORD_LENGTH)
+    options = { "active" => false }.merge(attributes.stringify_keys)
+    options["password"] = SecureRandom.alphanumeric(password_length)
+    options["invite_code"] = SiteSetting.invite_code if SiteSetting.require_invite_code
+    new(guardian, options, send_password_instructions: true).create
+  end
+
   def self.registration_error(invite_code: nil)
     return "login.new_registrations_disabled" unless SiteSetting.allow_new_registrations
     if SiteSetting.require_invite_code &&
@@ -61,9 +70,10 @@ class UserCreator
   end
   private_class_method :clean_number_field_value
 
-  def initialize(guardian, attributes)
+  def initialize(guardian, attributes, send_password_instructions: false)
     @guardian = guardian
     @attributes = attributes.to_h.with_indifferent_access
+    @send_password_instructions = send_password_instructions
   end
 
   def create
@@ -111,8 +121,11 @@ class UserCreator
       end
       if attributes.fetch(:active, true) && guardian.can_activate?(user)
         activate(user)
-      else
+      elsif !@send_password_instructions
         send_activation_email(user)
+      end
+      if @send_password_instructions
+        Jobs.enqueue(:invite_password_instructions_email, user_id: user.id)
       end
       update_avatar(user, upload) if upload
       log_creation(user)

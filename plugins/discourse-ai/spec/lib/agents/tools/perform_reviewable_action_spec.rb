@@ -63,6 +63,25 @@ RSpec.describe DiscourseAi::Agents::Tools::PerformReviewableAction do
       expect(result[:error]).to include("Invalid action")
     end
 
+    it "keeps report runners from acting on a reviewable" do
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: Discourse.system_user,
+          feature_name: "ai_report",
+          allow_private_forum_reads: false,
+        )
+      action =
+        described_class.new(
+          { reviewable_id: flagged_reviewable.id, action_id: "agree_and_keep", reason: "Report" },
+          bot_user: Discourse.system_user,
+          llm:,
+          context:,
+        )
+
+      expect(action.invoke).to include(status: "error")
+      expect(flagged_reviewable.reload).to be_pending
+    end
+
     it "successfully performs agree_and_keep" do
       result =
         tool(
@@ -73,6 +92,22 @@ RSpec.describe DiscourseAi::Agents::Tools::PerformReviewableAction do
 
       expect(result[:status]).to eq("success")
       expect(flagged_reviewable.reload.status).to eq("approved")
+    end
+
+    it "respects a claim made by someone other than the requesting moderator" do
+      SiteSetting.reviewable_claiming = "optional"
+      Fabricate(:reviewable_claimed_topic, topic: post.topic, user: bot_user)
+
+      result =
+        tool(
+          reviewable_id: flagged_reviewable.id,
+          action_id: "agree_and_keep",
+          reason: "Confirmed violation",
+        ).invoke
+
+      expect(result[:error]).to eq(I18n.t("reviewables.user_claimed"))
+      expect(flagged_reviewable.reload).to be_pending
+      expect(flagged_reviewable.reviewable_notes).to be_empty
     end
 
     it "persists the reason as a reviewable note" do

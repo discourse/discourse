@@ -188,9 +188,11 @@ describe "MCP tag groups" do
     )
     tag_group.tags << [tag, hidden]
     authorize(user)
-    call_tool("discourse_search_tag_groups")
+    call_tool("discourse_search_tag_groups", limit: 1)
     expect(response.status).to eq(200)
-    results = response.parsed_body.dig("result", "structuredContent", "results")
+    search = response.parsed_body.dig("result", "structuredContent")
+    expect(search).to include("truncated" => false)
+    results = search.fetch("results")
     expect(results.map { |group| group["name"] }).to contain_exactly(tag_group.name)
     expect(results.first.keys).to contain_exactly("name", "tags")
     expect(results.first["tags"].map { |record| record["id"] }).to contain_exactly(tag.id)

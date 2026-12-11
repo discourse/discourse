@@ -3,7 +3,114 @@
 require_dependency "reviewable"
 
 class ReviewableAiToolAction < Reviewable
+  ToolConfigurationChanged = Class.new(Discourse::InvalidAccess)
+
   def self.approval_style?
+    true
+  end
+
+  CHAT_SOURCE_ID_SQL = "#{Reviewable::QUERYABLE_PAYLOAD_SQL} ->> 'chat_message_id'"
+  APPROVAL_AUDIENCE_SQL = "#{Reviewable::QUERYABLE_PAYLOAD_SQL} -> 'approval_audience'"
+
+  def self.with_visible_source(relation, user: nil)
+    with_visible_forum_source(with_visible_chat_source(relation, user:), user:)
+  end
+
+  def self.without_chat_source(relation)
+    relation.where("reviewables.type <> ? OR #{CHAT_SOURCE_ID_SQL} IS NULL", sti_name)
+  end
+
+  def self.with_visible_chat_source(relation, user: nil)
+    visible_chat = "#{CHAT_SOURCE_ID_SQL} IS NULL"
+    if defined?(::Chat::ChannelFetcher) && SiteSetting.chat_enabled
+      allowed_channels =
+        if user
+          ::Chat::ChannelFetcher.allowed_channels(user.guardian)
+        else
+          ::Chat::CategoryChannel.where(
+            chatable_id: Category.where(read_restricted: false).select(:id),
+          )
+        end
+      visible_message =
+        ::Chat::Message.where(chat_channel_id: allowed_channels.select(:id)).where(<<~SQL).select(1)
+            chat_messages.id = CASE
+              WHEN (#{CHAT_SOURCE_ID_SQL}) ~ '^[0-9]{1,18}$'
+              THEN (#{CHAT_SOURCE_ID_SQL})::bigint
+            END
+          SQL
+      visible_chat = "(#{visible_chat} OR EXISTS (#{visible_message.to_sql}))"
+    end
+    relation.where("reviewables.type <> ? OR #{visible_chat}", sti_name)
+  end
+
+  def self.with_visible_forum_source(relation, user: nil)
+    pm_visible = "topics.archetype <> :pm"
+    source_posts = Post.with_deleted
+    if user
+      guardian = user.guardian
+      member_topics = Topic.with_deleted.private_messages_for_user(user).select(:id)
+      pm_visible = "(#{pm_visible} OR topics.id IN (#{member_topics.to_sql}))"
+      source_posts = guardian.reviewable_post_scope
+      if user.admin? && SiteSetting.suppress_secured_categories_from_admin
+        topics =
+          guardian.visible_topic_scope(Topic.with_deleted.where("topics.id = posts.topic_id"))
+        source_posts = source_posts.where("EXISTS (#{topics.select(1).to_sql})")
+      end
+    end
+    source_posts =
+      source_posts
+        .joins("INNER JOIN topics ON topics.id = posts.topic_id")
+        .where("posts.id = ai_tool_actions.post_id")
+        .where(
+          <<~SQL,
+            #{pm_visible}
+            AND (:can_read_whispers OR posts.post_type <> :whisper)
+            AND (:can_read_shared_drafts OR NOT EXISTS (SELECT 1 FROM shared_drafts WHERE shared_drafts.topic_id = topics.id))
+          SQL
+          pm: Archetype.private_message,
+          whisper: Post.types[:whisper],
+          can_read_whispers: !!user&.whisperer?,
+          can_read_shared_drafts: !!user&.guardian&.can_see_shared_draft?,
+        )
+        .select(1)
+    visible_forum_source =
+      AiToolAction
+        .where("ai_tool_actions.id = reviewables.target_id")
+        .where("ai_tool_actions.post_id IS NULL OR EXISTS (#{source_posts.to_sql})")
+        .select(1)
+    visible_audience =
+      "#{APPROVAL_AUDIENCE_SQL} IS NULL OR json_typeof(#{APPROVAL_AUDIENCE_SQL}) = 'null'"
+    if user
+      member_ids = "#{APPROVAL_AUDIENCE_SQL} -> 'member_ids'"
+      visible_audience +=
+        " OR json_typeof(#{member_ids}) = 'null' OR (#{member_ids})::jsonb @> :viewer_id::jsonb"
+    end
+
+    relation.where(<<~SQL, type: sti_name, viewer_id: [user&.id].to_json)
+        reviewables.type <> :type OR (
+          EXISTS (#{visible_forum_source.to_sql}) AND (#{visible_audience})
+        )
+      SQL
+  end
+
+  def private_source_conversation?
+    return true if payload&.fetch("approval_audience", nil)
+
+    if (chat_message_id = payload&.fetch("chat_message_id", nil)).present?
+      channel = ::Chat::Message.find_by(id: chat_message_id)&.chat_channel if defined?(
+        ::Chat::Message
+      )
+      return !channel || channel.read_restricted?
+    end
+
+    post = target_post
+    source_topic = post&.topic
+    return target&.post_id.present? if !source_topic
+
+    post.whisper? || source_topic.private_message? || source_topic.shared_draft.present?
+  end
+
+  def requires_human_approval?
     true
   end
 
@@ -22,23 +129,26 @@ class ReviewableAiToolAction < Reviewable
   end
 
   def build_actions(actions, guardian, args)
-    return actions if !pending?
+    return actions if !pending? || guardian.api_authenticated?
     return actions if !Reviewable.viewable_by(guardian.user).exists?(id: id)
 
-    approve =
-      actions.add_bundle(
-        "#{id}-approve",
-        icon: "check",
-        label: "discourse_ai.reviewables.ai_tool_action.approve.title",
-      )
-
-    build_action(actions, :approve, icon: "check", bundle: approve)
+    stale_target = unbound_user_restriction?
+    if !stale_target
+      approve =
+        actions.add_bundle(
+          "#{id}-approve",
+          icon: "check",
+          label: "discourse_ai.reviewables.ai_tool_action.approve.title",
+        )
+      build_action(actions, :approve, icon: "check", bundle: approve)
+    end
 
     reject =
       actions.add_bundle(
         "#{id}-reject",
         icon: "xmark",
-        label: "discourse_ai.reviewables.ai_tool_action.reject.title",
+        label:
+          "discourse_ai.reviewables.ai_tool_action.reject.#{stale_target ? "unbound_target" : "title"}",
       )
 
     build_action(actions, :reject, icon: "xmark", bundle: reject)
@@ -46,31 +156,62 @@ class ReviewableAiToolAction < Reviewable
 
   def perform_approve(performed_by, args)
     ensure_inline_post_contains_approval!(args)
-    ensure_chat_message_contains_approval!(args)
+    ensure_chat_message_contains_action!(args, action: "approve")
     ensure_performed_by_is_a_real_person!(performed_by)
+    ensure_visible_to_performer!(performed_by)
+    if unbound_user_restriction?
+      raise Discourse::InvalidAccess.new(
+              I18n.t("discourse_ai.reviewables.ai_tool_action.user_target_reapproval_required"),
+            )
+    end
 
-    tool, context = build_tool!
-    # without a user the tool's guardian falls back to the bot account
-    context.user = performed_by
+    tool = authorized_tool!(performed_by)
 
-    # Suppress automation re-triggers caused by the tool's side effects
-    # (e.g. change_topic_tags → topic_tags_changed → automation fires again → loop).
-    result =
-      if defined?(DiscourseAutomation)
-        DiscourseAutomation.suppress_triggers { tool.invoke }
-      else
-        tool.invoke
-      end
+    if (args[:chat_message_id] || args["chat_message_id"]).present? &&
+         (
+           payload&.fetch("queue_only_chat", false) ||
+             DiscourseAi::AiBot::ChatToolApproval.full_review_required?(target.tool_parameters)
+         )
+      raise Discourse::InvalidAccess.new(
+              I18n.t("discourse_ai.ai_bot.chat_tool_approval.full_review_required"),
+            )
+    end
 
+    if tool.execute_approval_in_background?
+      self.payload =
+        payload.merge(
+          "tool_execution" => {
+            "status" => "pending",
+            "performer_id" => performed_by.id,
+          },
+        )
+      return resolution_result(:approved, args, deferred: true)
+    end
+
+    result = invoke_tool(tool)
     ensure_tool_succeeded!(result)
 
     resolution_result(:approved, args, tool_result: result)
   end
 
+  def execute_approved_tool!(performed_by)
+    ensure_performed_by_is_a_real_person!(performed_by)
+    ensure_visible_to_performer!(performed_by)
+    tool = authorized_tool!(performed_by)
+    unless approved? && payload.dig("tool_execution", "status") == "running" &&
+             payload.dig("tool_execution", "performer_id") == performed_by.id &&
+             tool.execute_approval_in_background?
+      raise Discourse::InvalidAccess
+    end
+
+    invoke_tool(tool)
+  end
+
   def perform_reject(performed_by, args)
     ensure_inline_post_contains_approval!(args)
-    ensure_chat_message_contains_approval!(args)
+    ensure_chat_message_contains_action!(args, action: "reject")
     ensure_performed_by_is_a_real_person!(performed_by)
+    ensure_visible_to_performer!(performed_by)
 
     resolution_result(:rejected, args)
   end
@@ -83,6 +224,149 @@ class ReviewableAiToolAction < Reviewable
   end
 
   private
+
+  def unbound_user_restriction?
+    tool_class = target&.tool_class
+    tool_class && tool_class < DiscourseAi::Agents::Tools::UserRestrictionTool &&
+      target.tool_parameters["approval_user_id"].blank?
+  end
+
+  def authorized_tool!(performed_by)
+    tool, context = build_tool!
+    if tool.is_a?(DiscourseAi::Agents::Tools::ForumWriteTool)
+      restore_write_context!(context, approver: performed_by)
+      ensure_current_tool_configuration!(tool, context)
+    else
+      if payload["triage_automation_id"].present?
+        agent = triage_approval_agent(tool)
+        ensure_tool_still_configured!(tool, agent, feature_enabled: true)
+      elsif payload["visibility_user_id"].present?
+        agent = AiAgent.all_agents.find { |candidate| candidate.id == target.ai_agent_id }&.new
+        ensure_tool_still_configured!(tool, agent)
+      end
+      context.user = performed_by
+    end
+    tool
+  end
+
+  def invoke_tool(tool)
+    # suppress automation loops caused by tool side effects
+    if defined?(DiscourseAutomation)
+      DiscourseAutomation.suppress_triggers { tool.invoke }
+    else
+      tool.invoke
+    end
+  end
+
+  def ensure_current_tool_configuration!(tool, context)
+    route = DiscourseAi::AiBot::ConversationRoute
+    modality = source_modality(context)
+    authorization_user =
+      modality == :streaming ? streaming_authorization_user!(context) : context.user
+    agent =
+      DiscourseAi::Agents::Agent.find_by(id: target.ai_agent_id, user: authorization_user)&.new
+    ensure_tool_still_configured!(tool, agent)
+    if !route.modality_allowed?(agent.class, modality) ||
+         (modality == :personal_message && !route.personal_message_access?(context.user))
+      raise_tool_configuration_changed!
+    end
+  end
+
+  def triage_approval_agent(tool)
+    return unless tool.class.attribute_to_approver?
+    unless defined?(DiscourseAutomation::Automation) && SiteSetting.discourse_ai_enabled &&
+             SiteSetting.discourse_automation_enabled
+      return
+    end
+
+    automation =
+      DiscourseAutomation::Automation.find_by(
+        id: payload["triage_automation_id"],
+        script: "llm_agent_triage",
+        enabled: true,
+      )
+    return unless automation
+    configured_agent_id = automation.serialized_fields.dig("agent", "value")
+    return unless configured_agent_id.to_s == target.ai_agent_id.to_s
+
+    AiAgent.with_llm_replies.find_by(id: target.ai_agent_id, enabled: true)&.class_instance&.new
+  end
+
+  def ensure_tool_still_configured!(tool, agent, feature_enabled: SiteSetting.ai_bot_enabled)
+    if !feature_enabled || !agent || !agent.available_tools.include?(tool.class) ||
+         agent.options[tool.class].to_h.deep_stringify_keys != target.tool_options
+      raise_tool_configuration_changed!
+    end
+  end
+
+  def raise_tool_configuration_changed!
+    raise ToolConfigurationChanged.new(
+            I18n.t("discourse_ai.reviewables.ai_tool_action.tool_configuration_changed"),
+          )
+  end
+
+  def source_modality(context)
+    if context.channel_id
+      channel = ::Chat::Channel.find_by(id: context.channel_id)
+      return :chat_direct_message if channel&.direct_message_channel?
+      return :chat_channel_mention if channel
+    elsif context.topic_id
+      return :topic_mention if !context.private_message?
+      return :streaming if payload["conversation_modality"] == "streaming"
+
+      return :personal_message
+    elsif target.post_id.blank? && payload&.fetch("chat_message_id", nil).blank?
+      return :automation
+    end
+
+    nil
+  end
+
+  def streaming_authorization_user!(context)
+    DiscourseAi::AiBot::StreamReplyParticipation.current_authorization_user(
+      payload["authorization_user_id"],
+      topic_id: context.topic_id,
+      user_id: context.user.id,
+      bot_user_id: target.bot_user_id,
+    ) || raise(Discourse::InvalidAccess)
+  end
+
+  def restore_write_context!(context, approver:)
+    requester = User.real.find_by(id: payload["requester_user_id"])
+    if !requester&.active? || requester.suspended? || requester.staged?
+      raise Discourse::InvalidAccess
+    end
+
+    context.user = requester
+    guardian = requester.guardian
+    context.feature_context[:approval_approver_id] = approver.id
+    if target.post_id.present?
+      post = Post.find_by(id: target.post_id)
+      topic = post&.topic
+      if !guardian.can_see_topic?(topic) || !guardian.can_see_post?(post)
+        raise Discourse::InvalidAccess
+      end
+      if (
+           topic.private_message? &&
+             !Topic.private_messages_for_user(requester).exists?(id: topic.id)
+         ) || (post.whisper? && !requester.whisperer?) ||
+           (topic.shared_draft && !guardian.can_see_shared_draft?)
+        raise Discourse::InvalidAccess
+      end
+      context.topic_id = post.topic_id
+      context.private_message = topic.private_message?
+    end
+
+    if (message_id = payload["chat_message_id"]).present?
+      message = ::Chat::Message.find_by(id: message_id) if defined?(::Chat::Message)
+      if !message || !guardian.can_join_chat_channel?(message.chat_channel) ||
+           !guardian.can_see_chat_message?(message) ||
+           !guardian.can_see_chat_message_thread?(message)
+        raise Discourse::InvalidAccess
+      end
+      context.channel_id = message.chat_channel_id
+    end
+  end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     return unless action_id == :approve
@@ -168,7 +452,7 @@ class ReviewableAiToolAction < Reviewable
         automated_decision: "AUTOMATED_DECISION_PARTIALLY",
       }
     when "suspend_user"
-      user = User.find_by_username(parameters["username"])
+      user = User.find(parameters.fetch("approval_user_id"))
 
       {
         decision_facts: "The account was suspended.",
@@ -182,7 +466,7 @@ class ReviewableAiToolAction < Reviewable
         automated_decision: "AUTOMATED_DECISION_PARTIALLY",
       }.compact
     when "silence_user"
-      user = User.find_by_username(parameters["username"])
+      user = User.find(parameters.fetch("approval_user_id"))
 
       {
         decision_facts: "The account had its ability to participate restricted.",
@@ -198,19 +482,29 @@ class ReviewableAiToolAction < Reviewable
     end
   end
 
-  def resolution_result(status, args, tool_result: nil)
+  def resolution_result(status, args, tool_result: nil, deferred: false)
     result = create_result(:success, status)
     inline_post_id = args[:post_id] || args["post_id"]
     chat_message_id = args[:chat_message_id] || args["chat_message_id"]
-    return result if inline_post_id.blank? && chat_message_id.blank?
-
-    payload["continuation"] = if chat_message_id.present?
-      { chat_message_id: chat_message_id.to_i, tool_result: tool_result }
-    else
-      { post_id: inline_post_id.to_i, tool_result: tool_result }
+    queue_only_chat =
+      chat_message_id.blank? && inline_post_id.blank? && payload&.fetch("queue_only_chat", false)
+    chat_message_id = payload["chat_message_id"] if queue_only_chat
+    if chat_message_id.present?
+      continuation = { chat_message_id: chat_message_id.to_i, tool_result: }
+      continuation[:queue_only_chat] = true if queue_only_chat
+    elsif inline_post_id.present?
+      continuation = { post_id: inline_post_id.to_i, tool_result: }
+    elsif !deferred && payload&.fetch("chat_message_id", nil).blank?
+      return result
     end
+
+    self.payload = payload.to_h.merge("continuation" => continuation) if continuation
+    job = deferred ? :execute_approved_ai_tool_action : :resume_ai_tool_approval
     result.after_commit = -> do
-      DB.after_commit { Jobs.enqueue(:resume_ai_tool_approval, reviewable_id: id) }
+      DB.after_commit do
+        Jobs.enqueue(job, reviewable_id: id)
+        Jobs.enqueue(:resume_ai_tool_approval, reviewable_id: id) if deferred && chat_message_id
+      end
     end
     result
   end
@@ -278,30 +572,26 @@ class ReviewableAiToolAction < Reviewable
     end
   end
 
-  def ensure_chat_message_contains_approval!(args)
+  def ensure_chat_message_contains_action!(args, action:)
     message_id = args[:chat_message_id] || args["chat_message_id"]
     return if message_id.blank?
 
     message = ::Chat::Message.find_by(id: message_id)
     source = ::Chat::Message.find_by(id: payload["chat_message_id"])
-    action_id = DiscourseAi::AiBot::ChatToolApproval.build_action_id("approve", id)
-    valid_block =
-      message&.blocks.to_a.any? do |block|
-        block["elements"].to_a.any? { |element| element["action_id"] == action_id }
-      end
+    action_id = DiscourseAi::AiBot::ChatToolApproval.build_action_id(action, id)
+    valid_block = DiscourseAi::AiBot::ChatToolApproval.contains_action?(message, action_id)
     valid_context =
-      !source ||
-        (
-          source.chat_channel_id == message&.chat_channel_id &&
-            (
-              source.thread_id == message&.thread_id ||
-                (message&.thread_id.nil? && source.thread&.original_message_id == source.id)
-            )
-        )
+      !source || DiscourseAi::AiBot::ChatToolApproval.matches_source?(message, source:)
 
     if !message || !message.chat_channel.direct_message_channel? ||
          ![target&.bot_user_id, target&.ai_agent&.user_id].compact.include?(message.user_id) ||
          !valid_block || !valid_context
+      raise Discourse::InvalidAccess
+    end
+  end
+
+  def ensure_visible_to_performer!(performed_by)
+    if !Reviewable.viewable_by(performed_by, preload: false).exists?(id:)
       raise Discourse::InvalidAccess
     end
   end
@@ -315,7 +605,7 @@ class ReviewableAiToolAction < Reviewable
   end
 
   # The replayed tool reports precondition/service failures as an error hash
-  # (e.g. the approver lost permission, or the target was already actioned
+  # (e.g. the actor lost permission, or the target was already actioned
   # between enqueue and approval). Surface the reason to the moderator and let
   # the surrounding transaction roll back so the reviewable stays pending,
   # instead of recording a phantom approval for an action that never ran.

@@ -55,18 +55,17 @@ describe "MCP chat notification access" do
     @token = McpOauthAccessToken.issue!(authorization:)
   end
 
-  def list_notifications(arguments = {})
-    McpPrimitive.find_or_create_by!(
-      kind: "tool",
-      identifier: "discourse_notification_list",
-    ) { |primitive| primitive.enabled = true }
+  def call_tool(name, arguments = {})
+    McpPrimitive.find_or_create_by!(kind: "tool", identifier: name) do |primitive|
+      primitive.enabled = true
+    end
     post "/mcp",
          params: {
            jsonrpc: "2.0",
            id: 1,
            method: "tools/call",
            params: {
-             name: "discourse_notification_list",
+             name:,
              arguments:,
            },
          }.to_json,
@@ -81,7 +80,7 @@ describe "MCP chat notification access" do
   it "filters watched chat thread notifications before the limit without the chat read scope" do
     authorize
 
-    list_notifications(limit: 1)
+    call_tool("discourse_notification_list", limit: 1)
 
     expect(response.status).to eq(200)
     notifications = response.parsed_body.dig("result", "structuredContent", "notifications")
@@ -92,7 +91,7 @@ describe "MCP chat notification access" do
   it "lists watched chat thread notifications when the chat read scope is granted" do
     authorize("chat:read")
 
-    list_notifications(limit: 1)
+    call_tool("discourse_notification_list", limit: 1)
 
     expect(response.status).to eq(200)
     notifications = response.parsed_body.dig("result", "structuredContent", "notifications")
@@ -100,5 +99,51 @@ describe "MCP chat notification access" do
       "notification_type" => Notification.types[:chat_watched_thread],
     )
     expect(notifications.sole.dig("data", "description")).to eq("Chat thread root message secret")
+  end
+
+  it "checks Chat and private-message scopes before showing a direct-message reviewable" do
+    user.update!(moderator: true)
+    Group.refresh_automatic_groups_for_user!(user)
+    direct_message = Fabricate(:direct_message_channel, users: [user, other_user])
+    message = Fabricate(:chat_message, chat_channel: direct_message, user: other_user)
+    reviewable =
+      Fabricate(
+        :chat_reviewable_message,
+        target: message,
+        payload: {
+          message_cooked: message.cooked,
+        },
+      )
+    ReviewableNote.create!(
+      reviewable:,
+      user: other_user,
+      content: "@#{user.username} please review",
+    )
+
+    authorize("mcp:moderation:read", "mcp:private-messages:read")
+
+    call_tool("discourse_get_reviewable", reviewable_id: reviewable.id)
+    expect(response.status).to eq(403)
+    expect(response.parsed_body.dig("error", "data", "required_scopes")).to eq(["chat:read"])
+
+    call_tool("discourse_list_reviewables", status: "all")
+    expect(
+      response.parsed_body.dig("result", "structuredContent", "reviewables").pluck("id"),
+    ).not_to include(reviewable.id)
+
+    call_tool("discourse_notification_list")
+    expect(
+      response
+        .parsed_body
+        .dig("result", "structuredContent", "notifications")
+        .filter_map { |item| item.dig("data", "reviewable_id") },
+    ).not_to include(reviewable.id)
+
+    authorize("mcp:moderation:read", "mcp:private-messages:read", "chat:read")
+
+    call_tool("discourse_get_reviewable", reviewable_id: reviewable.id)
+    expect(response.parsed_body.dig("result", "structuredContent", "reviewable", "id")).to eq(
+      reviewable.id,
+    )
   end
 end

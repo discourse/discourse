@@ -374,7 +374,7 @@ describe DiscourseEvents::Events::Finder do
 
     describe "event edited to earlier date" do
       it "returns the event when querying its new date range after multiple edits" do
-        freeze_time DateTime.parse("2025-12-05 12:00")
+        freeze_time Time.parse("2025-12-05 12:00")
 
         event =
           Fabricate(

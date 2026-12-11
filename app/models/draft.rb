@@ -3,7 +3,10 @@
 class Draft < ActiveRecord::Base
   NEW_TOPIC = "new_topic"
   NEW_PRIVATE_MESSAGE = "new_private_message"
+  PRIVATE_MESSAGE_ACTION = "privateMessage"
   EXISTING_TOPIC = "topic_"
+  TOPIC_KEY = /\Atopic_(\d+)(?:_|\z)/
+  FORUM_TOPIC_PROOF = "_forum_topic_proof"
 
   belongs_to :user
 
@@ -16,93 +19,324 @@ class Draft < ActiveRecord::Base
   class OutOfSequence < StandardError
   end
 
-  def self.set(user, key, sequence, data, owner = nil, force_save: false)
+  PrivateMessageNotAllowed = Class.new(Discourse::InvalidAccess)
+  TopicNotFound = Class.new(StandardError)
+  LimitExceeded = Class.new(StandardError)
+  ContentTooLong = Class.new(StandardError)
+  ReadResult = Data.define(:sequence, :data)
+
+  def self.read(
+    guardian:,
+    key:,
+    sequence: nil,
+    include_private_messages: false,
+    requester_only: false
+  )
+    raise Discourse::InvalidAccess unless guardian.authenticated?
+    raise Discourse::InvalidParameters unless key.is_a?(String) && key.length.between?(1, 40)
+
+    if !sequence.nil?
+      sequence = Discourse::Utils.exact_integer(sequence)
+      raise Discourse::InvalidParameters unless sequence && sequence >= 0
+    end
+
+    if !include_private_messages && key.start_with?(NEW_PRIVATE_MESSAGE)
+      raise PrivateMessageNotAllowed
+    end
+
+    user = guardian.user
+    topic_scope =
+      visible_topic_scope_for_key(key, guardian:, deleted: requester_only ? :visible : :include)
+    if topic_scope
+      archetype = topic_scope.pick(:archetype)
+      if archetype == Archetype.private_message
+        if (requester_only || !include_private_messages) &&
+             !topic_scope.private_messages_for_user(user).exists?
+          archetype = nil
+        elsif !include_private_messages
+          raise PrivateMessageNotAllowed
+        end
+      end
+    end
+
+    sequence ||= DraftSequence.current(user, key)
+    draft = get(user, key, sequence, include_topic_proof: true)
+    return if draft.blank?
+    data =
+      begin
+        JSON.parse(draft)
+      rescue JSON::ParserError
+        {}
+      end
+    data = {} if !data.is_a?(Hash)
+    return if topic_scope && archetype.nil? && !owned_forum_draft?(key, user, data)
+    if !include_private_messages &&
+         (
+           data["action"] == PRIVATE_MESSAGE_ACTION ||
+             data["archetypeId"] == Archetype.private_message
+         )
+      raise PrivateMessageNotAllowed
+    end
+
+    data.delete(FORUM_TOPIC_PROOF)
+    ReadResult.new(sequence:, data:)
+  end
+
+  def self.visible_topic_scope_for_key(key, guardian:, deleted: :include)
+    topic_id = topic_id_for_key(key)
+    return unless topic_id
+
+    guardian.visible_topic_scope(Topic.with_deleted.where(id: topic_id), deleted:)
+  end
+
+  def self.topic_id_for_key(key)
+    key[TOPIC_KEY, 1]&.to_i
+  end
+  private_class_method :topic_id_for_key
+
+  def self.private_message_draft?(key, guardian:, existing:, data:, deleting:)
+    if key.start_with?(NEW_PRIVATE_MESSAGE) || data["action"] == PRIVATE_MESSAGE_ACTION ||
+         data["archetypeId"] == Archetype.private_message
+      return true
+    end
+
+    scope = visible_topic_scope_for_key(key, guardian:)
+    return unless scope
+
+    topic_archetype = scope.pick(:archetype)
+    if existing && topic_archetype.nil?
+      return !owned_forum_draft?(key, guardian.user, data, deleting:)
+    end
+
+    topic_archetype == Archetype.private_message
+  end
+  private_class_method :private_message_draft?
+
+  def self.owned_forum_draft?(key, user, data, deleting: false)
+    topic_id = topic_id_for_key(key)
+    return false unless topic_id
+
+    topics = Topic.with_deleted.where(id: topic_id)
+    proof = data[FORUM_TOPIC_PROOF] if data.is_a?(Hash)
+    if proof.is_a?(String) && forum_topic_verifier.verified(proof) == forum_topic_claim(user, key)
+      return topics.listable_topics.exists? || (deleting && !topics.exists?)
+    end
+
+    viewed = TopicViewItem.where(user_id: user.id, topic_id:).select(:topic_id)
+    topics.listable_topics.exists?(id: viewed)
+  end
+  private_class_method :owned_forum_draft?
+
+  def self.forum_topic_verifier
+    Rails.application.message_verifier(:draft_forum_topic)
+  end
+  private_class_method :forum_topic_verifier
+
+  def self.forum_topic_claim(user, key)
+    [RailsMultisite::ConnectionManagement.current_db, user.id, key]
+  end
+  private_class_method :forum_topic_claim
+
+  def self.write(
+    guardian:,
+    key:,
+    reply:,
+    title: nil,
+    category_id: nil,
+    tags: nil,
+    action: nil,
+    sequence: 0,
+    include_private_messages: false,
+    requester_only: false
+  )
+    user = guardian.user or raise Discourse::InvalidAccess
+    sequence = write_sequence!(key, sequence)
+    archetype = writable_topic_archetype!(key, guardian:, requester_only:)
+
+    action ||= default_write_action(key)
+    data = { reply:, action:, title:, categoryId: category_id }.compact
+    data[:tags] = tags if tags.present?
+    data[:archetypeId] = archetype if archetype == Archetype.private_message
+    data[:topic_id] = topic_id_for_key(key) if archetype
+    serialized = data.to_json
+    raise ContentTooLong if serialized.length > SiteSetting.max_draft_length
+
+    if archetype && archetype != Archetype.private_message
+      serialized =
+        data.merge(
+          FORUM_TOPIC_PROOF => forum_topic_verifier.generate(forum_topic_claim(user, key)),
+        ).to_json
+    end
+    set(user, key, sequence, serialized) do |existing|
+      ensure_draft_write_access!(key, guardian:, existing:, action:, include_private_messages:)
+    end
+  end
+
+  def self.delete_for_user(
+    guardian:,
+    key:,
+    sequence:,
+    include_private_messages: false,
+    requester_only: false
+  )
+    user = guardian.user or raise Discourse::InvalidAccess
+    sequence = write_sequence!(key, sequence)
+    clear(user, key, sequence) do |existing|
+      if requester_only &&
+           !(existing && owned_forum_draft?(key, user, existing.parsed_data, deleting: true))
+        writable_topic_archetype!(key, guardian:, requester_only:)
+      end
+      ensure_draft_write_access!(
+        key,
+        guardian:,
+        existing:,
+        include_private_messages:,
+        deleting: true,
+      )
+    end
+  end
+
+  def self.writable_topic_archetype!(key, guardian:, requester_only:)
+    scope = visible_topic_scope_for_key(key, guardian:)
+    return unless scope
+
+    if requester_only
+      scope = scope.where(deleted_at: nil)
+      scope =
+        scope
+          .where.not(archetype: Archetype.private_message)
+          .or(scope.private_messages_for_user(guardian.user))
+    end
+    scope.pick(:archetype) or raise TopicNotFound
+  end
+  private_class_method :writable_topic_archetype!
+
+  def self.write_sequence!(key, sequence)
+    sequence = Discourse::Utils.exact_integer(sequence)
+    unless key.is_a?(String) && key.length.between?(1, 40) && sequence && sequence >= 0
+      raise Discourse::InvalidParameters
+    end
+    sequence
+  end
+  private_class_method :write_sequence!
+
+  def self.ensure_draft_write_access!(
+    key,
+    guardian:,
+    existing:,
+    include_private_messages:,
+    action: nil,
+    deleting: false
+  )
+    return if include_private_messages
+
+    data = existing&.parsed_data
+    data = {} unless data.is_a?(Hash)
+    if action == PRIVATE_MESSAGE_ACTION ||
+         private_message_draft?(key, guardian:, existing:, data:, deleting:)
+      raise PrivateMessageNotAllowed
+    end
+  end
+  private_class_method :ensure_draft_write_access!
+
+  def self.default_write_action(key)
+    return "createTopic" if key == NEW_TOPIC
+    return PRIVATE_MESSAGE_ACTION if key == NEW_PRIVATE_MESSAGE
+    "reply" if key.match?(/\Atopic_\d+\z/)
+  end
+  private_class_method :default_write_action
+
+  def self.set(user, key, sequence, data, owner = nil, force_save: false, guardian: nil)
     return 0 if !User.human_user_id?(user.id)
     force_save = force_save.to_s == "true"
+    drafts = where(user_id: user.id, draft_key: key)
+    observed_draft_id = drafts.pick(:id)
+
+    if guardian && visible_topic_scope_for_key(key, guardian:)&.listable_topics&.exists?
+      draft = JSON.parse(data)
+      if draft.is_a?(Hash)
+        draft[FORUM_TOPIC_PROOF] = forum_topic_verifier.generate(forum_topic_claim(user, key))
+        data = draft.to_json
+      end
+    end
 
     if SiteSetting.backup_drafts_to_pm_length > 0 &&
          SiteSetting.backup_drafts_to_pm_length < data.length
+      yield drafts.find_by(id: observed_draft_id) if block_given?
+      ensure_capacity_for_new_draft!(user.id) unless observed_draft_id
       backup_draft(user, key, sequence, data)
     end
 
-    # this is called a lot so we should micro optimize here
-    draft_id, current_owner, current_sequence = DB.query_single(<<~SQL, user_id: user.id, key: key)
-      WITH draft AS (
-        SELECT id, owner FROM drafts
-        WHERE
-          user_id = :user_id AND
-          draft_key = :key
-      ),
-      draft_sequence AS (
-        SELECT sequence
-        FROM draft_sequences
-        WHERE
-          user_id = :user_id AND
-          draft_key = :key
+    created = false
+    with_save_lock(user.id, key, creating: !observed_draft_id) do |current|
+      draft_id, current_owner = drafts.pick(:id, :owner)
+      yield(draft_id && drafts.find(draft_id)) if block_given?
+
+      unless force_save && draft_id
+        # the first save keeps its sequence, so also check if another save created the draft.
+        raise Draft::OutOfSequence if draft_id != observed_draft_id || current.sequence != sequence
+      end
+
+      if !draft_id
+        ensure_capacity_for_new_draft!(user.id)
+        draft_id =
+          DB.query_single(<<~SQL, user_id: user.id, draft_key: key, data:, sequence:, owner:).first
+          INSERT INTO drafts (user_id, draft_key, data, sequence, owner, created_at, updated_at)
+          VALUES (:user_id, :draft_key, :data, :sequence, :owner, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ON CONFLICT (user_id, draft_key) DO NOTHING
+          RETURNING id
+        SQL
+        raise Draft::OutOfSequence unless draft_id
+        created = true
+      end
+
+      # draft deletion removes references before locking the draft row.
+      UploadReference.ensure_exist!(
+        upload_ids: Upload.extract_upload_ids(data),
+        target_type: "Draft",
+        target_id: draft_id,
       )
 
-      SELECT
-        (SELECT id FROM draft),
-        (SELECT owner FROM draft),
-        (SELECT sequence FROM draft_sequence)
-    SQL
-
-    current_sequence ||= 0
-
-    if draft_id
-      raise Draft::OutOfSequence if !force_save && (current_sequence != sequence)
-
-      sequence = current_sequence if force_save
-      sequence += 1
-
-      # we need to keep upping our sequence on every save
-      # if we do not do that there are bad race conditions
-      DraftSequence.upsert(
-        { sequence: sequence, draft_key: key, user_id: user.id },
-        unique_by: %i[user_id draft_key],
-      )
-
-      DB.exec(<<~SQL, id: draft_id, sequence: sequence, data: data, owner: owner || current_owner)
-        UPDATE drafts
-           SET sequence = :sequence
-             , data = :data
-             , revisions = revisions + 1
-             , owner = :owner
-             , updated_at = CURRENT_TIMESTAMP
-         WHERE id = :id
-      SQL
-    elsif sequence != current_sequence
-      raise Draft::OutOfSequence
-    else
-      opts = { user_id: user.id, draft_key: key, data: data, sequence: sequence, owner: owner }
-
-      draft_id = DB.query_single(<<~SQL, opts).first
-        INSERT INTO drafts (user_id, draft_key, data, sequence, owner, created_at, updated_at)
-        VALUES (:user_id, :draft_key, :data, :sequence, :owner, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-        ON CONFLICT (user_id, draft_key) DO
-        UPDATE
-        SET
-          sequence = :sequence,
-          data = :data,
-          revisions = drafts.revisions + 1,
-          owner = :owner,
-          updated_at = CURRENT_TIMESTAMP
-        RETURNING id
-      SQL
-
-      UserStat.update_draft_count(user.id)
+      if !created
+        sequence = current.sequence + 1
+        current.update!(sequence:)
+        updated = DB.exec(<<~SQL, id: draft_id, sequence:, data:, owner: owner || current_owner)
+          UPDATE drafts
+             SET sequence = :sequence
+               , data = :data
+               , revisions = revisions + 1
+               , owner = :owner
+               , updated_at = CURRENT_TIMESTAMP
+           WHERE id = :id
+        SQL
+        raise Draft::OutOfSequence if updated.zero?
+      end
     end
 
-    UploadReference.ensure_exist!(
-      upload_ids: Upload.extract_upload_ids(data),
-      target_type: "Draft",
-      target_id: draft_id,
-    )
-
+    UserStat.update_draft_count(user.id) if created
     sequence
   end
 
-  def self.get(user, key, sequence)
+  def self.with_save_lock(user_id, key, creating:, &block)
+    return DraftSequence.with_locked_sequence(user_id, key, &block) unless creating
+
+    transaction(requires_new: true) do
+      # a new key must reserve capacity before taking its individual sequence lock.
+      DB.exec(
+        "SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))",
+        key: "draft-create/#{user_id}",
+      )
+      DraftSequence.with_locked_sequence(user_id, key, &block)
+    end
+  end
+  private_class_method :with_save_lock
+
+  def self.ensure_capacity_for_new_draft!(user_id)
+    raise LimitExceeded if where(user_id:).count >= SiteSetting.max_drafts_per_user
+  end
+  private_class_method :ensure_capacity_for_new_draft!
+
+  def self.get(user, key, sequence, include_topic_proof: false)
     return if !user || !user.id || !User.human_user_id?(user.id)
 
     opts = { user_id: user.id, draft_key: key, sequence: sequence }
@@ -128,7 +362,20 @@ class Draft < ActiveRecord::Base
 
     raise Draft::OutOfSequence if sequence != current_sequence
 
-    data if current_sequence == draft_sequence
+    return if current_sequence != draft_sequence
+
+    include_topic_proof ? data : without_topic_proof(data)
+  end
+
+  def self.without_topic_proof(data)
+    return data if !data&.include?(FORUM_TOPIC_PROOF)
+
+    draft = JSON.parse(data)
+    return data if !draft.is_a?(Hash) || !draft.key?(FORUM_TOPIC_PROOF)
+
+    draft.except(FORUM_TOPIC_PROOF).to_json
+  rescue JSON::ParserError
+    data
   end
 
   def self.clear(user, key, sequence)
@@ -136,13 +383,23 @@ class Draft < ActiveRecord::Base
       raise StandardError.new("user not present")
     end
 
-    current_sequence = DraftSequence.current(user, key)
+    drafts = where(user_id: user.id, draft_key: key)
+    observed_draft_id = drafts.pick(:id)
+    if !observed_draft_id
+      yield nil if block_given?
+      if sequence != DraftSequence.current(user, key)
+        raise Draft::OutOfSequence.new("bad draft sequence")
+      end
+      return []
+    end
 
-    # bad caller is a reason to complain
-    raise Draft::OutOfSequence.new("bad draft sequence") if sequence != current_sequence
-
-    # corrupt data is not a reason not to leave data
-    Draft.where(user_id: user.id, draft_key: key).destroy_all
+    DraftSequence.with_locked_sequence(user.id, key) do |current|
+      draft = drafts.take
+      raise Draft::OutOfSequence.new("draft was replaced") if draft && draft.id != observed_draft_id
+      yield draft if block_given?
+      raise Draft::OutOfSequence.new("bad draft sequence") if sequence != current.sequence
+      draft ? [draft.destroy] : []
+    end
   end
 
   def display_user

@@ -747,6 +747,18 @@ describe DiscourseMcp::Tools::ListLatestPosts do
     end
   end
 
+  it "excludes shared drafts before paginating recent posts for callers without draft access" do
+    draft_post = Fabricate(:post, topic: Fabricate(:topic, category: public_post.topic.category))
+    Fabricate(:shared_draft, topic: draft_post.topic)
+    request_context =
+      instance_double(DiscourseMcp::RequestContext, user: viewer, guardian: viewer.guardian)
+
+    result =
+      described_class.call(arguments: { "limit" => 1 }, request_context:).fetch(:structuredContent)
+
+    expect(result[:posts].pluck(:id)).to eq([public_post.id])
+  end
+
   it "uses a post ID cursor and applies replies-only after the fixed upstream page" do
     topic = Fabricate(:topic)
     first_post = Fabricate(:post, topic:)
@@ -1039,7 +1051,9 @@ describe DiscourseMcp::Tools::GetDraft do
   fab!(:user)
   fab!(:other_user, :user)
 
-  let(:request_context) { instance_double(DiscourseMcp::RequestContext, user:) }
+  let(:request_context) do
+    instance_double(DiscourseMcp::RequestContext, guardian: user.guardian, has_scopes?: false)
+  end
 
   it "returns the authenticated user's draft in the compatibility format" do
     draft_data = {
@@ -1096,7 +1110,14 @@ describe DiscourseMcp::Tools::SaveDraft do
   fab!(:user)
   fab!(:topic)
 
-  let(:request_context) { instance_double(DiscourseMcp::RequestContext, user:) }
+  let(:request_context) do
+    instance_double(
+      DiscourseMcp::RequestContext,
+      user:,
+      guardian: user.guardian,
+      has_scopes?: false,
+    )
+  end
 
   it "creates and updates a topic reply draft" do
     draft_key = "topic_#{topic.id}"
@@ -1181,7 +1202,14 @@ end
 describe DiscourseMcp::Tools::DeleteDraft do
   fab!(:user)
 
-  let(:request_context) { instance_double(DiscourseMcp::RequestContext, user:) }
+  let(:request_context) do
+    instance_double(
+      DiscourseMcp::RequestContext,
+      user:,
+      guardian: user.guardian,
+      has_scopes?: false,
+    )
+  end
 
   it "deletes only the draft at the current sequence" do
     sequence = Draft.set(user, Draft::NEW_TOPIC, 0, { reply: "First version" }.to_json)
@@ -1321,7 +1349,9 @@ describe DiscourseMcp::Tools::ListUserActions do
   fab!(:topic) { Fabricate(:topic, user:) }
   fab!(:post) { Fabricate(:post, topic:, user:, raw: "Visible reply") }
 
-  let(:request_context) { instance_double(DiscourseMcp::RequestContext, guardian: viewer.guardian) }
+  let(:request_context) do
+    instance_double(DiscourseMcp::RequestContext, guardian: viewer.guardian, has_scopes?: false)
+  end
 
   before do
     user.user_stat.update!(post_count: 1)

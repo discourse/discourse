@@ -10387,7 +10387,8 @@ CREATE TABLE public.redelivering_webhook_events (
     web_hook_event_id bigint NOT NULL,
     processing boolean DEFAULT false NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    approved_redelivery jsonb
 );
 
 
@@ -21381,6 +21382,13 @@ CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_s
 
 
 --
+-- Name: idx_reviewables_on_outstanding_ai_tool_actions; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewables_on_outstanding_ai_tool_actions ON public.reviewables USING btree (id) WHERE (((type)::text = 'ReviewableAiToolAction'::text) AND (status = 1) AND (((((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json -> 'tool_execution'::text) ->> 'status'::text) = ANY (ARRAY['pending'::text, 'running'::text])) OR (((((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json -> 'tool_execution'::text) ->> 'status'::text) = ANY (ARRAY['succeeded'::text, 'failed'::text])) AND (((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json ->> 'continuation_started_at'::text) IS NULL) AND (((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json ->> 'continuation_failed_at'::text) IS NULL) AND ((((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json -> 'tool_execution'::text) ->> 'continuation_skipped_at'::text) IS NULL) AND ((((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json ->> 'continuation'::text) IS NOT NULL) OR (((replace((payload)::text, '\u0000'::text, '\ufffd'::text))::json ->> 'chat_message_id'::text) IS NOT NULL)))));
+
+
+--
 -- Name: idx_reviewables_score_desc_created_at_desc; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27253,6 +27261,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212025410'),
+('20261211185248'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),

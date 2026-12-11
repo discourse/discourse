@@ -10,6 +10,27 @@ RSpec.describe PostCreator do
   fab!(:evil_trout) { Fabricate(:evil_trout, refresh_auto_groups: true) }
   let(:topic) { Fabricate(:topic, user: user) }
 
+  it "publishes a new reply only if the caller's transaction commits" do
+    original = Fabricate(:post, topic:)
+    channel = "/topic/#{topic.id}"
+    reply = { topic_id: topic.id, raw: "A valid reply inside an outer transaction." }
+
+    messages =
+      MessageBus.track_publish(channel) do
+        Post.transaction do
+          PostCreator.create!(original.user, reply)
+          raise ActiveRecord::Rollback
+        end
+      end
+    expect(messages).not_to include(have_attributes(data: include(type: :created)))
+
+    messages =
+      MessageBus.track_publish(channel) do
+        Post.transaction { PostCreator.create!(original.user, reply) }
+      end
+    expect(messages).to include(have_attributes(data: include(type: :created)))
+  end
+
   describe "new topic" do
     fab!(:category) { Fabricate(:category, user: user) }
     let(:basic_topic_params) do
@@ -822,6 +843,23 @@ RSpec.describe PostCreator do
       let(:new_post_creator) { PostCreator.new(user, basic_topic_params) }
 
       before { SiteSetting.unique_posts_mins = 10 }
+
+      it "only records a committed reply as a duplicate and announces its creation" do
+        events =
+          DiscourseEvent.track_events(:post_created) do
+            Post.transaction(requires_new: true) do
+              creator.create!
+              raise ActiveRecord::Rollback
+            end
+
+            expect(new_post_creator.create!).to be_persisted
+          end
+
+        expect(events.sole.fetch(:params).first).to eq(new_post_creator.post)
+        expect(PostCreator.new(user, basic_topic_params).create.errors[:raw]).to include(
+          I18n.t(:just_posted_that),
+        )
+      end
 
       it "fails for dupe post across topic" do
         first = create_post(raw: "this is a test #{SecureRandom.hex}")

@@ -51,6 +51,17 @@ RSpec.describe DiscourseAi::Agents::Tools::SuspendUser do
     expect(result[:status]).to eq("error")
   end
 
+  it "requires a fresh proposal for a saved approval without an account ID" do
+    context.reviewable_id = 1
+    result = tool(username: user.username, duration_days: 7, reason: "Repeated spam links").invoke
+
+    expect(result).to eq(
+      status: "error",
+      error: I18n.t("discourse_ai.reviewables.ai_tool_action.user_target_reapproval_required"),
+    )
+    expect(user.reload).not_to be_suspended
+  end
+
   it "returns an error when reason is blank" do
     result = tool(username: user.username, duration_days: 7, reason: " ").invoke
 

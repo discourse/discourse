@@ -469,6 +469,19 @@ class Group < ActiveRecord::Base
       end
   end
 
+  PostPage = Data.define(:posts, :has_more)
+
+  def posts_page(guardian, filters, limit:)
+    guardian.ensure_can_see_group_members!(self)
+    scope = posts_for(guardian, filters).limit(limit + 1)
+    if SiteSetting.content_localization_enabled &&
+         ContentLocalization.automatically_translate?(guardian)
+      scope = scope.preload(:localizations)
+    end
+    posts = scope.to_a
+    PostPage.new(posts: posts.first(limit), has_more: posts.length > limit)
+  end
+
   def posts_for(guardian, opts = nil)
     result =
       Post
@@ -1309,12 +1322,12 @@ class Group < ActiveRecord::Base
   end
 
   def validate_grant_trust_level
-    unless TrustLevel.valid?(grant_trust_level)
-      errors.add(
-        :base,
-        I18n.t("groups.errors.grant_trust_level_not_valid", trust_level: grant_trust_level),
-      )
-    end
+    return if grant_trust_level.nil? || TrustLevel.valid?(grant_trust_level)
+
+    errors.add(
+      :base,
+      I18n.t("groups.errors.grant_trust_level_not_valid", trust_level: grant_trust_level),
+    )
   end
 
   def can_allow_membership_requests

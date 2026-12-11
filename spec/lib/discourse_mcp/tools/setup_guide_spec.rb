@@ -101,7 +101,9 @@ RSpec.describe DiscourseMcp::Tools::GetSetupGuide do
   it "lists only the tools this connection can use" do
     McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
     McpPrimitive.create!(kind: "tool", identifier: "discourse_create_category", enabled: true)
-    McpPrimitive.create!(kind: "tool", identifier: "discourse_search", enabled: false)
+    McpPrimitive.find_or_initialize_by(kind: "tool", identifier: "discourse_search").update!(
+      enabled: false,
+    )
 
     tools =
       call(scopes: %w[mcp:profile:read mcp:site-settings:read]).dig(

@@ -15,6 +15,32 @@ module DiscourseAi
             raise NotImplemented
           end
 
+          def signature_with_schema(description:, parameters:)
+            definition = { name:, description:, parameters: }
+            schema = Completions::ToolDefinition.from_hash(definition).parameters_json_schema
+            definition.merge(json_schema: schema.merge(additionalProperties: false))
+          end
+
+          def signature_from_schema(description:, input_schema:)
+            schema = input_schema.deep_stringify_keys
+            properties = schema.fetch("properties", {})
+            required = schema.fetch("required", [])
+            parameters =
+              properties.map do |parameter_name, property|
+                {
+                  name: parameter_name,
+                  description: property["description"],
+                  type: Array(property["type"]).compact.first || "object",
+                  required: required.include?(parameter_name),
+                }.compact
+              end
+            { name:, description:, parameters:, json_schema: schema }
+          end
+
+          def argument_schema
+            signature.fetch(:json_schema)
+          end
+
           def name
             raise NotImplemented
           end
@@ -43,6 +69,10 @@ module DiscourseAi
 
           def translation_key
             nil
+          end
+
+          def legacy_names
+            []
           end
 
           def custom_system_message
@@ -119,6 +149,10 @@ module DiscourseAi
           self.class.name
         end
 
+        def mandatory_approval?
+          self.class.mandatory_approval?
+        end
+
         def summary
           I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
@@ -135,6 +169,10 @@ module DiscourseAi
         # renamed by the action itself. nil keeps the pending title.
         def approval_resolved_title
           nil
+        end
+
+        def execute_approval_in_background?
+          false
         end
 
         def approval_changes
@@ -172,8 +210,13 @@ module DiscourseAi
           parameters
         end
 
-        def approval_parameters
-          parameters.filter_map do |key, value|
+        def parameters_for_history
+          parameters
+        end
+
+        def approval_parameters(arguments = parameters)
+          public_parameters = AiToolAction.public_parameters(arguments)
+          public_parameters.filter_map do |key, value|
             next if key.to_s == "reason"
 
             parameter = {
@@ -192,11 +235,31 @@ module DiscourseAi
         def previewable?(target)
           case target
           when Topic
-            guardian.can_see_topic?(target)
+            guardian.can_see_topic?(target) &&
+              (
+                context.channel_id.blank? ||
+                  (
+                    !target.private_message? && !target.read_restricted_category? &&
+                      !target.shared_draft
+                  ) || private_conversation_for?(context.user)
+              )
           when Post
-            target.topic.present? && guardian.can_see_post?(target)
+            topic = target.topic
+            return false if !topic || !guardian.can_see_post?(target)
+            return true if context.channel_id.blank?
+            if !topic.private_message? && !topic.read_restricted_category? && !topic.shared_draft &&
+                 !target.whisper?
+              return true
+            end
+
+            private_conversation_for?(context.user)
           when Category
-            guardian.can_see_category?(target)
+            guardian.can_see_category?(target) &&
+              (
+                !target.read_restricted? ||
+                  (context.channel_id.blank? && context.topic_id.blank?) ||
+                  private_conversation_for?(context.user)
+              )
           else
             false
           end
@@ -238,6 +301,10 @@ module DiscourseAi
 
         def work_evidence(result)
           result.to_json
+        end
+
+        def result_if_truncated
+          nil
         end
 
         def chain_next_response?
@@ -388,6 +455,18 @@ module DiscourseAi
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def schema_arguments!(arguments = parameters)
+          arguments = arguments.deep_stringify_keys
+          schema = self.class.argument_schema
+          raise Discourse::InvalidParameters unless JSONSchemer.schema(schema).valid?(arguments)
+
+          arguments
+        end
+
+        def private_conversation_for?(user)
+          FindCategory.private_conversation?(context, user:)
         end
 
         def translation_key

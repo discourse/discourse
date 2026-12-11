@@ -2,6 +2,11 @@
 
 module DiscourseTopicVoting
   class Vote < ActiveRecord::Base
+    def self.set_for_topic(guardian:, topic_id:, voted:)
+      service = voted ? Votes::Cast : Votes::Remove
+      service.call(guardian:, params: { topic_id: })
+    end
+
     self.table_name = "topic_voting_votes"
 
     belongs_to :user

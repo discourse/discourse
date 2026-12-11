@@ -87,7 +87,7 @@ module DiscourseAi
       private
 
       def new_tool_call(id:, name:, parameters:)
-        if tool_def = @tool_definitions&.find { |d| d.name == name }
+        if tool_def = ToolDefinition.find_by_name(@tool_definitions, name)
           parameters = tool_def.coerce_parameters(parameters)
         end
         ToolCall.new(id:, name:, parameters:)

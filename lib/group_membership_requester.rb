@@ -25,25 +25,27 @@ class GroupMembershipRequester
     raise Discourse::InvalidAccess if !group.allow_membership_requests?
     raise Discourse::InvalidAccess if group.users.exists?(id: user.id)
 
-    begin
-      GroupRequest.create!(group:, user:, reason:)
-    rescue ActiveRecord::RecordNotUnique
-      raise AlreadyRequested
-    end
+    GroupRequest.transaction do
+      begin
+        GroupRequest.create!(group:, user:, reason:)
+      rescue ActiveRecord::RecordNotUnique
+        raise AlreadyRequested
+      end
 
-    PostCreator.new(
-      user,
-      title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
-      raw: reason,
-      archetype: Archetype.private_message,
-      target_usernames: notified_usernames(user).join(","),
-      topic_opts: {
-        custom_fields: {
-          requested_group_id: group.id,
+      PostCreator.new(
+        user,
+        title: I18n.t("groups.request_membership_pm.title", group_name: group.name),
+        raw: reason,
+        archetype: Archetype.private_message,
+        target_usernames: notified_usernames(user).join(","),
+        topic_opts: {
+          custom_fields: {
+            requested_group_id: group.id,
+          },
         },
-      },
-      skip_validations: true,
-    ).create!
+        skip_validations: true,
+      ).create!
+    end
   end
 
   private

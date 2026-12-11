@@ -737,35 +737,37 @@ class Post < ActiveRecord::Base
     hiding_again = hidden_at.present?
     should_reset_bumped_at = is_last_reply? && !whisper?
 
-    Post.transaction do
-      self.skip_validation = true
-      should_update_user_stat = true
+    PostCreator.with_topic_lock(topic_id) do
+      Post.transaction do
+        self.skip_validation = true
+        should_update_user_stat = true
 
-      update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
+        update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
 
-      if is_first_post?
-        topic.update_excerpt(nil)
-        topic.localizations.update_all(excerpt: nil)
+        if is_first_post?
+          topic.update_excerpt(nil)
+          topic.localizations.update_all(excerpt: nil)
+        end
+
+        any_visible_posts_in_topic =
+          Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
+
+        if is_first_post? || !any_visible_posts_in_topic
+          topic.update_status(
+            "visible",
+            false,
+            Discourse.system_user,
+            { visibility_reason_id: Topic.visibility_reasons[:op_flag_threshold_reached] },
+          )
+          should_update_user_stat = false
+        end
+
+        # We need to do this because TopicStatusUpdater also does the decrement
+        # and we don't want to double count for the OP.
+        UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+        DiscourseEvent.trigger(:post_hidden, self)
       end
-
-      any_visible_posts_in_topic =
-        Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
-
-      if is_first_post? || !any_visible_posts_in_topic
-        topic.update_status(
-          "visible",
-          false,
-          Discourse.system_user,
-          { visibility_reason_id: Topic.visibility_reasons[:op_flag_threshold_reached] },
-        )
-        should_update_user_stat = false
-      end
-
-      # We need to do this because TopicStatusUpdater also does the decrement
-      # and we don't want to double count for the OP.
-      UserStatCountUpdater.decrement!(self) if should_update_user_stat
-
-      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user
@@ -794,35 +796,37 @@ class Post < ActiveRecord::Base
   end
 
   def unhide!
-    Post.transaction do
-      update!(hidden: false)
-      restore_topic_excerpts if is_first_post?
-      should_update_user_stat = true
+    PostCreator.with_topic_lock(topic_id) do
+      Post.transaction do
+        update!(hidden: false)
+        restore_topic_excerpts if is_first_post?
+        should_update_user_stat = true
 
-      # NOTE: We have to consider `nil` a valid reason here because historically
-      # topics didn't have a visibility_reason_id, if we didn't do this we would
-      # break backwards compat since we cannot backfill data.
-      hidden_because_of_op_flagging =
-        topic.visibility_reason_id == Topic.visibility_reasons[:op_flag_threshold_reached] ||
-          topic.visibility_reason_id.nil?
+        # NOTE: We have to consider `nil` a valid reason here because historically
+        # topics didn't have a visibility_reason_id, if we didn't do this we would
+        # break backwards compat since we cannot backfill data.
+        hidden_because_of_op_flagging =
+          topic.visibility_reason_id == Topic.visibility_reasons[:op_flag_threshold_reached] ||
+            topic.visibility_reason_id.nil?
 
-      if is_first_post? && hidden_because_of_op_flagging
-        topic.update_status(
-          "visible",
-          true,
-          Discourse.system_user,
-          { visibility_reason_id: Topic.visibility_reasons[:op_unhidden] },
-        )
-        should_update_user_stat = false
+        if is_first_post? && hidden_because_of_op_flagging
+          topic.update_status(
+            "visible",
+            true,
+            Discourse.system_user,
+            { visibility_reason_id: Topic.visibility_reasons[:op_unhidden] },
+          )
+          should_update_user_stat = false
+        end
+
+        topic.reset_bumped_at(self) if is_last_reply? && !whisper?
+
+        # We need to do this because TopicStatusUpdater also does the increment
+        # and we don't want to double count for the OP.
+        UserStatCountUpdater.increment!(self) if should_update_user_stat
+
+        save(validate: false)
       end
-
-      topic.reset_bumped_at(self) if is_last_reply? && !whisper?
-
-      # We need to do this because TopicStatusUpdater also does the increment
-      # and we don't want to double count for the OP.
-      UserStatCountUpdater.increment!(self) if should_update_user_stat
-
-      save(validate: false)
     end
 
     publish_change_to_clients!(:acted)

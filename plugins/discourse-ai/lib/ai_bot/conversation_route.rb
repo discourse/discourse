@@ -124,7 +124,7 @@ module DiscourseAi
           raise_error(:ai_agent_id, "bot_disabled")
         end
         return if @modality != :personal_message
-        return if @authorization_user&.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map)
+        return if self.class.personal_message_access?(@authorization_user)
 
         raise_error(:ai_agent_id, "bot_not_allowed")
       end
@@ -182,24 +182,31 @@ module DiscourseAi
         raise_error(:target_username, "ambiguous_agent") if ids.many?
       end
 
-      def validate_modality!(agent)
-        allowed =
-          case @modality
-          when :personal_message
-            agent.allow_personal_messages
-          when :topic_mention
-            agent.allow_topic_mentions
-          when :chat_direct_message
-            agent.allow_chat_direct_messages
-          when :chat_channel_mention
-            agent.allow_chat_channel_mentions
-          when :automation, :streaming, :retry
-            true
-          else
-            false
-          end
+      def self.personal_message_access?(user)
+        user&.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map)
+      end
 
-        raise_error(:ai_agent_id, "invalid_agent_modality") if !allowed
+      def self.modality_allowed?(agent, modality)
+        case modality
+        when :personal_message
+          agent.allow_personal_messages
+        when :topic_mention
+          agent.allow_topic_mentions
+        when :chat_direct_message
+          agent.allow_chat_direct_messages
+        when :chat_channel_mention
+          agent.allow_chat_channel_mentions
+        when :automation, :streaming, :retry
+          true
+        else
+          false
+        end
+      end
+
+      def validate_modality!(agent)
+        if !self.class.modality_allowed?(agent, @modality)
+          raise_error(:ai_agent_id, "invalid_agent_modality")
+        end
       end
 
       def validate_recipient!(agent_record)

@@ -1,6 +1,28 @@
 # frozen_string_literal: true
 
 class UserUpdater
+  SELF_SERVICE_PROFILE_FIELDS = %i[
+    name
+    bio_raw
+    location
+    website
+    title
+    date_of_birth
+    locale
+    profile_background_upload_url
+    card_background_upload_url
+  ].freeze
+  OwnProfileUpdate = Data.define(:user, :fields, :avatar_updated)
+
+  class OwnProfileUpdateFailed < StandardError
+    attr_reader :code
+
+    def initialize(code = nil, message: nil)
+      @code = code
+      super(message)
+    end
+  end
+
   LEGACY_SHOW_ORIGINAL_CONTENT_ATTR = :show_original_content
   TIMESTAMP_COLUMNS = %w[created_at updated_at].freeze
 
@@ -76,6 +98,61 @@ class UserUpdater
     end
     { user_notification_schedule: attrs }
   end.call
+
+  def self.update_own_profile!(guardian:, username:, attributes:, upload_id: nil)
+    user = User.find_by_username(username)
+    raise Discourse::InvalidAccess unless user && guardian.user == user
+
+    attributes = attributes.slice(*SELF_SERVICE_PROFILE_FIELDS)
+    user.with_lock do
+      upload = own_avatar_upload(upload_id, user, guardian)
+      raise OwnProfileUpdateFailed.new(:user_update_required) if attributes.empty? && upload.blank?
+      ensure_owned_backgrounds!(attributes, user, guardian)
+
+      unless new(guardian.user, user).update(attributes)
+        raise OwnProfileUpdateFailed.new(message: user.errors.full_messages.join(", "))
+      end
+      UserAvatarUpdater.update(guardian, user, upload) if upload
+      OwnProfileUpdate.new(
+        user: user.reload,
+        fields: attributes.keys.map(&:to_s) + (upload ? ["upload_id"] : []),
+        avatar_updated: upload.present?,
+      )
+    end
+  end
+
+  def self.own_avatar_upload(upload_id, user, guardian)
+    return if upload_id.blank?
+
+    guardian.ensure_can_pick_avatar_source!(user, "custom")
+    owned_profile_upload!(Upload.find_by(id: upload_id), user)
+  end
+  private_class_method :own_avatar_upload
+
+  def self.ensure_owned_backgrounds!(attributes, user, guardian)
+    if attributes.key?(:profile_background_upload_url) &&
+         attributes[:profile_background_upload_url] != ""
+      guardian.ensure_can_upload_profile_header!(user)
+      owned_profile_upload!(Upload.get_from_url(attributes[:profile_background_upload_url]), user)
+    end
+    if attributes.key?(:card_background_upload_url) && attributes[:card_background_upload_url] != ""
+      guardian.ensure_can_upload_user_card_background!(user)
+      owned_profile_upload!(Upload.get_from_url(attributes[:card_background_upload_url]), user)
+    end
+  end
+  private_class_method :ensure_owned_backgrounds!
+
+  def self.owned_profile_upload!(upload, user)
+    owned =
+      upload &&
+        (
+          upload.user_id == user.id ||
+            (!upload.secure? && upload.user_uploads.exists?(user_id: user.id))
+        )
+    raise OwnProfileUpdateFailed.new(:upload_not_found) unless owned
+    upload
+  end
+  private_class_method :owned_profile_upload!
 
   def initialize(actor, user)
     @user = user

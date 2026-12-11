@@ -1022,6 +1022,46 @@ RSpec.describe DiscourseAi::Agents::Bot do
         expect(agent_record.reload.max_turn_tokens).to eq(4000)
       end
 
+      it "never passes an advancement cursor from a topic page that the batch cap omits" do
+        agent_record.update!(tools: ["Read"])
+        gpt_4.update!(max_prompt_tokens: 6000, max_output_tokens: 1000)
+        topic = Fabricate(:topic)
+        first_post = Fabricate(:post, topic:, raw: "First evidence " * 230)
+        Fabricate(:post, topic:, raw: "Second evidence " * 230)
+        Fabricate(:post, topic:, raw: "Third evidence " * 230)
+        Fabricate(:post, topic:)
+        call =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "paged-read",
+            name: "discourse_read_topic",
+            parameters: {
+              topic_id: topic.id,
+              start_post_number: 1,
+              post_limit: 3,
+            },
+          )
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            user:,
+            messages: [{ type: :user, content: "Read a page of the topic" }],
+          )
+        bot = described_class.as(bot_user, agent: agent_record.class_instance.new, model: gpt_4)
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Try a smaller page"]) do
+          reader = bot.agent.find_tool(call, bot_user:, llm: bot.llm, context:)
+          expect(reader.invoke).to include(:meta)
+
+          raw = bot.reply(context)
+          result = JSON.parse(raw.find { |entry| entry[2] == "tool" }.first)
+
+          expect(result).to eq(
+            "status" => "error",
+            "error" => I18n.t("discourse_ai.ai_bot.forum_read.page_too_large"),
+            "post_id" => first_post.id,
+          )
+        end
+      end
+
       it "admits a huge tool result once and then gives only one bounded final answer" do
         result = { evidence: "External record QUARTZ-OTTER-731 " * 3000 }
         allow_any_instance_of(DiscourseAi::Agents::Tools::ListCategories).to receive(
@@ -1681,6 +1721,538 @@ RSpec.describe DiscourseAi::Agents::Bot do
       expect(target_user.reload).not_to be_suspended
       expect(SiteSetting.min_post_length).not_to eq(42)
       expect(ReviewableAiToolAction.count).to eq(3)
+    end
+
+    it "posts as the requester and records the staff member who approved if the source remains visible" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      Fabricate(:post, topic:)
+      SiteSetting.auto_close_topics_post_count = topic.reload.posts_count + 1
+      requester = Fabricate(:admin)
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["CreatePost"],
+          require_approval: true,
+          allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+          allow_topic_mentions: true,
+        )
+      members = Fabricate(:group)
+      members.add(requester)
+      members.add(admin)
+      source_topic = Fabricate(:topic, category: Fabricate(:private_category, group: members))
+      source = Fabricate(:post, topic: source_topic, user: requester)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: requester,
+          guardian: requester.guardian,
+          post: source,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reply = "A public reply written on behalf of the requester."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "create-post",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            raw: reply,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: source.topic)
+      members.remove(requester)
+      expect(requester.guardian.can_see?(source.topic)).to eq(false)
+      expect { approval.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(topic.posts.where(raw: reply)).not_to exist
+
+      members.add(requester)
+      expect(approval.reload.perform(admin, :approve)).to be_success
+      expect(topic.posts.find_by!(raw: reply).user).to eq(requester)
+      expect(topic.reload).to be_closed
+      expect(approval.history.last).to have_attributes(status: "approved", created_by: admin)
+    end
+
+    it "keeps a restricted reply requested from chat out of other moderators' review queues" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["ReplyPrivateMessage"], require_approval: true)
+      destination = Fabricate(:private_message_topic, user: admin, recipient: user)
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "restricted-reply",
+          name: "discourse_reply_private_message",
+          parameters: {
+            topic_id: destination.id,
+            raw: "A reply for the private conversation.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      other_moderator = Fabricate(:moderator)
+      expect(Reviewable.list_for(other_moderator)).not_to exist(approval.id)
+
+      shared_channel =
+        Fabricate(:direct_message_channel, users: [admin, other_moderator, Discourse.system_user])
+      shared_source = Fabricate(:chat_message, chat_channel: shared_channel, user: admin)
+      shared_context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: shared_channel.id,
+          message_id: shared_source.id,
+        )
+
+      expect do
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+          agent_bot.reply(shared_context)
+        end
+      end.not_to change(ReviewableAiToolAction, :count)
+    end
+
+    it "shows the message that a group membership request will send" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["ManageGroupMembership"], require_approval: true)
+      group = Fabricate(:group)
+      group.add_owner(Fabricate(:user))
+      group.update!(allow_membership_requests: true)
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reason = "I would like to maintain our release notes."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "group-request",
+          name: "discourse_manage_group_membership",
+          parameters: {
+            group_id: group.id,
+            action: "request",
+            reason: "  #{reason}  ",
+          },
+        )
+      previews = []
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context) { |data, _, type| previews << data if type == :chat_approval }
+      end
+
+      expect(previews.sole.fetch(:parameters)).to include(
+        label: I18n.t("discourse_ai.ai_bot.chat_tool_approval.group_membership_request_message"),
+        value: reason,
+      )
+    end
+
+    it "keeps proposals from a private chat out of other moderators' review queues" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["CreateTopic"], require_approval: true)
+      category = Fabricate(:category)
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "public-topic",
+          name: "discourse_create_topic",
+          parameters: {
+            category_id: category.id,
+            title: "A proposed public topic",
+            raw: "An ordinary example of a proposed post.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      expect(Reviewable.list_for(Fabricate(:moderator))).not_to exist(approval.id)
+    end
+
+    it "does not publish an approved whisper reply after its parent is deleted" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:admins]
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["CreatePost"],
+          require_approval: true,
+          allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+          allow_personal_messages: true,
+        )
+      whisper = Fabricate(:post, topic:, post_type: Post.types[:whisper])
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      source = Fabricate(:post, topic: conversation, user: admin)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reply = "A proposed whisper reply."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "whisper-response",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            reply_to_post_number: whisper.post_number,
+            raw: reply,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+      approval = ReviewableAiToolAction.sole
+      whisper.trash!
+
+      expect { approval.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(topic.posts.where(raw: reply)).not_to exist
+      expect(approval.reload).to be_pending
+    end
+
+    it "does not publish a whisper reply proposal from a public conversation" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:admins]
+      record = Fabricate(:ai_agent, tools: ["CreatePost"], require_approval: true)
+      whisper = Fabricate(:post, topic:, post_type: Post.types[:whisper])
+      source = Fabricate(:post, topic:, user: admin)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "whisper-response",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            reply_to_post_number: whisper.post_number,
+            raw: "This reply is intended for the whisper audience.",
+          },
+        )
+
+      expect do
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "No approval was created."]) do
+          agent_bot.reply(context)
+        end
+      end.not_to change(ReviewableAiToolAction, :count)
+    end
+
+    it "keeps a new topic for a restricted category out of other moderators' review queues" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["CreateTopic"], require_approval: true)
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "restricted-topic",
+          name: "discourse_create_topic",
+          parameters: {
+            category_id: category.id,
+            title: "A topic for the restricted category",
+            raw: "A proposed first post for the restricted category.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      expect(Reviewable.list_for(Fabricate(:moderator))).not_to exist(approval.id)
+    end
+
+    it "keeps a reply to a shared draft out of other reviewers' queues" do
+      Fabricate(:shared_draft, topic:)
+      record = Fabricate(:ai_agent, tools: ["CreatePost"], require_approval: true)
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      source = Fabricate(:post, topic: conversation, user: admin)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "shared-draft-reply",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            raw: "A reply to a shared draft.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: conversation)
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      expect(Reviewable.list_for(Fabricate(:admin))).not_to exist(approval.id)
+    end
+
+    it "keeps a personal message approval visible to the requesting staff member only" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["CreatePrivateMessage"],
+          allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+          allow_personal_messages: true,
+        )
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      source = Fabricate(:post, topic: conversation, user: admin, post_number: 1)
+      context =
+        DiscourseAi::Agents::BotContext.new(user: admin, guardian: admin.guardian, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "create-pm",
+          name: "discourse_create_private_message",
+          parameters: {
+            title: "A proposed personal message",
+            raw: "A personal message which requires approval.",
+            usernames: [user.username],
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: conversation)
+      expect(Reviewable.viewable_by(admin)).to exist(approval.id)
+      expect(Reviewable.viewable_by(Fabricate(:admin), preload: false)).not_to exist(approval.id)
+      expect(Topic.where(title: "A proposed personal message")).to be_empty
+      group = Fabricate(:group)
+      SiteSetting.ai_bot_allowed_groups = group.id.to_s
+      expect { approval.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(approval.reload).to be_pending
+      expect(Topic.where(title: "A proposed personal message")).to be_empty
+
+      group.add(admin)
+      expect(approval.perform(admin, :approve)).to be_success
+      expect(Topic.find_by!(title: "A proposed personal message").user).to eq(admin)
+    end
+
+    it "declines a personal message proposal when the requester cannot review it" do
+      record = Fabricate(:ai_agent, tools: ["SuspendUser"], require_approval: true)
+      source = Fabricate(:private_message_post, user:, recipient: Discourse.system_user)
+      context = DiscourseAi::Agents::BotContext.new(user:, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      target_user = Fabricate(:user)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "suspend",
+          name: "suspend_user",
+          parameters: {
+            username: target_user.username,
+            duration_days: 3,
+            reason: "Spam",
+          },
+        )
+
+      expect do
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Request declined."]) do
+          agent_bot.reply(context)
+        end
+      end.not_to change(ReviewableAiToolAction, :count)
+    end
+
+    it "lets a moderator already in a chat DM review a member's moderation proposal" do
+      SiteSetting.chat_enabled = true
+      staff = Fabricate(:moderator)
+      record = Fabricate(:ai_agent, tools: ["SuspendUser"], require_approval: true)
+      channel = Fabricate(:direct_message_channel, users: [user, staff, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user:)
+      context =
+        DiscourseAi::Agents::BotContext.new(user:, message_id: source.id, channel_id: channel.id)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      target_user = Fabricate(:user)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "suspend",
+          name: "suspend_user",
+          parameters: {
+            username: target_user.username,
+            duration_days: 3,
+            reason: "Spam",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting review."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      later_moderator = Fabricate(:moderator)
+      channel.chatable.users << later_moderator
+      expect(Reviewable.viewable_by(later_moderator, preload: false)).not_to exist(approval.id)
+      expect(Reviewable.viewable_by(staff, preload: false)).to exist(approval.id)
+    end
+
+    it "approves a streamed write authorized by the system API user" do
+      requester = Fabricate(:moderator)
+      SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:admins].to_s
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["CreatePost"],
+          require_approval: true,
+          allowed_group_ids: [Group::AUTO_GROUPS[:admins]],
+          allow_personal_messages: false,
+        )
+      record.create_user!
+      reply = "A public reply proposed through the streaming API."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "streamed-reply",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            raw: reply,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [call, "Awaiting approval.", "Proposed public reply"],
+      ) do
+        DiscourseAi::AiBot::ResponseHttpStreamer.stream_standard_reply(
+          io: StringIO.new,
+          agent: record,
+          llm_model: fake,
+          user: requester,
+          topic: nil,
+          query: "Please propose a public reply.",
+          custom_instructions: nil,
+          current_user: Discourse.system_user,
+        )
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(approval.perform(requester, :approve)).to be_success
+      expect(topic.posts.find_by!(raw: reply).user).to eq(requester)
+    end
+
+    it "closes a personal message at its post limit after an approved reply" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["ReplyPrivateMessage"],
+          allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+          allow_personal_messages: true,
+        )
+      source =
+        PostCreator.create!(
+          admin,
+          title: "A personal message for an approved reply",
+          raw: "The first post in the personal message.",
+          archetype: Archetype.private_message,
+          target_usernames: user.username,
+        )
+      conversation = source.topic
+      SiteSetting.auto_close_messages_post_count = conversation.posts_count + 1
+      request = Fabricate(:private_message_post, user: admin, recipient: Discourse.system_user)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: request)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reply = "A personal message reply that reaches the post limit."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "reply-pm",
+          name: "discourse_reply_private_message",
+          parameters: {
+            topic_id: conversation.id,
+            raw: reply,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      expect(
+        ReviewableAiToolAction.find_by!(topic: request.topic).perform(admin, :approve),
+      ).to be_success
+      expect(conversation.reload).to be_closed
+      expect(conversation.posts.find_by!(raw: reply).user).to eq(admin)
+    end
+
+    it "does not publish an approved reply to a deleted PM whisper" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: ["ReplyPrivateMessage"],
+          allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+          allow_personal_messages: true,
+        )
+      source =
+        PostCreator.create!(
+          admin,
+          title: "A personal message for an approved reply",
+          raw: "The first post in the personal message.",
+          archetype: Archetype.private_message,
+          target_usernames: user.username,
+        )
+      conversation = source.topic
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:admins]
+      parent = Fabricate(:post, topic: conversation, post_type: Post.types[:whisper])
+      request = Fabricate(:private_message_post, user: admin, recipient: Discourse.system_user)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: request)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reply = "A reply intended only for readers of the whisper."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "reply-pm",
+          name: "discourse_reply_private_message",
+          parameters: {
+            topic_id: conversation.id,
+            raw: reply,
+            reply_to_post_number: parent.post_number,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: request.topic)
+      parent.trash!
+
+      expect { approval.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(conversation.posts.where(raw: reply)).not_to exist
     end
 
     it "executes immediately when require_approval is false" do

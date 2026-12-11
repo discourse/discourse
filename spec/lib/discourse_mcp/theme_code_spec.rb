@@ -18,7 +18,47 @@ RSpec.describe DiscourseMcp::Tools::SetThemeCode do
     DiscourseMcp::Tools::ThemeSupport.code_revision(theme.reload)
   end
 
+  it "tracks field content even when writes bypass callbacks and timestamps" do
+    empty_revision = revision
+    field = Fabricate(:theme_field, theme:, value: "first")
+    added_revision = revision
+    expect(added_revision).not_to eq(empty_revision)
+
+    field.update_columns(value: "second")
+    expect(revision).not_to eq(added_revision)
+
+    field.delete
+    expect(revision).to eq(empty_revision)
+  end
+
   describe ".call" do
+    it "accepts the previous revision format when the fields are unchanged" do
+      theme.set_field(target: :common, name: "scss", value: ".d-header { color: red; }")
+      theme.save!
+      previous =
+        Digest::SHA256.hexdigest(
+          theme
+            .theme_fields
+            .order(:id)
+            .pluck(:target_id, :name, :type_id, :value, :upload_id)
+            .to_json,
+        )
+      expect(previous).not_to eq(revision)
+
+      result =
+        described_class.call(
+          arguments: {
+            "theme_id" => theme.id,
+            "expected_code_revision" => previous,
+            "css" => ".d-header { color: blue; }",
+          },
+          request_context: request_context,
+        ).fetch(:structuredContent)
+
+      expect(result.dig(:theme, :code_revision)).to eq(revision)
+      expect(theme.theme_fields.find_by!(name: "scss").value).to eq(".d-header { color: blue; }")
+    end
+
     it "writes canonical files, checks compilation, and rejects stale edits" do
       original = revision
       css = ".d-header { background: red; }"

@@ -63,7 +63,8 @@ class PostCreator
   #     embed_url             - Creates a TopicEmbed for the topic
   #     embed_content_sha1    - Sets the content_sha1 of the TopicEmbed
   #
-  def initialize(user, opts)
+  def initialize(user, opts, &before_topic_write)
+    @before_topic_write = before_topic_write
     # TODO: we should reload user in case it is tainted, should take in a user_id as opposed to user
     # If we don't do this we introduce a rather risky dependency
     @user = user
@@ -201,58 +202,16 @@ class PostCreator
     valid
   end
 
-  def create
-    raise Discourse::SiteArchived if SiteSetting.site_archived
-
-    if valid?
-      transaction do
-        build_post_stats
-        create_topic
-        create_post_notice
-        save_post
-        UserActionManager.post_created(@post)
-        extract_links
-        track_topic
-        update_topic_stats
-        update_topic_auto_close
-        update_user_counts
-        create_embedded_topic
-        @post.link_post_uploads
-        delete_owned_bookmarks
-        ensure_in_allowed_users if guardian.is_staff? && !skip_staff_author_pm_membership_sync?
-        unarchive_message if !@opts[:import_mode]
-        DraftSequence.next!(@user, draft_key) if !@opts[:import_mode] && @opts[:advance_draft]
-        @post.save_reply_relationships
-      end
+  def create(&before_write)
+    if @opts[:topic_id] && DB.transaction_open?
+      return PostCreator.with_topic_lock(@opts[:topic_id]) { create_post(&before_write) }
     end
 
-    if @post && errors.blank? && !@opts[:import_mode]
-      store_unique_post_key
-      # update counters etc.
-      @post.topic.reload
-
-      publish
-
-      track_latest_on_category
-      trigger_after_events unless opts[:skip_events]
-
-      enqueue_jobs unless @opts[:skip_jobs]
-      BadgeGranter.queue_badge_grant(Badge::Trigger::PostRevision, post: @post)
-
-      auto_close
-    end
-
-    if !opts[:import_mode] && !opts[:reviewed_queued_post]
-      handle_spam if @spam || @post
-
-      ReviewablePost.queue_for_review_if_possible(@post, @user) if !@spam && @post && errors.blank?
-    end
-
-    @post
+    create_post(&before_write)
   end
 
-  def create!
-    create
+  def create!(&before_write)
+    create(&before_write)
 
     if !errors.full_messages.empty?
       raise ActiveRecord::RecordNotSaved.new(errors.full_messages.to_sentence)
@@ -274,10 +233,15 @@ class PostCreator
   end
 
   def trigger_after_events
-    unless @opts[:topic_id]
-      DiscourseEvent.trigger(:topic_created, @post.topic, @opts, @user, continue_on_error: true)
+    callback = -> do
+      unless @opts[:topic_id]
+        DiscourseEvent.trigger(:topic_created, @post.topic, @opts, @user, continue_on_error: true)
+      end
+      DiscourseEvent.trigger(:post_created, @post, @opts, @user, continue_on_error: true)
     end
-    DiscourseEvent.trigger(:post_created, @post, @opts, @user, continue_on_error: true)
+    DB.after_commit(
+      &DiscoursePluginRegistry.apply_modifier(:post_creation_events_callback, callback)
+    )
   end
 
   def self.track_post_stats
@@ -292,8 +256,26 @@ class PostCreator
     PostCreator.new(user, opts).create
   end
 
-  def self.create!(user, opts)
-    PostCreator.new(user, opts).create!
+  def self.create!(user, opts, &before_write)
+    PostCreator.new(user, opts).create!(&before_write)
+  end
+
+  def self.with_topic_lock(topic_id)
+    return yield if topic_id.nil?
+
+    key = "topic_id_#{topic_id}"
+    namespaced_key = Discourse.redis.namespace_key(key)
+    locks = Thread.current[:post_creator_topic_locks] ||= Set.new
+    return yield if locks.include?(namespaced_key)
+
+    DistributedMutex.synchronize(key) do
+      locks.add(namespaced_key)
+      begin
+        yield
+      ensure
+        locks.delete(namespaced_key)
+      end
+    end
   end
 
   def self.before_create_tasks(post)
@@ -421,7 +403,7 @@ class PostCreator
     else
       # we need to ensure post_number is monotonically increasing with no gaps
       # so we serialize creation to avoid needing rollbacks
-      DistributedMutex.synchronize("topic_id_#{@opts[:topic_id]}") { Post.transaction { blk.call } }
+      PostCreator.with_topic_lock(@opts[:topic_id]) { Post.transaction { blk.call } }
     end
   end
 
@@ -512,12 +494,66 @@ class PostCreator
 
   private
 
+  def create_post
+    raise Discourse::SiteArchived if SiteSetting.site_archived
+
+    if valid?
+      transaction do
+        yield if block_given?
+        build_post_stats
+        create_topic
+        create_post_notice
+        save_post
+        UserActionManager.post_created(@post)
+        extract_links
+        track_topic
+        update_topic_stats
+        update_topic_auto_close
+        update_user_counts
+        create_embedded_topic
+        @post.link_post_uploads
+        delete_owned_bookmarks
+        ensure_in_allowed_users if guardian.is_staff? && !skip_staff_author_pm_membership_sync?
+        unarchive_message if !@opts[:import_mode]
+        DraftSequence.next!(@user, draft_key) if !@opts[:import_mode] && @opts[:advance_draft]
+        @post.save_reply_relationships
+      end
+    end
+
+    if @post && errors.blank? && !@opts[:import_mode]
+      store_unique_post_key
+      # update counters etc.
+      @post.topic.reload
+
+      publish
+
+      track_latest_on_category
+      trigger_after_events unless opts[:skip_events]
+
+      enqueue_jobs unless @opts[:skip_jobs]
+      BadgeGranter.queue_badge_grant(Badge::Trigger::PostRevision, post: @post)
+
+      auto_close
+    end
+
+    if !opts[:import_mode] && !opts[:reviewed_queued_post]
+      handle_spam if @spam || @post
+
+      ReviewablePost.queue_for_review_if_possible(@post, @user) if !@spam && @post && errors.blank?
+    end
+
+    @post
+  end
+
   def create_topic
     return if @topic
     begin
       opts = @opts[:topic_opts] ? @opts.merge(@opts[:topic_opts]) : @opts
       topic_creator = TopicCreator.new(@user, guardian, opts)
-      @topic = topic_creator.create
+      @topic =
+        topic_creator.create do |topic|
+          @before_topic_write&.call(category_id: topic.category_id, resolved_tags: topic.tags.to_a)
+        end
     rescue ActiveRecord::Rollback
       rollback_from_errors!(topic_creator)
     end
@@ -618,7 +654,7 @@ class PostCreator
   end
 
   def store_unique_post_key
-    @post.store_unique_post_key
+    DB.after_commit { @post.store_unique_post_key }
   end
 
   def update_user_counts
@@ -656,7 +692,9 @@ class PostCreator
 
   def publish
     return if @opts[:import_mode] || @post.post_number == 1
-    @post.publish_change_to_clients! :created, { skip_topic_stats: @post.post_number == 1 }
+    DB.after_commit do
+      @post.publish_change_to_clients! :created, { skip_topic_stats: @post.post_number == 1 }
+    end
   end
 
   def extract_links

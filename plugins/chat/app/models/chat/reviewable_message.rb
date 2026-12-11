@@ -4,6 +4,28 @@ module Chat
   class ReviewableMessage < Reviewable
     include ReviewableActionBuilder
 
+    def self.without_private_chat_sources(relation, participant)
+      channels = Chat::Channel.where.not(chatable_type: "DirectMessage")
+      if participant
+        direct_message_ids =
+          Chat::DirectMessageUser.where(user_id: participant.id).select(:direct_message_channel_id)
+        channels =
+          channels.or(
+            Chat::Channel.where(chatable_type: "DirectMessage", chatable_id: direct_message_ids),
+          )
+      end
+      messages = Chat::Message.with_deleted.where(chat_channel_id: channels.select(:id))
+      target_type = Chat::Message.polymorphic_name
+      relation.where("reviewables.target_type IS DISTINCT FROM ?", target_type).or(
+        relation.where(target_type:, target_id: messages.select(:id)),
+      )
+    end
+
+    def private_source_conversation?
+      channel = chat_message&.chat_channel
+      !channel || channel.direct_message_channel?
+    end
+
     def self.additional_args(params)
       ReviewableActionBuilder.penalty_args(params)
     end

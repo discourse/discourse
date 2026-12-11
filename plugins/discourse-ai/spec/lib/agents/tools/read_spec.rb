@@ -115,6 +115,30 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       expect(results[:content]).not_to include("mister sam")
     end
 
+    it "paginates visible posts using post numbers" do
+      post2.update!(hidden: true)
+      third_post = Fabricate(:post, topic: topic_with_tags, raw: "海辺の猫 is in the third post.")
+      fourth_post = Fabricate(:post, topic: topic_with_tags)
+      tool.parameters = {
+        topic_id: topic_with_tags.id,
+        start_post_number: post2.post_number,
+        post_limit: 1,
+      }
+
+      result = tool.invoke
+      expect(result).to include(
+        content: a_string_including(third_post.raw),
+        post_numbers: [third_post.post_number],
+        meta: {
+          start_post: post2.post_number,
+          returned: 1,
+          has_more: true,
+          next_start_post_number: fourth_post.post_number,
+        },
+      )
+      expect(result[:content]).not_to include(post2.raw, fourth_post.raw)
+    end
+
     it "can read a topic" do
       topic_id = topic_with_tags.id
       results = tool.invoke

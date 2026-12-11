@@ -54,23 +54,12 @@ module DiscourseAi
             return(error_response(I18n.t("discourse_ai.ai_bot.mark_as_solved.errors.no_reason")))
           end
 
-          if !!parameters[:solved]
-            result =
-              DiscourseSolved::AcceptAnswer.call(
-                params: {
-                  post_id: parameters[:post_id],
-                },
-                guardian: guardian,
-              )
-          else
-            result =
-              DiscourseSolved::UnacceptAnswer.call(
-                params: {
-                  post_id: parameters[:post_id],
-                },
-                guardian: guardian,
-              )
-          end
+          result =
+            DiscourseSolved::SolvedTopic.set_solution(
+              guardian:,
+              post_id: parameters[:post_id],
+              accepted: !!parameters[:solved],
+            )
 
           if result.success?
             { status: "success", message: I18n.t("discourse_ai.ai_bot.mark_as_solved.success") }

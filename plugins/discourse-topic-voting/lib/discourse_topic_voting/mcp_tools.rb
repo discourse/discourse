@@ -16,20 +16,11 @@ module DiscourseTopicVoting
         )
 
       def self.call(arguments:, request_context:)
-        service =
-          (
-            if arguments.fetch("voted")
-              DiscourseTopicVoting::Votes::Cast
-            else
-              DiscourseTopicVoting::Votes::Remove
-            end
-          )
         result =
-          service.call(
-            params: {
-              topic_id: arguments.fetch("topic_id"),
-            },
+          Vote.set_for_topic(
             guardian: request_context.guardian,
+            topic_id: arguments.fetch("topic_id"),
+            voted: arguments.fetch("voted"),
           )
         raise DiscourseMcp::ToolError, "Unable to change vote" if result.failure?
         DiscourseMcp::ToolHelpers.text_and_structured(

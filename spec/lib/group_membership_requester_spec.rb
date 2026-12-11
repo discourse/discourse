@@ -20,6 +20,24 @@ describe GroupMembershipRequester do
       expect(post.topic.custom_fields["requested_group_id"]).to eq(group.id.to_s)
     end
 
+    it "publishes the owner's tracking update only after the request commits" do
+      channel = PrivateMessageTopicTrackingState.user_channel(owner.id)
+      messages =
+        MessageBus.track_publish(channel) do
+          GroupRequest.transaction do
+            described_class.request(user.guardian, group, "I write the docs")
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+      messages =
+        MessageBus.track_publish(channel) do
+          described_class.request(user.guardian, group, "I write the docs")
+        end
+      expect(messages.sole.user_ids).to eq([owner.id])
+    end
+
     it "refuses a group that does not allow requests" do
       group.update!(allow_membership_requests: false)
 

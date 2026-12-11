@@ -50,6 +50,10 @@ module DiscourseAi
                     :history_snapshot,
                     :partial_raw_context,
                     :whisper_reply,
+                    :conversation_modality,
+                    :authorization_user_id,
+                    :allow_reply,
+                    :allow_private_forum_reads,
                     # Called with (tool, progress) whenever a tool reports progress, even when
                     # skip_show_thinking hides the placeholders that would otherwise show it.
                     :tool_progress_callback,
@@ -86,7 +90,10 @@ module DiscourseAi
         subagent_depth: 0,
         parent_agent_id: nil,
         current_agent_id: nil,
-        turn_token_budget: nil
+        turn_token_budget: nil,
+        conversation_modality: nil,
+        authorization_user_id: nil,
+        allow_private_forum_reads: true
       )
         @participants = participants
         @user = user
@@ -124,6 +131,9 @@ module DiscourseAi
         @parent_agent_id = parent_agent_id
         @current_agent_id = current_agent_id
         @turn_token_budget = turn_token_budget
+        @conversation_modality = conversation_modality
+        @authorization_user_id = authorization_user_id
+        @allow_private_forum_reads = allow_private_forum_reads
         @tool_invocation_counts = Hash.new(0)
         @pending_approval_count = 0
         @authorized_image_upload_ids = Set.new

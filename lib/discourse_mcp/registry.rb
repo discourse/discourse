@@ -9,13 +9,13 @@ module DiscourseMcp
 
     def register(**attributes)
       primitive = Primitive.new(**attributes)
-      key = [primitive.kind, primitive.identifier]
+      keys = primitive.identifiers.map { |identifier| [primitive.kind, identifier] }
       @mutex.synchronize do
-        if @primitives.key?(key)
-          raise ArgumentError, "MCP primitive already registered: #{key.join(":")}"
+        if (existing_key = keys.find { |key| @primitives.key?(key) })
+          raise ArgumentError, "MCP primitive already registered: #{existing_key.join(":")}"
         end
 
-        @primitives[key] = primitive
+        keys.each { |key| @primitives[key] = primitive }
       end
       primitive
     end
@@ -41,7 +41,7 @@ module DiscourseMcp
     end
 
     def all(kind = nil)
-      values = @primitives.values
+      values = @primitives.values.uniq
       values = values.select { |primitive| primitive.kind == kind.to_sym } if kind
       values.sort_by(&:identifier)
     end

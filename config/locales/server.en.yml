@@ -105,6 +105,7 @@ en:
       moderation_user_not_found: "User not found. Use an exact existing username."
       post_not_found: "Post not found"
       post_not_created: "The post could not be created"
+      protected_reply_requires_review: "This reply requires review, but personal messages and whispers cannot enter the regular post review queue."
       user_directory_disabled: "The user directory is disabled"
       filter_only_for_filtered_view: "Filter is only supported by the filtered view"
       filter_required: "A nonblank filter is required for the filtered view"
@@ -120,6 +121,7 @@ en:
       private_message_email_message: "A custom message is only valid with an email recipient"
       private_message_group_notification: "Group notifications are only valid with a group recipient"
       private_message_invite_failed: "The participant could not be added to the personal message"
+      private_message_invalid_recipient: "Provide each personal message recipient as a separate item"
       private_message_not_found: "Personal message not found"
       private_message_recipient_required: "At least one private-message recipient is required"
       private_message_single_recipient: "Provide exactly one user, group, or email recipient"
@@ -176,6 +178,8 @@ en:
       theme_component_migrations_required: "Importing theme components requires migrations. Enable and confirm migrations, or choose no component imports"
       theme_not_remote: "The theme does not have a Git repository"
       theme_remote_mismatch: "The repository URL has changed. Read the theme again before proceeding"
+      theme_source_changed: "The theme repository or branch has changed"
+      theme_archive_changed: "The theme archive does not match the confirmed file"
       theme_setting_value_invalid: "Provide a value when setting a theme setting and omit it when reverting"
       tag_group_not_found: "Tag group not found"
       tag_group_tags_unresolved: "One or more selected tags could not be applied. Use valid tag names or original tag IDs."
@@ -6812,6 +6816,8 @@ en:
     errors:
       ends_at_should_be_greater_than_set_at: "ends_at should be greater than set_at"
   webhooks:
+    redelivery_in_progress: "This webhook event is already queued or being redelivered."
+    redelivery_outcome_unknown: "The outcome of an earlier redelivery is unknown. Verify receipt before retrying."
     payload_url:
       blocked_or_internal: "Payload URL cannot be used because it resolves to a blocked or internal IP"
       unsafe: "Payload URL cannot be used because it's unsafe"

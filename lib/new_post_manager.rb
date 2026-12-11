@@ -9,6 +9,60 @@ class NewPostManager
   attr_reader :user, :args
 
   FAST_TYPING_THRESHOLD_MAP = { disabled: 0, low: 1000, standard: 3000, high: 5000 }
+  SubmissionFailed = Class.new(StandardError)
+
+  def self.submit!(user, before_topic_write: nil, **options, &validate_reply_parent)
+    result =
+      new(user, options.with_indifferent_access, before_topic_write, &validate_reply_parent).perform
+    if result.failed? || (result.post.nil? && result.action != :enqueued)
+      raise SubmissionFailed, result.errors.full_messages.flatten.to_sentence
+    end
+
+    result
+  end
+
+  def self.create_topic!(guardian:, title:, raw:, category_id: nil, tags: [], &before_topic_write)
+    category = nil
+    if category_id
+      guardian.ensure_can_create!(Topic)
+      category = Category.secured(guardian).find_by(id: category_id)
+      raise Discourse::InvalidParameters.new(:category_id) unless category
+    end
+    submit!(guardian.user, title:, raw:, category: category&.id, tags:, before_topic_write:)
+  end
+
+  def self.create_reply!(
+    guardian:,
+    topic:,
+    raw:,
+    reply_to_post_number: nil,
+    skip_staff_author_pm_membership_sync: false
+  )
+    guardian.ensure_can_see!(topic)
+    submit!(
+      guardian.user,
+      topic_id: topic.id,
+      raw:,
+      reply_to_post_number:,
+      skip_staff_author_pm_membership_sync:,
+    ) do |queued|
+      parent =
+        Post.lock.find_by(
+          topic_id: topic.id,
+          post_number: reply_to_post_number,
+        ) if reply_to_post_number
+      # match PostCreator's parent-before-topic lock order
+      current_topic = Topic.lock.find_by(id: topic.id)
+      raise Discourse::InvalidAccess unless current_topic
+
+      guardian.ensure_can_create!(Post, current_topic)
+      yield current_topic, parent if block_given?
+      if queued && (current_topic.private_message? || parent&.whisper?)
+        raise Discourse::InvalidAccess if parent && !guardian.can_see?(parent)
+        raise SubmissionFailed, I18n.t("mcp.errors.protected_reply_requires_review")
+      end
+    end
+  end
 
   def self.sorted_handlers
     @sorted_handlers ||= clear_handlers!
@@ -225,9 +279,11 @@ class NewPostManager
       WordWatcher.words_for_action_exist?(:require_approval) || handlers.size > 1
   end
 
-  def initialize(user, args)
+  def initialize(user, args, before_topic_write = nil, &validate_reply_parent)
     @user = user
     @args = args.delete_if { |_, v| v.nil? }
+    @before_topic_write = before_topic_write
+    @validate_reply_parent = validate_reply_parent
   end
 
   def perform
@@ -265,6 +321,34 @@ class NewPostManager
 
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
+    return enqueue_post(reason, creator_opts) if !@validate_reply_parent && !@before_topic_write
+
+    PostCreator.with_topic_lock(args[:topic_id]) do
+      Post.transaction do
+        @validate_reply_parent&.call(true)
+        enqueue_post(reason, creator_opts)
+      end
+    end
+  end
+
+  def perform_create_post
+    result = NewPostResult.new(:create_post)
+    creator = PostCreator.new(@user, @args, &@before_topic_write)
+    post = creator.create { @validate_reply_parent&.call(false) }
+    result.check_errors_from(creator)
+
+    if result.success?
+      result.post = post
+    else
+      @user.flag_linked_posts_as_spam if creator.spam?
+    end
+
+    result
+  end
+
+  private
+
+  def enqueue_post(reason, creator_opts)
     result = NewPostResult.new(:enqueued)
     payload = { raw: @args[:raw], tags: @args[:tags] }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
@@ -304,6 +388,10 @@ class NewPostManager
     creator.errors.full_messages.each { |msg| errors << msg }
     errors = creator.errors.full_messages.uniq
     if errors.blank?
+      @before_topic_write&.call(
+        category_id: reviewable.category_id,
+        tag_names: Array(reviewable.payload["tags"]),
+      )
       if reviewable.save
         reviewable.add_score(
           Discourse.system_user,
@@ -320,21 +408,6 @@ class NewPostManager
     result.reason = reason if reason
     result.check_errors(errors)
     result.pending_count = ReviewableQueuedPost.where(target_created_by: @user).pending.count
-    result
-  end
-
-  def perform_create_post
-    result = NewPostResult.new(:create_post)
-    creator = PostCreator.new(@user, @args)
-    post = creator.create
-    result.check_errors_from(creator)
-
-    if result.success?
-      result.post = post
-    else
-      @user.flag_linked_posts_as_spam if creator.spam?
-    end
-
     result
   end
 end

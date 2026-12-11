@@ -4,6 +4,7 @@ module DiscourseAi
   module AiBot
     class ConversationTitler
       FALLBACK_TITLE_LENGTH = 80
+      AudienceChanged = Class.new(StandardError)
 
       SYSTEM_PROMPT = <<~TEXT.strip
         You are titlebot. Given a conversation, you will suggest a title.
@@ -13,44 +14,66 @@ module DiscourseAi
         - Title will capture the essence of the conversation.
       TEXT
 
-      def self.call(post, llm_model:, bot_user:, user:, vision: false, expected_title: nil)
-        new(post, llm_model:, bot_user:, user:, vision:, expected_title:).call
+      def self.call(
+        post,
+        llm_model:,
+        bot_user:,
+        user:,
+        vision: false,
+        expected_title: nil,
+        allow_reply: nil
+      )
+        new(post, llm_model:, bot_user:, user:, vision:, expected_title:, allow_reply:).call
       end
 
-      def initialize(post, llm_model:, bot_user:, user:, vision:, expected_title:)
+      def initialize(post, llm_model:, bot_user:, user:, vision:, expected_title:, allow_reply: nil)
         @post = post
         @llm_model = llm_model
         @bot_user = bot_user
         @user = user
         @vision = vision
         @expected_title = expected_title
+        @allow_reply = allow_reply
       end
 
       def call
         new_title = generate_title
-        first_post = @post.topic.first_post
+        PostCreator.with_topic_lock(@post.topic_id) do
+          topic = Topic.find_by(id: @post.topic_id)
+          first_post = topic&.first_post
+          return if !first_post
 
-        if new_title.blank?
-          new_title =
-            PrettyText.excerpt(
-              first_post.cooked,
-              FALLBACK_TITLE_LENGTH,
-              strip_links: true,
-              text_entities: true,
-            )
+          if new_title.blank?
+            new_title =
+              PrettyText.excerpt(
+                first_post.cooked,
+                FALLBACK_TITLE_LENGTH,
+                strip_links: true,
+                text_entities: true,
+              )
+          end
+          return if new_title.blank?
+
+          new_title = new_title.truncate(SiteSetting.max_topic_title_length, separator: /\s/)
+          return if @expected_title && topic.title != @expected_title
+          return if @allow_reply && !@allow_reply.call
+
+          revised =
+            Post.transaction(requires_new: true) do
+              saved =
+                PostRevisor.new(first_post, topic).revise!(
+                  @bot_user,
+                  { title: new_title },
+                  bypass_rate_limiter: true,
+                  defer_post_actions: true,
+                )
+              raise AudienceChanged if saved && @allow_reply && !@allow_reply.call
+              saved
+            end
+          publish_title(topic) if revised
         end
-        return if new_title.blank?
-
-        new_title = new_title.truncate(SiteSetting.max_topic_title_length, separator: /\s/)
-        return if @expected_title && @post.topic.reload.title != @expected_title
-
-        revised =
-          PostRevisor.new(first_post, @post.topic).revise!(
-            @bot_user,
-            { title: new_title },
-            bypass_rate_limiter: true,
-          )
-        publish_title if revised
+      rescue AudienceChanged
+        nil
       rescue StandardError => e
         Discourse.warn_exception(e, message: "Discourse AI: Unable to generate title")
       end
@@ -109,9 +132,16 @@ module DiscourseAi
         end
       end
 
-      def publish_title
-        topic = @post.topic
-        allowed_users = topic.topic_allowed_users.pluck(:user_id)
+      def publish_title(topic)
+        audience =
+          if @allow_reply
+            @allow_reply.call(with_forum_audience: true)
+          else
+            ForumReplyAudience.find(topic.id)
+          end
+        return if !audience
+
+        allowed_users = audience.user_ids
         MessageBus.publish(
           "/discourse-ai/ai-bot/topic/#{topic.id}",
           { title: topic.title },

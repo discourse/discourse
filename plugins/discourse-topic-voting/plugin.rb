@@ -264,8 +264,13 @@ end
 
 after_initialize do
   require_relative "lib/discourse_topic_voting/mcp_tools"
+  if defined?(DiscourseAi)
+    require_relative "lib/discourse_topic_voting/ai_agent_tools"
+    DiscourseAi.register_tools([DiscourseTopicVoting::AiAgentTools::SetTopicVote], plugin: self)
+  end
   register_mcp_tool(
-    "discourse_topic_voting_vote_set",
+    "discourse_set_topic_vote",
+    legacy_identifier: "discourse_topic_voting_vote_set",
     title: "Set topic vote",
     description: "Casts or removes the authenticated user's vote on a visible votable topic.",
     implementation: DiscourseTopicVoting::McpTools::SetVote,

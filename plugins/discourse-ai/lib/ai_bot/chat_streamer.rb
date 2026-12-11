@@ -29,7 +29,8 @@ module DiscourseAi
         thread_id:,
         in_reply_to_id:,
         force_thread:,
-        cancel_manager: nil
+        cancel_manager: nil,
+        allow_reply: nil
       )
         @message = message
         @channel = channel
@@ -38,6 +39,7 @@ module DiscourseAi
         @force_thread = force_thread
         @in_reply_to_id = in_reply_to_id
         @cancel_manager = cancel_manager
+        @allow_reply = allow_reply
 
         @queue = Queue.new
         @presence_lock = Mutex.new
@@ -156,8 +158,13 @@ module DiscourseAi
         stop_typing
 
         if @reply
-          ChatSDK::Message.stop_stream(message_id: @reply.id, guardian: @guardian)
-          remove_reply if @remove_reply
+          if publishing_allowed?
+            ChatSDK::Message.stop_stream(message_id: @reply.id, guardian: @guardian)
+            remove_reply if @remove_reply
+          else
+            @reply.update_columns(streaming: false)
+            remove_reply(guardian: Discourse.system_user.guardian)
+          end
         end
 
         @reply
@@ -166,6 +173,8 @@ module DiscourseAi
       private
 
       def create_reply(message)
+        return if !publishing_allowed?
+
         @reply =
           ChatSDK::Message.create(
             raw: message,
@@ -226,13 +235,15 @@ module DiscourseAi
       end
 
       def append(text)
-        return if text.empty?
+        return if text.empty? || !publishing_allowed?
 
         streaming = ChatSDK::Message.stream(message_id: reply.id, raw: text, guardian: guardian)
         cancel! if !streaming
       end
 
       def replace(text)
+        return if !publishing_allowed?
+
         # Stopping the reply in chat ends the turn, as it does while text streams.
         return cancel! if !@reply.reload.streaming
 
@@ -250,13 +261,22 @@ module DiscourseAi
         Chat::Publisher.publish_edit!(@reply.chat_channel, @reply.reload)
       end
 
+      def publishing_allowed?
+        return false if @publishing_denied
+        return true if !@allow_reply || @allow_reply.call
+
+        @publishing_denied = true
+        cancel!
+        false
+      end
+
       def cancel!
         @cancel_manager&.cancel!
       end
 
-      def remove_reply
+      def remove_reply(guardian: @guardian)
         Chat::TrashMessage.call(
-          guardian: guardian,
+          guardian:,
           params: {
             message_id: @reply.id,
             channel_id: @reply.chat_channel_id,

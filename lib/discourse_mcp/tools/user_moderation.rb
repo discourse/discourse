@@ -3,7 +3,7 @@
 module DiscourseMcp
   module Tools
     module UserModerationSupport
-      MAX_DURATION_DAYS = 36_500
+      MAX_DURATION_DAYS = UserModerationActions::MAX_DURATION_DAYS
       RESTRICTION_INPUT_PROPERTIES = {
         username: SchemaDefinition.string(min_length: 1, max_length: 255),
         confirm: {
@@ -43,87 +43,49 @@ module DiscourseMcp
         guardian.ensure_is_staff!
         user = User.find_by_username(arguments.fetch("username"))
         raise ToolError, I18n.t("mcp.errors.moderation_user_not_found") unless user
-        permission = {
-          "suspend" => :can_suspend?,
-          "unsuspend" => :can_unsuspend?,
-          "silence" => :can_silence_user?,
-          "unsilence" => :can_unsilence_user?,
-        }.fetch(operation)
         unless arguments["confirm"] == true
           raise ToolError, I18n.t("mcp.errors.moderation_confirmation_required")
         end
 
-        user.with_lock do
-          raise Discourse::InvalidAccess unless guardian.public_send(permission, user)
-          before = state(user)
-          if %w[suspend silence].include?(operation)
-            apply_restriction(user, guardian, arguments, operation)
-          elsif operation == "unsuspend"
-            UserSuspender.unsuspend(user, by_user: guardian.user)
-          elsif user.silenced_till.present?
-            UserSilencer.unsilence(user, guardian.user)
-          end
-          user.reload
-          verified =
-            (
-              if operation.start_with?("un")
-                !user.public_send(operation == "unsuspend" ? :suspended? : :silenced?)
-              else
-                user.public_send(operation == "suspend" ? :suspended? : :silenced?)
-              end
-            )
-          raise ToolError, I18n.t("mcp.errors.moderation_operation_failed") unless verified
-
-          after = state(user)
-          ToolHelpers.text_and_structured(
-            operation: operation,
-            changed: before != after,
-            user: after,
-            actor: {
-              id: guardian.user.id,
-              username: guardian.user.username,
-            },
-          )
-        end
-      end
-
-      def state(user)
-        {
-          id: user.id,
-          username: user.username,
-          suspended: user.suspended?,
-          suspended_at: user.suspended_at&.iso8601,
-          suspended_till: user.suspended_till&.iso8601,
-          silenced: user.silenced?,
-          silenced_at: user.silenced_at&.iso8601,
-          silenced_till: user.silenced_till&.iso8601,
-        }
-      end
-
-      def apply_restriction(user, guardian, arguments, operation)
         days = arguments["duration_days"]
         reason = arguments["reason"].to_s.strip
-        unless days.is_a?(Integer) && days.between?(1, MAX_DURATION_DAYS) && reason.present? &&
-                 reason.length <= 300
-          raise ToolError,
-                I18n.t("mcp.errors.moderation_invalid_duration_reason", max: MAX_DURATION_DAYS)
+        if %w[suspend silence].include?(operation)
+          unless days.is_a?(Integer) && days.between?(1, MAX_DURATION_DAYS) && reason.present? &&
+                   reason.length <= 300
+            raise ToolError,
+                  I18n.t("mcp.errors.moderation_invalid_duration_reason", max: MAX_DURATION_DAYS)
+          end
         end
-        service = operation == "suspend" ? User::Suspend : User::Silence
-        until_key = operation == "suspend" ? :suspend_until : :silenced_till
-        result =
-          service.call(
-            guardian: guardian,
-            params: {
-              :user_id => user.id,
-              :reason => reason,
-              :message => arguments["message"],
-              until_key => days.days.from_now,
-            },
-            options: {
-              raise_on_failure: true,
-            },
+        change =
+          UserModerationActions.change(
+            guardian:,
+            user:,
+            operation: operation.to_sym,
+            duration_days: days,
+            reason:,
+            message: arguments["message"],
+            raise_on_failure: true,
           )
-        return if result.success?
+
+        check_result!(change.service_result, operation)
+        ToolHelpers.text_and_structured(
+          operation:,
+          changed: change.before != change.after,
+          user:
+            change.after.transform_values do |value|
+              value.respond_to?(:iso8601) ? value.iso8601 : value
+            end,
+          actor: {
+            id: guardian.user.id,
+            username: guardian.user.username,
+          },
+        )
+      rescue UserModerationActions::RestrictionNotApplied
+        raise ToolError, I18n.t("mcp.errors.moderation_operation_failed")
+      end
+
+      def check_result!(result, operation)
+        return if !result || result.success?
 
         permission = operation == "suspend" ? :can_suspend_all_users : :can_silence_all_users
         raise Discourse::InvalidAccess if result["result.policy.#{permission}"]&.failure?

@@ -461,6 +461,13 @@ en:
         approved: "Approved"
         rejected: "Rejected"
         awaiting_staff: "Awaiting staff approval"
+        execution:
+          pending: "Execution queued"
+          running: "Execution in progress"
+          succeeded: "Execution succeeded"
+          failed: "Execution failed"
+          unknown: "Execution outcome is unknown. Check whether the change was applied before requesting it again."
+          refresh: "Refresh execution status"
 
       default_llm:
         title: "Default language model"

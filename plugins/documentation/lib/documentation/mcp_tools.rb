@@ -3,16 +3,12 @@
 module Documentation
   module McpTools
     class IndexResult
-      PAGE_SIZE = 50
+      PAGE_SIZE = Documentation::Index::ENTRY_PAGE_SIZE
 
       def initialize(category, request_context:)
         @request_context = request_context
         @category = category
-        @sections =
-          Documentation::IndexSerializer
-            .new(category.documentation_index, root: false, include_empty: true)
-            .as_json
-            &.dig(:sections) || []
+        @sections = Documentation::Index.sections_for(category, guardian: request_context.guardian)
       end
 
       def read(offset:)
@@ -42,7 +38,7 @@ module Documentation
       end
 
       def page(offset)
-        entries = flatten_sections(@sections)
+        entries = Documentation::Index.flatten_sidebar_sections(@sections)
         page_entries = offset < entries.size ? entries.slice(offset, PAGE_SIZE) : []
         loop do
           next_offset = offset + page_entries.size
@@ -62,26 +58,26 @@ module Documentation
           page_entries = page_entries.first(page_entries.size / 2)
         end
       end
-
-      def flatten_sections(sections, parent_section_id = nil)
-        sections.flat_map do |section|
-          section_id = section.fetch(:id)
-          entries = section[:items] || section.fetch(:links)
-          [
-            { type: "section", id: section_id, parent_section_id:, text: section.fetch(:text) },
-            *entries.flat_map do |entry|
-              if entry[:type] == "section"
-                flatten_sections([entry], section_id)
-              else
-                entry.merge(type: "link", section_id:)
-              end
-            end,
-          ]
-        end
-      end
     end
 
     class ReadIndex
+      INPUT_SCHEMA = {
+        type: "object",
+        properties: {
+          category_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          offset: {
+            type: "integer",
+            minimum: 0,
+            description: "Request an ordered page starting at this entry offset.",
+          },
+        },
+        required: %w[category_id],
+        additionalProperties: false,
+      }.freeze
+
       REQUIRED_SCOPES = %w[discourse-doc-categories:read_index].freeze
 
       LINK_PROPERTIES = {
@@ -163,15 +159,31 @@ module Documentation
       def self.call(arguments:, request_context:)
         category = ::Category.find_by(id: arguments.fetch("category_id"))
 
-        if !request_context.guardian.can_see_category?(category)
-          raise DiscourseMcp::ToolError, I18n.t("mcp_tools.errors.category_not_found")
-        end
-
         IndexResult.new(category, request_context:).read(offset: arguments["offset"]&.to_i)
+      rescue Discourse::NotFound
+        raise DiscourseMcp::ToolError, I18n.t("mcp_tools.errors.category_not_found")
       end
     end
 
     class ListUnindexedTopics
+      INPUT_SCHEMA = {
+        type: "object",
+        properties: {
+          category_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+            maximum: Documentation::UnindexedTopicsList::MAX_PAGE,
+            default: 0,
+          },
+        },
+        required: %w[category_id],
+        additionalProperties: false,
+      }.freeze
+
       REQUIRED_SCOPES = ReadIndex::REQUIRED_SCOPES
       TOPIC_SCHEMA =
         DiscourseMcp::OutputSchema.object(
@@ -227,6 +239,77 @@ module Documentation
     end
 
     class PatchIndex
+      INPUT_SCHEMA = {
+        type: "object",
+        properties: {
+          category_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          operation: {
+            type: "string",
+            enum: Documentation::IndexPatcher::OPERATIONS.keys,
+          },
+          title: {
+            type: "string",
+            minLength: 1,
+            maxLength: Documentation::SidebarSection::MAX_TITLE_LENGTH,
+          },
+          section_id: {
+            type: "integer",
+            minimum: 1,
+            description: "Section to move, remove, or edit.",
+          },
+          placement: {
+            type: "string",
+            enum: Documentation::IndexPatcher::PLACEMENTS,
+            description:
+              "Place a new or moved section before, after, or inside the relative section.",
+          },
+          relative_section_id: {
+            type: "integer",
+            minimum: 1,
+            description: "Section used as the placement reference.",
+          },
+          topic_ids: {
+            type: "array",
+            items: {
+              type: "integer",
+              minimum: 1,
+            },
+            uniqueItems: true,
+            maxItems: Documentation::Index::MAX_LINKS_PER_SECTION,
+            description: "Topic IDs to link in the supplied order.",
+          },
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+            description: "Topic whose link to remove from the specified section.",
+          },
+        },
+        required: %w[category_id operation],
+        dependentRequired: {
+          placement: %w[relative_section_id],
+          relative_section_id: %w[placement],
+        },
+        oneOf:
+          Documentation::IndexPatcher::OPERATIONS.map do |operation, required_fields|
+            optional_fields = Documentation::IndexPatcher::OPTIONAL_FIELDS.fetch(operation, [])
+            {
+              properties: {
+                operation: {
+                  const: operation,
+                },
+              },
+              required: required_fields.map(&:to_s),
+              propertyNames: {
+                enum: (%i[category_id operation] + required_fields + optional_fields).map(&:to_s),
+              },
+            }
+          end,
+        additionalProperties: false,
+      }.freeze
+
       REQUIRED_SCOPES = %w[discourse-doc-categories:write_index].freeze
       ACKNOWLEDGMENT_SCHEMA =
         DiscourseMcp::OutputSchema.object(

@@ -490,8 +490,8 @@ module DiscourseAi
           DiscourseAi::AiBot::Playground.schedule_chat_reply(chat_message, channel, user, context)
         end
 
-        plugin.on(:chat_message_interaction) do |interaction|
-          DiscourseAi::AiBot::ChatToolApproval.handle_interaction(interaction)
+        plugin.on(:chat_message_interaction) do |interaction, guardian|
+          DiscourseAi::AiBot::ChatToolApproval.handle_interaction(interaction, guardian:)
         end
 
         plugin.add_permitted_post_create_param(:ai_agent_id)

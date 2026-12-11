@@ -23,6 +23,10 @@ class DraftSerializer < ApplicationSerializer
              :archetype,
              :archived
 
+  def data
+    Draft.without_topic_proof(object.data)
+  end
+
   def cooked
     object.parsed_data["reply"] || ""
   end

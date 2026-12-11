@@ -55,6 +55,92 @@ RSpec.describe Jobs::CreateAiReply do
       )
     end
 
+    it "stops publishing a PM reply when a new reader joins during generation" do
+      author = Fabricate(:user, refresh_auto_groups: true)
+      pm_topic = Fabricate(:private_message_topic, user: author, recipient: agent.user)
+      opening = Fabricate(:post, topic: pm_topic, user: author)
+      new_reader = Fabricate(:user)
+      response = +"The project uses blue labels."
+      allowed_users = pm_topic.topic_allowed_users
+      response.define_singleton_method(:to_s) do
+        allowed_users.find_or_create_by!(user: new_reader)
+        super()
+      end
+
+      published =
+        MessageBus.track_publish("discourse-ai/ai-bot/topic/#{pm_topic.id}") do
+          DiscourseAi::Completions::Llm.with_prepared_responses([response, "Project notes"]) do
+            job.execute(
+              post_id: opening.id,
+              bot_user_id: agent.user_id,
+              agent_id: agent.id,
+              llm_model_id: gpt_35_bot.id,
+            )
+          end
+        end
+
+      expect(pm_topic.allowed_users.reload).to include(new_reader)
+      expect(pm_topic.posts).not_to exist(user: agent.user)
+      expect(published.map(&:data).to_json).not_to include(response)
+    end
+
+    it "stops a PM reply when an invited group gains a reader" do
+      author = Fabricate(:user, refresh_auto_groups: true)
+      pm_topic = Fabricate(:private_message_topic, user: author, recipient: agent.user)
+      opening = Fabricate(:post, topic: pm_topic, user: author)
+      group = Fabricate(:group)
+      pm_topic.allowed_groups << group
+      new_reader = Fabricate(:user)
+      response = +"The project uses blue labels."
+      response.define_singleton_method(:to_s) do
+        group.add(new_reader)
+        super()
+      end
+
+      published =
+        MessageBus.track_publish("discourse-ai/ai-bot/topic/#{pm_topic.id}") do
+          DiscourseAi::Completions::Llm.with_prepared_responses([response, "Project notes"]) do
+            job.execute(
+              post_id: opening.id,
+              bot_user_id: agent.user_id,
+              agent_id: agent.id,
+              llm_model_id: gpt_35_bot.id,
+            )
+          end
+        end
+
+      expect(group.users).to exist(id: new_reader.id)
+      expect(pm_topic.posts.where(user: agent.user).pluck(:raw)).not_to include(response)
+      expect(published.map(&:data).to_json).not_to include(response)
+    end
+
+    it "keeps the PM title when a new reader joins during title generation" do
+      author = Fabricate(:user, refresh_auto_groups: true)
+      pm_topic = Fabricate(:private_message_topic, user: author, recipient: agent.user)
+      opening = Fabricate(:post, topic: pm_topic, user: author)
+      new_reader = Fabricate(:user)
+      allowed_users = pm_topic.topic_allowed_users
+      title = +"Project notes"
+      title.define_singleton_method(:to_s) do
+        allowed_users.find_or_create_by!(user: new_reader)
+        super()
+      end
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([expected_response, title]) do
+        expect do
+          job.execute(
+            post_id: opening.id,
+            bot_user_id: agent.user_id,
+            agent_id: agent.id,
+            llm_model_id: gpt_35_bot.id,
+          )
+        end.not_to change { pm_topic.reload.title }
+      end
+
+      expect(pm_topic.allowed_users.reload).to include(new_reader)
+      expect(pm_topic.posts.where(user: agent.user).pluck(:raw)).to include(expected_response)
+    end
+
     it "summarizes earlier PM turns and preserves the latest request when it repeats an earlier one" do
       gpt_35_bot.update!(max_prompt_tokens: 8000, max_output_tokens: 1000)
       author = Fabricate(:user, refresh_auto_groups: true)

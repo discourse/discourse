@@ -19,6 +19,7 @@ module DiscourseAi
           attributed_user: Discourse.system_user,
           feature_context: {
             automation_id: automation&.id,
+            triage_automation_id: automation&.id,
             automation_name: automation&.name,
             action: action,
           },

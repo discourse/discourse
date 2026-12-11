@@ -60,7 +60,7 @@ RSpec.describe Chat::CreateMessageInteraction do
 
         expect(events).to include(
           event_name: :chat_message_interaction,
-          params: [result.interaction],
+          params: [result.interaction, result.guardian],
         )
       end
     end

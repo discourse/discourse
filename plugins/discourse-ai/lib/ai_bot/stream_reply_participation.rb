@@ -6,6 +6,13 @@ module DiscourseAi
     # the agent's bot. Callers must recheck this whenever work resumes after a delay (queueing,
     # model latency, resume tokens) because either participant can be removed in the meantime.
     module StreamReplyParticipation
+      def self.current_authorization_user(authorization_user_id, topic_id:, user_id:, bot_user_id:)
+        user = User.find_by(id: authorization_user_id)
+        return if !user&.admin? || !user.active? || user.suspended? || user.staged?
+
+        user if bot_membership_id(topic_id, user_id:, bot_user_id:)
+      end
+
       # Returns the bot's TopicAllowedUser id, so callers can tell a later re-invitation apart
       # from the membership they originally checked.
       def self.bot_membership_id(topic_id, user_id:, bot_user_id:)

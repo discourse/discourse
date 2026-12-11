@@ -20,7 +20,7 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
+        user = request_context.guardian.user
         ToolHelpers.text_and_structured(
           id: user.id,
           username: user.username,
@@ -68,22 +68,21 @@ module DiscourseMcp
         page = arguments.fetch("page", 0)
         limit = arguments.fetch("limit", 100)
         include_emails = arguments.fetch("include_emails", false) && guardian.can_check_emails?(nil)
-        query =
-          AdminUserIndexQuery.new(
-            {
+        result =
+          AdminUserIndexQuery.page_for_staff(
+            guardian:,
+            params: {
               query: arguments.fetch("query", "active"),
               filter: arguments["filter"],
               order: arguments["order"],
               asc: arguments.fetch("ascending", false),
-              show_emails: include_emails ? "true" : nil,
             },
-            guardian:,
+            page:,
+            limit:,
+            include_emails:,
           )
-        users_query = query.find_users_query
-        users_query = users_query.preload(:primary_email) if include_emails
-        users = users_query.offset(page * limit).limit(limit + 1).to_a
-        has_more = users.length > limit
-        users = users.first(limit)
+        users = result.users
+        has_more = result.has_more
 
         if include_emails
           StaffActionLogger.new(guardian.user).log_show_emails(users, context: "MCP user listing")
@@ -197,7 +196,7 @@ module DiscourseMcp
 
     class ManageUserActivation
       REQUIRED_SCOPES = [Scopes::USERS_WRITE].freeze
-      ACTIONS = %w[activate approve activate_and_approve deactivate].freeze
+      ACTIONS = UserActivation::ACTIONS
       INPUT_SCHEMA =
         SchemaDefinition.object(
           username: SchemaDefinition.string(min_length: 1, max_length: 60),
@@ -221,12 +220,15 @@ module DiscourseMcp
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
 
         action = arguments.fetch("action")
-        completed_actions = action == "activate_and_approve" ? %w[activate approve] : [action]
-        User.transaction do
-          completed_actions.each do |completed_action|
-            perform_action(completed_action, request_context.guardian, user)
-          end
-        end
+        completed_actions =
+          UserActivation.change(
+            request_context.guardian,
+            user,
+            action:,
+            context: {
+              context: "MCP user activation",
+            },
+          )
         user.reload
         ToolHelpers.text_and_structured(
           success: true,
@@ -239,18 +241,6 @@ module DiscourseMcp
       rescue UserDeactivator::PendingReview
         raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
       end
-
-      def self.perform_action(action, guardian, user)
-        case action
-        when "activate"
-          UserActivator.activate(guardian, user)
-        when "approve"
-          UserApprover.approve(guardian, user)
-        when "deactivate"
-          UserDeactivator.deactivate(guardian, user, context: { context: "MCP user activation" })
-        end
-      end
-      private_class_method :perform_action
     end
 
     class ListDirectoryItems
@@ -260,7 +250,7 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[period],
-          period: SchemaDefinition.string(enum: %w[daily weekly monthly quarterly yearly all]),
+          period: SchemaDefinition.string(enum: ::DirectoryItemsQuery::PERIODS),
           order: SchemaDefinition.string(pattern: "^[a-z0-9_]+$"),
           ascending: SchemaDefinition::BOOLEAN,
           group: SchemaDefinition.string(min_length: 1),
@@ -280,41 +270,29 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        unless SiteSetting.enable_user_directory?
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_directory_disabled")
-        end
-
-        period = arguments.fetch("period")
-        period_type = DirectoryItem.period_types[period.to_sym]
-        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_directory_period") if !period_type
-
         page = arguments.fetch("page", 0)
         limit = arguments.fetch("limit", DirectoryItemsQuery::PAGE_SIZE)
-        begin
-          query_result =
-            ::DirectoryItemsQuery.new(
-              user: request_context.user,
-              guardian: request_context.guardian,
-            ).call(
-              period_type:,
-              group_name: arguments["group"],
-              exclude_group_names: arguments["exclude_groups"],
-              exclude_usernames: arguments["exclude_usernames"],
-              order: arguments["order"],
-              ascending: arguments.fetch("ascending", false),
-              name: arguments["name"],
-              username: arguments["username"],
-              page:,
-              limit:,
-            )
-        rescue ::DirectoryItemsQuery::GroupNotFound, Discourse::InvalidAccess
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.group_not_found")
-        end
+        query_result =
+          ::DirectoryItemsQuery.new(
+            user: request_context.user,
+            guardian: request_context.guardian,
+          ).list(
+            period: arguments.fetch("period"),
+            group_name: arguments["group"],
+            exclude_group_names: arguments["exclude_groups"],
+            exclude_usernames: arguments["exclude_usernames"],
+            order: arguments["order"],
+            ascending: arguments.fetch("ascending", false),
+            name: arguments["name"],
+            username: arguments["username"],
+            page:,
+            limit:,
+          )
         rows =
           query_result.items.map do |item|
-            item_json(item, period_type, query_result.active_column_names)
+            item_json(item, query_result.period_type, query_result.active_column_names)
           end
-        has_more = (page + 1) * limit < query_result.total
+        next_page = query_result.next_page
 
         ToolHelpers.text_and_structured(
           directory_items: rows,
@@ -323,11 +301,17 @@ module DiscourseMcp
             limit:,
             returned: rows.length,
             total: query_result.total,
-            has_more:,
-            next_page: has_more ? page + 1 : nil,
+            has_more: next_page.present?,
+            next_page:,
             last_updated_at: query_result.last_updated_at&.iso8601,
           },
         )
+      rescue ::DirectoryItemsQuery::Disabled
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_directory_disabled")
+      rescue ::DirectoryItemsQuery::InvalidPeriod
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_directory_period")
+      rescue ::DirectoryItemsQuery::GroupNotFound, ::DirectoryItemsQuery::GroupAccessDenied
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.group_not_found")
       end
 
       def self.item_json(item, period_type, active_attributes)
@@ -407,28 +391,19 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
-        unless guardian.can_see_user_actions?(user, [UserAction::NEW_TOPIC, UserAction::REPLY])
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
-        end
-
         page = arguments.fetch("page", 0)
-        limit = arguments.fetch("limit", 30)
-        actions =
-          UserAction.stream(
-            user_id: user.id,
-            user:,
-            offset: page * limit,
-            limit: limit + 1,
-            action_types: [UserAction::NEW_TOPIC, UserAction::REPLY],
-            guardian:,
-            ignore_private_messages: true,
-          ).to_a
-        has_more = actions.length > limit
-        posts = actions.first(limit).map { |action| ToolHelpers.user_post_json(action) }
+        limit = arguments.fetch("limit", UserProfileReadQuery::DEFAULT_POST_LIMIT)
+        result =
+          UserProfileReadQuery.posts(
+            username: arguments.fetch("username"),
+            guardian: request_context.guardian,
+            page:,
+            limit:,
+          )
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found") unless result
+        posts = result.actions.map { |action| ToolHelpers.user_post_json(action) }
 
-        ToolHelpers.text_and_structured(posts:, meta: { page:, limit:, has_more: })
+        ToolHelpers.text_and_structured(posts:, meta: { page:, limit:, has_more: result.has_more })
       end
     end
 
@@ -478,41 +453,29 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
-        summary =
-          UserSummarySerializer.new(UserSummary.new(user, guardian), scope: guardian, root: false)
+        summary = UserSummarySerializer.new(UserSummary.new(user, guardian), scope: guardian)
         serialized = summary.as_json.deep_symbolize_keys
+        attributes = serialized.fetch(:user_summary)
+        topics_by_id =
+          serialized
+            .fetch(:topics, [])
+            .each_with_object({}) { |topic, topics| topics[topic[:id]] ||= topic }
         result = { username: user.username }
-        METRICS.each { |metric| result[metric] = serialized[metric] }
-        result[:top_topics] = serialized[:topics] || []
-        result[:top_replies] = serialized[:replies] || []
-        result[:top_links] = serialized[:links] || []
-        result[:most_liked_by_users] = serialized[:most_liked_by_users] || []
-        result[:most_liked_users] = serialized[:most_liked_users] || []
-        result[:most_replied_to_users] = serialized[:most_replied_to_users] || []
-        result[:top_categories] = serialized[:top_categories] || []
-        result[:badges] = serialized[:badges] || []
+        METRICS.each { |metric| result[metric] = attributes[metric] }
+        result[:top_topics] = Array(attributes[:topic_ids]).filter_map { |id| topics_by_id[id] }
+        result[:top_replies] = attributes[:replies] || []
+        result[:top_links] = attributes[:links] || []
+        result[:most_liked_by_users] = attributes[:most_liked_by_users] || []
+        result[:most_liked_users] = attributes[:most_liked_users] || []
+        result[:most_replied_to_users] = attributes[:most_replied_to_users] || []
+        result[:top_categories] = attributes[:top_categories] || []
+        result[:badges] = attributes[:badges] || []
         ToolHelpers.text_and_structured(result)
       end
     end
 
     class ListUserActions
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
-      ACTION_TYPES = {
-        "likes" => 1,
-        "was_liked" => 2,
-        "topics" => 4,
-        "replies" => 5,
-        "responses" => 6,
-        "mentions" => 7,
-        "quotes" => 9,
-        "edits" => 11,
-        "private_messages_sent" => 12,
-        "private_messages_received" => 13,
-        "solved" => 15,
-        "assigned" => 16,
-        "linked" => 17,
-      }.freeze
-      ACTION_NAMES = ACTION_TYPES.invert.freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username],
@@ -520,7 +483,7 @@ module DiscourseMcp
           acting_username: SchemaDefinition.string(min_length: 1, max_length: 60),
           action_types:
             SchemaDefinition.array(
-              items: SchemaDefinition.string(enum: ACTION_TYPES.keys),
+              items: SchemaDefinition.string(enum: UserProfileReadQuery::ACTIVITY_TYPES.keys),
               min_items: 1,
               unique_items: true,
             ),
@@ -536,35 +499,22 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
-        requested_types = Array(arguments["action_types"]).map { |name| ACTION_TYPES.fetch(name) }
-        if !guardian.can_see_user_actions?(user, requested_types)
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
-        end
-
-        action_types = requested_types
-        if action_types.empty? && !guardian.can_see_user_actions?(user, UserAction.private_types)
-          action_types = UserAction.types.values - UserAction.private_types
-        end
-
         offset = arguments.fetch("offset", 0)
-        limit = arguments.fetch("limit", 30)
-        actions =
-          UserAction.stream(
-            user_id: user.id,
-            user:,
-            offset:,
-            limit: limit + 1,
-            action_types:,
+        limit = arguments.fetch("limit", UserProfileReadQuery::DEFAULT_POST_LIMIT)
+        page =
+          UserProfileReadQuery.actions(
+            username: arguments.fetch("username"),
             guardian:,
-            ignore_private_messages:
-              arguments["action_types"].blank? ||
-                !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            action_types: arguments["action_types"],
             acting_username: arguments["acting_username"],
-          ).to_a
-        has_more = actions.length > limit
-        rows = actions.first(limit).map { |action| action_json(action) }
-        categories = categories_json(actions.first(limit), guardian)
+            offset:,
+            limit:,
+            include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+          )
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found") unless page
+
+        rows = page.actions.map { |action| action_json(action) }
+        categories = categories_json(page.actions, guardian)
 
         ToolHelpers.text_and_structured(
           actions: rows,
@@ -573,15 +523,15 @@ module DiscourseMcp
             offset:,
             limit:,
             returned: rows.length,
-            has_more:,
-            next_offset: has_more ? offset + rows.length : nil,
+            has_more: page.has_more,
+            next_offset: page.has_more ? offset + rows.length : nil,
           },
         )
       end
 
       def self.action_json(action)
         ToolHelpers.user_post_json(action).merge(
-          action_type: ACTION_NAMES.fetch(action.action_type, "unknown"),
+          action_type: UserProfileReadQuery.activity_name(action.action_type),
           action_type_id: action.action_type,
           id: action.id,
           post_id: action.post_id,
@@ -613,17 +563,6 @@ module DiscourseMcp
 
     class UpdateUser
       REQUIRED_SCOPES = [Scopes::PROFILE_WRITE].freeze
-      PROFILE_FIELDS = %w[
-        name
-        bio_raw
-        location
-        website
-        title
-        date_of_birth
-        locale
-        profile_background_upload_url
-        card_background_upload_url
-      ].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username],
@@ -649,28 +588,19 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = User.find_by_username(arguments.fetch("username"))
-        raise Discourse::InvalidAccess if user.blank? || user.id != request_context.user_id
-
-        attributes = arguments.slice(*PROFILE_FIELDS).symbolize_keys
-        upload = avatar_upload(arguments["upload_id"], user, request_context.guardian)
-        if attributes.empty? && upload.blank?
-          raise ToolError, I18n.t("mcp.errors.user_update_required")
-        end
-        validate_background_uploads!(attributes, user)
-
-        User.transaction do
-          updated = UserUpdater.new(request_context.user, user).update(attributes)
-          raise ToolError, user.errors.full_messages.join(", ") if !updated
-          UserAvatarUpdater.update(request_context.guardian, user, upload) if upload
-        end
-
-        user.reload
+        result =
+          UserUpdater.update_own_profile!(
+            guardian: request_context.guardian,
+            username: arguments.fetch("username"),
+            attributes: arguments.symbolize_keys,
+            upload_id: arguments["upload_id"],
+          )
+        user = result.user
         ToolHelpers.text_and_structured(
           success: true,
           username: user.username,
-          updated_fields: attributes.keys.map(&:to_s) + (upload ? ["upload_id"] : []),
-          avatar_updated: upload.present?,
+          updated_fields: result.fields,
+          avatar_updated: result.avatar_updated,
           user: {
             id: user.id,
             username: user.username,
@@ -683,29 +613,9 @@ module DiscourseMcp
             locale: user.locale,
           },
         )
+      rescue UserUpdater::OwnProfileUpdateFailed => error
+        raise ToolError, error.code ? I18n.t("mcp.errors.#{error.code}") : error.message
       end
-
-      def self.avatar_upload(upload_id, user, guardian)
-        return if upload_id.blank?
-        guardian.ensure_can_pick_avatar_source!(user, "custom")
-        upload = Upload.find_by(id: upload_id, user_id: user.id)
-        raise ToolError, I18n.t("mcp.errors.upload_not_found") if upload.blank?
-
-        upload
-      end
-      private_class_method :avatar_upload
-
-      def self.validate_background_uploads!(attributes, user)
-        %i[profile_background_upload_url card_background_upload_url].each do |field|
-          next if !attributes.key?(field) || attributes[field].blank?
-
-          upload = Upload.get_from_url(attributes[field])
-          if upload.blank? || upload.user_id != user.id
-            raise ToolError, I18n.t("mcp.errors.upload_not_found")
-          end
-        end
-      end
-      private_class_method :validate_background_uploads!
     end
 
     class SetUserStatus
@@ -727,15 +637,13 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
-        if arguments.fetch("clear", false)
-          user.clear_status!
-        else
-          user.set_status!(
-            arguments.fetch("description"),
-            arguments.fetch("emoji"),
-            arguments["ends_at"],
-          )
-        end
+        clear = arguments.fetch("clear", false)
+        user.update_status!(
+          clear:,
+          description: (arguments.fetch("description") unless clear),
+          emoji: (arguments.fetch("emoji") unless clear),
+          ends_at: arguments["ends_at"],
+        )
         ToolHelpers.text_and_structured(success: true)
       end
     end

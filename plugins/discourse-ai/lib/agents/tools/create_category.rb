@@ -3,8 +3,9 @@
 module DiscourseAi
   module Agents
     module Tools
-      class CreateCategory < McpCategoryTool
-        MCP_IDENTIFIER = "discourse_create_category"
+      class CreateCategory < CategoryTool
+        TOOL_IDENTIFIER = "discourse_create_category"
+        INPUT_SCHEMA = DiscourseMcp::Tools::CreateCategory::INPUT_SCHEMA
         LEGACY_NAME = "create_category"
         FIELDS = %i[name description parent_category_id color text_color].freeze
 
@@ -49,7 +50,7 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.no_reason"))
           end
 
-          candidate = category_operation.prepare(category_arguments, user: guardian.user)
+          candidate = CategoryCreator.prepare(guardian.user, category_arguments)
           if candidate.parent_category_id && !candidate.parent_category
             return(
               error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.parent_not_found"))
@@ -87,11 +88,11 @@ module DiscourseAi
         private
 
         def category_arguments
-          parameters.slice(*FIELDS).compact_blank.stringify_keys
+          CategorySettings.normalize_attributes(parameters.slice(*FIELDS).compact_blank)
         end
 
         def perform_create
-          category = category_operation.create(category_arguments, guardian:)
+          category = CategoryCreator.create(guardian, category_arguments)
 
           if category.persisted?
             {
