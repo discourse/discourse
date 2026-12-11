@@ -12,6 +12,7 @@ module DiscourseAi
     # Topics count towards their concepts and all of the concepts' ancestors.
     class ActivityMap
       MAX_TOP_TOPICS = 5
+      MAX_PARTICIPANTS = 10
       NEIGHBOR_MIN_SIMILARITY = 0.25
       MAX_NEIGHBORS_PER_CONCEPT = 3
 
@@ -52,28 +53,123 @@ module DiscourseAi
         }
       end
 
-      # Top topics for one concept (and its descendants) under the same filters.
-      def top_topics(concept_id)
+      # Top topics and participants for one concept (and its descendants)
+      # under the same filters.
+      def concept_details(concept_id)
         concepts = active_concepts
         topics = topic_metrics.index_by(&:id)
-        topic_ids = topic_ids_by_concept(topics.keys, concepts)[concept_id.to_i]
-        return { views: [], posts: [] } if topic_ids.blank?
+        topic_ids = topic_ids_by_concept(topics.keys, concepts)[concept_id.to_i].to_a
+        if topic_ids.empty?
+          return { top_topics: { views: [], posts: [] }, participants: [], participants_count: 0 }
+        end
 
         concept_topics = topic_ids.map { |id| topics[id] }
-        %i[views posts].index_with do |metric|
-          concept_topics
-            .select { |topic| topic.public_send(metric) > 0 }
-            .max_by(MAX_TOP_TOPICS) { |topic| topic.public_send(metric) }
-            .map do |topic|
-              {
-                id: topic.id,
-                title: topic.title,
-                url: "#{Discourse.base_path}/t/#{topic.slug}/#{topic.id}",
-                views: topic.views,
-                posts: topic.posts,
-              }
-            end
-        end
+        top_topics =
+          %i[views posts].index_with do |metric|
+            concept_topics
+              .select { |topic| topic.public_send(metric) > 0 }
+              .max_by(MAX_TOP_TOPICS) { |topic| topic.public_send(metric) }
+              .map do |topic|
+                {
+                  id: topic.id,
+                  title: topic.title,
+                  url: "#{Discourse.base_path}/t/#{topic.slug}/#{topic.id}",
+                  views: topic.views,
+                  posts: topic.posts,
+                }
+              end
+          end
+
+        rows = participants(topic_ids)
+        {
+          top_topics: top_topics,
+          participants: rows.map { |row| row.except(:total) },
+          participants_count: rows.first&.dig(:total) || 0,
+        }
+      end
+
+      # People who posted, liked or read posts created in the range, ranked by
+      # posts, then likes, then reads. Limited to group members when filtered.
+      def participants(topic_ids)
+        DB
+          .query(
+            <<~SQL,
+              WITH range_posts AS (
+                SELECT p.id, p.topic_id, p.post_number, p.user_id
+                FROM posts p
+                WHERE p.topic_id IN (:topic_ids)
+                  AND p.deleted_at IS NULL
+                  AND p.post_type = :regular
+                  AND p.created_at >= :start_date
+                  AND p.created_at < :end_date
+              ),
+              posters AS (
+                SELECT user_id, COUNT(*) AS n FROM range_posts GROUP BY user_id
+              ),
+              likers AS (
+                SELECT pa.user_id, COUNT(*) AS n
+                FROM post_actions pa
+                JOIN posts p ON p.id = pa.post_id
+                WHERE p.topic_id IN (:topic_ids)
+                  AND pa.post_action_type_id = :like
+                  AND pa.deleted_at IS NULL
+                  AND pa.created_at >= :start_date
+                  AND pa.created_at < :end_date
+                GROUP BY pa.user_id
+              ),
+              readers AS (
+                SELECT pt.user_id, COUNT(*) AS n
+                FROM post_timings pt
+                JOIN range_posts rp ON rp.topic_id = pt.topic_id AND rp.post_number = pt.post_number
+                GROUP BY pt.user_id
+              ),
+              people AS (
+                SELECT user_id FROM posters
+                UNION
+                SELECT user_id FROM likers
+                UNION
+                SELECT user_id FROM readers
+              )
+              SELECT
+                u.id,
+                u.username,
+                u.name,
+                u.uploaded_avatar_id,
+                COALESCE(po.n, 0) AS posts,
+                COALESCE(li.n, 0) AS likes,
+                COALESCE(re.n, 0) AS reads,
+                COUNT(*) OVER () AS total
+              FROM people
+              JOIN users u ON u.id = people.user_id
+              LEFT JOIN posters po ON po.user_id = u.id
+              LEFT JOIN likers li ON li.user_id = u.id
+              LEFT JOIN readers re ON re.user_id = u.id
+              WHERE u.id > 0
+                AND u.active
+                #{@group_id ? "AND u.id IN (SELECT user_id FROM group_users WHERE group_id = :group_id)" : ""}
+              ORDER BY posts DESC, likes DESC, reads DESC, u.username_lower
+              LIMIT :limit
+            SQL
+            topic_ids: topic_ids,
+            regular: Post.types[:regular],
+            like: PostActionType::LIKE_POST_ACTION_ID,
+            start_date: @start_date,
+            end_date: @end_date,
+            group_id: @group_id,
+            limit: MAX_PARTICIPANTS,
+          )
+          .map do |row|
+            {
+              id: row.id,
+              username: row.username,
+              name: row.name,
+              avatar_template: User.avatar_template(row.username, row.uploaded_avatar_id),
+              posts: row.posts,
+              likes: row.likes,
+              reads: row.reads,
+              total: row.total,
+            }
+          end
       end
 
       private

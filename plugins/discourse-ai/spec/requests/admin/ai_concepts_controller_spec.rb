@@ -583,13 +583,34 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body["concepts"]).to be_empty
     end
 
-    it "returns top topics for a concept, including its descendants" do
+    it "returns top topics and ranked participants for a concept and its descendants" do
+      PostActionCreator.like(user, other_post)
+
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
           params: {
             concept_id: parent_concept.id,
           }
 
       expect(response.parsed_body.dig("top_topics", "views").map { |t| t["id"] }).to eq([topic.id])
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [member.username, other_post.user.username, user.username],
+      )
+      expect(response.parsed_body["participants_count"]).to eq(3)
+      expect(response.parsed_body["participants"].last).to include(
+        "posts" => 0,
+        "likes" => 1,
+        "reads" => 1,
+      )
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
+            group_id: group.id,
+          }
+
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [member.username],
+      )
     end
 
     it "is admin only" do

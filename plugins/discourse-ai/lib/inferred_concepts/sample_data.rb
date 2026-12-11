@@ -434,6 +434,7 @@ module DiscourseAi
         TopicViewStat.where(topic_id: topic_ids).delete_all
         TopicViewItem.where(topic_id: topic_ids).delete_all
         PostTiming.where(topic_id: topic_ids).delete_all
+        PostAction.where(post_id: post_ids).delete_all
 
         system_user = Discourse.system_user
         Topic
@@ -799,7 +800,7 @@ module DiscourseAi
 
       # topic_views keeps one row per logged-in user and topic (the first view),
       # which is what lets views be broken down by group. post_timings records
-      # which posts each of those users read.
+      # which posts each of those users read, and some of them like posts.
       def create_viewers(topic, leaf, view_rows)
         logged_in = view_rows.sum { |row| row[:logged_in_views] }
         count = [(logged_in / 3.0).ceil, @users.size - 6].min
@@ -835,6 +836,29 @@ module DiscourseAi
             end
           end,
         )
+
+        posts = topic.posts.pluck(:post_number, :id, :created_at).to_h { |n, id, at| [n, [id, at]] }
+        likes =
+          viewers.flat_map do |user|
+            posts.filter_map do |_, (post_id, created_at)|
+              next if @random.rand > 0.12
+              liked_at = [created_at + @random.rand(5..2_000).minutes, @now].min
+              {
+                post_id: post_id,
+                user_id: user.id,
+                post_action_type_id: PostActionType::LIKE_POST_ACTION_ID,
+                created_at: liked_at,
+                updated_at: liked_at,
+              }
+            end
+          end
+        return if likes.empty?
+
+        PostAction.insert_all(likes)
+        likes
+          .group_by { |like| like[:post_id] }
+          .each { |post_id, rows| Post.where(id: post_id).update_all(like_count: rows.size) }
+        topic.update_columns(like_count: likes.size)
       end
 
       # Synthetic vectors so "Neighbor concepts" works without calling an

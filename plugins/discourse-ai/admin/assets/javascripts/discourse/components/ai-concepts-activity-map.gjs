@@ -8,12 +8,15 @@ import { trustHTML } from "@ember/template";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
+import Category from "discourse/models/category";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
+import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import { i18n } from "discourse-i18n";
 import {
   buildActivityLayout,
@@ -34,6 +37,7 @@ function sentimentFill(concept) {
 }
 
 export default class AiConceptsActivityMap extends Component {
+  @service router;
   @service site;
 
   @tracked period = 28;
@@ -45,12 +49,17 @@ export default class AiConceptsActivityMap extends Component {
   @tracked selectedId = null;
   @tracked data = null;
   @tracked loading = true;
-  @tracked topTopics = null;
+  @tracked details = null;
   @tracked loadingTopTopics = false;
   @tracked zoom = 1;
   @tracked pan = { x: 0, y: 0 };
 
   dragStart = null;
+
+  constructor() {
+    super(...arguments);
+    this.#readQueryParams();
+  }
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -200,7 +209,11 @@ export default class AiConceptsActivityMap extends Component {
           similarity: n.similarity,
         }))
         .filter((c) => c.id),
-      topTopics: this.topTopics?.[this.metric] || [],
+      topTopics: this.details?.top_topics?.[this.metric] || [],
+      participants: (this.details?.participants || []).map((user) => ({
+        ...user,
+        summary: this.participantSummary(user),
+      })),
       sentimentBar: segments.map((s) => ({
         key: s.key,
         style: trustHTML(`width: ${(s.share * 100).toFixed(1)}%`),
@@ -222,6 +235,17 @@ export default class AiConceptsActivityMap extends Component {
     return this.data?.group_views
       ? i18n("discourse_ai.concepts.activity.post_reads")
       : i18n("discourse_ai.concepts.activity.views");
+  }
+
+  participantSummary(user) {
+    return ["posts", "likes", "reads"]
+      .filter((key) => user[key] > 0)
+      .map((key) =>
+        i18n(`discourse_ai.concepts.activity.participant_${key}`, {
+          count: user[key],
+        })
+      )
+      .join(" · ");
   }
 
   labelFor(node, ring) {
@@ -268,6 +292,7 @@ export default class AiConceptsActivityMap extends Component {
         "/admin/plugins/discourse-ai/ai-concepts/activity.json",
         { data: this.filterParams }
       );
+      this.#writeQueryParams();
       if (this.selectedId && !this.conceptsById.has(this.selectedId)) {
         this.selectedId = null;
       }
@@ -314,6 +339,7 @@ export default class AiConceptsActivityMap extends Component {
   @action
   setMetric(metric) {
     this.metric = metric;
+    this.#writeQueryParams();
     this.resetView();
   }
 
@@ -321,6 +347,7 @@ export default class AiConceptsActivityMap extends Component {
   select(id, event) {
     event?.stopPropagation();
     this.selectedId = id;
+    this.#writeQueryParams();
     this.loadTopTopics();
   }
 
@@ -333,7 +360,7 @@ export default class AiConceptsActivityMap extends Component {
   }
 
   async loadTopTopics() {
-    this.topTopics = null;
+    this.details = null;
     const id = this.selectedId;
     if (!id) {
       return;
@@ -345,7 +372,7 @@ export default class AiConceptsActivityMap extends Component {
         { data: { ...this.filterParams, concept_id: id } }
       );
       if (this.selectedId === id) {
-        this.topTopics = result.top_topics;
+        this.details = result;
       }
     } catch (e) {
       popupAjaxError(e);
@@ -416,8 +443,54 @@ export default class AiConceptsActivityMap extends Component {
       ) > 3;
     this.dragStart = null;
     if (!moved && event.target.tagName === "svg") {
-      this.selectedId = null;
+      this.select(null);
     }
+  }
+
+  #readQueryParams() {
+    const url = this.router.currentURL;
+    if (!url) {
+      return;
+    }
+    const params = new URLSearchParams(url.split("?")[1] || "");
+    const period = params.get("period");
+    if (
+      period === "custom" &&
+      params.get("start_date") &&
+      params.get("end_date")
+    ) {
+      this.period = "custom";
+      this.fromDate = moment(params.get("start_date")).startOf("day");
+      this.toDate = moment(params.get("end_date")).endOf("day");
+    } else if (PERIODS.includes(parseInt(period, 10))) {
+      this.period = parseInt(period, 10);
+      this.fromDate = moment().subtract(this.period, "days").startOf("day");
+    }
+    this.categories = (params.get("category_ids") || "")
+      .split(",")
+      .map((id) => Category.findById(parseInt(id, 10)))
+      .filter(Boolean);
+    this.groupId = parseInt(params.get("group_id"), 10) || null;
+    this.metric = params.get("metric") === "posts" ? "posts" : "views";
+    this.selectedId = parseInt(params.get("concept"), 10) || null;
+  }
+
+  #writeQueryParams() {
+    if (!this.router.currentURL) {
+      return;
+    }
+    const custom = this.isCustomPeriod;
+    DiscourseURL.replaceState(
+      applyQueryParams(this.router.currentURL, {
+        period: this.period === 28 ? null : this.period,
+        start_date: custom ? this.fromDate.format("YYYY-MM-DD") : null,
+        end_date: custom ? this.toDate.format("YYYY-MM-DD") : null,
+        category_ids: this.categories.map((c) => c.id).join(","),
+        group_id: this.groupId,
+        metric: this.metric === "views" ? null : this.metric,
+        concept: this.selectedId,
+      })
+    );
   }
 
   <template>
@@ -673,6 +746,28 @@ export default class AiConceptsActivityMap extends Component {
                       {{#each this.selected.topTopics as |topic|}}
                         <li>
                           <a href={{topic.url}}>{{topic.title}}</a>
+                        </li>
+                      {{/each}}
+                    </ul>
+                  {{/if}}
+
+                  {{#if this.selected.participants.length}}
+                    <h4>{{i18n
+                        "discourse_ai.concepts.activity.participants"
+                        count=this.details.participants_count
+                      }}</h4>
+                    <ul class="ai-concepts-activity__participants">
+                      {{#each this.selected.participants as |participant|}}
+                        <li class="ai-concepts-activity__participant">
+                          <DUserAvatar @size="small" @user={{participant}} />
+                          <span class="ai-concepts-activity__participant-info">
+                            <span
+                              class="ai-concepts-activity__participant-name"
+                            >{{participant.username}}</span>
+                            <span
+                              class="ai-concepts-activity__participant-counts"
+                            >{{participant.summary}}</span>
+                          </span>
                         </li>
                       {{/each}}
                     </ul>
