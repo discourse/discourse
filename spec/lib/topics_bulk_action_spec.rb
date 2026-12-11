@@ -891,6 +891,21 @@ RSpec.describe TopicsBulkAction do
         expect(topic.reload.tags).to contain_exactly(tag1, tag3)
       end
 
+      it "rejects required parent tags that overflow a replacement" do
+        SiteSetting.max_tags_per_topic = 1
+        topic.tags = []
+        Fabricate(:tag_group, tags: [tag3], parent_tag: tag1)
+
+        action =
+          TopicsBulkAction.new(topic.user, [topic.id], type: "change_tags", tag_ids: [tag3.id])
+
+        expect(action.perform!).to be_empty
+        expect(action.errors).to eq(I18n.t("tags.too_many_tags_for_topic", count: 1) => 1)
+        expect(topic.reload.tags).to be_empty
+        expect(first_post.reload.version).to eq(1)
+        expect(PostRevision.where(post: first_post)).to be_empty
+      end
+
       it "removes all tags with empty array" do
         topic_ids =
           TopicsBulkAction.new(topic.user, [topic.id], type: "change_tags", tag_ids: []).perform!
@@ -977,6 +992,43 @@ RSpec.describe TopicsBulkAction do
           silent: true,
         ).perform!
       end.to not_change { Notification.where(user: topic_watcher).count }
+    end
+  end
+
+  describe "bulk tag plugin modifiers" do
+    fab!(:first_post) { Fabricate(:post, topic: topic) }
+    fab!(:tag) { Fabricate(:tag, name: "original") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+    end
+
+    it "applies tag modifiers once when performing append_tags" do
+      plugin = Plugin::Instance.new
+      modifier = proc { |saving_tags, *| saving_tags.map { |name| "plugin-#{name}" } }
+      DiscoursePluginRegistry.register_modifier(plugin, :tags_for_saving, &modifier)
+      action = TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [tag.id])
+
+      expect(action.perform!).to eq([topic.id])
+      expect(action.errors).to be_empty
+      expect(topic.reload.tags.pluck(:name)).to eq(["plugin-original"])
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(plugin, :tags_for_saving, &modifier)
+    end
+
+    it "applies tag modifiers once when performing manage_tags" do
+      plugin = Plugin::Instance.new
+      modifier = proc { |saving_tags, *| saving_tags.map { |name| "plugin-#{name}" } }
+      DiscoursePluginRegistry.register_modifier(plugin, :tags_for_saving, &modifier)
+      action =
+        TopicsBulkAction.new(topic.user, [topic.id], type: "manage_tags", add_tag_ids: [tag.id])
+
+      expect(action.perform!).to eq([topic.id])
+      expect(action.errors).to be_empty
+      expect(topic.reload.tags.pluck(:name)).to eq(["plugin-original"])
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(plugin, :tags_for_saving, &modifier)
     end
   end
 

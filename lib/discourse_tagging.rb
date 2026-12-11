@@ -943,7 +943,7 @@ module DiscourseTagging
     TagLocalization.where(locale: I18n.locale.to_s).where(match_sql, term).pluck(:tag_id)
   end
 
-  def self.tags_for_saving(tags_arg, guardian, opts = {})
+  def self.normalize_tag_names(tags_arg, guardian)
     return [] unless guardian.can_tag_topics? && tags_arg.present?
 
     tag_names = Tag.where_name(tags_arg).pluck(:name)
@@ -956,6 +956,13 @@ module DiscourseTagging
       tag_names = tag_names.map { |t| existing[t.downcase] || t }.uniq
     end
 
+    tag_names
+  end
+
+  def self.tags_for_saving(tags_arg, guardian, opts = {})
+    return [] unless guardian.can_tag_topics? && tags_arg.present?
+
+    tag_names = normalize_tag_names(tags_arg, guardian)
     saving_tags = opts[:unlimited] ? tag_names : tag_names[0...SiteSetting.max_tags_per_topic]
     DiscoursePluginRegistry.apply_modifier(:tags_for_saving, saving_tags, tag_names, guardian, opts)
   end

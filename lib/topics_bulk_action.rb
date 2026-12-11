@@ -348,7 +348,7 @@ class TopicsBulkAction
 
   def change_tags
     tags = resolve_tag_names || []
-    topics_with_tags.each { |t| apply_tag_revision(t, tags) }
+    topics_with_tags.each { |t| apply_tag_revision(t, tags, check_limit: true) }
   end
 
   def append_tags
@@ -402,7 +402,7 @@ class TopicsBulkAction
     return false unless topic.first_post
 
     if check_limit
-      tag_names = DiscourseTagging.tags_for_saving(tag_names, guardian, unlimited: true)
+      tag_names = DiscourseTagging.normalize_tag_names(tag_names, guardian)
       Tag
         .where_name(tag_names)
         .joins(:target_tag)
