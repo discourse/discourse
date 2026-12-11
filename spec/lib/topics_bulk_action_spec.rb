@@ -1006,6 +1006,31 @@ RSpec.describe TopicsBulkAction do
         expect(topic.reload.tags).to contain_exactly(tag1, tag2, tag3)
       end
 
+      it "rejects required parent tags that overflow the final tag set on repeated appends" do
+        SiteSetting.max_tags_per_topic = 1
+        topic.tags = []
+        Fabricate(:tag_group, tags: [tag3], parent_tag: tag1)
+
+        2.times do
+          action =
+            TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [tag3.id])
+
+          expect(action.perform!).to be_empty
+          expect(action.errors).to eq(I18n.t("tags.too_many_tags_for_topic", count: 1) => 1)
+          expect(topic.reload.tags).to be_empty
+          expect(first_post.reload.version).to eq(1)
+          expect(PostRevision.where(post: first_post)).to be_empty
+        end
+
+        SiteSetting.max_tags_per_topic = 2
+        action =
+          TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [tag3.id])
+
+        expect(action.perform!).to eq([topic.id])
+        expect(action.errors).to be_empty
+        expect(topic.reload.tags).to contain_exactly(tag1, tag3)
+      end
+
       it "deduplicates synonyms before checking the topic tag limit" do
         SiteSetting.max_tags_per_topic = 1
         topic.tags = [tag1]
@@ -1264,6 +1289,27 @@ RSpec.describe TopicsBulkAction do
     before do
       SiteSetting.tagging_enabled = true
       SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+    end
+
+    it "rejects overflow from required parent tags after applying removals" do
+      SiteSetting.max_tags_per_topic = 1
+      topic_3.tags = [tag_1]
+      Fabricate(:tag_group, tags: [tag_3], parent_tag: tag_2)
+
+      action =
+        TopicsBulkAction.new(
+          user,
+          [topic_3.id],
+          type: "manage_tags",
+          remove_tag_ids: [tag_1.id],
+          add_tag_ids: [tag_3.id],
+        )
+
+      expect(action.perform!).to be_empty
+      expect(action.errors).to eq(I18n.t("tags.too_many_tags_for_topic", count: 1) => 1)
+      expect(topic_3.reload.tags).to contain_exactly(tag_1)
+      expect(topic_3.first_post.reload.version).to eq(1)
+      expect(PostRevision.where(post: topic_3.first_post)).to be_empty
     end
 
     it "leaves overflowing topics unchanged while updating topics within the limit" do

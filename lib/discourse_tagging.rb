@@ -25,9 +25,9 @@ module DiscourseTagging
   # @param guardian [Guardian] the guardian of the user performing the action
   # @param tags_param [Array<String>, Array<Hash>] an array of tag names or an array of
   #  hashes with :id and/or :name keys (absence of id indicates new tag).
-  def self.tag_topic(topic, guardian, tags_param)
+  def self.tag_topic(topic, guardian, tags_param, enforce_limit: false)
     if tags_param.blank? || tags_param.first.is_a?(String)
-      return tag_topic_by_names(topic, guardian, tags_param)
+      return tag_topic_by_names(topic, guardian, tags_param, enforce_limit: enforce_limit)
     end
 
     tag_ids = tags_param.filter_map { |t| t[:id]&.to_i }
@@ -35,12 +35,13 @@ module DiscourseTagging
 
     tag_names = new_names
     tag_names += Tag.where(id: tag_ids).pluck(:name) if tag_ids.present?
-    tag_topic_by_names(topic, guardian, tag_names)
+    tag_topic_by_names(topic, guardian, tag_names, enforce_limit: enforce_limit)
   end
 
-  def self.tag_topic_by_names(topic, guardian, tag_names_arg, append: false)
+  def self.tag_topic_by_names(topic, guardian, tag_names_arg, append: false, enforce_limit: false)
     if guardian.can_tag?(topic)
-      tag_names = DiscourseTagging.tags_for_saving(tag_names_arg, guardian) || []
+      tag_names =
+        DiscourseTagging.tags_for_saving(tag_names_arg, guardian, unlimited: enforce_limit) || []
 
       if !tag_names.empty?
         Tag
@@ -264,6 +265,14 @@ module DiscourseTagging
         return false unless validate_required_tags_from_group(guardian, topic, category)
 
         tags = []
+      end
+
+      if enforce_limit && tags.size > SiteSetting.max_tags_per_topic
+        topic.errors.add(
+          :base,
+          I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic),
+        )
+        return false
       end
 
       yield(tags) if block_given?

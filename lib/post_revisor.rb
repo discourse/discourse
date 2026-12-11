@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :enforce_tag_limit
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -48,7 +48,8 @@ class PostRevisor
       prev_tags = topic.tags.map(&:name).sort
       return if tag_value.blank? && prev_tags.blank?
 
-      success = DiscourseTagging.tag_topic(topic, guardian, tag_value)
+      success =
+        DiscourseTagging.tag_topic(topic, guardian, tag_value, enforce_limit: enforce_tag_limit)
 
       unless success
         check_result(false)
@@ -386,6 +387,7 @@ class PostRevisor
 
     @guardian = opts[:guardian] || Guardian.new(editor)
     @topic_changes = TopicChanges.new(@topic, editor, guardian: @guardian)
+    @topic_changes.enforce_tag_limit = @opts[:enforce_tag_limit]
 
     # some normalization
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)

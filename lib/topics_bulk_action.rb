@@ -409,14 +409,13 @@ class TopicsBulkAction
         .includes(:target_tag)
         .each { |tag| tag_names[tag_names.index(tag.name)] = tag.target_tag.name }
       tag_names.uniq!
-
-      if tag_names.size > SiteSetting.max_tags_per_topic
-        @errors[I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic)] += 1
-        return false
-      end
     end
 
-    if topic.first_post.revise(@user, { tags: tag_names }, bulk_revision_opts)
+    if topic.first_post.revise(
+         @user,
+         { tags: tag_names },
+         bulk_revision_opts.merge(enforce_tag_limit: check_limit),
+       )
       @changed_ids << topic.id
       true
     else
