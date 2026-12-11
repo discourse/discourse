@@ -11,7 +11,7 @@ class Admin::FormTemplateTranslationsController < Admin::StaffController
     localization = localizations.find { |record| record.locale == locale }
 
     render json:
-             (locale ? payload(service, localization) : {}).merge(
+             (locale ? payload(service, localization, form_template, locale) : {}).merge(
                locales: localizations.to_h { |record| [record.locale, service.status(record)] },
              )
   end
@@ -20,9 +20,12 @@ class Admin::FormTemplateTranslationsController < Admin::StaffController
     form_template = FormTemplate.find(params[:id])
     service = FormTemplateTranslations.new(form_template)
     changes = params.expect(changes: [%i[key text version]])
-    localization =
-      service.save_manual!(locale: requested_locale, revision: params.require(:revision), changes:)
-    render json: payload(service, localization).merge(status: service.status(localization))
+    locale = requested_locale
+    localization = service.save_manual!(locale:, revision: params.require(:revision), changes:)
+    render json:
+             payload(service, localization, form_template, locale).merge(
+               status: service.status(localization),
+             )
   rescue FormTemplateTranslations::Stale
     render_json_error(I18n.t("form_templates.errors.stale_translation"), status: :conflict)
   end
@@ -53,7 +56,12 @@ class Admin::FormTemplateTranslationsController < Admin::StaffController
     locale
   end
 
-  def payload(service, localization)
-    { entries: service.editor_entries(localization), revision: service.revision }
+  def payload(service, localization, form_template, locale)
+    DiscoursePluginRegistry.apply_modifier(
+      :form_template_translation_payload,
+      { entries: service.editor_entries(localization), revision: service.revision },
+      form_template,
+      locale,
+    )
   end
 end

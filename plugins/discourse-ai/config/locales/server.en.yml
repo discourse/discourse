@@ -365,6 +365,9 @@ en:
       description: "Posts classified with the emotion surprise using the selected emotion classification backend."
 
   discourse_ai:
+    form_template_translation:
+      invalid_response: "AI returned an invalid translation response. Please try again."
+      unavailable: "AI translation is unavailable. Check the translation agent and language settings."
     ask_ai_reports:
       no_model: "Configure a default AI language model before generating reports."
       no_asks: "There are no questions matching the report settings in this period."

@@ -899,6 +899,10 @@ en:
           bar_done:
             one: "%{count} post"
             other: "%{count} posts"
+        form_templates:
+          suggest: "Suggest missing translations"
+          no_suggestions: "No translation suggestions are available."
+          incomplete_suggestions: "Some translations could not be suggested."
         theme_translations:
           translate:
             label: "Translate"

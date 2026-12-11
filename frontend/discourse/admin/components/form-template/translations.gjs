@@ -6,6 +6,8 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import FormTemplate from "discourse/admin/models/form-template";
 import Form from "discourse/components/form";
 import FormTemplateFormPreview from "discourse/components/modal/form-template-form-preview";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { sanitize } from "discourse/lib/text";
@@ -267,6 +269,18 @@ export default class FormTemplateTranslations extends Component {
                     @action={{fn this.preview values}}
                     @disabled={{this.saving}}
                     @label="admin.form_templates.translations.preview"
+                  />
+                  <PluginOutlet
+                    @name="form-template-translation-actions"
+                    @outletArgs={{lazyHash
+                      formTemplateId=@model.id
+                      locale=this.locale
+                      revision=this.data.revision
+                      translationData=this.data
+                      saving=this.saving
+                      values=values
+                      setValues=form.setProperties
+                    }}
                   />
                   <form.Submit />
                 </Form>

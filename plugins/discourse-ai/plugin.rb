@@ -258,6 +258,23 @@ after_initialize do
 
   on(:reviewable_created) { |reviewable| Jobs::SuggestReviewableAction.enqueue_for(reviewable) }
 
+  on(:form_template_translation_source_changed) do |form_template_id|
+    if DiscourseAi::Translation::FormTemplateLocalizer.enabled?
+      DiscourseAi::Translation.locales.each do |locale|
+        Jobs.enqueue(:localize_form_template, form_template_id:, locale:)
+      end
+    end
+  end
+
+  register_modifier(:form_template_translation_payload) do |payload, form_template, locale|
+    payload.merge(
+      ai_suggestions_available:
+        DiscourseAi::Translation::FormTemplateLocalizer.enabled? && form_template.locale.present? &&
+          !LocaleNormalizer.is_same?(form_template.locale, locale) &&
+          DiscourseAi::Translation.locales.include?(locale),
+    )
+  end
+
   # Invalidate even while the plugin is disabled so re-enabling it cannot expose an old decision.
   DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
     if status == :pending && reviewable.is_a?(ReviewableFlaggedProfile)

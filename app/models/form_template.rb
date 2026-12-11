@@ -31,6 +31,7 @@ class FormTemplate < ActiveRecord::Base
   has_many :categories, through: :category_form_templates
 
   after_update :prune_removed_translation_entries, if: :saved_change_to_template?
+  after_save_commit :notify_translation_source_changed
 
   class NotAllowed < StandardError
   end
@@ -101,6 +102,14 @@ class FormTemplate < ActiveRecord::Base
     localizations.find_each do |localization|
       entries = localization.entries.slice(*keys)
       localization.update!(entries:) if entries != localization.entries
+    end
+  end
+
+  def notify_translation_source_changed
+    return if !SiteSetting.content_localization_enabled || locale.blank?
+
+    if saved_change_to_template? || saved_change_to_name? || saved_change_to_locale?
+      DiscourseEvent.trigger(:form_template_translation_source_changed, id)
     end
   end
 

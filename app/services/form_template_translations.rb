@@ -173,7 +173,34 @@ class FormTemplateTranslations
     "complete"
   end
 
+  def remaining_automatic_capacity(entries)
+    [translation_length_limit - current_translation_length(entries), 0].max
+  end
+
+  def merge_automatic_entries(entries, updates)
+    merged = entries.dup
+    length = current_translation_length(entries)
+    limit = translation_length_limit
+    updates
+      .sort_by do |key, entry|
+        entry.fetch("text").length - entries[key]&.fetch("text")&.length.to_i
+      end
+      .each do |key, entry|
+        previous_length = merged[key]&.fetch("text")&.length.to_i
+        new_length = length - previous_length + entry.fetch("text").length
+        next if new_length > limit && new_length > length
+
+        merged[key] = entry
+        length = new_length
+      end
+    merged
+  end
+
   private
+
+  def translation_length_limit
+    SiteSetting.max_form_template_content_length + SiteSetting.max_form_template_title_length
+  end
 
   def current_translation_length(entries)
     entries.slice(*slots.keys).values.sum { |entry| entry.fetch("text").length }
