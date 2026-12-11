@@ -75,6 +75,14 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Cohere do
       description: "Will search using Google",
       parameters: [
         { name: "query", description: "The search query", type: "string", required: true },
+        {
+          name: "categories",
+          description: "Categories to search",
+          type: "array",
+          item_type: "string",
+          required: true,
+          enum: [%w[help docs], ["feedback"]],
+        },
       ],
     }
 
@@ -124,6 +132,12 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Cohere do
             query: {
               description: "The search query",
               type: "str",
+              required: true,
+            },
+            categories: {
+              description:
+                "Categories to search\nChoose one of these values: #{[%w[help docs], ["feedback"]].to_json}.",
+              type: "List[str]",
               required: true,
             },
           },
