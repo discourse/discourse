@@ -102,6 +102,12 @@ function previewHref(node, parent, index) {
   }
 }
 
+function matchesUrlAt(text, url, index) {
+  return getLinkify()
+    .match(text)
+    ?.some((match) => match.index === index && match.raw === url);
+}
+
 function takesOneboxSlot(doc, node, pos) {
   if (ONEBOX_NODE_TYPES.has(node.type.name)) {
     return true;
@@ -246,15 +252,20 @@ const extension = {
       state.text(node.attrs.url, false);
     },
     onebox_inline(state, node, parent, index) {
-      if (!isWhiteSpace(state.out, state.out.length - 1)) {
+      const { url } = node.attrs;
+      const prev = parent.maybeChild(index - 1)?.text;
+      if (
+        !isWhiteSpace(state.out, state.out.length - 1) &&
+        (!prev || !matchesUrlAt(prev + url, url, prev.length))
+      ) {
         state.write(" ");
       }
 
-      state.text(node.attrs.url, false);
+      state.text(url, false);
+      state.linkifyEnd = state.out.length;
 
-      const nextSibling =
-        parent.childCount > index + 1 ? parent.child(index + 1) : null;
-      if (nextSibling?.isText && !isWhiteSpace(nextSibling.text, 0)) {
+      const next = parent.maybeChild(index + 1)?.text;
+      if (next && !isWhiteSpace(next, 0) && !matchesUrlAt(url + next, url, 0)) {
         state.write(" ");
       }
     },

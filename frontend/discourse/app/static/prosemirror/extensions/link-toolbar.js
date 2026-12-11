@@ -157,9 +157,14 @@ class LinkToolbarPluginView {
   }
 
   #updateLinkState(markRange) {
+    const node = this.#view.state.doc.nodeAt(markRange.from);
     const attrs = {
       ...markRange.mark.attrs,
       range: markRange,
+      plainText:
+        node.isText &&
+        node.marks.length === 1 &&
+        node.nodeSize === markRange.to - markRange.from,
       head: this.#view.state.selection.head,
     };
 
@@ -289,6 +294,7 @@ class LinkToolbarPluginView {
 
   #canShowPreview() {
     if (
+      !this.#linkState.plainText ||
       !AUTO_LINKS.includes(this.#linkState.markup) ||
       !this.#utils.getLinkify().matchAtStart(this.#linkState.href)
     ) {

@@ -315,6 +315,34 @@ module(
       assert.strictEqual(editor.value, `see ${url}\nnext`);
     });
 
+    test("undoing an inline preview preserves adjacent brackets in the draft", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x");
+      const { view } = editor;
+      view.dispatch(
+        closeHistory(view.state.tr.insertText(`see [${URL}] here`, 1, 2))
+      );
+      const original = editor.value;
+      await settled();
+      assert.dom("a.inline-onebox").exists();
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      assert.strictEqual(editor.value, original + "!");
+      undo(view.state, view.dispatch);
+      undo(view.state, view.dispatch);
+      assert.dom("a.inline-onebox").doesNotExist();
+      assert.strictEqual(view.state.doc.textContent, `see [${URL}] here`);
+      assert.strictEqual(editor.value, original);
+    });
+
+    test("a formatted autolink cannot request a preview", async function (assert) {
+      const [editor] = await setupRichEditor(assert, `**<${URL}>**`, {
+        withMenus: true,
+      });
+      moveCursorTo(editor.view, 3);
+      await settled();
+      assert.dom(".composer-link-toolbar__edit").exists();
+      assert.dom(".composer-link-toolbar__show-preview").doesNotExist();
+    });
+
     test("a deferred onebox keeps newly typed text before the URL", async function (assert) {
       const editor = await typePastOnebox(assert);
       const { view } = editor;
