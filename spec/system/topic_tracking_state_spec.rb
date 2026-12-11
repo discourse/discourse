@@ -33,7 +33,7 @@ describe "Topic tracking state" do
       new_topic = publish_new_topic([tag])
 
       try_until_success(reason: "relies on MessageBus updates") do
-        expect(page).to have_css(".show-more", text: /1.*new/)
+        expect(page).to have_css(".show-more", text: I18n.t("js.topic_count_latest", count: 1))
       end
 
       find(".show-more").click
@@ -61,7 +61,7 @@ describe "Topic tracking state" do
       normal_topic = publish_new_topic([])
 
       try_until_success(reason: "relies on MessageBus updates") do
-        expect(page).to have_css(".show-more", text: /1.*new/)
+        expect(page).to have_css(".show-more", text: I18n.t("js.topic_count_latest", count: 1))
       end
 
       find(".show-more").click

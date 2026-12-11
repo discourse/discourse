@@ -193,7 +193,7 @@ RSpec.describe "Nested view" do
       nested_view.visit_nested(topic)
 
       expect(nested_view).to have_nested_view
-      expect(page).to have_css(".nested-view__empty", text: "No replies yet.")
+      expect(page).to have_css(".nested-view__empty", text: I18n.t("js.nested_replies.no_replies"))
     end
   end
 

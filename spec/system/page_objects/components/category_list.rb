@@ -30,7 +30,10 @@ module PageObjects
       end
 
       def click_new_posts_badge(count: 1)
-        page.find(".new-posts", text: "#{count} new").click
+        page.find(
+          ".new-posts",
+          text: I18n.t("js.filters.new.lower_title_with_count", count: count),
+        ).click
       end
 
       def click_topic(topic)

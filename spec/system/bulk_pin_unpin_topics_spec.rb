@@ -72,10 +72,24 @@ describe "Bulk pin and unpin topics" do
     topic_list_header.click_bulk_select_topics_dropdown
     topic_list_header.click_bulk_button("pin-topics")
 
+    # The category badge is followed by whitespace, which shows before the colon in English.
     expect(topic_bulk_actions_modal).to have_pin_stats_text(
-      "Topics currently pinned in #{category.name} : 1",
+      ActionView::Base
+        .full_sanitizer
+        .sanitize(
+          I18n.t(
+            "js.topic.feature_topic.already_pinned",
+            categoryLink: "#{category.name} ",
+            count: 1,
+          ),
+        )
+        .squeeze(" "),
     )
-    expect(topic_bulk_actions_modal).to have_pin_stats_text("Topics currently pinned globally: 4")
+    expect(topic_bulk_actions_modal).to have_pin_stats_text(
+      ActionView::Base.full_sanitizer.sanitize(
+        I18n.t("js.topic.feature_topic.already_pinned_globally", count: 4),
+      ),
+    )
 
     topic_bulk_actions_modal.pin_globally_date_selector.expand
     topic_bulk_actions_modal.pin_globally_date_selector.select_row_by_value("next_month")
