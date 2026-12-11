@@ -235,7 +235,7 @@ module(
       assert.dom(".date-picker").hasValue("2100-12-20", "keeps the date");
     });
 
-    test("disables the time input when the date is cleared", async function (assert) {
+    test("disables the time input when the date is cleared, and keeps the time", async function (assert) {
       const timezone = this.currentUser.user_option.timezone;
       this.clock = fakeTime("2100-12-13T08:00:00", timezone, true);
       const input = tracked("2100-12-20 11:10");
@@ -253,6 +253,10 @@ module(
 
       assert.strictEqual(input.value, null, "clears the input");
       assert.dom(".time-input").isDisabled();
+
+      await fillIn(".date-picker", "2100-12-21");
+
+      assert.true(input.value.startsWith("2100-12-21 11:10"), "keeps the time");
     });
 
     test("doesn't mutate customShortcuts", async function (assert) {

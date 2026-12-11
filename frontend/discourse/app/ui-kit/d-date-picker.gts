@@ -116,6 +116,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   @action
   onChange(event: Event) {
     const input = event.target as HTMLInputElement;
+    this.#typed = null;
 
     // Pikaday reports a Delete in its calendar only as a change. It also clears
     // itself on Backspace anywhere on the page, so only a clear made in this

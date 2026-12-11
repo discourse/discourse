@@ -202,8 +202,10 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
   @action
   onChangeDate(date: string | null) {
     this.state.date = date || null;
+    // The time stays for the date that replaces this one.
     if (!date) {
-      this.state.time = null;
+      this.args.onChangeInput?.(null);
+      return;
     }
 
     this.#dateTimeChanged(date, this.state.time);

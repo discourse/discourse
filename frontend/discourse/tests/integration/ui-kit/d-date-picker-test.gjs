@@ -81,6 +81,24 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     assert.dom("input.date-picker").hasValue("2026-1");
   });
 
+  test("follows the value once typed text is committed", async function (assert) {
+    const value = tracked("2026-12-01");
+    const onSelect = (date) => (value.value = date);
+
+    await render(
+      <template>
+        <DDatePicker @onSelect={{onSelect}} @value={{value.value}} />
+      </template>
+    );
+    await fillIn("input.date-picker", "not a date");
+    assert.strictEqual(value.value, "");
+
+    value.value = null;
+    await settled();
+
+    assert.dom("input.date-picker").hasNoValue();
+  });
+
   test("reports a date cleared with Delete in the calendar", async function (assert) {
     let selected;
     const onSelect = (date) => (selected = date);
