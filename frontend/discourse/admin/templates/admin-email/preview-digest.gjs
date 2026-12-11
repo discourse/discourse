@@ -20,7 +20,7 @@ export default <template>
         <div class="inline-form">
           <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
           <DatePickerPast
-            id="last-seen"
+            @id="last-seen"
             @onSelect={{fn (mut @controller.lastSeen)}}
             @value={{@controller.lastSeen}}
           />

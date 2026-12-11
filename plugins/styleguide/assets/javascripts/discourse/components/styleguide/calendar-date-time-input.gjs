@@ -42,11 +42,19 @@ export default class StyleguideCalendarDateTimeInput extends Component {
 
       <Controls>
         <Row @name="Min date">
-          <DDatePicker @defaultDate="YYYY-MM-DD" @value={{this.minDate}} />
+          <DDatePicker
+            @defaultDate="YYYY-MM-DD"
+            @onSelect={{fn (mut this.minDate)}}
+            @value={{this.minDate}}
+          />
         </Row>
 
         <Row @name="Date">
-          <DDatePicker @defaultDate="YYYY-MM-DD" @value={{this.date}} />
+          <DDatePicker
+            @defaultDate="YYYY-MM-DD"
+            @onSelect={{this.changeDate}}
+            @value={{this.date}}
+          />
         </Row>
 
         <Row @name="Time">

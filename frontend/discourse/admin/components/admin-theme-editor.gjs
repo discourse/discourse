@@ -1,7 +1,8 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { untrack } from "@glimmer/validator";
 import { concat } from "@ember/helper";
-import { action, get } from "@ember/object";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -37,18 +38,16 @@ export default class AdminThemeEditor extends Component {
 
   @tracked showAdvanced;
 
-  // The theme's field values aren't tracked, so the editor keeps its last edit.
-  #lastEdit = tracked(null);
+  // Field values change in place, so edits bump this to rerender.
+  #revision = tracked(0);
 
   get activeSection() {
     const { currentTargetName, fieldName, theme } = this.args;
-    const edit = this.#lastEdit.value;
-    const themeValue =
-      edit?.theme === theme &&
-      edit.target === currentTargetName &&
-      edit.name === fieldName
-        ? edit.value
-        : theme.getField(currentTargetName, fieldName);
+    void this.#revision.value;
+    // A save replaces the fields; rerendering then would overwrite newer typing.
+    const themeValue = untrack(() =>
+      theme.getField(currentTargetName, fieldName)
+    );
     if (!themeValue && fieldName === "js") {
       return JS_DEFAULT_VALUE;
     }
@@ -156,9 +155,10 @@ export default class AdminThemeEditor extends Component {
   }
 
   get error() {
-    const { theme } = this.args;
-    get(theme, "theme_fields")?.forEach((field) => get(field, "error"));
-    return theme.getError(this.args.currentTargetName, this.args.fieldName);
+    return this.args.theme.getError(
+      this.args.currentTargetName,
+      this.args.fieldName
+    );
   }
 
   @action
@@ -171,12 +171,7 @@ export default class AdminThemeEditor extends Component {
       this.args.fieldName,
       value
     );
-    this.#lastEdit.value = {
-      theme: this.args.theme,
-      target: this.args.currentTargetName,
-      name: this.args.fieldName,
-      value,
-    };
+    this.#revision.value++;
   }
 
   @action

@@ -1,0 +1,47 @@
+import { fillIn, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import { forceMobile } from "discourse/lib/mobile";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DDatePicker from "discourse/ui-kit/d-date-picker";
+
+module("Integration | ui-kit | DDatePicker", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("applies attributes to the wrapper", async function (assert) {
+    await render(<template><DDatePicker class="foo" id="bar" /></template>);
+
+    assert.dom(".date-picker-wrapper.foo#bar").exists();
+    assert.dom("input.date-picker").doesNotHaveAttribute("id");
+  });
+
+  test("reports a cleared date", async function (assert) {
+    let selected;
+    const onSelect = (date) => (selected = date);
+
+    await render(
+      <template>
+        <DDatePicker @onSelect={{onSelect}} @value="2026-12-01" />
+      </template>
+    );
+    await fillIn("input.date-picker", "");
+
+    assert.strictEqual(selected, "");
+  });
+
+  test("reports a cleared native date", async function (assert) {
+    forceMobile();
+    let selected;
+    const onSelect = (date) => (selected = date);
+
+    await render(
+      <template>
+        <DDatePicker @onSelect={{onSelect}} @value="2026-12-01" />
+      </template>
+    );
+    await fillIn("input.date-picker", "2026-12-05");
+    assert.strictEqual(selected, "2026-12-05", "reports a picked date");
+
+    await fillIn("input.date-picker", "");
+    assert.strictEqual(selected, "", "reports a cleared date");
+  });
+});

@@ -1,8 +1,9 @@
 import Component from "@glimmer/component";
-import { schedule } from "@ember/runloop";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
+import type Pikaday from "pikaday";
 import type Site from "discourse/models/site";
 import { i18n } from "discourse-i18n";
 
@@ -10,12 +11,6 @@ import { i18n } from "discourse-i18n";
 declare const moment: typeof import("moment");
 
 const DATE_FORMAT = "YYYY-MM-DD";
-
-/** The picker controlling the input: Pikaday on desktop, the native date input on mobile. */
-interface Picker {
-  setDate?(date: Date | null, preventOnSelect?: boolean): void;
-  destroy(): void;
-}
 
 /** The options that subclasses add to the Pikaday picker. */
 export interface DDatePickerOptions {
@@ -30,7 +25,7 @@ interface DDatePickerSignature {
     /** The selected date, as a `YYYY-MM-DD` string or a `Date`. */
     value?: string | Date | null;
 
-    /** Called with the picked date as a `YYYY-MM-DD` string. */
+    /** Called with the picked date as a `YYYY-MM-DD` string, or `""` when cleared. */
     onSelect?: (date: string) => void;
 
     /** The id of the wrapper element. */
@@ -51,7 +46,7 @@ interface DDatePickerSignature {
     /** The date the calendar opens on, for subclasses that pick around one. */
     defaultDate?: string | Date | null;
   };
-  Element: HTMLInputElement;
+  Element: HTMLDivElement;
 }
 
 /**
@@ -63,13 +58,13 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   loadDatePicker = modifier((element: HTMLElement) => {
     if (this.site.mobileView) {
-      this._loadNativePicker(element);
-    } else {
-      const container = this.args.containerId
-        ? document.getElementById(this.args.containerId)
-        : null;
-      this._loadPikadayPicker(element, container);
+      return;
     }
+
+    const container = this.args.containerId
+      ? document.getElementById(this.args.containerId)
+      : null;
+    this._loadPikadayPicker(element, container);
 
     return () => {
       this._picker?.destroy();
@@ -77,7 +72,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     };
   });
 
-  _picker: Picker | null = null;
+  _picker: Pikaday | null = null;
 
   get placeholder() {
     return this.args.placeholder || i18n("dates.placeholder");
@@ -92,52 +87,52 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     return this.site.mobileView ? "date" : "text";
   }
 
+  @action
+  onChange(event: Event & { firedBy?: unknown }) {
+    const { value } = event.target as HTMLInputElement;
+
+    // Pikaday reports picked and typed dates, but not a field the user cleared.
+    // Its own updates carry `firedBy`.
+    if (this.site.mobileView || (!value && !event.firedBy)) {
+      this._handleSelection(value);
+    }
+  }
+
   async _loadPikadayPicker(
     element: HTMLElement,
     container: HTMLElement | null
   ) {
-    const { default: Pikaday } = await waitForPromise(import("pikaday"));
-
-    schedule("afterRender", () => {
-      if (this.isDestroying) {
-        return;
-      }
-
-      const options = {
-        field: element.querySelector(".date-picker"),
-        container: container || null,
-        bound: container === null,
-        format: DATE_FORMAT,
-        firstDay: 1,
-        minDate: this.args.minDate,
-        maxDate: this.args.maxDate,
-        i18n: {
-          previousMonth: i18n("dates.previous_month"),
-          nextMonth: i18n("dates.next_month"),
-          months: moment.months(),
-          weekdays: moment.weekdays(),
-          weekdaysShort: moment.weekdaysMin(),
-        },
-        onSelect: (date: Date) => this._handleSelection(date),
-      };
-
-      const picker: Picker = new Pikaday(Object.assign(options, this._opts()));
-      this._picker = picker;
-
-      if (this.args.value) {
-        picker.setDate?.(moment(this.args.value).toDate(), true);
-      } else {
-        picker.setDate?.(null);
-      }
-    });
-  }
-
-  _loadNativePicker(element: HTMLElement) {
-    const input = element.querySelector<HTMLInputElement>("input.date-picker");
-    if (input) {
-      input.onchange = () => this._handleSelection(input.value);
+    const { default: PikadayClass } = await waitForPromise(import("pikaday"));
+    if (this.isDestroying) {
+      return;
     }
-    this._picker = { destroy: () => {} };
+
+    const options = {
+      field: element.querySelector(".date-picker"),
+      container: container || null,
+      bound: container === null,
+      format: DATE_FORMAT,
+      firstDay: 1,
+      minDate: this.args.minDate,
+      maxDate: this.args.maxDate,
+      i18n: {
+        previousMonth: i18n("dates.previous_month"),
+        nextMonth: i18n("dates.next_month"),
+        months: moment.months(),
+        weekdays: moment.weekdays(),
+        weekdaysShort: moment.weekdaysMin(),
+      },
+      onSelect: (date: Date) => this._handleSelection(date),
+    };
+
+    const picker = new PikadayClass(Object.assign(options, this._opts()));
+    this._picker = picker;
+
+    if (this.args.value) {
+      picker.setDate(moment(this.args.value).toDate(), true);
+    } else {
+      picker.setDate(null);
+    }
   }
 
   _handleSelection(value: Date | string) {
@@ -145,7 +140,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
       return;
     }
 
-    this.args.onSelect?.(moment(value).format(DATE_FORMAT));
+    this.args.onSelect?.(value ? moment(value).format(DATE_FORMAT) : "");
   }
 
   _opts(): DDatePickerOptions | null {
@@ -153,14 +148,19 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   }
 
   <template>
-    <div class="date-picker-wrapper" id={{@id}} {{this.loadDatePicker}}>
+    <div
+      class="date-picker-wrapper"
+      id={{@id}}
+      ...attributes
+      {{this.loadDatePicker}}
+    >
       <input
         autocomplete="off"
+        class="date-picker"
         placeholder={{this.placeholder}}
         type={{this.inputType}}
         value={{this.inputValue}}
-        ...attributes
-        class="date-picker"
+        {{on "change" this.onChange}}
       />
     </div>
   </template>

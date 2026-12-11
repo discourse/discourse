@@ -13,16 +13,16 @@ export default class DiscourseTopic extends Component {
   @service scrollManager;
 
   setup = modifier((element) => {
-    this.#inDOM = true;
     this.scrollManager.bindScrolling(this);
     window.addEventListener("resize", this.scrolled);
     element.addEventListener("click", this._trackLinkClick);
+    this.appEvents.on("discourse:focus-changed", this, "gotFocus");
 
     return () => {
-      this.#inDOM = false;
       this.scrollManager.unbindScrolling(this);
       window.removeEventListener("resize", this.scrolled);
       element.removeEventListener("click", this._trackLinkClick);
+      this.appEvents.off("discourse:focus-changed", this, "gotFocus");
     };
   });
 
@@ -34,20 +34,8 @@ export default class DiscourseTopic extends Component {
     }
   });
 
-  #inDOM = false;
+  #hasScrolled;
   #lastEnteredAt = this.args.enteredAt;
-
-  constructor() {
-    super(...arguments);
-    this.appEvents.on("discourse:focus-changed", this, "gotFocus");
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-
-    // this happens after route exit, stuff could have trickled in
-    this.appEvents.off("discourse:focus-changed", this, "gotFocus");
-  }
 
   gotFocus(hasFocus) {
     if (hasFocus) {
@@ -58,12 +46,16 @@ export default class DiscourseTopic extends Component {
   // The user has scrolled the window, or it is finished rendering and ready for processing.
   @bind
   scrolled() {
-    if (this.isDestroying || !this.#inDOM) {
+    if (this.isDestroying) {
       return;
     }
 
     const offset = window.pageYOffset || document.documentElement.scrollTop;
-    this.args.setHasScrolled?.(offset > 0);
+    // This runs on every scroll tick, so only report a change.
+    if (this.#hasScrolled !== offset > 0) {
+      this.#hasScrolled = offset > 0;
+      this.args.setHasScrolled?.(this.#hasScrolled);
+    }
 
     // Trigger a scrolled event
     this.appEvents.trigger("topic:scrolled", offset);

@@ -1,7 +1,11 @@
-import { render, waitFor } from "@ember/test-helpers";
+import { trackedObject } from "@ember/reactive/collections";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminThemeEditor from "discourse/admin/components/admin-theme-editor";
-import { fillInCodeEditor } from "discourse/tests/helpers/code-editor-helper";
+import {
+  codeEditorValue,
+  fillInCodeEditor,
+} from "discourse/tests/helpers/code-editor-helper";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 module("Integration | Component | AdminThemeEditor", function (hooks) {
@@ -34,5 +38,48 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
       "a { color: $primary; }",
       "saves the edit to the theme"
     );
+  });
+
+  test("shows the saved field after switching back to it", async function (assert) {
+    const theme = this.owner.lookup("service:store").createRecord("theme", {
+      id: 1,
+      name: "Theme",
+      theme_fields: [
+        { target: "common", name: "scss", value: "a {}" },
+        { target: "common", name: "header", value: "<b></b>" },
+      ],
+    });
+    const state = trackedObject({ fieldName: "scss" });
+
+    await render(
+      <template>
+        <AdminThemeEditor
+          @currentTargetName="common"
+          @fieldName={{state.fieldName}}
+          @theme={{theme}}
+        />
+      </template>
+    );
+    await waitFor(".code-editor .codemirror-editor");
+    await fillInCodeEditor(".code-editor", "a { color: red; }");
+
+    // A save response carries what the server stored.
+    theme.set("theme_fields", [
+      { target: "common", name: "scss", value: "a { color: blue; }" },
+      { target: "common", name: "header", value: "<b></b>" },
+    ]);
+    await settled();
+    assert.strictEqual(
+      codeEditorValue(".code-editor"),
+      "a { color: red; }",
+      "keeps the current typing"
+    );
+
+    state.fieldName = "header";
+    await settled();
+    state.fieldName = "scss";
+    await settled();
+
+    assert.strictEqual(codeEditorValue(".code-editor"), "a { color: blue; }");
   });
 });
