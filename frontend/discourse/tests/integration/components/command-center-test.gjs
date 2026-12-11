@@ -2,9 +2,12 @@ import {
   click,
   fillIn,
   find,
+  findAll,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -312,6 +315,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .dom('[data-command-id="async:late"]')
       .exists("renders delayed async item");
 
+    await fillIn(".command-center__input", "");
     await fillIn(".command-center__input", "sync");
     await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
     await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
@@ -514,6 +518,218 @@ module("Integration | Component | CommandCenter", function (hooks) {
     assert.true(
       closeSpy.calledOnce,
       "invokes closeModal when pressing Escape inside focused non-empty input"
+    );
+  });
+
+  test("locks group order on ArrowDown or pointermove so late async results append below", async function (assert) {
+    let resolveDelayedAsync;
+
+    registerCommandCenterProvider({
+      id: "sync-order-test",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "sync:nav-1",
+            label: "Helena overview",
+            group: "navigation",
+            url: "/helena-1",
+          },
+          {
+            id: "sync:nav-2",
+            label: "Helena settings",
+            group: "navigation",
+            url: "/helena-2",
+          },
+        ];
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "late-user-test",
+      async: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() === "helena") {
+          return new Promise((resolve) => {
+            resolveDelayedAsync = () =>
+              resolve([
+                {
+                  id: "user:helena",
+                  label: "helena",
+                  group: "users",
+                  url: "/u/helena",
+                },
+              ]);
+          });
+        }
+
+        return Promise.resolve([]);
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "helena");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    assert
+      .dom('[data-command-id="sync:nav-2"]')
+      .hasClass("is-selected", "highlights second sync item on ArrowDown");
+
+    resolveDelayedAsync();
+    await settled();
+
+    const groupsAfterArrow = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.true(
+      groupsAfterArrow.indexOf("navigation") <
+        groupsAfterArrow.indexOf("users"),
+      "keeps already-rendered navigation group above late direct user match after ArrowDown"
+    );
+    assert
+      .dom('[data-command-id="sync:nav-2"]')
+      .hasClass(
+        "is-selected",
+        "does not hijack selection after ArrowDown lock"
+      );
+
+    await fillIn(".command-center__input", "other");
+    resolveDelayedAsync = null;
+    await fillIn(".command-center__input", "helena");
+
+    await triggerEvent(".command-center__results", "pointermove");
+    resolveDelayedAsync();
+    await settled();
+
+    const groupsAfterPointer = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.true(
+      groupsAfterPointer.indexOf("navigation") <
+        groupsAfterPointer.indexOf("users"),
+      "keeps already-rendered navigation group above late async match after pointermove"
+    );
+  });
+
+  test("retains matching stale async results across query refinement", async function (assert) {
+    let resolveFollowUp;
+
+    registerCommandCenterProvider({
+      id: "refine-async-test",
+      async: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query === "ele") {
+          return Promise.resolve([
+            {
+              id: "async:elena",
+              label: "elena",
+              group: "users",
+              url: "/u/elena",
+            },
+          ]);
+        }
+
+        if (query === "elen") {
+          return new Promise((resolve) => {
+            resolveFollowUp = () =>
+              resolve([
+                {
+                  id: "async:elena",
+                  label: "elena",
+                  group: "users",
+                  url: "/u/elena",
+                },
+              ]);
+          });
+        }
+
+        return Promise.resolve([]);
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "ele");
+
+    assert
+      .dom('[data-command-id="async:elena"]')
+      .exists("renders initial async result");
+    assert
+      .dom('[data-command-id="search:all:ele"]')
+      .exists("renders initial search fallback result");
+
+    await fillIn(".command-center__input", "elen");
+
+    assert
+      .dom('[data-command-id="async:elena"]')
+      .exists("keeps matching async item visible while refinement is pending");
+    assert
+      .dom('[data-command-id="async:elena"] mark.command-center__highlight')
+      .hasText("elen", "re-highlights stale match for the refined query");
+    assert
+      .dom('[data-command-id="search:all:ele"]')
+      .doesNotExist("drops stale search fallback item during refinement");
+
+    resolveFollowUp();
+    await settled();
+
+    await fillIn(".command-center__input", "zzunrelated");
+    assert
+      .dom('[data-command-id="async:elena"]')
+      .doesNotExist("drops non-matching async item immediately on new query");
+  });
+
+  test("appends slow async provider results below fast results", async function (assert) {
+    registerCommandCenterProvider({
+      id: "fast-entity-test",
+      async: true,
+      priority: 10,
+      slow: false,
+      modes: ["default"],
+      getItems() {
+        return Promise.resolve([
+          {
+            id: "fast:item",
+            label: "zzprobe",
+            group: "users",
+            url: "/u/zzprobe",
+          },
+        ]);
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "slow-contextual-test",
+      async: true,
+      priority: 20,
+      slow: true,
+      modes: ["default"],
+      async getItems() {
+        await Promise.resolve();
+        return [
+          {
+            id: "slow:contextual",
+            label: "zzprobe topic",
+            group: "contextual",
+            url: "/t/zzprobe/1",
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "zzprobe");
+    await waitUntil(() => find('[data-command-id="slow:contextual"]'));
+
+    const groups = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.true(groups.includes("users"), "renders fast async group");
+    assert.true(groups.includes("contextual"), "renders slow async group");
+    assert.true(
+      groups.indexOf("users") < groups.indexOf("contextual"),
+      "appends slow provider below already-rendered fast group despite higher normal priority"
     );
   });
 });

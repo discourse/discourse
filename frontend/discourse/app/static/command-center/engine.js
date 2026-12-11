@@ -14,9 +14,14 @@ import { actionsProvider } from "discourse/static/command-center/providers/actio
 import {
   adminNavProvider,
   adminProvider,
+  cachedAdminCatalogProvider,
+  preloadAdminSearchData,
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
-import { searchProvider } from "discourse/static/command-center/providers/search-provider";
+import {
+  entitySearchProvider,
+  fullTextSearchProvider,
+} from "discourse/static/command-center/providers/search-provider";
 import {
   sanitizeCommandUrl,
   sanitizeHexColor,
@@ -312,7 +317,20 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
   }
 
   if (scope === "admin") {
-    return scopedItems.slice(0, 15).map(withPlainSegments);
+    const adminItems = [];
+    const reportItems = [];
+
+    for (const item of scopedItems) {
+      if (item.group === "reports") {
+        if (reportItems.length < 10) {
+          reportItems.push(withPlainSegments(item));
+        }
+      } else if (adminItems.length < 15) {
+        adminItems.push(withPlainSegments(item));
+      }
+    }
+
+    return [...adminItems, ...reportItems];
   }
 
   if (scope) {
@@ -458,6 +476,27 @@ function runSyncProvider(
   return provider.getItems(query, effectiveContext);
 }
 
+export function preloadProviders(context) {
+  if (!context) {
+    return Promise.resolve([]);
+  }
+
+  const tasks = [preloadAdminSearchData(context)];
+
+  for (const provider of getExternalProviders()) {
+    try {
+      const result = provider.preload?.(context);
+      if (result) {
+        tasks.push(result);
+      }
+    } catch {
+      // Keep preloading resilient if an extension provider throws.
+    }
+  }
+
+  return Promise.allSettled(tasks);
+}
+
 export function buildContext(owner) {
   const router = owner?.lookup("service:router");
   const discovery = owner?.lookup("service:discovery");
@@ -528,6 +567,7 @@ export function getSyncItems({
     navigationProvider,
     actionsProvider,
     adminNavProvider,
+    cachedAdminCatalogProvider,
     ...getExternalProviders().filter((provider) => !provider.async),
   ].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
 
@@ -640,12 +680,107 @@ export function getSyncItems({
   return results;
 }
 
+function formatAsyncProviderItems(
+  rawItems,
+  { effectiveScope, matchQuery, store }
+) {
+  const items = [];
+  if (!Array.isArray(rawItems)) {
+    return items;
+  }
+
+  for (const rawItem of rawItems) {
+    const item = sanitizeItem(rawItem);
+    if (!item || !matchesScope(item, effectiveScope)) {
+      continue;
+    }
+
+    if (matchQuery) {
+      const match = scoreCommandItem(item, matchQuery);
+      items.push({
+        ...item,
+        score:
+          (match?.score || 100) +
+          frecencyBonus(item.id, store.counts) +
+          (item.prioritized ? 20 : 0),
+        matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
+        labelSegments: match
+          ? highlightSegments(item.label, match.labelRanges)
+          : [{ text: item.label || "", match: false }],
+      });
+    } else {
+      items.push({
+        ...item,
+        labelSegments: [{ text: item.label || "", match: false }],
+      });
+    }
+  }
+
+  return items;
+}
+
+export function filterStaleAsyncItems(
+  items,
+  { query = "", scope = null, context } = {}
+) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
+
+  const trimmed = query.trim();
+  const effectiveScope = resolveQueryScope(trimmed, scope);
+  const matchQuery = stripQueryPrefix(trimmed);
+  if (!matchQuery) {
+    return [];
+  }
+
+  const resolvedContext = context || {};
+  const isDefaultAdminBlocked = !effectiveScope && matchQuery.length < 2;
+  const store = readRecentsStore(
+    resolvedContext.keyValueStore,
+    resolvedContext.currentUser
+  );
+
+  const filtered = [];
+  for (const item of items) {
+    if (
+      !item ||
+      item.group === "search" ||
+      !matchesScope(item, effectiveScope) ||
+      (isDefaultAdminBlocked &&
+        (item.group === "admin" ||
+          item.group === "reports" ||
+          item.group === "admin_settings"))
+    ) {
+      continue;
+    }
+
+    const match = scoreCommandItem(item, matchQuery);
+    if (!match) {
+      continue;
+    }
+
+    filtered.push({
+      ...item,
+      score:
+        match.score +
+        frecencyBonus(item.id, store.counts) +
+        (item.prioritized ? 20 : 0),
+      matchTier: effectiveMatchTier(item, match.matchTier),
+      labelSegments: highlightSegments(item.label, match.labelRanges),
+    });
+  }
+
+  return filtered;
+}
+
 export async function getAsyncItems({
   query = "",
   scope = null,
   context,
   owner,
   signal,
+  onProviderUpdate,
 } = {}) {
   const trimmed = query.trim();
   const effectiveScope = resolveQueryScope(trimmed, scope);
@@ -656,74 +791,103 @@ export async function getAsyncItems({
   const activeMode = effectiveScope || "default";
   const providers = [
     adminProvider,
-    searchProvider,
+    entitySearchProvider,
+    fullTextSearchProvider,
     ...getExternalProviders().filter((provider) => provider.async),
   ].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
 
   const matchingProviders = providers.filter(
     (provider) => !provider.modes || provider.modes.includes(activeMode)
   );
-
-  const settled = await Promise.allSettled(
-    matchingProviders.map((provider) =>
-      Promise.resolve().then(() =>
-        provider.getItems(query, effectiveContext, signal)
-      )
-    )
-  );
-
-  if (signal?.aborted) {
-    return [];
-  }
+  const matchingProviderIds = matchingProviders.map((provider) => provider.id);
+  const fastProviderIds = matchingProviders
+    .filter((provider) => !provider.slow)
+    .map((provider) => provider.id);
 
   const matchQuery = stripQueryPrefix(trimmed);
   const store = readRecentsStore(
     effectiveContext.keyValueStore,
     effectiveContext.currentUser
   );
+
+  const settled = await Promise.allSettled(
+    matchingProviders.map(async (provider) => {
+      try {
+        const rawItems = await Promise.resolve().then(() =>
+          provider.getItems(query, effectiveContext, signal)
+        );
+        if (signal?.aborted) {
+          return [];
+        }
+
+        const formatted = formatAsyncProviderItems(rawItems, {
+          effectiveScope,
+          matchQuery,
+          store,
+        });
+
+        if (typeof onProviderUpdate === "function") {
+          onProviderUpdate({
+            providerId: provider.id,
+            items: formatted,
+            isSlow: Boolean(provider.slow),
+            matchingProviderIds,
+            fastProviderIds,
+          });
+        }
+
+        return formatted;
+      } catch {
+        if (!signal?.aborted && typeof onProviderUpdate === "function") {
+          onProviderUpdate({
+            providerId: provider.id,
+            items: [],
+            isSlow: Boolean(provider.slow),
+            matchingProviderIds,
+            fastProviderIds,
+          });
+        }
+        return [];
+      }
+    })
+  );
+
+  if (signal?.aborted) {
+    return [];
+  }
+
   const items = [];
-
   for (const entry of settled) {
-    if (entry.status !== "fulfilled" || !Array.isArray(entry.value)) {
-      continue;
-    }
-
-    for (const rawItem of entry.value) {
-      const item = sanitizeItem(rawItem);
-      if (!item || !matchesScope(item, effectiveScope)) {
-        continue;
-      }
-
-      if (matchQuery) {
-        const match = scoreCommandItem(item, matchQuery);
-        items.push({
-          ...item,
-          score:
-            (match?.score || 100) +
-            frecencyBonus(item.id, store.counts) +
-            (item.prioritized ? 20 : 0),
-          matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
-          labelSegments: match
-            ? highlightSegments(item.label, match.labelRanges)
-            : [{ text: item.label || "", match: false }],
-        });
-      } else {
-        items.push({
-          ...item,
-          labelSegments: [{ text: item.label || "", match: false }],
-        });
-      }
+    if (entry.status === "fulfilled" && Array.isArray(entry.value)) {
+      items.push(...entry.value);
     }
   }
 
   return items;
 }
 
-export function groupItems(items, { isAdmin = false } = {}) {
+export function groupItems(
+  items,
+  { isAdmin = false, lockedLayout = null } = {}
+) {
   const seenIds = new Set();
   const seenNavUrlItems = new Map();
   const groupsMap = new Map();
   const prioritizedGroups = new Set();
+  const lockedGroupOrder = new Map();
+  const lockedItemIds = new Set();
+
+  if (Array.isArray(lockedLayout?.groupOrder)) {
+    lockedLayout.groupOrder.forEach((key, index) => {
+      lockedGroupOrder.set(key, index);
+      const itemMap = lockedLayout.itemOrderByGroup?.get(key);
+      if (itemMap) {
+        for (const id of itemMap.keys()) {
+          lockedItemIds.add(id);
+        }
+      }
+    });
+  }
 
   for (const item of items) {
     if (!item || seenIds.has(item.id)) {
@@ -737,6 +901,7 @@ export function groupItems(items, { isAdmin = false } = {}) {
     if (isDedupEligible && seenNavUrlItems.has(normalizedUrl)) {
       const existing = seenNavUrlItems.get(normalizedUrl);
       if (
+        !lockedItemIds.has(existing.item.id) &&
         existing.groupKey === "navigation" &&
         groupKey !== "navigation" &&
         !(existing.item.primaryNav && groupKey === "admin" && !isAdmin)
@@ -781,18 +946,40 @@ export function groupItems(items, { isAdmin = false } = {}) {
     const hasScoredItem = group.items.some(
       (entry) => typeof entry.score === "number"
     );
+    const lockedItemOrder = lockedLayout?.itemOrderByGroup?.get(groupKey);
 
-    if (isPrioritized || hasScoredItem) {
-      group.items.sort((a, b) => {
-        if (isPrioritized) {
-          const prioDiff =
-            Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized));
-          if (prioDiff !== 0) {
-            return prioDiff;
-          }
+    const compareUnlockedItems = (a, b) => {
+      if (isPrioritized) {
+        const prioDiff =
+          Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized));
+        if (prioDiff !== 0) {
+          return prioDiff;
         }
-        return (b.score || 0) - (a.score || 0);
-      });
+      }
+      return (b.score || 0) - (a.score || 0);
+    };
+
+    if (lockedItemOrder?.size > 0) {
+      const lockedItems = [];
+      const newItems = [];
+
+      for (const entry of group.items) {
+        if (lockedItemOrder.has(entry.id)) {
+          lockedItems.push(entry);
+        } else {
+          newItems.push(entry);
+        }
+      }
+
+      lockedItems.sort(
+        (a, b) => lockedItemOrder.get(a.id) - lockedItemOrder.get(b.id)
+      );
+      if (isPrioritized || hasScoredItem) {
+        newItems.sort(compareUnlockedItems);
+      }
+      group.items = [...lockedItems, ...newItems];
+    } else if (isPrioritized || hasScoredItem) {
+      group.items.sort(compareUnlockedItems);
     }
   }
 
@@ -814,12 +1001,23 @@ export function groupItems(items, { isAdmin = false } = {}) {
   const maxMatchTier = (group) =>
     group.items.reduce((best, item) => Math.max(best, item.matchTier || 0), 0);
 
-  return Array.from(groupsMap.values()).sort(
-    (a, b) =>
+  return Array.from(groupsMap.values()).sort((a, b) => {
+    const aLocked = lockedGroupOrder.has(a.key);
+    const bLocked = lockedGroupOrder.has(b.key);
+
+    if (aLocked && bLocked) {
+      return lockedGroupOrder.get(a.key) - lockedGroupOrder.get(b.key);
+    }
+    if (aLocked !== bLocked) {
+      return aLocked ? -1 : 1;
+    }
+
+    return (
       groupPinBucket(a.key) - groupPinBucket(b.key) ||
       maxMatchTier(b) - maxMatchTier(a) ||
       groupIndex(a.key) - groupIndex(b.key)
-  );
+    );
+  });
 }
 
 export function recordSelection(item, keyValueStore, currentUser = null) {

@@ -17,10 +17,12 @@ import { addNavItem, clearNavItems } from "discourse/models/nav-item";
 import {
   buildContext,
   executeItem,
+  filterStaleAsyncItems,
   getAsyncItems,
   getRecentItems,
   getSyncItems,
   groupItems,
+  preloadProviders,
 } from "discourse/static/command-center/engine";
 import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
 import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
@@ -1994,6 +1996,180 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       userAsync.some((item) => item.id === "user:elena"),
       "returns user matches when @ prefix is typed"
+    );
+  });
+
+  test("preserves locked group and item order while appending new items below", function (assert) {
+    const lockedLayout = {
+      groupOrder: ["admin", "navigation"],
+      itemOrderByGroup: new Map([
+        [
+          "admin",
+          new Map([
+            ["admin:first", 0],
+            ["admin:second", 1],
+          ]),
+        ],
+        ["navigation", new Map([["nav:shared", 0]])],
+      ]),
+    };
+
+    const grouped = groupItems(
+      [
+        {
+          id: "nav:shared",
+          label: "Shared nav",
+          url: "/shared-url",
+          group: "navigation",
+          score: 50,
+          matchTier: MATCH_TIER.PARTIAL,
+        },
+        {
+          id: "admin:first",
+          label: "Admin one",
+          url: "/admin/one",
+          group: "admin",
+          score: 10,
+          matchTier: MATCH_TIER.PARTIAL,
+        },
+        {
+          id: "admin:second",
+          label: "Admin two",
+          url: "/admin/two",
+          group: "admin",
+          score: 20,
+          matchTier: MATCH_TIER.PARTIAL,
+        },
+        {
+          id: "admin:late-high",
+          label: "Admin late high",
+          url: "/admin/late",
+          group: "admin",
+          score: 500,
+          matchTier: MATCH_TIER.DIRECT,
+        },
+        {
+          id: "user:elena",
+          label: "elena",
+          url: "/u/elena",
+          group: "users",
+          score: 1000,
+          matchTier: MATCH_TIER.DIRECT,
+        },
+        {
+          id: "plugin:shared",
+          label: "Plugin duplicate",
+          url: "/shared-url",
+          group: "custom",
+          prioritized: true,
+          score: 900,
+          matchTier: MATCH_TIER.DIRECT,
+        },
+      ],
+      { isAdmin: true, lockedLayout }
+    );
+
+    assert.deepEqual(
+      grouped.map((group) => group.key),
+      ["admin", "navigation", "users"],
+      "keeps locked group order ahead of higher-tier unlocked groups"
+    );
+    assert.deepEqual(
+      grouped[0].items.map((item) => item.id),
+      ["admin:first", "admin:second", "admin:late-high"],
+      "keeps locked items in order ahead of late higher-scoring additions"
+    );
+    assert.deepEqual(
+      grouped[1].items.map((item) => item.id),
+      ["nav:shared"],
+      "does not evict locked navigation items during URL deduplication"
+    );
+  });
+
+  test("filters and re-highlights stale async items across query refinement", function (assert) {
+    const context = buildContext(this.owner);
+    const previous = [
+      {
+        id: "user:elena",
+        label: "elena",
+        group: "users",
+        modes: ["default", "users"],
+        url: "/u/elena",
+      },
+      {
+        id: "tag:monkey",
+        label: "monkey",
+        group: "tags",
+        modes: ["default", "entities"],
+        url: "/tag/monkey",
+      },
+      {
+        id: "search:all:ele",
+        label: "Search all for ele",
+        group: "search",
+        modes: ["default"],
+        url: "/search?q=ele",
+      },
+    ];
+
+    const refined = filterStaleAsyncItems(previous, {
+      query: "elen",
+      context,
+    });
+    assert.deepEqual(
+      refined.map((item) => item.id),
+      ["user:elena"],
+      "keeps matching user items and drops non-matching and search fallback items"
+    );
+    assert.deepEqual(
+      refined[0].labelSegments,
+      [
+        { text: "elen", match: true },
+        { text: "a", match: false },
+      ],
+      "recomputes highlight segments for the refined query"
+    );
+
+    const prefixed = filterStaleAsyncItems(previous, {
+      query: "@elen",
+      context,
+    });
+    assert.deepEqual(
+      prefixed.map((item) => item.id),
+      ["user:elena"],
+      "honors @ prefix when filtering stale async items"
+    );
+
+    const empty = filterStaleAsyncItems(previous, {
+      query: "   ",
+      context,
+    });
+    assert.strictEqual(
+      empty.length,
+      0,
+      "clears all stale async items when query becomes empty"
+    );
+  });
+
+  test("serves preloaded admin catalog synchronously on subsequent sync evaluations", async function (assert) {
+    updateCurrentUser({ id: 501, admin: true, moderator: false });
+    pretender.get("/admin/search/all.json", () =>
+      response(adminSearchFixtures["/admin/search/all.json"])
+    );
+
+    const context = buildContext(this.owner);
+    const beforePreload = getSyncItems({ query: "title", context });
+    assert.false(
+      beforePreload.some((item) => item.id === "admin:setting:title"),
+      "does not include uncached admin settings before preload finishes"
+    );
+
+    await preloadProviders(context);
+
+    const afterPreload = getSyncItems({ query: "title", context });
+    assert.true(
+      afterPreload.some((item) => item.id === "admin:setting:title"),
+      "includes admin settings synchronously once preloaded into sessionCache"
     );
   });
 });

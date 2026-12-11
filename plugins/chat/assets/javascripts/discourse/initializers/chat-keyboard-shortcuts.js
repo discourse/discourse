@@ -312,6 +312,16 @@ export default {
         async: true,
         modes: ["default"],
         priority: 25,
+        preload() {
+          if (!chatStateManager.hasPreloadedChannels) {
+            chatService
+              .loadChannels({
+                subscribe: chatService.userCanChat,
+                silent: true,
+              })
+              .catch(() => {});
+          }
+        },
         async getItems(query, context, signal) {
           const cleanTerm = (query || "").trim().replace(/^[#@>]\s*/, "");
           const groupLabel = i18n("chat.command_center.group");

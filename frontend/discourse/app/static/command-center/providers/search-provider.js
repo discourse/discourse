@@ -1,16 +1,13 @@
+import { ajax } from "discourse/lib/ajax";
 import { avatarUrl } from "discourse/lib/avatar-utils";
-import { search as searchCategoryTag } from "discourse/lib/category-tag-search";
 import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
 import { applyValueTransformer } from "discourse/lib/transformer";
-import userSearch from "discourse/lib/user-search";
+import { skipSearch } from "discourse/lib/user-search";
 import Composer from "discourse/models/composer";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import { buildTagUrl } from "discourse/static/command-center/url-utils";
-import { CANCELLED_STATUS } from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
-
-let activeSearchPromise = null;
 
 const GROUP_ALIAS_LEVELS = {
   NOBODY: 0,
@@ -198,7 +195,7 @@ function buildGroupItem(group, context, modes) {
 }
 
 function mapUsersAndGroups(result, context) {
-  if (!result || result === CANCELLED_STATUS) {
+  if (!result) {
     return [];
   }
 
@@ -219,22 +216,62 @@ function mapUsersAndGroups(result, context) {
   return items;
 }
 
-async function fetchMatchingTags(term, siteSettings, signal) {
+async function awaitAbortable(promise, signal) {
+  if (!signal) {
+    return await promise;
+  }
+
+  if (signal.aborted) {
+    promise.abort?.();
+    return null;
+  }
+
+  const abortHandler = () => promise.abort?.();
+  signal.addEventListener("abort", abortHandler, { once: true });
+
+  try {
+    return await promise;
+  } finally {
+    signal.removeEventListener("abort", abortHandler);
+  }
+}
+
+function parseSearchQuery(query) {
+  const trimmed = query?.trim() || "";
+  return {
+    trimmed,
+    isTagPrefix: trimmed.startsWith("#"),
+    isUserPrefix: trimmed.startsWith("@"),
+    isCommandPrefix: trimmed.startsWith(">"),
+    cleanTerm: trimmed.replace(/^[#@>]\s*/, ""),
+  };
+}
+
+async function fetchMatchingTags(term, context, signal) {
+  const { siteSettings, sessionCache } = context || {};
   if (!siteSettings?.tagging_enabled || !term) {
     return [];
   }
 
+  const cacheKey = `tags:${term.toLowerCase()}`;
+
   try {
-    const results = await Promise.resolve(
-      searchCategoryTag(term, siteSettings)
-    );
-    if (signal?.aborted || !Array.isArray(results)) {
-      return [];
+    let rawResults = sessionCache?.get(cacheKey);
+    if (!rawResults) {
+      const response = await awaitAbortable(
+        ajax("/tags/filter/search", { data: { limit: 6, q: term } }),
+        signal
+      );
+      if (signal?.aborted || !response) {
+        return [];
+      }
+      rawResults = response.results || [];
+      sessionCache?.set(cacheKey, rawResults);
     }
 
     const items = [];
-    for (const entry of results) {
-      if (entry.model) {
+    for (const entry of rawResults) {
+      if (!entry || entry.model) {
         continue;
       }
 
@@ -268,16 +305,31 @@ async function fetchMatchingTags(term, siteSettings, signal) {
 }
 
 async function fetchMatchingUsersAndGroups(term, context, signal) {
-  if (!term) {
+  if (!term || skipSearch(term, false, false)) {
     return [];
   }
 
+  const sessionCache = context?.sessionCache;
+  const cacheKey = `users:${term.toLowerCase()}`;
+
   try {
-    const result = await Promise.resolve(
-      userSearch({ term, includeGroups: true, includeMessageableGroups: true })
-    );
-    if (signal?.aborted) {
-      return [];
+    let result = sessionCache?.get(cacheKey);
+    if (!result) {
+      result = await awaitAbortable(
+        ajax("/u/search/users", {
+          data: {
+            term,
+            include_groups: true,
+            include_messageable_groups: true,
+            limit: 8,
+          },
+        }),
+        signal
+      );
+      if (signal?.aborted || !result) {
+        return [];
+      }
+      sessionCache?.set(cacheKey, result);
     }
 
     return mapUsersAndGroups(result, context).filter((item) =>
@@ -294,27 +346,8 @@ async function fetchFullTextResults(term, context, signal) {
     return [];
   }
 
-  if (activeSearchPromise?.abort) {
-    activeSearchPromise.abort();
-    activeSearchPromise = null;
-  }
-
-  const promise = searchForTerm(term);
-  activeSearchPromise = promise;
-
-  const abortHandler = () => {
-    promise.abort?.();
-    if (activeSearchPromise === promise) {
-      activeSearchPromise = null;
-    }
-  };
-  signal?.addEventListener("abort", abortHandler, { once: true });
-
   try {
-    const results = await promise;
-    if (activeSearchPromise === promise) {
-      activeSearchPromise = null;
-    }
+    const results = await awaitAbortable(searchForTerm(term), signal);
     if (signal?.aborted || !results) {
       return [];
     }
@@ -362,75 +395,46 @@ async function fetchFullTextResults(term, context, signal) {
 
     return items;
   } catch {
-    if (activeSearchPromise === promise) {
-      activeSearchPromise = null;
-    }
     return [];
-  } finally {
-    signal?.removeEventListener("abort", abortHandler);
   }
 }
 
-export const searchProvider = {
-  id: "core-search",
+export const entitySearchProvider = {
+  id: "core-entities",
   modes: ["default", "entities", "users"],
-  priority: 40,
+  priority: 35,
+  slow: false,
 
   async getItems(query, context, signal) {
-    const trimmed = query?.trim() || "";
-    if (!trimmed) {
-      return [];
-    }
-
-    const { scope, siteSettings } = context;
-    const isTagPrefix = trimmed.startsWith("#");
-    const isUserPrefix = trimmed.startsWith("@");
-    const isCommandPrefix = trimmed.startsWith(">");
-    const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
-
+    const { isTagPrefix, isUserPrefix, isCommandPrefix, cleanTerm } =
+      parseSearchQuery(query);
     if (!cleanTerm || isCommandPrefix) {
       return [];
     }
 
+    const { scope } = context || {};
+
     if (scope === "entities" || isTagPrefix) {
-      return fetchMatchingTags(cleanTerm, siteSettings, signal);
+      return fetchMatchingTags(cleanTerm, context, signal);
     }
 
     if (scope === "users" || isUserPrefix) {
       return fetchMatchingUsersAndGroups(cleanTerm, context, signal);
     }
 
-    const fallbackItem = {
-      id: `search:all:${cleanTerm}`,
-      label: i18n("command_center.search_all", { query: cleanTerm }),
-      icon: "magnifying-glass",
-      url: getURL(`/search?q=${encodeURIComponent(cleanTerm)}`),
-      group: "search",
-      modes: ["default"],
-      keywords: [cleanTerm],
-    };
-
     if (cleanTerm.length < 2) {
-      const tags = await fetchMatchingTags(cleanTerm, siteSettings, signal);
-      if (signal?.aborted) {
-        return [];
-      }
-      return [...tags, fallbackItem];
+      return fetchMatchingTags(cleanTerm, context, signal);
     }
 
-    const [fullTextSettled, tagsSettled, usersSettled] =
-      await Promise.allSettled([
-        fetchFullTextResults(cleanTerm, context, signal),
-        fetchMatchingTags(cleanTerm, siteSettings, signal),
-        fetchMatchingUsersAndGroups(cleanTerm, context, signal),
-      ]);
+    const [tagsSettled, usersSettled] = await Promise.allSettled([
+      fetchMatchingTags(cleanTerm, context, signal),
+      fetchMatchingUsersAndGroups(cleanTerm, context, signal),
+    ]);
 
     if (signal?.aborted) {
       return [];
     }
 
-    const fullTextItems =
-      fullTextSettled.status === "fulfilled" ? fullTextSettled.value : [];
     const tagItems =
       tagsSettled.status === "fulfilled" ? tagsSettled.value : [];
     const userGroupItems =
@@ -460,9 +464,55 @@ export const searchProvider = {
       }
     }
 
-    fullTextItems.forEach(addUnique);
-    deduped.push(fallbackItem);
-
     return deduped;
+  },
+};
+
+export const fullTextSearchProvider = {
+  id: "core-search",
+  modes: ["default"],
+  priority: 45,
+  slow: true,
+
+  async getItems(query, context, signal) {
+    const { isTagPrefix, isUserPrefix, isCommandPrefix, cleanTerm } =
+      parseSearchQuery(query);
+    const { scope } = context || {};
+
+    if (
+      !cleanTerm ||
+      isCommandPrefix ||
+      isTagPrefix ||
+      isUserPrefix ||
+      scope === "entities" ||
+      scope === "users"
+    ) {
+      return [];
+    }
+
+    const fallbackItem = {
+      id: `search:all:${cleanTerm}`,
+      label: i18n("command_center.search_all", { query: cleanTerm }),
+      icon: "magnifying-glass",
+      url: getURL(`/search?q=${encodeURIComponent(cleanTerm)}`),
+      group: "search",
+      modes: ["default"],
+      keywords: [cleanTerm],
+    };
+
+    if (cleanTerm.length < 2) {
+      return [fallbackItem];
+    }
+
+    const fullTextItems = await fetchFullTextResults(
+      cleanTerm,
+      context,
+      signal
+    );
+    if (signal?.aborted) {
+      return [];
+    }
+
+    return [...fullTextItems, fallbackItem];
   },
 };

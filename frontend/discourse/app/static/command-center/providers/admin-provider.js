@@ -90,6 +90,74 @@ function getAsyncCatalog(data, context) {
   return catalog;
 }
 
+function queryAdminCatalog(data, query, context) {
+  if (!context?.currentUser?.admin || !data) {
+    return [];
+  }
+
+  const trimmed = query?.trim() || "";
+  const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
+  const inAdminScope = context.scope === "admin";
+  const prioritizeAdmin = inAdminScope || Boolean(context.isAdmin);
+
+  if (
+    !inAdminScope &&
+    (trimmed.startsWith("@") || trimmed.startsWith("#") || cleanTerm.length < 2)
+  ) {
+    return [];
+  }
+
+  const catalog = getAsyncCatalog(data, context);
+
+  if (!cleanTerm) {
+    return catalog.reports.slice(0, 10);
+  }
+
+  return [
+    ...filterAndRank(catalog.reports, cleanTerm, prioritizeAdmin ? 12 : 6),
+    ...filterAndRank(
+      catalog.themesAndComponents,
+      cleanTerm,
+      prioritizeAdmin ? 8 : 4
+    ),
+    ...filterAndRank(
+      catalog.upcomingChanges,
+      cleanTerm,
+      prioritizeAdmin ? 8 : 4
+    ),
+    ...filterAndRank(catalog.settings, cleanTerm, prioritizeAdmin ? 15 : 5),
+  ];
+}
+
+export function preloadAdminSearchData(context) {
+  if (!context?.currentUser?.admin) {
+    return Promise.resolve(null);
+  }
+
+  return loadAdminSearchData(context.currentUser.id, context.sessionCache);
+}
+
+export const cachedAdminCatalogProvider = {
+  id: "core-admin-cached",
+  modes: ["default", "admin"],
+  priority: 30,
+
+  getItems(query, context) {
+    if (
+      !context?.currentUser?.admin ||
+      !context?.sessionCache?.has("adminSearchData")
+    ) {
+      return [];
+    }
+
+    return queryAdminCatalog(
+      context.sessionCache.get("adminSearchData"),
+      query,
+      context
+    );
+  },
+};
+
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
@@ -118,7 +186,6 @@ export const adminProvider = {
     const trimmed = query?.trim() || "";
     const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
     const inAdminScope = context.scope === "admin";
-    const prioritizeAdmin = inAdminScope || Boolean(context.isAdmin);
 
     if (
       !inAdminScope &&
@@ -129,33 +196,13 @@ export const adminProvider = {
       return [];
     }
 
-    const data = await loadAdminSearchData(
-      currentUser.id,
-      context.sessionCache
-    );
+    const data = context.sessionCache?.has("adminSearchData")
+      ? context.sessionCache.get("adminSearchData")
+      : await loadAdminSearchData(currentUser.id, context.sessionCache);
     if (signal?.aborted || !data) {
       return [];
     }
 
-    const catalog = getAsyncCatalog(data, context);
-
-    if (!cleanTerm) {
-      return catalog.reports.slice(0, 10);
-    }
-
-    return [
-      ...filterAndRank(catalog.reports, cleanTerm, prioritizeAdmin ? 12 : 6),
-      ...filterAndRank(
-        catalog.themesAndComponents,
-        cleanTerm,
-        prioritizeAdmin ? 8 : 4
-      ),
-      ...filterAndRank(
-        catalog.upcomingChanges,
-        cleanTerm,
-        prioritizeAdmin ? 8 : 4
-      ),
-      ...filterAndRank(catalog.settings, cleanTerm, prioritizeAdmin ? 15 : 5),
-    ];
+    return queryAdminCatalog(data, query, context);
   },
 };

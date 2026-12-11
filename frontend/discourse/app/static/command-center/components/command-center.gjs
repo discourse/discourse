@@ -7,13 +7,15 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY } from "discourse/lib/environment";
+import discourseLater from "discourse/lib/later";
 import {
   buildContext,
   executeItem,
+  filterStaleAsyncItems,
   getAsyncItems,
   getSyncItems,
   groupItems,
+  preloadProviders,
   recordSelection,
 } from "discourse/static/command-center/engine";
 import {
@@ -29,6 +31,9 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
+
+const ASYNC_DEBOUNCE_DELAY = 100;
+const ORDER_LOCK_DELAY = 200;
 
 function splitShortcutSequence(shortcut) {
   return shortcut ? shortcut.split(/\s+/).filter(Boolean) : [];
@@ -122,6 +127,11 @@ export default class CommandCenter extends Component {
   @tracked isLoading = false;
 
   context;
+  #asyncItemsByProvider = new Map();
+  #lockedLayout = null;
+  #orderLocked = false;
+  #orderLockTimer = null;
+  #pendingSlowUpdates = [];
   #searchAbortController = null;
   #searchTimer = null;
   #selectedItemId = null;
@@ -130,6 +140,10 @@ export default class CommandCenter extends Component {
     super(...arguments);
     this.context = buildContext(getOwner(this));
     this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
+
+    if (!this.activeSubMenu) {
+      preloadProviders(this.context);
+    }
 
     if (this.scope === "admin" || this.query.trim()) {
       this.#runAsyncSearch();
@@ -213,7 +227,10 @@ export default class CommandCenter extends Component {
       ? this.syncItems
       : [...this.syncItems, ...this.asyncItems];
 
-    const groups = groupItems(combined, { isAdmin: this.context.isAdmin });
+    const groups = groupItems(combined, {
+      isAdmin: this.context.isAdmin,
+      lockedLayout: this.activeSubMenu ? null : this.#lockedLayout,
+    });
     const flatItems = [];
     let flatIndex = 0;
 
@@ -271,19 +288,38 @@ export default class CommandCenter extends Component {
   @action
   onInput(event) {
     this.query = event.target.value;
-    this.asyncItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
+    this.#resetOrderLock();
 
     if (this.activeSubMenu) {
+      this.#asyncItemsByProvider.clear();
+      this.asyncItems = [];
       this.#announceResults();
       return;
     }
 
     if (!this.query.trim() && this.scope !== "admin") {
+      this.#asyncItemsByProvider.clear();
+      this.asyncItems = [];
       this.#cancelAsyncSearch();
       return;
     }
+
+    for (const [providerId, items] of this.#asyncItemsByProvider.entries()) {
+      const retained = filterStaleAsyncItems(items, {
+        query: this.query,
+        scope: this.scope,
+        context: this.context,
+      });
+
+      if (retained.length > 0) {
+        this.#asyncItemsByProvider.set(providerId, retained);
+      } else {
+        this.#asyncItemsByProvider.delete(providerId);
+      }
+    }
+    this.asyncItems = this.#flattenAsyncItems();
 
     this.#scheduleAsyncSearch();
   }
@@ -299,6 +335,9 @@ export default class CommandCenter extends Component {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       event.stopPropagation();
+      if (!this.activeSubMenu && this.query.trim()) {
+        this.#lockOrder();
+      }
       if (items.length > 0) {
         this.activeIndex = (this.clampedActiveIndex + 1) % items.length;
         this.#selectedItemId = items[this.activeIndex]?.id || null;
@@ -310,6 +349,9 @@ export default class CommandCenter extends Component {
     if (event.key === "ArrowUp") {
       event.preventDefault();
       event.stopPropagation();
+      if (!this.activeSubMenu && this.query.trim()) {
+        this.#lockOrder();
+      }
       if (items.length > 0) {
         this.activeIndex =
           (this.clampedActiveIndex - 1 + items.length) % items.length;
@@ -359,6 +401,8 @@ export default class CommandCenter extends Component {
     if (item.children?.length) {
       event?.preventDefault?.();
       this.#cancelAsyncSearch();
+      this.#asyncItemsByProvider.clear();
+      this.#resetOrderLock();
       this.subMenuStack = [
         ...this.subMenuStack,
         { id: item.id, label: item.label, children: item.children },
@@ -396,16 +440,28 @@ export default class CommandCenter extends Component {
 
   @action
   onHoverItem(index) {
+    if (!this.activeSubMenu && this.query.trim()) {
+      this.#lockOrder();
+    }
     this.activeIndex = index;
     this.#selectedItemId = this.flatItems[index]?.id || null;
   }
 
   @action
+  onResultsPointerMove() {
+    if (!this.activeSubMenu && this.query.trim()) {
+      this.#lockOrder();
+    }
+  }
+
+  @action
   clearScope() {
     this.scope = null;
+    this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
+    this.#resetOrderLock();
 
     if (this.query.trim()) {
       this.#scheduleAsyncSearch();
@@ -421,9 +477,11 @@ export default class CommandCenter extends Component {
     this.#cancelAsyncSearch();
     this.subMenuStack = this.subMenuStack.slice(0, -1);
     this.query = "";
+    this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
+    this.#resetOrderLock();
 
     if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
@@ -435,10 +493,12 @@ export default class CommandCenter extends Component {
   @action
   clearQuery() {
     this.query = "";
+    this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#cancelAsyncSearch();
+    this.#resetOrderLock();
 
     if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
@@ -453,7 +513,7 @@ export default class CommandCenter extends Component {
     this.#searchTimer = discourseDebounce(
       this,
       this.#runAsyncSearch,
-      INPUT_DELAY
+      ASYNC_DEBOUNCE_DELAY
     );
   }
 
@@ -465,34 +525,106 @@ export default class CommandCenter extends Component {
     this.#searchAbortController?.abort();
     const controller = new AbortController();
     this.#searchAbortController = controller;
+    this.#pendingSlowUpdates = [];
     this.isLoading = true;
 
+    if (this.query.trim()) {
+      this.#scheduleOrderLock();
+    }
+
+    let pendingFastIds = null;
+    let lastMatchingProviderIds = null;
+
+    const applyUpdate = ({ providerId, items, isSlow }) => {
+      if (isSlow && this.flatItems.length > 0) {
+        this.#lockOrder({ flushPendingSlow: false });
+      }
+
+      this.#asyncItemsByProvider.set(providerId, items);
+      this.asyncItems = this.#flattenAsyncItems();
+
+      if (this.#orderLocked) {
+        this.#lockedLayout = this.#captureLockedLayout();
+      }
+
+      this.#preserveSelection();
+    };
+
     try {
-      const results = await getAsyncItems({
+      await getAsyncItems({
         query: this.query,
         scope: this.scope,
         context: this.context,
         signal: controller.signal,
+        onProviderUpdate: ({
+          providerId,
+          items,
+          isSlow,
+          matchingProviderIds,
+          fastProviderIds,
+        }) => {
+          if (controller.signal.aborted || this.isDestroying) {
+            return;
+          }
+
+          lastMatchingProviderIds = matchingProviderIds;
+          if (!pendingFastIds) {
+            pendingFastIds = new Set(fastProviderIds);
+          }
+
+          if (!isSlow) {
+            pendingFastIds.delete(providerId);
+          }
+
+          if (isSlow && pendingFastIds.size > 0 && !this.#orderLocked) {
+            this.#pendingSlowUpdates.push({ providerId, items, isSlow });
+            return;
+          }
+
+          applyUpdate({ providerId, items, isSlow });
+
+          if (
+            pendingFastIds.size === 0 &&
+            this.#pendingSlowUpdates.length > 0
+          ) {
+            const updates = this.#pendingSlowUpdates.splice(0);
+            for (const update of updates) {
+              applyUpdate(update);
+            }
+          }
+        },
       });
 
       if (controller.signal.aborted || this.isDestroying) {
         return;
       }
 
-      this.asyncItems = results;
-      if (this.#selectedItemId) {
-        const preservedIndex = this.flatItems.findIndex(
-          (item) => item.id === this.#selectedItemId
-        );
-        if (preservedIndex !== -1) {
-          this.activeIndex = preservedIndex;
-        } else {
-          this.activeIndex = 0;
-          this.#selectedItemId = null;
+      if (this.#pendingSlowUpdates.length > 0) {
+        const updates = this.#pendingSlowUpdates.splice(0);
+        for (const update of updates) {
+          applyUpdate(update);
         }
-      } else {
-        this.activeIndex = 0;
       }
+
+      if (lastMatchingProviderIds) {
+        const activeIds = new Set(lastMatchingProviderIds);
+        let removedStale = false;
+        for (const providerId of this.#asyncItemsByProvider.keys()) {
+          if (!activeIds.has(providerId)) {
+            this.#asyncItemsByProvider.delete(providerId);
+            removedStale = true;
+          }
+        }
+        if (removedStale) {
+          this.asyncItems = this.#flattenAsyncItems();
+          if (this.#orderLocked) {
+            this.#lockedLayout = this.#captureLockedLayout();
+          }
+          this.#preserveSelection();
+        }
+      }
+
+      this.#cancelOrderLockTimer();
 
       if (this.#searchAbortController === controller) {
         this.isLoading = false;
@@ -505,6 +637,98 @@ export default class CommandCenter extends Component {
     }
   }
 
+  #captureLockedLayout() {
+    const groups = this.groupedResults;
+    const groupOrder = [];
+    const itemOrderByGroup = new Map();
+
+    for (const group of groups) {
+      groupOrder.push(group.key);
+      const itemMap = new Map();
+      group.items.forEach((item, index) => {
+        itemMap.set(item.id, index);
+      });
+      itemOrderByGroup.set(group.key, itemMap);
+    }
+
+    return { groupOrder, itemOrderByGroup };
+  }
+
+  #cancelOrderLockTimer() {
+    if (this.#orderLockTimer) {
+      cancel(this.#orderLockTimer);
+      this.#orderLockTimer = null;
+    }
+  }
+
+  #flattenAsyncItems() {
+    const items = [];
+    for (const providerItems of this.#asyncItemsByProvider.values()) {
+      items.push(...providerItems);
+    }
+    return items;
+  }
+
+  #lockOrder({ flushPendingSlow = true } = {}) {
+    this.#cancelOrderLockTimer();
+
+    if (!this.#orderLocked && this.flatItems.length > 0) {
+      this.#orderLocked = true;
+      this.#lockedLayout = this.#captureLockedLayout();
+
+      if (!this.#selectedItemId && this.activeItem?.id) {
+        this.#selectedItemId = this.activeItem.id;
+      }
+    }
+
+    if (flushPendingSlow && this.#pendingSlowUpdates.length > 0) {
+      const updates = this.#pendingSlowUpdates.splice(0);
+      for (const update of updates) {
+        if (this.flatItems.length > 0 && !this.#orderLocked) {
+          this.#orderLocked = true;
+          this.#lockedLayout = this.#captureLockedLayout();
+        }
+        this.#asyncItemsByProvider.set(update.providerId, update.items);
+      }
+      this.asyncItems = this.#flattenAsyncItems();
+      if (this.#orderLocked) {
+        this.#lockedLayout = this.#captureLockedLayout();
+      }
+      this.#preserveSelection();
+    }
+  }
+
+  #preserveSelection() {
+    if (this.#selectedItemId) {
+      const preservedIndex = this.flatItems.findIndex(
+        (item) => item.id === this.#selectedItemId
+      );
+      if (preservedIndex !== -1) {
+        this.activeIndex = preservedIndex;
+      } else {
+        this.activeIndex = 0;
+        this.#selectedItemId = null;
+      }
+    } else {
+      this.activeIndex = 0;
+    }
+  }
+
+  #resetOrderLock() {
+    this.#cancelOrderLockTimer();
+    this.#orderLocked = false;
+    this.#lockedLayout = null;
+  }
+
+  #scheduleOrderLock() {
+    this.#cancelOrderLockTimer();
+    this.#orderLockTimer = discourseLater(
+      this,
+      this.#lockOrder,
+      ORDER_LOCK_DELAY
+    );
+  }
+
   #handleEscapeBeforeClose() {
     if (this.subMenuStack.length > 0) {
       this.popSubMenu();
@@ -515,6 +739,8 @@ export default class CommandCenter extends Component {
   }
 
   #cancelAsyncSearch() {
+    this.#cancelOrderLockTimer();
+    this.#pendingSlowUpdates = [];
     if (this.#searchTimer) {
       cancel(this.#searchTimer);
       this.#searchTimer = null;
@@ -627,6 +853,7 @@ export default class CommandCenter extends Component {
         class="command-center__results"
         id="command-center-listbox"
         role="listbox"
+        {{on "pointermove" this.onResultsPointerMove}}
       >
         {{#if (and this.isLoading (not this.hasResults))}}
           <DConditionalLoadingSpinner @condition={{true}} />
