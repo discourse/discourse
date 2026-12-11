@@ -30,9 +30,55 @@ const ApiKeysList = <template>
                 "admin.api.description"
               }}</th>
             <th class="d-table__header-cell">{{i18n "admin.api.user"}}</th>
-            <th class="d-table__header-cell">{{i18n "admin.api.created"}}</th>
+            <th
+              aria-sort={{if
+                (eq @order "created_at")
+                (if @asc "ascending" "descending")
+                "none"
+              }}
+              class="d-table__header-cell"
+            >
+              <button
+                class="admin-api_keys__sort-button"
+                type="button"
+                {{on "click" (fn @onSort "created_at")}}
+              >
+                {{i18n "admin.api.created"}}
+                {{dIcon
+                  (if
+                    (eq @order "created_at")
+                    (if @asc "chevron-up" "chevron-down")
+                    "chevron-down"
+                  )
+                  class=(if (eq @order "created_at") "" "is-hidden")
+                }}
+              </button>
+            </th>
             <th class="d-table__header-cell">{{i18n "admin.api.scope"}}</th>
-            <th class="d-table__header-cell">{{i18n "admin.api.last_used"}}</th>
+            <th
+              aria-sort={{if
+                (eq @order "last_used_at")
+                (if @asc "ascending" "descending")
+                "none"
+              }}
+              class="d-table__header-cell"
+            >
+              <button
+                class="admin-api_keys__sort-button"
+                type="button"
+                {{on "click" (fn @onSort "last_used_at")}}
+              >
+                {{i18n "admin.api.last_used"}}
+                {{dIcon
+                  (if
+                    (eq @order "last_used_at")
+                    (if @asc "chevron-up" "chevron-down")
+                    "chevron-down"
+                  )
+                  class=(if (eq @order "last_used_at") "" "is-hidden")
+                }}
+              </button>
+            </th>
             <th class="d-table__header-cell"></th>
           </tr>
         </thead>
