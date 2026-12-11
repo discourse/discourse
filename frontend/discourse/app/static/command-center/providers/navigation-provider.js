@@ -33,6 +33,11 @@ const TOP_MENU_ICONS = {
 const PRIMARY_TOP_MENU_ORDER = ["latest", "new", "categories"];
 const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
 
+function lookupTranslation(key) {
+  const value = I18n.findTranslationWithFallback(key, {});
+  return typeof value === "string" ? value : null;
+}
+
 function normalizeUrl(url) {
   if (!url) {
     return null;
@@ -224,8 +229,8 @@ function collectCoreDiscoveryItems(context) {
     }
 
     const keyPart = filterType.replace("/", ".");
-    const label = I18n.lookup(`filters.${keyPart}.title`);
-    if (typeof label !== "string" || !label.trim()) {
+    const label = lookupTranslation(`filters.${keyPart}.title`);
+    if (!label?.trim()) {
       continue;
     }
 
@@ -233,7 +238,7 @@ function collectCoreDiscoveryItems(context) {
       filterType === "new" && currentUser?.unified_new_enabled
         ? "filters.unified_new.help"
         : `filters.${keyPart}.help`;
-    const helpText = I18n.lookup(helpKey);
+    const helpText = lookupTranslation(helpKey);
     const isPrimary = PRIMARY_TOP_MENU_SET.has(filterType);
 
     const item = {
@@ -248,7 +253,7 @@ function collectCoreDiscoveryItems(context) {
       keywords: [
         filterType,
         label,
-        typeof helpText === "string" ? helpText : null,
+        helpText,
         filterType === "latest" ? "topics" : null,
       ].filter(Boolean),
     };
@@ -297,7 +302,9 @@ function collectCoreDiscoveryItems(context) {
         const rawLabel =
           navItem.displayName ||
           (navItem.name
-            ? I18n.lookup(`filters.${navItem.name.replace("/", ".")}.title`)
+            ? lookupTranslation(
+                `filters.${navItem.name.replace("/", ".")}.title`
+              )
             : null);
         if (typeof rawLabel === "string" && rawLabel.trim()) {
           const label = rawLabel.trim();
@@ -345,7 +352,9 @@ function collectCoreDiscoveryItems(context) {
         const rawLabel =
           descriptor.displayName ||
           (descriptor.name
-            ? I18n.lookup(`filters.${descriptor.name.replace("/", ".")}.title`)
+            ? lookupTranslation(
+                `filters.${descriptor.name.replace("/", ".")}.title`
+              )
             : null);
 
         if (url && typeof rawLabel === "string" && rawLabel.trim()) {

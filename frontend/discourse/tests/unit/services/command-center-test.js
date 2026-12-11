@@ -41,6 +41,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import I18n from "discourse-i18n";
 
 function makeItem(id, label, group, extra = {}) {
   return { id, label, group, ...extra };
@@ -2221,6 +2222,67 @@ module("Unit | Service | command-center", function (hooks) {
         groupKeys.indexOf("actions") < groupKeys.indexOf("tags"),
         `keeps Commands above Tags for '${query}'`
       );
+    }
+  });
+
+  test("falls back across locales when top menu filter translations are inherited", function (assert) {
+    const previousLocale = I18n.locale;
+    const hadEnGb = Object.hasOwn(I18n.translations, "en_GB");
+    const previousEnGb = I18n.translations.en_GB;
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|unseen|top|hot";
+
+    const site = this.owner.lookup("service:site");
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "unseen",
+      "top",
+      "hot",
+      "categories",
+    ]);
+    updateCurrentUser({ unified_new_enabled: true });
+
+    try {
+      I18n.locale = "en_GB";
+      I18n.translations.en_GB = {
+        js: {
+          filters: {
+            categories: { title: "Categories" },
+          },
+        },
+      };
+
+      const context = buildContext(this.owner);
+
+      for (const [query, id] of [
+        ["Latest", "nav:latest"],
+        ["New", "nav:new"],
+        ["Unseen", "nav:unseen"],
+        ["Top", "nav:top"],
+        ["Hot", "nav:hot"],
+      ]) {
+        assert.true(
+          getSyncItems({ query, context }).some((item) => item.id === id),
+          `discovers ${id} for query "${query}" on locale inheriting filters from en`
+        );
+      }
+
+      assert.false(
+        getSyncItems({ query: "Unread", context }).some(
+          (item) => item.id === "nav:unread"
+        ),
+        "continues excluding Unread when unified_new_enabled is true"
+      );
+    } finally {
+      I18n.locale = previousLocale;
+      if (hadEnGb) {
+        I18n.translations.en_GB = previousEnGb;
+      } else {
+        delete I18n.translations.en_GB;
+      }
     }
   });
 });
