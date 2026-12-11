@@ -5736,6 +5736,55 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "saves the validated normalized names in bulk tag operations" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.max_tag_length = 5
+        existing_tag = Fabricate(:tag, name: "kept")
+
+        %w[change_tags append_tags].each do |type|
+          target_topic = Fabricate(:topic_with_op, user: user, tags: [existing_tag])
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: {
+                  type: type,
+                  tags: [".....ruby"],
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expected_names = type == "change_tags" ? ["ruby"] : %w[kept ruby]
+          expect(target_topic.reload.tags.pluck(:name)).to match_array(expected_names)
+        end
+      end
+
+      it "preserves visible legacy names for tag creators in bulk operations" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        legacy_tag = Fabricate(:tag, name: ".....ruby")
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user)
+
+        %w[change_tags append_tags].each do |type|
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: {
+                  type: type,
+                  tags: [legacy_tag.name.upcase],
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expect(target_topic.reload.tags).to contain_exactly(legacy_tag)
+        end
+      end
+
       it "validates bulk tag names after filtering scalar tag IDs" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

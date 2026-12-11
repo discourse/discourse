@@ -1210,22 +1210,32 @@ class TopicsController < ApplicationController
     operator = TopicsBulkAction.new(current_user, topic_ids, operation, group: operation[:group])
     hijack(info: "topics bulk action #{operation[:type]}") do
       if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
-           operation[:tags].is_a?(Array)
+           operation[:tags].is_a?(Array) &&
+           Topic
+             .where(id: topic_ids)
+             .includes(:category, :first_post)
+             .find_each
+             .any? { |topic| guardian.can_edit_tags?(topic) }
+        if guardian.can_create_tag?
+          existing_names =
+            Tag
+              .visible(guardian)
+              .where_name(operation[:tags].grep(String))
+              .pluck(:name)
+              .index_by(&:downcase)
+          operation[:tags] = operation[:tags]
+            .grep(String)
+            .map do |name|
+              existing_names[name.downcase] || DiscourseTagging.clean_tag(name, truncate: false)
+            end
+        end
         long_names =
           operation[:tags]
             .grep(String)
-            .select do |name|
-              name = DiscourseTagging.clean_tag(name, truncate: false) if guardian.can_create_tag?
-              name.length > SiteSetting.max_tag_length
-            end
+            .select { |name| name.length > SiteSetting.max_tag_length }
             .map(&:downcase)
             .uniq
         if long_names.present? &&
-             Topic
-               .where(id: topic_ids)
-               .includes(:category, :first_post)
-               .find_each
-               .any? { |topic| guardian.can_edit_tags?(topic) } &&
              Tag.visible(guardian).where_name(long_names).count != long_names.size
           render_json_error(
             I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
