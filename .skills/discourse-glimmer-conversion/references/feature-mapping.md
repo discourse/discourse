@@ -542,3 +542,7 @@ until it used `{{#if}}...{{else}}` (`94b309b05e0`).
   read in `untrack` when an external replacement must not reach an editor mid-typing;
   CodeMirror replaces its whole document, undo history included, whenever `@value`
   changes.
+- A fallback shown for an empty value (starter code) belongs to opening the field, not to
+  every render. Re-deriving it after an edit emptied the field put it straight back into
+  CodeMirror. Keep per-field state in a `@cached` getter that reads the identifying args
+  (#47303).

@@ -110,8 +110,10 @@ Discourse-wide shape (select-kit, DTextField, form-kit).
 
 The callback must carry every value the binding did. `<Input @value>` wrote back on every
 change, clearing included. Pikaday's `onSelect` never fires for an emptied field, so
-`DDatePicker` also reports `""` from the input's `change` event. Pikaday dispatches its
-own `change` events, tagged `firedBy`, and those must be skipped (#47303).
+`DDatePicker` also reports `""` from the input's `change` event. Pikaday fires that
+event itself, tagged `firedBy`, both for the component's reset while loading and for a
+user's Delete in the calendar. Skip only the one the component's own setup caused
+(#47303).
 
 Classic `set()` notified only when the value changed. A setter callback into a `@tracked`
 field dirties it on every call. When the old write sat on a hot path (scroll, resize),
