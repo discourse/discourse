@@ -6,7 +6,7 @@ import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import type { ComponentLike } from "@glint/template";
 import type { Moment } from "moment";
-import DatePickerFutureUntyped from "discourse/components/date-picker-future";
+import DatePickerFuture from "discourse/components/date-picker-future";
 import withEventValue from "discourse/helpers/with-event-value";
 import {
   extendedDefaultTimeShortcuts,
@@ -54,16 +54,6 @@ interface SelectorShortcut {
   timeFormatted: string | null;
   icon?: string;
 }
-
-// TODO(typescript-pending): drop once DatePickerFuture is authored in .gts with a real
-// Signature, then import it directly.
-const DatePickerFuture = DatePickerFutureUntyped as unknown as ComponentLike<{
-  Args: {
-    defaultDate?: string | null;
-    onSelect: (date: string | null) => void;
-    value?: string | null;
-  };
-}>;
 
 // TODO(typescript-pending): drop once FutureDateInputSelector is authored in .gts with
 // a real Signature, then import it directly.
@@ -211,6 +201,7 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
 
   @action
   onChangeDate(date: string | null) {
+    this.state.date = date || null;
     if (!date) {
       this.state.time = null;
     }

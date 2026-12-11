@@ -83,6 +83,32 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
     assert.strictEqual(codeEditorValue(".code-editor"), "a { color: blue; }");
   });
 
+  test("keeps showing the starter code when edited back to it", async function (assert) {
+    const theme = this.owner.lookup("service:store").createRecord("theme", {
+      id: 1,
+      name: "Theme",
+      theme_fields: [],
+    });
+
+    await render(
+      <template>
+        <AdminThemeEditor
+          @currentTargetName="common"
+          @fieldName="js"
+          @theme={{theme}}
+        />
+      </template>
+    );
+    await waitFor(".code-editor .codemirror-editor");
+    const starter = codeEditorValue(".code-editor");
+
+    await fillInCodeEditor(".code-editor", "x");
+    await fillInCodeEditor(".code-editor", starter);
+
+    assert.strictEqual(codeEditorValue(".code-editor"), starter);
+    assert.strictEqual(theme.getField("common", "js"), "");
+  });
+
   test("keeps an emptied JS field empty while editing it", async function (assert) {
     const theme = this.owner.lookup("service:store").createRecord("theme", {
       id: 1,

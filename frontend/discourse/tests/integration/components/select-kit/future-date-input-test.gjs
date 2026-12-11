@@ -235,6 +235,26 @@ module(
       assert.dom(".date-picker").hasValue("2100-12-20", "keeps the date");
     });
 
+    test("disables the time input when the date is cleared", async function (assert) {
+      const timezone = this.currentUser.user_option.timezone;
+      this.clock = fakeTime("2100-12-13T08:00:00", timezone, true);
+      const input = tracked("2100-12-20 11:10");
+      const onChangeInput = (value) => (input.value = value);
+
+      await render(
+        <template>
+          <DFutureDateInput
+            @input={{input.value}}
+            @onChangeInput={{onChangeInput}}
+          />
+        </template>
+      );
+      await fillIn(".date-picker", "");
+
+      assert.strictEqual(input.value, null, "clears the input");
+      assert.dom(".time-input").isDisabled();
+    });
+
     test("doesn't mutate customShortcuts", async function (assert) {
       const timezone = this.currentUser.user_option.timezone;
       const customShortcuts = [timeShortcuts(timezone).tomorrow()];

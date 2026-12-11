@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { untrack } from "@glimmer/validator";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
@@ -38,27 +37,25 @@ export default class AdminThemeEditor extends Component {
 
   @tracked showAdvanced;
 
-  // Field values change in place, so edits bump this to rerender.
-  #revision = tracked(0);
-
-  // Fresh for each field that opens.
+  // What was typed into the open field, reset as another one opens. It is shown
+  // as typed: the stored value can differ, and a save replaces it.
   @cached
-  get openField() {
+  get _typed() {
     void this.args.theme;
     void this.args.currentTargetName;
     void this.args.fieldName;
-    return { edited: false };
+    return tracked(null);
   }
 
   get activeSection() {
+    const typed = this._typed.value;
+    if (typed !== null) {
+      return typed;
+    }
+
     const { currentTargetName, fieldName, theme } = this.args;
-    void this.#revision.value;
-    // A save replaces the fields; rerendering then would overwrite newer typing.
-    const themeValue = untrack(() =>
-      theme.getField(currentTargetName, fieldName)
-    );
-    // Offer the starter code as an empty JS field opens, not once the user empties it.
-    if (!themeValue && fieldName === "js" && !this.openField.edited) {
+    const themeValue = theme.getField(currentTargetName, fieldName);
+    if (!themeValue && fieldName === "js") {
       return JS_DEFAULT_VALUE;
     }
     return themeValue;
@@ -133,7 +130,7 @@ export default class AdminThemeEditor extends Component {
     if (fieldName === "js") {
       return "javascript";
     }
-    return fieldName && fieldName.includes("scss") ? "scss" : "html";
+    return fieldName?.includes("scss") ? "scss" : "html";
   }
 
   get placeholder() {
@@ -173,6 +170,7 @@ export default class AdminThemeEditor extends Component {
 
   @action
   setActiveSection(value) {
+    this._typed.value = value;
     if (this.args.fieldName === "js" && value === JS_DEFAULT_VALUE) {
       value = "";
     }
@@ -181,8 +179,6 @@ export default class AdminThemeEditor extends Component {
       this.args.fieldName,
       value
     );
-    this.openField.edited = true;
-    this.#revision.value++;
   }
 
   @action

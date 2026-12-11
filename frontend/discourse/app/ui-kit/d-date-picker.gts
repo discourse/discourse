@@ -64,17 +64,15 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     const container = this.args.containerId
       ? document.getElementById(this.args.containerId)
       : null;
-    this._loadPikadayPicker(element, container);
+    this.#loadPikadayPicker(element, container);
 
     return () => {
-      this._picker?.destroy();
-      this._picker = null;
+      this.#picker?.destroy();
+      this.#picker = null;
     };
   });
 
-  #loading = false;
-
-  _picker: Pikaday | null = null;
+  #picker: Pikaday | null = null;
 
   get placeholder() {
     return this.args.placeholder || i18n("dates.placeholder");
@@ -91,16 +89,25 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   @action
   onChange(event: Event) {
-    const { value } = event.target as HTMLInputElement;
+    const input = event.target as HTMLInputElement;
 
-    // Pikaday reports picked and typed dates, but not a field the user cleared,
-    // by typing or with Delete in the calendar.
-    if (this.site.mobileView || (!value && !this.#loading)) {
-      this._handleSelection(value);
+    // Pikaday reports picked and typed dates, but not a cleared field. It also
+    // clears itself on Backspace anywhere on the page, so only a clear made in
+    // this picker counts.
+    if (
+      this.site.mobileView ||
+      (!input.value && (!("firedBy" in event) || this.#hasFocus(input)))
+    ) {
+      this.#handleSelection(input.value);
     }
   }
 
-  async _loadPikadayPicker(
+  #hasFocus(input: HTMLInputElement) {
+    const focused = document.activeElement;
+    return focused === input || !!this.#picker?.el.contains(focused);
+  }
+
+  async #loadPikadayPicker(
     element: HTMLElement,
     container: HTMLElement | null
   ) {
@@ -111,7 +118,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
     const options = {
       field: element.querySelector(".date-picker"),
-      container: container || null,
+      container,
       bound: container === null,
       format: DATE_FORMAT,
       firstDay: 1,
@@ -124,22 +131,20 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysMin(),
       },
-      onSelect: (date: Date) => this._handleSelection(date),
+      onSelect: (date: Date) => this.#handleSelection(date),
     };
 
     const picker = new PikadayClass(Object.assign(options, this._opts()));
-    this._picker = picker;
+    this.#picker = picker;
 
-    this.#loading = true;
     if (this.args.value) {
       picker.setDate(moment(this.args.value).toDate(), true);
     } else {
       picker.setDate(null);
     }
-    this.#loading = false;
   }
 
-  _handleSelection(value: Date | string) {
+  #handleSelection(value: Date | string) {
     if (this.isDestroying) {
       return;
     }

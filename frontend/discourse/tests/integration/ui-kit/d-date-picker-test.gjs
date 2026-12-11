@@ -43,6 +43,27 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     assert.strictEqual(selected, "");
   });
 
+  test("ignores Backspace in another field", async function (assert) {
+    let selected;
+    const onSelect = (date) => (selected = date);
+
+    await render(
+      <template>
+        <DDatePicker
+          @containerId="calendar"
+          @onSelect={{onSelect}}
+          @value="2026-12-01"
+        />
+        <div id="calendar"></div>
+        <input class="other" />
+      </template>
+    );
+    await click(".other");
+    await triggerKeyEvent(".other", "keydown", 8);
+
+    assert.strictEqual(selected, undefined);
+  });
+
   test("reports a cleared native date", async function (assert) {
     forceMobile();
     let selected;

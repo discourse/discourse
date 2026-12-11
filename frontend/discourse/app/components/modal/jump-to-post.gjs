@@ -74,7 +74,6 @@ export default class JumpToPost extends Component {
             <DDatePicker
               class="date-input"
               id="post-date"
-              @defaultDate="YYYY-MM-DD"
               @onSelect={{fn (mut this.postDate)}}
               @value={{this.postDate}}
             />
