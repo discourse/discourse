@@ -61,9 +61,12 @@ module DiscourseAi
               original_values:,
             ) do |candidate|
               ensure_topic_write_access!(candidate, guardian)
-              if arguments[:category_id]&.positive? &&
-                   Category.secured(guardian).find_by(id: arguments[:category_id])&.read_restricted?
-                ensure_private_write_context!(guardian)
+              if arguments.key?(:category_id)
+                category =
+                  Category.secured(guardian).find_by(
+                    id: destination_category_id(arguments[:category_id]),
+                  )
+                ensure_private_write_context!(guardian) if category&.read_restricted?
               end
             end
           visible_tags = DiscourseTagging.visible_tag_ids(topic.tags, guardian)
@@ -101,6 +104,18 @@ module DiscourseAi
         end
 
         private
+
+        def validate_approval_destinations!(guardian)
+          super
+          return if parameters[:category_id].nil?
+
+          category_id = Discourse::Utils.exact_integer(parameters[:category_id])
+          validate_approval_category!(destination_category_id(category_id), guardian)
+        end
+
+        def destination_category_id(category_id)
+          category_id == 0 ? SiteSetting.uncategorized_category_id : category_id
+        end
 
         def validate_arguments!(arguments)
           %i[tags original_tags].each do |key|

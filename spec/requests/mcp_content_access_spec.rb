@@ -506,22 +506,45 @@ describe "MCP content access" do
     expect_missing_scope("mcp:private-messages:write")
     expect(Draft.exists?(user:, draft_key:)).to eq(true)
 
-    missing_topic_key = "topic_#{Topic.maximum(:id).next}"
-    missing_topic_sequence =
-      Draft.set(
-        user,
-        missing_topic_key,
-        0,
-        { reply: "Another saved reply", action: "reply" }.to_json,
-      )
-    call_tool(
-      "discourse_delete_draft",
-      { draft_key: missing_topic_key, sequence: missing_topic_sequence },
-    )
+    other_topic = Fabricate(:topic, id: message.topic_id * 10 + 1)
+    TopicViewItem.add(other_topic.id, nil, user.id)
+    suffixed_key = "#{draft_key}_1"
+    suffixed_sequence =
+      Draft.set(user, suffixed_key, 0, { reply: "A saved reply", action: "reply" }.to_json)
+    call_tool("discourse_delete_draft", { draft_key: suffixed_key, sequence: suffixed_sequence })
     expect_missing_scope("mcp:private-messages:write")
+
+    unseen_topic =
+      Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+    [unseen_topic.id, Topic.maximum(:id).next].each do |topic_id|
+      unknown_key = "topic_#{topic_id}"
+      unknown_sequence =
+        Draft.set(user, unknown_key, 0, { reply: "Another saved reply", action: "reply" }.to_json)
+      call_tool("discourse_delete_draft", { draft_key: unknown_key, sequence: unknown_sequence })
+      expect_missing_scope("mcp:private-messages:write")
+    end
 
     authorize("mcp:drafts:write", "mcp:private-messages:write")
     call_tool("discourse_delete_draft", { draft_key:, sequence: })
+    expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
+    expect(Draft.exists?(user:, draft_key:)).to eq(false)
+  end
+
+  it "allows discarding an ordinary reply draft after losing access to a previously viewed topic" do
+    members = Fabricate(:group)
+    members.add(user)
+    topic = Fabricate(:topic, category: Fabricate(:private_category, group: members))
+    draft_key = "topic_#{topic.id}"
+    expect(user.guardian.can_see?(topic)).to eq(true)
+    TopicViewItem.add(topic.id, nil, user.id)
+    sequence =
+      Draft.set(user, draft_key, 0, { reply: "An existing reply", action: "reply" }.to_json)
+    members.remove(user)
+    expect(user.guardian.can_see?(topic)).to eq(false)
+    authorize("mcp:drafts:write")
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+
     expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
     expect(Draft.exists?(user:, draft_key:)).to eq(false)
   end

@@ -9,10 +9,47 @@ module DiscourseAi
         end
 
         def requester_only_approval?
-          false
+          @requester_only_approval == true
+        end
+
+        def validation_error
+          @requester_only_approval = false
+          guardian = requester_guardian!
+          validate_approval_destinations!(guardian)
+          return if !requester_only_approval? || guardian.is_staff?
+
+          error_response(I18n.t("discourse_ai.ai_bot.forum_write.requester_approval_required"))
+        rescue Discourse::NotFound => error
+          error_response(error.message)
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("invalid_access"))
         end
 
         private
+
+        def validate_approval_destinations!(guardian)
+          topic = Topic.find_by(id: Discourse::Utils.exact_integer(parameters[:topic_id]))
+          validate_approval_topic!(topic, guardian)
+        end
+
+        def validate_approval_topic!(topic, guardian, allow_deleted: false)
+          if !topic || !guardian.can_see_topic?(topic, !allow_deleted)
+            raise Discourse::NotFound, I18n.t("mcp.errors.topic_not_found")
+          end
+          return unless restricted_topic?(topic)
+
+          ensure_topic_write_access!(topic, guardian)
+          @requester_only_approval = true
+        end
+
+        def validate_approval_category!(category_id, guardian)
+          category = Category.secured(guardian).find_by(id: category_id)
+          raise Discourse::NotFound, I18n.t("mcp.errors.category_not_found") unless category
+          return unless category.read_restricted?
+
+          ensure_private_write_context!(guardian)
+          @requester_only_approval = true
+        end
 
         def requester_guardian!
           user = context.user
@@ -35,7 +72,11 @@ module DiscourseAi
         end
 
         def restricted_topic?(topic)
-          topic&.private_message? || topic&.read_restricted_category?
+          topic &&
+            (
+              topic.private_message? || topic.read_restricted_category? ||
+                topic.shared_draft.present?
+            )
         end
 
         def ensure_private_write_context!(guardian)

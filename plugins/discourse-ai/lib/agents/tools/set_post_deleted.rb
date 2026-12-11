@@ -44,6 +44,20 @@ module DiscourseAi
         rescue Discourse::InvalidParameters
           error_response(I18n.t("discourse_ai.ai_bot.forum_write.invalid_post_deleted"))
         end
+
+        private
+
+        def validate_approval_destinations!(guardian)
+          post =
+            Post.with_deleted.find_by(
+              id: Discourse::Utils.exact_integer(parameters[:post_id]),
+              user_id: guardian.user.id,
+            )
+          raise Discourse::NotFound, I18n.t("mcp.errors.post_not_found") unless post
+
+          topic = Topic.with_deleted.find_by(id: post.topic_id)
+          validate_approval_topic!(topic, guardian, allow_deleted: true)
+        end
       end
     end
   end

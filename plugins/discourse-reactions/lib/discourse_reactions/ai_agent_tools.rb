@@ -51,6 +51,19 @@ module DiscourseReactions
       rescue Discourse::InvalidParameters, Discourse::InvalidAccess
         error_response(I18n.t("mcp.errors.post_not_found"))
       end
+
+      private
+
+      def validate_approval_destinations!(guardian)
+        post =
+          PostReadQuery.by_id(
+            post_id: Discourse::Utils.exact_integer(parameters[:post_id]),
+            guardian:,
+          )
+        raise Discourse::NotFound, I18n.t("mcp.errors.post_not_found") unless post
+
+        validate_approval_topic!(post.topic, guardian)
+      end
     end
   end
 end

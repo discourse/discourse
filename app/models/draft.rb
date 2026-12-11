@@ -78,11 +78,16 @@ class Draft < ActiveRecord::Base
   end
 
   def self.visible_topic_scope_for_key(key, guardian:, deleted: :include)
-    match = key.match(TOPIC_KEY)
-    return unless match
+    topic_id = topic_id_for_key(key)
+    return unless topic_id
 
-    guardian.visible_topic_scope(Topic.with_deleted.where(id: match[1].to_i), deleted:)
+    guardian.visible_topic_scope(Topic.with_deleted.where(id: topic_id), deleted:)
   end
+
+  def self.topic_id_for_key(key)
+    key[TOPIC_KEY, 1]&.to_i
+  end
+  private_class_method :topic_id_for_key
 
   def self.private_message_draft?(key, guardian:, existing:, action: nil, archetype: nil)
     if key.start_with?(NEW_PRIVATE_MESSAGE) || action == PRIVATE_MESSAGE_ACTION ||
@@ -93,9 +98,17 @@ class Draft < ActiveRecord::Base
     scope = visible_topic_scope_for_key(key, guardian:)
     return unless scope
 
-    # a stored draft for an unavailable topic could be a reply to a former pm
     topic_archetype = scope.pick(:archetype)
-    topic_archetype == Archetype.private_message || (existing && topic_archetype.nil?)
+    if existing && topic_archetype.nil?
+      # only classify an unavailable topic if the owner already saw it
+      viewed_topic_ids =
+        TopicViewItem.where(user_id: guardian.user.id, topic_id: topic_id_for_key(key)).select(
+          :topic_id,
+        )
+      return !Topic.with_deleted.listable_topics.exists?(id: viewed_topic_ids)
+    end
+
+    topic_archetype == Archetype.private_message
   end
   private_class_method :private_message_draft?
 

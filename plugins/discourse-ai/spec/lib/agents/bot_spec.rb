@@ -1820,6 +1820,67 @@ RSpec.describe DiscourseAi::Agents::Bot do
       end.not_to change(ReviewableAiToolAction, :count)
     end
 
+    it "keeps a new topic for a restricted category out of other moderators' review queues" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["CreateTopic"], require_approval: true)
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "restricted-topic",
+          name: "discourse_create_topic",
+          parameters: {
+            category_id: category.id,
+            title: "A topic for the restricted category",
+            raw: "A proposed first post for the restricted category.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      expect(Reviewable.list_for(Fabricate(:moderator))).not_to exist(approval.id)
+    end
+
+    it "keeps a reply to a shared draft out of other reviewers' queues" do
+      Fabricate(:shared_draft, topic:)
+      record = Fabricate(:ai_agent, tools: ["CreatePost"], require_approval: true)
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      source = Fabricate(:post, topic: conversation, user: admin)
+      context = DiscourseAi::Agents::BotContext.new(user: admin, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "shared-draft-reply",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            raw: "A reply to a shared draft.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: conversation)
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      expect(Reviewable.list_for(Fabricate(:admin))).not_to exist(approval.id)
+    end
+
     it "keeps a personal message approval visible to the requesting staff member only" do
       record = Fabricate(:ai_agent, tools: ["CreatePrivateMessage"])
       conversation =

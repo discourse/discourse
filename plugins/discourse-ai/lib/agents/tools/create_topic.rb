@@ -53,7 +53,10 @@ module DiscourseAi
               raw:,
               category_id: (integer_parameter!(:category_id) unless parameters[:category_id].nil?),
               tags:,
-            ) { |category| ensure_private_write_context!(guardian) if category&.read_restricted? }
+            ) do |category|
+              category ||= Category.find_by(id: SiteSetting.uncategorized_category_id)
+              ensure_private_write_context!(guardian) if category&.read_restricted?
+            end
           post = submission.post
           {
             queued: submission.action == :enqueued,
@@ -69,6 +72,19 @@ module DiscourseAi
           error_response(I18n.t("invalid_access"))
         rescue Discourse::InvalidParameters
           error_response(I18n.t("discourse_ai.ai_bot.forum_write.invalid_topic"))
+        end
+
+        private
+
+        def validate_approval_destinations!(guardian)
+          guardian.ensure_can_create!(Topic)
+          category_id =
+            if parameters[:category_id].nil?
+              SiteSetting.uncategorized_category_id
+            else
+              Discourse::Utils.exact_integer(parameters[:category_id])
+            end
+          validate_approval_category!(category_id, guardian)
         end
       end
     end
