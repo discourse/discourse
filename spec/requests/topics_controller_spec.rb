@@ -5670,6 +5670,25 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "does not load topics for an empty legacy tag append" do
+        target_topic = Fabricate(:topic_with_op, user: user)
+        Topic.expects(:where).never
+        Tag.expects(:visible).never
+
+        put "/topics/bulk.json",
+            params: {
+              topic_ids: [target_topic.id],
+              operation: {
+                type: "append_tags",
+                tags: [],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to be_empty
+      end
+
       it "limits bulk tag name lengths while retaining existing longer names" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

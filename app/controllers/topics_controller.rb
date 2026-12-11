@@ -1199,32 +1199,6 @@ class TopicsController < ApplicationController
         .to_h
         .deep_symbolize_keys
 
-    if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
-         operation[:tags].is_a?(Array) &&
-         Topic
-           .where(id: topic_ids)
-           .includes(:category, :first_post)
-           .any? { |topic| guardian.can_edit_tags?(topic) }
-      long_names =
-        operation[:tags]
-          .grep(String)
-          .select { |name| name.length > SiteSetting.max_tag_length }
-          .map(&:downcase)
-          .uniq
-      visible_tags = Tag.visible(guardian)
-      if long_names.present? &&
-           (
-             long_names.map(&:length).max >
-               visible_tags.maximum(Arel.sql("length(tags.name)")).to_i ||
-               visible_tags.where_name(long_names).count != long_names.size
-           )
-        render_json_error(
-          I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
-        )
-        return
-      end
-    end
-
     %i[silent pinned_globally remove_all_tags].each do |key|
       operation[key] = ActiveModel::Type::Boolean.new.cast(operation[key]) if operation.has_key?(
         key,
@@ -1235,6 +1209,28 @@ class TopicsController < ApplicationController
 
     operator = TopicsBulkAction.new(current_user, topic_ids, operation, group: operation[:group])
     hijack(info: "topics bulk action #{operation[:type]}") do
+      if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
+           operation[:tags].is_a?(Array)
+        long_names =
+          operation[:tags]
+            .grep(String)
+            .select { |name| name.length > SiteSetting.max_tag_length }
+            .map(&:downcase)
+            .uniq
+        if long_names.present? &&
+             Topic
+               .where(id: topic_ids)
+               .includes(:category, :first_post)
+               .find_each
+               .any? { |topic| guardian.can_edit_tags?(topic) } &&
+             Tag.visible(guardian).where_name(long_names).count != long_names.size
+          render_json_error(
+            I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
+          )
+          next
+        end
+      end
+
       changed_topic_ids = operator.perform!
       result = { topic_ids: changed_topic_ids }
       result[:errors] = operator.errors if operator.errors.present?
