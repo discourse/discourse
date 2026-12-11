@@ -157,6 +157,40 @@ module(
       assert.dom(body).hasAttribute("aria-hidden", "true");
     });
 
+    test("names a subsection destination with its parent when moving a selection", async function (assert) {
+      const editor = await renderEditor([
+        {
+          text: "Guides",
+          items: [
+            {
+              type: "section",
+              text: "Setup",
+              links: [
+                { text: "Install", href: "/install" },
+                { text: "Configure", href: "/configure" },
+              ],
+            },
+          ],
+        },
+        { text: "Spare", links: [] },
+      ]);
+      const show = sinon.stub(this.owner.lookup("service:modal"), "show");
+      editor.toggleBatchMode();
+      await settled();
+      await click('input[type=checkbox][aria-label="Select link Install"]');
+      editor.moveSelection();
+
+      const labels = show.lastCall.args[1].model.destinations.map(
+        (destination) => destination.label
+      );
+      assert.true(
+        labels.includes("Guides / Setup"),
+        `the subsection is named with its parent (got ${labels.join(", ")})`
+      );
+      assert.false(labels.includes("Setup"), "not by its own name alone");
+      assert.true(labels.includes("Spare"), "a top-level section keeps its name");
+    });
+
     test("keeps automatic sections at the root and still accepts link moves into them", async function (assert) {
       const data = indexData();
       data[0].id = 21;
