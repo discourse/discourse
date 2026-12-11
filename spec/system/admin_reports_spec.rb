@@ -4,6 +4,8 @@ describe "Admin Reports" do
   fab!(:current_user, :admin)
 
   let(:reports_page) { PageObjects::Pages::AdminReport.new }
+  let(:engagement_group) { I18n.t("admin_js.admin.reports.group_engagement") }
+  let(:traffic_group) { I18n.t("admin_js.admin.reports.group_traffic") }
 
   before { sign_in(current_user) }
 
@@ -28,13 +30,13 @@ describe "Admin Reports" do
   it "groups reports under headings, hides legacy reports from the index, and warns on direct access" do
     visit "/admin/reports"
 
-    within(".admin-reports-group", text: "Engagement") do
+    within(".admin-reports-group", text: engagement_group) do
       expect(page).to have_css(
         ".admin-section-landing-item__title",
         text: I18n.t("reports.signups.title"),
       )
     end
-    expect(page).to have_css(".admin-reports-group__title", text: "Traffic")
+    expect(page).to have_css(".admin-reports-group__title", text: traffic_group)
     expect(page).to have_no_css(
       ".admin-section-landing-item__title",
       text: I18n.t("reports.bookmarks.title"),
@@ -71,22 +73,24 @@ describe "Admin Reports" do
     reports_page.visit_index(group: "engagement")
 
     expect(reports_page).to have_current_reports_path(group: "engagement")
-    expect(reports_page.filter_controls).to have_dropdown_value("Engagement")
-    expect(reports_page).to have_group("Engagement")
-    expect(reports_page).to have_no_group("Traffic")
+    expect(reports_page.filter_controls).to have_dropdown_value(engagement_group)
+    expect(reports_page).to have_group(engagement_group)
+    expect(reports_page).to have_no_group(traffic_group)
 
-    reports_page.filter_controls.select_dropdown_option("Traffic")
+    reports_page.filter_controls.select_dropdown_option(traffic_group)
 
     expect(reports_page).to have_current_reports_path(group: "traffic")
-    expect(reports_page.filter_controls).to have_dropdown_value("Traffic")
-    expect(reports_page).to have_group("Traffic")
-    expect(reports_page).to have_no_group("Engagement")
+    expect(reports_page.filter_controls).to have_dropdown_value(traffic_group)
+    expect(reports_page).to have_group(traffic_group)
+    expect(reports_page).to have_no_group(engagement_group)
 
     reports_page.filter_controls.select_all_dropdown_option
 
     expect(reports_page).to have_current_all_reports_path
-    expect(reports_page.filter_controls).to have_dropdown_value("All groups")
-    expect(reports_page).to have_group("Engagement")
-    expect(reports_page).to have_group("Traffic")
+    expect(reports_page.filter_controls).to have_dropdown_value(
+      I18n.t("admin_js.admin.reports.all_groups"),
+    )
+    expect(reports_page).to have_group(engagement_group)
+    expect(reports_page).to have_group(traffic_group)
   end
 end

@@ -25,7 +25,9 @@ describe "Admin User Fields" do
 
     user_fields_page.add_field(name: "Occupation", description: "")
 
-    expect(user_fields_page.form.field("description")).to have_errors("Required")
+    expect(user_fields_page.form.field("description")).to have_errors(
+      I18n.t("js.form_kit.errors.required"),
+    )
   end
 
   it "makes sure new required fields are editable after signup" do

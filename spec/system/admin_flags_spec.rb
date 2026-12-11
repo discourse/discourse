@@ -12,6 +12,10 @@ describe "Admin Flags Page" do
 
   before { sign_in(admin) }
 
+  def flag_title(name_key)
+    I18n.t("post_action_types.#{name_key}.title")
+  end
+
   it "allows admin to disable, change order, create, update and delete flags" do
     SiteSetting.custom_flags_limit = 4
 
@@ -28,12 +32,12 @@ describe "Admin Flags Page" do
     expect(d_page_header).to be_visible
 
     expect(admin_flags_page).to have_flags(
-      "Send @%{username} a message",
-      "Off-Topic",
-      "Inappropriate",
-      "Spam",
-      "Illegal",
-      "Something Else",
+      flag_title("notify_user"),
+      flag_title("off_topic"),
+      flag_title("inappropriate"),
+      flag_title("spam"),
+      flag_title("illegal"),
+      flag_title("notify_moderators"),
       "flag1",
       "flag2",
       "flag3",
@@ -49,13 +53,13 @@ describe "Admin Flags Page" do
     expect(admin_flags_page).to have_saved_flag("custom_flag1")
 
     expect(admin_flags_page).to have_flags_in_order(
-      "Send @%{username} a message",
-      "Off-Topic",
-      "Inappropriate",
-      "Spam",
-      "Something Else",
+      flag_title("notify_user"),
+      flag_title("off_topic"),
+      flag_title("inappropriate"),
+      flag_title("spam"),
+      flag_title("notify_moderators"),
       "flag1",
-      "Illegal",
+      flag_title("illegal"),
       "flag2",
       "flag3",
     )
@@ -78,13 +82,13 @@ describe "Admin Flags Page" do
     expect(admin_flags_page).to have_add_flag_button_disabled
 
     expect(admin_flags_page).to have_flags(
-      "Send @%{username} a message",
-      "Off-Topic",
-      "Inappropriate",
-      "Spam",
-      "Something Else",
+      flag_title("notify_user"),
+      flag_title("off_topic"),
+      flag_title("inappropriate"),
+      flag_title("spam"),
+      flag_title("notify_moderators"),
       "flag1",
-      "Illegal",
+      flag_title("illegal"),
       "flag2",
       "flag3",
       "flag4",
@@ -111,10 +115,10 @@ describe "Admin Flags Page" do
     topic_page.visit_topic(post.topic).open_flag_topic_modal
 
     expect(flag_modal).to have_choices(
-      "It's Inappropriate",
-      "Something Else",
+      I18n.t("js.flagging.formatted_name.inappropriate"),
+      flag_title("notify_moderators"),
       "flag edited",
-      "It's Illegal",
+      I18n.t("js.flagging.formatted_name.illegal"),
       "flag2",
       "flag4",
     )
@@ -151,20 +155,20 @@ describe "Admin Flags Page" do
     admin_flags_page.visit
     admin_flags_page.click_add_flag
     admin_flag_form_page
-      .fill_in_name("Inappropriate")
+      .fill_in_name(flag_title("inappropriate"))
       .fill_in_description("New flag description")
       .select_applies_to("Topic")
       .select_applies_to("Post")
       .click_save
 
     expect(admin_flags_page).to have_flags(
-      "Send @%{username} a message",
-      "Off-Topic",
-      "Inappropriate",
-      "Spam",
-      "Illegal",
-      "Something Else",
-      "Inappropriate",
+      flag_title("notify_user"),
+      flag_title("off_topic"),
+      flag_title("inappropriate"),
+      flag_title("spam"),
+      flag_title("illegal"),
+      flag_title("notify_moderators"),
+      flag_title("inappropriate"),
     )
   end
 
@@ -222,12 +226,12 @@ describe "Admin Flags Page" do
       page.refresh
 
       expect(admin_flags_page).to have_flags_in_order(
-        "Send @%{username} a message",
-        "Something Else",
-        "Off-Topic",
-        "Inappropriate",
-        "Illegal",
-        "Spam",
+        flag_title("notify_user"),
+        flag_title("notify_moderators"),
+        flag_title("off_topic"),
+        flag_title("inappropriate"),
+        flag_title("illegal"),
+        flag_title("spam"),
       )
     end
 
@@ -236,24 +240,24 @@ describe "Admin Flags Page" do
 
       admin_flags_page.drag_flag_above("off_topic", "illegal")
       expect(admin_flags_page).to have_flags_in_order(
-        "Send @%{username} a message",
-        "Inappropriate",
-        "Spam",
-        "Off-Topic",
-        "Illegal",
-        "Something Else",
+        flag_title("notify_user"),
+        flag_title("inappropriate"),
+        flag_title("spam"),
+        flag_title("off_topic"),
+        flag_title("illegal"),
+        flag_title("notify_moderators"),
       )
       expect(admin_flags_page).to have_saved_flag("off_topic")
 
       page.refresh
 
       expect(admin_flags_page).to have_flags_in_order(
-        "Send @%{username} a message",
-        "Inappropriate",
-        "Spam",
-        "Off-Topic",
-        "Illegal",
-        "Something Else",
+        flag_title("notify_user"),
+        flag_title("inappropriate"),
+        flag_title("spam"),
+        flag_title("off_topic"),
+        flag_title("illegal"),
+        flag_title("notify_moderators"),
       )
     end
   end

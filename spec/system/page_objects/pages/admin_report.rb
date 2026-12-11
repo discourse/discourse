@@ -16,15 +16,15 @@ module PageObjects
       end
 
       def has_back_to_dashboard?
-        has_link?("Back to dashboard")
+        has_link?(I18n.t("admin_js.admin.reports.back_to_dashboard"))
       end
 
       def has_no_back_to_dashboard?
-        has_no_link?("Back to dashboard")
+        has_no_link?(I18n.t("admin_js.admin.reports.back_to_dashboard"))
       end
 
       def has_back_to_all_reports?
-        has_link?("Back to all reports", href: "/admin/reports")
+        has_link?(I18n.t("admin_js.admin.reports.back"), href: "/admin/reports")
       end
 
       def has_no_back_to_all_reports?
