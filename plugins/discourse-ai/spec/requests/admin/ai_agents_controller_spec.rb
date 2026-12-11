@@ -881,6 +881,27 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
   end
 
   describe "PUT #update" do
+    it "checks automatic document search against the files kept by the same save" do
+      tool = Fabricate(:ai_tool, tool_name: "search_uploaded_documents")
+      upload = Fabricate(:upload)
+      url = "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json"
+      tools = [["custom-#{tool.id}", false, false]]
+
+      put url, params: { ai_agent: { tools:, rag_uploads: [{ id: upload.id }] } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(ai_agent.reload.tools).not_to include(tools.first)
+      expect(ai_agent.uploads).to be_empty
+
+      UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+
+      put url, params: { ai_agent: { tools:, rag_uploads: [] } }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.tools).to eq(tools)
+      expect(ai_agent.uploads).to be_empty
+    end
+
     it "preserves RAG uploads and indexed content when changing priority" do
       upload = Fabricate(:upload)
       RagDocumentFragment.link_target_and_uploads(ai_agent, [upload.id])

@@ -52,6 +52,21 @@ RSpec.describe AiAgent do
     expect(basic_agent.reload.update(description: "Updated description")).to eq(true)
   end
 
+  it "keeps a new custom tool from replacing automatic document search" do
+    SiteSetting.ai_embeddings_selected_model = Fabricate(:embedding_definition).id
+    SiteSetting.ai_embeddings_enabled = true
+    tool =
+      Fabricate(:ai_tool, name: "Search uploaded documents", tool_name: "search_uploaded_documents")
+    basic_agent.save!
+    tools = [["custom-#{tool.id}", nil, false]]
+
+    UploadReference.ensure_exist!(target: basic_agent, upload_ids: [Fabricate(:upload).id])
+
+    expect(basic_agent.update(tools:)).to eq(false)
+    expect(basic_agent.errors[:tools].first).to include("Search uploaded documents")
+    expect(basic_agent.reload.tools).to be_empty
+  end
+
   it "checks the callable name of a built-in tool even while its site setting is disabled" do
     SiteSetting.tagging_enabled = false
     tool = Fabricate(:ai_tool, name: "Custom tags", tool_name: "tags")

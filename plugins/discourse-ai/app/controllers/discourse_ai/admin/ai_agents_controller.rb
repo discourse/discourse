@@ -132,15 +132,20 @@ module DiscourseAi
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
+        upload_ids = requested_rag_upload_ids(params)
         ai_agent = AiAgent.new(params.except(:rag_uploads))
+        saved = ai_agent.with_requested_rag_upload_ids(upload_ids) { ai_agent.save }
 
-        if ai_agent.save
+        if saved
           ensure_ai_agent_user(ai_agent)
           if mcp_server_ids
             sync_mcp_server_assignments(ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
           ai_agent.with_lock do
-            RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+            RagDocumentFragment.link_target_and_uploads(
+              ai_agent,
+              attached_upload_ids(ai_agent, upload_ids),
+            )
           end
           log_ai_agent_creation(ai_agent)
 
@@ -168,7 +173,13 @@ module DiscourseAi
         initial_attributes = @ai_agent.attributes.dup
         initial_spam_settings = AiModerationSetting.spam if params.key?(:default_llm_id)
 
-        if @ai_agent.update(params.except(:rag_uploads))
+        upload_ids = requested_rag_upload_ids(params)
+        saved =
+          @ai_agent.with_requested_rag_upload_ids(upload_ids) do
+            @ai_agent.update(params.except(:rag_uploads))
+          end
+
+        if saved
           queued_upload_ids = @ai_agent.pending_rag_upload_ids_queued_on_save
           ensure_ai_agent_user(@ai_agent)
           if mcp_server_ids
@@ -179,7 +190,7 @@ module DiscourseAi
             @ai_agent.with_lock do
               RagDocumentFragment.update_target_uploads(
                 @ai_agent,
-                attached_upload_ids(@ai_agent),
+                attached_upload_ids(@ai_agent, upload_ids),
                 already_queued: queued_upload_ids,
               )
             end
@@ -621,13 +632,17 @@ module DiscourseAi
         @ai_agent = AiAgent.find(params[:id])
       end
 
-      def attached_upload_ids(agent)
-        return agent.uploads.pluck(:id) unless ai_agent_params.key?(:rag_uploads)
+      def requested_rag_upload_ids(agent_params)
+        return if !agent_params.key?(:rag_uploads)
 
-        manual_upload_ids = ai_agent_params[:rag_uploads].to_a.map { |upload| upload[:id] }
+        agent_params[:rag_uploads].to_a.filter_map { |upload| upload[:id].presence }
+      end
+
+      def attached_upload_ids(agent, manual_upload_ids)
+        return agent.uploads.pluck(:id) if manual_upload_ids.nil?
+
         source_upload_ids = agent.rag_document_sources.where.not(upload_id: nil).pluck(:upload_id)
-
-        manual_upload_ids.concat(source_upload_ids).uniq
+        (manual_upload_ids + source_upload_ids).uniq
       end
 
       def ensure_ai_agent_user(agent)

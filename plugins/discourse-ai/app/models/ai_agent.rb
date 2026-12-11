@@ -276,6 +276,13 @@ class AiAgent < ActiveRecord::Base
     @importing = false
   end
 
+  def with_requested_rag_upload_ids(upload_ids)
+    @requested_rag_upload_ids = upload_ids
+    yield
+  ensure
+    @requested_rag_upload_ids = nil
+  end
+
   def self.lock_tool_configuration
     # lock tool assignments and callable-name changes in the same order
     DB.exec("SELECT pg_advisory_xact_lock(hashtext('discourse-ai-tool-configuration'))")
@@ -326,6 +333,11 @@ class AiAgent < ActiveRecord::Base
         end
       end
       .to_set
+  end
+
+  def self.document_search_available?(agent_id)
+    DiscourseAi::Embeddings.enabled? && agent_id.present? &&
+      UploadReference.exists?(target_type: "AiAgent", target_id: agent_id)
   end
 
   def self.agent_with_tool_name_conflict(tool_id, function_name)
@@ -497,6 +509,11 @@ class AiAgent < ActiveRecord::Base
             newly_selected || !previous_tool_ids.include?(tool_id) ||
               (tool_name.present? && matches_configuration_id)
           end
+        if newly_selected &&
+             normalized_name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name &&
+             document_search_available_after_save?
+          builtin_tool_id = I18n.t("discourse_ai.ai_bot.tool_summary.search_uploaded_documents")
+        end
         native_tool_id = native_tool_ids_by_name[normalized_name]
         if native_tool_id && uses_named_native_tools &&
              (
@@ -834,6 +851,22 @@ class AiAgent < ActiveRecord::Base
   end
 
   private
+
+  def document_search_available_after_save?
+    return false if !DiscourseAi::Embeddings.enabled?
+    return true if @requested_rag_upload_ids.present?
+
+    if @requested_rag_upload_ids
+      rag_document_sources.any? { |source| !source.marked_for_destruction? && source.upload_id }
+    else
+      removed_upload_ids =
+        rag_document_sources
+          .target
+          .select(&:marked_for_destruction?)
+          .flat_map { |source| [source.upload_id, source.pending_upload_id].compact }
+      upload_references.where.not(upload_id: removed_upload_ids).exists?
+    end
+  end
 
   def sync_bot_user_activation
     return if external_bot?

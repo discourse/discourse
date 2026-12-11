@@ -406,7 +406,7 @@ module DiscourseAi
           .filter { |tool| tools.include?(tool) }
           .concat(tools.filter(&:custom?))
           .tap do |available_tools|
-            next if !rag_tool_available?
+            next if !AiAgent.document_search_available?(id)
             if available_tools.any? { |tool|
                  tool.signature[:name] == Tools::SearchUploadedDocuments.name
                }
@@ -726,13 +726,6 @@ module DiscourseAi
             agent: self,
           )
         end
-      end
-
-      def rag_tool_available?
-        return false if !DiscourseAi::Embeddings.enabled?
-        return false if id.blank?
-
-        UploadReference.where(target_id: id, target_type: "AiAgent").exists?
       end
 
       def coerce_tool_arguments(param_defs, tool_call)
