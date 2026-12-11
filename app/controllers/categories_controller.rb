@@ -154,7 +154,7 @@ class CategoriesController < ApplicationController
       @category.permission = CategoryGroup.permission_types[:full]
     end
 
-    render_serialized(@category, CategorySerializer)
+    render_serialized(@category, CategorySerializer, include_acl: true)
   end
 
   def evaluate_permissions
@@ -261,7 +261,12 @@ class CategoriesController < ApplicationController
       on_success do |category:|
         render json:
                  success_json.merge(
-                   category: CategorySerializer.new(category, scope: guardian).serializable_hash,
+                   category:
+                     CategorySerializer.new(
+                       category,
+                       scope: guardian,
+                       include_acl: true,
+                     ).serializable_hash,
                  )
       end
       on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }

@@ -26,6 +26,7 @@ class CategorySerializer < SiteCategorySerializer
              :auto_close_hours,
              :auto_close_based_on_last_post,
              :group_permissions,
+             :acl,
              :position,
              :email_in,
              :email_in_allow_strangers,
@@ -98,6 +99,18 @@ class CategorySerializer < SiteCategorySerializer
 
   def can_edit_category?
     scope && scope.can_edit?(object)
+  end
+
+  # Admin editor readback only; callers opt in with `include_acl: true`.
+  def include_acl?
+    !!@options[:include_acl] && scope&.is_admin? && SiteSetting.enable_category_moderation_acl
+  end
+
+  def acl
+    AccessControlList
+      .where(target: object)
+      .flattened_list
+      .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
   end
 
   def include_group_permissions?

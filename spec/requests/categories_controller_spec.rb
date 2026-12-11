@@ -2018,6 +2018,85 @@ RSpec.describe CategoriesController do
     end
   end
 
+  describe "moderation ACL readback" do
+    fab!(:admin)
+    fab!(:user)
+    fab!(:group)
+    fab!(:category)
+
+    before do
+      SiteSetting.enable_category_moderation_acl = true
+      AccessControlList::Apply.call(
+        guardian: admin.guardian,
+        params: {
+          acl_target_type: "Category",
+          acl_target_id: category.id,
+          acl_entries: [
+            { type: :group, id: group.id, permission: "moderate", apply_to_children: true },
+            { type: :user, id: user.id, permission: "manage_private_spaces" },
+          ],
+          source: "core",
+          initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+        },
+      )
+    end
+
+    def readback
+      response.parsed_body.dig("category", "acl")
+    end
+
+    it "round trips mixed grants with per-entry apply_to_children and no System owner" do
+      sign_in(admin)
+      get "/c/#{category.id}/show.json"
+
+      expect(response.status).to eq(200)
+      entries = readback.map { |e| e.slice("type", "id", "permission", "apply_to_children") }
+      expect(entries).to contain_exactly(
+        {
+          "type" => "group",
+          "id" => group.id,
+          "permission" => "moderate",
+          "apply_to_children" => true,
+        },
+        { "type" => "user", "id" => user.id, "permission" => "manage_private_spaces" },
+      )
+      expect(readback.map { |e| e["permission"] }).not_to include("owner")
+    end
+
+    it "is also returned by the update response" do
+      sign_in(admin)
+      put "/categories/#{category.id}.json", params: { name: "Renamed" }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(readback.size).to eq(2)
+    end
+
+    it "is omitted for non-admins" do
+      sign_in(Fabricate(:moderator))
+      get "/c/#{category.id}/show.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["category"]).not_to have_key("acl")
+    end
+
+    it "is omitted when the feature is disabled" do
+      SiteSetting.enable_category_moderation_acl = false
+      sign_in(admin)
+      get "/c/#{category.id}/show.json"
+
+      expect(response.parsed_body["category"]).not_to have_key("acl")
+    end
+
+    it "is excluded from list serialization" do
+      sign_in(admin)
+      get "/categories.json"
+
+      categories = response.parsed_body.dig("category_list", "categories")
+      expect(categories).to be_present
+      expect(categories.flat_map(&:keys)).not_to include("acl")
+    end
+  end
+
   describe "#update_slug" do
     it "requires the user to be logged in" do
       put "/category/category/slug.json"
