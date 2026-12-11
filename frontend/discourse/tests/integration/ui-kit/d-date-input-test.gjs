@@ -89,6 +89,38 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("min", "", "the bound is dropped with the relative date");
   });
 
+  test("clears the input when the date is cleared", async function (assert) {
+    const date = tracked(DEFAULT_DATE);
+
+    await render(<template><DDateInput @date={{date.value}} /></template>);
+    assert.dom(".date-picker").hasValue("2019-01-29");
+
+    date.value = null;
+    await settled();
+
+    assert.dom(".date-picker").hasNoValue();
+  });
+
+  test("applies attributes to the wrapper and names the input", async function (assert) {
+    await render(
+      <template>
+        <DDateInput
+          class="custom"
+          @ariaLabel="Post date"
+          @id="wrapper"
+          @inputId="input"
+          @name="post-date"
+        />
+      </template>
+    );
+
+    assert.dom(".d-date-input.custom#wrapper").exists();
+    assert
+      .dom(".date-picker#input")
+      .hasAttribute("aria-label", "Post date")
+      .hasAttribute("name", "post-date");
+  });
+
   test("always shows date in timezone of input timestamp", async function (assert) {
     const date = tracked(moment.tz("2023-05-05T10:00:00", "ETC/GMT-12"));
 
