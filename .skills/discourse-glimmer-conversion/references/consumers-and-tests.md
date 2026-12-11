@@ -60,7 +60,9 @@ component.
 
 ### External consumers
 
-For each breaking external use, report the file and the required edit. An inherited class
+For each breaking external use, report the file and the required edit. Fix it on the
+default branch only. Don't backport to `d-compat/*` branches unless that's necessary to
+avoid a breakage. An inherited class
 that only reads old base properties may still work if the base exposes same-named getters.
 `DDateTimeInput` used this to preserve reads in discourse-custom-wizard. A classic
 subclass that calls `this.set()` or relies on classic hooks needs a coordinated change.
