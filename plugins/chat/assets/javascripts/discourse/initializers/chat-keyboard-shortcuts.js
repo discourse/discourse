@@ -615,6 +615,17 @@ export default {
         }
       );
 
+      api.registerValueTransformer(
+        "command-center-allow-in-editable",
+        ({ value, context: { target } }) => {
+          if (value) {
+            return true;
+          }
+
+          return Boolean(target?.closest?.(".chat-composer__input"));
+        }
+      );
+
       api.addKeyboardShortcut(
         `${PLATFORM_KEY_MODIFIER}+k`,
         openQuickChannelSelector,
