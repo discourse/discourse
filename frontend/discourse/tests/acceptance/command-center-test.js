@@ -438,6 +438,48 @@ acceptance("Command Center - Enabled", function (needs) {
       "places Admin group before Account group when searching on admin routes"
     );
   });
+
+  test("surfaces composer actions and executes popup menu options when composer is open", async function (assert) {
+    await visit("/latest");
+    await click("#create-topic");
+    await fillIn(".d-editor-input", "Draft body");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center from open composer");
+
+    const groupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.strictEqual(
+      groupKeys[0],
+      "composer",
+      "places Composer group first when composer is open"
+    );
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
+      .exists("shows Insert link action in Composer group");
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:popup:toggle-spreadsheet"]'
+      )
+      .exists("shows popup menu actions in Composer group");
+
+    await click('[data-command-id="composer:popup:toggle-spreadsheet"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after running composer action");
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        /\| --- \|/,
+        "inserts Markdown table into composer editor via popup option"
+      );
+  });
 });
 
 acceptance("Command Center - Anonymous", function (needs) {

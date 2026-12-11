@@ -6950,6 +6950,7 @@ en:
       search_all: "Search all for \"%{query}\""
       copied_link: "Topic link copied to clipboard"
       groups:
+        composer: "Composer"
         recent: "Recent"
         contextual: "Current page"
         actions: "Commands"
@@ -6967,6 +6968,10 @@ en:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Insert link"
+        toggle_preview: "Toggle preview"
+        toggle_fullscreen: "Toggle fullscreen"
+        upload_file: "Upload file"
         create_topic: "New topic"
         new_topic_in_category: "New topic in %{category}"
         edit_category: "Edit category"

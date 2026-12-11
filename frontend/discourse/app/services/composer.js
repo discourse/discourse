@@ -20,6 +20,7 @@ import {
 } from "discourse/helpers/slow-mode";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
+import { buildToolbarEvent } from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
@@ -161,6 +162,7 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
+  #textManipulation = null;
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -1966,6 +1968,27 @@ export default class ComposerService extends Service {
       composer?.set("composeState", Composer.FULLSCREEN);
       composer?.set("showFullScreenExitPrompt", true);
     }
+  }
+
+  registerEditor(textManipulation) {
+    this.#textManipulation = textManipulation;
+  }
+
+  unregisterEditor(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this.#textManipulation = null;
+    }
+  }
+
+  createToolbarEvent(trimLeading = false) {
+    if (!this.#textManipulation) {
+      return null;
+    }
+
+    return buildToolbarEvent(this.#textManipulation, {
+      trimLeading,
+      getText: () => this.model?.reply ?? "",
+    });
   }
 
   close() {
