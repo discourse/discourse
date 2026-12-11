@@ -6,20 +6,65 @@ import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
 import { i18n } from "discourse-i18n";
 
-function canCreateTopicInCategory(context) {
-  const { category, currentUser, tag } = context;
+function resolveCreateTopicTargetCategory(context) {
+  const { category, siteSettings } = context;
   if (!category) {
-    return Boolean(currentUser?.can_create_topic);
+    return null;
   }
 
-  const canCreate = Boolean(
-    currentUser?.can_create_topic && category.canCreateTopic
-  );
+  if (category.canCreateTopic) {
+    return category;
+  }
 
-  return applyValueTransformer("can-create-topic-button", canCreate, {
+  if (siteSettings?.default_subcategory_on_read_only_category) {
+    return category.subcategoryWithCreateTopicPermission || null;
+  }
+
+  return null;
+}
+
+function canCreateTopic(context) {
+  const { currentUser, discovery } = context;
+  return Boolean(
+    discovery?.topicCreator?.canCreate?.() ?? currentUser?.can_create_topic
+  );
+}
+
+function canCreateTopicInCategory(context) {
+  const { category, currentUser, discovery, tag } = context;
+  if (!category) {
+    return canCreateTopic(context);
+  }
+
+  const targetCategory = resolveCreateTopicTargetCategory(context);
+  if (!currentUser?.can_create_topic || !targetCategory) {
+    return false;
+  }
+
+  if (discovery?.topicCreator) {
+    return Boolean(discovery.topicCreator.canCreate());
+  }
+
+  return applyValueTransformer("can-create-topic-button", true, {
     category,
     tag: tag || null,
-    createTopicDisabled: !canCreate,
+    createTopicDisabled: false,
+  });
+}
+
+function performCreateTopic(context) {
+  const { composer, discovery, tag } = context;
+  if (discovery?.topicCreator) {
+    return discovery.topicCreator.create();
+  }
+
+  const targetCategory = resolveCreateTopicTargetCategory(context);
+  const tagName =
+    tag?.name && !["none", "all"].includes(tag.name) ? tag.name : undefined;
+
+  return composer.openNewTopic({
+    category: targetCategory,
+    ...(tagName ? { tags: tagName } : {}),
   });
 }
 
@@ -295,18 +340,29 @@ function buildCategoryActions(context) {
 
   const items = [];
 
-  if (canCreateTopicInCategory(context)) {
+  const targetCategory = resolveCreateTopicTargetCategory(context);
+  if (
+    targetCategory &&
+    canCreateTopicInCategory(context) &&
+    (context.discovery?.topicCreator || composer)
+  ) {
     items.push({
-      id: `category:new-topic:${category.id}`,
+      id: `category:new-topic:${targetCategory.id}`,
       label: i18n("command_center.actions.new_topic_in_category", {
-        category: category.name,
+        category: targetCategory.name,
       }),
       icon: "plus",
       shortcut: "c",
       group: "contextual",
       modes: ["default", "commands"],
-      keywords: ["create", "new", "topic", category.name],
-      perform: () => composer.openNewTopic({ category }),
+      keywords: Array.from(
+        new Set(
+          ["create", "new", "topic", category.name, targetCategory.name].filter(
+            Boolean
+          )
+        )
+      ),
+      perform: () => performCreateTopic(context),
     });
   }
 
@@ -378,7 +434,6 @@ function buildUserActions(context) {
 function buildGlobalActions(context) {
   const {
     appEvents,
-    category,
     composer,
     currentUser,
     interfaceColor,
@@ -389,7 +444,10 @@ function buildGlobalActions(context) {
 
   const items = [];
 
-  if (currentUser?.can_create_topic) {
+  if (
+    canCreateTopic(context) &&
+    (context.discovery?.topicCreator || composer)
+  ) {
     items.push({
       id: "action:create-topic",
       label: i18n("command_center.actions.create_topic"),
@@ -398,11 +456,7 @@ function buildGlobalActions(context) {
       group: "actions",
       modes: ["default", "commands"],
       keywords: ["compose", "create", "new", "topic", "post"],
-      perform: () =>
-        composer.openNewTopic({
-          category:
-            category && canCreateTopicInCategory(context) ? category : null,
-        }),
+      perform: () => performCreateTopic(context),
     });
   }
 

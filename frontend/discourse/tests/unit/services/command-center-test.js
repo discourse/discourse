@@ -1786,7 +1786,12 @@ module("Unit | Service | command-center", function (hooks) {
         .perform();
       assert.true(
         pmSpy.calledOnceWithMatch({ recipients: "elena" }),
-        "opens PM composer for matched user"
+        "passes user recipient to composer.open"
+      );
+      assert.strictEqual(
+        pmSpy.firstCall.args[0].hasGroups,
+        undefined,
+        "does not set hasGroups for individual user PM"
       );
 
       assert.strictEqual(
@@ -1809,6 +1814,21 @@ module("Unit | Service | command-center", function (hooks) {
         ).url,
         "/g/team-elena/manage",
         "builds manage group URL"
+      );
+
+      await groupItem.children
+        .find((child) => child.id === "group:message:team-elena")
+        .perform();
+      assert.true(
+        pmSpy.calledTwice,
+        "opens composer twice across user and group DM quick actions"
+      );
+      assert.true(
+        pmSpy.secondCall.calledWithMatch({
+          recipients: "team-elena",
+          hasGroups: true,
+        }),
+        "forwards hasGroups: true to composer.open for group PMs"
       );
 
       const restrictedGroupItem = items.find(
@@ -2479,6 +2499,148 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       items.some((item) => item.id === "tag:alpha-tag"),
       "returns matched tag when limit is omitted"
+    );
+  });
+
+  test("uses discovery.topicCreator and default_subcategory_on_read_only_category for topic creation", async function (assert) {
+    const store = this.owner.lookup("service:store");
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.default_subcategory_on_read_only_category = true;
+
+    const readOnlyParent = store.createRecord("category", {
+      id: 20,
+      name: "Parent",
+      slug: "parent",
+      permission: 2,
+    });
+    const writableSub = store.createRecord("category", {
+      id: 21,
+      name: "General Sub",
+      slug: "general-sub",
+      permission: 1,
+      parent_category_id: 20,
+    });
+    site.set("categories", [readOnlyParent, writableSub]);
+
+    const context = buildContext(this.owner);
+    const openNewTopicStub = sinon.spy();
+    const topicCreatorCreateSpy = sinon.spy();
+
+    const activeCreatorItems = getSyncItems({
+      query: "new topic",
+      context: {
+        ...context,
+        composer: { openNewTopic: openNewTopicStub },
+        category: readOnlyParent,
+        tag: { name: "release" },
+        discovery: {
+          ...context.discovery,
+          topicCreator: {
+            canCreate: () => true,
+            create: topicCreatorCreateSpy,
+          },
+        },
+      },
+    });
+
+    const contextualNewTopic = activeCreatorItems.find(
+      (item) => item.id === "category:new-topic:21"
+    );
+    const globalCreateTopic = activeCreatorItems.find(
+      (item) => item.id === "action:create-topic"
+    );
+
+    assert.notStrictEqual(
+      contextualNewTopic,
+      undefined,
+      "surfaces contextual New topic action targeting writable subcategory on read-only parent"
+    );
+    assert.notStrictEqual(
+      globalCreateTopic,
+      undefined,
+      "surfaces global create topic action"
+    );
+
+    await contextualNewTopic.perform();
+    await globalCreateTopic.perform();
+
+    assert.strictEqual(
+      topicCreatorCreateSpy.callCount,
+      2,
+      "delegates both topic creation actions to discovery.topicCreator.create"
+    );
+    assert.true(
+      openNewTopicStub.notCalled,
+      "does not bypass discovery.topicCreator by calling composer.openNewTopic directly"
+    );
+
+    const disabledCreatorItems = getSyncItems({
+      query: "new topic",
+      context: {
+        ...context,
+        composer: { openNewTopic: openNewTopicStub },
+        category: readOnlyParent,
+        discovery: {
+          ...context.discovery,
+          topicCreator: {
+            canCreate: () => false,
+            create: topicCreatorCreateSpy,
+          },
+        },
+      },
+    });
+    assert.false(
+      disabledCreatorItems.some(
+        (item) =>
+          item.id === "category:new-topic:21" ||
+          item.id === "action:create-topic"
+      ),
+      "respects discovery.topicCreator.canCreate returning false"
+    );
+
+    const fallbackItems = getSyncItems({
+      query: "new topic",
+      context: {
+        ...context,
+        composer: { openNewTopic: openNewTopicStub },
+        category: readOnlyParent,
+        tag: { name: "release" },
+        discovery: {
+          ...context.discovery,
+          topicCreator: null,
+        },
+      },
+    });
+
+    const fallbackContextual = fallbackItems.find(
+      (item) => item.id === "category:new-topic:21"
+    );
+    const fallbackGlobal = fallbackItems.find(
+      (item) => item.id === "action:create-topic"
+    );
+
+    assert.notStrictEqual(
+      fallbackContextual,
+      undefined,
+      "resolves writable subcategory in fallback path too"
+    );
+    await fallbackContextual.perform();
+    assert.true(
+      openNewTopicStub.calledOnceWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "passes resolved subcategory and active tag when discovery.topicCreator is absent"
+    );
+
+    await fallbackGlobal.perform();
+    assert.true(
+      openNewTopicStub.secondCall.calledWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "global create action also preserves resolved subcategory and active tag without topicCreator"
     );
   });
 });

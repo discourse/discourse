@@ -4,7 +4,6 @@ import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { skipSearch } from "discourse/lib/user-search";
-import Composer from "discourse/models/composer";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import { buildTagUrl } from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
@@ -49,16 +48,6 @@ function canMessageGroup(group, currentUser) {
   }
 }
 
-function openPrivateMessage(composer, recipients) {
-  return composer.open({
-    action: Composer.PRIVATE_MESSAGE,
-    archetypeId: "private_message",
-    draftKey: composer.privateMessageDraftKey,
-    draftSequence: 0,
-    recipients,
-  });
-}
-
 function buildUserActions(user, context) {
   const { composer, currentUser } = context || {};
   const url = getURL(`/u/${encodeURIComponent(user.username)}`);
@@ -90,7 +79,7 @@ function buildUserActions(user, context) {
         user.username,
         user.name,
       ].filter(Boolean),
-      perform: () => openPrivateMessage(composer, user.username),
+      perform: () => composer.openNewMessage({ recipients: user.username }),
     });
   }
 
@@ -138,7 +127,8 @@ function buildGroupActions(group, context) {
       keywords: ["message", "pm", "private message", name, displayName].filter(
         Boolean
       ),
-      perform: () => openPrivateMessage(composer, name),
+      perform: () =>
+        composer.openNewMessage({ recipients: name, hasGroups: true }),
     });
   }
 

@@ -554,6 +554,7 @@ export function buildContext(owner) {
     appEvents: owner?.lookup("service:app-events"),
     composer: owner?.lookup("service:composer"),
     currentUser: owner?.lookup("service:current-user"),
+    discovery: owner?.lookup("service:discovery"),
     interfaceColor: owner?.lookup("service:interface-color"),
     keyboardShortcuts: owner?.lookup("service:keyboard-shortcuts"),
     keyValueStore: owner?.lookup("service:key-value-store"),

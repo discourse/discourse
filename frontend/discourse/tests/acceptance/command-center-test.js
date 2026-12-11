@@ -390,6 +390,19 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom('[data-command-id="group:message:alice-restricted"]')
       .doesNotExist("does not offer Message action for non-messageable group");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    await fillIn(".command-center__input", "alice");
+    await click('[data-command-id="group:alice-team"]');
+    await click('[data-command-id="group:message:alice-team"]');
+    assert
+      .dom("#reply-control.open")
+      .exists("opens composer when selecting group message action");
+    assert
+      .dom(".add-warning")
+      .doesNotExist(
+        "does not offer official warning checkbox when messaging a group"
+      );
   });
 });
 
