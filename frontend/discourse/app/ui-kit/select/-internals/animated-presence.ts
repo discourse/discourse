@@ -53,31 +53,34 @@ export default class AnimatedPresence<T extends { key: unknown }> {
     // Read so that an exit ending works the entries out again.
     void this.#version.value;
     const heldKeys = new Set(held.map((item) => item.key));
-    const entries: PresenceEntry<T>[] = shown.map((item, index) => ({
-      item,
-      key: item.key,
-      index,
-      exiting: false,
-    }));
+    const shownAt = new Map(shown.map((item, index) => [item.key, index]));
 
-    // Walks the last render in order, so each exiting item goes back after the entry it last
-    // followed. An item still held but past a limit, or whose exit ended, is left out.
-    let cursor = -1;
+    // Walks the last render in order, so each exiting item goes back after the shown item it
+    // last followed (-1 for none). An item still held but past a limit, or whose exit ended, is
+    // left out.
+    const exitsAfter = new Map<number, PresenceEntry<T>[]>();
+    let after = -1;
     for (const previous of this.#previous) {
-      const at = entries.findIndex((entry) => entry.key === previous.key);
-      if (at >= 0) {
-        cursor = at;
+      const at = shownAt.get(previous.key);
+      if (at !== undefined) {
+        after = at;
       } else if (
         !heldKeys.has(previous.key) &&
         !this.#ended.has(previous.key)
       ) {
-        entries.splice(
-          ++cursor,
-          0,
-          previous.exiting ? previous : this.#exit(previous)
-        );
+        const exits = exitsAfter.get(after) ?? [];
+        exits.push(previous.exiting ? previous : this.#exit(previous));
+        exitsAfter.set(after, exits);
       }
     }
+
+    const entries: PresenceEntry<T>[] = [...(exitsAfter.get(-1) ?? [])];
+    shown.forEach((item, index) => {
+      entries.push(
+        { item, key: item.key, index, exiting: false },
+        ...(exitsAfter.get(index) ?? [])
+      );
+    });
     this.#ended.clear();
     this.#previous = entries;
     return entries;

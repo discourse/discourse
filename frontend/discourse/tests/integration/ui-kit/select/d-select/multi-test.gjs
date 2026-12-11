@@ -262,6 +262,14 @@ module(
           </template>
         );
 
+        held.value = [1, 3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana (exiting)", "Cherry pie"],
+          "a chip dropped from the middle exits between its neighbours"
+        );
+
         held.value = [3];
         await settled();
         assert.deepEqual(
