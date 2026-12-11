@@ -1204,6 +1204,38 @@ module("Integration | ui-kit | DModal", function (hooks) {
       this.onChange = () => {};
     });
 
+    test("an empty search with nothing listed still keeps Enter from the modal", async function (assert) {
+      let submitted = false;
+      const submit = () => (submitted = true);
+      const load = () => FRUITS;
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList
+                @load={{load}}
+                @minChars={{3}}
+                @onChange={{this.onChange}}
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{submit}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      const search = ".d-select.--list input[type='search']";
+
+      await focus(search);
+      await triggerKeyEvent(search, "keydown", "Enter");
+
+      assert.false(submitted, "Enter does not submit the modal");
+    });
+
     test("a query, even one matching nothing, keeps Enter and Escape from the modal", async function (assert) {
       let submitted = false;
       const submit = () => (submitted = true);
