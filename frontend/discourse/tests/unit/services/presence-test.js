@@ -150,6 +150,43 @@ module("Unit | Service | presence | subscribing", function (hooks) {
     );
   });
 
+  test("refresh notifications reload presence", async function (assert) {
+    const presenceService = getOwner(this).lookup("service:presence");
+    const channel = presenceService.getChannel("/test/ch1");
+    await channel.subscribe({ users: [], count: 0, last_message_id: 1 });
+
+    await publishToMessageBus("/presence/test/ch1", { refresh: true }, 0, 2);
+
+    assert.strictEqual(channel.users.length, 3, "loads current users");
+    assert.true(channel._presenceState.subscribed, "keeps receiving updates");
+  });
+
+  test("unsubscribing cancels an in-flight refresh subscription", async function (assert) {
+    const presenceService = getOwner(this).lookup("service:presence");
+    const channel = presenceService.getChannel("/test/ch1");
+    await channel.subscribe();
+    const state = channel._presenceState;
+    let resolveRefresh;
+    sinon.stub(presenceService, "_getInitialData").returns(
+      new Promise((resolve) => {
+        resolveRefresh = resolve;
+      })
+    );
+    const subscribe = sinon.spy(presenceService.messageBus, "subscribe");
+
+    const refresh = state._processMessage({ refresh: true }, 0, 2);
+    await channel.unsubscribe();
+    resolveRefresh({ users: usersFixture(), count: 3, last_message_id: 2 });
+    await refresh;
+
+    assert.true(subscribe.notCalled, "does not recreate a MessageBus listener");
+    assert.false(state.subscribed, "old state remains unsubscribed");
+    assert.false(
+      presenceService._presenceChannelStates.has(channel.name),
+      "channel state remains removed"
+    );
+  });
+
   test("raises error when subscribing to nonexistent channel", async function (assert) {
     let presenceService = getOwner(this).lookup("service:presence");
     let channel = presenceService.getChannel("/nonexistent/ch1");

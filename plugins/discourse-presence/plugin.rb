@@ -94,7 +94,12 @@ after_initialize do
         topic_allowed_group_ids = secure_group_ids.dup
         topic_allowed_user_ids = []
       else
-        next(PresenceChannel::Config.new(allowed_group_ids: whisper_allowed_group_ids))
+        next(
+          PresenceChannel::Config.new(
+            allowed_group_ids: whisper_allowed_group_ids,
+            invalidate_only: true,
+          )
+        )
       end
 
       if !SiteSetting.suppress_secured_categories_from_admin

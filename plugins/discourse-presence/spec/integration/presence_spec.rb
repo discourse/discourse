@@ -307,6 +307,37 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "uses refresh-only delivery for public whisper edits" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      post = Fabricate(:whisper, topic: public_topic, user: user)
+      channel = PresenceChannel.new("/discourse-presence/edit/#{post.id}")
+      moderator = Fabricate(:moderator)
+      expect(channel.can_view?(user_id: moderator.id)).to eq(false)
+
+      messages =
+        MessageBus.track_publish(channel.message_bus_channel_name) do
+          channel.present(user_id: user.id, client_id: "public-whisper-editor")
+        end
+      expect(messages.map(&:data)).to eq([{ "refresh" => true }])
+
+      client =
+        MessageBus::Client.new(
+          client_id: "public-whisper-viewer",
+          user_id: moderator.id,
+          group_ids: [Group::AUTO_GROUPS[:moderators]],
+          message_bus: MessageBus,
+        )
+      message =
+        MessageBus::Message.new(
+          1,
+          1,
+          channel.message_bus_channel_name,
+          { "entering_users" => [{ "id" => user.id }] },
+        )
+      message.group_ids = [Group::AUTO_GROUPS[:moderators]]
+      expect(client.allowed?(message)).to eq(false)
+    end
+
     it "requires both message participation and whisper access for post presence" do
       whisperers = Fabricate(:group)
       participants = Fabricate(:group)

@@ -171,8 +171,13 @@ class PresenceChannelState extends EmberObject.extend(Evented) {
       return;
     }
 
+    const subscriptionToken = (this._subscriptionToken = {});
     if (!initialData) {
       initialData = await this.presenceService._getInitialData(this.name);
+    }
+
+    if (this._subscriptionToken !== subscriptionToken) {
+      return;
     }
 
     this.set("count", initialData.count);
@@ -198,6 +203,7 @@ class PresenceChannelState extends EmberObject.extend(Evented) {
 
   // Stop subscribing to updates from the server about this channel
   unsubscribe() {
+    this._subscriptionToken = null;
     if (this.subscribed) {
       this.presenceService.messageBus.unsubscribe(
         `/presence${this.name}`,
