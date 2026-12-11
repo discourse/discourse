@@ -121,6 +121,25 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("name", "post-date");
   });
 
+  test("shows the date in the calendar's format", async function (assert) {
+    await render(
+      <template>
+        <DDateInput
+          @date={{DEFAULT_DATE}}
+          @format="DD/MM/YYYY"
+          @tabindex={{3}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".date-picker")
+      .hasAttribute("type", "text")
+      .hasAttribute("tabindex", "3")
+      .hasValue("29/01/2019");
+  });
+
   test("always shows date in timezone of input timestamp", async function (assert) {
     const date = tracked(moment.tz("2023-05-05T10:00:00", "ETC/GMT-12"));
 

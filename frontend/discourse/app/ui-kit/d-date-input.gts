@@ -55,6 +55,18 @@ interface DDateInputSignature {
     /** The id of the input. */
     inputId?: string;
 
+    /** The tab order of the input. */
+    tabindex?: number | string;
+
+    /**
+     * Whether to use the browser's date picker. Defaults to `true` where the browser
+     * has one.
+     */
+    useNativePicker?: boolean;
+
+    /** The moment format the calendar displays and parses. Defaults to `LL`. */
+    format?: string;
+
     /** The name of the input. */
     name?: string;
 
@@ -106,7 +118,7 @@ function toggleHasValueClass(input: HTMLInputElement, value: string) {
 export default class DDateInput extends Component<DDateInputSignature> {
   @service declare capabilities: CapabilitiesService;
 
-  useNativePicker = isInputDateSupported();
+  useNativePicker = this.args.useNativePicker ?? isInputDateSupported();
 
   // Mount-only, as syncPicker applies later changes to the args.
   setupPicker = modifier((element: HTMLElement) => {
@@ -202,7 +214,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
       field: element.querySelector(".date-picker"),
       container: container || element.querySelector(".picker-container"),
       bound: container === null,
-      format: "LL",
+      format: this.args.format ?? "LL",
       firstDay: 1,
       i18n: {
         previousMonth: i18n("dates.previous_month"),
@@ -217,7 +229,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
       onSelect: (date: Date) => this.#handleSelection(date),
     };
 
-    const picker = new Pikaday({ ...defaultOptions, ...this._opts() });
+    const picker = new Pikaday(defaultOptions);
 
     return {
       setDate: (date, preventOnSelect) =>
@@ -270,11 +282,6 @@ export default class DDateInput extends Component<DDateInputSignature> {
     this.args.onChange?.(value ? moment(value) : null);
   }
 
-  /** Extra Pikaday options, for subclasses. */
-  _opts(): object | null {
-    return null;
-  }
-
   <template>
     {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
     <div
@@ -291,6 +298,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         max="9999-12-31"
         name={{@name}}
         placeholder={{this.placeholder}}
+        tabindex={{@tabindex}}
         type={{this.inputType}}
         {{on "input" this.onChangeDate}}
         {{this.syncPicker @date @relativeDate}}
