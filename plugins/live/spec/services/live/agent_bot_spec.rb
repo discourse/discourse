@@ -10,6 +10,31 @@ RSpec.describe Live::AgentBot do
     SiteSetting.live_livekit_api_secret = "secret"
   end
 
+  describe "disabling agents" do
+    before { SiteSetting.live_livekit_agent_enabled = true }
+
+    it "stops agents only after commit" do
+      Live::AgentManager
+        .expects(:stop_all!)
+        .once
+        .with do
+          expect(DB.transaction_open?).to eq(false)
+          true
+        end
+
+      SiteSetting.transaction(requires_new: true) { SiteSetting.live_livekit_agent_enabled = false }
+    end
+
+    it "does not stop agents on rollback" do
+      Live::AgentManager.expects(:stop_all!).never
+
+      SiteSetting.transaction(requires_new: true) do
+        SiteSetting.live_livekit_agent_enabled = false
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   describe ".ensure!" do
     it "creates a bot when enabled and reuses it when enabled again" do
       SiteSetting.live_livekit_agent_enabled = true

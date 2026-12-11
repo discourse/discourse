@@ -232,7 +232,11 @@ after_initialize do
 
   on(:site_setting_changed) do |name, _old_value, new_value|
     if name.to_sym == :live_livekit_agent_enabled
-      new_value ? Live::AgentBot.ensure! : Live::AgentManager.stop_all!
+      if new_value
+        Live::AgentBot.ensure!
+      else
+        DB.after_commit { Live::AgentManager.stop_all! }
+      end
     end
     if name.to_sym == :live_badges_enabled
       if new_value && SiteSetting.live_enabled
