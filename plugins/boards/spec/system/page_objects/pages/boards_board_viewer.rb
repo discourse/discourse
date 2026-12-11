@@ -105,7 +105,7 @@ module PageObjects
         end
         find(
           "[data-content][data-identifier='boards-column-add'] .btn-transparent",
-          text: I18n.t("js.boards.board.add_card"),
+          exact_text: I18n.t("js.boards.board.add_card"),
         ).click
         has_css?(".discourse-boards-card-detail-modal")
         self

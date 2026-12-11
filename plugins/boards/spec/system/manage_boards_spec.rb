@@ -84,7 +84,9 @@ describe "Manage Boards Boards" do
 
       boards_page.click_new_board
       boards_page.save_board_modal
-      expect(boards_page.board_settings_form.field("name")).to have_errors("Required")
+      expect(boards_page.board_settings_form.field("name")).to have_errors(
+        I18n.t("js.form_kit.errors.required"),
+      )
     end
 
     it "can add columns to a board" do

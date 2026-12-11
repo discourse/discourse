@@ -30,7 +30,9 @@ RSpec.describe "Configure board access in a workflow" do
     editor.click_add_node.select_node_type("action:create_board_column")
     editor.double_click_node(2)
 
-    expect(editor).to have_node_configurator(name: "Create board column")
+    expect(editor).to have_node_configurator(
+      name: I18n.t("js.discourse_workflows.nodes.action:create_board_column"),
+    )
     expect(access_control).to have_no_acl_field
   end
 

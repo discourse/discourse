@@ -27,16 +27,19 @@ RSpec.describe "Documentation category type" do
     settings.documentation_card.click
     settings.fill_category_name("Product docs")
 
+    advanced_settings = I18n.t("js.category.show_advanced")
+    # The template renders whitespace around the link, even before punctuation.
     hint =
       I18n.t(
         "js.category_types.documentation.permission_hint",
-        settings: I18n.t("js.category.show_advanced"),
-      )
+        settings: " #{advanced_settings} ",
+      ).squish
     expect(page).to have_content(hint)
-    click_link I18n.t("js.category.show_advanced")
+    click_link advanced_settings
     expect(page).to have_current_path("/new-category/security")
     expect(permission_row).to have_group_permission(Group[:staff].name)
-    permission_row.toggle_group_permission(Group[:everyone].name, "create")
+    # Only the everyone group has a label instead of a link.
+    find(".permission-row:has(.group-name-label) .create-toggle").click
     editor.switch_to_general_tab
 
     expect(page).to have_field(I18n.t("js.category.name_and_style"), with: "Product docs")

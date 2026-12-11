@@ -416,9 +416,15 @@ describe "Post event" do
 
         visit(post.topic.url)
 
-        expect(page).to have_css(".event-date .month", text: expected_month) if expected_month
+        if expected_month
+          month = page.evaluate_script("moment('#{expected_month}', 'YYYY-MM').format('MMM')")
+          expect(page).to have_css(".event-date .month", text: month.upcase)
+        end
         expect(page).to have_css(".event-date .day", text: expected_day) if expected_day
-        expect(page).to have_css(".discourse-local-date", text: expected_time)
+        expect(page).to have_css(
+          ".discourse-local-date",
+          text: page.evaluate_script("moment('#{expected_time}', 'HH:mm').format('LT')"),
+        )
       end
     end
 
@@ -429,9 +435,9 @@ describe "Post event" do
         verify_event_time(
           viewer: eu_viewer,
           time: Time.new(2025, 10, 14, 10, 0, 0, "+02:00"),
-          expected_month: "OCT",
+          expected_month: "2025-10",
           expected_day: "15",
-          expected_time: "5:00 PM",
+          expected_time: "17:00",
         )
       end
 
@@ -441,9 +447,9 @@ describe "Post event" do
         verify_event_time(
           viewer: eu_viewer,
           time: Time.new(2025, 10, 28, 10, 0, 0, "+01:00"),
-          expected_month: "OCT",
+          expected_month: "2025-10",
           expected_day: "29",
-          expected_time: "4:00 PM",
+          expected_time: "16:00",
         )
       end
 
@@ -453,9 +459,9 @@ describe "Post event" do
         verify_event_time(
           viewer: eu_viewer,
           time: Time.new(2025, 11, 4, 10, 0, 0, "+01:00"),
-          expected_month: "NOV",
+          expected_month: "2025-11",
           expected_day: "5",
-          expected_time: "5:00 PM",
+          expected_time: "17:00",
         )
       end
     end
@@ -465,7 +471,7 @@ describe "Post event" do
         verify_event_time(
           viewer: us_viewer,
           time: Time.new(2025, 10, 28, 10, 0, 0, "-04:00"),
-          expected_time: "11:00 AM",
+          expected_time: "11:00",
         )
       end
 
@@ -473,7 +479,7 @@ describe "Post event" do
         verify_event_time(
           viewer: us_viewer,
           time: Time.new(2025, 11, 4, 10, 0, 0, "-05:00"),
-          expected_time: "11:00 AM",
+          expected_time: "11:00",
         )
       end
     end

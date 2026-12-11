@@ -120,6 +120,19 @@ module PageObjects
         self
       end
 
+      # The hidden missing-topics notice still takes up space, and its height changes when
+      # the recount finishes, which moves the rows under a drag in progress.
+      def has_finished_counting_unindexed_topics?
+        has_no_css?(
+          ".doc-category-index-editor__missing-topics-text",
+          text:
+            I18n.t(
+              "js.documentation.category_settings.sidebar_structure_editor.unindexed_topics.checking",
+            ),
+          visible: :all,
+        )
+      end
+
       def has_section_validation_error?
         has_css?(".doc-category-index-editor__validation-error")
       end

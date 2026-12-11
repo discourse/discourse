@@ -797,7 +797,12 @@ describe "Boards Board Viewer" do
       board_viewer.open_controls_menu
       find("[data-content] [data-identifier='archive-board'] button").click
       within(".discourse-boards-archive-modal") do
-        expect(page).to have_link("the boards list", href: "/boards")
+        boards_list_link =
+          Nokogiri::HTML5
+            .fragment(I18n.t("js.boards.board.confirm_archive", boards_url: "/boards"))
+            .at_css("a")
+            .text
+        expect(page).to have_link(boards_list_link, href: "/boards")
         find("button[type='submit']").click
       end
 
