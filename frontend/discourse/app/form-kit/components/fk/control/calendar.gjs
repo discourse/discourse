@@ -1,7 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
-import withEventValue from "discourse/helpers/with-event-value";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
 export default class FKControlCalendar extends FKBaseControl {
@@ -38,27 +37,38 @@ export default class FKControlCalendar extends FKBaseControl {
   }
 
   @action
-  setTime(time) {
-    if (!time) {
+  setTime(event) {
+    const { validity, value } = event.target;
+    if (validity.badInput) {
       return;
     }
 
-    const [hours, minutes] = time.split(":").map(Number);
+    const [hours, minutes] = value ? value.split(":").map(Number) : [0, 0];
     const updatedDate = new Date(this.args.field.value ?? Date.now());
     updatedDate.setHours(hours, minutes, 0, 0);
     this.args.field.set(updatedDate);
   }
 
-  // Chrome sends "" while a segment is being retyped, which the setters
-  // ignore. If the input is left empty, show the stored value again.
+  // A partially cleared input reports "" with `badInput` while a segment is
+  // being retyped. That's ignored, and the stored value is shown again on blur.
   @action
   restoreValue(value, event) {
-    event.target.value ||= value ?? "";
+    if (event.target.validity.badInput) {
+      event.target.value = value ?? "";
+    }
+  }
+
+  @action
+  setNativeDate(event) {
+    if (!event.target.validity.badInput) {
+      this.setDate(event.target.value);
+    }
   }
 
   @action
   setDate(date) {
     if (!date) {
+      this.args.field.set(null);
       return;
     }
 
@@ -110,7 +120,7 @@ export default class FKControlCalendar extends FKBaseControl {
         type="date"
         value={{this.formatForInput @field.value}}
         {{on "blur" (fn this.restoreValue (this.formatForInput @field.value))}}
-        {{on "change" (withEventValue this.setDate)}}
+        {{on "change" this.setNativeDate}}
       />
     {{/if}}
 
@@ -122,7 +132,7 @@ export default class FKControlCalendar extends FKBaseControl {
         type="time"
         value={{this.time}}
         {{on "blur" (fn this.restoreValue this.time)}}
-        {{on "input" (withEventValue this.setTime)}}
+        {{on "input" this.setTime}}
       />
     {{/if}}
   </template>

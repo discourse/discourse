@@ -6,6 +6,14 @@ import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
+// `fillIn` can't leave a native input partially cleared
+function stubBadInput(selector, badInput) {
+  Object.defineProperty(document.querySelector(selector), "validity", {
+    configurable: true,
+    value: { badInput },
+  });
+}
+
 module(
   "Integration | Component | FormKit | Controls | Calendar",
   function (hooks) {
@@ -65,7 +73,7 @@ module(
       assert.deepEqual(data, { foo: expected });
     });
 
-    test("clearing the time restores it on blur", async function (assert) {
+    test("clearing the time", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
       const mutateData = (x) => (data = x);
 
@@ -79,14 +87,19 @@ module(
         </template>
       );
 
+      stubBadInput(".form-kit__control-time", true);
       await fillIn(".form-kit__control-time", "");
       await blur(".form-kit__control-time");
 
-      assert.dom(".form-kit__control-time").hasValue("11:12");
+      assert
+        .dom(".form-kit__control-time")
+        .hasValue("11:12", "restores a partially cleared time on blur");
 
+      stubBadInput(".form-kit__control-time", false);
+      await fillIn(".form-kit__control-time", "");
       await formKit().submit();
 
-      assert.deepEqual(data, { foo: new Date(2025, 4, 22, 11, 12) });
+      assert.deepEqual(data, { foo: new Date(2025, 4, 22, 0, 0) });
     });
 
     test("@includeTime", async function (assert) {
@@ -145,7 +158,7 @@ module(
       assert.dom(".form-kit__control-date").doesNotHaveAttribute("max");
     });
 
-    test("native date input shows the field value and restores it on blur", async function (assert) {
+    test("native date input shows and clears the field value", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
       const mutateData = (x) => (data = x);
 
@@ -161,14 +174,19 @@ module(
 
       assert.dom(".form-kit__control-date").hasValue("2025-05-22");
 
+      stubBadInput(".form-kit__control-date", true);
       await fillIn(".form-kit__control-date", "");
       await blur(".form-kit__control-date");
 
-      assert.dom(".form-kit__control-date").hasValue("2025-05-22");
+      assert
+        .dom(".form-kit__control-date")
+        .hasValue("2025-05-22", "restores a partially cleared date on blur");
 
+      stubBadInput(".form-kit__control-date", false);
+      await fillIn(".form-kit__control-date", "");
       await formKit().submit();
 
-      assert.deepEqual(data, { foo: new Date(2025, 4, 22, 11, 12) });
+      assert.deepEqual(data, { foo: null });
     });
 
     test("dateBeforeOrEqual validation", async function (assert) {
