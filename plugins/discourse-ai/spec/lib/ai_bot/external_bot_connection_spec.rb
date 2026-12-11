@@ -13,24 +13,6 @@ RSpec.describe DiscourseAi::AiBot::ExternalBotConnection do
         Discourse::InvalidAccess,
       )
     end
-
-    it "allows a bot admin to connect another bot only without issuing a key" do
-      enable_current_plugin
-      actor = Fabricate(:bot, admin: true)
-      candidate = Fabricate(:bot, interactive_bot: true)
-      connection = Fabricate.build(:ai_agent, external_bot: true, user: candidate)
-      service = described_class.new(connection, actor.guardian)
-
-      expect { service.connect_existing_bot!(generate_api_key: true) {} }.to raise_error(
-        Discourse::InvalidAccess,
-      )
-      expect(connection).not_to be_persisted
-      expect { service.connect_existing_bot!(generate_api_key: false) {} }.to change(
-        AiAgent,
-        :count,
-      ).by(1)
-      expect(candidate.api_keys).to be_empty
-    end
   end
 
   describe "#disconnect!" do

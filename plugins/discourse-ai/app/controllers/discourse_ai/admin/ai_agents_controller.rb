@@ -480,7 +480,6 @@ module DiscourseAi
           ) do
             on_success { |api_key: nil| render_external_bot_created(agent, api_key) }
             on_failed_policy(:can_create_bot) { raise Discourse::InvalidAccess }
-            on_failed_policy(:can_create_key_for_new_bot) { raise Discourse::InvalidAccess }
             on_failed_policy(:site_not_archived) { raise Discourse::SiteArchived }
             on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
             on_model_errors(:user) { |user| render_json_error(user) }

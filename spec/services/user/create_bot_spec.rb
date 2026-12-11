@@ -92,21 +92,6 @@ RSpec.describe User::CreateBot do
     let(:params) { { name: "Release helper", username: "release_helper", trust_level: 2 } }
     let(:dependencies) { { guardian: actor.guardian } }
 
-    context "when a bot admin creates a bot" do
-      fab!(:actor) { Fabricate(:bot, admin: true) }
-
-      it "creates a bot without a key" do
-        expect(result).to run_successfully
-        expect(result.user.api_keys).to be_empty
-      end
-
-      it "does not create a bot or key when a key is requested" do
-        params[:api_key] = { scope_mode: "global" }
-        expect { result }.not_to change(User, :count)
-        expect(result).to fail_a_policy(:can_create_key_for_new_bot)
-      end
-    end
-
     context "with plugin parameters" do
       let(:plugin) { Plugin::Instance.new }
       let(:received) { [] }

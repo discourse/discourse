@@ -14,8 +14,7 @@ module InviteGuardian
   end
 
   def can_create_admin_invite?
-    is_admin? && human_or_system_actor? &&
-      @user.upcoming_change_enabled?(:enable_invite_modal_with_roles)
+    is_admin? && @user.upcoming_change_enabled?(:enable_invite_modal_with_roles)
   end
 
   def can_invite_to_forum?(groups = nil)

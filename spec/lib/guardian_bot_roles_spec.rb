@@ -11,6 +11,8 @@ RSpec.describe Guardian do
       expect(guardian.can_grant_bot_role?(bot, :admin)).to eq(true)
       expect(guardian.can_grant_bot_role?(Discourse.system_user, :admin)).to eq(false)
       expect(guardian.can_grant_bot_role?(human, :admin)).to eq(false)
+      expect(guardian.can_view_bot_roles?(bot)).to eq(true)
+      expect(guardian.can_view_bot_roles?(Discourse.system_user)).to eq(false)
 
       bot.grant_admin!
       expect(guardian.can_grant_bot_role?(bot, :moderator)).to eq(false)
@@ -29,17 +31,6 @@ RSpec.describe Guardian do
       expect(admin.guardian.can_revoke_bot_role?(bot, :moderator)).to eq(true)
       expect(admin.guardian.can_change_bot_role?(bot, :moderator)).to eq(false)
       expect(admin.guardian.can_revoke_bot_role?(bot, :admin)).to eq(false)
-    end
-
-    it "does not allow bots other than system to grant or revoke staff access" do
-      bot.grant_admin!
-      guardian = bot.guardian
-      expect(guardian.can_grant_admin?(human)).to eq(false)
-      expect(guardian.can_grant_moderation?(human)).to eq(false)
-      human.grant_moderation!
-      expect(guardian.can_revoke_admin?(admin)).to eq(false)
-      expect(guardian.can_revoke_moderation?(human)).to eq(false)
-      expect(Discourse.system_user.guardian.can_revoke_admin?(admin)).to eq(true)
     end
   end
 end

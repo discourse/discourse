@@ -39,12 +39,20 @@ RSpec.describe Jobs::ExpireBotRoles do
           created_at: 1.minute.ago,
           description: "After the deadline",
         )
+      expired_key =
+        Fabricate(
+          :api_key,
+          created_by: bot,
+          created_at: 90.minutes.ago,
+          description: "Expired during the grant",
+        )
+      expired_key.update_columns(expires_at: 30.minutes.ago)
       live_audit =
         BotRoleStateSerializer
           .new(bot, root: false, scope: admin.guardian)
           .as_json
           .dig(:admin, :key_audit)
-      expect(live_audit).to include(count: 2, created_through: Time.current.utc.iso8601(6))
+      expect(live_audit).to include(count: 3, created_through: Time.current.utc.iso8601(6))
       bound_key = Fabricate(:api_key, created_by: admin, user: bot, description: "Bound to the bot")
 
       2.times { described_class.new.execute({}) }
@@ -56,10 +64,14 @@ RSpec.describe Jobs::ExpireBotRoles do
       log =
         UserHistory.where(action: UserHistory.actions[:revoke_admin], target_user_id: bot.id).sole
       expect(log.acting_user_id).to eq(Discourse.system_user.id)
-      expect(log.context).to include(included_key.description, "(revoked)", late_key.description)
+      expect(log.context).to include(
+        "##{included_key.id} #{included_key.description} (revoked)",
+        "##{expired_key.id} #{expired_key.description} (expired)",
+        "##{late_key.id} #{late_key.description} (active)",
+      )
       expect(log.context).not_to include(excluded_key.description, bound_key.description)
       expect(BotRoleGrant::KeyAudit.last_for(bot)).to include(
-        count: 2,
+        count: 3,
         created_by_id: bot.id,
         created_through: Time.current.utc.iso8601(6),
       )
@@ -68,7 +80,7 @@ RSpec.describe Jobs::ExpireBotRoles do
           .new(log, scope: admin.guardian)
           .as_json
           .dig(:user_history, :bot_role_key_audit),
-      ).to include(count: 2)
+      ).to include(count: 3)
       expect(excluded_key.reload.revoked_at).to be_nil
       expect(bound_key.reload.revoked_at).to be_nil
     end

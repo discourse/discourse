@@ -4153,6 +4153,7 @@ en:
       key: "#%{id} %{description} (%{status})"
       active: "active"
       revoked: "revoked"
+      expired: "expired"
 
   bot_admin_confirmation_mailer:
     title: "Confirm bot admin access"

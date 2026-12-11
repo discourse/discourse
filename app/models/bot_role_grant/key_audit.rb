@@ -50,13 +50,13 @@ class BotRoleGrant::KeyAudit
       keys
         .order(:id)
         .limit(LIMIT)
-        .pluck(:id, :description, :revoked_at)
-        .map do |id, description, revoked_at|
+        .pluck(:id, :description, :revoked_at, :expires_at)
+        .map do |id, description, revoked_at, expires_at|
           I18n.t(
             "bot_roles.audit.key",
             id:,
             description: description.to_s.truncate(150),
-            status: I18n.t("bot_roles.audit.#{revoked_at ? "revoked" : "active"}"),
+            status: I18n.t("bot_roles.audit.#{key_status(revoked_at, expires_at)}"),
           )
         end
     [I18n.t("bot_roles.audit.keys", count:), *list].join("\n")
@@ -70,5 +70,15 @@ class BotRoleGrant::KeyAudit
 
   def count
     @count ||= keys.count
+  end
+
+  def key_status(revoked_at, expires_at)
+    if revoked_at
+      "revoked"
+    elsif expires_at && expires_at <= @through
+      "expired"
+    else
+      "active"
+    end
   end
 end
