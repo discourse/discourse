@@ -1,0 +1,2367 @@
+import { setupTest } from "ember-qunit";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+} from "discourse/lib/command-center/registry";
+import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
+import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  registerCustomCategoryLockIcon,
+  registerCustomCategorySectionLinkPrefix,
+  resetCustomCategoryLockIcon,
+  resetCustomCategorySectionLinkPrefix,
+} from "discourse/lib/sidebar/user/categories-section/category-section-link";
+import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
+import { resetTransformers } from "discourse/lib/transformer";
+import DiscourseURL from "discourse/lib/url";
+import { resetUserSearchCache } from "discourse/lib/user-search";
+import Category from "discourse/models/category";
+import { addNavItem, clearNavItems } from "discourse/models/nav-item";
+import {
+  buildContext,
+  executeItem,
+  filterStaleAsyncItems,
+  getAsyncItems,
+  getRecentItems,
+  getSyncItems,
+  groupItems,
+} from "discourse/static/command-center/engine";
+import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
+import {
+  buildTagUrl,
+  sanitizeCommandUrl,
+  sanitizeHexColor,
+  sanitizeImageUrl,
+} from "discourse/static/command-center/url-utils";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import {
+  logIn,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
+import I18n from "discourse-i18n";
+
+function makeItem(id, label, group, extra = {}) {
+  return { id, label, group, ...extra };
+}
+
+module("Unit | Service | command-center", function (hooks) {
+  setupTest(hooks);
+
+  hooks.beforeEach(function () {
+    pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
+
+    this.owner
+      .lookup("service:key-value-store")
+      .removeKeys((key) => key.includes("command-center-recents"));
+
+    const router = this.owner.lookup("service:router");
+    sinon.stub(router, "urlFor").callsFake((route, ...models) => {
+      if (route.startsWith("discovery.")) {
+        return `/${route.slice("discovery.".length)}`;
+      }
+      if (route === "preferences.interface") {
+        return `/u/${models[0]}/preferences/interface`;
+      }
+      if (route === "userPrivateMessages.tags.show") {
+        const username = (models[0]?.username || models[0] || "").toLowerCase();
+        return `/u/${username}/messages/tags/${encodeURIComponent(models[1])}`;
+      }
+      return `/${route.replace(/\./g, "/")}`;
+    });
+
+    logIn(this.owner);
+  });
+
+  hooks.afterEach(function () {
+    clearNavItems();
+    this.owner
+      .lookup("service:key-value-store")
+      .removeKeys((key) => key.includes("command-center-recents"));
+  });
+
+  test("lazily loads runtime bundle and refuses to open for anonymous users", async function (assert) {
+    const commandCenter = this.owner.lookup("service:command-center");
+    const runtime = await commandCenter.loadRuntime();
+
+    assert.strictEqual(
+      typeof runtime.CommandCenterModal,
+      "function",
+      "exports CommandCenterModal component from lazy runtime chunk"
+    );
+    assert.strictEqual(
+      typeof runtime.getSyncItems,
+      "function",
+      "exports engine helpers from lazy runtime chunk"
+    );
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_command_center = true;
+
+    this.owner.unregister("service:current-user");
+    this.owner.register("service:current-user", null, { instantiate: false });
+
+    const result = await commandCenter.open();
+    assert.strictEqual(
+      result,
+      null,
+      "returns null when currentUser is not logged in"
+    );
+    assert.false(
+      commandCenter.isOpen,
+      "keeps command center closed for anonymous users"
+    );
+  });
+
+  test("autodiscovers core routes, nav menu items, categories, tags, user nav, and actions", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    siteSettings.top_menu = "latest|new|unread|hot|top|bookmarks|categories";
+
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      { id: 1, name: "Support", slug: "support", color: "0088CC" },
+    ]);
+    site.set("top_tags", ["monkey"]);
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "hot",
+      "top",
+      "bookmarks",
+      "categories",
+    ]);
+    site.set("anonymous_top_menu_items", ["latest", "hot", "categories"]);
+
+    const currentUser = this.owner.lookup("service:current-user");
+    currentUser.set("sidebarSections", [
+      {
+        section_type: "community",
+        title: "Community",
+        links: [
+          {
+            segment: "primary",
+            name: "Everything",
+            value: "/latest",
+            icon: "layer-group",
+          },
+        ],
+      },
+    ]);
+
+    addNavItem({
+      name: "custom-nav",
+      displayName: "Custom Tab",
+      href: "/custom-tab",
+    });
+
+    const context = buildContext(this.owner);
+    const matchesFor = (query, customContext = context) =>
+      getSyncItems({ query, context: customContext });
+
+    assert.true(
+      matchesFor("home").some(
+        (item) => item.id === "nav:home" && item.url === "/"
+      ),
+      "includes Home item"
+    );
+    assert.true(
+      matchesFor("latest").some(
+        (item) => item.id === "nav:latest" && item.url === "/latest"
+      ),
+      "keeps Latest discovery item ahead of sidebar duplicate"
+    );
+    assert.true(
+      matchesFor("topics").some(
+        (item) => item.id === "nav:latest" && item.url === "/latest"
+      ),
+      "merges duplicate sidebar keywords so Topics matches Latest"
+    );
+    for (const [query, id] of [
+      ["new", "nav:new"],
+      ["unread", "nav:unread"],
+      ["hot", "nav:hot"],
+      ["bookmarks", "nav:bookmarks"],
+      ["categories", "nav:categories"],
+      ["monkey", "tag:monkey"],
+      ["keyboard shortcuts", "action:keyboard-shortcuts"],
+      ["log out", "action:logout"],
+    ]) {
+      assert.true(
+        matchesFor(query).some((item) => item.id === id),
+        `discovers ${id} for query "${query}"`
+      );
+    }
+    assert.true(
+      matchesFor("custom tab").some(
+        (item) =>
+          item.id === "nav:extra:custom-nav" && item.url === "/custom-tab"
+      ),
+      "includes extra registered nav bar items"
+    );
+    assert.true(
+      matchesFor("support").some(
+        (item) => item.id === "category:1" && item.color === "0088CC"
+      ),
+      "discovers categories directly in main flow"
+    );
+    assert.true(
+      matchesFor("interface").some((item) =>
+        item.url?.includes("/preferences/interface")
+      ),
+      "discovers user preferences navigation links"
+    );
+
+    updateCurrentUser({ unified_new_enabled: true });
+    assert.false(
+      matchesFor("unread", buildContext(this.owner)).some(
+        (item) => item.id === "nav:unread"
+      ),
+      "excludes Unread when unified_new_enabled is true"
+    );
+
+    const anonContext = { ...buildContext(this.owner), currentUser: null };
+    assert.false(
+      matchesFor("new", anonContext).some((item) => item.id === "nav:new"),
+      "restricts anonymous navigation items to anonymous_top_menu_items"
+    );
+    assert.true(
+      matchesFor("hot", anonContext).some((item) => item.id === "nav:hot"),
+      "keeps anonymous-allowed top menu items for visitors"
+    );
+  });
+
+  test("supports external providers and actions, deduplicates nav URLs, and isolates errors", async function (assert) {
+    registerCommandCenterProvider({
+      id: "custom-plugin-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "plugin:route-1",
+            label: "Plugin custom route",
+            url: "/custom-plugin",
+            group: "plugin-group",
+            groupLabel: "Custom Plugin",
+          },
+          {
+            id: "plugin:dup-categories",
+            label: "Duplicate categories",
+            url: "/categories",
+            group: "plugin-group",
+          },
+        ];
+      },
+    });
+
+    registerCommandCenterAction({
+      id: "plugin:custom-action",
+      label: "Run plugin action",
+      perform: () => {},
+    });
+    registerCommandCenterAction({
+      id: "broken:action",
+      label: "Broken Sync Action",
+      condition() {
+        throw new Error("boom in condition");
+      },
+      perform: () => {},
+    });
+    registerCommandCenterAction({
+      id: "healthy:action",
+      label: "Healthy Sync Action",
+      perform: () => {},
+    });
+
+    registerCommandCenterProvider({
+      id: "broken-async-sync-throw",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        throw new Error("synchronous throw in async provider");
+      },
+    });
+    registerCommandCenterProvider({
+      id: "healthy-async",
+      async: true,
+      modes: ["default"],
+      async getItems() {
+        return [
+          {
+            id: "healthy:async-item",
+            label: "Healthy Async Item",
+            url: "/healthy",
+            group: "topics",
+          },
+        ];
+      },
+    });
+
+    const context = buildContext(this.owner);
+    const pluginItems = getSyncItems({ query: "plugin", context });
+    assert.true(
+      pluginItems.some((item) => item.id === "plugin:route-1"),
+      "includes items from external provider"
+    );
+    assert.true(
+      pluginItems.some((item) => item.id === "plugin:custom-action"),
+      "includes external registered actions"
+    );
+
+    const healthySync = getSyncItems({ query: "healthy sync", context });
+    assert.true(
+      healthySync.some((item) => item.id === "healthy:action"),
+      "keeps healthy external actions when a sibling condition throws"
+    );
+
+    const asyncResults = await getAsyncItems({ query: "healthy", context });
+    assert.true(
+      asyncResults.some((item) => item.id === "healthy:async-item"),
+      "keeps healthy async provider results when another throws synchronously"
+    );
+
+    const grouped = groupItems([
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      {
+        id: "plugin:dup-categories",
+        label: "Duplicate categories",
+        url: "/categories",
+        group: "plugin-group",
+        groupLabel: "Custom Plugin",
+      },
+    ]);
+    assert.strictEqual(
+      grouped.flatMap((g) => g.items).length,
+      1,
+      "deduplicates navigation items with matching URLs"
+    );
+    assert.strictEqual(
+      grouped[0].key,
+      "plugin-group",
+      "lets specialized group supersede generic navigation entry"
+    );
+    assert.strictEqual(grouped[0].items[0].id, "plugin:dup-categories");
+  });
+
+  test("records recents per identity, routes via DiscourseURL, and drops unauthorized metadata", async function (assert) {
+    const routeStub = sinon.stub(DiscourseURL, "routeTo");
+    const keyValueStore = this.owner.lookup("service:key-value-store");
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      { id: 42, name: "Secret Crew", slug: "secret-crew", color: "AA0000" },
+    ]);
+
+    await executeItem(
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      { owner: this.owner }
+    );
+
+    assert.true(
+      routeStub.calledWith("/categories"),
+      "navigates to URL item via DiscourseURL"
+    );
+    assert.strictEqual(
+      getRecentItems(
+        keyValueStore,
+        this.owner.lookup("service:current-user")
+      )[0]?.id,
+      "nav:categories",
+      "records navigated item in recent items"
+    );
+    assert.true(
+      getSyncItems({ query: "", context: buildContext(this.owner) }).some(
+        (item) => item.group === "recent" && item.id === "nav:categories"
+      ),
+      "surfaces recent items when query is empty"
+    );
+
+    updateCurrentUser({ id: 101, admin: true, staff: true });
+    await executeItem(
+      {
+        id: "admin:page:admin_backups",
+        label: "Secret Backups Title",
+        subtitle: "Private subtitle",
+        url: "/admin/backups",
+        group: "admin",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "category:42",
+        label: "Secret Crew",
+        url: "/c/secret-crew/42",
+        group: "categories",
+      },
+      { owner: this.owner }
+    );
+
+    const rawStored = JSON.stringify(
+      Object.keys(localStorage)
+        .filter((key) => key.includes("command-center-recents"))
+        .map((key) => localStorage.getItem(key))
+    );
+    assert.false(
+      rawStored.includes("Secret Backups Title"),
+      "does not persist private item labels in browser storage"
+    );
+
+    const user101Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.true(
+      user101Recents.some((item) => item.id === "admin:page:admin_backups"),
+      "resolves authorized recent item for user 101"
+    );
+
+    updateCurrentUser({ id: 202, admin: true, staff: true });
+    const user202Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.strictEqual(
+      user202Recents.length,
+      0,
+      "isolates recent history across distinct user identities"
+    );
+
+    updateCurrentUser({ id: 101, admin: false, staff: false });
+    site.set("categories", []);
+    const downgradedRecents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.false(
+      downgradedRecents.some((item) => item.id === "admin:page:admin_backups"),
+      "drops recent admin item when current user loses permission"
+    );
+    assert.false(
+      downgradedRecents.some((item) => item.id === "category:42"),
+      "drops recent category item when category is no longer accessible"
+    );
+  });
+
+  test("orders groups by default, admin-route, and prioritized rules", function (assert) {
+    const standardItems = [
+      makeItem("action:a", "Action A", "actions", { url: "/a" }),
+      makeItem("nav:a", "Nav A", "navigation", { url: "/n" }),
+      makeItem("user:a", "Account A", "user", { url: "/u" }),
+      makeItem("cat:a", "Cat A", "categories", { url: "/c/a" }),
+      makeItem("tag:a", "Tag A", "tags", { url: "/tag/a" }),
+      makeItem("plugin:a", "Plugin A", "plugin-custom", {
+        url: "/p",
+        groupLabel: "Plugin",
+      }),
+      makeItem("admin:a", "Admin A", "admin", { url: "/admin/a" }),
+      makeItem("report:a", "Report A", "reports", { url: "/admin/reports/a" }),
+      makeItem("setting:a", "Setting A", "admin_settings", {
+        url: "/admin/config/a?filter=x",
+      }),
+    ];
+
+    assert.deepEqual(
+      groupItems(standardItems).map((group) => group.key),
+      [
+        "navigation",
+        "actions",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+        "admin",
+        "reports",
+        "admin_settings",
+      ],
+      "keeps default group ordering outside admin routes"
+    );
+    assert.deepEqual(
+      groupItems(standardItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "admin",
+        "reports",
+        "admin_settings",
+        "navigation",
+        "actions",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+      ],
+      "places admin, reports, and site settings ahead of other groups on admin routes"
+    );
+
+    const prioritizedItems = [
+      makeItem("ctx:a", "Context A", "contextual", { url: "/t/1" }),
+      makeItem("recent:a", "Recent A", "recent", { url: "/recent" }),
+      makeItem("action:a", "Action A", "actions", { url: "/a" }),
+      makeItem("nav:a", "Nav A", "navigation", { url: "/n" }),
+      makeItem("admin:a", "Admin A", "admin", { url: "/admin/a" }),
+      makeItem("plugin:regular", "Regular Plugin", "plugin-regular", {
+        url: "/p",
+        groupLabel: "Regular Plugin",
+      }),
+      makeItem("focus:action", "Focus Action", "plugin-focus", {
+        groupLabel: "Focused",
+      }),
+      makeItem("focus:item", "Focus Item", "plugin-focus", {
+        url: "/focus/1",
+        groupLabel: "Focused",
+        prioritized: true,
+      }),
+    ];
+
+    const groupedDefault = groupItems(prioritizedItems);
+    assert.deepEqual(
+      groupedDefault.map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "navigation",
+        "actions",
+        "plugin-regular",
+        "admin",
+      ],
+      "places group with prioritized items first ahead of core groups"
+    );
+    assert.deepEqual(
+      groupedDefault[0].items.map((item) => item.id),
+      ["focus:item", "focus:action"],
+      "places prioritized items ahead of non-prioritized items within the same group"
+    );
+    assert.deepEqual(
+      groupItems(prioritizedItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "admin",
+        "navigation",
+        "actions",
+        "plugin-regular",
+      ],
+      "places prioritized group ahead of admin group even on admin routes"
+    );
+  });
+
+  test("caps prioritized groups on empty queries, omits recent duplicates, and boosts search scores", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "focus-items-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          makeItem("focus:action", "Focus Action", "plugin-focus", {
+            url: "/focus/action",
+            groupLabel: "Focused",
+          }),
+          ...Array.from({ length: 7 }, (_, index) =>
+            makeItem(
+              `focus:item-${index + 1}`,
+              `Focus Item ${index + 1}`,
+              "plugin-focus",
+              {
+                url: `/focus/${index + 1}`,
+                groupLabel: "Focused",
+                prioritized: true,
+              }
+            )
+          ),
+        ];
+      },
+    });
+    registerCommandCenterProvider({
+      id: "boost-sync-provider",
+      modes: ["default"],
+      getItems: () => [
+        makeItem("sync:normal", "Alpha Entry", "plugin-alpha", {
+          url: "/alpha-normal",
+          groupLabel: "Alpha",
+        }),
+        makeItem("sync:prioritized", "Alpha Entry", "plugin-alpha", {
+          url: "/alpha-prioritized",
+          groupLabel: "Alpha",
+          prioritized: true,
+        }),
+      ],
+    });
+    registerCommandCenterProvider({
+      id: "boost-async-provider",
+      async: true,
+      modes: ["default"],
+      getItems: async () => [
+        makeItem("async:normal", "Beta Entry", "plugin-beta", {
+          url: "/beta-normal",
+          groupLabel: "Beta",
+        }),
+        makeItem("async:prioritized", "Beta Entry", "plugin-beta", {
+          url: "/beta-prioritized",
+          groupLabel: "Beta",
+          prioritized: true,
+        }),
+      ],
+    });
+
+    await executeItem(
+      {
+        id: "focus:item-1",
+        label: "Focus Item 1",
+        url: "/focus/1",
+        group: "plugin-focus",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      { owner: this.owner }
+    );
+
+    const context = buildContext(this.owner);
+    const emptyResults = getSyncItems({ query: "", context });
+    const focusItems = emptyResults.filter(
+      (item) => item.group === "plugin-focus"
+    );
+    assert.strictEqual(
+      focusItems.length,
+      6,
+      "caps prioritized non-core group at 6 items on empty queries"
+    );
+    assert.true(
+      focusItems.every((item) => item.prioritized),
+      "prefers prioritized items over non-prioritized items within the group"
+    );
+    assert.strictEqual(
+      groupItems(emptyResults)[0]?.key,
+      "plugin-focus",
+      "places prioritized group first on empty queries"
+    );
+    assert.false(
+      emptyResults.some(
+        (item) => item.group === "recent" && item.id === "focus:item-1"
+      ),
+      "omits items already shown in the prioritized group from recents"
+    );
+
+    const recentCategories = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "nav:categories"
+    );
+    assert.true(
+      Boolean(recentCategories),
+      "keeps non-prioritized recent items"
+    );
+    assert.false(
+      recentCategories.prioritized,
+      "does not carry prioritized flag onto recent group items"
+    );
+
+    const syncResults = getSyncItems({ query: "alpha", context });
+    assert.strictEqual(
+      syncResults.find((item) => item.id === "sync:prioritized").score -
+        syncResults.find((item) => item.id === "sync:normal").score,
+      20,
+      "adds +20 score boost for prioritized sync items"
+    );
+
+    const asyncResults = await getAsyncItems({ query: "beta", context });
+    assert.strictEqual(
+      asyncResults.find((item) => item.id === "async:prioritized").score -
+        asyncResults.find((item) => item.id === "async:normal").score,
+      20,
+      "adds +20 score boost for prioritized async items"
+    );
+  });
+
+  test("rejects unsafe URL schemes across providers, recents, and execution", async function (assert) {
+    const scriptUrl = ["javascript", "alert(1)"].join(":");
+
+    for (const [input, expected, label] of [
+      [scriptUrl, null, "rejects script URLs"],
+      ["data:text/html,<script>", null, "rejects data: URLs"],
+      ["//evil.example/path", null, "rejects protocol-relative URLs"],
+      ["/\\evil.example/path", null, "rejects backslash-prefixed paths"],
+      ["https://example.com/path", "https://example.com/path", "allows https"],
+      ["/latest", "/latest", "allows site-relative paths"],
+    ]) {
+      assert.strictEqual(sanitizeCommandUrl(input), expected, label);
+    }
+
+    const site = this.owner.lookup("service:site");
+    const currentUser = this.owner.lookup("service:current-user");
+    currentUser.set("sidebarSections", [
+      {
+        title: "Custom",
+        links: [
+          { name: "Unsafe JS", value: scriptUrl },
+          { name: "Safe Path", value: "/top" },
+        ],
+      },
+    ]);
+    site.set("categories", []);
+
+    registerCommandCenterProvider({
+      id: "unsafe-submenu",
+      async: false,
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "submenu:mixed",
+            label: "Unsafe Mixed Menu",
+            group: "actions",
+            children: [
+              { id: "child:bad", label: "Bad Child", url: scriptUrl },
+              { id: "child:good", label: "Good Child", url: "/latest" },
+            ],
+          },
+          {
+            id: "submenu:all-bad",
+            label: "Unsafe Empty Menu",
+            group: "actions",
+            children: [
+              { id: "child:only-bad", label: "Only Bad", url: scriptUrl },
+            ],
+          },
+        ];
+      },
+    });
+    registerCommandCenterProvider({
+      id: "unsafe-async",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "unsafe:data",
+            label: "Unsafe Data",
+            url: "data:text/html,hi",
+            group: "topics",
+          },
+        ];
+      },
+    });
+
+    const syncItems = getSyncItems({
+      query: "unsafe",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      syncItems.some((item) => item.label === "Unsafe JS"),
+      "drops sidebar link with unsafe URL"
+    );
+    const mixedSubmenu = syncItems.find((item) => item.id === "submenu:mixed");
+    assert.strictEqual(
+      mixedSubmenu?.children.length,
+      1,
+      "retains only safe child entries inside submenu items"
+    );
+    assert.strictEqual(
+      mixedSubmenu?.children[0]?.id,
+      "child:good",
+      "preserves the safe submenu child"
+    );
+    assert.false(
+      syncItems.some((item) => item.id === "submenu:all-bad"),
+      "drops submenu items when all children have unsafe URLs"
+    );
+
+    const asyncItems = await getAsyncItems({
+      query: "unsafe",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      asyncItems.some((item) => item.id === "unsafe:data"),
+      "drops async item with unsafe data: URL"
+    );
+
+    const routeStub = sinon.stub(DiscourseURL, "routeTo");
+    const openStub = sinon.stub(window, "open");
+    try {
+      await executeItem(
+        {
+          id: "unsafe:exec",
+          label: "Evil",
+          url: scriptUrl,
+          group: "navigation",
+        },
+        { owner: this.owner }
+      );
+      await executeItem(
+        {
+          id: "unsafe:tab",
+          label: "Evil Tab",
+          url: scriptUrl,
+          group: "navigation",
+        },
+        { owner: this.owner, newTab: true }
+      );
+      assert.false(
+        routeStub.called,
+        "never routes to an unsafe destination URL"
+      );
+      assert.false(
+        openStub.called,
+        "never opens a new tab with an unsafe destination URL"
+      );
+    } finally {
+      openStub.restore();
+    }
+  });
+
+  test("builds canonical tag URLs and honors active category and subfolder prefixes", function (assert) {
+    assert.strictEqual(
+      buildTagUrl({ id: 7, name: "C++", slug: "cpp" }),
+      "/tag/cpp/7",
+      "builds canonical /tag/<slug>/<id> URL when id is available"
+    );
+    assert.strictEqual(
+      buildTagUrl({ name: "C++", slug: "cpp" }),
+      "/tag/C%2B%2B",
+      "falls back to tag name instead of slug when id is absent"
+    );
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    const site = this.owner.lookup("service:site");
+    site.set("top_tags", [{ id: 99, name: "DiffName", slug: "99-tag" }]);
+
+    const tagMatches = getSyncItems({
+      query: "diffname",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      tagMatches.find((item) => item.id === "tag:DiffName")?.url,
+      "/tag/99-tag/99",
+      "uses canonical tag URL for object sidebar/top tags"
+    );
+
+    addNavItem({
+      name: "votes",
+      displayName: "Votes",
+      customFilter: (category) => category?.id === 5,
+      customHref: (category) => `/c/${category.slug}/${category.id}/l/votes`,
+    });
+    addUserNavSidebarLink("preferences", {
+      name: "custom-pref",
+      text: "Custom Pref",
+      href: "/my/preferences/custom",
+    });
+
+    try {
+      setPrefix("/forum");
+      const baseContext = buildContext(this.owner);
+      const supportCategory = Category.create({
+        id: 5,
+        name: "Support",
+        slug: "support",
+        permission: 1,
+      });
+
+      assert.false(
+        getSyncItems({ query: "votes", context: baseContext }).some(
+          (item) => item.id === "nav:extra:votes"
+        ),
+        "omits category-specific extra nav items outside that category"
+      );
+      assert.strictEqual(
+        getSyncItems({
+          query: "votes",
+          context: { ...baseContext, category: supportCategory },
+        }).find((item) => item.id === "nav:extra:votes")?.url,
+        "/forum/c/support/5/l/votes",
+        "includes active category extra nav item with subfolder prefix"
+      );
+      assert.strictEqual(
+        getSyncItems({
+          query: "Custom Pref",
+          context: buildContext(this.owner),
+        }).find((item) => item.label.includes("Custom Pref"))?.url,
+        "/forum/my/preferences/custom",
+        "prefixes user-nav href links with subfolder base URI"
+      );
+    } finally {
+      setPrefix("");
+      restoreBaseUri();
+    }
+  });
+
+  test("enforces topic creation, subcategory fallback, and contextual PM permissions", async function (assert) {
+    updateCurrentUser({
+      id: 19,
+      can_create_topic: true,
+      can_send_private_messages: true,
+    });
+
+    const store = this.owner.lookup("service:store");
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.default_subcategory_on_read_only_category = false;
+
+    const readOnlyCategory = Category.create({
+      id: 10,
+      name: "Announcements",
+      slug: "announcements",
+      permission: 2,
+    });
+    const writableCategory = Category.create({
+      id: 11,
+      name: "Discussion",
+      slug: "discussion",
+      permission: 1,
+    });
+
+    const baseContext = buildContext(this.owner);
+    assert.false(
+      getSyncItems({
+        query: "new topic",
+        context: { ...baseContext, category: readOnlyCategory },
+      }).some((item) => item.id === "category:new-topic:10"),
+      "hides New topic in category when user cannot create topics in that category"
+    );
+    assert.true(
+      getSyncItems({
+        query: "new topic",
+        context: { ...baseContext, category: writableCategory },
+      }).some((item) => item.id === "category:new-topic:11"),
+      "shows New topic in category when category allows topic creation"
+    );
+
+    assert.false(
+      getSyncItems({
+        query: "message",
+        context: {
+          ...baseContext,
+          user: {
+            id: 50,
+            username: "lockeduser",
+            can_send_private_message_to_user: false,
+          },
+        },
+      }).some((item) => item.id === "user:message:lockeduser"),
+      "hides Message user action when target blocks PMs"
+    );
+    assert.true(
+      getSyncItems({
+        query: "message",
+        context: {
+          ...baseContext,
+          user: {
+            id: 51,
+            username: "openuser",
+            can_send_private_message_to_user: true,
+          },
+        },
+      }).some((item) => item.id === "user:message:openuser"),
+      "shows Message user action when target allows PMs"
+    );
+
+    siteSettings.default_subcategory_on_read_only_category = true;
+    const readOnlyParent = store.createRecord("category", {
+      id: 20,
+      name: "Parent",
+      slug: "parent",
+      permission: 2,
+    });
+    const writableSub = store.createRecord("category", {
+      id: 21,
+      name: "General Sub",
+      slug: "general-sub",
+      permission: 1,
+      parent_category_id: 20,
+    });
+    site.set("categories", [readOnlyParent, writableSub]);
+
+    const openNewTopicStub = sinon.spy();
+    const topicCreatorCreateSpy = sinon.spy();
+    const baseCreatorContext = buildContext(this.owner);
+    const creatorContextFor = (topicCreator) => ({
+      ...baseCreatorContext,
+      composer: { openNewTopic: openNewTopicStub },
+      category: readOnlyParent,
+      tag: { name: "release" },
+      discovery: { ...baseCreatorContext.discovery, topicCreator },
+    });
+
+    const activeCreatorItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor({
+        canCreate: () => true,
+        create: topicCreatorCreateSpy,
+      }),
+    });
+    const contextualNewTopic = activeCreatorItems.find(
+      (item) => item.id === "category:new-topic:21"
+    );
+    const globalCreateTopic = activeCreatorItems.find(
+      (item) => item.id === "action:create-topic"
+    );
+    assert.notStrictEqual(
+      contextualNewTopic,
+      undefined,
+      "surfaces contextual New topic targeting writable subcategory on read-only parent"
+    );
+    await contextualNewTopic.perform();
+    await globalCreateTopic.perform();
+    assert.strictEqual(
+      topicCreatorCreateSpy.callCount,
+      2,
+      "delegates both topic creation actions to discovery.topicCreator.create"
+    );
+    assert.true(
+      openNewTopicStub.notCalled,
+      "does not bypass discovery.topicCreator by calling composer.openNewTopic directly"
+    );
+
+    const disabledCreatorItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor({
+        canCreate: () => false,
+        create: topicCreatorCreateSpy,
+      }),
+    });
+    assert.false(
+      disabledCreatorItems.some(
+        (item) =>
+          item.id === "category:new-topic:21" ||
+          item.id === "action:create-topic"
+      ),
+      "respects discovery.topicCreator.canCreate returning false"
+    );
+
+    const fallbackItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor(null),
+    });
+    await fallbackItems
+      .find((item) => item.id === "category:new-topic:21")
+      .perform();
+    assert.true(
+      openNewTopicStub.calledOnceWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "passes resolved subcategory and active tag when discovery.topicCreator is absent"
+    );
+    await fallbackItems
+      .find((item) => item.id === "action:create-topic")
+      .perform();
+    assert.true(
+      openNewTopicStub.secondCall.calledWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "global create action preserves resolved subcategory and active tag without topicCreator"
+    );
+  });
+
+  test("sanitizes item prefix fields including hex colors, square swatches, and image URLs", function (assert) {
+    const scriptUrl = ["javascript", "alert(1)"].join(":");
+
+    for (const [fn, input, expected, label] of [
+      [sanitizeHexColor, "0088cc", "#0088cc", "normalizes 6-digit hex color"],
+      [sanitizeHexColor, " #fff ", "#fff", "normalizes 3-digit hex color"],
+      [sanitizeHexColor, "red", null, "rejects non-hex color names"],
+      [
+        sanitizeImageUrl,
+        "/uploads/avatar.png",
+        "/uploads/avatar.png",
+        "relative image",
+      ],
+      [
+        sanitizeImageUrl,
+        "https://cdn.example.com/a.png",
+        "https://cdn.example.com/a.png",
+        "https image",
+      ],
+      [
+        sanitizeImageUrl,
+        "//cdn.example.com/a.png",
+        "//cdn.example.com/a.png",
+        "protocol-relative CDN image",
+      ],
+      [sanitizeImageUrl, scriptUrl, null, "rejects script image URLs"],
+      [
+        sanitizeImageUrl,
+        "data:image/svg+xml,<svg>",
+        null,
+        "rejects data image URLs",
+      ],
+    ]) {
+      assert.strictEqual(fn(input), expected, label);
+    }
+
+    registerCommandCenterProvider({
+      id: "prefix-sanitization",
+      modes: ["default"],
+      getItems: () => [
+        makeItem("prefix:valid-icon", "Prefix Valid Icon", "plugin-prefix", {
+          url: "/valid-icon",
+          prefixType: "icon",
+          prefixValue: "comments",
+          prefixColor: "0088cc",
+          prefixBadge: "lock",
+          prefixActive: true,
+        }),
+        makeItem("prefix:bad-color", "Prefix Bad Color", "plugin-prefix", {
+          url: "/bad-color",
+          prefixType: "icon",
+          prefixValue: "comments",
+          prefixColor: "rgb(1, 2, 3)",
+        }),
+        makeItem("prefix:valid-image", "Prefix Valid Image", "plugin-prefix", {
+          url: "/valid-image",
+          prefixType: "image",
+          prefixValue: "//cdn.example.com/avatar.png",
+          prefixActive: true,
+        }),
+        makeItem(
+          "prefix:unsafe-image",
+          "Prefix Unsafe Image",
+          "plugin-prefix",
+          {
+            url: "/unsafe-image",
+            icon: "user",
+            prefixType: "image",
+            prefixValue: "data:text/html,<script>",
+            prefixBadge: "lock",
+            prefixActive: true,
+          }
+        ),
+        makeItem(
+          "prefix:unknown-type",
+          "Prefix Unknown Type",
+          "plugin-prefix",
+          {
+            url: "/unknown-type",
+            prefixType: "script",
+            prefixValue: "evil",
+            prefixColor: "0088cc",
+          }
+        ),
+        makeItem(
+          "prefix:square-valid",
+          "Prefix Square Valid",
+          "plugin-prefix",
+          {
+            url: "/square-valid",
+            prefixType: "square",
+            prefixValue: ["0088cc", "not-a-color", "#ff0000", "123456"],
+            prefixBadge: "lock",
+          }
+        ),
+        makeItem(
+          "prefix:square-invalid",
+          "Prefix Square Invalid",
+          "plugin-prefix",
+          {
+            url: "/square-invalid",
+            prefixType: "square",
+            prefixValue: ["rgb(1, 2, 3)", "expression(1)", "#12"],
+            prefixBadge: "lock",
+          }
+        ),
+      ],
+    });
+
+    const items = getSyncItems({
+      query: "prefix",
+      context: buildContext(this.owner),
+    });
+    const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+
+    assert.strictEqual(byId["prefix:valid-icon"].prefixColor, "#0088cc");
+    assert.strictEqual(byId["prefix:valid-icon"].prefixBadge, "lock");
+    assert.strictEqual(
+      byId["prefix:valid-icon"].prefixActive,
+      undefined,
+      "ignores prefixActive on non-image prefix items"
+    );
+    assert.strictEqual(byId["prefix:bad-color"].prefixColor, undefined);
+    assert.strictEqual(
+      byId["prefix:valid-image"].prefixValue,
+      "//cdn.example.com/avatar.png"
+    );
+    assert.true(byId["prefix:valid-image"].prefixActive);
+
+    assert.strictEqual(byId["prefix:unsafe-image"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:unsafe-image"].prefixValue, undefined);
+    assert.strictEqual(byId["prefix:unsafe-image"].icon, "user");
+
+    assert.strictEqual(byId["prefix:unknown-type"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:unknown-type"].prefixColor, undefined);
+
+    assert.strictEqual(byId["prefix:square-valid"].prefixType, "square");
+    assert.deepEqual(byId["prefix:square-valid"].prefixValue, [
+      "#0088cc",
+      "#ff0000",
+    ]);
+    assert.strictEqual(byId["prefix:square-valid"].prefixBadge, "lock");
+
+    assert.strictEqual(byId["prefix:square-invalid"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:square-invalid"].prefixValue, undefined);
+    assert.strictEqual(byId["prefix:square-invalid"].prefixBadge, undefined);
+  });
+
+  test("pins primaryNav items, deduplicates Admin by route context, and boosts primaryNav search scores", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|hot|top|categories";
+    this.owner
+      .lookup("service:site")
+      .set("top_menu_items", [
+        "latest",
+        "new",
+        "unread",
+        "hot",
+        "top",
+        "categories",
+      ]);
+
+    updateCurrentUser({ id: 410, admin: true, moderator: false });
+    const staffGroups = groupItems(
+      getSyncItems({ query: "", context: buildContext(this.owner) })
+    );
+    const staffKeys = staffGroups.map((group) => group.key);
+    assert.true(
+      staffKeys.indexOf("navigation") < staffKeys.indexOf("actions"),
+      "places navigation ahead of actions on empty queries"
+    );
+    const staffNavGroup = staffGroups.find(
+      (group) => group.key === "navigation"
+    );
+    assert.deepEqual(
+      staffNavGroup.items.slice(0, 5).map((item) => item.id),
+      ["nav:home", "nav:admin", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Admin, Latest, New, and Categories first for staff"
+    );
+    const adminNavItem = staffNavGroup.items.find(
+      (item) => item.id === "nav:admin"
+    );
+    assert.strictEqual(adminNavItem.label, "Admin");
+    assert.strictEqual(adminNavItem.subtitle, undefined);
+
+    updateCurrentUser({ id: 411, admin: false, moderator: false });
+    const userItems = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      userItems.some((item) => item.id === "nav:admin"),
+      "omits Admin navigation item for non-staff users"
+    );
+    assert.deepEqual(
+      groupItems(userItems)
+        .find((group) => group.key === "navigation")
+        .items.slice(0, 4)
+        .map((item) => item.id),
+      ["nav:home", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Latest, New, and Categories first for non-staff users"
+    );
+
+    const adminSharedUrlItems = [
+      makeItem("nav:admin", "Admin", "navigation", {
+        url: "/admin",
+        primaryNav: true,
+      }),
+      makeItem("admin:page:admin_home", "Dashboard", "admin", {
+        url: "/admin",
+      }),
+    ];
+    const forumGroups = groupItems(adminSharedUrlItems, { isAdmin: false });
+    assert.true(
+      forumGroups
+        .find((group) => group.key === "navigation")
+        .items.some((item) => item.id === "nav:admin"),
+      "keeps primaryNav Admin item inside navigation outside admin routes"
+    );
+    assert.strictEqual(
+      forumGroups.find((group) => group.key === "admin"),
+      undefined,
+      "deduplicates duplicate /admin dashboard entry outside admin routes"
+    );
+
+    const adminRouteGroups = groupItems(adminSharedUrlItems, { isAdmin: true });
+    assert.true(
+      adminRouteGroups
+        .find((group) => group.key === "admin")
+        .items.some((item) => item.id === "admin:page:admin_home"),
+      "keeps admin dashboard inside admin group on admin routes"
+    );
+    assert.strictEqual(
+      adminRouteGroups.find((group) => group.key === "navigation"),
+      undefined,
+      "deduplicates nav:admin in favor of admin dashboard on admin routes"
+    );
+
+    registerCommandCenterProvider({
+      id: "primary-nav-score-test",
+      modes: ["default"],
+      getItems: (query) =>
+        query.includes("primaryboost")
+          ? [
+              makeItem(
+                "nav:primaryboost-secondary",
+                "Primaryboost Entry",
+                "navigation",
+                { url: "/primaryboost-secondary" }
+              ),
+              makeItem("admin:primaryboost", "Primaryboost Entry", "admin", {
+                url: "/admin/primaryboost",
+              }),
+              makeItem(
+                "nav:primaryboost-primary",
+                "Primaryboost Entry",
+                "navigation",
+                { url: "/primaryboost-primary", primaryNav: true }
+              ),
+              makeItem("ctx:primaryboost", "Primaryboost Entry", "contextual", {
+                url: "/primaryboost-contextual",
+              }),
+            ]
+          : [],
+    });
+
+    const context = buildContext(this.owner);
+    const boostResults = getSyncItems({
+      query: "primaryboost",
+      context: { ...context, isAdmin: true },
+    });
+    const secondaryScore = boostResults.find(
+      (item) => item.id === "nav:primaryboost-secondary"
+    ).score;
+    const adminScore = boostResults.find(
+      (item) => item.id === "admin:primaryboost"
+    ).score;
+    const primaryScore = boostResults.find(
+      (item) => item.id === "nav:primaryboost-primary"
+    ).score;
+    const contextualScore = boostResults.find(
+      (item) => item.id === "ctx:primaryboost"
+    ).score;
+
+    assert.strictEqual(adminScore - secondaryScore, 10);
+    assert.strictEqual(primaryScore - secondaryScore, 15);
+    assert.strictEqual(contextualScore - secondaryScore, 20);
+    assert.true(
+      primaryScore > adminScore,
+      "ranks primaryNav above admin when searching"
+    );
+    assert.true(
+      primaryScore < contextualScore,
+      "ranks primaryNav below contextual when searching"
+    );
+
+    const groupedNew = groupItems(getSyncItems({ query: "new", context }));
+    const newKeys = groupedNew.map((group) => group.key);
+    assert.true(
+      newKeys.indexOf("navigation") < newKeys.indexOf("actions"),
+      "orders navigation matches ahead of actions when searching"
+    );
+    assert.strictEqual(
+      groupedNew[newKeys.indexOf("navigation")].items[0].id,
+      "nav:new",
+      "ranks primary nav:new first inside navigation for query 'new'"
+    );
+  });
+
+  test("promotes groups with direct matches ahead of partial admin matches and caps topics at word tier", async function (assert) {
+    resetUserSearchCache();
+    updateCurrentUser({ id: 500, admin: true, moderator: false });
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          {
+            id: 77,
+            username: "elena",
+            name: "Elena Rossi",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/e/8c91f0/{size}.png",
+          },
+        ],
+        groups: [],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({
+        posts: [],
+        topics: [
+          {
+            id: 901,
+            title: "Elena onboarding guide",
+            fancy_title: "Elena onboarding guide",
+            slug: "elena-onboarding-guide",
+          },
+        ],
+        users: [],
+        groups: [],
+      })
+    );
+
+    const asyncResults = await getAsyncItems({
+      query: "elena",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      asyncResults.find((item) => item.id === "user:elena").matchTier,
+      MATCH_TIER.DIRECT,
+      "assigns DIRECT matchTier to exact username match"
+    );
+    assert.strictEqual(
+      asyncResults.find((item) => item.id === "topic:901").matchTier,
+      MATCH_TIER.WORD,
+      "caps topic prefix matches at WORD matchTier"
+    );
+
+    const keys = groupItems([
+      {
+        id: "admin_settings:partial",
+        label: "Elena helper text",
+        keywords: ["elena"],
+        url: "/admin/config/x",
+        group: "admin_settings",
+        score: 600,
+        matchTier: MATCH_TIER.PARTIAL,
+      },
+      {
+        id: "admin:partial",
+        label: "Helena page",
+        url: "/admin/helena",
+        group: "admin",
+        score: 1400,
+        matchTier: MATCH_TIER.PARTIAL,
+      },
+      ...asyncResults,
+    ]).map((group) => group.key);
+
+    assert.strictEqual(
+      keys[0],
+      "users",
+      "places direct user match ahead of topic and partial admin groups"
+    );
+    assert.true(
+      keys.indexOf("topics") < keys.indexOf("admin"),
+      "keeps word-tier topic match ahead of partial admin match"
+    );
+    assert.strictEqual(
+      keys[keys.length - 1],
+      "search",
+      "keeps search fallback pinned last regardless of matchTier"
+    );
+
+    assert.deepEqual(
+      groupItems([
+        {
+          id: "action:new-topic",
+          label: "New topic",
+          url: "/new-topic",
+          group: "actions",
+          matchTier: MATCH_TIER.DIRECT,
+        },
+        {
+          id: "nav:new",
+          label: "New",
+          url: "/new",
+          group: "navigation",
+          matchTier: MATCH_TIER.DIRECT,
+        },
+      ]).map((group) => group.key),
+      ["navigation", "actions"],
+      "uses GROUP_ORDER as tie-breaker when match tiers are equal"
+    );
+  });
+
+  test("builds drill-down quick actions for users and groups and supports entity-actions transformer", async function (assert) {
+    resetUserSearchCache();
+    updateCurrentUser({
+      id: 1,
+      username: "adminuser",
+      admin: true,
+      moderator: false,
+      can_send_private_messages: true,
+    });
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          {
+            id: 42,
+            username: "elena",
+            name: "Elena Rossi",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/e/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 10,
+            name: "team-elena",
+            full_name: "Team Elena",
+            messageable: true,
+          },
+          {
+            id: 11,
+            name: "elena-admins-only",
+            full_name: "Elena Admins Only",
+            messageable: false,
+          },
+        ],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    const context = buildContext(this.owner);
+    const pmSpy = sinon.stub(context.composer, "open");
+
+    try {
+      withPluginApi((api) => {
+        api.registerValueTransformer(
+          "command-center-entity-actions",
+          ({ value, context: transformerContext }) => {
+            if (transformerContext.type === "user") {
+              return [
+                ...value,
+                {
+                  id: `custom:user:${transformerContext.entity.username}`,
+                  label: "Custom user action",
+                  url: `/custom/${transformerContext.entity.username}`,
+                },
+              ];
+            }
+            return value;
+          }
+        );
+      });
+
+      const items = await getAsyncItems({ query: "elena", context });
+      const userItem = items.find((item) => item.id === "user:elena");
+      const groupItem = items.find((item) => item.id === "group:team-elena");
+
+      assert.strictEqual(userItem.url, undefined);
+      assert.strictEqual(userItem.prefixType, "image");
+      assert.deepEqual(
+        userItem.children.map((child) => child.id),
+        [
+          "user:profile:elena",
+          "user:message:elena",
+          "user:admin:elena",
+          "custom:user:elena",
+        ]
+      );
+      assert.strictEqual(
+        userItem.children.find((child) => child.id === "user:admin:elena").url,
+        "/admin/users/42/elena"
+      );
+
+      await userItem.children
+        .find((child) => child.id === "user:message:elena")
+        .perform();
+      assert.true(pmSpy.calledOnceWithMatch({ recipients: "elena" }));
+      assert.strictEqual(pmSpy.firstCall.args[0].hasGroups, undefined);
+
+      assert.strictEqual(groupItem.url, undefined);
+      assert.deepEqual(
+        groupItem.children.map((child) => child.id),
+        [
+          "group:view:team-elena",
+          "group:message:team-elena",
+          "group:manage:team-elena",
+        ]
+      );
+      assert.strictEqual(
+        groupItem.children.find(
+          (child) => child.id === "group:manage:team-elena"
+        ).url,
+        "/g/team-elena/manage"
+      );
+
+      await groupItem.children
+        .find((child) => child.id === "group:message:team-elena")
+        .perform();
+      assert.true(
+        pmSpy.secondCall.calledWithMatch({
+          recipients: "team-elena",
+          hasGroups: true,
+        }),
+        "forwards hasGroups: true to composer.open for group PMs"
+      );
+
+      const restrictedGroupItem = items.find(
+        (item) => item.id === "group:elena-admins-only"
+      );
+      assert.false(
+        restrictedGroupItem.children.some(
+          (child) => child.id === "group:message:elena-admins-only"
+        ),
+        "omits group message action when group is not messageable"
+      );
+    } finally {
+      resetTransformers();
+    }
+
+    resetUserSearchCache();
+    updateCurrentUser({
+      id: 42,
+      username: "elena",
+      admin: false,
+      moderator: false,
+      can_send_private_messages: false,
+    });
+    const singleActionItems = await getAsyncItems({
+      query: "elena",
+      context: buildContext(this.owner),
+    });
+    const selfUserItem = singleActionItems.find(
+      (item) => item.id === "user:elena"
+    );
+    assert.strictEqual(selfUserItem.url, "/u/elena");
+    assert.strictEqual(selfUserItem.children, undefined);
+
+    const restrictedNonAdminGroup = singleActionItems.find(
+      (item) => item.id === "group:elena-admins-only"
+    );
+    assert.strictEqual(restrictedNonAdminGroup.url, "/g/elena-admins-only");
+    assert.strictEqual(restrictedNonAdminGroup.children, undefined);
+  });
+
+  test("jumps to highest_post_number on last-post command even when last post is rendered in DOM", async function (assert) {
+    const topicController = this.owner.lookup("controller:topic");
+    const sendStub = sinon.stub(topicController, "send");
+    const marker = document.createElement("div");
+    marker.id = "post_5";
+    document.body.appendChild(marker);
+
+    try {
+      const context = {
+        ...buildContext(this.owner),
+        topic: { id: 12, highest_post_number: 5, details: {} },
+      };
+      const lastPostItem = getSyncItems({
+        query: "last post",
+        context,
+      }).find((item) => item.id === "topic:last-post");
+
+      assert.notStrictEqual(lastPostItem, undefined);
+      await lastPostItem.perform();
+      assert.true(
+        sendStub.calledOnceWithExactly("jumpToPost", 5),
+        "invokes jumpToPost with highest_post_number instead of jumpBottom"
+      );
+    } finally {
+      marker.remove();
+    }
+  });
+
+  test("derives effective mode from typed >, #, and @ prefixes across sync and async results", async function (assert) {
+    resetUserSearchCache();
+    resetCategoryTagSearchCache();
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      Category.create({ id: 1, name: "Support", slug: "support" }),
+    ]);
+    site.set("top_tags", ["monkey"]);
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [{ id: 77, username: "elena", name: "Elena Rossi" }],
+        groups: [],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({
+        posts: [],
+        topics: [
+          {
+            id: 901,
+            title: "Latest topic",
+            fancy_title: "Latest topic",
+            slug: "latest-topic",
+          },
+        ],
+        users: [],
+        groups: [],
+      })
+    );
+
+    const context = buildContext(this.owner);
+
+    assert.false(
+      getSyncItems({ query: "> latest", context }).some(
+        (item) => item.id === "nav:latest"
+      ),
+      "excludes navigation items when > command prefix is typed"
+    );
+    assert.false(
+      (await getAsyncItems({ query: "> latest", context })).some(
+        (item) => item.id === "search:all:latest"
+      ),
+      "skips default search provider when > command prefix is typed"
+    );
+
+    const bareCommandSync = getSyncItems({ query: ">", context });
+    assert.true(bareCommandSync.length > 0);
+    assert.true(
+      bareCommandSync.every(
+        (item) => item.group === "actions" || item.group === "contextual"
+      ),
+      "restricts bare > results to command and contextual items"
+    );
+
+    const entitySync = getSyncItems({ query: "#support", context });
+    assert.false(
+      entitySync.some(
+        (item) => item.group === "navigation" || item.group === "actions"
+      )
+    );
+    assert.true(entitySync.some((item) => item.id === "category:1"));
+    assert.true(
+      (await getAsyncItems({ query: "#monkey", context })).some(
+        (item) => item.id === "tag:monkey"
+      )
+    );
+
+    assert.strictEqual(
+      getSyncItems({ query: "@elena", context }).length,
+      0,
+      "excludes sync items when @ user prefix is typed"
+    );
+    assert.true(
+      (await getAsyncItems({ query: "@elena", context })).some(
+        (item) => item.id === "user:elena"
+      ),
+      "returns user matches when @ prefix is typed"
+    );
+  });
+
+  test("preserves locked layout order and filters stale async items across query refinement", function (assert) {
+    const lockedLayout = {
+      groupOrder: ["admin", "navigation"],
+      itemOrderByGroup: new Map([
+        [
+          "admin",
+          new Map([
+            ["admin:first", 0],
+            ["admin:second", 1],
+          ]),
+        ],
+        ["navigation", new Map([["nav:shared", 0]])],
+      ]),
+    };
+
+    const grouped = groupItems(
+      [
+        makeItem("nav:shared", "Shared nav", "navigation", {
+          url: "/shared-url",
+          score: 50,
+          matchTier: MATCH_TIER.PARTIAL,
+        }),
+        makeItem("admin:first", "Admin one", "admin", {
+          url: "/admin/one",
+          score: 10,
+          matchTier: MATCH_TIER.PARTIAL,
+        }),
+        makeItem("admin:second", "Admin two", "admin", {
+          url: "/admin/two",
+          score: 20,
+          matchTier: MATCH_TIER.PARTIAL,
+        }),
+        makeItem("admin:late-high", "Admin late high", "admin", {
+          url: "/admin/late",
+          score: 500,
+          matchTier: MATCH_TIER.DIRECT,
+        }),
+        makeItem("user:elena", "elena", "users", {
+          url: "/u/elena",
+          score: 1000,
+          matchTier: MATCH_TIER.DIRECT,
+        }),
+        makeItem("plugin:shared", "Plugin duplicate", "custom", {
+          url: "/shared-url",
+          prioritized: true,
+          score: 900,
+          matchTier: MATCH_TIER.DIRECT,
+        }),
+      ],
+      { isAdmin: true, lockedLayout }
+    );
+
+    assert.deepEqual(
+      grouped.map((group) => group.key),
+      ["admin", "navigation", "users"],
+      "keeps locked group order ahead of higher-tier unlocked groups"
+    );
+    assert.deepEqual(
+      grouped[0].items.map((item) => item.id),
+      ["admin:first", "admin:second", "admin:late-high"],
+      "keeps locked items in order ahead of late higher-scoring additions"
+    );
+    assert.deepEqual(
+      grouped[1].items.map((item) => item.id),
+      ["nav:shared"],
+      "does not evict locked navigation items during URL deduplication"
+    );
+
+    const context = buildContext(this.owner);
+    const previous = [
+      {
+        id: "user:elena",
+        label: "elena",
+        group: "users",
+        modes: ["default", "users"],
+        url: "/u/elena",
+      },
+      {
+        id: "tag:monkey",
+        label: "monkey",
+        group: "tags",
+        modes: ["default", "entities"],
+        url: "/tag/monkey",
+      },
+      {
+        id: "search:all:ele",
+        label: "Search all for ele",
+        group: "search",
+        modes: ["default"],
+        url: "/search?q=ele",
+      },
+    ];
+
+    const refined = filterStaleAsyncItems(previous, { query: "elen", context });
+    assert.deepEqual(
+      refined.map((item) => item.id),
+      ["user:elena"],
+      "keeps matching user items and drops non-matching and search fallback items"
+    );
+    assert.deepEqual(refined[0].labelSegments, [
+      { text: "elen", match: true },
+      { text: "a", match: false },
+    ]);
+    assert.deepEqual(
+      filterStaleAsyncItems(previous, { query: "@elen", context }).map(
+        (item) => item.id
+      ),
+      ["user:elena"],
+      "honors @ prefix when filtering stale async items"
+    );
+    assert.strictEqual(
+      filterStaleAsyncItems(previous, { query: "   ", context }).length,
+      0,
+      "clears all stale async items when query becomes empty"
+    );
+  });
+
+  test("builds category prefixes matching sidebar styles and custom overrides", function (assert) {
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_emoji = true;
+
+    site.set("categories", [
+      {
+        id: 10,
+        name: "Engineering",
+        slug: "engineering",
+        style_type: "icon",
+        icon: "shield-halved",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 11,
+        name: "Site Feedback",
+        slug: "site-feedback",
+        style_type: "emoji",
+        emoji: "thought_balloon",
+        color: "808281",
+        read_restricted: false,
+      },
+      {
+        id: 12,
+        name: "Staff",
+        slug: "staff",
+        style_type: "emoji",
+        emoji: "shield",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 13,
+        name: "Design",
+        slug: "design",
+        style_type: "square",
+        color: "8B5CF6",
+        read_restricted: false,
+      },
+      {
+        id: 14,
+        name: "Parent Color Source",
+        slug: "parent-color-source",
+        style_type: "square",
+        color: "25AAE2",
+        read_restricted: false,
+      },
+      {
+        id: 15,
+        name: "Sub Design",
+        slug: "sub-design",
+        style_type: "square",
+        color: "8B5CF6",
+        parent_category_id: 14,
+        read_restricted: true,
+      },
+      {
+        id: 16,
+        name: "Missing Icon",
+        slug: "missing-icon",
+        style_type: "icon",
+        icon: null,
+        color: "0088CC",
+        read_restricted: false,
+      },
+      {
+        id: 17,
+        name: "Missing Emoji",
+        slug: "missing-emoji",
+        style_type: "emoji",
+        emoji: null,
+        color: "3AB54A",
+        read_restricted: false,
+      },
+    ]);
+
+    const byId = () =>
+      Object.fromEntries(
+        getSyncItems({ query: "#", context: buildContext(this.owner) }).map(
+          (item) => [item.id, item]
+        )
+      );
+
+    const enabled = byId();
+    for (const [categoryKey, attrs] of [
+      [
+        "category:10",
+        {
+          prefixType: "icon",
+          prefixValue: "shield-halved",
+          prefixColor: "#E45735",
+          prefixBadge: "category.restricted",
+        },
+      ],
+      [
+        "category:11",
+        {
+          prefixType: "emoji",
+          prefixValue: "thought_balloon",
+          prefixColor: undefined,
+          prefixBadge: undefined,
+        },
+      ],
+      [
+        "category:12",
+        {
+          prefixType: "emoji",
+          prefixValue: "shield",
+          prefixBadge: "category.restricted",
+        },
+      ],
+      [
+        "category:13",
+        {
+          prefixType: "square",
+          prefixValue: ["#8B5CF6"],
+          color: "8B5CF6",
+        },
+      ],
+      [
+        "category:15",
+        {
+          prefixValue: ["#25AAE2", "#8B5CF6"],
+          prefixBadge: "category.restricted",
+        },
+      ],
+      ["category:16", { prefixType: "square", prefixValue: ["#0088CC"] }],
+      ["category:17", { prefixType: "square", prefixValue: ["#3AB54A"] }],
+    ]) {
+      for (const [prop, expected] of Object.entries(attrs)) {
+        assert.deepEqual(
+          enabled[categoryKey][prop],
+          expected,
+          `${categoryKey}.${prop}`
+        );
+      }
+    }
+
+    siteSettings.enable_emoji = false;
+    const disabled = byId();
+    assert.strictEqual(
+      disabled["category:11"].prefixType,
+      "square",
+      "falls back to square when enable_emoji is false"
+    );
+    assert.deepEqual(disabled["category:11"].prefixValue, ["#808281"]);
+
+    siteSettings.enable_emoji = true;
+    try {
+      registerCustomCategoryLockIcon("shield");
+      registerCustomCategorySectionLinkPrefix({
+        categoryId: 13,
+        prefixType: "span",
+        prefixValue: ["112233", "445566"],
+      });
+      registerCustomCategorySectionLinkPrefix({
+        categoryId: 11,
+        prefixType: "icon",
+        prefixValue: "wrench",
+        prefixColor: "ABCDEF",
+      });
+
+      const custom = byId();
+      assert.strictEqual(custom["category:13"].prefixType, "square");
+      assert.deepEqual(custom["category:13"].prefixValue, [
+        "#112233",
+        "#445566",
+      ]);
+      assert.strictEqual(custom["category:11"].prefixType, "icon");
+      assert.strictEqual(custom["category:11"].prefixValue, "wrench");
+      assert.strictEqual(custom["category:11"].prefixColor, "#ABCDEF");
+      assert.strictEqual(custom["category:12"].prefixBadge, "shield");
+    } finally {
+      resetCustomCategorySectionLinkPrefix();
+      resetCustomCategoryLockIcon();
+    }
+  });
+
+  test("caps tag search limit at max_tag_search_results and omits limit when unset", async function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+
+    const recordedLimits = [];
+    pretender.get("/tags/filter/search", (request) => {
+      const requestedLimit = request.queryParams.limit;
+      if (
+        requestedLimit !== undefined &&
+        Number(requestedLimit) > siteSettings.max_tag_search_results
+      ) {
+        return response(400, { errors: ["limit is invalid"] });
+      }
+
+      recordedLimits.push(requestedLimit);
+      return response({
+        results: [{ id: 90, name: "alpha-tag", slug: "alpha-tag" }],
+      });
+    });
+
+    for (const [settingValue, expectedLimit, label] of [
+      [5, "5", "uses max_tag_search_results when lower than 6"],
+      [3, "3", "respects lower max_tag_search_results settings"],
+      [20, "6", "caps request limit at 6 when setting is higher"],
+      [
+        undefined,
+        undefined,
+        "omits limit when max_tag_search_results is unset",
+      ],
+    ]) {
+      siteSettings.max_tag_search_results = settingValue;
+      const items = await getAsyncItems({
+        query: "#alpha",
+        context: buildContext(this.owner),
+      });
+      assert.strictEqual(recordedLimits.at(-1), expectedLimit, label);
+      assert.true(
+        items.some((item) => item.id === "tag:alpha-tag"),
+        `returns matched tag (${label})`
+      );
+    }
+  });
+
+  test("keeps server-returned accent-folded user and tag matches and ranks client matches higher", async function (assert) {
+    resetUserSearchCache();
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 88, username: "jrivera", name: "José Rivera" },
+          { id: 89, username: "joseph", name: "Joseph" },
+        ],
+        groups: [],
+      })
+    );
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 91, name: "café", slug: "café" }],
+      })
+    );
+
+    const context = buildContext(this.owner);
+
+    const userItems = await getAsyncItems({ query: "@jose", context });
+    assert.true(
+      userItems.some((item) => item.id === "user:jrivera"),
+      "keeps server-returned accent-folded user match"
+    );
+    assert.true(
+      userItems.some((item) => item.id === "user:joseph"),
+      "keeps client-matched user"
+    );
+
+    const userGroup = groupItems(userItems).find(
+      (group) => group.key === "users"
+    );
+    assert.deepEqual(
+      userGroup.items.map((item) => item.id),
+      ["user:joseph", "user:jrivera"],
+      "ranks client-matched user ahead of accent-folded server match"
+    );
+
+    const tagItems = await getAsyncItems({ query: "#cafe", context });
+    assert.true(
+      tagItems.some((item) => item.id === "tag:café"),
+      "keeps server-returned accent-folded tag match"
+    );
+  });
+
+  test("ranks user and group candidates before applying default palette limits", async function (assert) {
+    resetUserSearchCache();
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 101, username: "u1", name: "Jón A" },
+          { id: 102, username: "u2", name: "Jón B" },
+          { id: 103, username: "u3", name: "Jón C" },
+          { id: 104, username: "u4", name: "Jón D" },
+          { id: 105, username: "u5", name: "Jón E" },
+          { id: 106, username: "joseph", name: "Joseph" },
+        ],
+        groups: [
+          { id: 201, name: "g1", full_name: "Jóns A" },
+          { id: 202, name: "g2", full_name: "Jóns B" },
+          { id: 203, name: "g3", full_name: "Jóns C" },
+          { id: 204, name: "journalists", full_name: "Journalists" },
+        ],
+      })
+    );
+
+    const items = await getAsyncItems({
+      query: "jo",
+      context: buildContext(this.owner),
+    });
+
+    const userIds = items
+      .filter((item) => item.group === "users")
+      .map((item) => item.id);
+    assert.deepEqual(
+      userIds,
+      ["user:joseph", "user:u1", "user:u2", "user:u3", "user:u4"],
+      "ranks stronger user match before applying default 5-user limit"
+    );
+
+    const groupIds = items
+      .filter((item) => item.group === "groups")
+      .map((item) => item.id);
+    assert.deepEqual(
+      groupIds,
+      ["group:journalists", "group:g1", "group:g2"],
+      "ranks stronger group match before applying default 3-group limit"
+    );
+  });
+
+  test("routes saved pm_only sidebar tags to userPrivateMessages.tags.show", async function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    updateCurrentUser({
+      username: "Alice",
+      sidebar_tags: [
+        { id: 10, name: "pm-secret", slug: "pm-secret", pm_only: true },
+        { id: 11, name: "public-tag", slug: "public-tag", pm_only: false },
+      ],
+    });
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 10, name: "pm-secret", slug: "pm-secret" }],
+      })
+    );
+
+    const context = buildContext(this.owner);
+    const pmTagItems = getSyncItems({ query: "#pm-secret", context });
+    const publicTagItems = getSyncItems({ query: "#public-tag", context });
+
+    assert.strictEqual(
+      pmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "uses userPrivateMessages.tags.show route for pm_only sidebar tags"
+    );
+    assert.strictEqual(
+      publicTagItems.find((item) => item.id === "tag:public-tag")?.url,
+      "/tag/public-tag/11",
+      "keeps public tag URL for non-pm_only sidebar tags"
+    );
+
+    const noRouterItems = getSyncItems({
+      query: "pm-secret",
+      context: { ...context, router: null },
+    });
+    assert.false(
+      noRouterItems.some((item) => item.id === "tag:pm-secret"),
+      "does not fall back to public tag URL when PM route cannot be resolved"
+    );
+
+    const asyncPmTagItems = await getAsyncItems({
+      query: "#pm/secret",
+      context,
+    });
+    assert.strictEqual(
+      asyncPmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "routes async tag hits matching saved pm_only sidebar tags to userPrivateMessages.tags.show"
+    );
+
+    const noRouterAsyncItems = await getAsyncItems({
+      query: "#pm/secret",
+      context: {
+        ...context,
+        router: null,
+        sessionCache: new Map(),
+      },
+    });
+    assert.false(
+      noRouterAsyncItems.some((item) => item.id === "tag:pm-secret"),
+      "skips async pm_only tag hit when PM route cannot be resolved"
+    );
+  });
+
+  test("caps tag matchTier at WORD so Commands stay ahead of matching tags", async function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    const session = this.owner.lookup("service:session");
+    session.darkModeAvailable = true;
+    session.defaultColorSchemeIsDark = false;
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [
+          { id: 92, name: "light", slug: "light" },
+          { id: 93, name: "dark", slug: "dark" },
+        ],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    const context = buildContext(this.owner);
+
+    for (const query of ["light", "dark"]) {
+      const syncItems = getSyncItems({ query, context });
+      const asyncItems = await getAsyncItems({ query, context });
+      const tagItem = asyncItems.find((item) => item.id === `tag:${query}`);
+
+      assert.strictEqual(
+        tagItem.matchTier,
+        MATCH_TIER.WORD,
+        `caps exact '${query}' tag match at WORD tier`
+      );
+
+      const groupKeys = groupItems([...syncItems, ...asyncItems]).map(
+        (group) => group.key
+      );
+      assert.true(
+        groupKeys.includes("actions"),
+        `includes actions group for '${query}'`
+      );
+      assert.true(
+        groupKeys.includes("tags"),
+        `includes tags group for '${query}'`
+      );
+      assert.true(
+        groupKeys.indexOf("actions") < groupKeys.indexOf("tags"),
+        `keeps Commands above Tags for '${query}'`
+      );
+    }
+  });
+
+  test("falls back across locales when top menu filter translations are inherited", function (assert) {
+    const previousLocale = I18n.locale;
+    const hadEnGb = Object.hasOwn(I18n.translations, "en_GB");
+    const previousEnGb = I18n.translations.en_GB;
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|unseen|top|hot";
+
+    const site = this.owner.lookup("service:site");
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "unseen",
+      "top",
+      "hot",
+      "categories",
+    ]);
+    updateCurrentUser({ unified_new_enabled: true });
+
+    try {
+      I18n.locale = "en_GB";
+      I18n.translations.en_GB = {
+        js: {
+          filters: {
+            categories: { title: "Categories" },
+          },
+        },
+      };
+
+      const context = buildContext(this.owner);
+
+      for (const [query, id] of [
+        ["Latest", "nav:latest"],
+        ["New", "nav:new"],
+        ["Unseen", "nav:unseen"],
+        ["Top", "nav:top"],
+        ["Hot", "nav:hot"],
+      ]) {
+        assert.true(
+          getSyncItems({ query, context }).some((item) => item.id === id),
+          `discovers ${id} for query "${query}" on locale inheriting filters from en`
+        );
+      }
+
+      assert.false(
+        getSyncItems({ query: "Unread", context }).some(
+          (item) => item.id === "nav:unread"
+        ),
+        "continues excluding Unread when unified_new_enabled is true"
+      );
+    } finally {
+      I18n.locale = previousLocale;
+      if (hadEnGb) {
+        I18n.translations.en_GB = previousEnGb;
+      } else {
+        delete I18n.translations.en_GB;
+      }
+    }
+  });
+});

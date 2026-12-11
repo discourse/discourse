@@ -326,10 +326,6 @@
     .setting-label {
       overflow-wrap: break-word;
 
-      @include viewport.from(md) {
-        width: 25%;
-      }
-
       h3 {
         margin-top: 0;
         margin-bottom: 0.5rem;

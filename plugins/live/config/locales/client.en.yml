@@ -58,6 +58,12 @@ en:
         title: "Live rooms"
         create: "Create room"
         empty: "No live rooms yet."
+      command_center:
+        group: "Live rooms"
+        room_subtitle: "Live room"
+        stage_subtitle: "Stage room"
+        connected: "Connected"
+        create_room: "Create live room"
       reactions:
         title: "Send a reaction"
         rate_limited: "You're sending reactions too quickly. Try again in a moment."

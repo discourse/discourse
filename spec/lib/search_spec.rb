@@ -356,6 +356,25 @@ RSpec.describe Search do
       SearchIndexer.index(user, force: true)
     end
 
+    it "orders users by visible posting activity with stable ties" do
+      SiteSetting.allow_users_to_hide_profile = true
+      SiteSetting.hide_new_user_profiles = false
+      hidden = Fabricate(:user, username: "DonaldHidden", last_posted_at: 1.day.ago)
+      hidden2 = Fabricate(:user, username: "DonaldHiddenTwo", last_posted_at: 2.days.ago)
+      visible = Fabricate(:user, username: "DonaldVisible", last_posted_at: 3.days.ago)
+      user.update!(last_posted_at: visible.last_posted_at)
+      hidden.user_option.update!(hide_profile: true)
+      hidden2.user_option.update!(hide_profile: true)
+      [hidden, hidden2, visible].each { |match| SearchIndexer.index(match, force: true) }
+
+      expect(Search.execute("donald", guardian: Guardian.new(user2)).users.map(&:id)).to eq(
+        [user, visible, hidden, hidden2].map(&:id),
+      )
+      expect(
+        Search.execute("donald", guardian: Guardian.new(Fabricate(:admin))).users.map(&:id),
+      ).to eq([hidden, hidden2, user, visible].map(&:id))
+    end
+
     it "finds users by their names or custom fields" do
       result = Search.execute("donaldduck", guardian: Guardian.new(user2))
       expect(result.users).to contain_exactly(user)

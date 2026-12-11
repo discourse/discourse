@@ -6,6 +6,8 @@ en:
           descriptions:
             ai:
               search: "Allows AI search"
+              list_custom_tools: "Allows listing the custom AI tools this key can run. Also requires the Run custom tool scope."
+              run_custom_tool: "Allows running saved custom AI tools. Restrict this scope to specific tool IDs."
               stream_completion: "Allows streaming AI agent completions"
               check_access: "Allows an external bot to check whether a user can use its agent"
               update_agents: "Allows updating AI agents"

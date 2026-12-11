@@ -33,106 +33,90 @@ export default <template>
     </div>
   {{/if}}
 
-  {{#if @controller.model.can_mute_users}}
-    <div class="control-group user-mute" data-setting-name="user-muted-users">
-      <AccessNotice
-        @kind="staff"
-        @setting="muted_users"
-        @user={{@controller.model}}
-      />
-      <div class="controls tracking-controls">
-        <label>
-          {{dIcon "d-muted" class="icon"}}
-          <span>{{i18n "user.muted_users"}}</span>
-        </label>
+  <div class="control-group user-mute" data-setting-name="user-muted-users">
+    <div class="controls tracking-controls">
+      <label>
+        {{dIcon "d-muted" class="icon"}}
+        <span>{{i18n "user.muted_users"}}</span>
+      </label>
+      {{! TODO (select-kit-replacement-cleanup) }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelectUser
+          @exclude={{array @controller.model.username}}
+          @multiple={{true}}
+          @onChange={{@controller.onChangeMutedUsernames}}
+          @texts={{hash ariaLabel=(i18n "user.muted_users")}}
+          @value={{@controller.mutedUsernames}}
+        />
+      {{else}}
         {{! TODO (select-kit-replacement-cleanup) }}
-        {{#if @controller.siteSettings.enable_new_select_controls}}
-          <DSelectUser
-            @exclude={{array @controller.model.username}}
-            @multiple={{true}}
-            @onChange={{@controller.onChangeMutedUsernames}}
-            @texts={{hash ariaLabel=(i18n "user.muted_users")}}
-            @value={{@controller.mutedUsernames}}
-          />
-        {{else}}
+        <UserChooser
+          @onChange={{@controller.onChangeMutedUsernames}}
+          @options={{hash excludedUsernames=(array @controller.model.username)}}
+          @value={{@controller.mutedUsernames}}
+        />
+      {{/if}}
+    </div>
+    <div class="instructions">{{i18n "user.muted_users_instructions"}}</div>
+  </div>
+
+  <div class="control-group private-messages">
+    <label class="control-label">{{i18n "user.private_messages"}}</label>
+    <div
+      class="control-group user-allow-pm"
+      data-setting-name="user-allow-private-messages"
+    >
+      <div class="controls">
+        <PreferenceCheckbox
+          @checked={{@controller.model.user_option.allow_private_messages}}
+          @labelKey="user.allow_private_messages"
+        />
+      </div>
+    </div>
+
+    <div
+      class="control-group user-allow-pm"
+      data-setting-name="user-allow-private-messages-from-specific-users"
+    >
+      <div class="controls">
+        <PreferenceCheckbox
+          @checked={{@controller.model.user_option.enable_allowed_pm_users}}
+          @disabled={{@controller.disableAllowPmUsersSetting}}
+          @labelKey="user.allow_private_messages_from_specific_users"
+        />
+      </div>
+      {{#if @controller.allowPmUsersEnabled}}
+        <div class="controls tracking-controls">
           {{! TODO (select-kit-replacement-cleanup) }}
-          <UserChooser
-            @onChange={{@controller.onChangeMutedUsernames}}
-            @options={{hash
-              excludedUsernames=(array @controller.model.username)
-            }}
-            @value={{@controller.mutedUsernames}}
-          />
-        {{/if}}
-      </div>
-      <div class="instructions">{{i18n "user.muted_users_instructions"}}</div>
-    </div>
-  {{/if}}
-
-  {{#if @controller.model.can_send_private_messages}}
-    <div class="control-group private-messages">
-      <AccessNotice
-        @kind="staff"
-        @setting="private_messages"
-        @user={{@controller.model}}
-      />
-      <label class="control-label">{{i18n "user.private_messages"}}</label>
-      <div
-        class="control-group user-allow-pm"
-        data-setting-name="user-allow-private-messages"
-      >
-        <div class="controls">
-          <PreferenceCheckbox
-            @checked={{@controller.model.user_option.allow_private_messages}}
-            @labelKey="user.allow_private_messages"
-          />
-        </div>
-      </div>
-
-      <div
-        class="control-group user-allow-pm"
-        data-setting-name="user-allow-private-messages-from-specific-users"
-      >
-        <div class="controls">
-          <PreferenceCheckbox
-            @checked={{@controller.model.user_option.enable_allowed_pm_users}}
-            @disabled={{@controller.disableAllowPmUsersSetting}}
-            @labelKey="user.allow_private_messages_from_specific_users"
-          />
-        </div>
-        {{#if @controller.allowPmUsersEnabled}}
-          <div class="controls tracking-controls">
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelectUser
+              @exclude={{array @controller.model.username}}
+              @multiple={{true}}
+              @onChange={{@controller.onChangeAllowedPmUsernames}}
+              @texts={{hash
+                ariaLabel=(i18n
+                  "user.allow_private_messages_from_specific_users"
+                )
+              }}
+              @value={{@controller.allowedPmUsernames}}
+            />
+          {{else}}
             {{! TODO (select-kit-replacement-cleanup) }}
-            {{#if @controller.siteSettings.enable_new_select_controls}}
-              <DSelectUser
-                @exclude={{array @controller.model.username}}
-                @multiple={{true}}
-                @onChange={{@controller.onChangeAllowedPmUsernames}}
-                @texts={{hash
-                  ariaLabel=(i18n
-                    "user.allow_private_messages_from_specific_users"
-                  )
-                }}
-                @value={{@controller.allowedPmUsernames}}
-              />
-            {{else}}
-              {{! TODO (select-kit-replacement-cleanup) }}
-              <UserChooser
-                @onChange={{@controller.onChangeAllowedPmUsernames}}
-                @options={{hash
-                  excludedUsernames=(array @controller.model.username)
-                }}
-                @value={{@controller.allowedPmUsernames}}
-              />
-            {{/if}}
-          </div>
-          <div class="instructions">{{i18n
-              "user.allowed_pm_users_instructions"
-            }}</div>
-        {{/if}}
-      </div>
+            <UserChooser
+              @onChange={{@controller.onChangeAllowedPmUsernames}}
+              @options={{hash
+                excludedUsernames=(array @controller.model.username)
+              }}
+              @value={{@controller.allowedPmUsernames}}
+            />
+          {{/if}}
+        </div>
+        <div class="instructions">{{i18n
+            "user.allowed_pm_users_instructions"
+          }}</div>
+      {{/if}}
     </div>
-  {{/if}}
+  </div>
 
   <span>
     <PluginOutlet

@@ -385,7 +385,7 @@ export default {
       if (canViewPublicChatAnonymously) {
         api.setCombinedSidebarMode();
         api.showSidebarSwitchPanelButtons();
-        this.chatService.loadChannels();
+        this.chatService.loadChannels({ silent: true }).catch(() => {});
       } else {
         initSidebarState(api, api.getCurrentUser());
       }

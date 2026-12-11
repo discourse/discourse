@@ -413,6 +413,7 @@ de:
         skipped: "Upload %{upload_id} (%{filename}) wurde nicht gesendet: %{message}"
     tools:
       custom_name: "%{name} (benutzerdefiniert)"
+      api_run_failed: "Das benutzerdefinierte KI-Tool konnte nicht abgeschlossen werden."
       catalog_names:
         change_topic_category: "Themenkategorie ändern"
         change_topic_tags: "Themen-Schlagwörter ändern"

@@ -36,6 +36,60 @@ RSpec.describe UserSearch do
     UserSearch.new(*args).search.map(&:username)
   end
 
+  it "orders last-seen suggestions by visible activity with stable ties" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    mr_blue.user_option.update!(hide_profile: true)
+    mr_brown.update!(last_seen_at: mr_pink.last_seen_at)
+    ids = [mr_b, mr_blue, mr_pink, mr_brown, mr_orange].map(&:id)
+
+    expect(search_for("", user_ids: ids, last_seen_users: true)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_b, mr_blue].map(&:username),
+    )
+    expect(search_for("", user_ids: ids, last_seen_users: true, searching_user: admin)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_blue, mr_b].map(&:username),
+    )
+  end
+
+  it "keeps hidden exact matches prioritized independently of last-seen activity" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    [2.days.ago, 2.years.ago, nil].each do |last_seen_at|
+      mr_b.update!(last_seen_at: last_seen_at)
+
+      expect(search_for("mrb", topic_id: topic.id).first).to eq(mr_b.username)
+      expect(search_for("mrb", category_id: topic.category_id).first).to eq(mr_b.username)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, searching_user: admin).first).to eq(
+      mr_blue.username,
+    )
+  end
+
+  it "fills mention results without counting exact matches again in later stages" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_b, mr_blue].each do |user|
+      user.user_option.update!(hide_profile: true)
+      user.update!(last_seen_at: 2.years.ago)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
+
+    Fabricate(:post, topic: topic, user: mr_b)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
+  end
+
   describe "#search with a scoped users modifier" do
     let(:plugin_instance) { Plugin::Instance.new }
     let(:modifier) { ->(users, _context) { users.where(id: [mr_blue.id, mr_brown.id]) } }
@@ -215,6 +269,39 @@ RSpec.describe UserSearch do
     expect(results).to eq [sam, samantha].map(&:username)
   end
 
+  it "counts users in multiple matching groups only once before limiting results" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+
+    expect(search_for("mrb", groups: [group_1, group_2], limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
+  end
+
+  it "counts reviewers in multiple moderation groups only once before limiting results" do
+    SiteSetting.enable_category_group_moderation = true
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+    CategoryModerationGroup.create!(category: topic.category, group: group_1)
+    CategoryModerationGroup.create!(category: topic2.category, group: group_2)
+
+    expect(search_for("mrb", can_review: true, limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
+  end
+
   it "raises when filtering by a group the user cannot see, even if its members are public" do
     hidden =
       Fabricate(
@@ -294,7 +381,10 @@ RSpec.describe UserSearch do
     fab!(:post7) { Fabricate :post, user: staged, topic: topic4 }
     fab!(:post8) { Fabricate :post, user: mr_brown, topic: topic2, post_type: Post.types[:whisper] }
 
-    before { mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now) }
+    before do
+      mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now)
+      SiteSetting.hide_new_user_profiles = false
+    end
 
     it "can search by name and username" do
       # normal search

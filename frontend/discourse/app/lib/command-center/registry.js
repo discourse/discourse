@@ -1,0 +1,60 @@
+let externalProviders = [];
+let externalActions = [];
+
+/**
+ * Registers a command center provider. Replaces any existing provider with the same `id`.
+ *
+ * Returned items may set `prioritized: true` to lift their group ahead of
+ * standard groups and boost their ranking in the current context, and may set
+ * `prefixType` (`"icon" | "emoji" | "image" | "text" | "square"`), `prefixValue`,
+ * `prefixColor`, `prefixBadge`, and `prefixActive` for rich prefix rendering.
+ *
+ * @param {object} provider
+ * @param {string} provider.id
+ * @param {string[]} [provider.modes]
+ * @param {number} [provider.priority]
+ * @param {(query: string, context: object, signal?: AbortSignal) => Array | Promise<Array>} provider.getItems
+ */
+export function registerCommandCenterProvider(provider) {
+  if (!provider?.id || typeof provider.getItems !== "function") {
+    throw new Error(
+      "Command center provider requires an `id` and a `getItems` function."
+    );
+  }
+
+  externalProviders = externalProviders.filter(
+    (existing) => existing.id !== provider.id
+  );
+  externalProviders.push(provider);
+}
+
+/**
+ * Registers a single static or conditional command center action.
+ *
+ * @param {object} action
+ * @param {string} action.id
+ * @param {string} action.label
+ */
+export function registerCommandCenterAction(action) {
+  if (!action?.id || !action?.label) {
+    throw new Error("Command center action requires an `id` and `label`.");
+  }
+
+  externalActions = externalActions.filter(
+    (existing) => existing.id !== action.id
+  );
+  externalActions.push(action);
+}
+
+export function getExternalProviders() {
+  return externalProviders;
+}
+
+export function getExternalActions() {
+  return externalActions;
+}
+
+export function resetCommandCenterRegistry() {
+  externalProviders = [];
+  externalActions = [];
+}
