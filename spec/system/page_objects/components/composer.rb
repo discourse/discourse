@@ -98,6 +98,15 @@ module PageObjects
 
       # Methods for when the enable_composer_redesign upcoming change is enabled.
 
+      def swipe_down
+        editor = composer_input.native.bounding_box
+        box = find(@composer_id).native.bounding_box
+        x = editor["x"] + editor["width"] / 2
+        from = { x:, y: box["y"] + box["height"] * 0.25 }
+        to = { x:, y: box["y"] + box["height"] * 0.75 }
+        page.driver.with_browser_page { |browser| browser.touchscreen.drag(from:, to:) }
+      end
+
       def has_footer_toolbar?
         page.has_css?("#{@composer_id} .composer-footer__toolbar .d-editor-button-bar")
       end
@@ -108,6 +117,10 @@ module PageObjects
           toolbar.evaluate_script("this.getBoundingClientRect().width") >=
             panel.evaluate_script("this.getBoundingClientRect().width")
         end
+      end
+
+      def title_obscured?
+        find("#{@composer_id} #reply-title").obscured?
       end
 
       def has_title_below_category_row?

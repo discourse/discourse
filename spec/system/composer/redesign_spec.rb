@@ -14,6 +14,77 @@ describe "Composer redesign" do
   context "when enable_composer_redesign is enabled" do
     before { SiteSetting.enable_composer_redesign = true }
 
+    shared_examples "editing a landscape draft" do |mode|
+      it "lets the user scroll back and edit a landscape #{mode} draft above the keyboard",
+         mobile: true do
+        resize_window(width: 844, height: 390) do
+          visit("/new-topic")
+          expect(composer).to be_opened
+
+          draft = (1..14).map { |number| "Draft line #{number}" }.join("\n")
+          composer.fill_content(draft)
+          composer.toggle_rich_editor if mode == :rich
+          composer.composer_input.send_keys(%i[control end])
+
+          # The iPhone keyboard shrinks the visual viewport while the layout viewport stays put.
+          page.execute_script(<<~JS)
+            Object.defineProperty(window.visualViewport, "height", { configurable: true, value: 165 });
+            window.visualViewport.dispatchEvent(new Event("resize"));
+          JS
+
+          try_until_success { expect(composer.height).to eq(165) }
+          input = composer.composer_input
+          try_until_success do
+            bounds = input.native.bounding_box
+            expect(bounds["y"]).to be >= 0
+            expect(bounds["y"] + bounds["height"]).to be <= 165
+          end
+          expect(input.evaluate_script("this.scrollTop")).to be_positive
+
+          try_until_success do
+            composer.swipe_down
+            expect(input.evaluate_script("this.scrollTop")).to eq(0)
+          end
+          expect(input).to match_css(":focus")
+          input.click(x: 24, y: 18)
+          input.send_keys(:home, "Reviewed ")
+
+          composer.fill_title("Reviewed landscape draft")
+          composer.submit
+          expect(topic_page).to have_post_content(post_number: 1, content: "Reviewed Draft line 1")
+          expect(topic_page).to have_post_content(post_number: 1, content: "Draft line 14")
+        end
+      end
+    end
+
+    include_examples "editing a landscape draft", :markdown
+    include_examples "editing a landscape draft", :rich
+
+    it "lets the user scroll to the title in landscape and swipe to dismiss again in portrait",
+       mobile: true do
+      resize_window(width: 320, height: 568) do
+        visit("/new-topic")
+        composer.fill_content("A short draft")
+
+        resize_window(width: 568, height: 120) do
+          try_until_success do
+            expect(composer.height).to eq(120)
+            expect(composer).to be_title_obscured
+          end
+          try_until_success do
+            composer.swipe_down
+            expect(composer).not_to be_title_obscured
+          end
+          expect(composer.composer_input).to match_css(":focus")
+        end
+
+        try_until_success do
+          composer.swipe_down
+          expect(composer.composer_input).not_to match_css(":focus")
+        end
+      end
+    end
+
     it "lets the user create a topic with the redesigned composer" do
       visit("/new-topic")
 

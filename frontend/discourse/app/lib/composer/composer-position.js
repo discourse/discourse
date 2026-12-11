@@ -2,6 +2,9 @@ import { later } from "@ember/runloop";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 
+export const LANDSCAPE_COMPOSER_QUERY =
+  "(pointer: coarse) and (orientation: landscape) and (max-height: 32rem)";
+
 export function setupComposerPosition(
   editor,
   { swipeToCollapse = false } = {}
@@ -16,6 +19,9 @@ export function setupComposerPosition(
   const isIOS = html.classList.contains("ios-device");
   const isIpadOS = html.classList.contains("ipados-device");
 
+  const replyArea = swipeToCollapse ? editor.closest(".reply-area") : null;
+  const landscape = replyArea && window.matchMedia(LANDSCAPE_COMPOSER_QUERY);
+
   let editorFocused = document.activeElement === editor;
   let scrollLocked = false;
   let scrollLockTargets = null;
@@ -27,6 +33,10 @@ export function setupComposerPosition(
   }
 
   function getAllowedScrollTargets() {
+    if (landscape?.matches) {
+      return [replyArea];
+    }
+
     const replyControl = document.getElementById("reply-control");
     return [
       editor,
@@ -67,6 +77,14 @@ export function setupComposerPosition(
     }
   }
 
+  function updateScrollTargets() {
+    if (scrollLocked) {
+      unlock(scrollLockTargets);
+      scrollLockTargets = getAllowedScrollTargets();
+      lock(scrollLockTargets);
+    }
+  }
+
   function onFocus() {
     editorFocused = true;
     refreshScrollLock();
@@ -89,7 +107,7 @@ export function setupComposerPosition(
     applyBehaviorTransformer("composer-position:editor-touch-move", () => {
       const notScrollable = editor.scrollHeight <= editor.clientHeight;
       const selection = window.getSelection();
-      if (notScrollable && selection.toString() === "") {
+      if (notScrollable && !landscape?.matches && selection.toString() === "") {
         event.preventDefault();
 
         // stopPropagation would swallow the composer's swipe-to-dismiss gesture
@@ -109,6 +127,7 @@ export function setupComposerPosition(
   }
 
   if (isIOS) {
+    landscape?.addEventListener("change", updateScrollTargets);
     editor.addEventListener("focus", onFocus);
     editor.addEventListener("blur", onBlur);
     refreshScrollLock();
@@ -130,6 +149,7 @@ export function setupComposerPosition(
     }
 
     if (isIOS) {
+      landscape?.removeEventListener("change", updateScrollTargets);
       editor.removeEventListener("focus", onFocus);
       editor.removeEventListener("blur", onBlur);
 

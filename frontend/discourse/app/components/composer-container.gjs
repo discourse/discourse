@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
+import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -19,6 +20,7 @@ import ComposerUserSelector from "discourse/components/composer-user-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { LANDSCAPE_COMPOSER_QUERY } from "discourse/lib/composer/composer-position";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { isSameLocale } from "discourse/lib/locale-normalizer";
@@ -28,6 +30,8 @@ import {
   SWIPE_DISTANCE_THRESHOLD,
   SWIPE_VELOCITY_THRESHOLD,
 } from "discourse/lib/swipe-events";
+import TrackedMediaQuery from "discourse/lib/tracked-media-query";
+import isZoomed from "discourse/lib/zoom-check";
 import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
@@ -72,6 +76,36 @@ const trackFieldsHeight = modifier((element, [enabled]) => {
   };
 });
 
+const fitLandscapeComposer = modifier((control, [enabled]) => {
+  const viewport = window.visualViewport;
+  if (!enabled || !viewport) {
+    return;
+  }
+
+  function fitToKeyboard() {
+    if (isZoomed()) {
+      return;
+    }
+    control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
+  }
+
+  const observer = new ResizeObserver(() => {
+    const focused = document.activeElement;
+    if (focused?.matches(".d-editor-input") && control.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
+  observer.observe(control);
+
+  fitToKeyboard();
+  viewport.addEventListener("resize", fitToKeyboard);
+  return () => {
+    viewport.removeEventListener("resize", fitToKeyboard);
+    observer.disconnect();
+    control.style.removeProperty("--composer-vh");
+  };
+});
+
 const PmUserSelector = <template>
   <div class="user-selector">
     <ComposerUserSelector
@@ -113,6 +147,22 @@ export default class ComposerContainer extends Component {
     return this.siteSettings.enable_composer_redesign;
   }
 
+  get scrollableLandscape() {
+    return (
+      this.composerRedesign &&
+      this.composer.get("model.viewOpenOrFullscreen") &&
+      !this.composer.hasFormTemplate &&
+      this._landscapeQuery.matches
+    );
+  }
+
+  @cached
+  get _landscapeQuery() {
+    const query = new TrackedMediaQuery(LANDSCAPE_COMPOSER_QUERY);
+    registerDestructor(this, () => query.teardown());
+    return query;
+  }
+
   get availableContentLocalizationLocales() {
     const originalPostLocale = this.composer.model?.post?.locale;
 
@@ -135,6 +185,7 @@ export default class ComposerContainer extends Component {
     if (
       !editor ||
       !state.goingDown() ||
+      this.scrollableLandscape ||
       shouldDeferSwipeToContent(state, state.element)
     ) {
       event.preventDefault();
@@ -295,12 +346,14 @@ export default class ComposerContainer extends Component {
 
   <template>
     <ComposerBody
+      class={{if this.scrollableLandscape "--scrollable-landscape"}}
       @cancelled={{this.composer.cancelled}}
       @composer={{this.composer.model}}
       @openIfDraft={{this.composer.openIfDraft}}
       @save={{this.composer.saveAction}}
       @showPreview={{this.composer.isPreviewVisible}}
       @typed={{this.composer.typed}}
+      {{fitLandscapeComposer this.scrollableLandscape}}
     >
       <DResizeSeparator
         class="grippie"
