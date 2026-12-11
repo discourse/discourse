@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Chart classic vs Glimmer component counts per half-year (or quarter), for core and for bundled plugins and themes.
 
-Above the charts, count the campaign PRs logged in PROGRESS.md: to core, to other repos in the `discourse` and
-`discourse-org` organizations, and to third-party repos.
+Above the charts, count the campaign PRs opened, as logged in PROGRESS.md: to core, to other repos in the
+`discourse` and `discourse-org` organizations, and to third-party repos.
 
 Reads origin/main through git (no checkout) and counts every component the app source defines: each
 component class or `.extend(...)`, each `<template>` outside a class body (`const X = <template>`,
@@ -37,8 +37,8 @@ INFRA = ("/lib/plugin-connectors", "/instance-initializers/component-templates",
 GROUPS = [("core", "Core"), ("bundled", "Bundled plugins and themes")]
 PERIODS = {"half": (6, "H"), "quarter": (3, "Q")}
 PROGRESS = os.path.join(os.path.dirname(__file__), "..", "PROGRESS.md")
-PR_ENTRY = re.compile(r"^- \[[^\]]*#\d+\]\(https://github\.com/([^/]+)/([^/]+)/pull/\d+\)( ☑️)?", re.M)
-PR_GROUPS = [("core", "Core"), ("org", "Plugins and themes outside core"), ("third", "Third-party repos")]
+PR_ENTRY = re.compile(r"^- \[[^\]]*#\d+\]\(https://github\.com/([^/]+)/([^/]+)/pull/\d+\)", re.M)
+PR_GROUPS = [("core", "Core"), ("org", "Plugins, themes and tools outside core"), ("third", "Third-party repos")]
 
 
 def snapshots(years, period):
@@ -65,14 +65,13 @@ def snapshots(years, period):
 
 
 def pr_counts():
-    counts = {g: {"total": 0, "merged": 0} for g, _ in PR_GROUPS}
-    for owner, repo, merged in PR_ENTRY.findall(open(PROGRESS).read()):
+    counts = dict.fromkeys((g for g, _ in PR_GROUPS), 0)
+    for owner, repo in PR_ENTRY.findall(open(PROGRESS).read()):
         if (owner, repo) == ("discourse", "discourse"):
             group = "core"
         else:
             group = "org" if owner in ("discourse", "discourse-org") else "third"
-        counts[group]["total"] += 1
-        counts[group]["merged"] += bool(merged)
+        counts[group] += 1
     return counts
 
 
@@ -154,7 +153,6 @@ svg .count { fill: var(--text-secondary); }
 .stats { display: flex; gap: 40px; margin: 0 0 28px; }
 .stat span { display: block; color: var(--text-secondary); }
 .stat b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
-.stat small { color: var(--text-muted); font-size: 13px; }
 details { margin-top: 8px; color: var(--text-secondary); }
 table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 th, td { padding: 2px 12px 2px 0; text-align: right; }
@@ -275,10 +273,10 @@ def table(rows, group):
 
 def stats(prs):
     tiles = "".join(
-        f'<div class="stat"><span>{title}</span><b>{prs[g]["total"]}</b><small>{prs[g]["merged"]} merged</small></div>'
+        f'<div class="stat"><span>{title}</span><b>{prs[g]}</b></div>'
         for g, title in PR_GROUPS
     )
-    return f'<section class="chart"><h2>Campaign PRs</h2><div class="stats">{tiles}</div></section>'
+    return f'<section class="chart"><h2>Campaign PRs opened</h2><div class="stats">{tiles}</div></section>'
 
 
 def render(rows, period, prs):

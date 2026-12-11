@@ -210,6 +210,8 @@
   - ui-kit/d-save-controls
 - [#47066](https://github.com/discourse/discourse/pull/47066) ☑️
   - group-manage-save-button
+- [#47100](https://github.com/discourse/discourse/pull/47100) ☑️ (follow-up)
+  - self-args modifier fixes
 - [#47101](https://github.com/discourse/discourse/pull/47101) ☑️ (removed as unused)
   - admin/silence-details
 - [#47102](https://github.com/discourse/discourse/pull/47102) ☑️
@@ -218,6 +220,8 @@
   - admin/edit-category-tab
   - groups-form-profile-fields
   - ui-kit/d-radio-button
+- [#47119](https://github.com/discourse/discourse/pull/47119) ☑️ (follow-up)
+  - self-args `@arg` fixes
 - [#47178](https://github.com/discourse/discourse/pull/47178) ☑️
   - groups-form-membership-fields
   - invite-panel
@@ -234,9 +238,13 @@
   - d-navigation
 - [#47373](https://github.com/discourse/discourse/pull/47373) ✅
   - composer-title
+- [#47394](https://github.com/discourse/discourse/pull/47394) ☑️ (follow-up)
+  - search-advanced-options outlets
 
-## Plugins and themes outside core
+## Plugins, themes and tools outside core
 
+- [discourse/lint-configs#232](https://github.com/discourse/lint-configs/pull/232) ✅ (follow-up)
+  - prune converted components from `MUTATING_COMPONENTS`
 - [discourse/discourse-shared-edits#182](https://github.com/discourse/discourse-shared-edits/pull/182) ☑️
   - composer-messages
 - [discourse/discourse-upload-warning#34](https://github.com/discourse/discourse-upload-warning/pull/34) ☑️
@@ -251,8 +259,18 @@
   - search-advanced-options
 - [discourse/discourse-global-communities#1450](https://github.com/discourse/discourse-global-communities/pull/1450) ☑️
   - search-advanced-options
+- [discourse/discourse-global-communities#1451](https://github.com/discourse/discourse-global-communities/pull/1451) ☑️ (follow-up)
+  - CI fixes to land #1450
+- [discourse/discourse-global-communities#1454](https://github.com/discourse/discourse-global-communities/pull/1454) ☑️ (follow-up)
+  - CI fixes to land #1450
+- [discourse/discourse-global-communities#1455](https://github.com/discourse/discourse-global-communities/pull/1455) ☑️ (follow-up)
+  - CI fixes to land #1450
 - [discourse/discourse-sitelgroup-theme#62](https://github.com/discourse/discourse-sitelgroup-theme/pull/62) ☑️
   - categories-only
+- [discourse/discourse-sitelgroup-theme#63](https://github.com/discourse/discourse-sitelgroup-theme/pull/63) (closed)
+  - categories-only (d-compat/2026.11)
+- [discourse/discourse-sitelgroup-theme#64](https://github.com/discourse/discourse-sitelgroup-theme/pull/64) (closed)
+  - categories-only (d-compat/2026.10)
 - [discourse/discourse-asana-theme#208](https://github.com/discourse/discourse-asana-theme/pull/208) ☑️
   - d-navigation
 - [discourse/discourse-cartalk#49](https://github.com/discourse/discourse-cartalk/pull/49) ☑️
@@ -261,6 +279,8 @@
   - date-picker-past
 - [discourse/discourse-global-communities#1462](https://github.com/discourse/discourse-global-communities/pull/1462) ☑️
   - basic-topic-list
+- [discourse/discourse-global-communities#1463](https://github.com/discourse/discourse-global-communities/pull/1463) (follow-up, closed)
+  - flaky spec found on #1462
 
 ## Third-party repos
 
