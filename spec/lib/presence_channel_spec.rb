@@ -32,6 +32,8 @@ RSpec.describe PresenceChannel do
         PresenceChannel::Config.new(allowed_group_ids: [Group::AUTO_GROUPS[:logged_in_users]])
       when "/test/noaccess"
         PresenceChannel::Config.new
+      when "/test/refresh"
+        PresenceChannel::Config.new(invalidate_only: true, allowed_user_ids: [user.id])
       when "/test/countonly"
         PresenceChannel::Config.new(count_only: true, public: true)
       else
@@ -81,6 +83,19 @@ RSpec.describe PresenceChannel do
     ensure
       PresenceChannel.unregister_prefix("uncached")
     end
+  end
+
+  it "retains invalidation-only publication when loading a cached configuration" do
+    PresenceChannel.new("/test/refresh")
+    channel = PresenceChannel.new("/test/refresh")
+    messages =
+      MessageBus.track_publish(channel.message_bus_channel_name) do
+        channel.present(user_id: user.id, client_id: "refresh")
+        channel.leave(user_id: user.id, client_id: "refresh")
+      end
+
+    expect(messages.map(&:data)).to eq([{ "refresh" => true }, { "refresh" => true }])
+    expect(messages.map(&:user_ids)).to eq([[user.id], [user.id]])
   end
 
   it "does not raise error when getting channel config under readonly" do

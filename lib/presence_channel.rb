@@ -41,11 +41,18 @@ class PresenceChannel
   #   allowed_user_ids: array of user_ids that can view, and become present in, the channel (default [])
   #   allowed_group_ids: array of group_ids that can view, and become present in, the channel (default [])
   #   count_only: boolean. If true, user identities are never revealed to clients. (default [])
+  #   invalidate_only: boolean. Publish refresh notifications instead of user identities (default false)
   #   cacheable: boolean. Set false when the audience must be recomputed for each request (default true)
   class Config
     NOT_FOUND = "notfound"
 
-    attr_accessor :public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout, :cacheable
+    attr_accessor :public,
+                  :allowed_user_ids,
+                  :allowed_group_ids,
+                  :count_only,
+                  :timeout,
+                  :cacheable,
+                  :invalidate_only
 
     def initialize(
       public: false,
@@ -53,7 +60,8 @@ class PresenceChannel
       allowed_group_ids: nil,
       count_only: false,
       timeout: nil,
-      cacheable: true
+      cacheable: true,
+      invalidate_only: false
     )
       @public = public
       @allowed_user_ids = allowed_user_ids
@@ -61,12 +69,22 @@ class PresenceChannel
       @count_only = count_only
       @timeout = timeout
       @cacheable = cacheable
+      @invalidate_only = invalidate_only
     end
 
     def self.from_json(json)
       data = JSON.parse(json, symbolize_names: true)
       data = {} if !data.is_a? Hash
-      new(**data.slice(:public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout))
+      new(
+        **data.slice(
+          :public,
+          :allowed_user_ids,
+          :allowed_group_ids,
+          :count_only,
+          :timeout,
+          :invalidate_only,
+        ),
+      )
     end
 
     def to_json
@@ -75,6 +93,7 @@ class PresenceChannel
       data[:allowed_group_ids] = allowed_group_ids if allowed_group_ids
       data[:count_only] = count_only if count_only
       data[:timeout] = timeout if timeout
+      data[:invalidate_only] = invalidate_only if invalidate_only
       data.to_json
     end
   end
@@ -339,7 +358,9 @@ class PresenceChannel
 
   def publish_message(entering_user_ids: nil, leaving_user_ids: nil)
     message = {}
-    if config.count_only
+    if config.invalidate_only
+      message["refresh"] = true
+    elsif config.count_only
       message["count_delta"] = entering_user_ids&.count || 0
       message["count_delta"] -= leaving_user_ids&.count || 0
       return if message["count_delta"] == 0

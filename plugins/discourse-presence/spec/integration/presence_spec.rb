@@ -258,6 +258,55 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "publishes only refresh notifications for restricted whisper presence" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.suppress_secured_categories_from_admin = true
+      post = Fabricate(:whisper, topic: private_topic, user: user)
+      names = [
+        "/discourse-presence/whisper/#{private_topic.id}",
+        "/discourse-presence/edit/#{post.id}",
+        "/discourse-presence/translate/#{post.id}",
+      ]
+
+      names.each do |name|
+        channel = PresenceChannel.new(name)
+        messages =
+          MessageBus.track_publish(channel.message_bus_channel_name) do
+            channel.present(user_id: user.id, client_id: "whisper-refresh")
+            channel.leave(user_id: user.id, client_id: "whisper-refresh")
+          end
+
+        expect(messages.map(&:data)).to eq([{ "refresh" => true }, { "refresh" => true }])
+      end
+    end
+
+    it "filters retained identity-bearing whisper messages at delivery" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.suppress_secured_categories_from_admin = true
+      post = Fabricate(:whisper, topic: private_topic, user: user)
+      client =
+        MessageBus::Client.new(
+          client_id: "whisper-viewer",
+          user_id: user.id,
+          message_bus: MessageBus,
+        )
+      names = [
+        "/discourse-presence/whisper/#{private_topic.id}",
+        "/discourse-presence/edit/#{post.id}",
+        "/discourse-presence/translate/#{post.id}",
+      ]
+
+      names.each do |name|
+        message = MessageBus::Message.new(1, 1, "/presence#{name}", { "refresh" => true })
+        message.user_ids = [user.id]
+        expect(client.allowed?(message)).to eq(true)
+        message.data = { "entering_users" => [{ "id" => user.id }] }
+        expect(client.allowed?(message)).to eq(false)
+        message.data = { "leaving_user_ids" => [user.id] }
+        expect(client.allowed?(message)).to eq(false)
+      end
+    end
+
     it "requires both message participation and whisper access for post presence" do
       whisperers = Fabricate(:group)
       participants = Fabricate(:group)

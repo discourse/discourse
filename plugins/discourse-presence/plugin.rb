@@ -24,6 +24,7 @@ after_initialize do
         allowed_group_ids: allowed_group_ids.presence,
         # This audience contains user IDs derived from current group membership.
         cacheable: false,
+        invalidate_only: true,
       )
     end
 
@@ -153,8 +154,17 @@ after_initialize do
         allowed_group_ids: shared_group_ids.presence,
         allowed_user_ids: allowed_user_ids.presence,
         cacheable: false,
+        invalidate_only: audience.invalidate_only || restriction.invalidate_only,
       )
     end
+
+  # Retained identity-bearing messages must not bypass current whisper authorization.
+  MessageBus.register_client_message_filter("/presence/discourse-presence/") do |message|
+    config = PresenceChannel.new(message.channel.delete_prefix("/presence")).config
+    !config.invalidate_only || message.data == { "refresh" => true }
+  rescue PresenceChannel::NotFound, ActiveRecord::RecordNotFound
+    false
+  end
 
   register_presence_channel_prefix("discourse-presence") do |channel_name|
     staff_groups = [::Group::AUTO_GROUPS[:admins], ::Group::AUTO_GROUPS[:moderators]]
