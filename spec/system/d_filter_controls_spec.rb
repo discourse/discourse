@@ -55,13 +55,13 @@ describe "DFilterControls" do
   it "lets admins filter plugins by status" do
     page.visit("/admin/plugins")
 
-    filter_controls.select_dropdown_option("Enabled")
+    filter_controls.select_dropdown_value("enabled")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
 
-    filter_controls.select_dropdown_option("Disabled")
+    filter_controls.select_dropdown_value("disabled")
     expect(page).to have_css(".admin-plugins-list__row", count: 0)
 
-    filter_controls.select_dropdown_option("All")
+    filter_controls.select_dropdown_value("all")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
   end
 end

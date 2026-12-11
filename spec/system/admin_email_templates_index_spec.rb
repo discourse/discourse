@@ -27,12 +27,13 @@ describe "Admin Email Templates Page" do
     it "finds the same template by name and by ID" do
       email_templates_page.visit
 
-      email_templates_page.filter_controls.type_in_search("Account already")
+      template_title = I18n.t("user_notifications.account_exists.title")
+      email_templates_page.filter_controls.type_in_search(template_title)
 
       expect(email_templates_page).to have_exact_count_templates_shown(1)
       expect(
         email_templates_page.template("user_notifications.account_exists").name_cell.text.strip,
-      ).to eq("Account already exists")
+      ).to eq(template_title)
 
       email_templates_page.filter_controls.clear_search
       expect(
@@ -44,7 +45,7 @@ describe "Admin Email Templates Page" do
       expect(email_templates_page).to have_exact_count_templates_shown(1)
       expect(
         email_templates_page.template("user_notifications.account_exists").name_cell.text.strip,
-      ).to eq("Account already exists")
+      ).to eq(template_title)
     end
 
     it "can filter templates to only show overridden ones" do

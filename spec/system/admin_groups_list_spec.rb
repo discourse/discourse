@@ -13,20 +13,27 @@ describe "Admin Users Page" do
   it "shows list of active users and allows to filter" do
     admin_groups_page.visit
 
+    # Sorted by name like the server does, as the automatic groups' names depend on the locale.
+    visible_groups =
+      Group.where(
+        id: [
+          *Group::AUTO_GROUPS.values_at(
+            :admins,
+            :moderators,
+            :staff,
+            :trust_level_0,
+            :trust_level_1,
+            :trust_level_2,
+            :trust_level_3,
+            :trust_level_4,
+          ),
+          group_1.id,
+          group_2.id,
+          group_3.id,
+        ],
+      ).order(:name)
     expect(admin_groups_page).to have_groups(
-      [
-        "Admins",
-        "group_a",
-        "group_b",
-        "group_c",
-        "Moderators",
-        "Staff",
-        "Trust level 0",
-        "Trust level 1",
-        "Trust level 2",
-        "Trust level 3",
-        "Trust level 4",
-      ],
+      visible_groups.map { |group| group.full_name.presence || group.name },
     )
 
     admin_groups_page.search("group")

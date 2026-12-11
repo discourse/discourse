@@ -122,7 +122,10 @@ describe "Admin upcoming changes" do
 
       change_item = upcoming_changes_page.change_item(:show_preview_for_form_templates)
       expect(change_item).to have_depends_on_notice(
-        "This change requires Enable form templates to be enabled.",
+        I18n.t(
+          "admin_js.admin.upcoming_changes.depends_on_notice",
+          dependencyLinks: "Enable form templates",
+        ),
       )
       expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
         "Enable form templates",
@@ -186,18 +189,18 @@ describe "Admin upcoming changes" do
     )
     upcoming_changes_page.visit
     item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-    expect(item).to have_groups("trust_level_4")
+    expect(item).to have_groups(Group[:trust_level_4].name)
 
     item.toggle
     expect(upcoming_changes_page).to have_disabled_success_toast
     upcoming_changes_page.visit
     expect(item).to be_disabled
-    expect(item).to have_groups("trust_level_4")
+    expect(item).to have_groups(Group[:trust_level_4].name)
 
     item.toggle
     expect(item).to be_enabled
     upcoming_changes_page.visit
-    expect(item).to have_groups("trust_level_4")
+    expect(item).to have_groups(Group[:trust_level_4].name)
     expect(item).to be_enabled
   end
 
@@ -205,19 +208,19 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.visit
     item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
     expect(item).to be_disabled
-    expect(item).to have_groups("admins")
+    expect(item).to have_groups(Group[:admins].name)
     expect(item).to have_editable_audience
 
     item.toggle
     expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
-    expect(item).to have_groups("admins")
-    item.add_group("trust_level_4")
+    expect(item).to have_groups(Group[:admins].name)
+    item.add_group(Group[:trust_level_4].name)
     item.save_groups
     expect(upcoming_changes_page).to have_groups_updated_success_toast
 
     upcoming_changes_page.visit
-    expect(item).to have_groups("admins", "trust_level_4")
-    item.remove_group("trust_level_4")
+    expect(item).to have_groups(Group[:admins].name, Group[:trust_level_4].name)
+    item.remove_group(Group[:trust_level_4].name)
     item.save_groups
     expect(upcoming_changes_page).to have_groups_updated_success_toast
     expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
@@ -240,24 +243,36 @@ describe "Admin upcoming changes" do
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
       expect(item).to be_disabled
-      expect(item).to have_groups("admins", "moderators", "trust_level_4")
-      expect(item).to have_locked_group("admins")
-      expect(item).to have_locked_group("moderators")
-      item.remove_group("trust_level_4")
-      item.add_group("trust_level_2")
+      expect(item).to have_groups(
+        Group[:admins].name,
+        Group[:moderators].name,
+        Group[:trust_level_4].name,
+      )
+      expect(item).to have_locked_group(Group[:admins].name)
+      expect(item).to have_locked_group(Group[:moderators].name)
+      item.remove_group(Group[:trust_level_4].name)
+      item.add_group(Group[:trust_level_2].name)
       expect(item).to be_disabled
       item.save_groups
       expect(upcoming_changes_page).to have_groups_updated_success_toast
       expect(item).to be_disabled
 
       upcoming_changes_page.visit
-      expect(item).to have_groups("admins", "moderators", "trust_level_2")
+      expect(item).to have_groups(
+        Group[:admins].name,
+        Group[:moderators].name,
+        Group[:trust_level_2].name,
+      )
       item.toggle
       expect(item).to be_enabled
 
       upcoming_changes_page.visit
       expect(item).to be_enabled
-      expect(item).to have_groups("admins", "moderators", "trust_level_2")
+      expect(item).to have_groups(
+        Group[:admins].name,
+        Group[:moderators].name,
+        Group[:trust_level_2].name,
+      )
     end
 
     it "requires a nonempty linked audience before saving without changing the flag" do
@@ -273,14 +288,14 @@ describe "Admin upcoming changes" do
       SiteSetting.about_page_extra_groups = "12"
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_groups("trust_level_2")
-      item.remove_group("trust_level_2")
+      expect(item).to have_groups(Group[:trust_level_2].name)
+      item.remove_group(Group[:trust_level_2].name)
       expect(item).to have_disabled_group_save
       expect(item).to have_empty_groups_description
       expect(item).to be_disabled
 
       upcoming_changes_page.visit
-      expect(item).to have_groups("trust_level_2")
+      expect(item).to have_groups(Group[:trust_level_2].name)
       expect(item).to be_disabled
     end
   end
@@ -304,10 +319,10 @@ describe "Admin upcoming changes" do
       mock_with_allow([:everyone])
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_locked_audience("admins")
+      expect(item).to have_locked_audience(Group[:admins].name)
       item.toggle
       expect(item).to be_enabled
-      expect(item).to have_locked_audience("admins")
+      expect(item).to have_locked_audience(Group[:admins].name)
       expect(SiteSettingGroup.where(name: "enable_upload_debug_mode")).to be_empty
     end
 
@@ -315,7 +330,7 @@ describe "Admin upcoming changes" do
       mock_with_allow([:staff])
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to have_locked_audience("staff")
+      expect(item).to have_locked_audience(Group[:staff].name)
       item.toggle
       expect(upcoming_changes_page).to have_enabled_for_success_toast(
         "staff",
@@ -332,16 +347,16 @@ describe "Admin upcoming changes" do
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
       item.toggle
       expect(item).to be_enabled
-      expect(item).to have_groups("staff")
-      expect(item).to have_locked_group("staff")
+      expect(item).to have_groups(Group[:staff].name)
+      expect(item).to have_locked_group(Group[:staff].name)
       expect(item).to have_staff_description
-      item.add_group("trust_level_4")
+      item.add_group(Group[:trust_level_4].name)
       item.save_groups
       expect(upcoming_changes_page).to have_groups_updated_success_toast
 
       upcoming_changes_page.visit
-      expect(item).to have_groups("staff", "trust_level_4")
-      expect(item).to have_locked_group("staff")
+      expect(item).to have_groups(Group[:staff].name, Group[:trust_level_4].name)
+      expect(item).to have_locked_group(Group[:staff].name)
       expect(item).to have_staff_description
     end
 
@@ -352,20 +367,20 @@ describe "Admin upcoming changes" do
       item.toggle
       expect(item).to be_disabled
       expect(item).to have_no_groups
-      item.add_group("trust_level_4")
+      item.add_group(Group[:trust_level_4].name)
       item.save_groups
       expect(upcoming_changes_page).to have_enabled_for_success_toast(
         "specific_groups_with_group_names",
         translation_args: {
-          groupNames: "trust_level_4",
+          groupNames: Group[:trust_level_4].name,
           count: 1,
         },
       )
       expect(item).to be_enabled
 
       upcoming_changes_page.visit
-      expect(item).to have_groups("trust_level_4")
-      item.remove_group("trust_level_4")
+      expect(item).to have_groups(Group[:trust_level_4].name)
+      item.remove_group(Group[:trust_level_4].name)
       item.save_groups
       expect(upcoming_changes_page).to have_disabled_success_toast
       expect(item).to be_disabled
@@ -377,7 +392,7 @@ describe "Admin upcoming changes" do
       upcoming_changes_page.visit
       item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
       expect(item).to be_enabled
-      expect(item).to have_groups("staff")
+      expect(item).to have_groups(Group[:staff].name)
     end
   end
 
@@ -403,7 +418,7 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.filter_controls.toggle_dropdown_filters
 
     # Filter by status
-    upcoming_changes_page.filter_controls.select_dropdown_option("Stable", dropdown_id: "status")
+    upcoming_changes_page.filter_controls.select_dropdown_value("stable", dropdown_id: "status")
 
     expect(upcoming_changes_page).to have_no_change(:enable_upload_debug_mode)
     expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
@@ -411,7 +426,7 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.filter_controls.select_all_dropdown_option(dropdown_id: "status")
 
     # Filter by impact type
-    upcoming_changes_page.filter_controls.select_dropdown_option("Feature", dropdown_id: "type")
+    upcoming_changes_page.filter_controls.select_dropdown_value("feature", dropdown_id: "type")
 
     expect(upcoming_changes_page).to have_no_change(:enable_upload_debug_mode)
     expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
@@ -419,8 +434,8 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.filter_controls.select_all_dropdown_option(dropdown_id: "type")
 
     # Filter by impact role
-    upcoming_changes_page.filter_controls.select_dropdown_option(
-      "Developers",
+    upcoming_changes_page.filter_controls.select_dropdown_value(
+      "developers",
       dropdown_id: "impactRole",
     )
 
@@ -430,7 +445,7 @@ describe "Admin upcoming changes" do
     upcoming_changes_page.filter_controls.select_all_dropdown_option(dropdown_id: "impactRole")
 
     # Filter by enabled/disabled
-    upcoming_changes_page.filter_controls.select_dropdown_option("Enabled", dropdown_id: "enabled")
+    upcoming_changes_page.filter_controls.select_dropdown_value("enabled", dropdown_id: "enabled")
 
     expect(upcoming_changes_page).to have_no_change(:enable_upload_debug_mode)
     expect(upcoming_changes_page).to have_no_change(:about_page_extra_groups_show_description)

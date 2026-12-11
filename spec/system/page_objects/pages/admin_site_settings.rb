@@ -204,8 +204,18 @@ module PageObjects
       end
 
       def has_upcoming_change_default_warning?(setting_name, old_default:, new_default:)
+        warning =
+          ActionView::Base.full_sanitizer.sanitize(
+            I18n.t(
+              "admin_js.admin.upcoming_changes.default_warning",
+              oldDefaultValue: old_default,
+              newDefaultValue: new_default,
+              basePath: "",
+              changeNamesFilter: "enable_upload_debug_mode",
+            ),
+          )
         find_setting(setting_name).find(".setting-upcoming-change-warning__text").has_text?(
-          "The default for this setting has changed from #{old_default} to #{new_default}",
+          warning,
         ) &&
           find_setting(setting_name).find(".setting-upcoming-change-warning__text").has_link?(
             href: "/admin/config/upcoming-changes?changeNamesFilter=enable_upload_debug_mode",

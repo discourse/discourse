@@ -80,15 +80,22 @@ describe "Admin staff action logs" do
     visit "/admin/logs/staff_action_logs?filters=#{CGI.escape(filters)}"
 
     expect(staff_action_logs_page.log_row(suspension)).to have_content("Spamming")
-    expect(staff_action_logs_page.log_row(suspension)).to have_content("Scheduled duration: 7 days")
-    expect(staff_action_logs_page.log_row(suspension)).to have_content("Scheduled expiry:")
-    expect(staff_action_logs_page.log_row(silence)).to have_content("Scheduled duration: 1 day")
-    expect(staff_action_logs_page.log_row(indefinite)).to have_content(
-      "Scheduled duration: Indefinite",
+    duration_label = "#{I18n.t("admin_js.admin.logs.staff_actions.scheduled_duration")}:"
+    expiry_label = "#{I18n.t("admin_js.admin.logs.staff_actions.scheduled_expiry")}:"
+
+    expect(staff_action_logs_page.log_row(suspension)).to have_content(
+      "#{duration_label} #{I18n.t("js.dates.medium.x_days", count: 7)}",
     )
-    expect(staff_action_logs_page.log_row(indefinite)).to have_no_content("Scheduled expiry:")
+    expect(staff_action_logs_page.log_row(suspension)).to have_content(expiry_label)
+    expect(staff_action_logs_page.log_row(silence)).to have_content(
+      "#{duration_label} #{I18n.t("js.dates.medium.x_days", count: 1)}",
+    )
+    expect(staff_action_logs_page.log_row(indefinite)).to have_content(
+      "#{duration_label} #{I18n.t("admin_js.admin.logs.staff_actions.indefinite")}",
+    )
+    expect(staff_action_logs_page.log_row(indefinite)).to have_no_content(expiry_label)
     expect(staff_action_logs_page.log_row(legacy)).to have_content("Spamming")
-    expect(staff_action_logs_page.log_row(legacy)).to have_no_content("Scheduled duration:")
+    expect(staff_action_logs_page.log_row(legacy)).to have_no_content(duration_label)
   end
 
   it "shows action details and displays HTML values as text" do
