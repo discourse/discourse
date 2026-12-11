@@ -76,6 +76,7 @@ export default class MemberOnboarding extends Component {
 
   <template>
     <MemberOnboardingChecklist
+      class="--above-content"
       @checklist={{this.currentUser.member_onboarding_checklist}}
       @onChange={{this.update}}
       @onLinkClick={{this.recordLinkClick}}

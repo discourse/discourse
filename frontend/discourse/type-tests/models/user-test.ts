@@ -6,6 +6,7 @@ import type Topic from "discourse/models/topic";
 import User, {
   type ConfirmSessionMethods,
   type MemberOnboardingChecklist,
+  type MemberOnboardingChecklistItem,
   SECOND_FACTOR_METHODS,
   type SecondFactorManagementResponse,
   type TrustedSessionResponse,
@@ -71,6 +72,9 @@ expectTypeOf(user.admin).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(user.moderator).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(user.member_onboarding_checklist).toEqualTypeOf<
   MemberOnboardingChecklist | undefined
+>();
+expectTypeOf<MemberOnboardingChecklistItem["description"]>().toEqualTypeOf<
+  string | null
 >();
 expectTypeOf(user.trust_level).toEqualTypeOf<number | undefined>();
 expectTypeOf(user.primary_group_name).toEqualTypeOf<

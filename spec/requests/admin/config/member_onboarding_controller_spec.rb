@@ -36,6 +36,7 @@ RSpec.describe Admin::Config::MemberOnboardingController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["revision"]).to be_a(String)
+      expect(response.parsed_body["max_items"]).to eq(MemberOnboarding::Item::MAX_ITEMS)
       expect(response.parsed_body["unmodified_seed_ids"]).to eq(
         %w[profile_picture profile guidelines notifications].map { |key| seed(key).id },
       )

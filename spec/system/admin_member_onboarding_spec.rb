@@ -89,7 +89,7 @@ RSpec.describe "Configure member onboarding" do
     dialog.click_no
     expect(onboarding).to have_saved_item("Choose your avatar")
     onboarding.remove_item("Choose your avatar")
-    dialog.click_yes
+    dialog.click_danger
     expect(onboarding).to have_no_item("Choose your avatar")
     expect(onboarding).to have_suggestion("Choose your avatar")
     page.refresh
@@ -122,8 +122,10 @@ RSpec.describe "Configure member onboarding" do
     MemberOnboarding::Item.update_all(position: nil)
     onboarding.open
     onboarding.start_item
-    expect(onboarding).to have_item_modal("Add checklist item")
-    onboarding.cancel_editor
+    expect(onboarding).to have_item_form("Add checklist item")
+    page.refresh
+    expect(onboarding).to have_item_form("Add checklist item")
+    onboarding.leave_item_form
     onboarding.leave_page
     expect(dialog).to be_closed
     expect(page).to have_current_path("/admin")
@@ -150,8 +152,10 @@ RSpec.describe "Configure member onboarding" do
     onboarding.open
     expect(onboarding).to have_progress("0 of 1 complete")
     onboarding.edit_item("Add profile picture")
-    expect(onboarding).to have_item_modal("Edit checklist item")
-    onboarding.close_editor_with_escape
+    expect(onboarding).to have_item_form("Edit checklist item")
+    page.refresh
+    expect(onboarding.editor.field("title")).to have_value("Add profile picture")
+    onboarding.leave_item_form
     onboarding.leave_page
     expect(dialog).to be_closed
     expect(page).to have_current_path("/admin")
@@ -159,7 +163,7 @@ RSpec.describe "Configure member onboarding" do
     onboarding.open
     onboarding.edit_item("Add profile picture")
     onboarding.editor.field("title").fill_in("Add an avatar")
-    onboarding.cancel_editor
+    onboarding.leave_item_form
     expect(dialog).to be_open
     dialog.click_no
     onboarding.editor.submit
@@ -180,7 +184,7 @@ RSpec.describe "Configure member onboarding" do
     expect(onboarding).to have_order(["Add an avatar", "Set notifications"])
 
     onboarding.remove_item("Set notifications")
-    dialog.click_yes
+    dialog.click_danger
     expect(onboarding).to have_no_item("Set notifications")
     page.refresh
     expect(onboarding).to have_no_item("Set notifications")
@@ -199,7 +203,7 @@ RSpec.describe "Configure member onboarding" do
 
     onboarding.open
     onboarding.start_item
-    expect(onboarding).to have_item_modal("Add checklist item")
+    expect(onboarding).to have_item_form("Add checklist item")
     onboarding.editor.field("title").fill_in("Explore the community")
     onboarding.editor.field("button_text").fill_in("Explore")
     onboarding.editor.field("link_type").select("category")
@@ -222,7 +226,7 @@ RSpec.describe "Configure member onboarding" do
     page.refresh
     onboarding.edit_item("Explore the community")
     expect(onboarding).to have_selected_destination(topic.title)
-    onboarding.cancel_editor
+    onboarding.leave_item_form
     expect(dialog).to be_closed
 
     onboarding.edit_item("Explore the community")
@@ -235,7 +239,7 @@ RSpec.describe "Configure member onboarding" do
     onboarding.edit_item("Explore the community")
     expect(onboarding.editor.field("url")).to have_value("/latest")
     onboarding.editor.field("title").fill_in("An unsaved title")
-    onboarding.close_editor_with_escape
+    onboarding.leave_item_form
     expect(dialog).to be_open
     dialog.click_yes
     expect(onboarding).to have_saved_item("Explore the community")

@@ -1,0 +1,60 @@
+@use "sass:list";
+@use "sass:math";
+
+$d-confetti-colors: (
+  var(--tertiary),
+  var(--success),
+  var(--love),
+  var(--highlight),
+  var(--danger)
+);
+
+@keyframes d-confetti-burst {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(
+        calc(-50% + cos(var(--d-confetti-angle)) * var(--d-confetti-distance)),
+        calc(
+          -50% + sin(var(--d-confetti-angle)) * var(--d-confetti-distance) +
+            50px
+        )
+      )
+      rotate(var(--d-confetti-rotation));
+    opacity: 0;
+  }
+}
+
+.d-confetti {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+
+  &__particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    animation: d-confetti-burst 1.5s ease-out forwards;
+
+    @for $i from 1 through 50 {
+      &:nth-child(#{$i}) {
+        --d-confetti-angle: #{math.random(360)}deg;
+        --d-confetti-distance: #{80 + math.random(150)}px;
+        --d-confetti-rotation: #{math.random(720) - 360}deg;
+        background-color: list.nth(
+          $d-confetti-colors,
+          ($i % list.length($d-confetti-colors)) + 1
+        );
+        animation-delay: #{math.random(250) * 0.001}s;
+      }
+    }
+  }
+}

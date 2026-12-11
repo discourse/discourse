@@ -3,12 +3,14 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import OnboardingChecklistCard from "discourse/components/onboarding-checklist/card";
+import OnboardingChecklistStep from "discourse/components/onboarding-checklist/step";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import { prefersReducedMotion } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
+import DConfetti from "discourse/ui-kit/d-confetti";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
@@ -39,12 +41,11 @@ export default class MemberOnboardingChecklist extends Component {
   @service a11y;
 
   @tracked saving = false;
-  confetti = Array.from({ length: 18 }, (_, index) => index);
 
   #countdown;
   #fade;
-  #section;
-  @tracked _phase = null;
+  #phase = tracked(null);
+  #root;
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -68,7 +69,7 @@ export default class MemberOnboardingChecklist extends Component {
   }
 
   get phase() {
-    return isComplete(this.args.checklist) ? this._phase : null;
+    return isComplete(this.args.checklist) ? this.#phase.value : null;
   }
 
   get completing() {
@@ -89,8 +90,8 @@ export default class MemberOnboardingChecklist extends Component {
   }
 
   @action
-  registerSection(element) {
-    this.#section = element;
+  registerRoot(element) {
+    this.#root = element;
   }
 
   @action
@@ -115,8 +116,8 @@ export default class MemberOnboardingChecklist extends Component {
       return;
     }
     this.#countdown.pause();
-    this._phase = "dismissing";
-    const fade = (this.#fade = this.#section.animate(
+    this.#phase.value = "dismissing";
+    const fade = (this.#fade = this.#root.animate(
       [{ opacity: 1 }, { opacity: 0 }],
       {
         duration: prefersReducedMotion() ? 0 : DISMISSAL_DURATION_MS,
@@ -126,7 +127,7 @@ export default class MemberOnboardingChecklist extends Component {
     ));
     if ((await finished(fade)) && fade === this.#fade) {
       this.#countdown.cancel();
-      this._phase = null;
+      this.#phase.value = null;
     }
   }
 
@@ -151,7 +152,7 @@ export default class MemberOnboardingChecklist extends Component {
     try {
       const checklist = await this.args.onChange(data);
       const celebrating = !wasComplete && isComplete(checklist);
-      this._phase = celebrating ? "celebrating" : null;
+      this.#phase.value = celebrating ? "celebrating" : null;
       this.a11y.announce(
         celebrating
           ? i18n("member_onboarding.complete")
@@ -166,116 +167,93 @@ export default class MemberOnboardingChecklist extends Component {
 
   <template>
     {{#if this.visible}}
-      <section
-        aria-labelledby="member-onboarding-checklist-title"
+      <div
         class={{dConcatClass
           "member-onboarding-checklist"
           (if this.dismissing "--dismissing")
         }}
         ...attributes
-        {{didInsert this.registerSection}}
+        {{didInsert this.registerRoot}}
       >
-        <header class="member-onboarding-checklist__header">
-          <h2 id="member-onboarding-checklist-title">
-            {{dIcon "list"}}
-            {{i18n "member_onboarding.title"}}
-          </h2>
-          <DButton
-            aria-controls="member-onboarding-checklist-items"
-            aria-expanded={{if
-              (or @checklist.minimized this.completing)
-              "false"
-              "true"
-            }}
-            class="btn-transparent member-onboarding-checklist__minimize"
-            @action={{this.toggleMinimized}}
-            @disabled={{or this.saving this.completing}}
-            @icon={{if @checklist.minimized "chevron-down" "chevron-up"}}
-            @title={{if
+        <OnboardingChecklistCard
+          @dismissDisabled={{or this.saving this.dismissing}}
+          @dismissLabel={{i18n "member_onboarding.dismiss"}}
+          @minimized={{@checklist.minimized}}
+          @onDismiss={{if this.completing this.dismissCompletion this.dismiss}}
+          @onToggle={{this.toggleMinimized}}
+          @title={{i18n "member_onboarding.title"}}
+          @toggleDisabled={{or this.saving this.completing}}
+          @toggleLabel={{i18n
+            (if
               @checklist.minimized
               "member_onboarding.expand"
               "member_onboarding.minimize"
-            }}
-          />
-          <DButton
-            class="btn-transparent member-onboarding-checklist__dismiss"
-            @action={{if this.completing this.dismissCompletion this.dismiss}}
-            @disabled={{or this.saving this.dismissing}}
-            @icon="xmark"
-            @title="member_onboarding.dismiss"
-          />
-          <label class="member-onboarding-checklist__progress">
-            {{this.progress}}
-            <progress
-              max={{@checklist.items.length}}
-              value={{@checklist.completed_ids.length}}
-            >{{this.progress}}</progress>
-          </label>
-        </header>
-        {{#if this.completing}}
-          <p class="member-onboarding-checklist__celebration">{{i18n
-              "member_onboarding.complete"
-            }}</p>
-          <div class="member-onboarding-checklist__completion-actions">
-            <DButton
-              class="btn-default member-onboarding-checklist__close"
-              @action={{this.dismissCompletion}}
-              @disabled={{this.dismissing}}
-              @label="member_onboarding.dismiss_completion"
-              {{dAutoFocus}}
-            />
-            <div
-              aria-hidden="true"
-              class="member-onboarding-checklist__countdown"
-            >
-              <div
-                class="member-onboarding-checklist__countdown-bar"
-                {{didInsert this.startCountdown}}
-              ></div>
-            </div>
-          </div>
-          <div aria-hidden="true" class="member-onboarding-checklist__confetti">
-            {{#each this.confetti}}<span></span>{{/each}}
-          </div>
-        {{/if}}
-        <ul
-          class="member-onboarding-checklist__items"
-          hidden={{or @checklist.minimized this.completing}}
-          id="member-onboarding-checklist-items"
+            )
+          }}
         >
-          {{#each this.items key="id" as |item|}}
-            <li
-              class={{dConcatClass
-                "member-onboarding-checklist__item"
-                (if item.complete "--complete")
-              }}
-            >
-              <DButton
-                aria-pressed={{if item.complete "true" "false"}}
-                class="btn-transparent member-onboarding-checklist__check"
-                @action={{fn this.toggleItem item}}
-                @disabled={{this.saving}}
-                @icon={{if item.complete "circle-check" "far-circle"}}
-                @translatedTitle={{item.title}}
-              />
-              <strong
-                class="member-onboarding-checklist__title"
-              >{{item.title}}</strong>
-              <p
-                class="member-onboarding-checklist__description"
-              >{{item.description}}</p>
-              <a
-                class="btn btn-transparent btn-small btn-link member-onboarding-checklist__action"
-                href={{item.href}}
-                rel={{if @openLinksInNewTab "noopener noreferrer"}}
-                target={{if @openLinksInNewTab "_blank"}}
-                {{on "click" (fn this.linkClicked item)}}
-                {{on "auxclick" (fn this.linkClicked item)}}
-              >{{item.button_text}}</a>
-            </li>
-          {{/each}}
-        </ul>
-      </section>
+          <:subtitle>
+            <label class="member-onboarding-checklist__progress">
+              {{this.progress}}
+              <progress
+                class="member-onboarding-checklist__progress-bar"
+                max={{@checklist.items.length}}
+                value={{@checklist.completed_ids.length}}
+              >{{this.progress}}</progress>
+            </label>
+          </:subtitle>
+          <:default>
+            {{#if this.completing}}
+              <p class="member-onboarding-checklist__celebration">{{i18n
+                  "member_onboarding.complete"
+                }}</p>
+              <div class="member-onboarding-checklist__completion-actions">
+                <DButton
+                  class="btn-default member-onboarding-checklist__close"
+                  @action={{this.dismissCompletion}}
+                  @disabled={{this.dismissing}}
+                  @label="member_onboarding.dismiss_completion"
+                  {{dAutoFocus}}
+                />
+                <div
+                  aria-hidden="true"
+                  class="member-onboarding-checklist__countdown"
+                >
+                  <div
+                    class="member-onboarding-checklist__countdown-bar"
+                    {{didInsert this.startCountdown}}
+                  ></div>
+                </div>
+              </div>
+            {{else}}
+              {{#each this.items key="id" as |item|}}
+                <OnboardingChecklistStep
+                  @completed={{item.complete}}
+                  @description={{item.description}}
+                  @disabled={{this.saving}}
+                  @onToggle={{fn this.toggleItem item}}
+                  @title={{item.title}}
+                >
+                  <DButton
+                    class={{dConcatClass
+                      "btn-transparent btn-small btn-link"
+                      (if item.complete "--completed")
+                    }}
+                    rel={{if @openLinksInNewTab "noopener noreferrer"}}
+                    target={{if @openLinksInNewTab "_blank"}}
+                    @href={{item.href}}
+                    @translatedLabel={{item.button_text}}
+                    {{on "click" (fn this.linkClicked item)}}
+                    {{on "auxclick" (fn this.linkClicked item)}}
+                  />
+                </OnboardingChecklistStep>
+              {{/each}}
+            {{/if}}
+          </:default>
+        </OnboardingChecklistCard>
+        {{#if this.completing}}
+          <DConfetti class="member-onboarding-checklist__confetti" />
+        {{/if}}
+      </div>
     {{/if}}
   </template>
 }

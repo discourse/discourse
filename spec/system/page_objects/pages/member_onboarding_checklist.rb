@@ -25,7 +25,7 @@ module PageObjects
       end
 
       def has_icon_controls?
-        has_css?("button[title='Minimize'][aria-expanded='true'] .d-icon-chevron-up") &&
+        has_css?("button[title='Minimize'][aria-expanded='true'] .d-icon-angle-up") &&
           has_css?("button[title='Dismiss checklist'] .d-icon-xmark")
       end
 
@@ -46,13 +46,14 @@ module PageObjects
       end
 
       def has_completed_item?(title)
-        has_css?(".member-onboarding-checklist__item.--complete", text: title) do |item|
+        has_css?(".member-onboarding-checklist .onboarding-step", text: title) do |item|
           item.has_css?("button[aria-pressed='true']")
         end
       end
 
       def has_minimized_checklist?
-        has_button?("Expand", exact: true) && has_no_css?(".member-onboarding-checklist__items")
+        has_button?("Expand", exact: true) &&
+          has_no_css?(".member-onboarding-checklist .onboarding-step")
       end
 
       def complete_with_paused_countdown(title)
@@ -108,7 +109,7 @@ module PageObjects
       end
 
       def has_completion_summary?
-        has_celebration? && has_no_css?(".member-onboarding-checklist__items") &&
+        has_celebration? && has_no_css?(".member-onboarding-checklist .onboarding-step") &&
           has_button?("Dismiss", exact: true) &&
           has_css?(".member-onboarding-checklist__close:focus")
       end
