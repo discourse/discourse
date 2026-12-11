@@ -84,14 +84,20 @@ class Draft < ActiveRecord::Base
     guardian.visible_topic_scope(Topic.with_deleted.where(id: match[1].to_i), deleted:)
   end
 
-  def self.private_message_draft?(key, guardian:, action: nil, archetype: nil)
+  def self.private_message_draft?(key, guardian:, existing:, action: nil, archetype: nil)
     if key.start_with?(NEW_PRIVATE_MESSAGE) || action == PRIVATE_MESSAGE_ACTION ||
          archetype == Archetype.private_message
       return true
     end
 
-    visible_topic_scope_for_key(key, guardian:)&.private_messages&.exists?
+    scope = visible_topic_scope_for_key(key, guardian:)
+    return unless scope
+
+    # a stored draft for an unavailable topic could be a reply to a former pm
+    topic_archetype = scope.pick(:archetype)
+    topic_archetype == Archetype.private_message || (existing && topic_archetype.nil?)
   end
+  private_class_method :private_message_draft?
 
   def self.write(
     guardian:,
@@ -180,6 +186,7 @@ class Draft < ActiveRecord::Base
          private_message_draft?(
            key,
            guardian:,
+           existing:,
            action: data["action"],
            archetype: data["archetypeId"],
          )

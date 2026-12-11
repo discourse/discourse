@@ -54,13 +54,22 @@ module DiscourseAi
           private_conversation?(context)
         end
 
-        # A private message or chat direct message between the user and bots
-        # only. Other members would see results only the user is allowed to see.
-        def self.private_conversation?(context)
-          member_ids = conversation_member_ids(context)
-          return false if member_ids.nil?
+        def self.private_conversation?(context, user: context&.user)
+          return false if !user
 
-          member_ids.all? { |id| id == context.user.id || !User.human_user_id?(id) }
+          member_ids = conversation_member_ids(context)
+          return false unless member_ids&.include?(user.id)
+
+          # external bots can read conversations with their own api keys
+          bot_ids = member_ids - [user.id, Discourse::SYSTEM_USER_ID]
+          return true if bot_ids.empty?
+          return false if bot_ids.any? { |id| User.human_user_id?(id) }
+
+          trusted_ids = [
+            *AiAgent.with_llm_replies.where(user_id: bot_ids).pluck(:user_id),
+            *LlmModel.where(user_id: bot_ids).pluck(:user_id),
+          ]
+          (bot_ids - trusted_ids).empty?
         end
 
         # Who can read the conversation: the members of a private message or chat

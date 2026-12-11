@@ -291,7 +291,7 @@ describe "MCP and AI Agent readers" do
     SearchIndexer.enable
     requester = Fabricate(:admin)
     context_topic =
-      Fabricate(:private_message_topic, user: requester, recipient: Discourse.system_user)
+      Fabricate(:private_message_topic, user: requester, recipient: ai_agent.ensure_user!)
     context =
       DiscourseAi::Agents::BotContext.new(
         topic: context_topic,
@@ -323,6 +323,32 @@ describe "MCP and AI Agent readers" do
     expect(
       call_agent_tool("discourse_search_topics", arguments, context:).fetch(:results).pluck(:id),
     ).to eq([own_message.topic_id])
+    ai_agent.update!(
+      tools:
+        ai_agent.tools +
+          [["Read", { "read_private" => true }], ["ReadPost", { "read_private" => true }]],
+    )
+    expect(
+      call_agent_tool("read", { topic_id: own_message.topic_id }, context:).fetch(:content),
+    ).to include(own_message.raw)
+
+    external_bot = Fabricate(:bot, interactive_bot: true)
+    Fabricate(:ai_agent, external_bot: true, user: external_bot)
+    context_topic.allowed_users << external_bot
+
+    expect(call_agent_tool("discourse_search_posts", arguments, context:)).to include(
+      status: "error",
+    )
+    expect(call_agent_tool("read", { topic_id: own_message.topic_id }, context:)).to include(
+      description: "Topic not found",
+    )
+    expect(
+      call_agent_tool(
+        "read_post",
+        { topic_id: own_message.topic_id, post_number: own_message.post_number },
+        context:,
+      ),
+    ).to include(status: "not_found")
   ensure
     SearchIndexer.disable
   end

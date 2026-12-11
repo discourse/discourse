@@ -640,9 +640,9 @@ module DiscourseAi
             return { status: "error", error: I18n.t("invalid_access") }
           end
           requester_user_id = requester.id
+          reviewer_user_id = requester.id if tool.requester_only_approval?
         end
 
-        reviewer_user_id = context.user.id if tool.is_a?(Tools::RequesterOwnedWriteTool)
         tool_action =
           AiToolAction.create!(
             tool_name: tool.name,

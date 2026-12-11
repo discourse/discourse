@@ -38,6 +38,27 @@ module DiscourseAi
           )
         end
 
+        def requester_only_approval?
+          @requester_only_approval == true
+        end
+
+        def validation_error
+          guardian = requester_guardian!
+          topic = Topic.find_by(id: Discourse::Utils.exact_integer(parameters[:topic_id]))
+          if !topic || !guardian.can_see?(topic)
+            return error_response(I18n.t("mcp.errors.topic_not_found"))
+          end
+          @requester_only_approval = restricted_topic?(topic)
+          return unless requester_only_approval?
+
+          ensure_topic_write_access!(topic, guardian)
+          return if guardian.is_staff?
+
+          error_response(I18n.t("discourse_ai.ai_bot.forum_write.requester_approval_required"))
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("invalid_access"))
+        end
+
         def invoke
           guardian = requester_guardian!
           raw = parameters[:raw]

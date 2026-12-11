@@ -494,6 +494,38 @@ describe "MCP content access" do
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(original_reply)
   end
 
+  it "requires private-message write scope to delete an older reply draft after leaving the PM" do
+    draft_key = "topic_#{message.topic_id}"
+    sequence =
+      Draft.set(user, draft_key, 0, { reply: "An existing reply", action: "reply" }.to_json)
+    message.topic.remove_allowed_user(user, user)
+    authorize("mcp:drafts:write")
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.exists?(user:, draft_key:)).to eq(true)
+
+    missing_topic_key = "topic_#{Topic.maximum(:id).next}"
+    missing_topic_sequence =
+      Draft.set(
+        user,
+        missing_topic_key,
+        0,
+        { reply: "Another saved reply", action: "reply" }.to_json,
+      )
+    call_tool(
+      "discourse_delete_draft",
+      { draft_key: missing_topic_key, sequence: missing_topic_sequence },
+    )
+    expect_missing_scope("mcp:private-messages:write")
+
+    authorize("mcp:drafts:write", "mcp:private-messages:write")
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+    expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
+    expect(Draft.exists?(user:, draft_key:)).to eq(false)
+  end
+
   it "requires private-message write scope for fixed and suffixed compose keys" do
     public_draft_key = "topic_#{Fabricate(:topic, user:).id}"
     compose_keys = [

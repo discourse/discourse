@@ -28,22 +28,8 @@ module DiscourseAi
         access.message.presence || I18n.t("discourse_ai.mcp_app_setup.unavailable")
       end
 
-      # Whether only the user reads the replies, so it's safe to show them their
-      # own connected apps. Bots are trusted only if this site writes their
-      # replies: external bots read conversations with their own API keys.
       def self.private_conversation?(context)
-        return false if !context&.user
-
-        member_ids = Tools::FindCategory.conversation_member_ids(context)
-        return false if member_ids.nil?
-
-        trusted_ids = [
-          context.user.id,
-          Discourse::SYSTEM_USER_ID,
-          *AiAgent.with_llm_replies.with_user.pluck(:user_id),
-          *LlmModel.with_user.pluck(:user_id),
-        ]
-        (member_ids - trusted_ids).empty?
+        Tools::FindCategory.private_conversation?(context)
       end
 
       # A global setting keeps the server off, so nothing here can turn it on.

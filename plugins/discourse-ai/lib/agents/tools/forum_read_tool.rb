@@ -52,10 +52,18 @@ module DiscourseAi
           guardian = context.guardian || context.user.guardian
           return Guardian.new if guardian.user != context.user
 
-          return guardian unless require_private_conversation
+          return guardian unless require_private_conversation || private_conversation_source?
 
           user = guardian.user
           user && private_conversation_for?(user) ? guardian : Guardian.new
+        end
+
+        def private_conversation_source?
+          context.private_message? ||
+            (
+              context.channel_id && defined?(::Chat::DirectMessageChannel) &&
+                ::Chat::DirectMessageChannel.exists?(id: context.channel_id)
+            )
         end
       end
     end

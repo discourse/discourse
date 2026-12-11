@@ -1770,6 +1770,56 @@ RSpec.describe DiscourseAi::Agents::Bot do
       expect(approval.history.last).to have_attributes(status: "approved", created_by: admin)
     end
 
+    it "keeps a restricted reply requested from chat out of other moderators' review queues" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      record = Fabricate(:ai_agent, tools: ["CreatePost"], require_approval: true)
+      destination = Fabricate(:private_message_topic, user: admin, recipient: user)
+      channel = Fabricate(:direct_message_channel, users: [admin, Discourse.system_user])
+      source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: channel.id,
+          message_id: source.id,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "restricted-reply",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: destination.id,
+            raw: "A reply for the private conversation.",
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.sole
+      expect(Reviewable.list_for(admin)).to exist(approval.id)
+      other_moderator = Fabricate(:moderator)
+      expect(Reviewable.list_for(other_moderator)).not_to exist(approval.id)
+
+      shared_channel =
+        Fabricate(:direct_message_channel, users: [admin, other_moderator, Discourse.system_user])
+      shared_source = Fabricate(:chat_message, chat_channel: shared_channel, user: admin)
+      shared_context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          channel_id: shared_channel.id,
+          message_id: shared_source.id,
+        )
+
+      expect do
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+          agent_bot.reply(shared_context)
+        end
+      end.not_to change(ReviewableAiToolAction, :count)
+    end
+
     it "keeps a personal message approval visible to the requesting staff member only" do
       record = Fabricate(:ai_agent, tools: ["CreatePrivateMessage"])
       conversation =

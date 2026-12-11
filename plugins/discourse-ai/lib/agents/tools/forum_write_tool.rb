@@ -8,6 +8,10 @@ module DiscourseAi
           true
         end
 
+        def requester_only_approval?
+          false
+        end
+
         private
 
         def requester_guardian!
@@ -21,14 +25,17 @@ module DiscourseAi
         end
 
         def ensure_topic_write_access!(topic, guardian)
-          restricted_topic = topic&.private_message? || topic&.read_restricted_category?
-          return unless restricted_topic
+          return unless restricted_topic?(topic)
 
           ensure_private_write_context!(guardian)
           if topic.private_message? &&
                !Topic.with_deleted.private_messages_for_user(guardian.user).exists?(id: topic.id)
             raise Discourse::InvalidAccess
           end
+        end
+
+        def restricted_topic?(topic)
+          topic&.private_message? || topic&.read_restricted_category?
         end
 
         def ensure_private_write_context!(guardian)

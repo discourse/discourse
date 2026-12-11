@@ -7,6 +7,10 @@ module DiscourseAi
         class RequesterConversationRequired < Discourse::InvalidAccess
         end
 
+        def requester_only_approval?
+          true
+        end
+
         def validation_error
           return if requester_guardian!.is_staff?
 

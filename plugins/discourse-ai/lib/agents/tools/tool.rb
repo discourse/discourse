@@ -433,9 +433,7 @@ module DiscourseAi
         end
 
         def private_conversation_for?(user)
-          member_ids = FindCategory.conversation_member_ids(context)
-          member_ids&.include?(user.id) &&
-            member_ids.all? { |id| id == user.id || !User.human_user_id?(id) }
+          FindCategory.private_conversation?(context, user:)
         end
 
         def translation_key
