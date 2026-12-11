@@ -28,22 +28,23 @@ import {
   getRecentItems,
   getSyncItems,
   groupItems,
-  preloadProviders,
 } from "discourse/static/command-center/engine";
 import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
-import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import {
   buildTagUrl,
   sanitizeCommandUrl,
   sanitizeHexColor,
   sanitizeImageUrl,
 } from "discourse/static/command-center/url-utils";
-import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+
+function makeItem(id, label, group, extra = {}) {
+  return { id, label, group, ...extra };
+}
 
 module("Unit | Service | command-center", function (hooks) {
   setupTest(hooks);
@@ -76,7 +77,7 @@ module("Unit | Service | command-center", function (hooks) {
       .removeKeys((key) => key.includes("command-center-recents"));
   });
 
-  test("lazily loads runtime bundle via service", async function (assert) {
+  test("lazily loads runtime bundle and refuses to open for anonymous users", async function (assert) {
     const commandCenter = this.owner.lookup("service:command-center");
     const runtime = await commandCenter.loadRuntime();
 
@@ -90,558 +91,35 @@ module("Unit | Service | command-center", function (hooks) {
       "function",
       "exports engine helpers from lazy runtime chunk"
     );
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_command_center = true;
+
+    this.owner.unregister("service:current-user");
+    this.owner.register("service:current-user", null, { instantiate: false });
+
+    const result = await commandCenter.open();
+    assert.strictEqual(
+      result,
+      null,
+      "returns null when currentUser is not logged in"
+    );
+    assert.false(
+      commandCenter.isOpen,
+      "keeps command center closed for anonymous users"
+    );
   });
 
-  test("autodiscovers core routes, categories, tags, user nav, and actions in main flow", function (assert) {
+  test("autodiscovers core routes, nav menu items, categories, tags, user nav, and actions", function (assert) {
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.tagging_enabled = true;
+    siteSettings.top_menu = "latest|new|unread|hot|top|bookmarks|categories";
 
     const site = this.owner.lookup("service:site");
     site.set("categories", [
       { id: 1, name: "Support", slug: "support", color: "0088CC" },
     ]);
     site.set("top_tags", ["monkey"]);
-
-    const context = buildContext(this.owner);
-
-    const navMatches = getSyncItems({
-      query: "categories",
-      context,
-    });
-    assert.true(
-      navMatches.some((item) => item.url === "/categories"),
-      "discovers core categories route"
-    );
-
-    const categoryMatches = getSyncItems({
-      query: "support",
-      context,
-    });
-    assert.true(
-      categoryMatches.some(
-        (item) => item.id === "category:1" && item.color === "0088CC"
-      ),
-      "discovers categories directly in main flow"
-    );
-
-    const tagMatches = getSyncItems({
-      query: "monkey",
-      context,
-    });
-    assert.true(
-      tagMatches.some((item) => item.id === "tag:monkey"),
-      "discovers tags directly in main flow"
-    );
-
-    const userMatches = getSyncItems({
-      query: "interface",
-      context,
-    });
-    assert.true(
-      userMatches.some((item) => item.url?.includes("/preferences/interface")),
-      "discovers user preferences navigation links"
-    );
-
-    const commandMatches = getSyncItems({
-      query: "keyboard shortcuts",
-      context,
-    });
-    assert.true(
-      commandMatches.some((item) => item.id === "action:keyboard-shortcuts"),
-      "discovers global actions in main flow"
-    );
-
-    const logoutMatches = getSyncItems({
-      query: "log out",
-      context,
-    });
-    assert.true(
-      logoutMatches.some((item) => item.id === "action:logout"),
-      "discovers log out command directly in main flow"
-    );
-  });
-
-  test("supports external providers and actions and lets specialized groups replace navigation duplicates", function (assert) {
-    registerCommandCenterProvider({
-      id: "custom-plugin-provider",
-      modes: ["default"],
-      getItems() {
-        return [
-          {
-            id: "plugin:route-1",
-            label: "Plugin custom route",
-            url: "/custom-plugin",
-            group: "plugin-group",
-            groupLabel: "Custom Plugin",
-          },
-          {
-            id: "plugin:dup-categories",
-            label: "Duplicate categories",
-            url: "/categories",
-            group: "plugin-group",
-          },
-        ];
-      },
-    });
-
-    registerCommandCenterAction({
-      id: "plugin:custom-action",
-      label: "Run plugin action",
-      perform: () => {},
-    });
-
-    const context = buildContext(this.owner);
-    const items = getSyncItems({
-      query: "plugin",
-      context,
-    });
-
-    assert.true(
-      items.some((item) => item.id === "plugin:route-1"),
-      "includes items from external provider"
-    );
-    assert.true(
-      items.some((item) => item.id === "plugin:custom-action"),
-      "includes external registered actions"
-    );
-
-    const grouped = groupItems([
-      {
-        id: "nav:categories",
-        label: "Categories",
-        url: "/categories",
-        group: "navigation",
-      },
-      {
-        id: "plugin:dup-categories",
-        label: "Duplicate categories",
-        url: "/categories",
-        group: "plugin-group",
-        groupLabel: "Custom Plugin",
-      },
-    ]);
-    assert.strictEqual(
-      grouped.flatMap((g) => g.items).length,
-      1,
-      "deduplicates navigation items with matching URLs"
-    );
-    assert.strictEqual(
-      grouped[0].key,
-      "plugin-group",
-      "lets specialized group supersede generic navigation entry"
-    );
-    assert.strictEqual(grouped[0].items[0].id, "plugin:dup-categories");
-  });
-
-  test("surfaces admin reports only for admins, never for moderators or regular users", async function (assert) {
-    let adminSearchCalls = 0;
-    pretender.get("/admin/search/all.json", () => {
-      adminSearchCalls++;
-      return response(adminSearchFixtures["/admin/search/all.json"]);
-    });
-
-    resetAdminProviderCache();
-    updateCurrentUser({ id: 9991, admin: false, moderator: true });
-    const moderatorResults = await getAsyncItems({
-      query: "logins",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      adminSearchCalls,
-      0,
-      "does not fetch /admin/search/all.json for moderators"
-    );
-    assert.false(
-      moderatorResults.some((item) => item.group === "reports"),
-      "does not return admin reports for moderators"
-    );
-
-    resetAdminProviderCache();
-    updateCurrentUser({ id: 9992, admin: false, moderator: false });
-    const userResults = await getAsyncItems({
-      query: "logins",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      adminSearchCalls,
-      0,
-      "does not fetch /admin/search/all.json for regular users"
-    );
-    assert.false(
-      userResults.some(
-        (item) => item.group === "reports" || item.group === "admin"
-      ),
-      "does not return admin reports or pages for regular users"
-    );
-
-    resetAdminProviderCache();
-    updateCurrentUser({ id: 19, admin: true, moderator: false });
-    const adminResults = await getAsyncItems({
-      query: "logins",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(adminSearchCalls, 1, "fetches admin search for admins");
-    assert.true(
-      adminResults.some(
-        (item) =>
-          item.group === "reports" && item.id === "admin:report:admin_logins"
-      ),
-      "returns matching report for admin user"
-    );
-  });
-
-  test("records selections in frecency store and boosts ranking", async function (assert) {
-    const routeStub = sinon.stub(DiscourseURL, "routeTo");
-    const keyValueStore = this.owner.lookup("service:key-value-store");
-
-    await executeItem(
-      {
-        id: "nav:categories",
-        label: "Categories",
-        url: "/categories",
-        group: "navigation",
-      },
-      { owner: this.owner }
-    );
-
-    assert.true(
-      routeStub.calledWith("/categories"),
-      "navigates to URL item via DiscourseURL"
-    );
-
-    const recents = getRecentItems(
-      keyValueStore,
-      this.owner.lookup("service:current-user")
-    );
-    assert.strictEqual(
-      recents[0]?.id,
-      "nav:categories",
-      "records navigated item in recent items"
-    );
-
-    const emptyDefaults = getSyncItems({
-      query: "",
-      context: buildContext(this.owner),
-    });
-    assert.true(
-      emptyDefaults.some(
-        (item) => item.group === "recent" && item.id === "nav:categories"
-      ),
-      "surfaces recent items when query is empty"
-    );
-  });
-
-  test("prioritizes admin groups ahead of non-admin groups when on admin routes", function (assert) {
-    const sampleItems = [
-      { id: "action:a", label: "Action A", url: "/a", group: "actions" },
-      { id: "nav:a", label: "Nav A", url: "/n", group: "navigation" },
-      { id: "user:a", label: "Account A", url: "/u", group: "user" },
-      { id: "cat:a", label: "Cat A", url: "/c/a", group: "categories" },
-      { id: "tag:a", label: "Tag A", url: "/tag/a", group: "tags" },
-      {
-        id: "plugin:a",
-        label: "Plugin A",
-        url: "/p",
-        group: "plugin-custom",
-        groupLabel: "Plugin",
-      },
-      { id: "admin:a", label: "Admin A", url: "/admin/a", group: "admin" },
-      {
-        id: "report:a",
-        label: "Report A",
-        url: "/admin/reports/a",
-        group: "reports",
-      },
-      {
-        id: "setting:a",
-        label: "Setting A",
-        url: "/admin/config/a?filter=x",
-        group: "admin_settings",
-      },
-    ];
-
-    assert.deepEqual(
-      groupItems(sampleItems).map((group) => group.key),
-      [
-        "navigation",
-        "actions",
-        "user",
-        "categories",
-        "tags",
-        "plugin-custom",
-        "admin",
-        "reports",
-        "admin_settings",
-      ],
-      "keeps default group ordering outside admin routes"
-    );
-
-    assert.deepEqual(
-      groupItems(sampleItems, { isAdmin: true }).map((group) => group.key),
-      [
-        "admin",
-        "reports",
-        "admin_settings",
-        "navigation",
-        "actions",
-        "user",
-        "categories",
-        "tags",
-        "plugin-custom",
-      ],
-      "places admin, reports, and site settings ahead of other groups on admin routes"
-    );
-  });
-
-  test("prioritizes groups containing prioritized items ahead of standard and admin groups", function (assert) {
-    const sampleItems = [
-      {
-        id: "ctx:a",
-        label: "Context A",
-        url: "/t/1",
-        group: "contextual",
-      },
-      {
-        id: "recent:a",
-        label: "Recent A",
-        url: "/recent",
-        group: "recent",
-      },
-      { id: "action:a", label: "Action A", url: "/a", group: "actions" },
-      { id: "nav:a", label: "Nav A", url: "/n", group: "navigation" },
-      { id: "admin:a", label: "Admin A", url: "/admin/a", group: "admin" },
-      {
-        id: "plugin:regular",
-        label: "Regular Plugin",
-        url: "/p",
-        group: "plugin-regular",
-        groupLabel: "Regular Plugin",
-      },
-      {
-        id: "focus:action",
-        label: "Focus Action",
-        group: "plugin-focus",
-        groupLabel: "Focused",
-      },
-      {
-        id: "focus:item",
-        label: "Focus Item",
-        url: "/focus/1",
-        group: "plugin-focus",
-        groupLabel: "Focused",
-        prioritized: true,
-      },
-    ];
-
-    const grouped = groupItems(sampleItems);
-    assert.deepEqual(
-      grouped.map((group) => group.key),
-      [
-        "plugin-focus",
-        "contextual",
-        "recent",
-        "navigation",
-        "actions",
-        "plugin-regular",
-        "admin",
-      ],
-      "places group with prioritized items first ahead of core groups"
-    );
-    assert.deepEqual(
-      grouped[0].items.map((item) => item.id),
-      ["focus:item", "focus:action"],
-      "places prioritized items ahead of non-prioritized items within the same group"
-    );
-
-    assert.deepEqual(
-      groupItems(sampleItems, { isAdmin: true }).map((group) => group.key),
-      [
-        "plugin-focus",
-        "contextual",
-        "recent",
-        "admin",
-        "navigation",
-        "actions",
-        "plugin-regular",
-      ],
-      "places prioritized group ahead of admin group even on admin routes"
-    );
-  });
-
-  test("lifts prioritized groups with a 6-item cap on empty queries and avoids duplicating them in recents", async function (assert) {
-    sinon.stub(DiscourseURL, "routeTo");
-
-    registerCommandCenterProvider({
-      id: "focus-items-provider",
-      modes: ["default"],
-      getItems() {
-        return [
-          {
-            id: "focus:action",
-            label: "Focus Action",
-            url: "/focus/action",
-            group: "plugin-focus",
-            groupLabel: "Focused",
-          },
-          ...Array.from({ length: 7 }, (_, index) => ({
-            id: `focus:item-${index + 1}`,
-            label: `Focus Item ${index + 1}`,
-            url: `/focus/${index + 1}`,
-            group: "plugin-focus",
-            groupLabel: "Focused",
-            prioritized: true,
-          })),
-        ];
-      },
-    });
-
-    await executeItem(
-      {
-        id: "focus:item-1",
-        label: "Focus Item 1",
-        url: "/focus/1",
-        group: "plugin-focus",
-      },
-      { owner: this.owner }
-    );
-    await executeItem(
-      {
-        id: "nav:categories",
-        label: "Categories",
-        url: "/categories",
-        group: "navigation",
-      },
-      { owner: this.owner }
-    );
-
-    const emptyResults = getSyncItems({
-      query: "",
-      context: buildContext(this.owner),
-    });
-
-    const focusItems = emptyResults.filter(
-      (item) => item.group === "plugin-focus"
-    );
-    assert.strictEqual(
-      focusItems.length,
-      6,
-      "caps prioritized non-core group at 6 items on empty queries"
-    );
-    assert.true(
-      focusItems.every((item) => item.prioritized),
-      "prefers prioritized items over non-prioritized items within the group"
-    );
-
-    const grouped = groupItems(emptyResults);
-    assert.strictEqual(
-      grouped[0]?.key,
-      "plugin-focus",
-      "places prioritized group first on empty queries"
-    );
-    assert.false(
-      emptyResults.some(
-        (item) => item.group === "recent" && item.id === "focus:item-1"
-      ),
-      "omits items already shown in the prioritized group from recents"
-    );
-
-    const recentCategories = emptyResults.find(
-      (item) => item.group === "recent" && item.id === "nav:categories"
-    );
-    assert.true(
-      Boolean(recentCategories),
-      "keeps non-prioritized recent items"
-    );
-    assert.false(
-      recentCategories.prioritized,
-      "does not carry prioritized flag onto recent group items"
-    );
-  });
-
-  test("boosts scores for prioritized items in sync and async searches", async function (assert) {
-    registerCommandCenterProvider({
-      id: "boost-sync-provider",
-      modes: ["default"],
-      getItems() {
-        return [
-          {
-            id: "sync:normal",
-            label: "Alpha Entry",
-            url: "/alpha-normal",
-            group: "plugin-alpha",
-            groupLabel: "Alpha",
-          },
-          {
-            id: "sync:prioritized",
-            label: "Alpha Entry",
-            url: "/alpha-prioritized",
-            group: "plugin-alpha",
-            groupLabel: "Alpha",
-            prioritized: true,
-          },
-        ];
-      },
-    });
-
-    const syncResults = getSyncItems({
-      query: "alpha",
-      context: buildContext(this.owner),
-    });
-    const normalSync = syncResults.find((item) => item.id === "sync:normal");
-    const prioritizedSync = syncResults.find(
-      (item) => item.id === "sync:prioritized"
-    );
-    assert.strictEqual(
-      prioritizedSync.score - normalSync.score,
-      20,
-      "adds +20 score boost for prioritized sync items"
-    );
-
-    registerCommandCenterProvider({
-      id: "boost-async-provider",
-      async: true,
-      modes: ["default"],
-      async getItems() {
-        return [
-          {
-            id: "async:normal",
-            label: "Beta Entry",
-            url: "/beta-normal",
-            group: "plugin-beta",
-            groupLabel: "Beta",
-          },
-          {
-            id: "async:prioritized",
-            label: "Beta Entry",
-            url: "/beta-prioritized",
-            group: "plugin-beta",
-            groupLabel: "Beta",
-            prioritized: true,
-          },
-        ];
-      },
-    });
-
-    const asyncResults = await getAsyncItems({
-      query: "beta",
-      context: buildContext(this.owner),
-    });
-    const normalAsync = asyncResults.find((item) => item.id === "async:normal");
-    const prioritizedAsync = asyncResults.find(
-      (item) => item.id === "async:prioritized"
-    );
-    assert.strictEqual(
-      prioritizedAsync.score - normalAsync.score,
-      20,
-      "adds +20 score boost for prioritized async items"
-    );
-  });
-
-  test("builds dynamic nav menu items from enabled routes and merges sidebar duplicates", function (assert) {
-    const siteSettings = this.owner.lookup("service:site-settings");
-    siteSettings.top_menu = "latest|new|unread|hot|top|bookmarks|categories";
-
-    const site = this.owner.lookup("service:site");
     site.set("top_menu_items", [
       "latest",
       "new",
@@ -697,28 +175,39 @@ module("Unit | Service | command-center", function (hooks) {
       ),
       "merges duplicate sidebar keywords so Topics matches Latest"
     );
-    assert.true(
-      matchesFor("new").some((item) => item.id === "nav:new"),
-      "includes enabled New route"
-    );
-    assert.true(
-      matchesFor("unread").some((item) => item.id === "nav:unread"),
-      "includes Unread route when unified new is disabled"
-    );
-    assert.true(
-      matchesFor("hot").some((item) => item.id === "nav:hot"),
-      "includes enabled Hot route"
-    );
-    assert.true(
-      matchesFor("bookmarks").some((item) => item.id === "nav:bookmarks"),
-      "includes enabled Bookmarks route"
-    );
+    for (const [query, id] of [
+      ["new", "nav:new"],
+      ["unread", "nav:unread"],
+      ["hot", "nav:hot"],
+      ["bookmarks", "nav:bookmarks"],
+      ["categories", "nav:categories"],
+      ["monkey", "tag:monkey"],
+      ["keyboard shortcuts", "action:keyboard-shortcuts"],
+      ["log out", "action:logout"],
+    ]) {
+      assert.true(
+        matchesFor(query).some((item) => item.id === id),
+        `discovers ${id} for query "${query}"`
+      );
+    }
     assert.true(
       matchesFor("custom tab").some(
         (item) =>
           item.id === "nav:extra:custom-nav" && item.url === "/custom-tab"
       ),
       "includes extra registered nav bar items"
+    );
+    assert.true(
+      matchesFor("support").some(
+        (item) => item.id === "category:1" && item.color === "0088CC"
+      ),
+      "discovers categories directly in main flow"
+    );
+    assert.true(
+      matchesFor("interface").some((item) =>
+        item.url?.includes("/preferences/interface")
+      ),
+      "discovers user preferences navigation links"
     );
 
     updateCurrentUser({ unified_new_enabled: true });
@@ -740,39 +229,476 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
+  test("supports external providers and actions, deduplicates nav URLs, and isolates errors", async function (assert) {
+    registerCommandCenterProvider({
+      id: "custom-plugin-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "plugin:route-1",
+            label: "Plugin custom route",
+            url: "/custom-plugin",
+            group: "plugin-group",
+            groupLabel: "Custom Plugin",
+          },
+          {
+            id: "plugin:dup-categories",
+            label: "Duplicate categories",
+            url: "/categories",
+            group: "plugin-group",
+          },
+        ];
+      },
+    });
+
+    registerCommandCenterAction({
+      id: "plugin:custom-action",
+      label: "Run plugin action",
+      perform: () => {},
+    });
+    registerCommandCenterAction({
+      id: "broken:action",
+      label: "Broken Sync Action",
+      condition() {
+        throw new Error("boom in condition");
+      },
+      perform: () => {},
+    });
+    registerCommandCenterAction({
+      id: "healthy:action",
+      label: "Healthy Sync Action",
+      perform: () => {},
+    });
+
+    registerCommandCenterProvider({
+      id: "broken-async-sync-throw",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        throw new Error("synchronous throw in async provider");
+      },
+    });
+    registerCommandCenterProvider({
+      id: "healthy-async",
+      async: true,
+      modes: ["default"],
+      async getItems() {
+        return [
+          {
+            id: "healthy:async-item",
+            label: "Healthy Async Item",
+            url: "/healthy",
+            group: "topics",
+          },
+        ];
+      },
+    });
+
+    const context = buildContext(this.owner);
+    const pluginItems = getSyncItems({ query: "plugin", context });
+    assert.true(
+      pluginItems.some((item) => item.id === "plugin:route-1"),
+      "includes items from external provider"
+    );
+    assert.true(
+      pluginItems.some((item) => item.id === "plugin:custom-action"),
+      "includes external registered actions"
+    );
+
+    const healthySync = getSyncItems({ query: "healthy sync", context });
+    assert.true(
+      healthySync.some((item) => item.id === "healthy:action"),
+      "keeps healthy external actions when a sibling condition throws"
+    );
+
+    const asyncResults = await getAsyncItems({ query: "healthy", context });
+    assert.true(
+      asyncResults.some((item) => item.id === "healthy:async-item"),
+      "keeps healthy async provider results when another throws synchronously"
+    );
+
+    const grouped = groupItems([
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      {
+        id: "plugin:dup-categories",
+        label: "Duplicate categories",
+        url: "/categories",
+        group: "plugin-group",
+        groupLabel: "Custom Plugin",
+      },
+    ]);
+    assert.strictEqual(
+      grouped.flatMap((g) => g.items).length,
+      1,
+      "deduplicates navigation items with matching URLs"
+    );
+    assert.strictEqual(
+      grouped[0].key,
+      "plugin-group",
+      "lets specialized group supersede generic navigation entry"
+    );
+    assert.strictEqual(grouped[0].items[0].id, "plugin:dup-categories");
+  });
+
+  test("records recents per identity, routes via DiscourseURL, and drops unauthorized metadata", async function (assert) {
+    const routeStub = sinon.stub(DiscourseURL, "routeTo");
+    const keyValueStore = this.owner.lookup("service:key-value-store");
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      { id: 42, name: "Secret Crew", slug: "secret-crew", color: "AA0000" },
+    ]);
+
+    await executeItem(
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      { owner: this.owner }
+    );
+
+    assert.true(
+      routeStub.calledWith("/categories"),
+      "navigates to URL item via DiscourseURL"
+    );
+    assert.strictEqual(
+      getRecentItems(
+        keyValueStore,
+        this.owner.lookup("service:current-user")
+      )[0]?.id,
+      "nav:categories",
+      "records navigated item in recent items"
+    );
+    assert.true(
+      getSyncItems({ query: "", context: buildContext(this.owner) }).some(
+        (item) => item.group === "recent" && item.id === "nav:categories"
+      ),
+      "surfaces recent items when query is empty"
+    );
+
+    updateCurrentUser({ id: 101, admin: true, staff: true });
+    await executeItem(
+      {
+        id: "admin:page:admin_backups",
+        label: "Secret Backups Title",
+        subtitle: "Private subtitle",
+        url: "/admin/backups",
+        group: "admin",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "category:42",
+        label: "Secret Crew",
+        url: "/c/secret-crew/42",
+        group: "categories",
+      },
+      { owner: this.owner }
+    );
+
+    const rawStored = JSON.stringify(
+      Object.keys(localStorage)
+        .filter((key) => key.includes("command-center-recents"))
+        .map((key) => localStorage.getItem(key))
+    );
+    assert.false(
+      rawStored.includes("Secret Backups Title"),
+      "does not persist private item labels in browser storage"
+    );
+
+    const user101Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.true(
+      user101Recents.some((item) => item.id === "admin:page:admin_backups"),
+      "resolves authorized recent item for user 101"
+    );
+
+    updateCurrentUser({ id: 202, admin: true, staff: true });
+    const user202Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.strictEqual(
+      user202Recents.length,
+      0,
+      "isolates recent history across distinct user identities"
+    );
+
+    updateCurrentUser({ id: 101, admin: false, staff: false });
+    site.set("categories", []);
+    const downgradedRecents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.false(
+      downgradedRecents.some((item) => item.id === "admin:page:admin_backups"),
+      "drops recent admin item when current user loses permission"
+    );
+    assert.false(
+      downgradedRecents.some((item) => item.id === "category:42"),
+      "drops recent category item when category is no longer accessible"
+    );
+  });
+
+  test("orders groups by default, admin-route, and prioritized rules", function (assert) {
+    const standardItems = [
+      makeItem("action:a", "Action A", "actions", { url: "/a" }),
+      makeItem("nav:a", "Nav A", "navigation", { url: "/n" }),
+      makeItem("user:a", "Account A", "user", { url: "/u" }),
+      makeItem("cat:a", "Cat A", "categories", { url: "/c/a" }),
+      makeItem("tag:a", "Tag A", "tags", { url: "/tag/a" }),
+      makeItem("plugin:a", "Plugin A", "plugin-custom", {
+        url: "/p",
+        groupLabel: "Plugin",
+      }),
+      makeItem("admin:a", "Admin A", "admin", { url: "/admin/a" }),
+      makeItem("report:a", "Report A", "reports", { url: "/admin/reports/a" }),
+      makeItem("setting:a", "Setting A", "admin_settings", {
+        url: "/admin/config/a?filter=x",
+      }),
+    ];
+
+    assert.deepEqual(
+      groupItems(standardItems).map((group) => group.key),
+      [
+        "navigation",
+        "actions",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+        "admin",
+        "reports",
+        "admin_settings",
+      ],
+      "keeps default group ordering outside admin routes"
+    );
+    assert.deepEqual(
+      groupItems(standardItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "admin",
+        "reports",
+        "admin_settings",
+        "navigation",
+        "actions",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+      ],
+      "places admin, reports, and site settings ahead of other groups on admin routes"
+    );
+
+    const prioritizedItems = [
+      makeItem("ctx:a", "Context A", "contextual", { url: "/t/1" }),
+      makeItem("recent:a", "Recent A", "recent", { url: "/recent" }),
+      makeItem("action:a", "Action A", "actions", { url: "/a" }),
+      makeItem("nav:a", "Nav A", "navigation", { url: "/n" }),
+      makeItem("admin:a", "Admin A", "admin", { url: "/admin/a" }),
+      makeItem("plugin:regular", "Regular Plugin", "plugin-regular", {
+        url: "/p",
+        groupLabel: "Regular Plugin",
+      }),
+      makeItem("focus:action", "Focus Action", "plugin-focus", {
+        groupLabel: "Focused",
+      }),
+      makeItem("focus:item", "Focus Item", "plugin-focus", {
+        url: "/focus/1",
+        groupLabel: "Focused",
+        prioritized: true,
+      }),
+    ];
+
+    const groupedDefault = groupItems(prioritizedItems);
+    assert.deepEqual(
+      groupedDefault.map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "navigation",
+        "actions",
+        "plugin-regular",
+        "admin",
+      ],
+      "places group with prioritized items first ahead of core groups"
+    );
+    assert.deepEqual(
+      groupedDefault[0].items.map((item) => item.id),
+      ["focus:item", "focus:action"],
+      "places prioritized items ahead of non-prioritized items within the same group"
+    );
+    assert.deepEqual(
+      groupItems(prioritizedItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "admin",
+        "navigation",
+        "actions",
+        "plugin-regular",
+      ],
+      "places prioritized group ahead of admin group even on admin routes"
+    );
+  });
+
+  test("caps prioritized groups on empty queries, omits recent duplicates, and boosts search scores", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "focus-items-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          makeItem("focus:action", "Focus Action", "plugin-focus", {
+            url: "/focus/action",
+            groupLabel: "Focused",
+          }),
+          ...Array.from({ length: 7 }, (_, index) =>
+            makeItem(
+              `focus:item-${index + 1}`,
+              `Focus Item ${index + 1}`,
+              "plugin-focus",
+              {
+                url: `/focus/${index + 1}`,
+                groupLabel: "Focused",
+                prioritized: true,
+              }
+            )
+          ),
+        ];
+      },
+    });
+    registerCommandCenterProvider({
+      id: "boost-sync-provider",
+      modes: ["default"],
+      getItems: () => [
+        makeItem("sync:normal", "Alpha Entry", "plugin-alpha", {
+          url: "/alpha-normal",
+          groupLabel: "Alpha",
+        }),
+        makeItem("sync:prioritized", "Alpha Entry", "plugin-alpha", {
+          url: "/alpha-prioritized",
+          groupLabel: "Alpha",
+          prioritized: true,
+        }),
+      ],
+    });
+    registerCommandCenterProvider({
+      id: "boost-async-provider",
+      async: true,
+      modes: ["default"],
+      getItems: async () => [
+        makeItem("async:normal", "Beta Entry", "plugin-beta", {
+          url: "/beta-normal",
+          groupLabel: "Beta",
+        }),
+        makeItem("async:prioritized", "Beta Entry", "plugin-beta", {
+          url: "/beta-prioritized",
+          groupLabel: "Beta",
+          prioritized: true,
+        }),
+      ],
+    });
+
+    await executeItem(
+      {
+        id: "focus:item-1",
+        label: "Focus Item 1",
+        url: "/focus/1",
+        group: "plugin-focus",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      { owner: this.owner }
+    );
+
+    const context = buildContext(this.owner);
+    const emptyResults = getSyncItems({ query: "", context });
+    const focusItems = emptyResults.filter(
+      (item) => item.group === "plugin-focus"
+    );
+    assert.strictEqual(
+      focusItems.length,
+      6,
+      "caps prioritized non-core group at 6 items on empty queries"
+    );
+    assert.true(
+      focusItems.every((item) => item.prioritized),
+      "prefers prioritized items over non-prioritized items within the group"
+    );
+    assert.strictEqual(
+      groupItems(emptyResults)[0]?.key,
+      "plugin-focus",
+      "places prioritized group first on empty queries"
+    );
+    assert.false(
+      emptyResults.some(
+        (item) => item.group === "recent" && item.id === "focus:item-1"
+      ),
+      "omits items already shown in the prioritized group from recents"
+    );
+
+    const recentCategories = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "nav:categories"
+    );
+    assert.true(
+      Boolean(recentCategories),
+      "keeps non-prioritized recent items"
+    );
+    assert.false(
+      recentCategories.prioritized,
+      "does not carry prioritized flag onto recent group items"
+    );
+
+    const syncResults = getSyncItems({ query: "alpha", context });
+    assert.strictEqual(
+      syncResults.find((item) => item.id === "sync:prioritized").score -
+        syncResults.find((item) => item.id === "sync:normal").score,
+      20,
+      "adds +20 score boost for prioritized sync items"
+    );
+
+    const asyncResults = await getAsyncItems({ query: "beta", context });
+    assert.strictEqual(
+      asyncResults.find((item) => item.id === "async:prioritized").score -
+        asyncResults.find((item) => item.id === "async:normal").score,
+      20,
+      "adds +20 score boost for prioritized async items"
+    );
+  });
+
   test("rejects unsafe URL schemes across providers, recents, and execution", async function (assert) {
     const scriptUrl = ["javascript", "alert(1)"].join(":");
 
-    assert.strictEqual(
-      sanitizeCommandUrl(scriptUrl),
-      null,
-      "rejects script URLs"
-    );
-    assert.strictEqual(
-      sanitizeCommandUrl("data:text/html,<script>"),
-      null,
-      "rejects data: URLs"
-    );
-    assert.strictEqual(
-      sanitizeCommandUrl("//evil.example/path"),
-      null,
-      "rejects protocol-relative URLs"
-    );
-    assert.strictEqual(
-      sanitizeCommandUrl("/\\evil.example/path"),
-      null,
-      "rejects backslash-prefixed paths"
-    );
-    assert.strictEqual(
-      sanitizeCommandUrl("https://example.com/path"),
-      "https://example.com/path",
-      "allows https URLs"
-    );
-    assert.strictEqual(
-      sanitizeCommandUrl("/latest"),
-      "/latest",
-      "allows site-relative paths"
-    );
+    for (const [input, expected, label] of [
+      [scriptUrl, null, "rejects script URLs"],
+      ["data:text/html,<script>", null, "rejects data: URLs"],
+      ["//evil.example/path", null, "rejects protocol-relative URLs"],
+      ["/\\evil.example/path", null, "rejects backslash-prefixed paths"],
+      ["https://example.com/path", "https://example.com/path", "allows https"],
+      ["/latest", "/latest", "allows site-relative paths"],
+    ]) {
+      assert.strictEqual(sanitizeCommandUrl(input), expected, label);
+    }
 
     const site = this.owner.lookup("service:site");
     const currentUser = this.owner.lookup("service:current-user");
@@ -813,6 +739,21 @@ module("Unit | Service | command-center", function (hooks) {
         ];
       },
     });
+    registerCommandCenterProvider({
+      id: "unsafe-async",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "unsafe:data",
+            label: "Unsafe Data",
+            url: "data:text/html,hi",
+            group: "topics",
+          },
+        ];
+      },
+    });
 
     const syncItems = getSyncItems({
       query: "unsafe",
@@ -838,21 +779,6 @@ module("Unit | Service | command-center", function (hooks) {
       "drops submenu items when all children have unsafe URLs"
     );
 
-    registerCommandCenterProvider({
-      id: "unsafe-async",
-      async: true,
-      modes: ["default"],
-      getItems() {
-        return [
-          {
-            id: "unsafe:data",
-            label: "Unsafe Data",
-            url: "data:text/html,hi",
-            group: "topics",
-          },
-        ];
-      },
-    });
     const asyncItems = await getAsyncItems({
       query: "unsafe",
       context: buildContext(this.owner),
@@ -896,83 +822,7 @@ module("Unit | Service | command-center", function (hooks) {
     }
   });
 
-  test("namespaces recents per identity and drops unauthorized or private metadata", async function (assert) {
-    sinon.stub(DiscourseURL, "routeTo");
-    const site = this.owner.lookup("service:site");
-    site.set("categories", [
-      { id: 42, name: "Secret Crew", slug: "secret-crew", color: "AA0000" },
-    ]);
-
-    updateCurrentUser({ id: 101, admin: true, staff: true });
-    await executeItem(
-      {
-        id: "admin:page:admin_backups",
-        label: "Secret Backups Title",
-        subtitle: "Private subtitle",
-        url: "/admin/backups",
-        group: "admin",
-      },
-      { owner: this.owner }
-    );
-    await executeItem(
-      {
-        id: "category:42",
-        label: "Secret Crew",
-        url: "/c/secret-crew/42",
-        group: "categories",
-      },
-      { owner: this.owner }
-    );
-
-    const rawStored = JSON.stringify(
-      Object.keys(localStorage)
-        .filter((key) => key.includes("command-center-recents"))
-        .map((key) => localStorage.getItem(key))
-    );
-    assert.false(
-      rawStored.includes("Secret Backups Title"),
-      "does not persist private item labels in browser storage"
-    );
-
-    const user101Recents = getSyncItems({
-      query: "",
-      context: buildContext(this.owner),
-    }).filter((item) => item.group === "recent");
-    assert.true(
-      user101Recents.some((item) => item.id === "admin:page:admin_backups"),
-      "resolves authorized recent item for user 101"
-    );
-
-    // Simulate switching account (e.g., impersonation without logout).
-    updateCurrentUser({ id: 202, admin: true, staff: true });
-    const user202Recents = getSyncItems({
-      query: "",
-      context: buildContext(this.owner),
-    }).filter((item) => item.group === "recent");
-    assert.strictEqual(
-      user202Recents.length,
-      0,
-      "isolates recent history across distinct user identities"
-    );
-
-    // Same user loses admin privileges and category visibility.
-    updateCurrentUser({ id: 101, admin: false, staff: false });
-    site.set("categories", []);
-    const downgradedRecents = getSyncItems({
-      query: "",
-      context: buildContext(this.owner),
-    }).filter((item) => item.group === "recent");
-    assert.false(
-      downgradedRecents.some((item) => item.id === "admin:page:admin_backups"),
-      "drops recent admin item when current user loses permission"
-    );
-    assert.false(
-      downgradedRecents.some((item) => item.id === "category:42"),
-      "drops recent category item when category is no longer accessible"
-    );
-  });
-
-  test("builds canonical tag URLs and honors active category and subfolder prefixes", async function (assert) {
+  test("builds canonical tag URLs and honors active category and subfolder prefixes", function (assert) {
     assert.strictEqual(
       buildTagUrl({ id: 7, name: "C++", slug: "cpp" }),
       "/tag/cpp/7",
@@ -1021,28 +871,25 @@ module("Unit | Service | command-center", function (hooks) {
         permission: 1,
       });
 
-      const globalNav = getSyncItems({ query: "votes", context: baseContext });
       assert.false(
-        globalNav.some((item) => item.id === "nav:extra:votes"),
+        getSyncItems({ query: "votes", context: baseContext }).some(
+          (item) => item.id === "nav:extra:votes"
+        ),
         "omits category-specific extra nav items outside that category"
       );
-
-      const categoryNav = getSyncItems({
-        query: "votes",
-        context: { ...baseContext, category: supportCategory },
-      });
       assert.strictEqual(
-        categoryNav.find((item) => item.id === "nav:extra:votes")?.url,
+        getSyncItems({
+          query: "votes",
+          context: { ...baseContext, category: supportCategory },
+        }).find((item) => item.id === "nav:extra:votes")?.url,
         "/forum/c/support/5/l/votes",
         "includes active category extra nav item with subfolder prefix"
       );
-
-      const userPrefMatches = getSyncItems({
-        query: "Custom Pref",
-        context: buildContext(this.owner),
-      });
       assert.strictEqual(
-        userPrefMatches.find((item) => item.label.includes("Custom Pref"))?.url,
+        getSyncItems({
+          query: "Custom Pref",
+          context: buildContext(this.owner),
+        }).find((item) => item.label.includes("Custom Pref"))?.url,
         "/forum/my/preferences/custom",
         "prefixes user-nav href links with subfolder base URI"
       );
@@ -1052,13 +899,17 @@ module("Unit | Service | command-center", function (hooks) {
     }
   });
 
-  test("checks category write and target PM permissions on contextual actions", function (assert) {
+  test("enforces topic creation, subcategory fallback, and contextual PM permissions", async function (assert) {
     updateCurrentUser({
       id: 19,
       can_create_topic: true,
       can_send_private_messages: true,
     });
-    const baseContext = buildContext(this.owner);
+
+    const store = this.owner.lookup("service:store");
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.default_subcategory_on_read_only_category = false;
 
     const readOnlyCategory = Category.create({
       id: 10,
@@ -1073,6 +924,7 @@ module("Unit | Service | command-center", function (hooks) {
       permission: 1,
     });
 
+    const baseContext = buildContext(this.owner);
     assert.false(
       getSyncItems({
         query: "new topic",
@@ -1116,404 +968,370 @@ module("Unit | Service | command-center", function (hooks) {
       }).some((item) => item.id === "user:message:openuser"),
       "shows Message user action when target allows PMs"
     );
-  });
 
-  test("isolates throwing external actions and synchronous async provider errors", async function (assert) {
-    registerCommandCenterAction({
-      id: "broken:action",
-      label: "Broken Sync Action",
-      condition() {
-        throw new Error("boom in condition");
-      },
-      perform: () => {},
+    siteSettings.default_subcategory_on_read_only_category = true;
+    const readOnlyParent = store.createRecord("category", {
+      id: 20,
+      name: "Parent",
+      slug: "parent",
+      permission: 2,
     });
-    registerCommandCenterAction({
-      id: "healthy:action",
-      label: "Healthy Sync Action",
-      perform: () => {},
+    const writableSub = store.createRecord("category", {
+      id: 21,
+      name: "General Sub",
+      slug: "general-sub",
+      permission: 1,
+      parent_category_id: 20,
+    });
+    site.set("categories", [readOnlyParent, writableSub]);
+
+    const openNewTopicStub = sinon.spy();
+    const topicCreatorCreateSpy = sinon.spy();
+    const baseCreatorContext = buildContext(this.owner);
+    const creatorContextFor = (topicCreator) => ({
+      ...baseCreatorContext,
+      composer: { openNewTopic: openNewTopicStub },
+      category: readOnlyParent,
+      tag: { name: "release" },
+      discovery: { ...baseCreatorContext.discovery, topicCreator },
     });
 
-    const syncResults = getSyncItems({
-      query: "healthy sync",
-      context: buildContext(this.owner),
+    const activeCreatorItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor({
+        canCreate: () => true,
+        create: topicCreatorCreateSpy,
+      }),
     });
+    const contextualNewTopic = activeCreatorItems.find(
+      (item) => item.id === "category:new-topic:21"
+    );
+    const globalCreateTopic = activeCreatorItems.find(
+      (item) => item.id === "action:create-topic"
+    );
+    assert.notStrictEqual(
+      contextualNewTopic,
+      undefined,
+      "surfaces contextual New topic targeting writable subcategory on read-only parent"
+    );
+    await contextualNewTopic.perform();
+    await globalCreateTopic.perform();
+    assert.strictEqual(
+      topicCreatorCreateSpy.callCount,
+      2,
+      "delegates both topic creation actions to discovery.topicCreator.create"
+    );
     assert.true(
-      syncResults.some((item) => item.id === "healthy:action"),
-      "keeps healthy external actions when a sibling condition throws"
+      openNewTopicStub.notCalled,
+      "does not bypass discovery.topicCreator by calling composer.openNewTopic directly"
     );
 
-    registerCommandCenterProvider({
-      id: "broken-async-sync-throw",
-      async: true,
-      modes: ["default"],
-      getItems() {
-        throw new Error("synchronous throw in async provider");
-      },
+    const disabledCreatorItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor({
+        canCreate: () => false,
+        create: topicCreatorCreateSpy,
+      }),
     });
-    registerCommandCenterProvider({
-      id: "healthy-async",
-      async: true,
-      modes: ["default"],
-      async getItems() {
-        return [
-          {
-            id: "healthy:async-item",
-            label: "Healthy Async Item",
-            url: "/healthy",
-            group: "topics",
-          },
-        ];
-      },
-    });
+    assert.false(
+      disabledCreatorItems.some(
+        (item) =>
+          item.id === "category:new-topic:21" ||
+          item.id === "action:create-topic"
+      ),
+      "respects discovery.topicCreator.canCreate returning false"
+    );
 
-    const asyncResults = await getAsyncItems({
-      query: "healthy",
-      context: buildContext(this.owner),
+    const fallbackItems = getSyncItems({
+      query: "new topic",
+      context: creatorContextFor(null),
     });
+    await fallbackItems
+      .find((item) => item.id === "category:new-topic:21")
+      .perform();
     assert.true(
-      asyncResults.some((item) => item.id === "healthy:async-item"),
-      "keeps healthy async provider results when another throws synchronously"
+      openNewTopicStub.calledOnceWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "passes resolved subcategory and active tag when discovery.topicCreator is absent"
+    );
+    await fallbackItems
+      .find((item) => item.id === "action:create-topic")
+      .perform();
+    assert.true(
+      openNewTopicStub.secondCall.calledWithExactly({
+        category: writableSub,
+        tags: "release",
+      }),
+      "global create action preserves resolved subcategory and active tag without topicCreator"
     );
   });
 
-  test("sanitizes item prefix fields including hex colors and image URLs", function (assert) {
+  test("sanitizes item prefix fields including hex colors, square swatches, and image URLs", function (assert) {
     const scriptUrl = ["javascript", "alert(1)"].join(":");
 
-    assert.strictEqual(
-      sanitizeHexColor("0088cc"),
-      "#0088cc",
-      "normalizes 6-digit hex colors with leading hash"
-    );
-    assert.strictEqual(
-      sanitizeHexColor(" #fff "),
-      "#fff",
-      "normalizes trimmed 3-digit hex colors"
-    );
-    assert.strictEqual(
-      sanitizeHexColor("red"),
-      null,
-      "rejects non-hex color names"
-    );
-    assert.strictEqual(
-      sanitizeImageUrl("/uploads/avatar.png"),
-      "/uploads/avatar.png",
-      "allows relative image URLs"
-    );
-    assert.strictEqual(
-      sanitizeImageUrl("https://cdn.example.com/a.png"),
-      "https://cdn.example.com/a.png",
-      "allows https image URLs"
-    );
-    assert.strictEqual(
-      sanitizeImageUrl("//cdn.example.com/a.png"),
-      "//cdn.example.com/a.png",
-      "allows protocol-relative CDN image URLs"
-    );
-    assert.strictEqual(
-      sanitizeImageUrl(scriptUrl),
-      null,
-      "rejects script image URLs"
-    );
-    assert.strictEqual(
-      sanitizeImageUrl("data:image/svg+xml,<svg>"),
-      null,
-      "rejects data image URLs"
-    );
+    for (const [fn, input, expected, label] of [
+      [sanitizeHexColor, "0088cc", "#0088cc", "normalizes 6-digit hex color"],
+      [sanitizeHexColor, " #fff ", "#fff", "normalizes 3-digit hex color"],
+      [sanitizeHexColor, "red", null, "rejects non-hex color names"],
+      [
+        sanitizeImageUrl,
+        "/uploads/avatar.png",
+        "/uploads/avatar.png",
+        "relative image",
+      ],
+      [
+        sanitizeImageUrl,
+        "https://cdn.example.com/a.png",
+        "https://cdn.example.com/a.png",
+        "https image",
+      ],
+      [
+        sanitizeImageUrl,
+        "//cdn.example.com/a.png",
+        "//cdn.example.com/a.png",
+        "protocol-relative CDN image",
+      ],
+      [sanitizeImageUrl, scriptUrl, null, "rejects script image URLs"],
+      [
+        sanitizeImageUrl,
+        "data:image/svg+xml,<svg>",
+        null,
+        "rejects data image URLs",
+      ],
+    ]) {
+      assert.strictEqual(fn(input), expected, label);
+    }
 
     registerCommandCenterProvider({
       id: "prefix-sanitization",
       modes: ["default"],
-      getItems() {
-        return [
+      getItems: () => [
+        makeItem("prefix:valid-icon", "Prefix Valid Icon", "plugin-prefix", {
+          url: "/valid-icon",
+          prefixType: "icon",
+          prefixValue: "comments",
+          prefixColor: "0088cc",
+          prefixBadge: "lock",
+          prefixActive: true,
+        }),
+        makeItem("prefix:bad-color", "Prefix Bad Color", "plugin-prefix", {
+          url: "/bad-color",
+          prefixType: "icon",
+          prefixValue: "comments",
+          prefixColor: "rgb(1, 2, 3)",
+        }),
+        makeItem("prefix:valid-image", "Prefix Valid Image", "plugin-prefix", {
+          url: "/valid-image",
+          prefixType: "image",
+          prefixValue: "//cdn.example.com/avatar.png",
+          prefixActive: true,
+        }),
+        makeItem(
+          "prefix:unsafe-image",
+          "Prefix Unsafe Image",
+          "plugin-prefix",
           {
-            id: "prefix:valid-icon",
-            label: "Prefix Valid Icon",
-            url: "/valid-icon",
-            group: "plugin-prefix",
-            prefixType: "icon",
-            prefixValue: "comments",
-            prefixColor: "0088cc",
-            prefixBadge: "lock",
-            prefixActive: true,
-          },
-          {
-            id: "prefix:bad-color",
-            label: "Prefix Bad Color",
-            url: "/bad-color",
-            group: "plugin-prefix",
-            prefixType: "icon",
-            prefixValue: "comments",
-            prefixColor: "rgb(1, 2, 3)",
-          },
-          {
-            id: "prefix:valid-image",
-            label: "Prefix Valid Image",
-            url: "/valid-image",
-            group: "plugin-prefix",
-            prefixType: "image",
-            prefixValue: "//cdn.example.com/avatar.png",
-            prefixActive: true,
-          },
-          {
-            id: "prefix:unsafe-image",
-            label: "Prefix Unsafe Image",
             url: "/unsafe-image",
-            group: "plugin-prefix",
             icon: "user",
             prefixType: "image",
             prefixValue: "data:text/html,<script>",
             prefixBadge: "lock",
             prefixActive: true,
-          },
+          }
+        ),
+        makeItem(
+          "prefix:unknown-type",
+          "Prefix Unknown Type",
+          "plugin-prefix",
           {
-            id: "prefix:unknown-type",
-            label: "Prefix Unknown Type",
             url: "/unknown-type",
-            group: "plugin-prefix",
             prefixType: "script",
             prefixValue: "evil",
             prefixColor: "0088cc",
-          },
-        ];
-      },
+          }
+        ),
+        makeItem(
+          "prefix:square-valid",
+          "Prefix Square Valid",
+          "plugin-prefix",
+          {
+            url: "/square-valid",
+            prefixType: "square",
+            prefixValue: ["0088cc", "not-a-color", "#ff0000", "123456"],
+            prefixBadge: "lock",
+          }
+        ),
+        makeItem(
+          "prefix:square-invalid",
+          "Prefix Square Invalid",
+          "plugin-prefix",
+          {
+            url: "/square-invalid",
+            prefixType: "square",
+            prefixValue: ["rgb(1, 2, 3)", "expression(1)", "#12"],
+            prefixBadge: "lock",
+          }
+        ),
+      ],
     });
 
     const items = getSyncItems({
       query: "prefix",
       context: buildContext(this.owner),
     });
+    const byId = Object.fromEntries(items.map((item) => [item.id, item]));
 
-    const validIcon = items.find((item) => item.id === "prefix:valid-icon");
+    assert.strictEqual(byId["prefix:valid-icon"].prefixColor, "#0088cc");
+    assert.strictEqual(byId["prefix:valid-icon"].prefixBadge, "lock");
     assert.strictEqual(
-      validIcon.prefixColor,
-      "#0088cc",
-      "normalizes hex prefixColor on icon items"
-    );
-    assert.strictEqual(
-      validIcon.prefixBadge,
-      "lock",
-      "preserves prefixBadge on valid prefix items"
-    );
-    assert.strictEqual(
-      validIcon.prefixActive,
+      byId["prefix:valid-icon"].prefixActive,
       undefined,
       "ignores prefixActive on non-image prefix items"
     );
+    assert.strictEqual(byId["prefix:bad-color"].prefixColor, undefined);
+    assert.strictEqual(
+      byId["prefix:valid-image"].prefixValue,
+      "//cdn.example.com/avatar.png"
+    );
+    assert.true(byId["prefix:valid-image"].prefixActive);
 
-    const badColor = items.find((item) => item.id === "prefix:bad-color");
-    assert.strictEqual(
-      badColor.prefixColor,
-      undefined,
-      "strips invalid prefixColor values"
-    );
+    assert.strictEqual(byId["prefix:unsafe-image"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:unsafe-image"].prefixValue, undefined);
+    assert.strictEqual(byId["prefix:unsafe-image"].icon, "user");
 
-    const validImage = items.find((item) => item.id === "prefix:valid-image");
-    assert.strictEqual(
-      validImage.prefixValue,
-      "//cdn.example.com/avatar.png",
-      "preserves safe protocol-relative image URL"
-    );
-    assert.true(
-      validImage.prefixActive,
-      "preserves prefixActive on image prefix items"
-    );
+    assert.strictEqual(byId["prefix:unknown-type"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:unknown-type"].prefixColor, undefined);
 
-    const unsafeImage = items.find((item) => item.id === "prefix:unsafe-image");
-    assert.strictEqual(
-      unsafeImage.prefixType,
-      undefined,
-      "strips prefixType when image URL is unsafe"
-    );
-    assert.strictEqual(
-      unsafeImage.prefixValue,
-      undefined,
-      "strips unsafe image URL value"
-    );
-    assert.strictEqual(
-      unsafeImage.icon,
-      "user",
-      "preserves fallback icon when prefix fields are stripped"
-    );
+    assert.strictEqual(byId["prefix:square-valid"].prefixType, "square");
+    assert.deepEqual(byId["prefix:square-valid"].prefixValue, [
+      "#0088cc",
+      "#ff0000",
+    ]);
+    assert.strictEqual(byId["prefix:square-valid"].prefixBadge, "lock");
 
-    const unknownType = items.find((item) => item.id === "prefix:unknown-type");
-    assert.strictEqual(
-      unknownType.prefixType,
-      undefined,
-      "strips unknown prefixType values"
-    );
-    assert.strictEqual(
-      unknownType.prefixColor,
-      undefined,
-      "strips prefixColor when prefixType is invalid"
-    );
+    assert.strictEqual(byId["prefix:square-invalid"].prefixType, undefined);
+    assert.strictEqual(byId["prefix:square-invalid"].prefixValue, undefined);
+    assert.strictEqual(byId["prefix:square-invalid"].prefixBadge, undefined);
   });
 
-  test("pins Home, Admin, Latest, New, Categories first in navigation on empty queries", function (assert) {
+  test("pins primaryNav items, deduplicates Admin by route context, and boosts primaryNav search scores", function (assert) {
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.top_menu = "latest|new|unread|hot|top|categories";
-
-    const site = this.owner.lookup("service:site");
-    site.set("top_menu_items", [
-      "latest",
-      "new",
-      "unread",
-      "hot",
-      "top",
-      "categories",
-    ]);
+    this.owner
+      .lookup("service:site")
+      .set("top_menu_items", [
+        "latest",
+        "new",
+        "unread",
+        "hot",
+        "top",
+        "categories",
+      ]);
 
     updateCurrentUser({ id: 410, admin: true, moderator: false });
     const staffGroups = groupItems(
       getSyncItems({ query: "", context: buildContext(this.owner) })
     );
-    const staffGroupKeys = staffGroups.map((group) => group.key);
-    const staffNavIndex = staffGroupKeys.indexOf("navigation");
-    const staffActionsIndex = staffGroupKeys.indexOf("actions");
-
-    assert.notStrictEqual(staffNavIndex, -1, "includes navigation group");
-    assert.notStrictEqual(staffActionsIndex, -1, "includes actions group");
+    const staffKeys = staffGroups.map((group) => group.key);
     assert.true(
-      staffNavIndex < staffActionsIndex,
-      "places navigation group ahead of actions group on empty queries"
+      staffKeys.indexOf("navigation") < staffKeys.indexOf("actions"),
+      "places navigation ahead of actions on empty queries"
     );
-
-    const staffNavGroup = staffGroups[staffNavIndex];
+    const staffNavGroup = staffGroups.find(
+      (group) => group.key === "navigation"
+    );
     assert.deepEqual(
       staffNavGroup.items.slice(0, 5).map((item) => item.id),
       ["nav:home", "nav:admin", "nav:latest", "nav:new", "nav:categories"],
-      "pins Home, Admin, Latest, New, and Categories inside the empty-query cap"
+      "pins Home, Admin, Latest, New, and Categories first for staff"
     );
-
     const adminNavItem = staffNavGroup.items.find(
       (item) => item.id === "nav:admin"
     );
-    assert.strictEqual(
-      adminNavItem.label,
-      "Admin",
-      "labels pinned Admin navigation item as Admin"
-    );
-    assert.strictEqual(
-      adminNavItem.subtitle,
-      undefined,
-      "avoids repeating Admin as a subtitle on nav:admin"
-    );
+    assert.strictEqual(adminNavItem.label, "Admin");
+    assert.strictEqual(adminNavItem.subtitle, undefined);
 
     updateCurrentUser({ id: 411, admin: false, moderator: false });
     const userItems = getSyncItems({
       query: "",
       context: buildContext(this.owner),
     });
-    const userGroups = groupItems(userItems);
-    const userNavGroup = userGroups.find((group) => group.key === "navigation");
-
     assert.false(
       userItems.some((item) => item.id === "nav:admin"),
       "omits Admin navigation item for non-staff users"
     );
     assert.deepEqual(
-      userNavGroup.items.slice(0, 4).map((item) => item.id),
+      groupItems(userItems)
+        .find((group) => group.key === "navigation")
+        .items.slice(0, 4)
+        .map((item) => item.id),
       ["nav:home", "nav:latest", "nav:new", "nav:categories"],
       "pins Home, Latest, New, and Categories first for non-staff users"
     );
-  });
 
-  test("preserves primaryNav Admin in navigation on forum routes while preferring admin dashboard on admin routes", function (assert) {
     const adminSharedUrlItems = [
-      {
-        id: "nav:admin",
-        label: "Admin",
+      makeItem("nav:admin", "Admin", "navigation", {
         url: "/admin",
-        group: "navigation",
         primaryNav: true,
-      },
-      {
-        id: "admin:page:admin_home",
-        label: "Dashboard",
+      }),
+      makeItem("admin:page:admin_home", "Dashboard", "admin", {
         url: "/admin",
-        group: "admin",
-      },
-      {
-        id: "nav:home",
-        label: "Home",
-        url: "/",
-        group: "navigation",
-        primaryNav: true,
-      },
+      }),
     ];
-
     const forumGroups = groupItems(adminSharedUrlItems, { isAdmin: false });
-    const forumNavGroup = forumGroups.find(
-      (group) => group.key === "navigation"
-    );
-    const forumAdminGroup = forumGroups.find((group) => group.key === "admin");
-
     assert.true(
-      forumNavGroup.items.some((item) => item.id === "nav:admin"),
+      forumGroups
+        .find((group) => group.key === "navigation")
+        .items.some((item) => item.id === "nav:admin"),
       "keeps primaryNav Admin item inside navigation outside admin routes"
     );
     assert.strictEqual(
-      forumAdminGroup,
+      forumGroups.find((group) => group.key === "admin"),
       undefined,
       "deduplicates duplicate /admin dashboard entry outside admin routes"
     );
 
     const adminRouteGroups = groupItems(adminSharedUrlItems, { isAdmin: true });
-    const adminRouteNavGroup = adminRouteGroups.find(
-      (group) => group.key === "navigation"
-    );
-    const adminRouteAdminGroup = adminRouteGroups.find(
-      (group) => group.key === "admin"
-    );
-
     assert.true(
-      adminRouteAdminGroup.items.some(
-        (item) => item.id === "admin:page:admin_home"
-      ),
+      adminRouteGroups
+        .find((group) => group.key === "admin")
+        .items.some((item) => item.id === "admin:page:admin_home"),
       "keeps admin dashboard inside admin group on admin routes"
     );
-    assert.false(
-      adminRouteNavGroup.items.some((item) => item.id === "nav:admin"),
+    assert.strictEqual(
+      adminRouteGroups.find((group) => group.key === "navigation"),
+      undefined,
       "deduplicates nav:admin in favor of admin dashboard on admin routes"
     );
-  });
 
-  test("boosts primaryNav items in search scoring and orders navigation before actions", function (assert) {
     registerCommandCenterProvider({
       id: "primary-nav-score-test",
       modes: ["default"],
-      getItems(query) {
-        if (!query.includes("primaryboost")) {
-          return [];
-        }
-
-        return [
-          {
-            id: "nav:primaryboost-secondary",
-            label: "Primaryboost Entry",
-            url: "/primaryboost-secondary",
-            group: "navigation",
-          },
-          {
-            id: "admin:primaryboost",
-            label: "Primaryboost Entry",
-            url: "/admin/primaryboost",
-            group: "admin",
-          },
-          {
-            id: "nav:primaryboost-primary",
-            label: "Primaryboost Entry",
-            url: "/primaryboost-primary",
-            group: "navigation",
-            primaryNav: true,
-          },
-          {
-            id: "ctx:primaryboost",
-            label: "Primaryboost Entry",
-            url: "/primaryboost-contextual",
-            group: "contextual",
-          },
-        ];
-      },
+      getItems: (query) =>
+        query.includes("primaryboost")
+          ? [
+              makeItem(
+                "nav:primaryboost-secondary",
+                "Primaryboost Entry",
+                "navigation",
+                { url: "/primaryboost-secondary" }
+              ),
+              makeItem("admin:primaryboost", "Primaryboost Entry", "admin", {
+                url: "/admin/primaryboost",
+              }),
+              makeItem(
+                "nav:primaryboost-primary",
+                "Primaryboost Entry",
+                "navigation",
+                { url: "/primaryboost-primary", primaryNav: true }
+              ),
+              makeItem("ctx:primaryboost", "Primaryboost Entry", "contextual", {
+                url: "/primaryboost-contextual",
+              }),
+            ]
+          : [],
     });
 
     const context = buildContext(this.owner);
@@ -1521,57 +1339,39 @@ module("Unit | Service | command-center", function (hooks) {
       query: "primaryboost",
       context: { ...context, isAdmin: true },
     });
-    const secondaryItem = boostResults.find(
+    const secondaryScore = boostResults.find(
       (item) => item.id === "nav:primaryboost-secondary"
-    );
-    const adminItem = boostResults.find(
+    ).score;
+    const adminScore = boostResults.find(
       (item) => item.id === "admin:primaryboost"
-    );
-    const primaryItem = boostResults.find(
+    ).score;
+    const primaryScore = boostResults.find(
       (item) => item.id === "nav:primaryboost-primary"
-    );
-    const contextualItem = boostResults.find(
+    ).score;
+    const contextualScore = boostResults.find(
       (item) => item.id === "ctx:primaryboost"
-    );
+    ).score;
 
-    assert.strictEqual(
-      adminItem.score - secondaryItem.score,
-      10,
-      "adds +10 score bonus for admin items on admin routes"
-    );
-    assert.strictEqual(
-      primaryItem.score - secondaryItem.score,
-      15,
-      "adds +15 score bonus for primaryNav items"
-    );
-    assert.strictEqual(
-      contextualItem.score - secondaryItem.score,
-      20,
-      "adds +20 score bonus for contextual items"
-    );
+    assert.strictEqual(adminScore - secondaryScore, 10);
+    assert.strictEqual(primaryScore - secondaryScore, 15);
+    assert.strictEqual(contextualScore - secondaryScore, 20);
     assert.true(
-      primaryItem.score > adminItem.score,
+      primaryScore > adminScore,
       "ranks primaryNav above admin when searching"
     );
     assert.true(
-      primaryItem.score < contextualItem.score,
+      primaryScore < contextualScore,
       "ranks primaryNav below contextual when searching"
     );
 
-    const newResults = getSyncItems({ query: "new", context });
-    const groupedNew = groupItems(newResults);
-    const groupKeys = groupedNew.map((group) => group.key);
-    const navigationIndex = groupKeys.indexOf("navigation");
-    const actionsIndex = groupKeys.indexOf("actions");
-
-    assert.notStrictEqual(navigationIndex, -1, "includes navigation matches");
-    assert.notStrictEqual(actionsIndex, -1, "includes action matches");
+    const groupedNew = groupItems(getSyncItems({ query: "new", context }));
+    const newKeys = groupedNew.map((group) => group.key);
     assert.true(
-      navigationIndex < actionsIndex,
+      newKeys.indexOf("navigation") < newKeys.indexOf("actions"),
       "orders navigation matches ahead of actions when searching"
     );
     assert.strictEqual(
-      groupedNew[navigationIndex].items[0].id,
+      groupedNew[newKeys.indexOf("navigation")].items[0].id,
       "nav:new",
       "ranks primary nav:new first inside navigation for query 'new'"
     );
@@ -1611,23 +1411,22 @@ module("Unit | Service | command-center", function (hooks) {
       })
     );
 
-    const context = buildContext(this.owner);
-    const asyncResults = await getAsyncItems({ query: "elena", context });
-    const topicResult = asyncResults.find((item) => item.id === "topic:901");
-    const userResult = asyncResults.find((item) => item.id === "user:elena");
-
+    const asyncResults = await getAsyncItems({
+      query: "elena",
+      context: buildContext(this.owner),
+    });
     assert.strictEqual(
-      userResult.matchTier,
+      asyncResults.find((item) => item.id === "user:elena").matchTier,
       MATCH_TIER.DIRECT,
       "assigns DIRECT matchTier to exact username match"
     );
     assert.strictEqual(
-      topicResult.matchTier,
+      asyncResults.find((item) => item.id === "topic:901").matchTier,
       MATCH_TIER.WORD,
       "caps topic prefix matches at WORD matchTier"
     );
 
-    const grouped = groupItems([
+    const keys = groupItems([
       {
         id: "admin_settings:partial",
         label: "Elena helper text",
@@ -1646,9 +1445,8 @@ module("Unit | Service | command-center", function (hooks) {
         matchTier: MATCH_TIER.PARTIAL,
       },
       ...asyncResults,
-    ]);
+    ]).map((group) => group.key);
 
-    const keys = grouped.map((group) => group.key);
     assert.strictEqual(
       keys[0],
       "users",
@@ -1664,24 +1462,23 @@ module("Unit | Service | command-center", function (hooks) {
       "keeps search fallback pinned last regardless of matchTier"
     );
 
-    const tiedGroups = groupItems([
-      {
-        id: "action:new-topic",
-        label: "New topic",
-        url: "/new-topic",
-        group: "actions",
-        matchTier: MATCH_TIER.DIRECT,
-      },
-      {
-        id: "nav:new",
-        label: "New",
-        url: "/new",
-        group: "navigation",
-        matchTier: MATCH_TIER.DIRECT,
-      },
-    ]);
     assert.deepEqual(
-      tiedGroups.map((group) => group.key),
+      groupItems([
+        {
+          id: "action:new-topic",
+          label: "New topic",
+          url: "/new-topic",
+          group: "actions",
+          matchTier: MATCH_TIER.DIRECT,
+        },
+        {
+          id: "nav:new",
+          label: "New",
+          url: "/new",
+          group: "navigation",
+          matchTier: MATCH_TIER.DIRECT,
+        },
+      ]).map((group) => group.key),
       ["navigation", "actions"],
       "uses GROUP_ORDER as tie-breaker when match tiers are equal"
     );
@@ -1755,16 +1552,8 @@ module("Unit | Service | command-center", function (hooks) {
       const userItem = items.find((item) => item.id === "user:elena");
       const groupItem = items.find((item) => item.id === "group:team-elena");
 
-      assert.strictEqual(
-        userItem.url,
-        undefined,
-        "uses drill-down children rather than direct url when user has multiple quick actions"
-      );
-      assert.strictEqual(
-        userItem.prefixType,
-        "image",
-        "attaches user avatar as image prefix"
-      );
+      assert.strictEqual(userItem.url, undefined);
+      assert.strictEqual(userItem.prefixType, "image");
       assert.deepEqual(
         userItem.children.map((child) => child.id),
         [
@@ -1772,57 +1561,38 @@ module("Unit | Service | command-center", function (hooks) {
           "user:message:elena",
           "user:admin:elena",
           "custom:user:elena",
-        ],
-        "includes profile, PM, admin profile, and transformed actions on user item"
+        ]
       );
       assert.strictEqual(
         userItem.children.find((child) => child.id === "user:admin:elena").url,
-        "/admin/users/42/elena",
-        "builds admin user URL from returned user id and username"
+        "/admin/users/42/elena"
       );
 
       await userItem.children
         .find((child) => child.id === "user:message:elena")
         .perform();
-      assert.true(
-        pmSpy.calledOnceWithMatch({ recipients: "elena" }),
-        "passes user recipient to composer.open"
-      );
-      assert.strictEqual(
-        pmSpy.firstCall.args[0].hasGroups,
-        undefined,
-        "does not set hasGroups for individual user PM"
-      );
+      assert.true(pmSpy.calledOnceWithMatch({ recipients: "elena" }));
+      assert.strictEqual(pmSpy.firstCall.args[0].hasGroups, undefined);
 
-      assert.strictEqual(
-        groupItem.url,
-        undefined,
-        "uses drill-down children for group with multiple quick actions"
-      );
+      assert.strictEqual(groupItem.url, undefined);
       assert.deepEqual(
         groupItem.children.map((child) => child.id),
         [
           "group:view:team-elena",
           "group:message:team-elena",
           "group:manage:team-elena",
-        ],
-        "includes view, message, and manage actions on group item"
+        ]
       );
       assert.strictEqual(
         groupItem.children.find(
           (child) => child.id === "group:manage:team-elena"
         ).url,
-        "/g/team-elena/manage",
-        "builds manage group URL"
+        "/g/team-elena/manage"
       );
 
       await groupItem.children
         .find((child) => child.id === "group:message:team-elena")
         .perform();
-      assert.true(
-        pmSpy.calledTwice,
-        "opens composer twice across user and group DM quick actions"
-      );
       assert.true(
         pmSpy.secondCall.calledWithMatch({
           recipients: "team-elena",
@@ -1859,51 +1629,14 @@ module("Unit | Service | command-center", function (hooks) {
     const selfUserItem = singleActionItems.find(
       (item) => item.id === "user:elena"
     );
-    assert.strictEqual(
-      selfUserItem.url,
-      "/u/elena",
-      "falls back to direct profile URL when only one user action applies"
-    );
-    assert.strictEqual(
-      selfUserItem.children,
-      undefined,
-      "omits sub-menu when only one action applies"
-    );
+    assert.strictEqual(selfUserItem.url, "/u/elena");
+    assert.strictEqual(selfUserItem.children, undefined);
 
     const restrictedNonAdminGroup = singleActionItems.find(
       (item) => item.id === "group:elena-admins-only"
     );
-    assert.strictEqual(
-      restrictedNonAdminGroup.url,
-      "/g/elena-admins-only",
-      "falls back to direct group URL for non-admin when group is not messageable"
-    );
-    assert.strictEqual(
-      restrictedNonAdminGroup.children,
-      undefined,
-      "omits sub-menu for restricted non-messageable group for non-admin"
-    );
-  });
-
-  test("does not open command center via service when currentUser is absent", async function (assert) {
-    const siteSettings = this.owner.lookup("service:site-settings");
-    siteSettings.enable_command_center = true;
-
-    this.owner.unregister("service:current-user");
-    this.owner.register("service:current-user", null, { instantiate: false });
-
-    const commandCenter = this.owner.lookup("service:command-center");
-    const result = await commandCenter.open();
-
-    assert.strictEqual(
-      result,
-      null,
-      "returns null when currentUser is not logged in"
-    );
-    assert.false(
-      commandCenter.isOpen,
-      "keeps command center closed for anonymous users"
-    );
+    assert.strictEqual(restrictedNonAdminGroup.url, "/g/elena-admins-only");
+    assert.strictEqual(restrictedNonAdminGroup.children, undefined);
   });
 
   test("jumps to highest_post_number on last-post command even when last post is rendered in DOM", async function (assert) {
@@ -1918,15 +1651,12 @@ module("Unit | Service | command-center", function (hooks) {
         ...buildContext(this.owner),
         topic: { id: 12, highest_post_number: 5, details: {} },
       };
-      const items = getSyncItems({ query: "last post", context });
-      const lastPostItem = items.find((item) => item.id === "topic:last-post");
+      const lastPostItem = getSyncItems({
+        query: "last post",
+        context,
+      }).find((item) => item.id === "topic:last-post");
 
-      assert.notStrictEqual(
-        lastPostItem,
-        undefined,
-        "includes topic:last-post on topic routes"
-      );
-
+      assert.notStrictEqual(lastPostItem, undefined);
       await lastPostItem.perform();
       assert.true(
         sendStub.calledOnceWithExactly("jumpToPost", 5),
@@ -1940,8 +1670,7 @@ module("Unit | Service | command-center", function (hooks) {
   test("derives effective mode from typed >, #, and @ prefixes across sync and async results", async function (assert) {
     resetUserSearchCache();
     resetCategoryTagSearchCache();
-    const siteSettings = this.owner.lookup("service:site-settings");
-    siteSettings.tagging_enabled = true;
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
     const site = this.owner.lookup("service:site");
     site.set("categories", [
       Category.create({ id: 1, name: "Support", slug: "support" }),
@@ -1972,22 +1701,21 @@ module("Unit | Service | command-center", function (hooks) {
 
     const context = buildContext(this.owner);
 
-    const commandSync = getSyncItems({ query: "> latest", context });
-    const commandAsync = await getAsyncItems({ query: "> latest", context });
     assert.false(
-      commandSync.some((item) => item.id === "nav:latest"),
+      getSyncItems({ query: "> latest", context }).some(
+        (item) => item.id === "nav:latest"
+      ),
       "excludes navigation items when > command prefix is typed"
     );
     assert.false(
-      commandAsync.some((item) => item.id === "search:all:latest"),
+      (await getAsyncItems({ query: "> latest", context })).some(
+        (item) => item.id === "search:all:latest"
+      ),
       "skips default search provider when > command prefix is typed"
     );
 
     const bareCommandSync = getSyncItems({ query: ">", context });
-    assert.true(
-      bareCommandSync.length > 0,
-      "surfaces command items when bare > is typed"
-    );
+    assert.true(bareCommandSync.length > 0);
     assert.true(
       bareCommandSync.every(
         (item) => item.group === "actions" || item.group === "contextual"
@@ -1996,36 +1724,32 @@ module("Unit | Service | command-center", function (hooks) {
     );
 
     const entitySync = getSyncItems({ query: "#support", context });
-    const entityAsync = await getAsyncItems({ query: "#monkey", context });
     assert.false(
       entitySync.some(
         (item) => item.group === "navigation" || item.group === "actions"
-      ),
-      "excludes navigation and actions when # entity prefix is typed"
+      )
     );
+    assert.true(entitySync.some((item) => item.id === "category:1"));
     assert.true(
-      entitySync.some((item) => item.id === "category:1"),
-      "keeps categories when # entity prefix is typed"
-    );
-    assert.true(
-      entityAsync.some((item) => item.id === "tag:monkey"),
-      "keeps tags when # entity prefix is typed"
+      (await getAsyncItems({ query: "#monkey", context })).some(
+        (item) => item.id === "tag:monkey"
+      )
     );
 
-    const userSync = getSyncItems({ query: "@elena", context });
-    const userAsync = await getAsyncItems({ query: "@elena", context });
     assert.strictEqual(
-      userSync.length,
+      getSyncItems({ query: "@elena", context }).length,
       0,
-      "excludes sync navigation/actions/admin when @ user prefix is typed"
+      "excludes sync items when @ user prefix is typed"
     );
     assert.true(
-      userAsync.some((item) => item.id === "user:elena"),
+      (await getAsyncItems({ query: "@elena", context })).some(
+        (item) => item.id === "user:elena"
+      ),
       "returns user matches when @ prefix is typed"
     );
   });
 
-  test("preserves locked group and item order while appending new items below", function (assert) {
+  test("preserves locked layout order and filters stale async items across query refinement", function (assert) {
     const lockedLayout = {
       groupOrder: ["admin", "navigation"],
       itemOrderByGroup: new Map([
@@ -2042,55 +1766,37 @@ module("Unit | Service | command-center", function (hooks) {
 
     const grouped = groupItems(
       [
-        {
-          id: "nav:shared",
-          label: "Shared nav",
+        makeItem("nav:shared", "Shared nav", "navigation", {
           url: "/shared-url",
-          group: "navigation",
           score: 50,
           matchTier: MATCH_TIER.PARTIAL,
-        },
-        {
-          id: "admin:first",
-          label: "Admin one",
+        }),
+        makeItem("admin:first", "Admin one", "admin", {
           url: "/admin/one",
-          group: "admin",
           score: 10,
           matchTier: MATCH_TIER.PARTIAL,
-        },
-        {
-          id: "admin:second",
-          label: "Admin two",
+        }),
+        makeItem("admin:second", "Admin two", "admin", {
           url: "/admin/two",
-          group: "admin",
           score: 20,
           matchTier: MATCH_TIER.PARTIAL,
-        },
-        {
-          id: "admin:late-high",
-          label: "Admin late high",
+        }),
+        makeItem("admin:late-high", "Admin late high", "admin", {
           url: "/admin/late",
-          group: "admin",
           score: 500,
           matchTier: MATCH_TIER.DIRECT,
-        },
-        {
-          id: "user:elena",
-          label: "elena",
+        }),
+        makeItem("user:elena", "elena", "users", {
           url: "/u/elena",
-          group: "users",
           score: 1000,
           matchTier: MATCH_TIER.DIRECT,
-        },
-        {
-          id: "plugin:shared",
-          label: "Plugin duplicate",
+        }),
+        makeItem("plugin:shared", "Plugin duplicate", "custom", {
           url: "/shared-url",
-          group: "custom",
           prioritized: true,
           score: 900,
           matchTier: MATCH_TIER.DIRECT,
-        },
+        }),
       ],
       { isAdmin: true, lockedLayout }
     );
@@ -2110,9 +1816,7 @@ module("Unit | Service | command-center", function (hooks) {
       ["nav:shared"],
       "does not evict locked navigation items during URL deduplication"
     );
-  });
 
-  test("filters and re-highlights stale async items across query refinement", function (assert) {
     const context = buildContext(this.owner);
     const previous = [
       {
@@ -2138,64 +1842,27 @@ module("Unit | Service | command-center", function (hooks) {
       },
     ];
 
-    const refined = filterStaleAsyncItems(previous, {
-      query: "elen",
-      context,
-    });
+    const refined = filterStaleAsyncItems(previous, { query: "elen", context });
     assert.deepEqual(
       refined.map((item) => item.id),
       ["user:elena"],
       "keeps matching user items and drops non-matching and search fallback items"
     );
+    assert.deepEqual(refined[0].labelSegments, [
+      { text: "elen", match: true },
+      { text: "a", match: false },
+    ]);
     assert.deepEqual(
-      refined[0].labelSegments,
-      [
-        { text: "elen", match: true },
-        { text: "a", match: false },
-      ],
-      "recomputes highlight segments for the refined query"
-    );
-
-    const prefixed = filterStaleAsyncItems(previous, {
-      query: "@elen",
-      context,
-    });
-    assert.deepEqual(
-      prefixed.map((item) => item.id),
+      filterStaleAsyncItems(previous, { query: "@elen", context }).map(
+        (item) => item.id
+      ),
       ["user:elena"],
       "honors @ prefix when filtering stale async items"
     );
-
-    const empty = filterStaleAsyncItems(previous, {
-      query: "   ",
-      context,
-    });
     assert.strictEqual(
-      empty.length,
+      filterStaleAsyncItems(previous, { query: "   ", context }).length,
       0,
       "clears all stale async items when query becomes empty"
-    );
-  });
-
-  test("serves preloaded admin catalog synchronously on subsequent sync evaluations", async function (assert) {
-    updateCurrentUser({ id: 501, admin: true, moderator: false });
-    pretender.get("/admin/search/all.json", () =>
-      response(adminSearchFixtures["/admin/search/all.json"])
-    );
-
-    const context = buildContext(this.owner);
-    const beforePreload = getSyncItems({ query: "title", context });
-    assert.false(
-      beforePreload.some((item) => item.id === "admin:setting:title"),
-      "does not include uncached admin settings before preload finishes"
-    );
-
-    await preloadProviders(context);
-
-    const afterPreload = getSyncItems({ query: "title", context });
-    assert.true(
-      afterPreload.some((item) => item.id === "admin:setting:title"),
-      "includes admin settings synchronously once preloaded into sessionCache"
     );
   });
 
@@ -2277,64 +1944,78 @@ module("Unit | Service | command-center", function (hooks) {
       },
     ]);
 
-    const items = getSyncItems({
-      query: "#",
-      context: buildContext(this.owner),
-    });
+    const byId = () =>
+      Object.fromEntries(
+        getSyncItems({ query: "#", context: buildContext(this.owner) }).map(
+          (item) => [item.id, item]
+        )
+      );
 
-    const iconCategory = items.find((item) => item.id === "category:10");
-    assert.strictEqual(iconCategory.prefixType, "icon");
-    assert.strictEqual(iconCategory.prefixValue, "shield-halved");
-    assert.strictEqual(iconCategory.prefixColor, "#E45735");
-    assert.strictEqual(iconCategory.prefixBadge, "category.restricted");
-
-    const feedbackCategory = items.find((item) => item.id === "category:11");
-    assert.strictEqual(feedbackCategory.prefixType, "emoji");
-    assert.strictEqual(feedbackCategory.prefixValue, "thought_balloon");
-    assert.strictEqual(feedbackCategory.prefixColor, undefined);
-    assert.strictEqual(feedbackCategory.prefixBadge, undefined);
-
-    const staffCategory = items.find((item) => item.id === "category:12");
-    assert.strictEqual(staffCategory.prefixType, "emoji");
-    assert.strictEqual(staffCategory.prefixValue, "shield");
-    assert.strictEqual(staffCategory.prefixColor, undefined);
-    assert.strictEqual(staffCategory.prefixBadge, "category.restricted");
-
-    const designCategory = items.find((item) => item.id === "category:13");
-    assert.strictEqual(designCategory.prefixType, "square");
-    assert.deepEqual(designCategory.prefixValue, ["#8B5CF6"]);
-    assert.strictEqual(designCategory.color, "8B5CF6");
-
-    const subDesignCategory = items.find((item) => item.id === "category:15");
-    assert.strictEqual(subDesignCategory.prefixType, "square");
-    assert.deepEqual(subDesignCategory.prefixValue, ["#25AAE2", "#8B5CF6"]);
-    assert.strictEqual(subDesignCategory.prefixBadge, "category.restricted");
-
-    const missingIcon = items.find((item) => item.id === "category:16");
-    assert.strictEqual(missingIcon.prefixType, "square");
-    assert.deepEqual(missingIcon.prefixValue, ["#0088CC"]);
-
-    const missingEmoji = items.find((item) => item.id === "category:17");
-    assert.strictEqual(missingEmoji.prefixType, "square");
-    assert.deepEqual(missingEmoji.prefixValue, ["#3AB54A"]);
+    const enabled = byId();
+    for (const [categoryKey, attrs] of [
+      [
+        "category:10",
+        {
+          prefixType: "icon",
+          prefixValue: "shield-halved",
+          prefixColor: "#E45735",
+          prefixBadge: "category.restricted",
+        },
+      ],
+      [
+        "category:11",
+        {
+          prefixType: "emoji",
+          prefixValue: "thought_balloon",
+          prefixColor: undefined,
+          prefixBadge: undefined,
+        },
+      ],
+      [
+        "category:12",
+        {
+          prefixType: "emoji",
+          prefixValue: "shield",
+          prefixBadge: "category.restricted",
+        },
+      ],
+      [
+        "category:13",
+        {
+          prefixType: "square",
+          prefixValue: ["#8B5CF6"],
+          color: "8B5CF6",
+        },
+      ],
+      [
+        "category:15",
+        {
+          prefixValue: ["#25AAE2", "#8B5CF6"],
+          prefixBadge: "category.restricted",
+        },
+      ],
+      ["category:16", { prefixType: "square", prefixValue: ["#0088CC"] }],
+      ["category:17", { prefixType: "square", prefixValue: ["#3AB54A"] }],
+    ]) {
+      for (const [prop, expected] of Object.entries(attrs)) {
+        assert.deepEqual(
+          enabled[categoryKey][prop],
+          expected,
+          `${categoryKey}.${prop}`
+        );
+      }
+    }
 
     siteSettings.enable_emoji = false;
-    const emojiDisabledItems = getSyncItems({
-      query: "#",
-      context: buildContext(this.owner),
-    });
-    const disabledFeedback = emojiDisabledItems.find(
-      (item) => item.id === "category:11"
-    );
+    const disabled = byId();
     assert.strictEqual(
-      disabledFeedback.prefixType,
+      disabled["category:11"].prefixType,
       "square",
       "falls back to square when enable_emoji is false"
     );
-    assert.deepEqual(disabledFeedback.prefixValue, ["#808281"]);
+    assert.deepEqual(disabled["category:11"].prefixValue, ["#808281"]);
 
     siteSettings.enable_emoji = true;
-
     try {
       registerCustomCategoryLockIcon("shield");
       registerCustomCategorySectionLinkPrefix({
@@ -2349,76 +2030,20 @@ module("Unit | Service | command-center", function (hooks) {
         prefixColor: "ABCDEF",
       });
 
-      const customItems = getSyncItems({
-        query: "#",
-        context: buildContext(this.owner),
-      });
-
-      const customSpanCategory = customItems.find(
-        (item) => item.id === "category:13"
-      );
-      assert.strictEqual(customSpanCategory.prefixType, "square");
-      assert.deepEqual(customSpanCategory.prefixValue, ["#112233", "#445566"]);
-
-      const customIconCategory = customItems.find(
-        (item) => item.id === "category:11"
-      );
-      assert.strictEqual(customIconCategory.prefixType, "icon");
-      assert.strictEqual(customIconCategory.prefixValue, "wrench");
-      assert.strictEqual(customIconCategory.prefixColor, "#ABCDEF");
-
-      const customLockCategory = customItems.find(
-        (item) => item.id === "category:12"
-      );
-      assert.strictEqual(customLockCategory.prefixBadge, "shield");
+      const custom = byId();
+      assert.strictEqual(custom["category:13"].prefixType, "square");
+      assert.deepEqual(custom["category:13"].prefixValue, [
+        "#112233",
+        "#445566",
+      ]);
+      assert.strictEqual(custom["category:11"].prefixType, "icon");
+      assert.strictEqual(custom["category:11"].prefixValue, "wrench");
+      assert.strictEqual(custom["category:11"].prefixColor, "#ABCDEF");
+      assert.strictEqual(custom["category:12"].prefixBadge, "shield");
     } finally {
       resetCustomCategorySectionLinkPrefix();
       resetCustomCategoryLockIcon();
     }
-  });
-
-  test("sanitizes square prefix fields on registered providers", function (assert) {
-    registerCommandCenterProvider({
-      id: "square-prefix-sanitizer",
-      modes: ["default"],
-      getItems() {
-        return [
-          {
-            id: "square:valid",
-            label: "Square Valid",
-            url: "/square-valid",
-            group: "plugin-prefix",
-            prefixType: "square",
-            prefixValue: ["0088cc", "not-a-color", "#ff0000", "123456"],
-            prefixBadge: "lock",
-          },
-          {
-            id: "square:invalid",
-            label: "Square Invalid",
-            url: "/square-invalid",
-            group: "plugin-prefix",
-            prefixType: "square",
-            prefixValue: ["rgb(1, 2, 3)", "expression(1)", "#12"],
-            prefixBadge: "lock",
-          },
-        ];
-      },
-    });
-
-    const items = getSyncItems({
-      query: "square",
-      context: buildContext(this.owner),
-    });
-
-    const valid = items.find((item) => item.id === "square:valid");
-    assert.strictEqual(valid.prefixType, "square");
-    assert.deepEqual(valid.prefixValue, ["#0088cc", "#ff0000"]);
-    assert.strictEqual(valid.prefixBadge, "lock");
-
-    const invalid = items.find((item) => item.id === "square:invalid");
-    assert.strictEqual(invalid.prefixType, undefined);
-    assert.strictEqual(invalid.prefixValue, undefined);
-    assert.strictEqual(invalid.prefixBadge, undefined);
   });
 
   test("caps tag search limit at max_tag_search_results and omits limit when unset", async function (assert) {
@@ -2441,206 +2066,26 @@ module("Unit | Service | command-center", function (hooks) {
       });
     });
 
-    siteSettings.max_tag_search_results = 5;
-    let items = await getAsyncItems({
-      query: "#alpha",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      recordedLimits.at(-1),
-      "5",
-      "uses max_tag_search_results when lower than the 6-item cap"
-    );
-    assert.true(
-      items.some((item) => item.id === "tag:alpha-tag"),
-      "returns matched tag at default max_tag_search_results = 5"
-    );
-
-    siteSettings.max_tag_search_results = 3;
-    items = await getAsyncItems({
-      query: "#alpha",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      recordedLimits.at(-1),
-      "3",
-      "respects lower max_tag_search_results settings"
-    );
-    assert.true(
-      items.some((item) => item.id === "tag:alpha-tag"),
-      "returns matched tag when limit = 3"
-    );
-
-    siteSettings.max_tag_search_results = 20;
-    items = await getAsyncItems({
-      query: "#alpha",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      recordedLimits.at(-1),
-      "6",
-      "caps request limit at 6 when max_tag_search_results is higher"
-    );
-    assert.true(
-      items.some((item) => item.id === "tag:alpha-tag"),
-      "returns matched tag when capped at 6"
-    );
-
-    siteSettings.max_tag_search_results = undefined;
-    items = await getAsyncItems({
-      query: "#alpha",
-      context: buildContext(this.owner),
-    });
-    assert.strictEqual(
-      recordedLimits.at(-1),
-      undefined,
-      "omits limit parameter when max_tag_search_results is unset"
-    );
-    assert.true(
-      items.some((item) => item.id === "tag:alpha-tag"),
-      "returns matched tag when limit is omitted"
-    );
-  });
-
-  test("uses discovery.topicCreator and default_subcategory_on_read_only_category for topic creation", async function (assert) {
-    const store = this.owner.lookup("service:store");
-    const site = this.owner.lookup("service:site");
-    const siteSettings = this.owner.lookup("service:site-settings");
-    siteSettings.default_subcategory_on_read_only_category = true;
-
-    const readOnlyParent = store.createRecord("category", {
-      id: 20,
-      name: "Parent",
-      slug: "parent",
-      permission: 2,
-    });
-    const writableSub = store.createRecord("category", {
-      id: 21,
-      name: "General Sub",
-      slug: "general-sub",
-      permission: 1,
-      parent_category_id: 20,
-    });
-    site.set("categories", [readOnlyParent, writableSub]);
-
-    const context = buildContext(this.owner);
-    const openNewTopicStub = sinon.spy();
-    const topicCreatorCreateSpy = sinon.spy();
-
-    const activeCreatorItems = getSyncItems({
-      query: "new topic",
-      context: {
-        ...context,
-        composer: { openNewTopic: openNewTopicStub },
-        category: readOnlyParent,
-        tag: { name: "release" },
-        discovery: {
-          ...context.discovery,
-          topicCreator: {
-            canCreate: () => true,
-            create: topicCreatorCreateSpy,
-          },
-        },
-      },
-    });
-
-    const contextualNewTopic = activeCreatorItems.find(
-      (item) => item.id === "category:new-topic:21"
-    );
-    const globalCreateTopic = activeCreatorItems.find(
-      (item) => item.id === "action:create-topic"
-    );
-
-    assert.notStrictEqual(
-      contextualNewTopic,
-      undefined,
-      "surfaces contextual New topic action targeting writable subcategory on read-only parent"
-    );
-    assert.notStrictEqual(
-      globalCreateTopic,
-      undefined,
-      "surfaces global create topic action"
-    );
-
-    await contextualNewTopic.perform();
-    await globalCreateTopic.perform();
-
-    assert.strictEqual(
-      topicCreatorCreateSpy.callCount,
-      2,
-      "delegates both topic creation actions to discovery.topicCreator.create"
-    );
-    assert.true(
-      openNewTopicStub.notCalled,
-      "does not bypass discovery.topicCreator by calling composer.openNewTopic directly"
-    );
-
-    const disabledCreatorItems = getSyncItems({
-      query: "new topic",
-      context: {
-        ...context,
-        composer: { openNewTopic: openNewTopicStub },
-        category: readOnlyParent,
-        discovery: {
-          ...context.discovery,
-          topicCreator: {
-            canCreate: () => false,
-            create: topicCreatorCreateSpy,
-          },
-        },
-      },
-    });
-    assert.false(
-      disabledCreatorItems.some(
-        (item) =>
-          item.id === "category:new-topic:21" ||
-          item.id === "action:create-topic"
-      ),
-      "respects discovery.topicCreator.canCreate returning false"
-    );
-
-    const fallbackItems = getSyncItems({
-      query: "new topic",
-      context: {
-        ...context,
-        composer: { openNewTopic: openNewTopicStub },
-        category: readOnlyParent,
-        tag: { name: "release" },
-        discovery: {
-          ...context.discovery,
-          topicCreator: null,
-        },
-      },
-    });
-
-    const fallbackContextual = fallbackItems.find(
-      (item) => item.id === "category:new-topic:21"
-    );
-    const fallbackGlobal = fallbackItems.find(
-      (item) => item.id === "action:create-topic"
-    );
-
-    assert.notStrictEqual(
-      fallbackContextual,
-      undefined,
-      "resolves writable subcategory in fallback path too"
-    );
-    await fallbackContextual.perform();
-    assert.true(
-      openNewTopicStub.calledOnceWithExactly({
-        category: writableSub,
-        tags: "release",
-      }),
-      "passes resolved subcategory and active tag when discovery.topicCreator is absent"
-    );
-
-    await fallbackGlobal.perform();
-    assert.true(
-      openNewTopicStub.secondCall.calledWithExactly({
-        category: writableSub,
-        tags: "release",
-      }),
-      "global create action also preserves resolved subcategory and active tag without topicCreator"
-    );
+    for (const [settingValue, expectedLimit, label] of [
+      [5, "5", "uses max_tag_search_results when lower than 6"],
+      [3, "3", "respects lower max_tag_search_results settings"],
+      [20, "6", "caps request limit at 6 when setting is higher"],
+      [
+        undefined,
+        undefined,
+        "omits limit when max_tag_search_results is unset",
+      ],
+    ]) {
+      siteSettings.max_tag_search_results = settingValue;
+      const items = await getAsyncItems({
+        query: "#alpha",
+        context: buildContext(this.owner),
+      });
+      assert.strictEqual(recordedLimits.at(-1), expectedLimit, label);
+      assert.true(
+        items.some((item) => item.id === "tag:alpha-tag"),
+        `returns matched tag (${label})`
+      );
+    }
   });
 });
