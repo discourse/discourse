@@ -11,10 +11,12 @@ enabled_site_setting :presence_enabled
 register_asset "stylesheets/presence.scss"
 
 after_initialize do
-  add_model_callback(Post, :after_commit, on: :update) do
+  add_model_callback(Post, :after_update) do
     if saved_change_to_post_type?
-      PresenceChannel.invalidate_config("/discourse-presence/edit/#{id}")
-      PresenceChannel.invalidate_config("/discourse-presence/translate/#{id}")
+      ActiveRecord.after_all_transactions_commit do
+        PresenceChannel.invalidate_config("/discourse-presence/edit/#{id}")
+        PresenceChannel.invalidate_config("/discourse-presence/translate/#{id}")
+      end
     end
   end
 

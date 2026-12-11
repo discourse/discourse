@@ -327,6 +327,22 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "refreshes cached configs when a type-only revision is undone in the grace period" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.editing_grace_period = 1.minute
+      post = Fabricate(:whisper, topic: public_topic, user: user)
+      names = ["/discourse-presence/edit/#{post.id}", "/discourse-presence/translate/#{post.id}"]
+
+      expect(post.revise(admin, post_type: Post.types[:regular])).to eq(true)
+      names.each { |name| expect(PresenceChannel.new(name).config.invalidate_only).to eq(false) }
+      expect(post.revisions.count).to eq(1)
+
+      expect(post.revise(admin, post_type: Post.types[:whisper])).to eq(true)
+      expect(post.revisions.count).to eq(0)
+
+      names.each { |name| expect(PresenceChannel.new(name).config.invalidate_only).to eq(true) }
+    end
+
     it "uses refresh-only delivery for public whisper edits" do
       SiteSetting.whispers_allowed_groups = group.id.to_s
       post = Fabricate(:whisper, topic: public_topic, user: user)
