@@ -146,6 +146,7 @@ class SessionController < ApplicationController
   rescue DiscourseConnectProvider::BlankSecret
     render plain: I18n.t("discourse_connect.missing_secret"), status: :bad_request
   rescue DiscourseConnectProvider::ParseError
+    # Do NOT pass the error text to the client, it would give them the correct signature
     render plain: I18n.t("discourse_connect.login_error"), status: :unprocessable_entity
   rescue DiscourseConnectProvider::BlankReturnUrl
     render plain: "return_sso_url is blank, it must be provided", status: :bad_request
@@ -242,7 +243,11 @@ class SessionController < ApplicationController
 
       return render_sso_error(text: I18n.t("discourse_connect.signature_error"), status: 422)
     rescue DiscourseConnect::SignatureError => e
-      connect_verbose_warn { "Verbose SSO log: #{e.message}" }
+      connect_verbose_warn do
+        "Verbose SSO log: Signature verification failed\n\n#{e.message}\n\n#{sso&.diagnostics}"
+      end
+
+      # Do NOT pass the error text to the client, it would give them the correct signature
       return render_sso_error(text: I18n.t("discourse_connect.signature_error"), status: 422)
     end
 

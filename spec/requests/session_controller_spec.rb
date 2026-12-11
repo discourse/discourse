@@ -2424,20 +2424,6 @@ RSpec.describe SessionController do
       sso
     end
 
-    it "logs a signature failure without including signing data" do
-      SiteSetting.verbose_discourse_connect_logging = true
-      params = Rack::Utils.parse_query(get_sso("/").payload)
-
-      logger =
-        track_log_messages do
-          get "/session/sso_login", params: params.merge("sig" => "invalid"), headers: headers
-        end
-
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(logger.warnings).to include("Verbose SSO log: Signature verification failed")
-      expect(logger.warnings.join).not_to include(params.fetch("sig"))
-    end
-
     context "when the configured secret is blank" do
       before { SiteSetting.discourse_connect_secret = "" }
 

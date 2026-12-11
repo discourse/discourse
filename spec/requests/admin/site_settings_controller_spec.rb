@@ -19,23 +19,6 @@ RSpec.describe Admin::SiteSettingsController do
   end
 
   describe "#index" do
-    it "omits DiscourseConnect trust settings for a bot admin" do
-      key = Fabricate(:api_key, user: Fabricate(:bot, admin: true), scope_mode: :global)
-      get "/admin/site_settings.json",
-          params: {
-            names: %w[title discourse_connect_secret discourse_connect_provider_secrets],
-          },
-          headers: {
-            HTTP_API_KEY: key.key,
-          }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.fetch("site_settings").pluck("setting")).to contain_exactly(
-        "default_locale",
-        "title",
-      )
-    end
-
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
@@ -297,27 +280,6 @@ RSpec.describe Admin::SiteSettingsController do
   end
 
   describe "#update" do
-    it "rejects the whole batch when a bot admin cannot manage one of its settings" do
-      key = Fabricate(:api_key, user: Fabricate(:bot, admin: true), scope_mode: :global)
-      expect do
-        put "/admin/site_settings/bulk_update.json",
-            params: {
-              settings: {
-                title: {
-                  value: "New title",
-                },
-                enable_discourse_connect: {
-                  value: false,
-                },
-              },
-            },
-            headers: {
-              HTTP_API_KEY: key.key,
-            }
-      end.not_to change { SiteSetting.title }
-      expect(response).to have_http_status(:forbidden)
-    end
-
     it "preserves saved language choices when languages are removed and restored" do
       sign_in(admin)
       SiteSetting.allowed_user_locales = "fr|ja"

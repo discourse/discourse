@@ -19,9 +19,8 @@ module DiscourseMcp
         guardian.ensure_is_admin!
       end
 
-      def settings(arguments = {}, guardian:, include_hidden: false)
+      def settings(arguments = {}, include_hidden: false)
         SiteSetting.all_settings(
-          guardian:,
           include_hidden:,
           filter_categories: arguments["categories"],
           filter_plugin: arguments["plugin"],
@@ -29,10 +28,8 @@ module DiscourseMcp
         )
       end
 
-      def exact_setting(name, guardian:)
-        settings({ "names" => [name] }, guardian:).reverse.find do |setting|
-          setting[:setting].to_s == name
-        end
+      def exact_setting(name)
+        settings({ "names" => [name] }).reverse.find { |setting| setting[:setting].to_s == name }
       end
 
       def blocked?(setting)
@@ -113,12 +110,12 @@ module DiscourseMcp
         value.is_a?(Array) ? value.map(&:to_s).join("|") : value
       end
 
-      def ensure_dependencies!(setting, guardian:)
+      def ensure_dependencies!(setting)
         dependencies = Array(setting[:depends_on]).map(&:to_s)
         return {} if dependencies.empty?
 
         definitions =
-          settings({ "names" => dependencies }, guardian:, include_hidden: true).index_by do |item|
+          settings({ "names" => dependencies }, include_hidden: true).index_by do |item|
             item[:setting].to_s
           end
         allowed_values = setting[:depends_on_values].is_a?(Hash) ? setting[:depends_on_values] : {}
@@ -210,7 +207,7 @@ module DiscourseMcp
         requested_names = Array(arguments["names"]).to_set
         rows =
           SiteSettingSupport
-            .settings(arguments, guardian: request_context.guardian)
+            .settings(arguments)
             .select do |setting|
               requested_names.empty? || requested_names.include?(setting[:setting].to_s)
             end
@@ -281,7 +278,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.site_setting_change_confirmation_required")
         end
         setting_name = arguments.fetch("setting")
-        setting = SiteSettingSupport.exact_setting(setting_name, guardian:)
+        setting = SiteSettingSupport.exact_setting(setting_name)
         raise ToolError, I18n.t("mcp.errors.site_setting_not_found") if setting.blank?
         if SiteSettingSupport.blocked?(setting)
           raise ToolError, I18n.t("mcp.errors.site_setting_sensitive")
@@ -290,7 +287,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.site_setting_type_unsupported")
         end
 
-        expected_values = SiteSettingSupport.ensure_dependencies!(setting, guardian:)
+        expected_values = SiteSettingSupport.ensure_dependencies!(setting)
         expected = SiteSettingSupport.normalize(arguments.fetch("expected_current_value"))
         if expected != SiteSettingSupport.normalize(setting[:value])
           raise ToolError, I18n.t("mcp.errors.site_setting_conflict")
@@ -324,7 +321,7 @@ module DiscourseMcp
           value,
           expected_values: expected_values.merge(setting_name => setting[:value]),
         )
-        after_setting = SiteSettingSupport.exact_setting(setting_name, guardian:)
+        after_setting = SiteSettingSupport.exact_setting(setting_name)
         if after_setting.blank?
           raise ToolError, I18n.t("mcp.errors.site_setting_verification_failed")
         end

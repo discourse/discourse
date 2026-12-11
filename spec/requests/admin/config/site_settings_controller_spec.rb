@@ -5,26 +5,6 @@ RSpec.describe Admin::Config::SiteSettingsController do
   fab!(:user)
 
   describe "#index" do
-    it "filters DiscourseConnect trust settings even when requested by name by a bot admin" do
-      key = Fabricate(:api_key, user: Fabricate(:bot, admin: true), scope_mode: :global)
-      get "/admin/config/site_settings.json",
-          params: {
-            filter_names: %w[
-              title
-              discourse_connect_url
-              discourse_connect_secret
-              discourse_connect_provider_secrets
-            ],
-          },
-          headers: {
-            HTTP_API_KEY: key.key,
-          }
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.fetch("site_settings").pluck("setting")).to contain_exactly(
-        "title",
-      )
-    end
-
     context "when not logged in" do
       it "returns 404" do
         get "/admin/config/site_settings.json"

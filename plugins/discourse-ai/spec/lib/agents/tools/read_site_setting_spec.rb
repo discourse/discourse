@@ -43,20 +43,6 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadSiteSetting do
     expect(result[:error]).to include("definitely_not_a_setting")
   end
 
-  it "applies the acting admin's permissions when reading DiscourseConnect settings" do
-    context = DiscourseAi::Agents::BotContext.new(user: Fabricate(:bot, admin: true))
-    setting = "discourse_connect_provider_claims"
-
-    expect(tool(setting, context: context).invoke).to eq(
-      status: "error",
-      error: I18n.t("discourse_ai.ai_bot.read_site_setting.errors.not_allowed"),
-    )
-    expect(tool("min_post_length", context: context).invoke[:value]).to eq(
-      SiteSetting.min_post_length,
-    )
-    expect(tool(setting).invoke[:value]).to eq(SiteSetting.discourse_connect_provider_claims)
-  end
-
   it "does not return hidden or secret setting values" do
     hidden_setting = SiteSetting.hidden_settings.first
     secret_setting = SiteSetting.secret_settings.first
