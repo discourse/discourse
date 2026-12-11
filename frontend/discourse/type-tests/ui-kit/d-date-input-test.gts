@@ -23,6 +23,7 @@ const Positives = <template>
     @useGlobalPickerContainer={{true}}
   />
   <DDateInput @containerId="container" @date={{null}} @id="wrapper" />
+  <DDateInput @format="DD/MM/YYYY" @tabindex={{1}} @useNativePicker={{false}} />
 </template>;
 
 export default Positives;
