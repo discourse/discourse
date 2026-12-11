@@ -1,6 +1,6 @@
 ---
 name: discourse-acl-authoring
-description: Use when creating, editing, or reviewing Discourse access-control-list features built on AccessControlList, AclTarget, Guardian ACL helpers, AccessControlList::Apply, mandatory_acl, banned_acl, loss_warning_permissions, ACL modification evaluation, Site access_control metadata, plugin ACL target registration, DAccessControl, or DAccessControlField.
+description: Use when creating, editing, or reviewing Discourse access-control-list features, including ACL inheritance and parent providers, AccessControlList, AclTarget, Guardian ACL helpers, mandatory_acl, banned_acl, loss_warning_permissions, ACL writes and previews, plugin target registration, Site access_control metadata, DAccessControl, and DAccessControlField.
 ---
 
 # Discourse ACL Authoring
@@ -12,9 +12,10 @@ Use this skill before adding or reviewing ACL-backed resource permissions in Dis
 1. Identify the target resource and its `ACL_PERMISSIONS` declaration. Prefer simple IDs such as `view`, `edit`, and `manage`, but confirm the target's domain semantics.
 2. Read [references/backend-model.md](references/backend-model.md) when touching `AccessControlList`, `AclTarget`, `Acl::Target`, `Acl::User`, `Guardian`, `User#permission_acl`, or target visibility queries.
 3. Read [references/manager-and-plugin-integration.md](references/manager-and-plugin-integration.md) when writing ACLs, creating target models, registering plugin target classes, serializing ACLs, or integrating services/controllers.
-4. Read [references/frontend-d-access-control.md](references/frontend-d-access-control.md) when using or customizing `DAccessControl`, `DAccessControlField`, or FormKit ACL validation.
-5. Read [references/testing-and-review.md](references/testing-and-review.md) when adding specs or reviewing an ACL feature.
-6. Also load `.skills/discourse-service-authoring` for `Service::Base` changes, `.skills/discourse-writing-rspec-tests` for RSpec, and `.skills/discourse-writing-js-tests` for QUnit.
+4. Read [references/inheritance.md](references/inheritance.md) when adding a parent provider, changing how inherited grants resolve, or adding a **Propagate?** control.
+5. Read [references/frontend-d-access-control.md](references/frontend-d-access-control.md) when using or customizing `DAccessControl`, `DAccessControlField`, or FormKit ACL validation.
+6. Read [references/testing-and-review.md](references/testing-and-review.md) when adding specs or reviewing an ACL feature.
+7. Also load `.skills/discourse-service-authoring` for `Service::Base` changes, `.skills/discourse-writing-rspec-tests` for RSpec, and `.skills/discourse-writing-js-tests` for QUnit.
 
 ## Non-Negotiables
 
@@ -26,6 +27,7 @@ Use this skill before adding or reviewing ACL-backed resource permissions in Dis
 - Always call `AccessControlList::Apply` for submitted ACL writes, including empty arrays, so mandatory ACLs are injected and old rows are replaced intentionally. User-deletion ownership handoffs use `AccessControlList::ReassignDeletedUserOwnership` instead: it preserves stored ACL provenance and works without loading target classes.
 - Treat `AccessControlList.flattened_list` as the API shape for UI/client payloads and `AccessControlList.expand_list_for_bulk_insert` as the DB insert shape.
 - Use Guardian ACL helpers or `AclTarget` visibility scopes for checks and target scopes instead of hand-querying ACL tables in controllers.
+- Register a parent provider to opt targets into inheritance. **Propagate?** controls which individual grants pass to descendants. Ownership stays on the target where it was granted.
 - Register plugin ACL targets with `DiscoursePluginRegistry.register_acl_target_class` so `Site#access_control` exposes mandatory and banned ACL metadata to the frontend.
 - Treat `banned_acl` as a server-enforced restriction. `DAccessControl` hides banned permission choices for UX, but `AccessControlList::Apply` must still reject submitted banned entries.
 - Define `loss_warning_permissions` as permission strings whose loss by the current actor requires confirmation. Provide the target-specific server translation used by `AccessControlList::EvaluateModification`.
@@ -39,6 +41,7 @@ Use this skill before adding or reviewing ACL-backed resource permissions in Dis
 - Target concern: `app/models/concerns/acl_target.rb`
 - Permission declarations: `lib/acl/permissions.rb`, `spec/lib/acl/permissions_spec.rb`
 - Permission lookup objects: `lib/acl/target.rb`, `lib/acl/user.rb`
+- Inheritance lookup and join model: `lib/acl/inheritance.rb`, `app/models/access_control_list_propagation.rb`, `app/services/access_control_list/list_inherited.rb`
 - Guardian helpers: `lib/guardian.rb`
 - User ACL cache: `app/models/user.rb`
 - Write service: `app/services/access_control_list/apply.rb`

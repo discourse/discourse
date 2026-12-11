@@ -8,6 +8,8 @@ import {
   UpcomingChangeLinkFormatter,
 } from "discourse/admin/services/admin-search-data-source";
 import PreloadStore from "discourse/lib/preload-store";
+import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   logIn,
   updateCurrentUser,
@@ -93,6 +95,57 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     sinon.stub(PreloadStore, "get");
     await this.subject.buildMap();
     assert.false(PreloadStore.get.called);
+  });
+
+  test("overlapping index loads produce one request and one result per page", async function (assert) {
+    const indexPath = "/admin/search/all.json";
+    let requests = 0;
+    pretender.get(indexPath, () => {
+      requests++;
+      return response(adminSearchFixtures[indexPath]);
+    });
+
+    await Promise.all([this.subject.buildMap(), this.subject.buildMap()]);
+
+    const dashboardResults = this.subject
+      .search("dashboard")
+      .filter((result) => result.url === "/admin");
+    assert.strictEqual(requests, 1, "both callers share the index request");
+    assert.strictEqual(dashboardResults.length, 1, "the page appears once");
+  });
+
+  test("retrying after a network failure lists each page once", async function (assert) {
+    const indexPath = "/admin/search/all.json";
+    pretender.get(indexPath, (request) => {
+      request.onerror();
+      return response(0, {});
+    });
+    await assert.rejects(this.subject.buildMap(), "the first request fails");
+
+    pretender.get(indexPath, () => response(adminSearchFixtures[indexPath]));
+    await this.subject.buildMap();
+
+    const dashboardResults = this.subject
+      .search("dashboard")
+      .filter((result) => result.url === "/admin");
+    assert.strictEqual(dashboardResults.length, 1, "the page appears once");
+  });
+
+  test("retrying after an incomplete index response discards partial results", async function (assert) {
+    const indexPath = "/admin/search/all.json";
+    const searchIndex = adminSearchFixtures[indexPath];
+    pretender.get(indexPath, () =>
+      response({ ...searchIndex, upcoming_changes: null })
+    );
+    await assert.rejects(this.subject.buildMap(), "the incomplete index fails");
+
+    pretender.get(indexPath, () => response(searchIndex));
+    await this.subject.buildMap();
+
+    const dashboardResults = this.subject
+      .search("dashboard")
+      .filter((result) => result.url === "/admin");
+    assert.strictEqual(dashboardResults.length, 1, "the page appears once");
   });
 
   test("buildMap - makes a key/value object of preloaded plugins, excluding disabled and invalid ones", async function (assert) {
@@ -298,7 +351,6 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
   });
 
   test("urlForSetting - works without buildMap having been called", function (assert) {
-    assert.false(this.subject._mapCached);
     assert.strictEqual(
       this.subject.urlForSetting({ setting: "title", primaryArea: "about" }),
       "/admin/config/about?filter=title"

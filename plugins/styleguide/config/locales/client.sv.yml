@@ -506,6 +506,13 @@ sv:
           keyboard_gate_description: "En tangentbordsgenväg är mest i vägen på en telefon. `capabilities.hasKeyboard` drar slutsatsen att det finns ett fysiskt tangentbord om en precisionspekare är den primära inmatningsenheten eller om ett tangenttryck inträffar som skärmtangentbord aldrig skickar. Utan tangentbord renderar och läser `DShortcut` inte upp något. `@always` hoppar över den här kontrollen på ytor som finns till för att dokumentera tangenterna."
           keyboard_gate_try_this: "Öppna sidan på en telefon: standardbrickan döljs medan den med `@always` visas. Anslut ett tangentbord och tryck på en tangent för en modifierare; då visas standardbrickan utan att sidan behöver laddas om."
           keyboard_gate_note: "Alla tangentbordsgenvägar på webbplatsen visas bara när ett fysiskt tangentbord finns, utom i hjälpdialogen för tangentbordsgenvägar och på den här sidan."
+        pill:
+          neutral: "Imorgon"
+          success: "Levererat"
+          danger: "Otillgänglig"
+          locked: "Skrivskyddad"
+          scheduled: "Schemalagd"
+          category_name: "Personal"
         empty_state:
           title: "Tomt tillstånd"
         tooltips:

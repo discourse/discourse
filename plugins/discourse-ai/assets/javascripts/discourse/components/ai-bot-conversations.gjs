@@ -221,8 +221,9 @@ export default class AiBotConversations extends Component {
   @action
   updateInputValue(value) {
     this._autoExpandTextarea();
+    // an emptied textarea gives "", which must not fall back to the event
     this.aiBotConversationsHiddenSubmit.inputValue =
-      value.target?.value || value;
+      typeof value === "string" ? value : (value.target?.value ?? "");
   }
 
   @action

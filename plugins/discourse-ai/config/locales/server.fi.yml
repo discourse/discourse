@@ -170,6 +170,9 @@ fi:
     unknown_model: "Tuntematon tekoälymalli"
     tools:
       custom_name: "%{name} (mukautettu)"
+      catalog_names:
+        list_categories: "Listaa alueet"
+        list_tags: "Listaa tunnisteet"
       presets:
         browse_web_jina:
           name: "Selaa verkkoa (jina.ai)"
@@ -508,6 +511,9 @@ fi:
         errors:
           not_found: "Ketjua ei löytynyt."
       edit_category:
+        errors:
+          not_found: "Aluetta ei löytynyt."
+      get_category:
         errors:
           not_found: "Aluetta ei löytynyt."
       set_category_permissions:

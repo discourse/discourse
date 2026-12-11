@@ -345,6 +345,21 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert.deepEqual(loggedEvents, [], "leaves the record to the server");
   });
 
+  test("it doesn't count an AI agent connecting as a step", async function (assert) {
+    updateCurrentUser({ admin_onboarding_agent_available: true });
+    await visit("/");
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "connect_agent",
+    });
+
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("0 of 3 steps completed");
+    assert.dom(".admin-onboarding-banner [role='tablist']").doesNotExist();
+  });
+
   test("it finishes onboarding when the last step is completed outside this browser", async function (assert) {
     const keyValueStore = this.container.lookup("service:key-value-store");
     keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
@@ -837,121 +852,3 @@ acceptance("Admin - Onboarding Banner - registered homepage", function (needs) {
       .doesNotExist("keeps onboarding off other pages");
   });
 });
-
-const agentTab = () =>
-  [...document.querySelectorAll(".admin-onboarding-banner [role='tab']")].find(
-    (tab) => tab.textContent.includes("With an AI agent")
-  );
-
-acceptance("Admin - Onboarding Banner - AI agent tab", function (needs) {
-  needs.user({
-    admin: true,
-    admin_onboarding_agent_available: true,
-    show_site_owner_onboarding: true,
-  });
-
-  needs.settings({
-    enable_site_owner_onboarding: true,
-  });
-
-  test("starts on the step by step tab", async function (assert) {
-    await visit("/");
-
-    assert
-      .dom(".admin-onboarding-banner [role='tab'][aria-selected='true']")
-      .hasText("Step by step");
-    assert.dom(".onboarding-step").exists({ count: 3 });
-  });
-
-  test("offers a prompt that points the agent at this site", async function (assert) {
-    await visit("/");
-    await click(agentTab());
-
-    assert
-      .dom(".admin-onboarding-agent__prompt-text")
-      .includesText("/mcp", "names the MCP server")
-      .includesText("/agent-setup.md", "links the setup instructions")
-      .includesText("discourse_get_setup_guide", "names the setup guide");
-    assert.dom(".admin-onboarding-agent__connected").doesNotExist();
-    assert
-      .dom(".admin-onboarding-agent__toggle-prompt")
-      .doesNotExist(
-        "shows the prompt without a toggle until an agent connects"
-      );
-  });
-
-  test("can't be hidden, so the admin can always come back to it", async function (assert) {
-    await visit("/");
-    await click(agentTab());
-
-    assert.dom(".admin-onboarding-agent__hide").doesNotExist();
-    assert
-      .dom(".admin-onboarding-agent__restart-note")
-      .exists("warns that the agent may need a restart to see the site");
-  });
-
-  test("shows the moment an agent connects", async function (assert) {
-    await visit("/");
-    await click(agentTab());
-    assert.dom(".admin-onboarding-agent__prompt").exists();
-
-    await publishToMessageBus("/admin-onboarding/step-completed", {
-      step: "connect_agent",
-    });
-
-    assert.dom(".admin-onboarding-agent__connected").exists();
-    assert
-      .dom(".admin-onboarding-agent__prompt")
-      .doesNotExist("folds the prompt away once the agent connects");
-  });
-});
-
-acceptance(
-  "Admin - Onboarding Banner - AI agent already connected",
-  function (needs) {
-    needs.user({
-      admin: true,
-      admin_onboarding_agent_available: true,
-      show_site_owner_onboarding: true,
-      admin_onboarding_completed_steps: ["connect_agent"],
-    });
-
-    needs.settings({
-      enable_site_owner_onboarding: true,
-    });
-
-    test("shows that the agent is connected", async function (assert) {
-      await visit("/");
-      await click(agentTab());
-
-      assert.dom(".admin-onboarding-agent__connected").exists();
-      assert.dom(".onboarding-step").doesNotExist();
-    });
-
-    test("keeps the prompt folded away until it's asked for", async function (assert) {
-      await visit("/");
-      await click(agentTab());
-
-      assert.dom(".admin-onboarding-agent__intro").doesNotExist();
-      assert.dom(".admin-onboarding-agent__prompt").doesNotExist();
-      assert
-        .dom(".admin-onboarding-agent__toggle-prompt")
-        .hasText("Show prompt")
-        .hasAria("expanded", "false");
-
-      await click(".admin-onboarding-agent__toggle-prompt");
-
-      assert
-        .dom(".admin-onboarding-agent__prompt-text")
-        .includesText("/mcp", "shows the prompt again");
-      assert
-        .dom(".admin-onboarding-agent__toggle-prompt")
-        .hasText("Hide prompt")
-        .hasAria("expanded", "true");
-
-      await click(".admin-onboarding-agent__toggle-prompt");
-
-      assert.dom(".admin-onboarding-agent__prompt").doesNotExist();
-    });
-  }
-);

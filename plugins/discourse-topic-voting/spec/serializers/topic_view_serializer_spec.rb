@@ -42,8 +42,25 @@ describe TopicViewSerializer do
   end
 
   describe "vote_count" do
-    it "returns the topic vote counts" do
+    it "omits vote_count and skips querying when voting is not enabled on the category" do
+      SiteSetting.topic_voting_enabled = true
       Fabricate(:topic_voting_vote_count, topic: topic, votes_count: 3)
+
+      queries =
+        track_sql_queries do
+          json = TopicViewSerializer.new(topic_view, scope: guardian, root: false).as_json
+          expect(json).not_to have_key(:vote_count)
+          expect(json).not_to have_key(:user_voted)
+        end
+
+      expect(queries.any? { |q| q.include?("topic_voting_") }).to eq(false)
+    end
+
+    it "returns the topic vote counts when voting is enabled on the category" do
+      SiteSetting.topic_voting_enabled = true
+      DiscourseTopicVoting::CategorySetting.create!(category: category)
+      Fabricate(:topic_voting_vote_count, topic: topic, votes_count: 3)
+
       json = TopicViewSerializer.new(topic_view, scope: guardian, root: false).as_json
 
       expect(json[:vote_count]).to eq(3)
@@ -51,6 +68,11 @@ describe TopicViewSerializer do
   end
 
   describe "user_voted" do
+    before do
+      SiteSetting.topic_voting_enabled = true
+      DiscourseTopicVoting::CategorySetting.create!(category: category)
+    end
+
     it "returns true if the user has voted on the topic" do
       json = TopicViewSerializer.new(topic_view, scope: guardian, root: false).as_json
 
@@ -59,7 +81,7 @@ describe TopicViewSerializer do
       Fabricate(:topic_voting_votes, topic: topic, user: user)
       json = TopicViewSerializer.new(topic_view, scope: guardian, root: false).as_json
 
-      expect(json[:user_voted]).to eq(false)
+      expect(json[:user_voted]).to eq(true)
     end
   end
 end

@@ -211,6 +211,12 @@ es:
     unknown_model: "Modelo de IA desconocido"
     tools:
       custom_name: "%{name} (personalizado)"
+      catalog_names:
+        create_category: "Crear categoría"
+        delete_category: "Eliminar categoría"
+        edit_category: "Actualizar categoría"
+        list_categories: "Lista de categorías"
+        list_tags: "Listar etiquetas"
       presets:
         browse_web_jina:
           name: "Navegar por la web (jina.ai)"
@@ -742,6 +748,9 @@ es:
         errors:
           tagging_disabled: "La opción de añadir etiquetas no está activada en este sitio."
       edit_category:
+        errors:
+          not_found: "Categoría no encontrada."
+      get_category:
         errors:
           not_found: "Categoría no encontrada."
       set_category_permissions:

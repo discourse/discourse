@@ -127,7 +127,6 @@ export default class DButton<P = undefined> extends Component<
     return this.args?.display === "link";
   }
 
-  @computed("computedLabel")
   get noText() {
     return isEmpty(this.computedLabel);
   }

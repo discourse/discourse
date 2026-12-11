@@ -33,7 +33,12 @@ module PostGuardian
   # Can the user act on the post in a particular way.
   #  taken_actions = the list of actions the user has already taken
   def post_can_act?(post, action_key, opts: {}, can_see_post: nil)
-    return false if action_key == :illegal && SiteSetting.dsa_reporting_enabled
+    return false if can_see_post == false
+
+    if action_key == :illegal &&
+         opts.fetch(:dsa_reporting_enabled) { SiteSetting.dsa_reporting_enabled }
+      return false
+    end
     return false if !(can_see_post.nil? && can_see_post?(post)) && !can_see_post
 
     # no warnings except for staff
@@ -45,15 +50,19 @@ module PostGuardian
     post_action_type_view = opts[:post_action_type_view] || PostActionTypeView.new
     is_flag =
       if opts[:notify_flag_types] && opts[:additional_message_types]
-        opts[:notify_flag_types][action_key] || opts[:additional_message_types][action_key]
+        opts[:notify_flag_types].key?(action_key) ||
+          opts[:additional_message_types].key?(action_key)
       else
-        post_action_type_view.notify_flag_types[action_key] ||
-          post_action_type_view.additional_message_types[action_key]
+        post_action_type_view.notify_flag_types.key?(action_key) ||
+          post_action_type_view.additional_message_types.key?(action_key)
       end
     if taken_actions.present?
-      taken = taken_actions.keys
-      already_taken_this_action = taken.include?(post_action_type_view.types[action_key])
-      already_did_flagging = taken.intersect?(post_action_type_view.notify_flag_type_ids)
+      action_type_id = opts[:action_type_id] || post_action_type_view.types[action_key]
+      already_taken_this_action = taken_actions.key?(action_type_id)
+      already_did_flagging =
+        opts.fetch(:already_did_flagging) do
+          taken_actions.keys.intersect?(post_action_type_view.notify_flag_type_ids)
+        end
     else
       already_taken_this_action = false
       already_did_flagging = false
@@ -63,29 +72,46 @@ module PostGuardian
       if authenticated? && post
         topic = post_topic_including_deleted(post)
         # Allow anonymous users to like if feature is enabled and short-circuit otherwise
-        if @user.anonymous?
-          return SiteSetting.allow_likes_in_anonymous_mode? && (action_key == :like)
+        if opts.fetch(:is_anonymous) { @user.anonymous? }
+          return(
+            opts.fetch(:allow_likes_in_anonymous_mode) do
+              SiteSetting.allow_likes_in_anonymous_mode?
+            end && (action_key == :like)
+          )
         end
 
+        is_silenced = opts.fetch(:is_silenced) { @user.silenced? }
         # Silenced users can't flag, except to report illegal content
-        if is_flag && @user.silenced? &&
-             !(action_key == :illegal && SiteSetting.allow_all_users_to_flag_illegal_content)
+        if is_flag && is_silenced &&
+             !(
+               action_key == :illegal &&
+                 opts.fetch(:allow_all_users_to_flag_illegal_content) do
+                   SiteSetting.allow_all_users_to_flag_illegal_content
+                 end
+             )
           return false
         end
 
         # Silenced users can't like
-        return false if action_key == :like && @user.silenced?
+        return false if action_key == :like && is_silenced
 
         # Hidden posts can't be flagged
         return false if is_flag && post.hidden?
 
         # post made by staff, but we don't allow staff flags
-        return false if is_flag && !SiteSetting.allow_flagging_staff? && post&.user&.staff?
+        if is_flag && !opts.fetch(:allow_flagging_staff) { SiteSetting.allow_flagging_staff? } &&
+             post&.user&.staff?
+          return false
+        end
 
-        return false if is_flag && post_action_type_view.disabled_flag_types.key?(action_key)
+        disabled_flag_types =
+          opts[:disabled_flag_types] || post_action_type_view.disabled_flag_types
+        return false if is_flag && disabled_flag_types.key?(action_key)
 
         if action_key == :notify_user &&
-             !@user.in_any_groups?(SiteSetting.personal_message_enabled_groups_map)
+             !opts.fetch(:can_send_pm) {
+               @user.in_any_groups?(SiteSetting.personal_message_enabled_groups_map)
+             }
           # The modifier below is used to add additional permissions for notifying users.
           # In core the only method of notifying a user is personal messages so we check if the
           # user can PM. Plugins can extend the behavior of how users are notifier via `notify_user`
@@ -106,10 +132,17 @@ module PostGuardian
         (
           is_flag && not(already_did_flagging) &&
             (
-              @user.in_any_groups?(SiteSetting.flag_post_allowed_groups_map) ||
-                topic&.private_message?
+              opts.fetch(:can_flag_post) do
+                @user.in_any_groups?(SiteSetting.flag_post_allowed_groups_map)
+              end || topic&.private_message?
             )
-        ) || (action_key == :illegal && SiteSetting.allow_all_users_to_flag_illegal_content) ||
+        ) ||
+          (
+            action_key == :illegal &&
+              opts.fetch(:allow_all_users_to_flag_illegal_content) do
+                SiteSetting.allow_all_users_to_flag_illegal_content
+              end
+          ) ||
           # not a flagging action, and haven't done it already
           not(is_flag || already_taken_this_action) &&
             # nothing except flagging on archived topics

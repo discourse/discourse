@@ -198,6 +198,10 @@ ja:
     unknown_model: "不明な AI モデル"
     tools:
       custom_name: "%{name} (カスタム)"
+      catalog_names:
+        delete_category: "カテゴリを削除する"
+        list_categories: "カテゴリをリスト表示"
+        list_tags: "タグをリスト"
       presets:
         browse_web_jina:
           name: "ウェブを閲覧 (jina.ai)"

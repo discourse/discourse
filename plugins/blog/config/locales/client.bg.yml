@@ -56,4 +56,6 @@ bg:
       all: Всички
       drafts: Чернови
       preview: Преглед
+      article_settings:
+        kind_page: Страница
       unpublish: Прекратяване на публикуването

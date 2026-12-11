@@ -804,6 +804,8 @@ ru:
         category_id: "Категория"
       post:
         raw: "Текст сообщения"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "Обо мне"
       user:
@@ -2222,7 +2224,6 @@ ru:
     composer_media_optimization_image_bytes_optimization_threshold: "Минимальный размер файла изображения для запуска оптимизации на стороне клиента"
     composer_media_optimization_image_resize_dimensions_threshold: "Минимальная ширина изображения для изменения размера изображения на стороне клиента"
     composer_media_optimization_image_encode_quality: "Качество кодирования JPG, используемое в процессе оптимизации."
-    composer_media_optimization_image_convert_enabled: "Позволяет выполнять преобразование изображений в форматах JXL, HEIC и анимированных GIF-файлов на стороне клиента перед загрузкой. Изображения JXL и HEIC преобразуются в JPEG, а анимированные GIF-файлы, превышающие пороговое значение, преобразуются в анимированные WEBP-файлы."
     composer_media_optimization_gif_conversion_threshold: "Минимальный размер GIF-файла в байтах, необходимый для запуска преобразования на стороне клиента в анимированный WEBP."
     video_conversion_enabled: "Включить конвертацию видео для загруженных видеофайлов. Это позволит конвертировать видео в веб-совместимые форматы."
     video_conversion_service: "Служба конвертации видео, используемая для обработки загруженных видео."

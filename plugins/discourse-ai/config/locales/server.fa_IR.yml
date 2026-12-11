@@ -12,6 +12,10 @@ fa_IR:
       yaxis: "تاریخ"
   discourse_ai:
     tools:
+      catalog_names:
+        delete_category: "حذف دسته‌بندی"
+        list_categories: "فهرست دسته‌بندی‌ها"
+        list_tags: "فهرست برچسب‌ها"
       presets:
         image_generation_custom:
           name: "سفارشی"
@@ -103,6 +107,9 @@ fa_IR:
         errors:
           not_found: "موضوع پیدا نشد."
       edit_category:
+        errors:
+          not_found: "دسته یافت نشد."
+      get_category:
         errors:
           not_found: "دسته یافت نشد."
       set_category_permissions:

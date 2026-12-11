@@ -16,12 +16,18 @@ module JsonApiKit
                         :declared_namespace,
                         instance_accessor: false,
                         instance_predicate: false
+        class_attribute :declared_addressable,
+                        default: true,
+                        instance_accessor: false,
+                        instance_predicate: false
         private_class_method :declared_model,
                              :declared_model=,
                              :declared_type,
                              :declared_type=,
                              :declared_namespace,
-                             :declared_namespace=
+                             :declared_namespace=,
+                             :declared_addressable,
+                             :declared_addressable=
       end
 
       class_methods do
@@ -44,6 +50,13 @@ module JsonApiKit
           return declared_namespace unless declaration
           self.declared_namespace = declaration.to_s
         end
+
+        def addressable(value)
+          raise ArgumentError, "addressable must be true or false." if [true, false].exclude?(value)
+          self.declared_addressable = value
+        end
+
+        def addressable? = declared_addressable
 
         private
 
@@ -69,7 +82,7 @@ module JsonApiKit
         end
       end
 
-      delegate :model, :type, :namespace, :identifier_type, to: :class
+      delegate :model, :type, :namespace, :identifier_type, :addressable?, to: :class
       delegate :schema, to: :adapter
     end
   end

@@ -580,8 +580,10 @@
     color: var(--primary-medium);
     font-style: italic;
 
-    .d-icon-spinner {
-      animation: spin 1s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      .d-icon-spinner {
+        animation: spin 1s linear infinite;
+      }
     }
   }
 }

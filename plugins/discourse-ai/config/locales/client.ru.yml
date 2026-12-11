@@ -643,16 +643,17 @@ ru:
           fewer: "Показать меньше"
         tools_modal:
           configured_status: "Настроено"
+          description: "Описание"
           group: "Группа"
           tool: "Инструмент"
           selected: "выбрано (%{count})"
           all_groups: "Все группы"
           group_count: "%{name} (%{count})"
+          selected_count_label: "выбрано"
+          mcp_server_assigned: "Назначенные"
+          mcp_server_unassigned: "Неназначенные"
           configure: "Настроить"
         mcp_servers: "Серверы MCP"
-        mcp_server_tools_help: "На некоторых серверах MCP по умолчанию доступны все инструменты. Настройте их доступность для каждого агента отдельно, чтобы уменьшить расход токенов и обеспечить более целенаправленный выбор инструментов."
-        mcp_server_choose_tools: "Выберите инструменты"
-        mcp_server_edit_tools: "Инструменты редактирования"
         tool_strategies:
           all: "Применить ко всем ответам"
           replies:
@@ -701,9 +702,6 @@ ru:
         saved: "Агент сохранён"
         enabled: "Включено?"
         tools: "Включенные инструменты"
-        mcp_tools_modal:
-          select_all: "Выбрать все"
-          clear_all: "Сбросить все"
         forced_tools: "Обязательные инструменты"
         allowed_groups: "Разрешенные группы"
         duplicate: "Дублировать"

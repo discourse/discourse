@@ -538,6 +538,7 @@ zh_CN:
           other: "<span>%{commaSeparatedUsernames} 和其他 %{count} 人回应了 </span>:%{emoji}:"
       composer:
         toggle_toolbar: "切换工具栏"
+        rich_text: "富文本"
         italic_text: "斜体"
         bold_text: "粗体"
         code_text: "代码文本"

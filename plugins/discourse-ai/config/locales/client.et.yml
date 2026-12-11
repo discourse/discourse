@@ -195,10 +195,13 @@ et:
           more: "+%{count} veel"
           fewer: "Näita vähem"
         tools_modal:
+          description: "Kirjeldus"
           group: "Rühm"
           selected: "valitud (%{count})"
           all_groups: "Kõik rühmad"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valitud"
+          mcp_server_assigned: "Määratud"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"

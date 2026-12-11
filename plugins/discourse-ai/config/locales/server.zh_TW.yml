@@ -257,6 +257,14 @@ zh_TW:
           no_llm_configured: "代理程式「%{agent}」尚未設定 LLM。請選擇 LLM 模型，或設定代理程式／網站的預設 LLM。"
     tools:
       custom_name: "%{name}（自訂）"
+      catalog_names:
+        change_topic_category: "變更主題分類"
+        create_category: "建立分類"
+        create_tag: "建立標籤"
+        delete_category: "刪除分類"
+        edit_category: "更新分類"
+        list_categories: "列出分類"
+        list_tags: "列出標籤"
       presets:
         browse_web_jina:
           name: "瀏覽網頁（jina.ai）"
@@ -939,6 +947,9 @@ zh_TW:
           nothing_to_edit: "name、description、color 或 text_color 至少須提供一項。"
           no_reason: "編輯分類時必須提供原因。"
         success: "分類「%{name}」已成功更新。"
+      get_category:
+        errors:
+          not_found: "找不到分類。"
       set_category_permissions:
         errors:
           not_found: "找不到分類。"

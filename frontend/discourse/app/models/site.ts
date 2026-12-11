@@ -1,4 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { tagFor, valueForTag } from "@glimmer/validator";
 import EmberObject, { computed, get, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedArray } from "@ember/reactive/collections";
@@ -261,6 +262,8 @@ export interface SiteFields {
   upcoming_changes_with_css: string[];
   permanent_upcoming_change_names?: string[];
   access_control?: {
+    acl_inheritance: string[];
+    acl_propagation: string[];
     mandatory_acl: Record<string, SiteAclEntry[]>;
     banned_acl: Record<string, SiteAclEntry[]>;
   };
@@ -460,7 +463,10 @@ export default class Site extends RestModel {
   }
 
   @dependentKeyCompat
+  @cached
   get categoriesById() {
+    // Preserve classic invalidation before the cache replaces its dependency tag.
+    valueForTag(tagFor(this, "categoriesById"));
     return new Map(this.categories.map((c) => [c.id, c]));
   }
 

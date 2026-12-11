@@ -403,6 +403,15 @@ uk:
         skipped: "Завантаження %{upload_id} (%{filename}) не надіслано: %{message}"
     tools:
       custom_name: "%{name} (користувацький)"
+      catalog_names:
+        change_topic_category: "Змінити категорію теми"
+        create_category: "Створити категорію"
+        create_tag: "Створити тег"
+        delete_category: "Видалити категорію"
+        edit_category: "Оновити категорію"
+        list_categories: "Список категорій"
+        list_tags: "Список тегів"
+        set_category_permissions: "Налаштувати дозволи категорії"
       presets:
         browse_web_jina:
           name: "Перегляд веб-сторінок (jina.ai)"
@@ -1364,6 +1373,9 @@ uk:
         errors:
           no_query: "Потрібна назва категорії або слуг."
           not_allowed: "Пошук категорій доступний лише для людей, які керують категоріями, у приватних розмовах."
+      get_category:
+        errors:
+          not_found: "Розділ не знайдено."
       set_category_permissions:
         errors:
           unavailable: "Зміна дозволів категорії недоступна на цьому сайті."
@@ -1604,6 +1616,7 @@ uk:
         theme_components: "Готові компоненти теми, такі як посилання на користувацькі заголовки: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "немає"
+      server_locked: "Глобальний параметр вимкнено сервер MCP, тому його не можна ввімкнути тут."
       notes:
         approved_domains: "Програми можуть входити лише зі схвалених доменів (%{domains}). Якщо на сторінці входу програми зазначено, що вона приватна, додайте її домен, наприклад, claude.ai або chatgpt.com, у налаштуваннях MCP: %{settings_url}"
         pre_registered_only: "Програми можуть входити лише після того, як адміністратор зареєструє їх у клієнтах MCP: %{clients_url}"

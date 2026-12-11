@@ -40,6 +40,7 @@ module ::Blog
 
     after_commit do
       self.class.clear_cache
+      AnonymousResponses.expire!
       # The site data sent to visitors lists the published blogs.
       Site.clear_anon_cache!
     end

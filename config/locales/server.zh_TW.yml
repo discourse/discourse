@@ -689,6 +689,8 @@ zh_TW:
         category_id: "分類"
       post:
         raw: "正文"
+      post_localization:
+        raw: "內文"
       user_profile:
         bio_raw: "自我介紹"
       user:
@@ -2149,7 +2151,6 @@ zh_TW:
     composer_media_optimization_image_resize_dimensions_threshold: "觸發用戶端調整尺寸的圖片寬度下限"
     composer_media_optimization_image_resize_width_target: "寬度大於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的圖片會調整為此寬度。此值必須大於或等於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新編碼程序使用的 JPG 編碼品質。"
-    composer_media_optimization_image_convert_enabled: "啟用上傳前在用戶端轉換 JXL、HEIC 與動畫 GIF 圖片。JXL 與 HEIC 會轉換為 JPEG；大於門檻的動畫 GIF 會轉換為動畫 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "觸發用戶端轉換為動畫 WEBP 的 GIF 檔案大小下限（位元組）。"
     video_conversion_enabled: "啟用上傳影片檔案的影片轉換，讓影片可轉換為與網頁相容的格式。"
     video_conversion_service: "用於處理上傳影片的影片轉換服務。"

@@ -1,5 +1,4 @@
 .leaderboard {
-  $gold: #ffd82a;
   $silver: #c4c4c4;
   $bronze: #cd7f32;
   $success: #4bb543;
@@ -79,7 +78,7 @@
       text-align: center;
 
       .d-icon {
-        color: $gold;
+        color: var(--gold);
         font-size: 40px;
       }
     }
@@ -134,12 +133,12 @@
       }
 
       .winner__avatar img {
-        border-color: $gold;
-        background-color: #ffe46a;
+        border-color: var(--gold);
+        background-color: var(--gold);
       }
 
       .winner__rank {
-        background-color: $gold;
+        background-color: var(--gold);
       }
     }
 

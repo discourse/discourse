@@ -23,11 +23,25 @@ class AccessControlListsController < ApplicationController
     end
   end
 
+  def inherited
+    AccessControlList::ListInherited.call(service_params) do
+      on_success { |inherited_acl:| render json: { inherited_acl: } }
+      on_failed_contract { raise Discourse::InvalidParameters }
+      on_model_not_found(:target_class) { raise Discourse::InvalidParameters }
+      on_failed_policy(:target_can_inherit_grants) { raise Discourse::InvalidParameters }
+      on_model_not_found(:target) { raise Discourse::NotFound }
+      on_failed_policy(:can_edit_acl) { raise Discourse::InvalidAccess }
+      on_failed_policy(:requested_user_exists) { raise Discourse::NotFound }
+    end
+  end
+
   def evaluate
-    AccessControlList::EvaluateModification.call(service_params) do |result|
+    AccessControlList::EvaluateModification.call(service_params) do
       on_success { render json: success_json.merge({ current_user_will_lose_permissions: false }) }
       on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
       on_model_not_found(:target_type_klass) { raise Discourse::InvalidParameters }
+      on_model_not_found(:target) { raise Discourse::NotFound }
+      on_failed_policy(:can_edit_acl) { raise Discourse::InvalidAccess }
       on_failed_policy(:user_will_not_lose_permission) do |params:, target_type_klass:|
         # NOTE: The target type class (e.g. a Boards::Board, or Category) will need to define
         # the translation key here in server.en.yml

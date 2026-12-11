@@ -789,6 +789,8 @@ cs:
         category_id: "Kategorie"
       post:
         raw: "Tělo"
+      post_localization:
+        raw: "Tělo"
       user_profile:
         bio_raw: "O mně"
       user:

@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class Category < PageObjects::Pages::Base
+      TOPIC_TITLE_PLACEHOLDER_ID = "category-topic-title-placeholder"
+
       def visit(category)
         page.visit("/c/#{category.id}")
         self
@@ -30,6 +32,14 @@ module PageObjects
       def visit_edit_template(category)
         page.visit("/c/#{category.slug}/edit/topic-template")
         self
+      end
+
+      def fill_topic_title_placeholder(value)
+        fill_in TOPIC_TITLE_PLACEHOLDER_ID, with: value
+      end
+
+      def has_topic_title_placeholder?(value)
+        has_field?(TOPIC_TITLE_PLACEHOLDER_ID, with: value)
       end
 
       def visit_edit_localizations(category)

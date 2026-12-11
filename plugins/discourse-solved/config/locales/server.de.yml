@@ -100,3 +100,7 @@ de:
       - die Lösung für dich nicht funktioniert.
 
       Wenn du ein anderes Problem hast, erstelle bitte stattdessen [ein neues Thema](%{base_url}/new-topic).
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Lösungen markieren und Markierung entfernen"

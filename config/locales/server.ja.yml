@@ -645,6 +645,8 @@ ja:
         category_id: "カテゴリ"
       post:
         raw: "本文"
+      post_localization:
+        raw: "本文"
       user_profile:
         bio_raw: "自己紹介"
       user:

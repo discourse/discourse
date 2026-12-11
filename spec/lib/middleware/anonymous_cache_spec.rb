@@ -54,6 +54,20 @@ RSpec.describe Middleware::AnonymousCache do
       end
     end
 
+    describe "per scheme cache" do
+      it "keys on the effective scheme rather than the raw forwarded headers" do
+        https_keys =
+          [
+            { "HTTP_X_FORWARDED_PROTO" => "https" },
+            { "HTTP_X_FORWARDED_SCHEME" => "https" },
+            { "HTTP_X_FORWARDED_SSL" => "on" },
+          ].map { |headers| new_helper(headers).cache_key }
+
+        expect(https_keys.uniq.size).to eq(1)
+        expect(https_keys.first).not_to eq(new_helper.cache_key)
+      end
+    end
+
     describe "per theme cache" do
       it "handles theme keys" do
         theme = Fabricate(:theme, user_selectable: true)

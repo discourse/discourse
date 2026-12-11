@@ -889,6 +889,8 @@ zh_CN:
         category_id: "类别"
       post:
         raw: "正文"
+      post_localization:
+        raw: "正文"
       user_profile:
         bio_raw: "自我介绍"
       user:
@@ -2370,7 +2372,6 @@ zh_CN:
     composer_media_optimization_image_resize_dimensions_threshold: "触发客户端大小调整的最小图片宽度"
     composer_media_optimization_image_resize_width_target: "宽度大于 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的图片将调整为此宽度。必须 >= {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新编码过程中使用的 JPG 编码质量。"
-    composer_media_optimization_image_convert_enabled: "在上传前，启用 JXL、HEIC 和动画 GIF 图片的客户端转换。JXL 和 HEIC 会转换为 JPEG，大于阈值的动画 GIF 会转换为动画 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "触发客户端转换为动画 WEBP 的最小 GIF 文件大小（以字节为单位）。"
     video_conversion_enabled: "为上传的视频文件启用视频转换。这可以将视频转换为与网页兼容的格式。"
     video_conversion_service: "用于处理所上传视频的视频转换服务。"

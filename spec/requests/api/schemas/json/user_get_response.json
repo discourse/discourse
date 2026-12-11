@@ -202,9 +202,23 @@
             },
             "posts_count": {
               "type": "integer"
+            },
+            "category_id": {
+              "type": "integer"
+            },
+            "like_count": {
+              "type": "integer"
             }
           },
-          "required": ["id", "title", "fancy_title", "slug", "posts_count"]
+          "required": [
+            "id",
+            "title",
+            "fancy_title",
+            "slug",
+            "posts_count",
+            "category_id",
+            "like_count"
+          ]
         },
         "staged": {
           "type": "boolean"

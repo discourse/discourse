@@ -35,12 +35,12 @@ import type DialogService from "discourse/dialog-holder/services/dialog";
 import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
 import {
+  extensionsCookedBy,
   getExtensions,
-  type MarkdownOptions,
   type PluginParams,
   type RichEditorExtension,
 } from "discourse/lib/composer/rich-editor-extensions";
-import type { TextManipulation as TextManipulationInterface } from "discourse/lib/composer/text-manipulation";
+import type { EditorArgs } from "discourse/lib/composer/text-manipulation";
 import type { ToolbarBase } from "discourse/lib/composer/toolbar";
 import { bind } from "discourse/lib/decorators";
 import type Session from "discourse/models/session";
@@ -52,6 +52,7 @@ import type A11yService from "discourse/services/a11y";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
+import { isAutocompleteOpen } from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import { authorizesOneOrMoreExtensions } from "../../../lib/uploads.js";
 import { buildCommands, buildCustomState } from "../core/commands.js";
@@ -71,32 +72,43 @@ import TextManipulation, {
 
 const AUTOCOMPLETE_KEY_DOWN_SUPPRESS = ["Enter", "Tab", "ArrowDown", "ArrowUp"];
 
+// key names as the textarea editor's keymap spells them, mapped to the
+// spelling extension keymaps use, so bindings for the same key chain
+const KEY_NAMES: Record<string, string> = {
+  shift: "Shift",
+  alt: "Alt",
+  ctrl: "Ctrl",
+  meta: "Meta",
+  mod: "Mod",
+  up: "ArrowUp",
+  down: "ArrowDown",
+  left: "ArrowLeft",
+  right: "ArrowRight",
+  esc: "Escape",
+  escape: "Escape",
+  enter: "Enter",
+  tab: "Tab",
+  space: "Space",
+  backspace: "Backspace",
+  del: "Delete",
+  pageup: "PageUp",
+  pagedown: "PageDown",
+  home: "Home",
+  end: "End",
+};
+
 interface ProsemirrorEditorSignature {
-  Args: {
-    /** Markdown content displayed in the editor. */
-    value?: string;
-    /** Placeholder displayed when the editor is empty. */
-    placeholder?: string;
-    /** Whether the editor is read-only. */
-    disabled?: boolean;
-    /** Additional keyboard shortcuts keyed by shortcut expression. */
-    keymap?: Record<string, () => boolean | void>;
-    /** Called when the serialized markdown changes. */
-    change?: (value: { target: { value: string } }) => void;
-    /** Called when the editor receives focus. */
-    focusIn?: () => void;
-    /** Called when the editor loses focus. */
-    focusOut?: () => void;
-    /** Called with the editor's text operations after setup. */
-    onSetup?: (
-      textManipulation: TextManipulationInterface
-    ) => undefined | (() => void);
+  Args: EditorArgs & {
     /** ID of the topic being edited. */
     topicId?: number;
+    /** Mentions that address everyone and need no lookup, besides the site's here mention. */
+    globalMentions?: string[];
+    /** Displays a mention warning in the owning composer. */
+    onMentionWarning?: (body: string) => void;
+    /** The `hashtag_configurations` entry whose type order resolves hashtags. */
+    hashtagContext?: string;
     /** ID of the category being edited. */
     categoryId?: number;
-    /** Class added to the editable element. */
-    class?: string;
     /** Enable the post composer image descriptions control. */
     composerImageDescriptions?: boolean;
     /** Whether the default schema and editor behavior are included. */
@@ -107,8 +119,15 @@ interface ProsemirrorEditorSignature {
     replaceToolbar?: (toolbar: ToolbarBase | null, owner?: ToolbarBase) => void;
     /** Toggles between the rich and plain-text editors. */
     toggleRichEditor?: () => void;
-    /** Markdown cook options from the host editor, exposed to extensions. */
-    markdownOptions?: MarkdownOptions;
+    /**
+     * Whether Enter in a plain paragraph that doesn't submit adds a line break
+     * rather than a new paragraph, like a newline in the textarea editor.
+     */
+    lineBreakOnEnter?: boolean;
+    /** Set to false to stop padding the document with a trailing empty paragraph. */
+    trailingParagraph?: boolean;
+    /** Uploads files as attachments, for hosts that don't upload inline; returns false when it can't take them. */
+    uploadFiles?: (files: File[]) => boolean | void;
   };
 }
 
@@ -155,7 +174,11 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
   @service declare a11y: A11yService;
   @service declare currentUser: User;
 
-  schema: Schema = createSchema(this.extensions, this.args.includeDefault);
+  schema: Schema = createSchema(
+    this.extensions,
+    this.args.includeDefault,
+    this.args.markdownOptions?.markdownItRules
+  );
   declare view: EditorView;
   declare parser: Parser;
   declare serializer: Serializer;
@@ -163,6 +186,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
 
   glimmerNodeViews = trackedArray<RenderableGlimmerNodeView>();
   #lastSerialized?: string;
+  #keyEvent?: KeyboardEvent;
   #destructor?: () => void;
 
   get pluginParams(): PluginParams {
@@ -187,6 +211,9 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         placeholder: this.args.placeholder,
         topicId: this.args.topicId,
         categoryId: this.args.categoryId,
+        globalMentions: this.args.globalMentions,
+        onMentionWarning: this.args.onMentionWarning,
+        hashtagContext: this.args.hashtagContext,
         composerImageDescriptions: this.args.composerImageDescriptions,
         session: this.session,
         menu: this.menu,
@@ -200,6 +227,8 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         dialog: this.dialog,
         replaceToolbar: this.args.replaceToolbar,
         markdownOptions: this.args.markdownOptions,
+        trailingParagraph: this.args.trailingParagraph,
+        uploadFiles: this.args.uploadFiles,
         // TODO(devxp-typescript-pending): remove the cast once GlimmerNodeView's
         // component field has a typed invocation signature.
         addGlimmerNodeView: (nodeView) =>
@@ -216,7 +245,10 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
   }
 
   get extensions(): RichEditorExtension[] {
-    const extensions = this.args.extensions ?? getExtensions();
+    const extensions = extensionsCookedBy(
+      this.args.extensions ?? getExtensions(),
+      this.args.markdownOptions
+    );
 
     // enforcing core extensions
     return extensions.includes(placeholder)
@@ -225,19 +257,70 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
   }
 
   get keymapFromArgs(): Record<string, Command> {
-    const replacements: Record<string, string> = {
-      shift: "Shift",
-      tab: "Tab",
-    };
     const result: Record<string, Command> = {};
-    for (const [key, value] of Object.entries(this.args.keymap ?? {})) {
+    for (const [key, handler] of Object.entries(this.args.keymap ?? {})) {
       const pmKey = key
         .split("+")
-        .map((word) => replacements[word] ?? word)
+        .map((word) => KEY_NAMES[word] ?? word)
         .join("-");
-      result[pmKey] = () => !(value() ?? false);
+
+      result[pmKey] = () => {
+        const event = this.#keyEvent!;
+        if (handler(event) ?? false) {
+          return false;
+        }
+
+        // a consumed key stays in the editor, as in the textarea editor
+        event.stopPropagation();
+        return true;
+      };
     }
     return result;
+  }
+
+  get submitKeymap(): Record<string, Command> {
+    const submit: Command = (state, dispatch) => {
+      if (dispatch) {
+        this.args.onSubmit?.();
+      }
+      return true;
+    };
+
+    return {
+      "Mod-Enter": submit,
+      "Ctrl-Enter": submit,
+      "Meta-Enter": submit,
+      Enter: (state, dispatch) => {
+        const { $from } = state.selection;
+        if (
+          $from.depth !== 1 ||
+          $from.parent.type !== state.schema.nodes.paragraph
+        ) {
+          return false;
+        }
+
+        if (this.args.submitOnEnter) {
+          return submit(state, dispatch);
+        }
+
+        if (!this.args.lineBreakOnEnter) {
+          return false;
+        }
+
+        dispatch?.(
+          state.tr
+            .replaceSelectionWith(state.schema.nodes.hard_break.create())
+            .scrollIntoView()
+        );
+        return true;
+      },
+    };
+  }
+
+  @action
+  updateEditable(): void {
+    // `editable` is only re-read on a state update
+    this.view?.updateState(this.view.state);
   }
 
   @action
@@ -254,6 +337,8 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
     const params = this.pluginParams;
 
     const plugins = [
+      // first, so submitting wins over extension keymaps
+      ...(this.args.onSubmit ? [keymap(this.submitKeymap)] : []),
       buildInputRules(this.extensions, params, this.args.includeDefault),
       keymap(
         buildKeymap(
@@ -282,10 +367,17 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
     this.view = new EditorView(container, {
       state,
       nodeViews: extractNodeViews(this.extensions, params),
-      attributes: {
+      attributes: () => ({
+        ...(this.args.id ? { id: this.args.id } : {}),
         class: this.args.class ?? "",
         autocorrect: "on",
-      },
+        role: "textbox",
+        "aria-multiline": "true",
+        // the placeholder is a decoration, which names nothing
+        ...(this.args.placeholder
+          ? { "aria-label": this.args.placeholder }
+          : {}),
+      }),
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         this.view.updateState(this.view.state.apply(tr));
@@ -349,10 +441,13 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         },
       },
       handleKeyDown: (view, event) => {
+        // runs ahead of the keymaps, which don't receive the event
+        this.#keyEvent = event;
+
         // suppress if the autocomplete is open
         return (
           AUTOCOMPLETE_KEY_DOWN_SUPPRESS.includes(event.key) &&
-          !!document.querySelector(".autocomplete")
+          isAutocompleteOpen()
         );
       },
     });
@@ -395,17 +490,18 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       didCancel: this.args.toggleRichEditor,
     });
 
-    return this.schema.nodes.paragraph.create(
+    // plain text in schemas without an html_block
+    const { html_block, paragraph } = this.schema.nodes;
+    const block = html_block ?? paragraph;
+
+    return paragraph.create(
       null,
       markdown
         // our html_block avoids double newlines
         // because markdown-it closes the html block parsing at double newlines
         .split("\n\n")
         .filter(Boolean)
-        .map((line) =>
-          // this creates a dependency on having a html_block in the schema
-          this.schema.nodes.html_block.create(null, this.schema.text(line))
-        )
+        .map((line) => block.create(null, this.schema.text(line)))
     );
   }
 
@@ -469,6 +565,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       );
 
       this.view.updateState(this.view.state.apply(tr));
+      this.#lastSerialized = value;
     } catch (e) {
       if (e instanceof UnsupportedTokenError) {
         this.dialog.alert({
@@ -508,6 +605,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       {{didInsert this.setup}}
       {{didUpdate this.convertFromValue @value}}
       {{didUpdate this.updateContext "placeholder" @placeholder}}
+      {{didUpdate this.updateEditable @disabled}}
       {{willDestroy this.teardown}}
       {{forceScrollingElementPosition}}
     ></div>

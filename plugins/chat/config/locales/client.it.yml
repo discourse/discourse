@@ -458,6 +458,7 @@ it:
           other: "<span>%{commaSeparatedUsernames} e altri %{count} utenti hanno reagito con </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Attiva barra degli strumenti"
+        rich_text: "Rich text"
         italic_text: "testo in evidenza"
         bold_text: "testo in grassetto"
         code_text: "testo di codice"

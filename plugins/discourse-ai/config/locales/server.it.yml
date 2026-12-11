@@ -170,6 +170,9 @@ it:
     unknown_model: "Modello IA sconosciuto"
     tools:
       custom_name: "%{name} (personalizzato)"
+      catalog_names:
+        list_categories: "Elenca le categorie"
+        list_tags: "Elenca le etichette"
       presets:
         browse_web_jina:
           name: "Naviga sul web (jina.ai)"
@@ -508,6 +511,9 @@ it:
         errors:
           not_found: "Argomento non trovato."
       edit_category:
+        errors:
+          not_found: "Categoria non trovata."
+      get_category:
         errors:
           not_found: "Categoria non trovata."
       set_category_permissions:

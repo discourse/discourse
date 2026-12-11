@@ -13,6 +13,7 @@ class PostSerializer < BasicPostSerializer
     add_excerpt
     notice_created_by_users
     ignored_user_like_counts
+    base_can_act_opts
   ]
 
   INSTANCE_VARS.each { |v| public_send(:attr_accessor, v) }
@@ -352,12 +353,25 @@ class PostSerializer < BasicPostSerializer
     post_actions = actions
     has_actions = post_actions.present?
     is_staff = scope.is_staff?
-    can_act_opts = {
-      taken_actions: post_actions,
-      notify_flag_types: @post_action_type_view.notify_flag_types,
-      additional_message_types: @post_action_type_view.additional_message_types,
-      post_action_type_view: @post_action_type_view,
-    }
+    already_did_flagging =
+      has_actions && post_actions.keys.intersect?(@post_action_type_view.notify_flag_type_ids)
+
+    can_act_opts =
+      if @base_can_act_opts
+        @base_can_act_opts.merge(
+          taken_actions: post_actions,
+          already_did_flagging: already_did_flagging,
+        )
+      else
+        {
+          taken_actions: post_actions,
+          already_did_flagging: already_did_flagging,
+          notify_flag_types: @post_action_type_view.notify_flag_types,
+          additional_message_types: @post_action_type_view.additional_message_types,
+          disabled_flag_types: @post_action_type_view.disabled_flag_types,
+          post_action_type_view: @post_action_type_view,
+        }
+      end
 
     @post_action_type_view.types.each do |sym, id|
       count_col = :"#{sym}_count"
@@ -366,6 +380,7 @@ class PostSerializer < BasicPostSerializer
       count = [count.to_i - ignored_like_count, 0].max if count && sym == :like
       summary = { id: id, count: count }
 
+      can_act_opts[:action_type_id] = id
       if scope.post_can_act?(object, sym, opts: can_act_opts, can_see_post: can_see_post)
         summary[:can_act] = true
       end
@@ -378,8 +393,10 @@ class PostSerializer < BasicPostSerializer
         summary.delete(:can_act)
       end
 
-      if has_actions && SiteSetting.allow_likes_in_anonymous_mode && sym == :like &&
-           !scope.can_delete_post_action?(post_actions[id])
+      if sym == :like && has_actions &&
+           can_act_opts.fetch(:allow_likes_in_anonymous_mode) {
+             SiteSetting.allow_likes_in_anonymous_mode
+           } && !scope.can_delete_post_action?(post_actions[id])
         summary.delete(:can_act)
       end
 

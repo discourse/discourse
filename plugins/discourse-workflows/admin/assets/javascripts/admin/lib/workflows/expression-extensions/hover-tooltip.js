@@ -1,6 +1,8 @@
 import { lookupWorkflowMethodDoc, walkScope } from "../expression-context.js";
 import { lookupDollarVarDoc } from "./dollar-vars.js";
 
+export const HOVER_TIME = 400;
+
 function renderTooltipContent(doc) {
   if (!doc) {
     return null;
@@ -160,7 +162,7 @@ export function buildHoverTooltip({ cmLanguage, cmView, utils }, { scope }) {
 
       return null;
     },
-    { hoverTime: 400 }
+    { hoverTime: HOVER_TIME }
   );
 
   return [tooltip, keepHoverOnRedraw(ViewPlugin)];

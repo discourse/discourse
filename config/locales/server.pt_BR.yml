@@ -700,6 +700,8 @@ pt_BR:
         category_id: "Categoria"
       post:
         raw: "Corpo"
+      post_localization:
+        raw: "Corpo"
       user_profile:
         bio_raw: "Sobre mim"
       user:

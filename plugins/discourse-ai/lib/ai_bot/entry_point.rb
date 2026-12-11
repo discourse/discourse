@@ -432,6 +432,17 @@ module DiscourseAi
         ) { object.topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD].to_i }
 
         plugin.add_to_serializer(
+          :user_card,
+          :ai_agent_ids,
+          include_condition: -> { scope.is_admin? && SiteSetting.ai_bot_enabled && object.bot? },
+        ) do
+          AiAgent
+            .all_agent_records(enabled_only: false)
+            .select { |agent| agent.user_id == object.id }
+            .map(&:id)
+        end
+
+        plugin.add_to_serializer(
           :topic_view,
           :ai_llm_model_id,
           include_condition: -> do

@@ -63,6 +63,10 @@ pl_PL:
         folded_lines: "Zwinięte wiersze"
         unfolded_lines: "Rozwinięte wiersze"
         to: "do"
+      liquid:
+        sections:
+          tags: "Tagi"
+          filters: "Filtry"
     user_api_key:
       title: 'Autoryzuj "%{application_name}"'
       authorize: "Autoryzuj"
@@ -119,6 +123,9 @@ pl_PL:
         access_permission_remove: "Usuń"
         access_permission_remove_description: "Cofnij uprawnienia temu uprawnionemu"
         add_group: "Dodaj użytkownika lub grupę"
+        grantee_added: "Dodano %{name} jako %{permission}"
+        grantee_removed: "Usunięto %{name}"
+        grantee_permission_changed: "%{name} jest teraz %{permission}"
         mandatory_acl_tooltip: "To uprawnienie jest obowiązkowe dla %{name} i nie można go usunąć"
         mandatory: "Obowiązkowe"
         disallowed: "Niedozwolone"
@@ -393,7 +400,7 @@ pl_PL:
       pt:
         name: portugalski
       pt_BR:
-        name: portugalski
+        name: Portugalski brazylijski
       ro:
         name: rumuński
       ru:
@@ -483,6 +490,9 @@ pl_PL:
     skip_to_last_reply: "Przejdź do ostatniej odpowiedzi"
     skip_to_top: "Przejdź do góry"
     skip_user_nav: "Przejdź do treści profilu"
+    a11y_announcement_separator: ". "
+    color_input:
+      picker: "Wybierz kolor"
     reorder:
       announcement: "Przeniesiono %{label} na pozycję %{position} z %{total}"
       announcement_cross_list: "Przeniesiono %{label} do %{list}, pozycja %{position} z %{total}"
@@ -568,6 +578,7 @@ pl_PL:
       toggle_safe_mode: "Przełącz tryb awaryjny"
       toggle_verbose_localization: "Przełącz szczegółową lokalizację"
       open_styleguide: "Otwórz przewodnik po stylach"
+      become_admin: "Zostań administratorem"
       disable_dev_tools: "Wyłącz narzędzia programistyczne"
       toggle_upcoming_changes_debug: "Przełącz debugowanie nadchodzących zmian"
     s3:
@@ -674,19 +685,6 @@ pl_PL:
       expand: "Rozwiń kroki konfiguracji"
       collapse: "Zwiń kroki konfiguracji"
       dismiss: "Odrzuć konfigurację"
-      tabs_label: "Sposoby zakładania społeczności"
-      step_by_step: "Krok po kroku"
-      agent:
-        tab: "Z agentem AI"
-        intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
-        restart_note: "Niektórzy agenci nawiązują nowe połączenie dopiero po ponownym uruchomieniu. Jeśli Twój agent nie może znaleźć narzędzi tej witryny po zalogowaniu, uruchom ją ponownie lub rozpocznij nowy czat i wklej ponownie monit."
-        prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
-        copy_prompt: "Kopiuj monit"
-        prompt_copied: "Skopiowano monit"
-        safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
-        connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
-        show_prompt: "Pokaż monit"
-        hide_prompt: "Ukryj monit"
       select_theme:
         title: "Dostosuj swoją witrynę"
         description: "Spersonalizuj swoją witrynę za pomocą logo, kolorów i układu."
@@ -1905,6 +1903,62 @@ pl_PL:
         rate_limit_error: "Archiwa konta można pobrać raz dziennie, spróbuj ponownie jutro."
       new_private_message: "Nowa wiadomość"
       private_message: "Wiadomość"
+      profile_badges:
+        favorite: "Ulubione"
+        earned_on: "Zdobyto %{date}"
+        earned_times:
+          one: "Zdobyto %{number} raz (ostatnio dnia %{date})"
+          few: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+          many: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+          other: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "więcej odznaki"
+          few: "więcej odznak"
+          many: "więcej odznak"
+          other: "więcej odznak"
+      profile_page:
+        visits: "Odwiedziny"
+        visits_per_week:
+          one: "%{formatted_number} dzień w tygodniu"
+          few: "%{formatted_number} dni w tygodniu"
+          many: "%{formatted_number} dni w tygodniu"
+          other: "%{formatted_number} dni w tygodniu"
+        visits_per_month:
+          one: "%{formatted_number} dzień w miesiącu"
+          few: "%{formatted_number} dni w miesiącu"
+          many: "%{formatted_number} dni w miesiącu"
+          other: "%{formatted_number} dni w miesiącu"
+        visits_less_than_monthly: "Mniej niż 1 dzień w miesiącu"
+        visit_days:
+          one: "%{formatted_number} dzień"
+          few: "%{formatted_number} dni"
+          many: "%{formatted_number} dni"
+          other: "%{formatted_number} dni"
+        topics_started: "Rozpoczęte tematy"
+        replies: "Odpowiedzi"
+        replies_per_visit: "Około %{formatted_number} przy każdej wizycie"
+        visits_per_reply: "Około 1 na %{formatted_number} odwiedziny"
+        likes_per_post: "Polubienia na wpis"
+        likes_total:
+          one: "%{formatted_number} polubienie ogółem"
+          few: "%{formatted_number} polubienia ogółem"
+          many: "%{formatted_number} polubień ogółem"
+          other: "%{formatted_number} polubień ogółem"
+        more_groups: "+%{count} więcej"
+        trust_level: "Poziom zaufania"
+        trust_level_of: "Poziom zaufania %{level} z %{max}"
+        featured_topic_replies:
+          one: "%{formatted_number} odpowiedź"
+          few: "%{formatted_number} odpowiedzi"
+          many: "%{formatted_number} odpowiedzi"
+          other: "%{formatted_number} odpowiedzi"
+        featured_topic_likes:
+          one: "%{formatted_number} polubienie"
+          few: "%{formatted_number} polubień"
+          many: "%{formatted_number} polubienia"
+          other: "%{formatted_number} polubienia"
       private_message_user: "Wiadomość %{username}"
       private_messages: "Wiadomości"
       filter_posts_in_topic:
@@ -3663,77 +3717,11 @@ pl_PL:
       bad_api_key: "Brak klucza API Klipy lub jest on nieprawidłowy. Sprawdź ustawienia klucza API dla plików GIF."
       error_rate_limit: "Osiągnęliśmy limity szybkości interfejsu GIF API. Poczekaj chwilę i spróbuj ponownie."
       error_search_too_long: "Skróć zapytanie wyszukiwania do mniej niż 50 znaków i spróbuj ponownie."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Polecane"
-          properties: "Właściwości"
-          methods: "Metody"
-          metadata: "Metadane"
-          globals: "Globalne"
-        methods:
-          string:
-            length: "Liczba znaków w ciągu."
-            includes: "Zwraca wartość true, jeśli ciąg zawiera podciąg."
-            startsWith: "Zwraca wartość true, jeśli ciąg zaczyna się od podanych znaków."
-            endsWith: "Zwraca wartość true, jeśli ciąg kończy się podanymi znakami."
-            split: "Dzieli ciąg na tablicę podciągów."
-            replaceAll: "Zastępuje wszystkie wystąpienia szukanego ciągu."
-            replace: "Zastępuje pierwsze wystąpienie ciągu wyszukiwania."
-            trim: "Usuwa spacje z obu końców ciągu."
-            trimStart: "Usuwa odstępy z początku ciągu."
-            trimEnd: "Usuwa odstępy z końca ciągu."
-            toLowerCase: "Zamienia litery w ciągu na małe."
-            toUpperCase: "Zamienia litery w ciąg na wielkie."
-            slice: "Wyodrębnia fragment ciągu znaków."
-            substring: "Zwraca część ciągu pomiędzy dwoma indeksami."
-            indexOf: "Zwraca indeks pierwszego wystąpienia lub -1, jeśli nie zostanie znalezione."
-            match: "Porównuje ciąg znaków z wyrażeniem regularnym."
-            concat: "Łączy jeden lub więcej ciągów znaków."
-          number:
-            toFixed: "Formatuje liczbę, określając stałą liczbę miejsc dziesiętnych."
-            toString: "Zwraca ciąg znaków reprezentujący liczbę."
-            toPrecision: "Formatuje liczbę do określonej precyzji."
-            toLocaleString: "Zwraca reprezentację ciągu uwzględniającą ustawienia regionalne."
-          boolean:
-            toString: "Zmienia wartość „true” na „true”, a „false” na „false”."
-          array:
-            length: "Liczba elementów w tablicy."
-            map: "Tworzy nową tablicę zawierającą wyniki wywołania funkcji dla każdego elementu."
-            filter: "Tworzy nową tablicę z elementami, które przeszły test."
-            find: "Zwraca pierwszy element spełniający funkcję testującą."
-            includes: "Zwraca wartość true, jeśli tablica zawiera określoną wartość."
-            join: "Łączy wszystkie elementy w ciąg."
-            slice: "Zwraca płytką kopię części tablicy."
-            sort: "Sortuje elementy tablicy na swoim miejscu."
-            reverse: "Odwraca kolejność elementów."
-            reduce: "Zredukuje tablicę do pojedynczej wartości."
-            indexOf: "Zwraca pierwszy indeks wartości lub -1, jeśli nie zostanie znaleziony."
-            concat: "Łączy tablice i/lub wartości w nową tablicę."
-          date:
-            toISOString: "Zwraca datę jako ciąg ISO 8601."
-            toLocaleDateString: "Zwraca ciąg daty uwzględniający ustawienia regionalne."
-            getTime: "Zwraca liczbę milisekund od początku epoki Uniksa."
-            getFullYear: "Zwraca czterocyfrowy rok."
-            getMonth: "Zwraca miesiąc (0-11)."
-            getDate: "Zwraca dzień miesiąca (1-31)."
-            getHours: "Zwraca godzinę (0-23)."
-            getMinutes: "Zwraca minuty (0-59)."
-            toLocaleString: "Zwraca ciąg daty i godziny uwzględniający ustawienia regionalne."
-        globals:
-          Math: "Stałe i funkcje matematyczne (Math.round, Math.random itp.)"
-          JSON: "Analiza składniowa i serializacja JSON (JSON.parse, JSON.stringify)."
-          Object: "Narzędzia obiektowe (Object.keys, Object.values, Object.entries)."
-          Array: "Narzędzia tablicowe (Array.isArray, Array.from)."
-          String: "Konstruktory ciągów znaków i narzędzia pomocnicze."
-          Number: "Narzędzia liczbowe (Number.isInteger, Number.parseFloat)."
-          Date: "Konstruktor daty. Użyj nowej Date(), aby utworzyć daty."
-          parseInt: "Analizuje ciąg znaków i zwraca liczbę całkowitą."
-          parseFloat: "Analizuje ciąg znaków i zwraca liczbę zmiennoprzecinkową."
-          encodeURIComponent: "Koduje komponent URI poprzez zastąpienie znaków specjalnych."
-          decodeURIComponent: "Dekoduje zakodowany komponent URI."
-          isNaN: "Zwraca wartość true, jeśli wartość jest NaN."
-          isFinite: "Zwraca wartość true, jeżeli wartość jest liczbą skończoną."
+    composer_picker:
+      label: "Wybór emoji i GIF-ów"
+      tabs:
+        emoji: "Emoji"
+        gifs: "GIF-y"
     composer:
       autocomplete:
         username_missing: "W wybranym wyniku autouzupełniania brakuje nazwy użytkownika."
@@ -3907,6 +3895,8 @@ pl_PL:
       blockquote_title: "Cytat blokowy"
       blockquote_text: "Cytat"
       heading_text: "Nagłówek"
+      strikethrough_title: "Przekreślenie"
+      strikethrough_text: "tekst przekreślony"
       code_title: "Tekst sformatowany"
       code_text: "Sformatowany blok tekstu poprzedź 4 spacjami"
       paste_code_text: "tutaj wpisz lub wklej kod"
@@ -4401,6 +4391,7 @@ pl_PL:
         post:
           count:
             label: Wpisy
+            invalid_range: "Minimalna liczba wpisów nie może być większa od maksymalnej liczby wpisów."
           min:
             placeholder: minimum
             aria_label: filtruj według minimalnej liczby wpisów
@@ -4414,6 +4405,7 @@ pl_PL:
             after: po
         views:
           label: Odsłony
+          invalid_range: "Minimalna liczba wyświetleń nie może być większa od maksymalnej liczby wyświetleń."
         min_views:
           placeholder: minimum
           aria_label: filtruj według minimalnych wyświetleń
@@ -6224,7 +6216,11 @@ pl_PL:
     history_capped_revisions: "Historia, ostatnie 100 wersji"
     history: "Historia"
     raw_email:
-      title: "E-mail przychodzący"
+      title: "Przychodząca poczta e-mail"
+      view: "Wyświetl przychodzące wiadomości e-mail"
+      formats: "Format wiadomości e-mail"
+      download: "Pobierz (.eml)"
+      open_html: "Otwórz HTML"
       not_available: "Niedostępne!"
     categories_list: "Lista Kategorii"
     filters:
@@ -10216,6 +10212,9 @@ pl_PL:
           delete: "Usuń"
           toggle_preview: "Przełącz podgląd"
         new_template_form:
+          output:
+            label: "Szablon wyjściowy"
+            description: "Opcjonalny format Markdown dla wpisu. Wstaw odpowiedź, podając jej identyfikator pola, na przykład %{example}; obsługiwane są tagi Liquid oraz filtry „join” i „default”. Pozostaw to pole puste, aby użyć domyślnych nagłówków i odpowiedzi."
           submit: "Zapisz"
           cancel: "Anuluj"
           name:
@@ -11038,6 +11037,11 @@ pl_PL:
           modal_no: "Nie, wprowadź zmianę odtąd, na przyszłość"
         simple_list:
           add_item: "Dodaj element…"
+        color_list:
+          add: "Dodaj kolumnę"
+          already_listed: "Już na liście"
+          color: "Kolor %{position}"
+          new_color: "Nowy kolor"
         json_schema:
           edit: Uruchom edytor
           modal_title: "Edytuj %{name}"
@@ -11048,6 +11052,7 @@ pl_PL:
           add_document_types: "Dokumenty"
           add_types_title: "Zezwalaj na rozszerzenia %{types}"
           add_types_toast: "%{types} dodane typy plików"
+          already_allowed: "Już dozwolone: %{types}"
         mandatory_group: "Grupa jest obowiązkowa"
         requires_confirmation_messages:
           default:

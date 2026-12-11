@@ -704,6 +704,8 @@ es:
         category_id: "Categoría"
       post:
         raw: "Cuerpo"
+      post_localization:
+        raw: "Cuerpo"
       user_profile:
         bio_raw: "Acerca de mí"
       user:

@@ -2,7 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { click, settled, triggerKeyEvent, visit } from "@ember/test-helpers";
+import {
+  click,
+  settled,
+  triggerKeyEvent,
+  visit,
+  waitUntil,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { registerTemporaryModule } from "discourse/tests/helpers/temporary-module-helper";
@@ -236,6 +242,79 @@ acceptance("Modal service: component-based API", function () {
     button.remove();
 
     await click(".d-modal .modal-close");
+    assert.dom(".d-modal").doesNotExist();
+  });
+
+  test("loads a modal from a function that imports it", async function (assert) {
+    await visit("/");
+
+    const modalService = getOwner(this).lookup("service:modal");
+
+    const promise = modalService.show(async () => ({ default: MyModalClass }), {
+      model: { text: "loaded" },
+    });
+    await settled();
+
+    assert.dom(".d-modal .d-modal__body").hasText("Modal content is loaded");
+
+    await click(".custom-data");
+    assert.deepEqual(await promise, { hello: "world" });
+  });
+
+  test("shows a loading modal until a slow modal loads", async function (assert) {
+    await visit("/");
+
+    const modalService = getOwner(this).lookup("service:modal");
+
+    let resolveLoad;
+    modalService.show(() => new Promise((resolve) => (resolveLoad = resolve)), {
+      model: { text: "loaded" },
+    });
+
+    await waitUntil(() => document.querySelector(".d-modal--loading"));
+    assert.dom(".d-modal--loading .spinner").exists("shows a spinner");
+
+    resolveLoad({ default: MyModalClass });
+    await settled();
+
+    assert.dom(".d-modal--loading").doesNotExist();
+    assert.dom(".d-modal .d-modal__body").hasText("Modal content is loaded");
+  });
+
+  test("ignores a modal that loads after it was closed", async function (assert) {
+    await visit("/");
+
+    const modalService = getOwner(this).lookup("service:modal");
+
+    let resolveLoad;
+    const promise = modalService.show(
+      () => new Promise((resolve) => (resolveLoad = resolve))
+    );
+
+    await waitUntil(() => document.querySelector(".d-modal--loading"));
+    // Not awaited: `click` waits for the pending load to settle.
+    const clicked = click(".d-modal--loading .modal-close");
+
+    assert.deepEqual(await promise, {
+      initiatedBy: CLOSE_INITIATED_BY_BUTTON,
+    });
+
+    resolveLoad({ default: MyModalClass });
+    await clicked;
+
+    assert.dom(".d-modal").doesNotExist();
+  });
+
+  test("rejects when the modal fails to load", async function (assert) {
+    await visit("/");
+
+    const modalService = getOwner(this).lookup("service:modal");
+    const error = new Error("failed to load");
+
+    const promise = modalService.show(() => Promise.reject(error));
+
+    await assert.rejects(promise, error);
+    await settled();
     assert.dom(".d-modal").doesNotExist();
   });
 

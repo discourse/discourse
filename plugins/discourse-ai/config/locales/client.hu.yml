@@ -254,10 +254,14 @@ hu:
           more: "+%{count} további"
           fewer: "Kevesebb megjelenítése"
         tools_modal:
+          description: "Leírás"
           group: "Csoport"
           selected: "kiválasztva (%{count})"
           all_groups: "Összes csoport"
           group_count: "%{name} (%{count})"
+          selected_count_label: "kiválasztott"
+          mcp_server_assigned: "Kiosztott"
+          mcp_server_unassigned: "Nem kiosztott"
         name: "Név"
         edit: "Szerkesztés"
         export: "Exportálás"
@@ -266,9 +270,6 @@ hu:
         user: Felhasználó
         save: "Mentés"
         enabled: "Engedélyezve?"
-        mcp_tools_modal:
-          select_all: "Összes kiválasztása"
-          clear_all: "Összes törlése"
         duplicate: "Megkettőz"
         copy_name: "%{name} másolata"
         delete: "Törlés"

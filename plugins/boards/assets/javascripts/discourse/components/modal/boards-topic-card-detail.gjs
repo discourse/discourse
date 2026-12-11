@@ -19,7 +19,6 @@ import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { loadCategory } from "../../lib/boards-categories.js";
-import { columnColorVariable } from "../../lib/boards-column-helpers.js";
 
 export default class BoardsTopicCardDetail extends Component {
   @service currentUser;
@@ -83,14 +82,6 @@ export default class BoardsTopicCardDetail extends Component {
     });
   }
 
-  get columnData() {
-    const { columnTitle, columnIcon, columnColor } = this.args.model;
-    if (!columnTitle) {
-      return null;
-    }
-    return { title: columnTitle, icon: columnIcon, color: columnColor };
-  }
-
   get tagsHtml() {
     if (!this.topic?.tags?.length) {
       return null;
@@ -135,25 +126,9 @@ export default class BoardsTopicCardDetail extends Component {
     >
       <:belowModalTitle>
         {{#if
-          (or
-            this.topic.category_id
-            this.tagsHtml
-            this.allAssignedUsers.length
-            this.columnData
-          )
+          (or this.topic.category_id this.tagsHtml this.allAssignedUsers.length)
         }}
           <div class="discourse-boards-topic-card-detail__meta">
-            {{#if this.columnData}}
-              <span
-                class="discourse-boards-column__title"
-                style={{columnColorVariable this.columnData.color}}
-              >
-                {{#if this.columnData.icon}}{{dIcon
-                    this.columnData.icon
-                  }}{{/if}}
-                {{this.columnData.title}}
-              </span>
-            {{/if}}
             {{#if this.topic.category_id}}
               <DAsyncContent
                 @asyncData={{loadCategory}}

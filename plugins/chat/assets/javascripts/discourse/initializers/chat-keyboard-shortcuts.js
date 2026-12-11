@@ -1,6 +1,5 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
 
 export default {
   name: "chat-keyboard-shortcuts",
@@ -12,6 +11,7 @@ export default {
     }
 
     const router = container.lookup("service:router");
+    const siteSettings = container.lookup("service:site-settings");
     const appEvents = container.lookup("service:app-events");
     const modal = container.lookup("service:modal");
     const chatStateManager = container.lookup("service:chat-state-manager");
@@ -29,7 +29,10 @@ export default {
       }
       e.preventDefault();
       e.stopPropagation();
-      modal.show(ChatModalNewMessage);
+      modal.show(
+        () =>
+          import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+      );
     };
 
     const handleMoveUpShortcut = (e) => {
@@ -57,7 +60,7 @@ export default {
     };
 
     const isChatComposer = (el) =>
-      !!el?.classList?.contains("chat-composer__input");
+      el.classList.contains("chat-composer__input");
     const isInputSelection = (el) => {
       const inputs = ["input", "textarea", "select", "button"];
       const elementTagName = el?.tagName.toLowerCase();
@@ -67,29 +70,6 @@ export default {
         !!el?.closest('[contenteditable="true"]')
       );
     };
-    const modifyComposerSelection = (event, type) => {
-      if (!isChatComposer(event.target)) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      appEvents.trigger("chat:modify-selection", event, {
-        type,
-        context: event.target.dataset.chatComposerContext,
-      });
-    };
-
-    const openInsertLinkModal = (event) => {
-      if (!isChatComposer(event.target)) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      appEvents.trigger("chat:open-insert-link-modal", event, {
-        context: event.target.dataset.chatComposerContext,
-      });
-    };
-
     const toggleChatDrawer = (event) => {
       if (isInputSelection(event.target)) {
         return;
@@ -204,67 +184,22 @@ export default {
         global: true,
       });
 
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+b`,
-        (event) => modifyComposerSelection(event, "bold"),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_bold",
-            definition: {
-              keys1: ["meta", "b"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+i`,
-        (event) => modifyComposerSelection(event, "italic"),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_italic",
-            definition: {
-              keys1: ["meta", "i"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+e`,
-        (event) => modifyComposerSelection(event, "code"),
-        {
-          global: true,
-          context: (event) => isChatComposer(event.target),
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_code",
-            definition: {
-              keys1: ["meta", "e"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+l`,
-        (event) => openInsertLinkModal(event),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.open_insert_link_modal",
-            definition: {
-              keys1: ["meta", "l"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
+      // bound by the composer's editor
+      for (const [keys, name] of [
+        [["meta", "b"], "composer_bold"],
+        [["meta", "i"], "composer_italic"],
+        [["meta", "e"], "composer_code"],
+        [["meta", "l"], "open_insert_link_modal"],
+        ...(siteSettings.enable_composer_picker_and_rich_chat
+          ? [[["meta", "shift", "f"], "composer_formatting_bar"]]
+          : []),
+      ]) {
+        api.addKeyboardShortcutHelp({
+          category: "chat",
+          name: `chat.keyboard_shortcuts.${name}`,
+          definition: { keys1: keys, keysDelimiter: "plus" },
+        });
+      }
       api.addKeyboardShortcut(`-`, (event) => toggleChatDrawer(event), {
         global: true,
         help: {

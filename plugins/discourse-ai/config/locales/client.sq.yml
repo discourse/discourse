@@ -196,6 +196,7 @@ sq:
           more: "+%{count} tjetër"
           fewer: "Trego më pak"
         tools_modal:
+          description: "Përshkrimi"
           group: "Grupi"
           selected: "të zgjedhura (%{count})"
           all_groups: "Të gjitha grupet"

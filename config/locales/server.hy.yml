@@ -366,6 +366,8 @@ hy:
         category_id: "Կատեգորիա"
       post:
         raw: "Տեքստ"
+      post_localization:
+        raw: "Բովանդակություն"
       user_profile:
         bio_raw: "Իմ Մասին"
       user:

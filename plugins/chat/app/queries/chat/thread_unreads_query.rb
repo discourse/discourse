@@ -51,16 +51,17 @@ module Chat
 
       # The CTE picks the candidate thread set up front — at most MAX_THREADS,
       # ordered by recency — and resolves the static per-thread filters
-      # (muted channel, threading_enabled, force) into columns. The two
-      # LATERAL aggregates then run once per candidate, instead of three
-      # correlated subqueries running per row of every membership the user has.
+      # (muted channel, threading_enabled, force) into columns. The unread_calc
+      # LATERAL aggregate runs once per candidate, while unread_mentions is
+      # materialized once and aggregated via mention_counts instead of running
+      # Notification::Feed visibility checks inside a LATERAL per candidate thread.
       #
       # The user_chat_channel_memberships join is INNER on purpose: a thread
       # membership can outlive channel access (group removal, leave, etc.),
       # and we must not surface unread/mention metadata for a channel the
       # user can no longer access.
       sql = <<~SQL
-        WITH limited_memberships AS (
+        WITH limited_memberships AS MATERIALIZED (
           SELECT
             memberships.thread_id,
             memberships.last_read_message_id,
@@ -81,11 +82,33 @@ module Chat
           #{thread_ids.present? ? "AND chat_threads.id IN (:thread_ids)" : ""}
           ORDER BY chat_threads.last_message_id DESC NULLS LAST
           LIMIT :limit
+        ),
+        unread_mentions AS MATERIALIZED (
+          SELECT #{::Notification::Feed.data_id("chat_message_id")} AS chat_message_id
+          FROM (#{unread_mentions}) notifications
+          WHERE EXISTS (
+            SELECT 1
+            FROM limited_memberships
+            WHERE threading_enabled AND NOT channel_muted
+          )
+        ),
+        mention_counts AS (
+          SELECT
+            lm.thread_id,
+            COUNT(*) AS cnt
+          FROM unread_mentions um
+          INNER JOIN chat_messages cm ON cm.id = um.chat_message_id
+          INNER JOIN limited_memberships lm ON lm.thread_id = cm.thread_id
+          WHERE cm.deleted_at IS NULL
+            AND cm.id > COALESCE(lm.last_read_message_id, 0)
+            AND lm.threading_enabled
+            AND NOT lm.channel_muted
+          GROUP BY lm.thread_id
         )
         SELECT
           CASE WHEN lm.notification_level = :tracking_level
                THEN COALESCE(unread_calc.cnt, 0) ELSE 0 END AS unread_count,
-          COALESCE(mention_calc.cnt, 0) AS mention_count,
+          COALESCE(mc.cnt, 0) AS mention_count,
           CASE WHEN lm.notification_level = :watching_level
                THEN COALESCE(unread_calc.cnt, 0) ELSE 0 END AS watched_threads_unread_count,
           lm.channel_id,
@@ -106,16 +129,7 @@ module Chat
               WHERE om.id = lm.original_message_id AND om.deleted_at IS NULL
             )
         ) unread_calc ON true
-        LEFT JOIN LATERAL (
-          SELECT COUNT(*) AS cnt
-          FROM (#{unread_mentions}) notifications
-          INNER JOIN chat_messages cm ON cm.id = #{::Notification::Feed.data_id("chat_message_id")}
-          WHERE cm.thread_id = lm.thread_id
-            AND cm.deleted_at IS NULL
-            AND cm.id > COALESCE(lm.last_read_message_id, 0)
-            AND lm.threading_enabled
-            AND NOT lm.channel_muted
-        ) mention_calc ON true
+        LEFT JOIN mention_counts mc ON mc.thread_id = lm.thread_id
       SQL
 
       sql = <<~SQL if !include_read

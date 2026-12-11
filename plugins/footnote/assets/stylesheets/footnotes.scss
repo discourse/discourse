@@ -1,6 +1,4 @@
 .inline-footnotes {
-  counter-reset: inline-footnote;
-
   a.expand-footnote {
     user-select: none;
     display: inline-block;
@@ -8,11 +6,10 @@
     &::after {
       padding: 0 0.125em;
       display: inline-block;
-      content: "[" counter(inline-footnote) "]";
+      content: "[" attr(data-footnote-number) "]";
       vertical-align: super;
       font-size: 0.75rem;
       line-height: 1;
-      counter-increment: inline-footnote;
     }
   }
 

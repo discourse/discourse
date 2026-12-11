@@ -47,6 +47,20 @@ RSpec.describe Email::Receiver do
       }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
     end
 
+    it "rejects a wide message with a blank boundary before building its parts" do
+      allow(Mail::Part).to receive(:new).and_call_original
+
+      [nil, "", " "].each do |boundary|
+        expect {
+          Email::Receiver.new(
+            wide_mime_email(Email::Receiver::MAX_MIME_PARTS + 10, boundary: boundary),
+          )
+        }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
+      end
+
+      expect(Mail::Part).not_to have_received(:new)
+    end
+
     it "accepts a message within the maximum number of parts" do
       expect {
         Email::Receiver.new(wide_mime_email(Email::Receiver::MAX_MIME_PARTS - 1))

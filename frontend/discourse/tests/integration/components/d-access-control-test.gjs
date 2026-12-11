@@ -93,6 +93,67 @@ function rowNames() {
 module("Integration | Component | DAccessControl", function (hooks) {
   setupRenderingTest(hooks);
 
+  test("edits a local override and restores the inherited role", async function (assert) {
+    this.site.access_control = { acl_inheritance: [aclTarget.type] };
+    const state = controlledState();
+    const row =
+      '.d-access-control__row[data-row-type="group"][data-row-id="42"]';
+
+    pretender.get("/access-control/inherited.json", () =>
+      response({
+        inherited_acl: [
+          {
+            type: "group",
+            id: 42,
+            display_name: "Team A",
+            permission: "view",
+            inherited_from: "Support",
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @aclTarget={{aclTarget}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+
+    assert.dom(row).hasClass("--inherited", "loads the parent's grant");
+    assert.deepEqual(
+      state.acl,
+      [],
+      "loading the inherited row leaves the local ACL empty"
+    );
+
+    await selectPermission("edit", row);
+
+    assert.deepEqual(
+      state.acl,
+      [{ type: "group", id: 42, display_name: "Team A", permission: "edit" }],
+      "changing the role creates a local grant without inheritance metadata"
+    );
+
+    await selectPermission("remove", row);
+
+    assert.deepEqual(
+      state.acl,
+      [],
+      "restoring inheritance removes the local grant"
+    );
+    assert
+      .dom(`${row} .d-access-control__permission`)
+      .hasText(
+        i18n("access_control.manage.access_permission_viewer"),
+        "the inherited role is shown again"
+      );
+  });
+
   test("hydrates missing group and user display names", async function (assert) {
     const state = controlledState([
       { type: "group", id: 42, permission: "edit" },
@@ -202,9 +263,219 @@ module("Integration | Component | DAccessControl", function (hooks) {
     assert
       .dom(".d-access-control__row .d-access-control__item-name")
       .hasText("Team A", "renders the newly added group row");
+  });
+
+  test("announces each grantee it adds, with its permission", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const announced = () => a11y.announcementHistory.map(({ text }) => text);
+    const state = controlledState();
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    const chooser = selectKit(".d-access-control__chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue("group:42");
+
+    assert.true(
+      announced().includes("Added Team A as Editor"),
+      "a group is announced by the name its row shows"
+    );
+
+    await chooser.expand();
+    await chooser.selectRowByValue(`group:${AUTO_GROUPS.trust_level_0.id}`);
+
+    assert.true(
+      announced().includes("Added Trust level 0 as Viewer"),
+      "with the permission it was given"
+    );
+  });
+
+  test("announces a grantee's new permission", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      { type: "group", id: 1001, permission: "edit", display_name: "Alpha" },
+      { type: "group", id: 1002, permission: "edit", display_name: "Beta" },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission(
+      "view",
+      ".d-access-control__row[data-row-id='1002']"
+    );
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "Beta is now Viewer"
+      ),
+      "the change is announced by the row's name and the permission's label"
+    );
+  });
+
+  test("announces a grantee made owner with the owner label", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      {
+        type: "user",
+        id: 7,
+        permission: "edit",
+        username: "martin",
+        display_name: "martin",
+      },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @canManageOwners={{true}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission(
+      "owner",
+      '.d-access-control__row[data-row-type="user"][data-row-id="7"]'
+    );
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "martin is now Owner"
+      ),
+      "the permission is named as the menu names it"
+    );
+  });
+
+  test("announces the grantee it removes", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      {
+        type: "group",
+        id: 999,
+        permission: "view",
+        display_name: "Some Group",
+      },
+      {
+        type: "group",
+        id: 1001,
+        permission: "edit",
+        display_name: "Another Group",
+      },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission("remove");
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "Removed Another Group"
+      ),
+      "the removed row is announced by the name it showed"
+    );
+  });
+
+  test("keeps focus on a row's permission button when its permission changes", async function (assert) {
+    const state = controlledState([
+      { type: "group", id: 1001, permission: "edit", display_name: "Alpha" },
+      { type: "group", id: 1002, permission: "edit", display_name: "Beta" },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    const beta = ".d-access-control__row[data-row-id='1002']";
+    await selectPermission("view", beta);
+
     assert
-      .dom(".d-access-control__row .d-icon-user-group")
-      .exists("renders the generic group icon");
+      .dom(`${beta} .d-access-control__permission`)
+      .isFocused("focus stays on the row's button")
+      .hasText(i18n("access_control.manage.access_permission_viewer"));
+  });
+
+  test("moves focus to the next row after a removal, else the previous one", async function (assert) {
+    const state = controlledState([
+      { type: "group", id: 1001, permission: "edit", display_name: "Alpha" },
+      { type: "group", id: 1002, permission: "edit", display_name: "Beta" },
+      { type: "group", id: 1003, permission: "edit", display_name: "Gamma" },
+    ]);
+    const button = (id) =>
+      `.d-access-control__row[data-row-id='${id}'] .d-access-control__permission`;
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission(
+      "remove",
+      ".d-access-control__row[data-row-id='1002']"
+    );
+
+    assert.dom(button(1003)).isFocused("the next row takes focus");
+
+    await selectPermission(
+      "remove",
+      ".d-access-control__row[data-row-id='1003']"
+    );
+
+    assert
+      .dom(button(1001))
+      .isFocused("the previous row takes focus at the end");
+  });
+
+  test("moves focus to the add box when the last grant is removed", async function (assert) {
+    const state = controlledState([
+      { type: "group", id: 1001, permission: "edit", display_name: "Alpha" },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission("remove");
+
+    assert.dom(".d-access-control__row").doesNotExist();
+    assert
+      .dom(".d-access-control__chooser .select-kit-header")
+      .isFocused("the add box takes focus");
   });
 
   test("a read-only default group is added with the view permission", async function (assert) {
@@ -230,9 +501,6 @@ module("Integration | Component | DAccessControl", function (hooks) {
       "view",
       "applies the default view permission for a read-only default group"
     );
-    assert
-      .dom(".d-access-control__row .d-icon-user-group")
-      .exists("renders the generic group icon when the group has no flair");
   });
 
   test("searches grantees using the access control search endpoint", async function (assert) {
@@ -478,7 +746,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .dom(".d-access-control__row")
       .exists({ count: 2 }, "renders a row per acl entry");
 
-    const rows = [...document.querySelectorAll(".d-access-control__row")];
+    const rows = findAll(".d-access-control__row");
 
     assert
       .dom(".d-access-control__item-name", rows[0])
@@ -573,42 +841,6 @@ module("Integration | Component | DAccessControl", function (hooks) {
     );
   });
 
-  test("uses the default permission option labels", async function (assert) {
-    const state = controlledState([
-      {
-        type: "group",
-        id: 999,
-        permission: "view",
-        display_name: "Some Group",
-      },
-    ]);
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @groups={{GROUPS}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    await expandPermissionMenu();
-
-    assert
-      .dom(permissionOptionLabel("view"))
-      .hasText(
-        i18n("access_control.manage.access_permission_viewer"),
-        "renders the default viewer option"
-      );
-    assert
-      .dom(permissionOptionLabel("edit"))
-      .hasText(
-        i18n("access_control.manage.access_permission_editor"),
-        "renders the default editor option"
-      );
-  });
-
   test("filters banned permissions for the matching grantee", async function (assert) {
     this.site.access_control = {
       banned_acl: {
@@ -664,236 +896,6 @@ module("Integration | Component | DAccessControl", function (hooks) {
     assert
       .dom(permissionOptionSelector("remove"))
       .exists("keeps the remove action");
-  });
-
-  test("puts mandatory permissions at the top of the rows and disables removing the permission", async function (assert) {
-    const state = controlledState([
-      {
-        type: "group",
-        id: 999,
-        permission: "view",
-        display_name: "Some Group",
-        mandatory: true,
-      },
-      {
-        type: "group",
-        id: 1001,
-        permission: "edit",
-        display_name: "Another Group",
-      },
-    ]);
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @groups={{GROUPS}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    const rows = [...document.querySelectorAll(".d-access-control__row")];
-    assert.dom(rows[0]).hasClass("--mandatory", "the mandatory row is first");
-    assert
-      .dom(".d-access-control__permission", rows[0])
-      .isDisabled("the mandatory row's permission select is disabled");
-  });
-
-  test("renders an owner after mandatory rows without a mandatory badge when ownership cannot be managed", async function (assert) {
-    const state = controlledState([
-      {
-        type: "group",
-        id: 999,
-        permission: "view",
-        display_name: "Alpha Group",
-        mandatory: true,
-      },
-      {
-        type: "user",
-        id: 7,
-        permission: "owner",
-        username: "martin",
-        name: "Martin Brennan",
-        display_name: "martin",
-        avatar_template: "/letter_avatar_proxy/v4/letter/m/{size}.png",
-      },
-    ]);
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @groups={{GROUPS}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    const ownerRow =
-      '.d-access-control__row[data-row-type="user"][data-row-id="7"]';
-    const rows = findAll(".d-access-control__row");
-
-    assert
-      .dom(rows[0])
-      .hasAttribute("data-row-id", "999", "renders the mandatory row first");
-    assert
-      .dom(rows[1])
-      .hasAttribute(
-        "data-row-id",
-        "7",
-        "renders the owner after mandatory rows"
-      );
-    assert.dom(ownerRow).hasClass("--owner", "identifies the row as the owner");
-    assert
-      .dom(ownerRow)
-      .doesNotHaveClass(
-        "--mandatory",
-        "does not identify the owner as mandatory"
-      );
-    assert
-      .dom(`${ownerRow} .d-access-control__item-name`)
-      .includesText("martin", "renders the owner's identity");
-    assert.dom(`${ownerRow} .avatar`).exists("renders the owner's avatar");
-    assert
-      .dom(`${ownerRow} .d-access-control__tooltip`)
-      .doesNotExist("does not show a mandatory badge for the owner");
-    assert
-      .dom(`${ownerRow} .d-access-control__permission`)
-      .hasText(
-        i18n("access_control.manage.access_permission_owner"),
-        "labels the permission as Owner"
-      )
-      .isDisabled("prevents changing or removing the owner");
-  });
-
-  test("offers only Owner and Remove for an owner manager", async function (assert) {
-    const state = controlledState([
-      {
-        type: "user",
-        id: 7,
-        permission: "owner",
-        username: "martin",
-        display_name: "martin",
-      },
-    ]);
-    const ownerRow =
-      '.d-access-control__row[data-row-type="user"][data-row-id="7"]';
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @aclTarget={{aclTarget}}
-          @canManageOwners={{true}}
-          @groups={{GROUPS}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    assert
-      .dom(`${ownerRow} .d-access-control__permission`)
-      .isEnabled("allows ownership management");
-
-    await expandPermissionMenu(ownerRow);
-
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .exists("keeps the current Owner option");
-    assert.dom(permissionOptionDescription("owner")).hasText(
-      i18n("access_control.manage.access_permission_owner_description", {
-        target: aclTarget.name,
-      }),
-      "describes the owner's control over the target"
-    );
-    assert
-      .dom(permissionOptionSelector("remove"))
-      .exists("offers the Remove action");
-    assert
-      .dom(permissionOptionSelector("view"))
-      .doesNotExist("does not allow downgrading the owner to Viewer");
-    assert
-      .dom(permissionOptionSelector("edit"))
-      .doesNotExist("does not allow downgrading the owner to Editor");
-  });
-
-  test("offers ownership only for user rows when ownership can be managed", async function (assert) {
-    const state = controlledState([
-      {
-        type: "group",
-        id: 999,
-        permission: "view",
-        display_name: "Some Group",
-      },
-      {
-        type: "user",
-        id: 7,
-        permission: "edit",
-        username: "martin",
-        display_name: "martin",
-      },
-    ]);
-    const groupRow =
-      '.d-access-control__row[data-row-type="group"][data-row-id="999"]';
-    const userRow =
-      '.d-access-control__row[data-row-type="user"][data-row-id="7"]';
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @canManageOwners={{true}}
-          @groups={{GROUPS}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    await expandPermissionMenu(userRow);
-
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .exists("offers Owner for a user");
-
-    await expandPermissionMenu(userRow);
-    await expandPermissionMenu(groupRow);
-
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .doesNotExist("does not offer Owner for a group");
-  });
-
-  test("does not offer ownership for user rows on a new target", async function (assert) {
-    const state = controlledState([
-      {
-        type: "user",
-        id: 7,
-        permission: "edit",
-        username: "martin",
-        display_name: "martin",
-      },
-    ]);
-    const userRow =
-      '.d-access-control__row[data-row-type="user"][data-row-id="7"]';
-
-    await render(
-      <template>
-        <DAccessControl
-          @acl={{state.acl}}
-          @canManageOwners={{true}}
-          @groups={{GROUPS}}
-          @isNew={{true}}
-          @onChange={{state.onChange}}
-        />
-      </template>
-    );
-
-    await expandPermissionMenu(userRow);
-
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .doesNotExist("does not offer Owner during target creation");
   });
 
   test("allows an owner manager to remove their own owner row", async function (assert) {
@@ -1043,6 +1045,11 @@ module("Integration | Component | DAccessControl", function (hooks) {
       ["group", "user", "user", "group", "group", "user"],
       "keeps regular groups before regular users"
     );
+    assert
+      .dom(
+        '.d-access-control__row[data-row-type="user"][data-row-id="3"] .d-access-control__permission'
+      )
+      .isDisabled("locks the owner row without ownership management");
   });
 
   test("injects mandatory acl rows for the target", async function (assert) {
@@ -1079,7 +1086,8 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .hasText(
         i18n("access_control.manage.access_permission_editor"),
         "uses the mandatory permission"
-      );
+      )
+      .isDisabled("locks the injected mandatory grant");
     assert.strictEqual(
       state.onChangeCalls.length,
       0,
@@ -1128,6 +1136,65 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
 module("Integration | Component | DAccessControlField", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("submits propagation on the selected grant", async function (assert) {
+    this.site.access_control = { acl_propagation: [aclTarget.type] };
+    const qa = {
+      type: "group",
+      id: 42,
+      permission: "view",
+      display_name: "QA",
+    };
+    const productLead = {
+      type: "user",
+      id: 7,
+      permission: "view",
+      display_name: "Product lead",
+    };
+    const initial = { acl: [qa, productLead] };
+    const expectedAcl = [qa, { ...productLead, apply_to_children: true }];
+    let submitted;
+    const onSubmit = (value) => (submitted = value);
+
+    pretender.post("/access-control/evaluate.json", (request) => {
+      assert.deepEqual(
+        JSON.parse(request.requestBody),
+        {
+          target_type: aclTarget.type,
+          target_id: aclTarget.id,
+          new_acl: expectedAcl,
+        },
+        "the proposed scope is sent on only the changed grant"
+      );
+      return response({});
+    });
+
+    await render(
+      <template>
+        <Form @data={{initial}} @onSubmit={{onSubmit}} as |form|>
+          <DAccessControlField
+            @aclTarget={{aclTarget}}
+            @form={{form}}
+            @isNew={{true}}
+            @title="Permissions"
+          />
+          <form.Submit />
+        </Form>
+      </template>
+    );
+
+    await click('[data-row-id="7"] .d-access-control__grant-propagation');
+    assert
+      .dom('[data-row-id="42"] .d-access-control__grant-propagation')
+      .isNotChecked("leaves the other grantee's checkbox off");
+    await click("button[type=submit]");
+
+    assert.deepEqual(
+      submitted.acl,
+      expectedAcl,
+      "the final form payload carries the grant scope"
+    );
+  });
 
   test("binds a named field and updates FormKit without an onChange callback", async function (assert) {
     this.currentUser = logIn(this.owner);

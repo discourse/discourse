@@ -207,10 +207,13 @@ nb_NO:
           more: "+%{count} mer"
           fewer: "Vis færre"
         tools_modal:
+          description: "Beskrivelse"
           group: "Gruppe"
           selected: "valgte (%{count})"
           all_groups: "Alle grupper"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valgt"
+          mcp_server_assigned: "Tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"

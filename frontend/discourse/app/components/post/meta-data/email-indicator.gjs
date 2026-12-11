@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
 import { service } from "@ember/service";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -22,25 +21,20 @@ export default class PostMetaDataEmailIndicator extends Component {
       : i18n("post.via_email");
   }
 
-  @action
-  onShowRawEmail() {
-    if (this.canViewRawEmail) {
-      this.args.showRawEmail();
-    }
-  }
-
   <template>
-    {{! eslint-disable ember/template-no-invalid-interactive }}
-    <div
-      class={{dConcatClass
-        "post-info"
-        "via-email"
-        (if this.canViewRawEmail "raw-email")
-      }}
-      title={{this.title}}
-      {{on "click" this.onShowRawEmail}}
-    >
-      {{dIcon this.icon}}
-    </div>
+    {{#if this.canViewRawEmail}}
+      <DButton
+        aria-haspopup="dialog"
+        class="post-info via-email raw-email btn-flat"
+        @action={{@showRawEmail}}
+        @ariaLabel="raw_email.view"
+        @icon={{this.icon}}
+        @translatedTitle={{this.title}}
+      />
+    {{else}}
+      <span class="post-info via-email" title={{this.title}}>
+        {{dIcon this.icon}}
+      </span>
+    {{/if}}
   </template>
 }

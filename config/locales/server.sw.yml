@@ -276,6 +276,8 @@ sw:
         category_id: "Kategoria"
       post:
         raw: "Mwili"
+      post_localization:
+        raw: "Mwili"
       user_profile:
         bio_raw: "Kuhusu Mimi"
       user:

@@ -33,9 +33,10 @@
       @include default-focus;
     }
 
-    &:hover .meta {
+    &:hover .meta,
+    &:focus-visible .meta {
       user-select: none;
-      opacity: 0.9;
+      opacity: 1;
       transition: opacity 0.5s;
     }
 
@@ -50,6 +51,12 @@
       transition: opacity 0.2s;
       display: flex;
       align-items: center;
+
+      @media (pointer: fine) {
+        background: rgb(var(--secondary-rgb), 0.65);
+        backdrop-filter: blur(4px);
+        color: var(--primary);
+      }
 
       @media (pointer: coarse) {
         align-items: center;
@@ -70,6 +77,7 @@
   }
 
   .filename {
+    flex-grow: 1;
     margin: var(--meta-element-margin);
 
     @include ellipsis;
@@ -82,30 +90,12 @@
   .d-icon {
     margin: var(--meta-element-margin);
     opacity: 0.8;
-    color: var(--secondary);
-
-    + .filename {
-      margin-left: 0;
-    }
-
-    &.d-icon-far-image {
-      @media (pointer: coarse) {
-        display: none;
-      }
-    }
+    color: inherit;
   }
 
+  .d-icon-far-image,
   .informations {
-    margin: var(--meta-element-margin);
-    padding-right: 20px;
-    color: var(--secondary-high);
-    font-size: var(--font-0);
-    flex-shrink: 0;
-    flex-grow: 3;
-
-    @media (pointer: coarse) {
-      display: none;
-    }
+    display: none;
   }
 
   @media (pointer: coarse) {

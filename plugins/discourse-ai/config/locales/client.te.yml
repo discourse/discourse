@@ -200,10 +200,13 @@ te:
           more: "+%{count} మరిన్ని"
           fewer: "తక్కువ చూపించండి"
         tools_modal:
+          description: "వివరణ"
           group: "సమూహం"
           selected: "ఎంచుకున్నవి (%{count})"
           all_groups: "అన్ని సమూహాలు"
           group_count: "%{name} (%{count})"
+          selected_count_label: "ఎంపిక చేయబడినవి"
+          mcp_server_assigned: "కేటాయించబడింది"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"

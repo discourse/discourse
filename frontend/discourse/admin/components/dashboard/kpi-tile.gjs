@@ -57,9 +57,10 @@ export default class KpiTile extends Component {
   }
 
   @action
-  stopPropagation(event) {
-    // tooltip lives inside the LinkTo; without this, clicking the trigger
-    // also navigates to the report
+  stopNavigation(event) {
+    // tooltip lives inside the LinkTo; without this, clicking or tapping the
+    // trigger also navigates to the report
+    event.preventDefault();
     event.stopPropagation();
   }
 
@@ -81,7 +82,7 @@ export default class KpiTile extends Component {
           class="db-kpi__tooltip"
           @content={{this.tooltip}}
           @icon="far-circle-question"
-          {{on "click" this.stopPropagation}}
+          {{on "click" this.stopNavigation}}
         />
       </div>
       {{#if this.hasDelta}}

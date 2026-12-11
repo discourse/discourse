@@ -343,6 +343,8 @@ nb_NO:
         category_id: "Kategori"
       post:
         raw: "Body"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "Om meg"
       user:

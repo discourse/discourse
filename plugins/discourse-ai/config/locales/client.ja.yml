@@ -610,11 +610,15 @@ ja:
           fewer: "表示を減らす"
         tools_modal:
           configured_status: "構成済み"
+          description: "説明"
           group: "グループ"
           tool: "ツール"
           selected: "選択済み (%{count})"
           all_groups: "すべてのグループ"
           group_count: "%{name} (%{count})"
+          selected_count_label: "選択済み"
+          mcp_server_assigned: "割り当て完了"
+          mcp_server_unassigned: "未割り当て"
           configure: "構成"
         tool_strategies:
           all: "すべての返信に適用"
@@ -647,9 +651,6 @@ ja:
         save: "保存"
         enabled: "有効ですか？"
         tools: "有効なツール"
-        mcp_tools_modal:
-          select_all: "すべて選択"
-          clear_all: "すべてクリア"
         forced_tools: "強制されたツール"
         allowed_groups: "許可されたグループ"
         duplicate: "複製"

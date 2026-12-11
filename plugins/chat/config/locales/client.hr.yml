@@ -235,6 +235,7 @@ hr:
       reviewable:
         message_in_channel: "Kanal"
       composer:
+        rich_text: "Rich tekst"
         italic_text: "naglašen tekst"
         bold_text: "jaki text"
         send: "Pošalji"

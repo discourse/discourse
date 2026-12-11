@@ -545,6 +545,7 @@ fr:
           other: "<span>%{commaSeparatedUsernames} et %{count} autres utilisateurs ont réagi avec </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Basculer la barre d'outils"
+        rich_text: "Texte enrichi"
         italic_text: "texte souligné"
         bold_text: "texte gras"
         code_text: "texte codé"

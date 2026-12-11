@@ -374,7 +374,7 @@ export default class LiveWebrtcService extends Service {
       onStreamChanged: () => this.#syncLocalStreamState(),
       onSuppressionFailed: () => {
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: {
             message: i18n("live.voice_settings.noise_suppression_failed"),
           },
@@ -420,7 +420,7 @@ export default class LiveWebrtcService extends Service {
         getOwner(this).lookup("service:composer").open(opts),
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -437,12 +437,12 @@ export default class LiveWebrtcService extends Service {
         }),
       showNotice: (messageKey) =>
         this.toasts.success({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -493,7 +493,7 @@ export default class LiveWebrtcService extends Service {
       },
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -564,12 +564,12 @@ export default class LiveWebrtcService extends Service {
       },
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
       showNotice: (messageKey) =>
         this.toasts.default({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -2245,7 +2245,7 @@ export default class LiveWebrtcService extends Service {
     if (payload.recording) {
       if (!startedBySelf) {
         this.toasts.default({
-          duration: 8000,
+          duration: "extra-long",
           data: {
             icon: "record-vinyl",
             message: i18n("live.room.recording_started_toast"),
@@ -2254,7 +2254,7 @@ export default class LiveWebrtcService extends Service {
       }
     } else {
       this.toasts.default({
-        duration: 5000,
+        duration: "long",
         data: { message: i18n("live.room.recording_stopped_toast") },
       });
     }
@@ -2286,7 +2286,7 @@ export default class LiveWebrtcService extends Service {
     if (!stillAllowed) {
       this.#localVideo.stop().catch(() => {});
       this.toasts.default({
-        duration: 5000,
+        duration: "long",
         data: { message: i18n("live.video.room_disabled") },
       });
     }
@@ -2301,7 +2301,7 @@ export default class LiveWebrtcService extends Service {
     playMuteSound(this.currentUser?.chat_sound);
     this.liveRooms?.setParticipantMuted(roomId, this.currentUser?.id, true);
     this.toasts.default({
-      duration: 5000,
+      duration: "long",
       data: { message: i18n("live.stage.muted_by_moderator") },
     });
   }
@@ -2461,7 +2461,7 @@ export default class LiveWebrtcService extends Service {
       this.#handleKicked(roomId);
     } else if (payload.type === "chat_disabled") {
       this.toasts.default({
-        duration: 8000,
+        duration: "extra-long",
         data: { message: i18n("live.chat.disabled_for_group_call") },
       });
     } else if (payload.type === "room_updated") {
@@ -2495,7 +2495,7 @@ export default class LiveWebrtcService extends Service {
       participants
     )) {
       this.toasts.default({
-        duration: 8000,
+        duration: "extra-long",
         data: {
           icon: "record-vinyl",
           message: i18n("live.local_recording.started_toast", { username }),
@@ -2696,7 +2696,7 @@ export default class LiveWebrtcService extends Service {
 
       if (wasAfk && this.#idleTracker.wasAutoMuted) {
         this.toasts.success({
-          duration: 5000,
+          duration: "long",
           data: {
             message: i18n("live.idle.auto_muted"),
             actions: [
@@ -2758,7 +2758,7 @@ export default class LiveWebrtcService extends Service {
 
     const name = roomNames[0] || "the room";
     this.toasts.default({
-      duration: 8000,
+      duration: "extra-long",
       data: { message: i18n("live.idle.disconnected", { room: name }) },
     });
   }

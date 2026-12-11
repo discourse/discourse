@@ -109,6 +109,10 @@ RSpec.describe DiscourseAi::Agents::AppearanceAuthoring::WebsitePage do
         url: "https://brand.example.com/en/",
         theme_colors: [{ content: "#635bff" }],
       )
+
+      bot_ua = { "User-Agent" => DiscourseAi::AiBot::USER_AGENT }
+      expect(WebMock).to have_requested(:get, url).with(headers: bot_ua)
+      expect(WebMock).to have_requested(:get, "#{url}en/").with(headers: bot_ua)
     end
 
     it "returns nil when the page can't be read" do

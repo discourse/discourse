@@ -706,6 +706,8 @@ tr_TR:
         category_id: "Kategori"
       post:
         raw: "Gövde"
+      post_localization:
+        raw: "Gövde"
       user_profile:
         bio_raw: "Hakkımda"
       user:

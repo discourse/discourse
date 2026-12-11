@@ -1296,6 +1296,7 @@ sv:
           forced_status: "Tvingande"
           force_tool: "Tvinga användning av %{name}"
           configured_status: "Konfigurerat"
+          description: "Beskrivning"
           group: "Grupp"
           tool: "Verktyg"
           browse: "Bläddra i katalogen"
@@ -1306,6 +1307,9 @@ sv:
           groups: "Verktygsgrupper"
           all_groups: "Alla grupper"
           group_count: "%{name} (%{count})"
+          selected_count_label: "Vald"
+          mcp_server_assigned: "Tilldelat"
+          mcp_server_unassigned: "Otilldelat"
           configure: "Konfigurera"
           configure_tool: "Konfigurera %{name}"
           back: "Tillbaka till verktyg"
@@ -1326,19 +1330,6 @@ sv:
         subagent_self: "En agent kan inte välja sig själv som underordnad agent"
         subagents_not_found: "De valda ID-numren för underordnade agenter finns inte: %{ids}"
         subagent_tool_collision: "En agent med underordnade agenter kan inte konfigurera ett verktyg med namnet spawn_agent"
-        mcp_server_tools_help: "MCP-servrar ger som standard agenten tillgång till alla sina verktyg. Begränsa listan för varje agent för att minska tokenförbrukningen och hjälpa den att välja rätt verktyg."
-        mcp_server_tool_count:
-          one: "%{count} verktyg"
-          other: "%{count} verktyg"
-        mcp_server_enabled_tool_count:
-          one: "%{count} verktyg aktiverat"
-          other: "%{count} verktyg aktiverade"
-        mcp_server_all_tools_enabled: "Alla verktyg är aktiverade"
-        mcp_server_enabled_tools:
-          one: "%{count} av %{total} verktyg aktiverat"
-          other: "%{count} av %{total} verktyg aktiverade"
-        mcp_server_choose_tools: "Välj verktyg"
-        mcp_server_edit_tools: "Redigera verktyg"
         tool_strategies:
           all: "Använd för alla svar"
           replies:
@@ -1400,19 +1391,6 @@ sv:
           one: "~%{tokens} token, %{count} verktyg"
           other: "~%{tokens} token, %{count} verktyg"
         mcp_server_tokens_only: "~%{tokens} token"
-        mcp_tools_modal:
-          title: "%{name}-verktyg"
-          summary: "Som standard kan agenten använda alla verktyg från den här servern. Välj färre verktyg för att begränsa åtkomsten och minska antalet token i instruktionen."
-          filter_placeholder: "Filtrera verktyg"
-          select_all: "Markera alla"
-          clear_all: "Avmarkera alla"
-          selection_summary:
-            one: "%{count} av %{total} verktyg markerat"
-            other: "%{count} av %{total} verktyg markerade"
-          empty: "Inga verktyg matchar filtret."
-        tool_severity_medium: "Måttlig kontextförbrukning"
-        tool_severity_high: "Hög kontextförbrukning"
-        tool_severity_too_many: "För många verktyg"
         tool_tokens_warning: "För många verktyg försämrar AI:ns resultat eftersom de tar upp värdefullt utrymme i konversationens minne. Ta bort verktyg som inte behövs."
         tool_count_warning: "Varje verktygsbeskrivning skickas till modellen för varje förfrågan. Många verktyg ökar tokenförbrukningen och kan förvirra modellen så att den väljer fel verktyg. Behåll bara verktyg som agenten behöver."
         forced_tools: "Tvingade verktyg"

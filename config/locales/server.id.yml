@@ -487,6 +487,8 @@ id:
         category_id: "Kategori"
       post:
         raw: "Konten"
+      post_localization:
+        raw: "Konten"
       user_profile:
         bio_raw: "Tentang Saya"
       user:

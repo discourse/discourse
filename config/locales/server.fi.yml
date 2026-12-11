@@ -688,6 +688,8 @@ fi:
         category_id: "Alue"
       post:
         raw: "Leipäteksti"
+      post_localization:
+        raw: "Leipäteksti"
       user_profile:
         bio_raw: "Tietoa minusta"
       user:

@@ -19,6 +19,7 @@ de:
         countdown:
           passed: Datum liegt in der Vergangenheit
       title: Datum/Uhrzeit einfügen
+      edit: Datum/Uhrzeit bearbeiten
       edit_date: '%{date} bearbeiten'
       create:
         form:

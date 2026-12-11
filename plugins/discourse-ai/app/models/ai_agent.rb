@@ -23,6 +23,8 @@ class AiAgent < ActiveRecord::Base
   MAX_SUBAGENTS = 20
   MAX_RAG_DOCUMENT_SOURCES = 100
 
+  attr_reader :pending_rag_upload_ids_queued_on_save
+
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :description, presence: true, length: { maximum: 2000 }
   validates :system_prompt, presence: true, length: { maximum: 10_000_000 }, unless: :external_bot?
@@ -88,8 +90,10 @@ class AiAgent < ActiveRecord::Base
   before_validation :normalize_subagent_ids
   before_validation :normalize_external_bot, if: :external_bot?
 
-  before_update :regenerate_rag_fragments
+  after_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
+  # RAG workers lock the agent before its sources. Take the same lock before dependent destroys.
+  before_destroy(prepend: true) { self.class.lock.exists?(id) }
   before_destroy :ensure_not_system
   after_destroy :remove_destroyed_agent_from_subagents
   after_destroy :sync_bot_user_activation
@@ -554,9 +558,27 @@ class AiAgent < ActiveRecord::Base
   end
 
   def regenerate_rag_fragments
-    if rag_chunk_tokens_changed? || rag_chunk_overlap_tokens_changed?
-      RagDocumentFragment.where(target: self).delete_all
+    @pending_rag_upload_ids_queued_on_save = []
+    return unless saved_change_to_rag_chunk_tokens? || saved_change_to_rag_chunk_overlap_tokens?
+
+    pending_upload_ids = DB.query_single(<<~SQL, agent_id: id)
+      WITH removed AS (
+        DELETE FROM rag_document_fragments
+        WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        RETURNING upload_id
+      )
+      SELECT DISTINCT pending_upload_id
+      FROM rag_document_sources
+      WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        AND pending_upload_id IN (SELECT upload_id FROM removed)
+    SQL
+
+    return if pending_upload_ids.empty? || !DiscourseAi::Embeddings.enabled?
+
+    pending_upload_ids.each do |upload_id|
+      Jobs.enqueue(:digest_rag_upload, target_id: id, target_type: "AiAgent", upload_id:)
     end
+    @pending_rag_upload_ids_queued_on_save = pending_upload_ids
   end
 
   # This system agent discovers its tools at runtime rather than using the stored selection.

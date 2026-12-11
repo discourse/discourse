@@ -25,31 +25,30 @@ module AclTarget
              dependent: :destroy
 
     scope :with_acl_permission,
-          ->(guardian, permission) do
-            where(
-              id:
-                AccessControlList
-                  .matching_user(guardian.user)
-                  .where(
-                    target_type: polymorphic_name,
-                    permission: [permission, Acl::Permissions::OWNER].uniq,
-                  )
-                  .select(:target_id),
-            )
-          end
+          ->(guardian, permission) { with_any_acl_permissions(guardian, [permission]) }
 
     scope :with_any_acl_permissions,
           ->(guardian, permissions) do
-            where(
-              id:
-                AccessControlList
-                  .matching_user(guardian.user)
-                  .where(
-                    target_type: polymorphic_name,
-                    permission: (Array.wrap(permissions) + [Acl::Permissions::OWNER]).uniq,
-                  )
-                  .select(:target_id),
-            )
+            if Acl::Inheritance.can_inherit_grants?(klass)
+              where(
+                id:
+                  Acl::Inheritance.new(klass, targets: unscope(:order, :limit, :offset)).target_ids(
+                    guardian.user,
+                    permissions,
+                  ),
+              )
+            else
+              where(
+                id:
+                  AccessControlList
+                    .matching_user(guardian.user)
+                    .where(
+                      target_type: polymorphic_name,
+                      permission: (Array.wrap(permissions) + [Acl::Permissions::OWNER]).uniq,
+                    )
+                    .select(:target_id),
+              )
+            end
           end
 
     def reload(options = nil)
@@ -60,6 +59,10 @@ module AclTarget
 
   def permission_acl
     @permission_acl ||= AccessControlList.where(target: self).target_acl(self)
+  end
+
+  def acl_editable_by?(guardian)
+    guardian.can_manage_acl_owner?(self)
   end
 
   class_methods do

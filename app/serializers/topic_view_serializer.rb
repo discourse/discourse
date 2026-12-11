@@ -310,6 +310,7 @@ class TopicViewSerializer < ApplicationSerializer
   end
 
   def slow_mode_enabled_until
+    return nil if object.topic.slow_mode_seconds.to_i <= 0
     object.topic.slow_mode_topic_timer&.execute_at
   end
 

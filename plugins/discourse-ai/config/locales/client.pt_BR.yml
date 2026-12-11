@@ -625,11 +625,15 @@ pt_BR:
           fewer: "Exibir menos"
         tools_modal:
           configured_status: "Configurado"
+          description: "Descrição"
           group: "Grupo"
           tool: "Ferramenta"
           selected: "(%{count}) selecionados(as)"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "selecionado(a)"
+          mcp_server_assigned: "Atribuiu"
+          mcp_server_unassigned: "Não atribuído"
           configure: "Configurar"
         tool_strategies:
           all: "Aplicar a todas as respostas"
@@ -663,9 +667,6 @@ pt_BR:
         save: "Salvar"
         enabled: "Ativado(a)?"
         tools: "Ferramentas ativadas"
-        mcp_tools_modal:
-          select_all: "Selecionar tudo"
-          clear_all: "Limpar tudo"
         forced_tools: "Ferramentas forçadas"
         allowed_groups: "Grupos permitidos"
         duplicate: "Duplicado(a)"

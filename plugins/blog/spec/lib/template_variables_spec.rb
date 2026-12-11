@@ -33,6 +33,18 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables["article"]).to be_nil
     end
 
+    it "looks the listing's tags up once" do
+      other = publish_blog_article(Fabricate(:topic, category: blog_category, tags: [tag]))
+      variables = described_class.new(publications: [publication, other])
+
+      queries = track_sql_queries { variables.to_h }
+
+      expect(variables.to_h["articles"].map { |article| article["tags"].map { _1["name"] } }).to eq(
+        [[], [tag.name]],
+      )
+      expect(queries.count { |sql| sql.include?('FROM "tags"') }).to eq(1)
+    end
+
     it "links neighbouring archive pages, keeping the search and theme preview" do
       variables =
         described_class.new(

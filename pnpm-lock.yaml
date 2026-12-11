@@ -1155,7 +1155,35 @@ importers:
         specifier: workspace:@discourse/types@*
         version: link:../../frontend/discourse-types
 
+  plugins/discourse-workflows:
+    dependencies:
+      discourse:
+        specifier: workspace:@discourse/types@*
+        version: link:../../frontend/discourse-types
+    devDependencies:
+      '@codemirror/language':
+        specifier: ^6.13.1
+        version: 6.13.1
+      '@codemirror/state':
+        specifier: ^6.7.6
+        version: 6.7.6
+      '@ember/test-waiters':
+        specifier: ^4.1.2
+        version: 4.1.2(supports-color@10.2.2)
+      '@lezer/common':
+        specifier: ^1.5.7
+        version: 1.5.7
+      '@lezer/lr':
+        specifier: ^1.4.13
+        version: 1.4.13
+
   plugins/discourse-zendesk-plugin:
+    dependencies:
+      discourse:
+        specifier: workspace:@discourse/types@*
+        version: link:../../frontend/discourse-types
+
+  plugins/documentation:
     dependencies:
       discourse:
         specifier: workspace:@discourse/types@*

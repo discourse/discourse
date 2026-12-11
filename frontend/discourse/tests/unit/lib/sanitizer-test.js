@@ -501,6 +501,14 @@ module("Unit | Utility | sanitizer", function (hooks) {
       "data-gadget-*": ["on"],
     };
 
+    assert.false(
+      isAllowListedAttr(Object.create({ title: ["*"] }), "title", "example"),
+      "ignores inherited attribute rules"
+    );
+    assert.false(
+      isAllowListedAttr(forTag, "toString", "example"),
+      "ignores inherited object members"
+    );
     assert.true(isAllowListedAttr(forTag, "rel", "nofollow"));
     assert.false(isAllowListedAttr(forTag, "rel", "ugc"));
     assert.true(isAllowListedAttr(forTag, "title", "anything"));

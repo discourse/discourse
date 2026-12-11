@@ -29,7 +29,10 @@ RSpec.describe RagDocumentFragment do
 
     it "queues a job for each upload to generate fragments" do
       expect {
-        described_class.link_target_and_uploads(agent, [upload_1.id, upload_2.id])
+        described_class.link_target_and_uploads(
+          agent,
+          [upload_1.id, upload_1.id.to_s, false, upload_2.id],
+        )
       }.to change(Jobs::DigestRagUpload.jobs, :size).by(2)
     end
 
@@ -137,6 +140,34 @@ RSpec.describe RagDocumentFragment do
         Jobs::DigestRagUpload.jobs,
         :size,
       ).by(1)
+    end
+
+    context "when a URL source upload is waiting to be indexed" do
+      fab!(:pending_upload, :upload)
+
+      before do
+        RagDocumentSource.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          pending_upload: pending_upload,
+        )
+      end
+
+      it "keeps the pending upload's fragments without referencing it" do
+        pending_fragment = Fabricate(:rag_document_fragment, target: agent, upload: pending_upload)
+
+        [[upload_1.id], []].each do |upload_ids|
+          expect_not_enqueued_with(
+            job: :digest_rag_upload,
+            args: {
+              upload_id: pending_upload.id,
+            },
+          ) { described_class.update_target_uploads(agent, upload_ids) }
+
+          expect(RagDocumentFragment.exists?(pending_fragment.id)).to eq(true)
+          expect(UploadReference.exists?(target: agent, upload_id: pending_upload.id)).to eq(false)
+        end
+      end
     end
   end
 

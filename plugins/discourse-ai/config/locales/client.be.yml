@@ -175,8 +175,10 @@ be:
           moderation: "Мадэрацыя"
           users: "карыстальнікаў"
         tools_modal:
+          description: "Апісанне"
           group: "Група"
           all_groups: "Усе групы"
+          mcp_server_assigned: "Прызначаны"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"

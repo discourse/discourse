@@ -561,11 +561,15 @@ he:
           fewer: "להציג פחות"
         tools_modal:
           configured_status: "מוגדר"
+          description: "תיאור"
           group: "קבוצה"
           tool: "כלי"
           selected: "נבחרו (%{count})"
           all_groups: "כל הקבוצות"
           group_count: "%{name} (%{count})"
+          selected_count_label: "נבחרים"
+          mcp_server_assigned: "מוקצה"
+          mcp_server_unassigned: "לא מוקצה"
           configure: "הגדרה"
         tool_strategies:
           all: "החלה על כל התגובות"
@@ -599,9 +603,6 @@ he:
         save: "שמירה"
         enabled: "מאופשר?"
         tools: "כלים פעילים"
-        mcp_tools_modal:
-          select_all: "בחירה בהכול"
-          clear_all: "לפנות הכול"
         forced_tools: "כלים נאכפים"
         allowed_groups: "קבוצות מורשות"
         duplicate: "שכפול"

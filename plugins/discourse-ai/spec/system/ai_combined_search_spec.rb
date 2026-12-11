@@ -303,16 +303,30 @@ describe "AI combined search" do
       def ask_before_intent_timeout(term)
         previous_count = requests.size
         search.fill_query(term)
-        page.driver.with_playwright_page do |browser|
-          clock = browser.clock
-          # Pause the tab-selection deadline so CI latency cannot turn this into a late verdict.
-          clock.pause_at(Time.at(browser.evaluate("Date.now()") / 1000.0) + 5.seconds)
-          # Capybara's Enter waits for client settlement, which needs running timers.
-          browser.locator("#welcome-banner-search-input").press("Enter")
+        # Hold the intent deadline while the spec sends its verdict. Keep other timers running.
+        page.execute_script(<<~JS)
+          const setTimeout = window.setTimeout;
+          const held = [];
+          window.setTimeout = (callback, delay, ...args) => {
+            if (delay === 1000 && args.length === 1 && args[0] === null) {
+              held.push(() => setTimeout(callback, delay, ...args));
+              return;
+            }
+            return setTimeout(callback, delay, ...args);
+          };
+          window.resumeIntentTimeout = () => {
+            window.setTimeout = setTimeout;
+            delete window.resumeIntentTimeout;
+            held.forEach((schedule) => schedule());
+          };
+        JS
+
+        begin
+          locator("#welcome-banner-search-input").press("Enter")
           wait_for_request(term, after: previous_count)
           yield
         ensure
-          clock.resume
+          page.execute_script("window.resumeIntentTimeout()")
         end
         search.wait_for_intent_reply
       end
@@ -320,7 +334,6 @@ describe "AI combined search" do
       it "lets the reader follow a model's answer, fall back to keywords or stay on an answer they chose" do
         DiscourseAi::Decisions.with_canned_answers(intent: { "answer" => 0.9, "lookup" => 0.1 }) do
           visit "/"
-          page.driver.with_playwright_page { |browser| browser.clock.install }
           ask_before_intent_timeout(query) { search.expect_tab("ask") }
           search.expect_counts(active: "ask", counts: { topics: 1 })
           expect_opening(

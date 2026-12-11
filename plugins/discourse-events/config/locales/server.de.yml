@@ -43,9 +43,27 @@ de:
         ```
     discourse_post_event_reminder:
       title: "Ereigniserinnerung"
+      subject_template: ":date: %{subject}"
+      text_body_template: |
+        **%{date_range} (%{timezone})**
+
+        %{description}
+
+        %{location_section}
+
+        #### Gäste
+
+        %{guests}
+
+        %{additional_guests}
+
+        %{join_event}
+
+        [Zum Veranstaltungsthema](%{event_url})
   site_settings:
     map_events_to_color: "Weise jedem Schlagwort oder jeder Kategorie eine Farbe zu."
     map_events_title: "Überschreibt „Ereignisse“ im Titel der Seitenleiste „Anstehende Ereignisse“ pro Kategorie."
+    discourse_events_enabled: "Aktiviere das Discourse-Events-Plug-in. Dadurch wird Unterstützung für einen [calendar][/calendar]-Tag im ersten Beitrag eines Themas hinzugefügt."
     discourse_post_event_enabled: "Aktiviert die Ereignisfunktionen. Hinweis: {{setting:discourse_events_enabled}} muss ebenfalls aktiviert sein."
     displayed_invitees_limit: "Begrenzt die Anzahl der eingeladenen Personen, die für ein Ereignis angezeigt werden."
     display_post_event_date_on_topic_title: "Zeigt das Datum des Ereignisses nach dem Thementitel an."
@@ -55,6 +73,7 @@ de:
     discourse_post_event_allowed_custom_fields_invalid: "Diese benutzerdefinierten Feldnamen sind ungültig: %{names}. Namen müssen mit einem Buchstaben oder einer Ziffer beginnen und enden und dürfen als Trennzeichen nur einzelne Punkte, Bindestriche oder Unterstriche enthalten (zum Beispiel: dress_code, live-stream, q.and.a)."
     discourse_post_event_allowed_custom_fields_collision: "Diese benutzerdefinierten Feldnamen werden nach der Normalisierung von Punkten, Bindestrichen und Groß-/Kleinschreibung zu demselben Namen: %{names}. Jedes benutzerdefinierte Feld muss eindeutig sein."
     discourse_post_event_allowed_custom_fields_reserved: "Diese benutzerdefinierten Feldnamen sind für integrierte Ereignisoptionen reserviert (zum Beispiel „name“, „url“, „status“, „location“): %{names}. Bitte wähle andere Namen."
+    discourse_post_event_max_attendees_limit: "Maximale Anzahl zugesagter Teilnehmer, die eine Veranstaltung haben kann. Dies ist auch der höchste Wert für die maximale Teilnehmerzahl, den ein Veranstaltungsersteller festlegen kann, und gilt für Veranstaltungen, bei denen keiner festgelegt ist."
     discourse_post_event_edit_notifications_time_extension: "Verlängert (in Minuten) den Zeitraum nach dem Ende eines Ereignisses, in dem eingeladene Personen (`going`) noch von der Bearbeitung im ursprünglichen Beitrag benachrichtigt werden."
     holiday_calendar_topic_id: "Themen-ID des Urlaubs-/Abwesenheitskalenders des Teams."
     holiday_status_emoji: Legt das Emoji fest, das für den Urlaubsstatus verwendet wird.
@@ -75,7 +94,9 @@ de:
     event_participation_buttons: "Liste der Schaltflächen für die Teilnahme am Ereignis, die Benutzer verwenden können."
     sidebar_show_upcoming_events: "Zeige den Link für anstehende Ereignisse in der Seitenleiste unter „Mehr“."
     calendar_first_day_of_week: "Lege den ersten Wochentag für die Kalenderanzeige fest. Zur Auswahl stehen Samstag, Sonntag oder Montag."
+    calendar_upcoming_events_default_category: "Kategorie für neue Veranstaltungen, die über den Kalender der anstehenden Veranstaltungen erstellt werden. Wenn leer oder wenn das Mitglied in dieser Kategorie keine Themen erstellen kann, wird {{setting:default_composer_category}} verwendet."
     enable_events_category_type_setup: "Aktiviert die Option „Ereignisse“ als Kategorietyp bei der Einrichtung der Kategorieerstellung."
+    enable_improved_event_reminders: "Ermöglicht es Mitgliedern zu wählen, ob Erinnerungen an Veranstaltungen als persönliche Nachrichten, als Benachrichtigungen oder gar nicht gesendet werden."
     livestream_allowed_hosts: "Hosts, die als Livestream für Ereignisse genutzt werden können."
     livestream_allowed_hosts_invalid: "Diese Einträge sind keine Hosts: %{hosts}. Gib den Host allein ein (zum Beispiel zoom.us), wodurch alle URLs auf diesem Host und seinen Subdomains zugelassen werden."
     livestream_zoom_enabled: "Aktiviere die Zoom-Videoeinbettung für Livestream-Themen."
@@ -89,10 +110,19 @@ de:
         before: "%{title} fängt gleich an"
         ongoing: "%{title} ist im Gange"
         after: "%{title} ist beendet"
+      location: |-
+        #### Ort
+
+        %{location}
       guest: "- %{name}"
+      guest_with_role: "- %{name} (*%{role}*)"
+      roles:
+        organizer: "Organisator"
+        host: "Host"
       additional_guests:
         one: "  und %{count} andere Person"
         other: "  und %{count} andere"
+      join_event: "[An Veranstaltung teilnehmen](%{url})"
     category_type:
       default_calendar_view:
         label: "Standardansicht des Kalenders"
@@ -121,6 +151,16 @@ de:
     livestream:
       chat:
         topic_reference_message: "Dieser Kanal ist für das Ereignis [%{title}](%{url}) gedacht – schau im Thema vorbei, um mehr zu erfahren und dich anzumelden."
+        transcript_heading: "Chat-Transkript"
+        transcript_heading_dated: "Chat-Transkript für %{date}"
+        transcript_edit_reason: "Das Livestream-Chat-Transkript wurde hinzugefügt"
+        transcript_earlier_messages:
+          one: "%{count} frühere Nachricht befindet sich im [Chatkanal](%{url})."
+          other: "%{count} frühere Nachrichten befinden sich im [Chatkanal](%{url})."
+      zoom:
+        frame_title: "Zoom-Webinar"
+        frame_join: "Webinar beitreten"
+        frame_joining: "Verbindung wird hergestellt …"
     calendar_must_be_in_first_post: "Kalender-Tag kann nur im ersten Beitrag eines Themas verwendet werden."
     more_than_one_calendar: "Ein Beitrag kann nicht mehr als einen Kalender enthalten."
     more_than_two_dates: "Ein Beitrag zu einem Kalenderthema kann nicht mehr als zwei Daten enthalten."
@@ -129,6 +169,7 @@ de:
     holiday_status:
       description: "Im Urlaub"
   discourse_post_event:
+    zoom_guest: "Gast"
     event_excerpt:
       summary: "📅 %{summary}"
       separator: " · "
@@ -136,6 +177,21 @@ de:
       date_with_timezone: "%{date} (%{timezone})"
       date_format: "%-d. %B %Y"
       datetime_format: "%-d. %B %Y %-I:%M %p"
+    filter:
+      description:
+        event: "Themen mit einer Veranstaltung anzeigen"
+        event_any_of: "Themen mit einer Veranstaltung in einem der angegebenen Status anzeigen (durch Kommas getrennt)"
+        exclude_event: "Themen mit einer Veranstaltung im angegebenen Status ausschließen"
+        event_any: "Themen mit einer Veranstaltung anzeigen"
+        event_upcoming: "Themen mit einer Veranstaltung anzeigen, die noch nicht begonnen hat"
+        event_ongoing: "Themen mit einer Veranstaltung anzeigen, die gerade stattfindet"
+        event_past: "Themen mit einer Veranstaltung anzeigen, die beendet ist"
+        event_after: "Themen mit einer Veranstaltung anzeigen, die an oder nach einem Datum beginnt (JJJJ-MM-TT)"
+        event_before: "Themen mit einer Veranstaltung anzeigen, die vor einem Datum beginnt (JJJJ-MM-TT)"
+        event_attending: "Themen mit einer Veranstaltung anzeigen, an der ein Benutzer teilnimmt"
+        event_attending_me: "Veranstaltungen, an denen du teilnimmst"
+        order_event_start: "Nach Startdatum der Veranstaltung sortieren (die neuesten zuerst)"
+        order_event_start_asc: "Nach Startdatum der Veranstaltung sortieren (die nächsten zuerst)"
     notifications:
       before_event_reminder: "%{title} fängt gleich an."
       after_event_reminder: "%{title} ist beendet."
@@ -151,17 +207,47 @@ de:
           raw_invitees_length: "Ein Ereignis ist auf %{count} Benutzer/Gruppen beschränkt."
           raw_invitees:
             only_group: "Ein Ereignis akzeptiert nur Gruppennamen."
+          ends_at_before_starts_at: "Eine Veranstaltung muss nach ihrem Beginn enden."
           max_attendees_reached: "Dieses Ereignis ist ausgebucht."
           start_must_be_present_and_a_valid_date: "Ein Ereignis erfordert ein gültiges Startdatum."
           end_must_be_a_valid_date: "Das Enddatum muss ein gültiges Datum sein."
+          recurrence_until_must_be_a_valid_date: "Das Enddatum der Wiederholung muss ein gültiges Datum sein."
+          invalid_max_attendees: "Die maximale Teilnehmerzahl muss eine Zahl zwischen 1 und %{maximum} sein."
+          invalid_reminders: "Ungültige Erinnerungen: %{reminders}."
+          too_many_reminders:
+            notification:
+              one: "Eine Veranstaltung kann höchstens %{count} Benachrichtigungserinnerung haben."
+              other: "Eine Veranstaltung kann höchstens %{count} Benachrichtigungserinnerungen haben."
+            bump_topic:
+              one: "Eine Veranstaltung kann höchstens %{count} Erinnerung zum Hochholen des Themas haben."
+              other: "Ein Event kann höchstens %{count} Erinnerungen zum Hochschieben des Themas haben."
+          invalid_recurrence: "Die Wiederholung muss einen der folgenden Werte haben: %{recurrences}."
           invalid_timezone: "Zeitzone nicht erkannt."
+          invalid_url: "Die URL muss eine gültige Webadresse sein."
+          invalid_recording_url: "Die Aufzeichnung muss eine gültige Webadresse sein."
           acting_user_not_allowed_to_create_event: "Der aktuelle Benutzer darf keine Ereignisse erstellen."
           acting_user_not_allowed_to_act_on_this_event: "Der aktuelle Benutzer darf nicht auf dieses Ereignis reagieren."
           invalid_allowed_groups: "Ungültige erlaubte Gruppen."
+          invalid_hosts: "Ein oder mehrere Hosts können dieser Veranstaltung nicht hinzugefügt werden."
+          too_many_hosts:
+            one: "Eine Veranstaltung ist auf %{count} Host beschränkt."
+            other: "Eine Veranstaltung ist auf %{count} Hosts beschränkt."
           acting_user_not_allowed_to_invite_these_groups: "Der aktuelle Benutzer darf diese Gruppen nicht einladen."
           custom_field_is_invalid: "Das benutzerdefinierte Feld `%{field}` ist nicht zulässig."
           name:
             length: "Die Länge des Ereignisnamens muss zwischen %{minimum} und %{maximum} Zeichen liegen."
+          description:
+            length: "Die Beschreibung der Veranstaltung ist auf %{maximum} Zeichen beschränkt."
+          url:
+            length: "Die URL der Veranstaltung ist auf %{maximum} Zeichen beschränkt."
+          location:
+            length: "Der Ort der Veranstaltung ist auf %{maximum} Zeichen beschränkt."
+          recording:
+            length: "Der Link zur Veranstaltungsaufzeichnung ist auf %{maximum} Zeichen begrenzt."
   discourse_push_notifications:
     popup:
       event_reminder: "Event-Erinnerung"
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Ereignisse ansehen"

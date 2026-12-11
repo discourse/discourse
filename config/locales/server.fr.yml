@@ -737,6 +737,8 @@ fr:
         category_id: "Catégorie"
       post:
         raw: "Corps"
+      post_localization:
+        raw: "Corps"
       user_profile:
         bio_raw: "À propos de moi"
       user:
@@ -2198,7 +2200,6 @@ fr:
     composer_media_optimization_image_resize_dimensions_threshold: "Largeur d'image minimale pour déclencher le redimensionnement côté client"
     composer_media_optimization_image_resize_width_target: "Les images dont la largeur est supérieure à {{setting:composer_media_optimization_image_resize_dimensions_threshold}} seront redimensionnées à cette largeur. La valeur doit être supérieure ou égale à {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Qualité d'encodage JPG utilisée dans le processus de réencodage."
-    composer_media_optimization_image_convert_enabled: "Active la conversion côté client des images JXL, HEIC et GIF animées avant leur téléversement. Les images JXL et HEIC sont converties au format JPEG, et les GIF animés dépassant le seuil sont convertis au format WEBP animé."
     composer_media_optimization_gif_conversion_threshold: "Taille minimale d'un fichier GIF, en octets, pour déclencher sa conversion côté client au format WEBP animé."
     video_conversion_enabled: "Activez la conversion vidéo pour les fichiers vidéo téléversés. Cela permet de convertir les vidéos dans des formats compatibles avec le Web."
     video_conversion_service: "Le service de conversion vidéo à utiliser pour traiter les vidéos téléversées."

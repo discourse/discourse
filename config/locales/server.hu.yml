@@ -698,6 +698,8 @@ hu:
         category_id: "Kategória"
       post:
         raw: "Törzs"
+      post_localization:
+        raw: "Törzs"
       user_profile:
         bio_raw: "Bemutatkozás"
       user:

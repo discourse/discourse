@@ -10,6 +10,7 @@ class AccessControlList::Apply
       attribute :type, :symbol
       attribute :id, :integer
       attribute :permission, :string
+      attribute :apply_to_children, :boolean, strict: true
 
       validates :type, inclusion: { in: %i[group user] }
       validates :id, numericality: { only_integer: true, greater_than: 0 }
@@ -29,7 +30,10 @@ class AccessControlList::Apply
     validates :acl_target_type, presence: true
     validates :acl_target_id, numericality: { only_integer: true, greater_than: 0 }
     validates :source, presence: true, length: { maximum: 100 }
+    validates :acl_entries, length: { maximum: ->(_) { AccessControlList::MAX_ENTRIES } }
+    validates :owner_user_ids, length: { maximum: ->(_) { AccessControlList::MAX_OWNERS } }
     validate :owner_user_ids_are_valid
+    validate :grant_propagation_is_consistent
 
     private
 
@@ -42,23 +46,43 @@ class AccessControlList::Apply
 
       errors.add(:owner_user_ids, :invalid)
     end
+
+    def grant_propagation_is_consistent
+      return errors.add(:acl_entries, :invalid) if acl_entries.nil?
+
+      scope_by_grant = {}
+      acl_entries.each do |entry|
+        next if entry.apply_to_children.nil?
+
+        key = [entry.type, entry.id, entry.permission]
+        if scope_by_grant.key?(key) && scope_by_grant[key] != entry.apply_to_children
+          errors.add(:acl_entries, :invalid)
+          break
+        end
+        scope_by_grant[key] = entry.apply_to_children
+      end
+    end
   end
 
   model :acl_target
   policy :has_no_owner_entries
   policy :grantees_exist
   policy :requested_owners_exist
-  model :current_acl
-  model :initial_owner, optional: true
-  policy :has_initial_owner
-  policy :owners_are_permitted
-  policy :can_change_owners
-  model :replacement
-  policy :has_at_least_one_owner
-  policy :has_valid_permissions
-  policy :has_no_banned_acl
+  policy :can_configure_propagation
 
   transaction do
+    step :lock_target
+    model :current_acl
+    model :initial_owner, optional: true
+    policy :has_initial_owner
+    policy :owners_are_permitted
+    policy :can_change_owners
+    model :replacement
+    policy :has_bounded_acl_entries
+    policy :has_bounded_owners
+    policy :has_at_least_one_owner
+    policy :has_valid_permissions
+    policy :has_no_banned_acl
     step :replace_permissions
     only_if(:ordinary_permissions_changed) { step :log_permission_change }
     only_if(:owners_added) { step :log_owner_additions }
@@ -75,8 +99,17 @@ class AccessControlList::Apply
     target_class&.find_by(id: params.acl_target_id)
   end
 
+  def can_configure_propagation(params:, acl_target:)
+    params.acl_entries.none?(&:apply_to_children) ||
+      Acl::Inheritance.can_propagate_grants?(acl_target.class)
+  end
+
+  def lock_target(acl_target:)
+    acl_target.lock!
+  end
+
   def fetch_current_acl(acl_target:)
-    AccessControlList.where(target: acl_target).target_acl(acl_target)
+    AccessControlList.where(target: acl_target).target_acl(acl_target, include_propagation: true)
   end
 
   def fetch_initial_owner(params:, current_acl:)
@@ -111,7 +144,12 @@ class AccessControlList::Apply
     AccessControlList::Action::BuildReplacement.call(
       acl_entries:
         params.acl_entries.map do |entry|
-          { type: entry.type, id: entry.id, permission: entry.permission }
+          {
+            type: entry.type,
+            id: entry.id,
+            permission: entry.permission,
+            apply_to_children: entry.apply_to_children,
+          }
         end,
       initial_owner:,
       owner_user_ids: params.owner_user_ids,
@@ -135,6 +173,16 @@ class AccessControlList::Apply
 
     guardian.is_admin? ||
       current_acl.permission_user_ids(Acl::Permissions::OWNER).include?(guardian.user&.id)
+  end
+
+  def has_bounded_acl_entries(replacement:)
+    replacement.flattened_acl.count { |entry| entry[:permission] != Acl::Permissions::OWNER } <=
+      AccessControlList::MAX_ENTRIES
+  end
+
+  def has_bounded_owners(replacement:)
+    replacement.permissions.dig(Acl::Permissions::OWNER, :user_ids).to_a.size <=
+      AccessControlList::MAX_OWNERS
   end
 
   def has_at_least_one_owner(replacement:)

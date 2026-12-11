@@ -69,6 +69,9 @@ sq:
           title: "Modalitet"
         user_about:
           title: "Përdoruesi Rreth Hapësirës"
+        pill:
+          neutral: "Nesër"
+          category_name: "Stafi"
         tooltips:
           description: "Përshkrimi"
           header: "Ballina"

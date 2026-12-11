@@ -652,6 +652,8 @@ fa_IR:
         category_id: "دسته‌بندی"
       post:
         raw: "متن"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "درباره من"
       user:

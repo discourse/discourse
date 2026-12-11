@@ -128,6 +128,17 @@ describe PrettyText do
         expect(PrettyText.cook("test \\(a\nb\\) test")).to match_html("<p>test (a<br>\nb) test</p>")
       end
 
+      it "does not search for a closing \\) beyond the length limit" do
+        long = "a" * 2000
+        expect(PrettyText.cook("\\(#{long}\\)")).to match_html("<p>(#{long})</p>")
+      end
+
+      it "does not match a closing \\) outside of a link label" do
+        expect(PrettyText.cook("[\\(a](https://example.com) \\)")).to match_html(
+          '<p><a href="https://example.com" rel="noopener nofollow ugc">(a</a> )</p>',
+        )
+      end
+
       it "renders single-line \\[...\\] as block math" do
         expect(PrettyText.cook("\\[x^2 + y^2\\]")).to match_html(
           "<div class=\"math\">\nx^2 + y^2\n</div>",

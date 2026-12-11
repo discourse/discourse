@@ -197,6 +197,7 @@ lv:
         tool_summary:
           more: "+vēl %{count}"
         tools_modal:
+          description: "Apraksts"
           group: "Grupa"
           selected: "izvēlēti (%{count})"
           all_groups: "Visas grupas"

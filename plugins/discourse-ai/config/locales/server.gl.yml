@@ -70,6 +70,9 @@ gl:
       edit_category:
         errors:
           not_found: "Non foi posíbel atopar a categoría."
+      get_category:
+        errors:
+          not_found: "Non foi posíbel atopar a categoría."
       set_category_permissions:
         errors:
           not_found: "Non foi posíbel atopar a categoría."

@@ -457,6 +457,8 @@ ko:
         category_id: "카테고리"
       post:
         raw: "본문"
+      post_localization:
+        raw: "바디"
       user_profile:
         bio_raw: "내 정보"
       user:

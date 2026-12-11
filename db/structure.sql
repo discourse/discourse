@@ -180,6 +180,40 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: access_control_list_propagations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_control_list_propagations (
+    id bigint NOT NULL,
+    access_control_list_id bigint NOT NULL,
+    grantee_type character varying(5) NOT NULL,
+    grantee_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT access_control_list_propagations_grantee_type_check CHECK (((grantee_type)::text = ANY ((ARRAY['group'::character varying, 'user'::character varying])::text[])))
+);
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.access_control_list_propagations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.access_control_list_propagations_id_seq OWNED BY public.access_control_list_propagations.id;
+
+
+--
 -- Name: access_control_lists; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6916,7 +6950,8 @@ CREATE TABLE public.form_templates (
     name character varying NOT NULL,
     template text NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    output_template text
 );
 
 
@@ -14538,6 +14573,13 @@ ALTER SEQUENCE public.web_hooks_id_seq OWNED BY public.web_hooks.id;
 
 
 --
+-- Name: access_control_list_propagations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations ALTER COLUMN id SET DEFAULT nextval('public.access_control_list_propagations_id_seq'::regclass);
+
+
+--
 -- Name: access_control_lists id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17125,6 +17167,14 @@ ALTER TABLE ONLY public.web_hook_events_daily_aggregates ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.web_hooks ALTER COLUMN id SET DEFAULT nextval('public.web_hooks_id_seq'::regclass);
+
+
+--
+-- Name: access_control_list_propagations access_control_list_propagations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT access_control_list_propagations_pkey PRIMARY KEY (id);
 
 
 --
@@ -20292,6 +20342,20 @@ CREATE INDEX idx_access_control_lists_allowed_user_ids ON public.access_control_
 
 
 --
+-- Name: idx_acl_propagations_by_grant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_acl_propagations_by_grant ON public.access_control_list_propagations USING btree (access_control_list_id, grantee_type, grantee_id);
+
+
+--
+-- Name: idx_acl_propagations_by_grantee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_acl_propagations_by_grantee ON public.access_control_list_propagations USING btree (grantee_type, grantee_id);
+
+
+--
 -- Name: idx_ai_api_audit_logs_failed_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21080,6 +21144,20 @@ CREATE UNIQUE INDEX idx_live_room_memberships_on_room_and_user ON public.live_ro
 --
 
 CREATE INDEX idx_live_sessions_orphaned ON public.live_sessions USING btree (left_at) WHERE (left_at IS NULL);
+
+
+--
+-- Name: idx_mcp_access_tokens_on_authorization_and_expiry; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_expiry ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, revoked_at, expires_at);
+
+
+--
+-- Name: idx_mcp_access_tokens_on_authorization_and_last_used; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_last_used ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, last_used_at);
 
 
 --
@@ -25451,6 +25529,13 @@ CREATE INDEX index_topic_embeds_on_lower_embed_url ON public.topic_embeds USING 
 
 
 --
+-- Name: index_topic_embeds_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_topic_embeds_on_topic_id ON public.topic_embeds USING btree (topic_id);
+
+
+--
 -- Name: index_topic_groups_on_group_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26865,6 +26950,14 @@ ALTER TABLE ONLY public.user_security_keys
 
 
 --
+-- Name: access_control_list_propagations fk_rails_967363a4f6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT fk_rails_967363a4f6 FOREIGN KEY (access_control_list_id) REFERENCES public.access_control_lists(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ask_ai_report_subject_asks fk_rails_969b09bee9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27039,6 +27132,14 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210233743'),
+('20261210233740'),
+('20261210175707'),
+('20261210170944'),
+('20261210000717'),
+('20261209172544'),
+('20261207185209'),
+('20261207180000'),
 ('20261203171737'),
 ('20261203073329'),
 ('20261203035243'),
@@ -27088,6 +27189,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
+('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
 ('20261110093228'),
@@ -27109,6 +27211,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261028093149'),
 ('20261028093146'),
 ('20261026214816'),
+('20261022152814'),
 ('20261021180718'),
 ('20261021180714'),
 ('20261021063131'),

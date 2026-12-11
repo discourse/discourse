@@ -159,6 +159,8 @@ lv:
         category_id: "Sadaļa"
       post:
         raw: "Saturs"
+      post_localization:
+        raw: "Saturs"
       user_profile:
         bio_raw: "Par Mani"
       user:
