@@ -33,7 +33,24 @@ describe "PM user removal" do
     )
   end
 
-  it "removes yourself from the PM list" do
+  it "redirects a regular recipient to their inbox when removing their invitation" do
+    recipient = Fabricate(:user)
+    sign_in(recipient)
+    pm =
+      create_post(
+        user: other_user,
+        target_usernames: [recipient.username],
+        archetype: Archetype.private_message,
+      ).topic
+    topic_page.visit_topic(pm)
+    find(".user[data-id='#{recipient.id}'] .remove-invited").click
+    dialog.click_yes
+
+    expect(page).to have_current_path("/u/#{recipient.username}/messages")
+    expect(pm.allowed_users.reload).not_to include(recipient)
+  end
+
+  it "keeps an admin on the PM after removing their direct invitation" do
     pm =
       create_post(
         user: current_user,
@@ -44,7 +61,10 @@ describe "PM user removal" do
     find(".user[data-id='#{current_user.id}'] .remove-invited").click
     dialog.click_yes
 
-    expect(page).to have_current_path("/u/#{current_user.username}/messages")
+    expect(page).to have_no_selector(".user[data-id='#{current_user.id}']")
+    expect(page).to have_current_path(%r{/t/[^/]+/#{pm.id}(?:/\d+)?})
+    expect(pm.allowed_users.reload).not_to include(current_user)
+    expect(current_user.guardian.can_see?(pm)).to eq(true)
   end
 
   it "removes a group from the PM list" do
