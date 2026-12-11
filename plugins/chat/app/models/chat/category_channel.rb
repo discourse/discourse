@@ -52,16 +52,14 @@ module Chat
         end
         audiences << Chat::RESTRICTED_CATEGORY_ADMIN_AUDIENCE
       end
-      if SiteSetting.suppress_secured_categories_from_admin
-        audiences +=
-          category
-            .category_groups
-            .where(permission_type: CategoryGroup.permission_types[:readonly])
-            .pluck(:group_id)
-            .map do |group_id|
-              Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
-            end
-      end
+      audiences +=
+        category
+          .category_groups
+          .where(permission_type: CategoryGroup.permission_types[:readonly])
+          .pluck(:group_id)
+          .map do |group_id|
+            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
+          end
       audiences
     end
 

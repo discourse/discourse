@@ -54,7 +54,7 @@ module Chat
           restricted_category_message_bus_audience_id(group_id, staff: true)
         end
     end
-    if user&.admin? && SiteSetting.suppress_secured_categories_from_admin
+    if user&.admin?
       audiences +=
         chat_group_ids.map do |group_id|
           restricted_category_message_bus_audience_id(group_id, readonly_admin: true)

@@ -73,6 +73,41 @@ describe Chat do
       expect(messages.map { |message| client.allowed?(message) }).to eq([false, false, true, true])
     end
 
+    it "preserves explicit readonly administrator audiences across suppression changes" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      group = Fabricate(:group)
+      admin = Fabricate(:admin)
+      group.add(admin)
+      channel = Fabricate(:private_category_channel, group: group)
+      channel.category.category_groups.update_all(
+        permission_type: CategoryGroup.permission_types[:readonly],
+      )
+      readonly_audience =
+        Chat.restricted_category_message_bus_audience_id(group.id, readonly_admin: true)
+
+      [false, true].each do |suppressed|
+        SiteSetting.suppress_secured_categories_from_admin = suppressed
+        messages =
+          ["/chat/#{channel.id}", "/presence/chat-reply/#{channel.id}"].map do |name|
+            MessageBus::Message
+              .new(1, 1, name, "{}")
+              .tap { |message| message.group_ids = channel.message_bus_group_ids }
+          end
+        expect(channel.message_bus_group_ids).to include(readonly_audience)
+
+        SiteSetting.suppress_secured_categories_from_admin = !suppressed
+        expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
+        client =
+          MessageBus::Client.new(
+            client_id: "readonly-admin-toggle",
+            user_id: admin.id,
+            group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
+            message_bus: MessageBus,
+          )
+        expect(messages.map { |message| client.allowed?(message) }).to eq([true, true])
+      end
+    end
+
     it "builds suppressed administrator chat audiences from actual memberships without changing core groups" do
       SiteSetting.suppress_secured_categories_from_admin = true
       SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
