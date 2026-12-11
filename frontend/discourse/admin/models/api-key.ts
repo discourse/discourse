@@ -146,13 +146,14 @@ export default class ApiKey extends RestModel {
 
   createProperties(): Pick<
     ApiKey,
-    "description" | "username" | "scopes" | "scope_mode"
+    "description" | "username" | "scopes" | "scope_mode" | "expires_at"
   > {
     return this.getProperties(
       "description",
       "username",
       "scopes",
-      "scope_mode"
+      "scope_mode",
+      "expires_at"
     );
   }
 }

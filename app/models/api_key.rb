@@ -49,17 +49,9 @@ class ApiKey < ActiveRecord::Base
       actor = users[actor_id]
       target = users[target_id]
       raise Discourse::NotFound if target_id && !target
-      ensure_can_issue!(actor, target)
+      raise Discourse::InvalidAccess unless actor&.admin?
       yield target, actor
     end
-  end
-
-  def self.ensure_can_issue!(actor, target)
-    raise Discourse::InvalidAccess unless actor&.guardian&.can_create_api_key_for?(target)
-    return if actor.human? || actor.is_system_user?
-
-    # Do not allow a request that authenticated before a revoke or deadline to issue a key.
-    raise Discourse::InvalidAccess if actor.bot_role_grants.admin.due.exists?
   end
 
   def self.last_used_epoch

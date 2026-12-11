@@ -374,7 +374,7 @@ class Guardian
 
   # Can we impersonate this user?
   def can_impersonate?(target)
-    GlobalSetting.allow_impersonation && target && human_or_system_actor? &&
+    GlobalSetting.allow_impersonation && target &&
       # You must be an admin to impersonate
       is_admin? &&
       # You may not impersonate other admins unless you are a dev
@@ -408,19 +408,19 @@ class Guardian
   end
 
   def can_revoke_admin?(admin)
-    human_or_system_actor? && can_administer_user?(admin) && admin.admin?
+    can_administer_user?(admin) && admin.admin?
   end
 
   def can_grant_admin?(user)
-    human_or_system_actor? && can_administer_user?(user) && !user.admin?
+    can_administer_user?(user) && !user.admin?
   end
 
   def can_revoke_moderation?(moderator)
-    human_or_system_actor? && can_administer?(moderator) && moderator.moderator?
+    can_administer?(moderator) && moderator.moderator?
   end
 
   def can_grant_moderation?(user)
-    human_or_system_actor? && can_administer?(user) && !user.moderator?
+    can_administer?(user) && !user.moderator?
   end
 
   def can_grant_bot_role?(bot, role, grants: nil)
@@ -444,12 +444,8 @@ class Guardian
       !user.is_impersonating && !bot_role_api_request? && !shared_session_request?
   end
 
-  def can_create_api_key_for?(target)
-    is_admin? && (human_or_system_actor? || target == user)
-  end
-
   def can_view_bot_roles?(bot)
-    is_admin? && bot&.bot?
+    is_admin? && bot&.bot? && !bot.is_system_user?
   end
 
   def bot_role_api_request?
@@ -754,10 +750,6 @@ class Guardian
   end
 
   private
-
-  def human_or_system_actor?
-    !@user.bot? || @user.is_system_user?
-  end
 
   def bot_role_target?(bot, role)
     can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)

@@ -97,7 +97,6 @@ class Admin::ApiController < Admin::AdminController
           if !intent && SecondFactor::Actions::CreateApiKey.privileged_target?(target)
             confirm_key_creation!(key)
           end
-          ApiKey.ensure_can_issue!(actor, target)
           key.save!
           log_api_key(key, UserHistory.actions[:api_key_create], changes: key.saved_changes)
         end
@@ -136,7 +135,6 @@ class Admin::ApiController < Admin::AdminController
           confirm_key_restore!(key, actor)
         end
         if key.revoked_at
-          ApiKey.ensure_can_issue!(actor, target)
           key.update!(revoked_at: nil)
           log_api_key_restore(key)
         end

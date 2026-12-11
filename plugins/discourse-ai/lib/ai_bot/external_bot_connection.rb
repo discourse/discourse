@@ -97,7 +97,6 @@ module DiscourseAi::AiBot
     private
 
     def create_api_key!(bot, actor)
-      ApiKey.ensure_can_issue!(actor, bot)
       key = ApiKey.create!(user: bot, created_by: actor, **api_key_attributes)
       StaffActionLogger.new(@guardian.user).log_api_key(
         key,

@@ -75,6 +75,6 @@ class Admin::BotRolesController < Admin::AdminController
 
   def load_bot
     @bot = User.find_by(id: params[:user_id])
-    raise Discourse::NotFound unless @bot&.bot?
+    raise Discourse::NotFound if !@bot&.bot? || @bot.is_system_user?
   end
 end

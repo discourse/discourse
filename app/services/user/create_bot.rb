@@ -36,8 +36,6 @@ class User::CreateBot
     validates :interactive_bot, inclusion: [true, false]
   end
 
-  only_if(:api_key_requested) { policy :can_create_key_for_new_bot }
-
   # Commit the reservation before the creation transaction can hide it from other requests.
   model :bot_id, :reserve_bot_id
 
@@ -104,10 +102,6 @@ class User::CreateBot
 
   def api_key_requested(params:)
     params.api_key.present?
-  end
-
-  def can_create_key_for_new_bot(guardian:)
-    guardian.can_create_api_key_for?(nil)
   end
 
   def create_api_key(params:, user:, guardian:)

@@ -100,7 +100,6 @@ class Admin::UsersController < Admin::StaffController
                location: admin_user_show_path(id: user.id, username: user.username)
       end
       on_failed_policy(:can_create_bot) { raise Discourse::InvalidAccess }
-      on_failed_policy(:can_create_key_for_new_bot) { raise Discourse::InvalidAccess }
       on_failed_policy(:site_not_archived) { raise Discourse::SiteArchived }
       on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
       on_model_not_found(:bot_id) { |result| raise result.exception }

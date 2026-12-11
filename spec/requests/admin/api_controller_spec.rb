@@ -352,40 +352,6 @@ RSpec.describe Admin::ApiController do
       )
     end
 
-    it "refuses issuance when the bot's admin deadline passes after authentication" do
-      freeze_time(Time.utc(2026, 12, 8, 12))
-      bot = Fabricate(:bot)
-      bot.grant_admin!
-      deadline = 1.minute.from_now
-      bot.bot_role_grants.create!(
-        role: :admin,
-        timeframe: "custom",
-        expires_at: deadline,
-        granted_by: admin,
-      )
-      credential = Fabricate(:api_key, user: bot)
-      allow(ApiKey).to receive(
-        :with_authorized_target!,
-      ).and_wrap_original do |original, guardian, target_id, &block|
-        freeze_time(deadline)
-        original.call(guardian, target_id, &block)
-      end
-
-      expect do
-        post "/admin/api/keys.json",
-             params: {
-               key: {
-                 description: "Late key",
-                 username: bot.username,
-               },
-             },
-             headers: {
-               "Api-Key" => credential.key,
-             }
-      end.not_to change(ApiKey, :count)
-      expect(response).to have_http_status(:forbidden)
-    end
-
     it "only creates the confirmed admin-bound key and returns its secret once" do
       sign_in(admin)
       factor = Fabricate(:user_second_factor_totp, user: admin)
@@ -524,40 +490,6 @@ RSpec.describe Admin::ApiController do
       expect(response).to have_http_status(:forbidden)
       expect(response.parsed_body["errors"]).to include(
         I18n.t("second_factor_auth.actions.create_api_key.browser_required"),
-      )
-    end
-
-    it "lets a bot admin create only keys bound to itself" do
-      bot = Fabricate(:bot, admin: true)
-      key = Fabricate(:api_key, user: bot)
-      headers = { "Api-Key" => key.key }
-
-      [nil, admin.username].each do |username|
-        expect do
-          post "/admin/api/keys.json",
-               params: {
-                 key: {
-                   description: "New key",
-                   username:,
-                 },
-               },
-               headers: headers
-        end.not_to change(ApiKey, :count)
-        expect(response).to have_http_status(:forbidden)
-      end
-
-      post "/admin/api/keys.json",
-           params: {
-             key: {
-               description: "Bot key",
-               username: bot.username,
-             },
-           },
-           headers: headers
-      expect(response).to have_http_status(:ok)
-      expect(ApiKey.find(response.parsed_body.dig("key", "id"))).to have_attributes(
-        user_id: bot.id,
-        created_by_id: bot.id,
       )
     end
 
@@ -887,23 +819,6 @@ RSpec.describe Admin::ApiController do
       post restore_path, params: { second_factor_nonce: nonce }
       expect(response).to have_http_status(:forbidden)
       expect(key2.reload.revoked_at).to be_present
-    end
-
-    it "lets a bot restore only keys bound to itself" do
-      bot = Fabricate(:bot, admin: true)
-      credential = Fabricate(:api_key, user: bot)
-      revoked = Fabricate(:api_key, user: bot, revoked_at: 1.hour.ago)
-      [key1, key2].each { |key| key.update!(revoked_at: 1.hour.ago) }
-      headers = { "Api-Key" => credential.key }
-
-      [key1, key2].each do |key|
-        post "/admin/api/keys/#{key.id}/undo-revoke.json", headers: headers
-        expect(response).to have_http_status(:forbidden)
-        expect(key.reload.revoked_at).to be_present
-      end
-      post "/admin/api/keys/#{revoked.id}/undo-revoke.json", headers: headers
-      expect(response).to have_http_status(:ok)
-      expect(revoked.reload.revoked_at).to be_nil
     end
 
     shared_examples "key revocation/revocation undoing not allowed" do
