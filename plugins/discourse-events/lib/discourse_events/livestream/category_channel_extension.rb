@@ -39,11 +39,21 @@ module DiscourseEvents
         return super if livestream_invited_group_names.nil?
 
         @livestream_allowed_user_ids ||=
-          DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
-            livestream_invited_group_names,
-            category,
-            covered_group_ids: allowed_group_ids,
-          )
+          begin
+            invitee_ids =
+              DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
+                livestream_invited_group_names,
+                category,
+                covered_group_ids: allowed_group_ids,
+              )
+            staff_ids =
+              User
+                .real
+                .staff
+                .where.not(id: GroupUser.where(group_id: allowed_group_ids).select(:user_id))
+                .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
+            invitee_ids | staff_ids
+          end
       end
 
       def message_bus_group_ids
@@ -61,7 +71,7 @@ module DiscourseEvents
       def message_bus_user_ids
         return super if livestream_invited_group_names.nil?
 
-        allowed_user_ids
+        allowed_user_ids - User.staff.where(id: allowed_user_ids).pluck(:id)
       end
 
       def reload(*)

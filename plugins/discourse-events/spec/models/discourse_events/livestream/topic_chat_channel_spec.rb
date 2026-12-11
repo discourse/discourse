@@ -217,6 +217,36 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(delivers?(Chat::Publisher.permissions(channel), admin)).to eq(true)
     end
 
+    it "includes category-qualified staff in presence and the member list" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      members.add(moderator)
+      channel = create_channel.chat_channel
+      channel.add(moderator)
+      channel.add(admin)
+
+      presence = PresenceChannel.new("/chat-reply/#{channel.id}")
+      expect(presence.config.allowed_user_ids).to include(moderator.id)
+      expect(presence.config.allowed_user_ids).not_to include(admin.id)
+      expect(Chat::ChannelMembershipsQuery.call(channel:).pluck(:user_id)).to eq([moderator.id])
+      expect(Chat::Publisher.permissions(channel).fetch(:user_ids, [])).not_to include(moderator.id)
+    end
+
+    it "keeps staff invitations dependent on current staff membership" do
+      members.add(moderator)
+      channel =
+        create_channel(raw_invitees: [Group.find(Group::AUTO_GROUPS[:staff]).name]).chat_channel
+      permissions = Chat::Publisher.permissions(channel)
+
+      expect(channel.allowed_user_ids).to include(moderator.id)
+      expect(permissions.fetch(:user_ids, [])).not_to include(moderator.id)
+      expect(delivers?(permissions, moderator)).to eq(true)
+
+      moderator.revoke_moderation!
+      former_moderator = User.find(moderator.id)
+      expect(former_moderator.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(delivers?(permissions, former_moderator)).to eq(false)
+    end
+
     it "rechecks the staff exception for retained messages after demotion" do
       members.add(moderator)
       channel = create_channel.chat_channel

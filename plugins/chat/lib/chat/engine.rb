@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Chat
+  RESTRICTED_CATEGORY_ADMIN_AUDIENCE = "chat-restricted-category-v4-implicit-admin"
+
   HAS_CHAT_ENABLED = "has_chat_enabled"
   LAST_CHAT_CHANNEL_ID = "last_chat_channel_id"
 
@@ -58,6 +60,9 @@ module Chat
           restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
         end
     end
+    if user&.admin? && !SiteSetting.suppress_secured_categories_from_admin
+      audiences << RESTRICTED_CATEGORY_ADMIN_AUDIENCE
+    end
     group_ids + audiences
   end
 
@@ -68,7 +73,7 @@ module Chat
   )
     scope = readonly_admin ? "readonly-admin-group" : "group"
     scope = "staff-#{scope}" if staff
-    "chat-restricted-category-v3-#{scope}-#{group_id}"
+    "chat-restricted-category-v4-#{scope}-#{group_id}"
   end
 
   def self.message_bus_allowed_group_ids

@@ -30,12 +30,47 @@ describe Chat do
         "chat-restricted-category-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
         "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:moderators]}",
         "chat-restricted-category-v2-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
+        "chat-restricted-category-v3-group-#{Group::AUTO_GROUPS[:moderators]}",
+        "chat-restricted-category-v3-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
       ]
 
       expect(client.allowed?(retained_message)).to eq(false)
 
       retained_message.group_ids = channel.message_bus_group_ids
       expect(client.allowed?(retained_message)).to eq(true)
+    end
+
+    it "revokes retained implicit administrator audiences when suppression is enabled" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.suppress_secured_categories_from_admin = false
+      admin = Fabricate(:admin)
+      channel = Fabricate(:private_category_channel, group: Fabricate(:group))
+      explicit_channel =
+        Fabricate(:private_category_channel, group: Group.find(Group::AUTO_GROUPS[:admins]))
+      messages =
+        [channel, explicit_channel].flat_map do |chat_channel|
+          ["/chat/#{chat_channel.id}", "/presence/chat-reply/#{chat_channel.id}"].map do |name|
+            MessageBus::Message
+              .new(1, 1, name, "{}")
+              .tap { |message| message.group_ids = chat_channel.message_bus_group_ids }
+          end
+        end
+      client =
+        MessageBus::Client.new(
+          client_id: "implicit-admin-audience",
+          user_id: admin.id,
+          group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
+          message_bus: MessageBus,
+        )
+      env = Rack::MockRequest.env_for(Discourse.base_url)
+      env["__mb"] = { group_ids: Group.pluck(:id), is_admin: true }
+      allow(CurrentUser).to receive(:lookup_from_env).with(env).and_return(admin)
+      client.group_ids = MessageBus.group_ids_lookup.call(env)
+      expect(messages.map { |message| client.allowed?(message) }).to eq([true, true, true, true])
+
+      SiteSetting.suppress_secured_categories_from_admin = true
+      client.group_ids = Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin)
+      expect(messages.map { |message| client.allowed?(message) }).to eq([false, false, true, true])
     end
 
     it "builds suppressed administrator chat audiences from actual memberships without changing core groups" do

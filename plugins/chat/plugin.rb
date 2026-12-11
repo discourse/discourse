@@ -54,11 +54,7 @@ after_initialize do
     host = RailsMultisite::ConnectionManagement.host(env)
     RailsMultisite::ConnectionManagement.with_hostname(host) do
       group_ids = original_message_bus_group_ids_lookup&.call(env)
-      user =
-        if SiteSetting.suppress_secured_categories_from_admin &&
-             MessageBus.is_admin_lookup.call(env)
-          CurrentUser.lookup_from_env(env)
-        end
+      user = (CurrentUser.lookup_from_env(env) if MessageBus.is_admin_lookup.call(env))
       Chat.message_bus_group_ids_for(group_ids, user: user)
     end
   end
@@ -507,7 +503,7 @@ after_initialize do
   # Retained typing events with raw group ids predate category audience enforcement.
   MessageBus.register_client_message_filter("/presence/chat-reply/") do |message|
     message.group_ids.blank? ||
-      message.group_ids.all? { |id| id.to_s.start_with?("chat-restricted-category-v3-") }
+      message.group_ids.all? { |id| id.to_s.start_with?("chat-restricted-category-v4-") }
   end
 
   register_modifier(:presence_channel_publish_params) do |params, presence_channel|
