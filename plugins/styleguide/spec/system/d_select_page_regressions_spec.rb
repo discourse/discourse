@@ -107,8 +107,8 @@ describe "UiKit | DSelect page regressions" do
 
     # A selected row was marked only by `font-weight`, which is inherited — so any custom `:item`
     # that styled its own label overrode it and the selection stopped being visible. That is every
-    # rich row, so a reader could not tell what was already chosen. The marker is now the row's own
-    # surface, which consumer markup cannot reach.
+    # rich row, so a reader could not tell what was already chosen. The marker is now a fill the row
+    # draws on its own `::before` layer, which consumer markup cannot reach.
     combobox = PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")
 
     combobox.open
@@ -122,7 +122,7 @@ describe "UiKit | DSelect page regressions" do
           if (!row) {
             return null;
           }
-          return { background: getComputedStyle(row).backgroundColor };
+          return { background: getComputedStyle(row, "::before").backgroundColor };
         })()
       JS
 
@@ -135,7 +135,7 @@ describe "UiKit | DSelect page regressions" do
           const row = document.querySelector(
             "#{combobox.option_selector}:not([aria-selected='true'])"
           );
-          return row ? getComputedStyle(row).backgroundColor : null;
+          return row ? getComputedStyle(row, "::before").backgroundColor : null;
         })()
       JS
     expect(marked["background"]).not_to eq(unselected)
