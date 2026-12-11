@@ -39,4 +39,11 @@ RSpec.describe DiscourseAi::InferredConcepts::SampleData do
     expect(User.where(id: record["user_ids"])).to be_empty
     expect(described_class.populated?).to eq(false)
   end
+
+  it "only runs on production sites with ALLOW_DEV_POPULATE=1" do
+    Rails.env.stubs(:production?).returns(true)
+
+    expect { described_class.new(log: ->(_) {}).populate! }.to raise_error(/ALLOW_DEV_POPULATE/)
+    expect { described_class.depopulate!(log: ->(_) {}) }.to raise_error(/ALLOW_DEV_POPULATE/)
+  end
 end

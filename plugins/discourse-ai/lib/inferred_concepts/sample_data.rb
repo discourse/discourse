@@ -383,6 +383,14 @@ module DiscourseAi
 
       attr_reader :log
 
+      # Same opt-in as `rake dev:populate`: production sites (such as PR
+      # sandboxes) need ALLOW_DEV_POPULATE=1.
+      def self.ensure_allowed!
+        if Rails.env.production? && ENV["ALLOW_DEV_POPULATE"] != "1"
+          raise 'To run this on a production site, set the `ALLOW_DEV_POPULATE` environment variable to "1"'
+        end
+      end
+
       def self.populated?
         PluginStore.get(DiscourseAi::PLUGIN_NAME, STORE_KEY).present?
       end
@@ -397,7 +405,7 @@ module DiscourseAi
       end
 
       def populate!
-        raise "Don't run this in production!" if Rails.env.production?
+        self.class.ensure_allowed!
         if self.class.populated?
           raise "Sample data already present. Run ai:concepts:depopulate first."
         end
@@ -419,7 +427,7 @@ module DiscourseAi
       end
 
       def self.depopulate!(log: ->(msg) { puts msg })
-        raise "Don't run this in production!" if Rails.env.production?
+        ensure_allowed!
 
         record = PluginStore.get(DiscourseAi::PLUGIN_NAME, STORE_KEY)
         return log.call("No inferred concepts sample data found.") if record.blank?
