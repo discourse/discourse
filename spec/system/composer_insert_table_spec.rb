@@ -35,7 +35,7 @@ describe "Composer insert table" do
       expect(composer).to have_value(<<~MD)
         Some text
 
-        | Column 1 | Column 2 | Column 3 | Column 4 |
+        | #{(1..4).map { |n| I18n.t("js.composer.table.default_heading", number: n) }.join(" | ")} |
         | --- | --- | --- | --- |
         |  |  |  |  |
       MD
@@ -53,7 +53,10 @@ describe "Composer insert table" do
       insert_table
 
       expect(composer.rich_editor).to have_css("table th", count: 4)
-      expect(composer.rich_editor).to have_css("table th", text: "Column 1")
+      expect(composer.rich_editor).to have_css(
+        "table th",
+        text: I18n.t("js.composer.table.default_heading", number: 1),
+      )
       expect(composer.rich_editor).to have_css(".composer-table__append", visible: :all)
     end
   end

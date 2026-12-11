@@ -70,6 +70,16 @@ describe "JS Deprecation Handling" do
     end
   end
 
+  def critical_deprecation_notice(id)
+    ActionView::Base.full_sanitizer.sanitize(
+      I18n.t(
+        "js.critical_deprecation.notice",
+        source: I18n.t("js.critical_deprecation.unknown_source"),
+        id: id,
+      ),
+    )
+  end
+
   it "shows warnings to admins for critical deprecations" do
     sign_in Fabricate(:admin)
 
@@ -88,13 +98,11 @@ describe "JS Deprecation Handling" do
     JS
 
     message = find("#global-notice-critical-deprecation--fake-deprecation1")
-    expect(message).to have_text("One of your themes or plugins contains code which needs updating")
-    expect(message).to have_text("fake.deprecation1")
+    expect(message).to have_text(critical_deprecation_notice("fake.deprecation1"))
     expect(message).to have_text(SiteSetting.warn_critical_js_deprecations_message)
 
     message = find("#global-notice-critical-deprecation--fake-deprecation2")
-    expect(message).to have_text("One of your themes or plugins contains code which needs updating")
-    expect(message).to have_text("fake.deprecation2")
+    expect(message).to have_text(critical_deprecation_notice("fake.deprecation2"))
     expect(message).to have_text(SiteSetting.warn_critical_js_deprecations_message)
   end
 

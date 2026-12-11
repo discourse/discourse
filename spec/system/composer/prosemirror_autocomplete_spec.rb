@@ -72,10 +72,11 @@ describe "Composer - ProseMirror - Autocomplete" do
 
     it "shows a popup" do
       open_composer
-      composer.type_content("Maybe @staff can help?")
+      staff_group_name = Group[:staff].name
+      composer.type_content("Maybe @#{staff_group_name} can help?")
 
       expect(composer).to have_popup_content(
-        I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: "staff"),
+        I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: staff_group_name),
       )
     end
   end
