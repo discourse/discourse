@@ -244,7 +244,10 @@ export default class DVirtualizer<T> extends Modifier<
    */
   #pendingMeasure = new Set<HTMLElement>();
 
-  /** Set when the gap changed while the list rested at its end. */
+  /**
+   * Set when the gap changed while the list rested at its end. A scroll command
+   * issued before the next flush replaces it.
+   */
   #returnToEnd = false;
 
   /**
@@ -470,10 +473,9 @@ export default class DVirtualizer<T> extends Modifier<
   }
 
   /**
-   * Whether the row being revealed shows from its start. A row that can't fit
-   * between the gaps and the pinned rows would lose its start to an end
-   * alignment, so it goes one gap below the pinned rows instead, as the keyboard
-   * cursor's reveal does.
+   * Whether the row being revealed shows from its start. Aligning a row taller than
+   * the viewport less the gap below it by its end would hide its start, so it goes
+   * one gap below any pinned rows instead, as the keyboard cursor's reveal does.
    *
    * @param index - The row the engine would align by its end.
    * @param size - The row's latest measured height.
@@ -485,7 +487,7 @@ export default class DVirtualizer<T> extends Modifier<
     }
     const viewport =
       this.#virtualizer?.scrollRect?.height ?? this.#element?.clientHeight ?? 0;
-    return size > viewport - this.#stickyHeight - 2 * this.#padding;
+    return size > viewport - this.#padding;
   }
 
   /**
@@ -652,38 +654,32 @@ export default class DVirtualizer<T> extends Modifier<
     const isScrolling = () => this.#virtualizer?.isScrolling ?? false;
 
     return {
-      scrollToIndex: (index, options) => {
-        this.#revealIndex =
-          (options?.align ?? "auto") === "auto" ? index : null;
-        const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToIndex(
-          index,
-          this.#respectMotionPreference(options)
-        );
-        this.#syncScrollOffset(before);
-      },
-      scrollToOffset: (offset, options) => {
-        this.#revealIndex = null;
-        const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToOffset(
-          offset,
-          this.#respectMotionPreference(options)
-        );
-        this.#syncScrollOffset(before);
-      },
+      scrollToIndex: (index, options) =>
+        this.#scroll(
+          (virtualizer) =>
+            virtualizer.scrollToIndex(
+              index,
+              this.#respectMotionPreference(options)
+            ),
+          (options?.align ?? "auto") === "auto" ? index : null
+        ),
+      scrollToOffset: (offset, options) =>
+        this.#scroll((virtualizer) =>
+          virtualizer.scrollToOffset(
+            offset,
+            this.#respectMotionPreference(options)
+          )
+        ),
       scrollToEdge: (edge) => {
         const count = this.#named?.items.length ?? 0;
         if (!count) {
           return;
         }
-        this.#revealIndex = null;
-        const before = this.#element?.scrollTop;
-        if (edge === "end") {
-          this.#virtualizer?.scrollToIndex(count - 1, { align: "end" });
-        } else {
-          this.#virtualizer?.scrollToOffset(0);
-        }
-        this.#syncScrollOffset(before);
+        this.#scroll((virtualizer) =>
+          edge === "end"
+            ? virtualizer.scrollToIndex(count - 1, { align: "end" })
+            : virtualizer.scrollToOffset(0)
+        );
       },
       armEdge: (edge) => {
         if (!this.#virtualizer || this.#inEdgeCallback || isDestroying(this)) {
@@ -717,6 +713,26 @@ export default class DVirtualizer<T> extends Modifier<
         return isScrolling();
       },
     };
+  }
+
+  /**
+   * Runs a programmatic scroll and pushes its offset into the engine at once.
+   *
+   * @param scroll - Scrolls the engine.
+   * @param revealIndex - The row a `scrollToIndex` without an alignment reveals.
+   */
+  #scroll(
+    scroll: (virtualizer: VirtualizerApi) => void,
+    revealIndex: number | null = null
+  ) {
+    this.#revealIndex = revealIndex;
+    this.#returnToEnd = false;
+    const virtualizer = this.#virtualizer;
+    if (virtualizer) {
+      const before = this.#element?.scrollTop;
+      scroll(virtualizer);
+      this.#syncScrollOffset(before);
+    }
   }
 
   /**
@@ -884,10 +900,9 @@ export default class DVirtualizer<T> extends Modifier<
     const returnToEnd = this.#returnToEnd;
     this.#returnToEnd = false;
     if (returnToEnd && count) {
-      this.#revealIndex = null;
-      const before = this.#element?.scrollTop;
-      this.#virtualizer.scrollToIndex(count - 1, { align: "end" });
-      this.#syncScrollOffset(before);
+      this.#scroll((virtualizer) =>
+        virtualizer.scrollToIndex(count - 1, { align: "end" })
+      );
     } else if (grew) {
       // The browser clamps a scroll the engine wrote against the old height, such
       // as keeping a growing last row at the end. A row growing into the gap
