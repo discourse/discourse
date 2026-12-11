@@ -4,7 +4,7 @@
      and silently renders nothing. Its block padding is held at zero, because box
      spacing here would offset the engine's measured total from the DOM scroll
      height. For a gap before the first row and after the last, set
-     `--d-virtual-list-padding-block` on this element or an ancestor. Put borders
+     `--d-virtual-list-padding-block` on the list, this element or an ancestor. Put borders
      on a wrapper.
 
      Vertical only: rows are absolutely positioned and stretched across the inline
@@ -20,8 +20,8 @@
 
   &__sizer {
     /* For rows in normal flow, as in the render-all fallback. While windowing,
-       the modifier writes the gap inline, inside the height it sets, from the
-       value the engine has. */
+       the modifier writes the gap inline from the value the engine has, and the
+       height it sets already holds the gap below the last row. */
     box-sizing: border-box;
     margin: 0;
     padding: 0;

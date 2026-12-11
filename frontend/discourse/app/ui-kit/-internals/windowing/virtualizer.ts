@@ -100,6 +100,9 @@ export interface VirtualizerApi {
   getVirtualItems(): VirtualItem[];
   /** Whether the scroll offset is within `scrollEndThreshold` of the end. */
   isAtEnd(): boolean;
+  /** The viewport as the engine last measured it. Null until it mounts. */
+  readonly scrollRect: { readonly height: number } | null;
+  readonly options: { readonly scrollEndThreshold: number };
   measure(): void;
   measureElement(element: HTMLElement | null): void;
   scrollToIndex(index: number, options?: VirtualizerScrollOptions): void;

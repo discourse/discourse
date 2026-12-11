@@ -383,12 +383,16 @@ export default class DVirtualizer<T> extends Modifier<
    * Reads the token. This costs a style read, so call it only on install and when
    * the viewport is measured, never per scroll step.
    *
+   * It reads the sizer, where the stylesheet applies the token without
+   * windowing. The sizer carries the consumer's `class` and `style` and inherits
+   * from the viewport and its ancestors, so both modes see the same value.
+   *
    * @param element - The scroll viewport.
-   * @returns The gap in pixels, or 0 for anything that is not a positive length.
+   * @returns The gap in pixels. A negative length reads as 0.
    */
   #readPadding(element: HTMLDivElement): number {
     const value = parseFloat(
-      getComputedStyle(element).getPropertyValue(PADDING_TOKEN)
+      getComputedStyle(this.#sizer() ?? element).getPropertyValue(PADDING_TOKEN)
     );
     return Number.isFinite(value) ? Math.max(0, value) : 0;
   }
@@ -411,11 +415,42 @@ export default class DVirtualizer<T> extends Modifier<
     // The new gap changes the total but not `scrollTop`, which would leave a list
     // resting at its end short of it, and a bottom-anchored one no longer
     // following appends. The flush returns it once the sizer has the new height.
-    this.#returnToEnd ||= virtualizer.isAtEnd();
+    this.#returnToEnd ||= this.#restsAtEnd(virtualizer, element);
     this.#padding = padding;
     this.#writeScrollPaddingEnd(element);
     updateElementVirtualizer(virtualizer, this.#buildOptions(this.#named));
-    this.#scheduleFlush();
+    // This runs inside the viewport's ResizeObserver delivery. Resizing the sizer
+    // there can resize the viewport too, such as by adding a scrollbar, which the
+    // browser cannot deliver in the same frame.
+    this.#scheduleFrameFlush();
+  }
+
+  /**
+   * Whether the list rests at its end, judged before a new gap applies.
+   *
+   * @param virtualizer - The engine, which has not yet seen the new viewport size.
+   * @param element - The scroll viewport.
+   * @returns True for a list that should return to its end.
+   */
+  #restsAtEnd(virtualizer: VirtualizerApi, element: HTMLDivElement): boolean {
+    const viewport = virtualizer.scrollRect?.height ?? element.clientHeight;
+    const total = virtualizer.getTotalSize();
+    // A list that fits rests at both ends, and only a bottom-anchored one belongs
+    // at the end.
+    if (total <= viewport) {
+      return this.#named?.anchor === "bottom";
+    }
+    // A viewport that grew has already clamped `scrollTop` to the new end.
+    if (virtualizer.isAtEnd()) {
+      return true;
+    }
+    // A viewport that shrank keeps `scrollTop`, so the live end looks further
+    // away. The engine still holds the size the reader saw, since it hears of the
+    // new one only after this runs.
+    return (
+      total - viewport - element.scrollTop <=
+      virtualizer.options.scrollEndThreshold
+    );
   }
 
   /**
@@ -456,11 +491,12 @@ export default class DVirtualizer<T> extends Modifier<
    * An empty list gets no height at all: the `empty` block renders inside this
    * element, and a self-centering empty state would collapse into a zero-height box.
    *
-   * It also writes the gap at both ends as padding inside that height, a zero gap
-   * included, so the box follows the gap the engine was last given rather than
-   * the stylesheet's live token. Absolutely placed rows ignore the padding, since
-   * their offset includes the gap. Pinned rows stay in normal flow, so the
-   * padding moves them below it.
+   * It also writes the gap as padding, a zero gap included, so the box follows the
+   * gap the engine was last given rather than the stylesheet's live token.
+   * Absolutely placed rows ignore the padding, since their offset includes the
+   * gap. Pinned rows stay in normal flow, so the start padding moves them below
+   * it. The end padding stays 0: the height already holds that gap, and padding
+   * there would end the box pinned rows stick within before the list ends.
    *
    * @param options - `grow` raises the height but never lowers it.
    * @returns Whether the height went up.
@@ -477,7 +513,7 @@ export default class DVirtualizer<T> extends Modifier<
       return false;
     }
 
-    sizer.style.paddingBlock = `${this.#padding}px`;
+    sizer.style.paddingBlock = `${this.#padding}px 0`;
 
     const total = this.#virtualizer.getTotalSize();
     if (grow && total <= sizer.offsetHeight) {
@@ -606,8 +642,6 @@ export default class DVirtualizer<T> extends Modifier<
         if (edge === "end") {
           this.#virtualizer?.scrollToIndex(count - 1, { align: "end" });
         } else {
-          // Revealing the first row would align it with the edge and hide the
-          // gap above it.
           this.#virtualizer?.scrollToOffset(0);
         }
         this.#syncScrollOffset(before);
@@ -764,9 +798,9 @@ export default class DVirtualizer<T> extends Modifier<
       followOnAppend: named.anchor === "bottom",
       paddingStart: this.#padding,
       paddingEnd: this.#padding,
-      // Pinned rows stick at the edge, so a revealed row only needs their height
-      // above it. Below, the gap keeps a revealed last row at the end of the list.
-      scrollPaddingStart: this.#stickyHeight,
+      // A revealed row stops the gap away from the edge it scrolls to, and below
+      // any pinned rows at the top, so the first and last rows show the gap.
+      scrollPaddingStart: this.#stickyHeight + this.#padding,
       scrollPaddingEnd: this.#padding,
       onViewportMeasure: () => this.#syncPadding(),
     };
@@ -856,7 +890,7 @@ export default class DVirtualizer<T> extends Modifier<
       );
     }
     if (this.#element) {
-      this.#element.style.scrollPaddingTop = `${stickyHeight}px`;
+      this.#element.style.scrollPaddingTop = `${stickyHeight + this.#padding}px`;
     }
     const totalSize = this.#virtualizer.getTotalSize();
     const range = this.#virtualizer.range;
