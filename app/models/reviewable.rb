@@ -584,7 +584,8 @@ class Reviewable < ActiveRecord::Base
 
   def self.viewable_by(user, order: nil, preload: true)
     return none if user.blank?
-    return none if !user.staff? && !user.category_group_moderator?
+    acl_category_ids = user.guardian.category_acl_moderation_ids
+    return none if !user.staff? && !user.category_group_moderator? && acl_category_ids.empty?
 
     result = self.order(order || "reviewables.score desc, reviewables.created_at desc")
 
@@ -623,14 +624,14 @@ class Reviewable < ActiveRecord::Base
     group_ids =
       SiteSetting.enable_category_group_moderation? ? user.group_users.pluck(:group_id) : []
 
-    result = result.where(<<~SQL, moderator: user.moderator?, group_ids: group_ids)
-      (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
-        SELECT 1
-        FROM category_moderation_groups
-        WHERE category_moderation_groups.category_id = reviewables.category_id
-          AND category_moderation_groups.group_id IN (:group_ids)
-      )
-    SQL
+    result = result.where(<<~SQL, moderator: user.moderator?, group_ids:, acl_category_ids:)
+        (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
+          SELECT 1
+          FROM category_moderation_groups
+          WHERE category_moderation_groups.category_id = reviewables.category_id
+            AND category_moderation_groups.group_id IN (:group_ids)
+        ) OR reviewables.category_id IN (:acl_category_ids)
+      SQL
 
     result =
       result.where(

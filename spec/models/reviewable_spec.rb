@@ -507,6 +507,72 @@ RSpec.describe Reviewable, type: :model do
     end
   end
 
+  describe ".viewable_by with category moderation ACL grants" do
+    fab!(:acl_user, :user)
+    fab!(:category)
+    fab!(:other_category, :category)
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:in_category) { Fabricate(:reviewable, reviewable_by_moderator: false, category:) }
+    fab!(:in_other) do
+      Fabricate(:reviewable, reviewable_by_moderator: false, category: other_category)
+    end
+    fab!(:in_private) do
+      Fabricate(:reviewable, reviewable_by_moderator: false, category: private_category)
+    end
+    fab!(:uncategorized) { Fabricate(:reviewable, reviewable_by_moderator: false) }
+
+    before { SiteSetting.enable_category_moderation_acl = true }
+
+    def grant(target, permission)
+      AccessControlList.create!(
+        target:,
+        permission:,
+        source: "core",
+        allowed_user_ids: [acl_user.id],
+      )
+    end
+
+    it "shows nothing without a grant" do
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
+    end
+
+    it "lists only the granted category for moderate" do
+      grant(category, "moderate")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to contain_exactly(in_category)
+      expect(Reviewable.list_for(acl_user)).to contain_exactly(in_category)
+    end
+
+    it "lists only the granted category for manage_private_spaces" do
+      grant(category, "manage_private_spaces")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to contain_exactly(in_category)
+      expect(Reviewable.list_for(acl_user)).to contain_exactly(in_category)
+    end
+
+    it "still hides reviewables in categories the user cannot see" do
+      grant(private_category, "moderate")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
+    end
+
+    it "works with legacy category group moderation off" do
+      SiteSetting.enable_category_group_moderation = false
+      grant(category, "moderate")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to contain_exactly(in_category)
+      expect(Reviewable.list_for(acl_user)).to contain_exactly(in_category)
+    end
+
+    it "does nothing when the ACL setting is disabled, even with legacy moderation on" do
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.enable_category_moderation_acl = false
+      grant(category, "moderate")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
+    end
+  end
+
   it "valid_types returns the appropriate types" do
     expect(Reviewable.valid_type?("ReviewableUser")).to eq(true)
     expect(Reviewable.valid_type?("ReviewableQueuedPost")).to eq(true)

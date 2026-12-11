@@ -1906,6 +1906,106 @@ RSpec.describe CategoriesController do
     end
   end
 
+  describe "#update moderation ACL" do
+    fab!(:admin)
+    fab!(:moderator)
+    fab!(:user)
+    fab!(:group)
+    fab!(:category)
+
+    let(:acl) do
+      [
+        { type: "group", id: group.id, permission: "moderate" },
+        { type: "user", id: user.id, permission: "manage_private_spaces" },
+      ]
+    end
+
+    def put_category(extra = {})
+      put "/categories/#{category.id}.json", params: { name: "Renamed" }.merge(extra), as: :json
+    end
+
+    before { SiteSetting.enable_category_moderation_acl = true }
+
+    it "leaves the ACL unchanged when acl is omitted" do
+      sign_in(admin)
+      put_category(acl:)
+      expect { put_category(name: "Again") }.not_to change {
+        category.reload.permission_acl.permission_lookup
+      }
+
+      expect(response.status).to eq(200)
+      expect(category.reload.name).to eq("Again")
+    end
+
+    it "does not let a non-admin category editor change the ACL" do
+      sign_in(moderator)
+      Guardian.any_instance.stubs(:can_edit_category?).returns(true)
+
+      expect { put_category(acl:) }.not_to change { AccessControlList.count }
+
+      expect(response.status).to eq(403)
+      expect(category.reload.name).not_to eq("Renamed")
+    end
+
+    context "when signed in as an admin" do
+      before { sign_in(admin) }
+
+      it "saves the category and the ACL" do
+        put_category(acl:)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("category", "name")).to eq("Renamed")
+        expect(category.reload.name).to eq("Renamed")
+        expect(category.permission_acl.permission_group_ids("moderate")).to eq([group.id])
+      end
+
+      it "clears the grants with an empty list" do
+        put_category(acl:)
+        put_category(acl: [])
+
+        expect(response.status).to eq(200)
+        expect(category.reload.permission_acl.permission_group_ids("moderate")).to be_empty
+      end
+
+      it "rejects owner changes" do
+        expect { put_category(owner_user_ids: [user.id]) }.not_to change { AccessControlList.count }
+
+        expect(response.status).to eq(400)
+        expect(category.reload.name).not_to eq("Renamed")
+      end
+
+      it "rejects malformed ACL values" do
+        put_category(acl: "everyone")
+
+        expect(response.status).to eq(400)
+        expect(category.reload.name).not_to eq("Renamed")
+      end
+
+      it "rejects duplicate grantees" do
+        put_category(acl: [acl.first, acl.first])
+
+        expect(response.status).to eq(422)
+      end
+
+      it "returns the category errors when the ordinary save fails" do
+        put_category(acl:, name: "")
+
+        expect(response.status).to eq(422)
+        expect(category.reload.name).not_to eq("")
+      end
+
+      it "does not save the category when the ACL is rejected" do
+        put_category(acl: [{ type: "user", id: -1, permission: "moderate" }])
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(
+          [I18n.t("categories.moderation_acl.update_failed")],
+        )
+        expect(category.reload.name).not_to eq("Renamed")
+      end
+    end
+  end
+
   describe "#update_slug" do
     it "requires the user to be logged in" do
       put "/category/category/slug.json"

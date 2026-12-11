@@ -12,6 +12,11 @@ class Category < ActiveRecord::Base
   include AnonCacheInvalidator
   include HasDestroyedWebHook
   include Localizable
+  include AclTarget
+
+  # Ordered from least to most privileged; each permission also grants every
+  # permission before it.
+  ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)
 
   SLUG_REF_SEPARATOR = ":"
   DEFAULT_TEXT_COLORS = %w[FFFFFF 000000]
@@ -1182,6 +1187,20 @@ class Category < ActiveRecord::Base
 
   def moderating_group_ids
     category_moderation_groups.pluck(:group_id)
+  end
+
+  # Category ACLs are owned exclusively by the system user.
+  def self.exclusive_acl_owner_user_ids
+    [Discourse::SYSTEM_USER_ID]
+  end
+
+  # Automatic groups other than the staff ones are too broad to moderate a
+  # category (trust_level_0 alone is every user), so only staff groups and
+  # custom groups can receive a grant.
+  def self.banned_acl
+    (Group::AUTO_GROUPS.keys - Group::STAFF_GROUPS)
+      .product([ACL_PERMISSIONS.moderate, ACL_PERMISSIONS.manage_private_spaces])
+      .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
   end
 
   def self.find_by_slug_path(slug_path)
