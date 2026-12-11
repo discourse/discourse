@@ -132,12 +132,13 @@ export default class LoadFeedbackTracker {
   }
 
   /**
-   * Whether a re-query has been in flight long enough that the previous rows should give way to
-   * the loading skeleton. Excludes a reveal, whose rows are still correct and stay put.
+   * Whether the previous rows should give way to the loading skeleton: a re-query has been in
+   * flight long enough, or a changed `@loadContext` made them invalid at once. Excludes a reveal,
+   * whose rows are still correct and stay put.
    */
   get #replaceRowsWhileReloading(): boolean {
     return (
-      this.#feedbackDue &&
+      (this.#feedbackDue || this.#engine.contextReloadPending) &&
       this.#engine.serverPending &&
       !this.#engine.serverRevealPending
     );

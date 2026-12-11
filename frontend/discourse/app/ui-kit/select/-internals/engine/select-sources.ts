@@ -172,6 +172,9 @@ export class PagedQuery {
    */
   startedAbort?: AbortController;
 
+  /** Whether the query replaced one with a different `@loadContext`, whose rows are invalid. */
+  fromContextChange = false;
+
   /** The request in flight, released when it settles or is aborted. */
   request?: Promise<SelectLoadResult>;
 
@@ -399,9 +402,16 @@ export class PagedSource {
    * Starts a new query. The last finished load stays recorded, which is what makes the new
    * query read as pending until its first page lands.
    */
-  reset(): void {
+  reset(opts: { contextChanged?: boolean } = {}): void {
     this.#state.query.startedAbort?.abort();
-    this.#state.query = new PagedQuery();
+    const query = new PagedQuery();
+    query.fromContextChange = !!opts.contextChanged;
+    this.#state.query = query;
+  }
+
+  /** Whether the current query replaced one with a different `@loadContext`. */
+  fromContextChange(): boolean {
+    return this.#state.query.fromContextChange;
   }
 
   /**

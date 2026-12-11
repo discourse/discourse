@@ -735,6 +735,14 @@ export default class SelectEngine {
     return this.#paged?.pending() ?? false;
   }
 
+  /**
+   * Whether a server source is loading for a changed `@loadContext`. The rows on screen belong to
+   * the old context, so they must not stay pickable.
+   */
+  get contextReloadPending(): boolean {
+    return this.serverPending && (this.#paged?.fromContextChange() ?? false);
+  }
+
   /** Whether a server source has not finished its first page yet. */
   get serverAwaitingFirstPage(): boolean {
     return this.#paged?.awaitingFirstPage() ?? false;
@@ -1517,7 +1525,7 @@ export default class SelectEngine {
           this.#contextEntryChanged(key, Reflect.get(context, key), snapshot)
       )
     ) {
-      this.#reloadList();
+      this.#reloadList({ contextChanged: true });
     }
   }
 
@@ -1882,9 +1890,9 @@ export default class SelectEngine {
   }
 
   /** Reloads only the list, preserving held-value fallbacks and pending update authority. */
-  #reloadList(): void {
+  #reloadList(opts: { contextChanged?: boolean } = {}): void {
     this.#args.hooks.onReloadList?.();
-    this.#paged?.reset();
+    this.#paged?.reset(opts);
     this.#valueResolver.pruneUnheld();
     this.#state.nonce++;
   }
