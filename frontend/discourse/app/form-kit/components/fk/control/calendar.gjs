@@ -47,6 +47,11 @@ export default class FKControlCalendar extends FKBaseControl {
 
   @action
   setDate(date) {
+    if (!date) {
+      this.args.field.set(null);
+      return;
+    }
+
     let [year, month, day] = date.split("-").map(Number);
     month -= 1;
 
