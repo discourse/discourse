@@ -66,9 +66,9 @@ export default class TypeAhead {
     if (!this.#claims(event, context)) {
       return false;
     }
-    if (this.#type(event.key, event.timeStamp, context)) {
-      event.preventDefault();
-    }
+    // A claimed letter is consumed even without a match, so it can't also fire a page shortcut.
+    event.preventDefault();
+    this.#type(event.key, event.timeStamp, context);
     return true;
   }
 
@@ -85,14 +85,14 @@ export default class TypeAhead {
     this.#pending = [];
   }
 
-  /** Adds a character to the query and moves to the match, reporting whether one was found. */
-  #type(key: string, at: number, context: TypeAheadContext): boolean {
+  /** Adds a character to the query and moves to the match, if there is one. */
+  #type(key: string, at: number, context: TypeAheadContext): void {
     if (!this.#accessibleName) {
       this.#pending.push({ key, at, context });
       // A group that never reconfigures would otherwise stay dead after a failed load, so the
       // keystroke itself is the retry.
       this.#load();
-      return false;
+      return;
     }
     const items = context.items();
     // A partial window makes prefix search report a nearer mounted match while a truer one is
@@ -102,27 +102,26 @@ export default class TypeAhead {
       context.logicalCount > context.mountedCount()
     ) {
       context.warnWindowed?.();
-      return false;
+      return;
     }
     const repeated =
       this.#query !== "" && [...this.#query].every((char) => char === key);
     this.#query += key;
     this.#queryAt = at;
     if (!items.length) {
-      return false;
+      return;
     }
     const from = context.currentIndex(items);
     const search = repeated ? key : this.#query;
     const match = this.#find(items, search, from, search.length > 1 ? 0 : 1);
     if (!match) {
-      return false;
+      return;
     }
     if (from >= 0 && items[from] === match) {
       context.reannounce();
     } else {
       context.activate(match);
     }
-    return true;
   }
 
   #load(): void {
