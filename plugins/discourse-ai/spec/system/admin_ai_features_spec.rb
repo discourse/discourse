@@ -50,7 +50,7 @@ RSpec.describe "Admin AI features configuration" do
     agent = Fabricate(:ai_agent, external_bot: true, user: Fabricate(:bot, interactive_bot: true))
 
     visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external"
-    click_link "Review in Features"
+    click_link I18n.t("js.discourse_ai.ai_agent.external.notice.review")
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features?expand=bot")
     expect(page).to have_css(
@@ -98,8 +98,14 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
 
-    expect(ai_features_page).to have_feature("discoveries", "Discover (deprecated)")
-    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
+    expect(ai_features_page).to have_feature(
+      "discoveries",
+      I18n.t("js.discourse_ai.features.search.discoveries"),
+    )
+    expect(ai_features_page).to have_feature(
+      "ask_ai",
+      I18n.t("js.discourse_ai.features.search.ask_ai"),
+    )
     expect(ai_features_page).to have_feature_agent("discoveries", summarization_agent.name)
     expect(ai_features_page).to have_feature_agent("ask_ai", ask_ai_agent.name)
     expect(ai_features_page).to have_feature_agent("ask_ai", query_rewriter.name)
@@ -114,7 +120,10 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
-    expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
+    expect(ai_features_page).to have_feature(
+      "ask_ai",
+      I18n.t("js.discourse_ai.features.search.ask_ai"),
+    )
     expect(ai_features_page).to have_no_feature("discoveries")
   end
 

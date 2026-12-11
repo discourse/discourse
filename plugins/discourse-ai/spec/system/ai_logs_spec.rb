@@ -83,7 +83,15 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_log(log)
     expect(page).to have_css(".ai-logs__status-icon.--warning.d-icon-triangle-exclamation")
     ai_logs_page.open_log(log)
-    expect(page).to have_css(".ai-log-detail-modal__metadata", text: "Empty response (200)")
+    expect(page).to have_css(
+      ".ai-log-detail-modal__metadata",
+      text:
+        I18n.t(
+          "js.discourse_ai.logs.detail.outcome_with_status",
+          outcome: I18n.t("js.discourse_ai.logs.empty"),
+          status: 200,
+        ),
+    )
     expect(page).to have_css(".ai-log-detail-modal__metadata-reasoning", text: "10")
     expect(page).to have_css(".ai-log-detail-modal__metadata-stop-reason", text: "length")
   end

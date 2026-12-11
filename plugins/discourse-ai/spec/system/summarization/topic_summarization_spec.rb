@@ -29,6 +29,8 @@ RSpec.describe "Summarize a topic " do
 
   before do
     enable_current_plugin
+    # `fab!` runs before the site language is set.
+    AiSummary.update_all(locale: SiteSetting.default_locale)
 
     group.add(current_user)
 

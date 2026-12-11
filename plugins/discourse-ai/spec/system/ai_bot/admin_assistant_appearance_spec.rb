@@ -15,7 +15,9 @@ RSpec.describe "Admin Assistant appearance changes" do
   let(:channel) { Fabricate(:direct_message_channel, users: [admin, ai_agent.user]) }
   let(:theme) { Theme.foundation_theme }
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
-  let(:approve_label) { I18n.t("discourse_ai.ai_bot.chat_tool_approval.approve_label") }
+  let(:approval_key) { "discourse_ai.ai_bot.chat_tool_approval" }
+  let(:approve_label) { I18n.t("#{approval_key}.approve_label") }
+  let(:approved_text) { I18n.t("#{approval_key}.approved", username: admin.username) }
 
   before do
     enable_current_plugin
@@ -88,13 +90,19 @@ RSpec.describe "Admin Assistant appearance changes" do
       )
 
     chat_page.visit_channel(channel)
-    expect(page).to have_css(".chat-confirmation__title", text: "Save palettes: Acme")
-    expect(page).to have_css(".chat-confirmation__change", text: "Links and buttons")
+    expect(page).to have_css(
+      ".chat-confirmation__title",
+      text: I18n.t("#{approval_key}.save_appearance_title.palettes", name: "Acme"),
+    )
+    expect(page).to have_css(
+      ".chat-confirmation__change",
+      text: I18n.t("discourse_ai.appearance_authoring.colors.light.tertiary"),
+    )
     expect(page).to have_css(".chat-confirmation__after .chat-confirmation__color")
     expect(page.html).not_to include(generated[:draft_token])
 
     click_button(approve_label)
-    expect(page).to have_text("Approved by @#{admin.username}")
+    expect(page).to have_text(approved_text)
     appearance_change = AppearanceChange.last
     expect(appearance_change).to have_attributes(name: "Acme", kind: "palettes", activated_at: nil)
     expect(theme.reload.color_scheme_id).not_to eq(appearance_change.light_color_scheme_id)
@@ -113,12 +121,15 @@ RSpec.describe "Admin Assistant appearance changes" do
     chat_page.visit_channel(channel)
 
     within(chat_channel.message_by_id(save_card.id)) do
-      expect(page).to have_text("Approved by @#{admin.username}")
+      expect(page).to have_text(approved_text)
       expect(page).to have_no_button(approve_label)
     end
 
     within(chat_channel.message_by_id(activate_card.id)) do
-      expect(page).to have_css(".chat-confirmation__title", text: "Make live: Acme")
+      expect(page).to have_css(
+        ".chat-confirmation__title",
+        text: I18n.t("#{approval_key}.activate_appearance_title", name: "Acme"),
+      )
       expect(page).to have_button(approve_label)
 
       # Keep the core and plugin CSS already loaded by the chat page. This spec
@@ -127,7 +138,7 @@ RSpec.describe "Admin Assistant appearance changes" do
       Stylesheet::Manager.cache.stubs(:clear)
       click_button(approve_label)
     end
-    expect(page).to have_text("Approved by @#{admin.username}", count: 2)
+    expect(page).to have_text(approved_text, count: 2)
     expect(theme.reload).to have_attributes(
       color_scheme_id: appearance_change.light_color_scheme_id,
       dark_color_scheme_id: appearance_change.dark_color_scheme_id,

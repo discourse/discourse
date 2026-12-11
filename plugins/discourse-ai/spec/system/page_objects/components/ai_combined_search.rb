@@ -108,8 +108,11 @@ module PageObjects
       end
 
       def expect_no_keyword_matches
-        expect(page).to have_css(".search-menu .no-results", text: "No keyword matches found.")
-        expect(page).to have_no_text("No results found.")
+        expect(page).to have_css(
+          ".search-menu .no-results",
+          text: I18n.t("js.discourse_ai.ai_search.no_keyword_matches"),
+        )
+        expect(page).to have_no_text(I18n.t("js.search.no_results"))
       end
 
       def expect_answer_loading
@@ -127,7 +130,10 @@ module PageObjects
       end
 
       def expect_related_topics(topics, follow_up: nil)
-        expect(page).to have_css(".ai-search-answer__related-heading", text: "Related topics")
+        expect(page).to have_css(
+          ".ai-search-answer__related-heading",
+          text: I18n.t("js.discourse_ai.ai_search.related_topics"),
+        )
         expect(page).to have_css(".ai-search-answer__related-item", count: topics.size)
         within(".ai-search-answer__more") do
           topics.each do |topic|
@@ -151,7 +157,7 @@ module PageObjects
         within(".ai-search-answer__related-link", text: topic.title) do
           expect(page).to have_css(".ai-search-topic-row__date", text: date)
           expect(page).to have_css(
-            ".ai-search-topic-row__replies[title='#{replies} replies']",
+            ".ai-search-topic-row__replies[title='#{I18n.t("js.discourse_ai.ai_search.related_replies", count: replies)}']",
             text: replies.to_s,
           )
           expect(page).to have_css(".ai-search-topic-row__category", text: category.name)
@@ -166,13 +172,20 @@ module PageObjects
       def expect_empty_answer
         expect(page).to have_css(
           ".ai-search-answer__empty",
-          text: "AI couldn’t find a clear answer.",
+          text:
+            I18n.t(
+              "js.discourse_ai.ai_search.no_answer",
+              askLink: I18n.t("js.discourse_ai.ai_search.ask_community"),
+            ),
         )
         expect(page).to have_css("#{tab("ask")} .ai-search-tabs__empty .d-icon-ban")
       end
 
       def ask_community(query)
-        find(".ai-search-answer__ask-community", text: "Ask the community.").click
+        find(
+          ".ai-search-answer__ask-community",
+          text: I18n.t("js.discourse_ai.ai_search.ask_community"),
+        ).click
         expect(page).to have_css("#reply-control.open")
         expect(page).to have_field("reply-title", with: query)
       end
@@ -181,7 +194,7 @@ module PageObjects
         if category
           expect(page).to have_css(
             ".ai-search-answer__scope-note",
-            text: "Nothing found in #{category.name}",
+            text: I18n.t("js.discourse_ai.ai_search.scope.fallback", name: category.name),
           )
         else
           expect(page).to have_no_css(".ai-search-answer__scope-note")

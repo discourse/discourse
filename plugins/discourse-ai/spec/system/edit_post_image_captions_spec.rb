@@ -62,6 +62,7 @@ describe "Edit AI post image captions" do
   before do
     enable_current_plugin
     SiteSetting.default_locale = "en"
+    I18n.locale = :en
     SiteSetting.content_localization_enabled = false
     configure_valid_caption_agent
     SiteSetting.ai_post_image_captions_enabled = true

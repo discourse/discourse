@@ -42,7 +42,9 @@ RSpec.describe "Admin AI agent configuration" do
     agent_editor_page.visit_edit(agent)
 
     expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
+    expect(agent_editor_page).to have_forced_tool_strategy(
+      I18n.t("js.discourse_ai.ai_agent.tool_strategies.all"),
+    )
 
     agent_editor_page.deselect_tool("SearchUploadedDocuments")
     expect(agent_editor_page).to have_no_forced_tools
@@ -66,7 +68,9 @@ RSpec.describe "Admin AI agent configuration" do
     form.field("system_prompt").fill_in("You are a helpful bot")
 
     agent_editor_page.select_tools("Read", "ListCategories")
-    expect(agent_editor_page).to have_selected_tool("Categories")
+    expect(agent_editor_page).to have_selected_tool(
+      I18n.t("js.discourse_ai.ai_agent.tool_groups.categories_tags"),
+    )
 
     agent_editor_page.select_forced_tools("ListCategories", "Read", strategy: 1)
 
@@ -145,18 +149,27 @@ RSpec.describe "Admin AI agent configuration" do
     source_agent =
       AiAgent.find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::PostRawTranslator])
 
+    # The page shows a system agent's name and description in the site's language.
+    shown_agent = source_agent.class_instance
+
     agent_editor_page.visit_edit(source_agent).duplicate
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-agents/new?copyFrom=-28")
-    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{source_agent.name}")
-    expect(agent_editor_page).to have_form_field_value("description", source_agent.description)
+    expect(agent_editor_page).to have_form_field_value(
+      "name",
+      I18n.t("js.discourse_ai.ai_agent.copy_name", name: shown_agent.name),
+    )
+    expect(agent_editor_page).to have_form_field_value("description", shown_agent.description)
     expect(agent_editor_page).to have_form_field_value("system_prompt", source_agent.system_prompt)
     expect(agent_editor_page).to have_agent_enabled_state(false)
     expect(form.field("system_prompt")).not_to be_disabled
 
     find(".back-button").click
 
-    expect(page).not_to have_selector(".ai-agent-list__name", text: "Copy of #{source_agent.name}")
+    expect(page).not_to have_selector(
+      ".ai-agent-list__name",
+      text: I18n.t("js.discourse_ai.ai_agent.copy_name", name: shown_agent.name),
+    )
 
     find(".ai-agent-list-editor__new-button").click
 
@@ -178,7 +191,10 @@ RSpec.describe "Admin AI agent configuration" do
     expect(page).to have_current_path(
       "/admin/plugins/discourse-ai/ai-agents/new?copyFrom=#{source_agent.id}",
     )
-    expect(agent_editor_page).to have_form_field_value("name", "Copy of #{source_agent.name}")
+    expect(agent_editor_page).to have_form_field_value(
+      "name",
+      I18n.t("js.discourse_ai.ai_agent.copy_name", name: source_agent.name),
+    )
     expect(agent_editor_page).to have_agent_enabled_state(false)
   end
 
@@ -263,7 +279,15 @@ RSpec.describe "Admin AI agent configuration" do
 
     expect(dialog).to be_open
     expect(dialog).to have_content(
-      I18n.t("js.generic_error_with_reason", error: "Name has already been taken"),
+      I18n.t(
+        "js.generic_error_with_reason",
+        error:
+          I18n.t(
+            "errors.format",
+            attribute: AiAgent.human_attribute_name(:name),
+            message: I18n.t("errors.messages.taken"),
+          ),
+      ),
     )
     expect(agent_editor_page).to have_floating_actions
   end

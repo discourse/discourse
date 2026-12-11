@@ -10,6 +10,8 @@ describe "Gists Toggle Functionality" do
 
   before do
     enable_current_plugin
+    # `fab!` runs before the site language is set.
+    AiSummary.update_all(locale: SiteSetting.default_locale)
     assign_fake_provider_to(:ai_default_llm_model)
     SiteSetting.ai_summarization_enabled = true
     SiteSetting.ai_summary_gists_enabled = true
@@ -101,6 +103,8 @@ describe "Gists Toggle Functionality - Mobile", mobile: true do
 
   before do
     enable_current_plugin
+    # `fab!` runs before the site language is set.
+    AiSummary.update_all(locale: SiteSetting.default_locale)
     assign_fake_provider_to(:ai_default_llm_model)
     SiteSetting.ai_summarization_enabled = true
     SiteSetting.ai_summary_gists_enabled = true

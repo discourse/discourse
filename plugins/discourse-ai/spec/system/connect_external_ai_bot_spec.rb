@@ -7,6 +7,7 @@ RSpec.describe "Connect an external AI bot" do
   let(:editor) { PageObjects::Pages::AdminExternalAiAgent.new }
   let(:conversations) { PageObjects::Components::AiPmHomepage.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:i18n_prefix) { "js.discourse_ai.ai_agent.external" }
 
   before do
     enable_current_plugin
@@ -35,17 +36,19 @@ RSpec.describe "Connect an external AI bot" do
     cdp.allow_clipboard
     editor.copy_instructions
     instructions = cdp.read_clipboard
-    expect(instructions).to include("Api-Key: <your bot API key>")
+    api_key_line =
+      I18n.t("#{i18n_prefix}.instructions.text").lines.find { |line| line.include?("Api-Key:") }
+    expect(instructions).to include(api_key_line.strip)
     expect(instructions).not_to include(key)
     expect(editor).to have_collapsed_instructions
     editor.copy_key
     expect(cdp.read_clipboard).to eq(key)
 
     agent = AiAgent.find_by!(name: "Onboarding helper")
-    expect(editor).to have_setup_text("AI bot is turned off")
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.notice.title"))
     editor.enable_feature
-    expect(editor).to have_setup_text("AI bot is on")
-    expect(editor).to have_setup_text("Refresh this page to see the AI bot link")
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.setup.feature_on"))
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.notice.refresh"))
 
     editor.talk
     expect(page).to have_current_path("/discourse-ai/ai-bot/conversations?agent=onboarding-helper")
@@ -61,7 +64,7 @@ RSpec.describe "Connect an external AI bot" do
     expect(topic_page).to have_post_content(post_number: 2, content: reply)
 
     editor.visit_agent(agent)
-    expect(editor).to have_setup_text("Last post")
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.setup.posted"))
     expect(editor).to have_collapsed_instructions
     visit "/latest"
     expect(PageObjects::Components::AiBotNavigation.new).to have_shortcuts
@@ -71,10 +74,10 @@ RSpec.describe "Connect an external AI bot" do
     bot = Fabricate(:bot, interactive_bot: true)
     agent = Fabricate(:ai_agent, external_bot: true, user: bot)
     editor.visit_agent(agent)
-    expect(editor).to have_setup_text("No API key")
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.no_api_key"))
     editor.generate_key
     expect(editor.generated_key).to match(/\A\w{32,}\z/)
-    expect(editor).to have_setup_text("1 API key")
+    expect(editor).to have_setup_text(I18n.t("#{i18n_prefix}.setup.keys", count: 1))
 
     page.refresh
     expect(editor).to have_collapsed_instructions
@@ -86,6 +89,6 @@ RSpec.describe "Connect an external AI bot" do
     expect(page).to have_current_path(PageObjects::Pages::AdminExternalAiAgent::AGENTS_PATH)
     expect(editor).to have_no_agent_row(agent)
     visit "/admin/api/keys?username=#{bot.username}"
-    expect(page).to have_css(".status-label.--inactive", text: "Revoked")
+    expect(page).to have_css(".status-label.--inactive", text: I18n.t("admin_js.admin.api.revoked"))
   end
 end

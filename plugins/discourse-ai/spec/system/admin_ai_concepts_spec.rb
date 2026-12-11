@@ -110,7 +110,10 @@ describe "Admin AI concepts" do
     visit "/admin/plugins/discourse-ai/ai-concepts"
 
     expect(page).to have_css(".ai-concepts-list__table")
-    expect(page).to have_no_css(".ai-concepts-list__table th", text: "Posts")
+    expect(page).to have_no_css(
+      ".ai-concepts-list__table th",
+      text: I18n.t("js.discourse_ai.concepts.columns.posts"),
+    )
     expect(page).to have_css("[data-concept-id='#{kubernetes.id}']", text: "Kubernetes")
     expect(page).to have_css("[data-concept-id='#{kubernetes.id}']", text: "k8s-cluster")
     expect(page).to have_css("[data-concept-id='#{helm.id}']", text: "Helm")
@@ -217,7 +220,10 @@ describe "Admin AI concepts" do
     find(".ai-concept-editor__promote-tag-btn").click
 
     expect(page).to have_css(".ai-concept-promote-tag-modal")
-    expect(page).to have_css(".ai-concept-promote-tag-modal__summary", text: "up to 2 topics")
+    expect(page).to have_css(
+      ".ai-concept-promote-tag-modal__summary",
+      text: I18n.t("js.discourse_ai.concepts.promote_to_tag.affected_topics", count: 2),
+    )
     expect(find('.ai-concept-promote-tag-modal input[name="tag_name"]').value).to eq("kubernetes")
     expect(find('.ai-concept-promote-tag-modal textarea[name="tag_description"]').value).to eq(
       "Container orchestration, clusters, and workloads",
@@ -228,7 +234,11 @@ describe "Admin AI concepts" do
       find(".ai-concept-promote-tag-modal__submit").click
 
       expect(page).to have_no_css(".ai-concept-promote-tag-modal")
-      expect(page).to have_css(".fk-d-toasts", text: 'Created tag "kubernetes"')
+      expect(page).to have_css(
+        ".fk-d-toasts",
+        text:
+          I18n.t("js.discourse_ai.concepts.promote_to_tag.success", tag: "kubernetes", count: 2),
+      )
     end.to change { Jobs::PromoteInferredConceptToTag.jobs.size }.by(1)
 
     job_args = Jobs::PromoteInferredConceptToTag.jobs.last["args"].first.symbolize_keys

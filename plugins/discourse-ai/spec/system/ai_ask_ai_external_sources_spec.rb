@@ -86,7 +86,9 @@ describe "Ask AI external sources" do
     )
   end
 
-  it "lists the forum's and the external source's results together in the combined search" do
+  # Searches an English question; the search uses the site language's stop words.
+  it "lists the forum's and the external source's results together in the combined search",
+     english_only: true do
     SiteSetting.enable_ai_combined_search = true
 
     visit "/"

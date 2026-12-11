@@ -52,7 +52,7 @@ describe "AI Tool Management" do
     expect(page).not_to have_button(".ai-tool-editor__delete")
     find(".ai-tool-editor__save").click
 
-    expect(page).to have_content("Tool saved")
+    expect(page).to have_content(I18n.t("js.discourse_ai.tools.saved"))
 
     last_tool = AiTool.order("id desc").limit(1).first
     visit "/admin/plugins/discourse-ai/ai-tools/#{last_tool.id}/edit"

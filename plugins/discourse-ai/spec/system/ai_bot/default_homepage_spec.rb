@@ -4,6 +4,7 @@ RSpec.describe "AI Bot - Conversations as the default homepage" do
   let(:ai_pm_homepage) { PageObjects::Components::AiPmHomepage.new }
   let(:header) { PageObjects::Pages::DiscourseAi::Header.new }
   let(:login_form) { PageObjects::Pages::Login.new }
+  let(:forum_helper_slug) { I18n.t("discourse_ai.ai_bot.agents.general.name").parameterize }
 
   fab!(:user) do
     Fabricate(:user, username: "john", password: "supersecurepassword", refresh_auto_groups: true)
@@ -29,7 +30,7 @@ RSpec.describe "AI Bot - Conversations as the default homepage" do
     visit "/"
 
     expect(ai_pm_homepage).to have_homepage
-    expect(page).to have_current_path("/?agent=forum-helper")
+    expect(page).to have_current_path("/?agent=#{forum_helper_slug}")
 
     header.click_bot_button
 
@@ -51,6 +52,6 @@ RSpec.describe "AI Bot - Conversations as the default homepage" do
     login_form.fill(username: "john", password: "supersecurepassword").click_login
 
     expect(ai_pm_homepage).to have_homepage
-    expect(page).to have_current_path("/?agent=forum-helper")
+    expect(page).to have_current_path("/?agent=#{forum_helper_slug}")
   end
 end
