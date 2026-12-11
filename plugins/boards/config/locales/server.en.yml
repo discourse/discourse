@@ -2,6 +2,7 @@ en:
   discourse_workflows:
     errors:
       move_card_to_column:
+        invalid_source_type: "Choose Card or Topic as the source for this move."
         forbidden: "The workflow execution user does not have permission to move this card."
         not_found: "Could not find the board, column, card, or topic, or the workflow execution user does not have permission to access it."
       create_board_column:

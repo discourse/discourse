@@ -116,6 +116,38 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
     expect(output).to include("board_id" => board.id, "column_id" => destination.id)
   end
 
+  it "shows only the selected source ID and preserves visibility for legacy saved IDs" do
+    schema = described_class.property_schema.slice(:card_id, :topic_id)
+    visible_ids = ->(configuration) do
+      schema.keys.select do |name|
+        DiscourseWorkflows::Schema.visible?(schema[name][:display_options], configuration)
+      end
+    end
+
+    expect(visible_ids.call({})).to be_empty
+    expect(visible_ids.call("source_type" => "card", "topic_id" => topic.id)).to eq([:card_id])
+    expect(visible_ids.call("source_type" => "topic", "card_id" => 1)).to eq([:topic_id])
+    expect(visible_ids.call("card_id" => 1)).to eq([:card_id])
+    expect(visible_ids.call("topic_id" => "={{ $json.id }}")).to eq([:topic_id])
+  end
+
+  it "moves the selected card and ignores a saved topic ID" do
+    card = Fabricate(:boards_card, column: source)
+
+    output = execute_node(source_type: "card", card_id: "={{ #{card.id} }}", topic_id: topic.id)
+
+    expect(output).to include("card_id" => card.id, "column_id" => destination.id)
+  end
+
+  it "moves the selected topic and ignores a saved card ID" do
+    card = Fabricate(:boards_card, column: source)
+
+    output = execute_node(source_type: "topic", topic_id: "={{ #{topic.id} }}", card_id: card.id)
+
+    expect(output).to include("topic_id" => topic.id, "column_id" => destination.id)
+    expect(card.reload.column).to eq(source)
+  end
+
   it "preserves successful output on both sides of a failed input when continuing on error" do
     first_card = Fabricate(:boards_card, column: source)
     last_card = Fabricate(:boards_card, column: source)

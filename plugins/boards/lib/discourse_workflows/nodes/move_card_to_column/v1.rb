@@ -56,11 +56,36 @@ if defined?(DiscourseWorkflows)
                   load_selected_option: true,
                 },
               },
-              topic_id: {
-                type: :integer,
+              source_type: {
+                type: :options,
+                options: %w[card topic],
+                no_data_expression: true,
               },
               card_id: {
                 type: :integer,
+                required: true,
+                display_options: {
+                  show: {
+                    source_type: ["card", { condition: { exists: false } }],
+                  },
+                  hide: {
+                    source_type: [{ condition: { exists: false } }],
+                    card_id: [{ condition: { exists: false } }],
+                  },
+                },
+              },
+              topic_id: {
+                type: :integer,
+                required: true,
+                display_options: {
+                  show: {
+                    source_type: ["topic", { condition: { exists: false } }],
+                  },
+                  hide: {
+                    source_type: [{ condition: { exists: false } }],
+                    topic_id: [{ condition: { exists: false } }],
+                  },
+                },
               },
               constraint_fix: {
                 type: :boolean,
@@ -106,16 +131,30 @@ if defined?(DiscourseWorkflows)
             items =
               exec_ctx.each_item do |_item, item_index|
                 guardian = exec_ctx.actor_from_parameter("actor_username", item_index).guardian
-                params =
-                  %w[board_id column_id topic_id card_id constraint_fix].index_with do |name|
-                    exec_ctx.get_node_parameter(name, item_index)
-                  end
+                fields = %w[board_id column_id constraint_fix] + source_fields(exec_ctx, item_index)
+                params = fields.index_with { |name| exec_ctx.get_node_parameter(name, item_index) }
                 wrap(move_card(guardian, params, item_index))
               end
             [items]
           end
 
           private
+
+          def source_fields(exec_ctx, item_index)
+            case exec_ctx.get_node_parameter("source_type", item_index).presence
+            when "card"
+              ["card_id"]
+            when "topic"
+              ["topic_id"]
+            when nil
+              %w[card_id topic_id]
+            else
+              raise_node_error!(
+                I18n.t("discourse_workflows.errors.move_card_to_column.invalid_source_type"),
+                item_index:,
+              )
+            end
+          end
 
           def move_card(guardian, params, item_index)
             Boards::MoveCardToColumn.call(guardian:, params:) do
