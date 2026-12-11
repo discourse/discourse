@@ -105,6 +105,51 @@ module DiscourseAi
         end
       end
 
+      def runnable
+        raise Discourse::InvalidAccess if !is_api? || is_user_api?
+
+        key = ApiKey.active.with_key(request.headers["Api-Key"]).includes(:api_key_scopes).take!
+        tools = AiTool.where(enabled: true)
+        if key.api_key_scopes.present?
+          scopes =
+            key.api_key_scopes.select do |scope|
+              scope.resource == "ai" && scope.action == "run_custom_tool"
+            end
+          raise Discourse::InvalidAccess if scopes.empty?
+
+          tool_ids = scopes.map { |scope| Array(scope.allowed_parameters&.dig("tool_id")) }
+          tools = tools.where(id: tool_ids.flatten.grep(/\A[1-9]\d*\z/)) if tool_ids.none?(&:empty?)
+        end
+
+        render json: {
+                 ai_tools:
+                   tools.order(:name).as_json(only: %i[id name tool_name description parameters]),
+               }
+      end
+
+      def run
+        raise Discourse::InvalidAccess if !is_api? || is_user_api?
+
+        tool = AiTool.find_by!(id: request.path_parameters.fetch(:tool_id), enabled: true)
+        arguments = request.request_parameters.fetch("arguments", {})
+        raise Discourse::InvalidParameters.new(:arguments) if !arguments.is_a?(Hash)
+
+        llm = LlmModel.find_by(id: SiteSetting.ai_default_llm_model)&.to_llm
+        context = DiscourseAi::Agents::BotContext.new(user: current_user, guardian: guardian)
+        output =
+          begin
+            tool.runner(arguments, llm:, bot_user: current_user, context:).invoke
+          rescue StandardError => error
+            Rails.logger.warn("Custom AI tool run failed (tool_id=#{tool.id}, #{error.class})")
+            return render_json_error(I18n.t("discourse_ai.tools.api_run_failed"))
+          end
+        if output.is_a?(Hash) && output[:error].present?
+          render_json_error(I18n.t("discourse_ai.tools.api_run_failed"))
+        else
+          render json: { output: }
+        end
+      end
+
       def test
         # Mutate the in-memory model with unsaved edits (script, parameters, contracts)
         # so the test run reflects the form state without persisting anything.

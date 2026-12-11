@@ -425,6 +425,7 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      api_run_failed: "The custom AI tool could not complete."
       catalog_names:
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
