@@ -46,7 +46,8 @@ module DiscourseAi
             terms, require_all = parse_value(value)
             return scope.none if terms.empty?
 
-            ids_by_term = resolve_concept_ids_by_term(terms)
+            ids_by_term =
+              resolve_concept_ids_by_term(terms).transform_values { |ids| with_descendants(ids) }
 
             if require_all
               return scope.none if terms.any? { |term| ids_by_term[term].blank? }
@@ -114,6 +115,24 @@ module DiscourseAi
           normalized_terms = terms.map { |term| term.strip.downcase }.compact_blank.uniq
 
           [normalized_terms, require_all]
+        end
+
+        # A concept matches its own topics and those of its non-retired descendants,
+        # the way category: includes subcategories.
+        def with_descendants(ids)
+          return ids if ids.blank?
+
+          DB.query_single(<<~SQL, ids: ids, retired: InferredConcept.statuses[:retired])
+            WITH RECURSIVE tree(id) AS (
+              SELECT id FROM inferred_concepts WHERE id IN (:ids)
+              UNION
+              SELECT c.id
+              FROM inferred_concepts c
+              JOIN tree ON c.parent_id = tree.id
+              WHERE c.status <> :retired
+            )
+            SELECT id FROM tree
+          SQL
         end
 
         def resolve_concept_ids_by_term(terms)

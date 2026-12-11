@@ -513,6 +513,172 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     end
   end
 
+  describe "#activity" do
+    fab!(:group)
+    fab!(:member) { Fabricate(:user, groups: [group]) }
+    fab!(:parent_concept) { Fabricate(:inferred_concept, name: "Getting started") }
+    fab!(:child_concept) { Fabricate(:inferred_concept, name: "Wi-Fi", parent: parent_concept) }
+    fab!(:topic)
+    fab!(:post) { Fabricate(:post, topic: topic, user: member) }
+    fab!(:other_post) { Fabricate(:post, topic: topic) }
+
+    before do
+      InferredConceptTopic.create!(inferred_concept: child_concept, topic: topic)
+      TopicViewStat.create!(
+        topic_id: topic.id,
+        viewed_at: Time.zone.today,
+        anonymous_views: 3,
+        logged_in_views: 4,
+      )
+      PostTiming.create!(
+        topic_id: topic.id,
+        post_number: post.post_number,
+        user_id: member.id,
+        msecs: 1,
+      )
+      PostTiming.create!(
+        topic_id: topic.id,
+        post_number: post.post_number,
+        user_id: user.id,
+        msecs: 1,
+      )
+      ClassificationResult.create!(
+        target: post,
+        classification_type: "sentiment",
+        model_used: DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment),
+        classification: {
+          positive: 0.8,
+          neutral: 0.1,
+          negative: 0.1,
+        },
+      )
+    end
+
+    def concept_row(id)
+      response.parsed_body.dig("report", "data", "concepts").find { |row| row["id"] == id }
+    end
+
+    it "reports activity rolled up to ancestors, with group views from post reads" do
+      get "/admin/reports/concept_activity.json"
+
+      expect(response.status).to eq(200)
+      expect(concept_row(parent_concept.id)).to include(
+        "views" => 7,
+        "posts" => 2,
+        "classified" => 1,
+        "positive" => 1,
+        "topic_count" => 1,
+      )
+      expect(concept_row(child_concept.id)["views"]).to eq(7)
+
+      get "/admin/reports/concept_activity.json",
+          params: {
+            filters: {
+              group: group.id,
+              metric: "posts",
+            },
+          }
+
+      expect(concept_row(child_concept.id)).to include("views" => 1, "posts" => 1)
+      expect(response.parsed_body.dig("report", "data", "metric")).to eq("posts")
+
+      get "/admin/reports/concept_activity.json",
+          params: {
+            filters: {
+              category: Fabricate(:category).id,
+            },
+          }
+
+      expect(response.parsed_body.dig("report", "data", "concepts")).to be_empty
+    end
+
+    it "can be mounted on the admin dashboard with preset filters" do
+      provider = DiscourseAi::InferredConcepts::ActivityDashboardProvider
+      identifier = provider.identifier_for({ "group" => group.id, "metric" => "posts" })
+
+      # `post` is the fabricated post in this block, so use `process`.
+      process :post,
+              "/admin/dashboard/reports/mount.json",
+              params: {
+                source: provider.source_name,
+                identifier: identifier,
+              }
+      expect(response.status).to eq(201)
+
+      payload = provider.fetch_many([identifier], guardian: admin.guardian)[identifier]
+      expect(payload[:metric]).to eq("posts")
+      expect(payload[:concepts].find { |row| row[:id] == child_concept.id }[:views]).to eq(1)
+      expect(
+        provider.resolve_many([identifier, "group=-999", "bogus=1"], guardian: admin.guardian).keys,
+      ).to eq([identifier])
+    end
+
+    it "returns top topics and ranked participants for a concept and its descendants" do
+      PostActionCreator.like(user, other_post)
+      # An emoji reaction on a post the user already liked counts once.
+      Fabricate(
+        :reaction_user,
+        reaction: Fabricate(:reaction, post: other_post),
+        user: user,
+        post: other_post,
+        skip_post_action: true,
+      )
+      reactor = Fabricate(:user)
+      Fabricate(
+        :reaction_user,
+        reaction: Fabricate(:reaction, post: post),
+        user: reactor,
+        post: post,
+        skip_post_action: true,
+      )
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
+          }
+
+      expect(response.parsed_body.dig("top_topics", "views").map { |t| t["id"] }).to eq([topic.id])
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [member.username, other_post.user.username, user.username, reactor.username],
+      )
+      expect(response.parsed_body["participants_count"]).to eq(4)
+      expect(response.parsed_body["participants"][2]).to include(
+        "posts" => 0,
+        "reactions" => 1,
+        "reads" => 1,
+      )
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
+            participants_offset: 1,
+            participants_limit: 1,
+          }
+
+      expect(response.parsed_body.keys).to contain_exactly("participants", "participants_count")
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [other_post.user.username],
+      )
+      expect(response.parsed_body["participants_count"]).to eq(4)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
+            group: group.id,
+          }
+
+      expect(response.parsed_body["participants"].map { |p| p["username"] }).to eq(
+        [member.username],
+      )
+    end
+
+    it "is admin only" do
+      sign_in(user)
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#tree" do
     fab!(:root) { Fabricate(:inferred_concept, name: "Infrastructure") }
     fab!(:child) { Fabricate(:inferred_concept, name: "Kubernetes", parent: root) }

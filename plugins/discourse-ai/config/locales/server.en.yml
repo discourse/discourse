@@ -271,6 +271,9 @@ en:
       flagged_by_nsfw: The AI plugin flagged this after classifying at least one of the attached images as NSFW.
 
   reports:
+    concept_activity:
+      title: "Concept activity"
+      description: "Which inferred concepts people viewed and posted about in the period, with post sentiment, neighbor concepts and top participants."
     sentiment_analysis:
       title: "Sentiment analysis"
       description: "This report provides sentiment analysis for posts, grouped by category, with positive, negative, and neutral scores for each post and category."
@@ -1876,6 +1879,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      activity_report:
+        dashboard_label: "Concepts"
+        metrics:
+          views: "Views"
+          posts: "Posts"
       filter:
         description: "Filter topics by inferred concept"
         concepts_any: "Include topics matching any of these concepts"

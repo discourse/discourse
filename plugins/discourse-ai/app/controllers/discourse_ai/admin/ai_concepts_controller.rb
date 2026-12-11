@@ -48,6 +48,34 @@ module DiscourseAi
                }
       end
 
+      # Details for one concept on the concept activity report: top topics and
+      # participants under the report's filters.
+      def activity
+        params.require(:concept_id)
+        end_date = parse_date(params[:end_date])&.end_of_day || Time.zone.now
+        start_date = parse_date(params[:start_date])&.beginning_of_day || (end_date - 28.days)
+        raise Discourse::InvalidParameters.new(:start_date) if start_date >= end_date
+
+        map =
+          DiscourseAi::InferredConcepts::ActivityMap.new(
+            start_date: start_date,
+            end_date: end_date,
+            category_ids:
+              DiscourseAi::InferredConcepts::ActivityReport.category_ids(
+                params[:category].presence&.to_i,
+                params[:include_subcategories].to_s == "true",
+              ),
+            group_id: params[:group],
+          )
+
+        render json:
+                 map.concept_details(
+                   params[:concept_id],
+                   participants_offset: params[:participants_offset],
+                   participants_limit: params[:participants_limit],
+                 )
+      end
+
       def tree
         concepts =
           InferredConcept
@@ -326,6 +354,12 @@ module DiscourseAi
       end
 
       private
+
+      def parse_date(value)
+        Time.zone.parse(value.to_s) if value.present?
+      rescue ArgumentError
+        raise Discourse::InvalidParameters.new(:date)
+      end
 
       def apply_status_filter(scope)
         status = params[:status].to_s

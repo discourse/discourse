@@ -647,3 +647,328 @@ a.ai-concept-pill {
     font-size: var(--font-down-1);
   }
 }
+
+.ai-concepts-activity {
+  --concept-negative: var(--danger);
+  --concept-neutral: var(--primary-low-mid);
+  --concept-positive: var(--success);
+  --concept-unclassified: var(--primary-low);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  &__filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__period-buttons,
+  &__custom-dates,
+  &__filters-row,
+  &__metric,
+  &__pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__categories {
+    min-width: 16em;
+  }
+
+  &__metric {
+    margin-left: auto;
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20em;
+    align-items: start;
+    gap: var(--space-3);
+
+    @media (width <= 900px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__canvas {
+    position: relative;
+    min-height: 32em;
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+    background: var(--secondary);
+    overflow: hidden;
+  }
+
+  &__svg {
+    display: block;
+    width: 100%;
+    height: 36em;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  &__controls {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: flex;
+    gap: var(--space-1);
+    background: var(--secondary);
+    border: 1px solid var(--content-border-color);
+    border-radius: var(--d-border-radius);
+  }
+
+  &__legend {
+    position: absolute;
+    left: var(--space-3);
+    bottom: var(--space-2);
+    display: flex;
+    gap: var(--space-3);
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+
+    span::before {
+      content: "";
+      display: inline-block;
+      width: 0.75em;
+      height: 0.75em;
+      margin-right: var(--space-1);
+      border-radius: 50%;
+      vertical-align: -0.05em;
+    }
+
+    @each $key in negative, neutral, positive, unclassified {
+      .--#{$key}::before {
+        background: var(--concept-#{$key});
+      }
+    }
+  }
+
+  &__node {
+    cursor: pointer;
+
+    &.--dimmed {
+      opacity: 0.25;
+    }
+
+    &.--selected .ai-concepts-activity__disc {
+      stroke: var(--tertiary);
+      stroke-width: 3;
+    }
+
+    &.--related .ai-concepts-activity__disc {
+      stroke: var(--tertiary);
+      stroke-width: 2;
+      stroke-dasharray: 4 3;
+    }
+  }
+
+  &__disc {
+    stroke: var(--primary-low);
+  }
+
+  &__segment {
+    @each $key in negative, neutral, positive, unclassified {
+      &.--#{$key} {
+        fill: var(--concept-#{$key});
+      }
+    }
+  }
+
+  &__link {
+    fill: none;
+    stroke: var(--primary-low-mid);
+    stroke-dasharray: 3 4;
+
+    &.--active {
+      stroke: var(--tertiary);
+      stroke-width: 2;
+    }
+  }
+
+  &__label {
+    pointer-events: none;
+    text-anchor: middle;
+    fill: var(--primary);
+    font-size: var(--font-down-1);
+    paint-order: stroke;
+    stroke: var(--secondary);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+
+    &.--parent {
+      font-weight: bold;
+      fill: var(--primary-high);
+    }
+
+    &.--dimmed {
+      opacity: 0.25;
+    }
+  }
+
+  &__empty {
+    padding: var(--space-6);
+    text-align: center;
+    color: var(--primary-medium);
+  }
+
+  &__sentiment-bar {
+    display: flex;
+    height: 0.5em;
+    margin: var(--space-3) 0;
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
+
+    @each $key in negative, neutral, positive, unclassified {
+      .--#{$key} {
+        background: var(--concept-#{$key});
+      }
+    }
+  }
+
+  &__topics {
+    margin: 0 0 var(--space-3) var(--space-4);
+  }
+
+  &__dot {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: var(--space-1);
+    border-radius: 50%;
+    border: 1px solid var(--primary-low-mid);
+  }
+
+  &__rank-name {
+    padding: 0;
+    text-align: left;
+  }
+
+  &__rank-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h4 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+}
+
+.ai-concepts-activity__details .d-stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ai-concepts-activity__node:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ai-concepts-activity__node:focus-visible {
+  outline: none;
+
+  .ai-concepts-activity__disc {
+    stroke: var(--tertiary);
+    stroke-width: 3;
+  }
+}
+
+.ai-concepts-activity__label.--selected {
+  font-weight: bold;
+}
+
+.ai-concepts-activity__participants {
+  --participant-size: 40px;
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--participant-size));
+  gap: 4px; // keep in sync with AVATAR_CELL in ai-concepts-activity-map.gjs
+}
+
+.ai-concepts-activity__participant {
+  position: relative;
+  width: var(--participant-size);
+  height: var(--participant-size);
+
+  .avatar {
+    width: var(--participant-size);
+    height: var(--participant-size);
+  }
+
+  &.--more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-low);
+  }
+}
+
+.ai-concepts-activity__participant-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgb(50 50 50 / 0.7);
+  color: rgb(225 225 225 / 0.9);
+  font-size: var(--font-down-3);
+  line-height: 1.4;
+  pointer-events: none;
+
+  .d-icon {
+    font-size: 0.85em;
+    color: inherit;
+  }
+}
+
+.ai-concepts-activity__more {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-size: var(--font-down-2);
+  font-weight: bold;
+}
+
+.admin-report-concept-activity__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+.ai-concepts-activity.--compact {
+  height: 100%;
+
+  .ai-concepts-activity__body {
+    grid-template-columns: 1fr;
+    height: 100%;
+  }
+
+  .ai-concepts-activity__canvas {
+    min-height: 0;
+    height: 100%;
+    border: none;
+  }
+
+  .ai-concepts-activity__svg {
+    height: 100%;
+    min-height: 14em;
+  }
+
+  // The card is small: the full report has the legend and zoom controls.
+  .ai-concepts-activity__legend,
+  .ai-concepts-activity__controls {
+    display: none;
+  }
+}
