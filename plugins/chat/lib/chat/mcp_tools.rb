@@ -19,6 +19,9 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
+        if !request_context.guardian.can_chat?
+          raise DiscourseMcp::ToolError, "Unable to list chat channels"
+        end
         result = Chat::ListUserChannels.call(guardian: request_context.guardian)
         raise DiscourseMcp::ToolError, "Unable to list chat channels" if result.failure?
         structured = result.structured
@@ -59,6 +62,9 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
+        if !request_context.guardian.can_chat?
+          raise DiscourseMcp::ToolError, "Unable to list chat messages"
+        end
         result =
           Chat::ListChannelMessages.call(
             params: {
@@ -109,6 +115,9 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
+        if !request_context.guardian.can_chat?
+          raise DiscourseMcp::ToolError, "Unable to create chat message"
+        end
         result =
           Chat::CreateMessage.call(
             params: {
