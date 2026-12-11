@@ -1,0 +1,438 @@
+import {
+  find,
+  focus,
+  render,
+  settled,
+  triggerEvent,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
+import { module, test } from "qunit";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import {
+  disableVirtualization,
+  enableVirtualization,
+} from "discourse/ui-kit/-internals/windowing/virtualizer";
+import DVirtualList from "discourse/ui-kit/d-virtual-list";
+import dRovingFocus from "discourse/ui-kit/modifiers/d-roving-focus";
+
+const ROW_PX = 40;
+const ROW_COUNT = 100;
+const estimate = () => ROW_PX;
+
+function buildRows(count) {
+  return Array.from({ length: count }, (_, index) => ({
+    id: index,
+    text: `row ${index}`,
+  }));
+}
+
+function scroller() {
+  return find(".d-virtual-list");
+}
+
+function row(index) {
+  return find(`.d-virtual-list__item[data-index='${index}']`);
+}
+
+/**
+ * The test container is scaled with a transform. This converts rect distances back
+ * to layout pixels, the unit of `scrollTop` and the token.
+ */
+function layoutScale() {
+  return scroller().offsetHeight / scroller().getBoundingClientRect().height;
+}
+
+function gapAbove(element) {
+  const top =
+    element.getBoundingClientRect().top -
+    scroller().getBoundingClientRect().top;
+  return Math.round(top * layoutScale());
+}
+
+function gapBelow(element) {
+  const bottom =
+    scroller().getBoundingClientRect().bottom -
+    element.getBoundingClientRect().bottom;
+  return Math.round(bottom * layoutScale());
+}
+
+function maxScrollTop() {
+  return scroller().scrollHeight - scroller().clientHeight;
+}
+
+async function scrollTo(top) {
+  scroller().scrollTop = top;
+  await triggerEvent(scroller(), "scroll");
+}
+
+/** Lets a ResizeObserver deliver, then lets the flush it causes settle. */
+async function afterResizeDelivery() {
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+  await settled();
+}
+
+module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(() => enableVirtualization());
+  hooks.afterEach(() => disableVirtualization());
+
+  test("padding token: the list starts and ends that far from the scroller's edges", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            font-size: 16px;
+            --d-virtual-list-padding-block: 1em;
+          }
+        </style>
+        <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    assert.strictEqual(
+      gapAbove(row(0)),
+      16,
+      "the first row starts the token's computed length below the top edge"
+    );
+    assert.strictEqual(
+      scroller().scrollHeight,
+      ROW_COUNT * ROW_PX + 32,
+      "the scroll height holds the gap at both ends"
+    );
+
+    await scrollTo(maxScrollTop());
+
+    assert.strictEqual(
+      gapBelow(row(ROW_COUNT - 1)),
+      16,
+      "the list ends the token's length above the bottom edge"
+    );
+  });
+
+  test("padding token: scrollToEdge('start') returns to the gap above the first row", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+    let api;
+    const register = (value) => (api = value);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @onRegisterApi={{register}}
+          as |item|
+        >
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    await scrollTo(maxScrollTop());
+    api.scrollToEdge("start");
+    await settled();
+
+    assert.strictEqual(scroller().scrollTop, 0, "the scroller is at its top");
+    assert.strictEqual(gapAbove(row(0)), 16, "the gap is visible again");
+  });
+
+  test("padding token: a pinned row sticks at the scroller's top edge once scrolled", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+    let api;
+    const register = (value) => (api = value);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+          .d-virtual-list__item {
+            background: white;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @onRegisterApi={{register}}
+          @stickyCount={{1}}
+          as |item|
+        >
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    assert.strictEqual(
+      gapAbove(row(0)),
+      16,
+      "at the top, the pinned row starts below the gap"
+    );
+    assert.strictEqual(
+      gapAbove(row(1)),
+      56,
+      "the next row follows the pinned row without a gap of its own"
+    );
+
+    await scrollTo(400);
+
+    assert.strictEqual(
+      gapAbove(row(0)),
+      0,
+      "once scrolled, the pinned row sticks at the top edge"
+    );
+    assert.strictEqual(
+      getComputedStyle(scroller()).scrollPaddingTop,
+      "40px",
+      "the keyboard reveal reserves only the pinned row's height"
+    );
+
+    api.scrollToIndex(50, { align: "start" });
+    await settled();
+
+    assert.strictEqual(
+      gapAbove(row(50)),
+      40,
+      "a revealed row lands right below the pinned row"
+    );
+  });
+
+  test("padding token: scrollToIndex keeps the gap below the last rows", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+    let api;
+    const register = (value) => (api = value);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items}}
+          @onRegisterApi={{register}}
+          as |item|
+        >
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    api.scrollToIndex(ROW_COUNT - 1);
+    await settled();
+
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "revealing the last row reaches the end of the list"
+    );
+    assert.strictEqual(
+      gapBelow(row(ROW_COUNT - 1)),
+      16,
+      "the gap stays below the last row"
+    );
+
+    await scrollTo(0);
+    api.scrollToIndex(ROW_COUNT - 2, { align: "end" });
+    await settled();
+
+    assert.strictEqual(
+      gapBelow(row(ROW_COUNT - 2)),
+      16,
+      "an end-aligned row keeps the same distance from the bottom edge"
+    );
+  });
+
+  test("padding token: the keyboard cursor's reveal keeps the gap below the last row", async function (assert) {
+    const items = buildRows(8);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 16px;
+          }
+        </style>
+        <div
+          aria-controls="padding-listbox"
+          class="controller"
+          role="combobox"
+          tabindex="0"
+        ></div>
+        <div
+          {{dRovingFocus
+            focusStrategy="active-descendant"
+            entryFocus="none"
+            controllerElement=".controller"
+            itemSelector="[role=option]"
+            activeClass="--active"
+          }}
+        >
+          <DVirtualList
+            id="padding-listbox"
+            @estimateSize={{estimate}}
+            @itemRole="option"
+            @items={{items}}
+            @role="listbox"
+            as |item|
+          >
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+
+    await focus(".controller");
+    await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+    await triggerKeyEvent(".controller", "keydown", "End");
+
+    assert.dom(row(7)).hasClass("--active", "the cursor is on the last row");
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "the reveal scrolls to the end of the list"
+    );
+    assert.strictEqual(
+      gapBelow(row(7)),
+      16,
+      "the gap stays below the last row"
+    );
+  });
+
+  test("padding token: stylesheet padding never reaches the scroller", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            padding-block: 30px !important;
+          }
+        </style>
+        <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    const computed = getComputedStyle(scroller());
+    assert.strictEqual(computed.paddingTop, "0px", "no padding at the top");
+    assert.strictEqual(
+      computed.paddingBottom,
+      "0px",
+      "no padding at the bottom"
+    );
+    assert.strictEqual(gapAbove(row(0)), 0, "the first row starts at the edge");
+    assert.strictEqual(
+      scroller().scrollHeight,
+      ROW_COUNT * ROW_PX,
+      "the scroll height is the rows alone"
+    );
+  });
+
+  test("padding token: without the token, the scroller's own scroll-padding-bottom applies", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            scroll-padding-bottom: 24px;
+          }
+        </style>
+        <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+          <div style="height: 40px">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+
+    assert.strictEqual(
+      scroller().style.scrollPaddingBottom,
+      "",
+      "nothing is written inline"
+    );
+    assert.strictEqual(
+      getComputedStyle(scroller()).scrollPaddingBottom,
+      "24px",
+      "the stylesheet's value applies"
+    );
+  });
+
+  test("padding token: a token that changes with the scroller's size is picked up", async function (assert) {
+    const items = buildRows(ROW_COUNT);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .padding-host {
+            container-type: inline-size;
+            width: 300px;
+          }
+          .d-virtual-list {
+            height: 200px;
+            --d-virtual-list-padding-block: 8px;
+          }
+          @container (min-width: 400px) {
+            .d-virtual-list {
+              --d-virtual-list-padding-block: 24px;
+            }
+          }
+        </style>
+        <div class="padding-host">
+          <DVirtualList @estimateSize={{estimate}} @items={{items}} as |item|>
+            <div style="height: 40px">{{item.text}}</div>
+          </DVirtualList>
+        </div>
+      </template>
+    );
+
+    assert.strictEqual(gapAbove(row(0)), 8, "the narrow value applies first");
+
+    find(".padding-host").style.width = "500px";
+    await afterResizeDelivery();
+
+    assert.strictEqual(
+      gapAbove(row(0)),
+      24,
+      "the first row moves to the wide value"
+    );
+    assert.strictEqual(
+      scroller().scrollHeight,
+      ROW_COUNT * ROW_PX + 48,
+      "the scroll height follows at both ends"
+    );
+    assert.strictEqual(
+      getComputedStyle(scroller()).scrollPaddingBottom,
+      "24px",
+      "the keyboard reveal follows the new value"
+    );
+  });
+});

@@ -1,9 +1,11 @@
 .d-virtual-list {
   /* This element is the scroll viewport the virtualizer measures and drives. Its
      height belongs to the consumer: a zero-height element yields an empty window
-     and silently renders nothing. Box spacing here would offset the engine's
-     measured total from the DOM scroll height permanently, so put padding and
-     borders on a wrapper or on the rows.
+     and silently renders nothing. Its block padding is held at zero, because box
+     spacing here would offset the engine's measured total from the DOM scroll
+     height. For a gap before the first row and after the last, set
+     `--d-virtual-list-padding-block` on this element or an ancestor. Put borders
+     on a wrapper.
 
      Vertical only: rows are absolutely positioned and stretched across the inline
      axis, so they offer no intrinsic width for an inline scrollbar to act on.
@@ -17,6 +19,9 @@
   overflow-anchor: none;
 
   &__sizer {
+    /* The modifier writes the gap before the first row as padding inside the
+       height it sets. */
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
 
