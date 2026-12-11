@@ -103,7 +103,7 @@ RSpec.describe "Editing sidebar categories navigation" do
     expect(sidebar).to have_section_link(category.name)
     expect(sidebar).to have_no_section_link(category_subcategory2.name)
     expect(sidebar).to have_section_link(category2.name)
-    expect(sidebar).to have_section_link("Uncategorized")
+    expect(sidebar).to have_section_link(I18n.t("uncategorized_category_name"))
   end
 
   it "allows a user to reset to the default navigation menu categories site setting" do

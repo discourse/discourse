@@ -219,7 +219,12 @@ describe "Reviewables" do
 
       mail = ActionMailer::Base.deliveries.first
       expect(mail.to).to eq([user_email])
-      expect(mail.subject).to match(/You've been rejected on Discourse/)
+      expect(mail.subject).to include(
+        I18n.t(
+          "user_notifications.signup_after_reject.subject_template",
+          site_name: SiteSetting.title,
+        ),
+      )
       expect(mail.body.raw_source).to include rejection_reason
     end
   end

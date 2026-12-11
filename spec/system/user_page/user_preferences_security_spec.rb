@@ -93,7 +93,7 @@ describe "User preferences | Security" do
 
         select_kit = PageObjects::Components::SelectKit.new(".passkey-options-dropdown")
         select_kit.expand
-        select_kit.select_row_by_name("Delete")
+        select_kit.select_row_by_value("delete")
 
         # confirm deletion screen shown without requiring session confirmation
         # since this was already done when adding the passkey
@@ -244,7 +244,7 @@ describe "User preferences | Security" do
       expect(page).to have_css(".header-dropdown-toggle.current-user")
 
       user_preferences_security_page.visit(user)
-      click_button "Manage Two-Factor Authentication"
+      click_button I18n.t("js.user.second_factor.enable")
 
       expect(page).to have_current_path("/u/#{user.username}/preferences/second-factor")
       expect(page).to have_no_css(".confirm-session")

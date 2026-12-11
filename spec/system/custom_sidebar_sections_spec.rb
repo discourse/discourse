@@ -34,7 +34,9 @@ describe "Custom sidebar sections" do
 
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+    expect(sidebar.custom_section_modal_title).to have_content(
+      I18n.t("js.sidebar.sections.custom.add"),
+    )
 
     section_modal.fill_name("External link section")
 
@@ -55,7 +57,9 @@ describe "Custom sidebar sections" do
 
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+    expect(sidebar.custom_section_modal_title).to have_content(
+      I18n.t("js.sidebar.sections.custom.add"),
+    )
 
     section_modal.fill_name("Anchor section")
     section_modal.fill_link("Faq", "/faq#anchor")
@@ -69,7 +73,9 @@ describe "Custom sidebar sections" do
 
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+    expect(sidebar.custom_section_modal_title).to have_content(
+      I18n.t("js.sidebar.sections.custom.add"),
+    )
 
     section_modal.fill_name("Query section")
     section_modal.fill_link("Faq", "/faq?a=b")
@@ -83,7 +89,9 @@ describe "Custom sidebar sections" do
 
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+    expect(sidebar.custom_section_modal_title).to have_content(
+      I18n.t("js.sidebar.sections.custom.add"),
+    )
 
     section_modal.fill_name("Heading section")
     section_modal.fill_link("Faq", "/faq#someheading")
@@ -140,7 +148,9 @@ describe "Custom sidebar sections" do
     expect(section_modal).to be_visible
     expect(section_modal).to have_disabled_save
     expect(section_modal).to have_section_links_label
-    expect(sidebar.custom_section_modal_title).to have_content("Add custom section")
+    expect(sidebar.custom_section_modal_title).to have_content(
+      I18n.t("js.sidebar.sections.custom.add"),
+    )
     section_modal.close
 
     expect(section_modal).to be_closed
@@ -154,15 +164,33 @@ describe "Custom sidebar sections" do
     section_modal.fill_name("A" * (SidebarSection::MAX_TITLE_LENGTH + 1))
     section_modal.fill_link("B" * (SidebarUrl::MAX_NAME_LENGTH + 1), "https:")
 
-    expect(page.find(".title.warning")).to have_content("Title must be shorter than 30 characters")
-    expect(page.find(".name.warning")).to have_content("Name must be shorter than 80 characters")
-    expect(page.find(".value.warning")).to have_content("Format is invalid")
+    expect(page.find(".title.warning")).to have_content(
+      I18n.t(
+        "js.sidebar.sections.custom.title.validation.maximum",
+        count: SidebarSection::MAX_TITLE_LENGTH,
+      ),
+    )
+    expect(page.find(".name.warning")).to have_content(
+      I18n.t(
+        "js.sidebar.sections.custom.links.name.validation.maximum",
+        count: SidebarUrl::MAX_NAME_LENGTH,
+      ),
+    )
+    expect(page.find(".value.warning")).to have_content(
+      I18n.t("js.sidebar.sections.custom.links.value.validation.invalid"),
+    )
 
     section_modal.fill_name("")
     section_modal.fill_link("", "")
-    expect(page.find(".title.warning")).to have_content("Title cannot be blank")
-    expect(page.find(".name.warning")).to have_content("Name cannot be blank")
-    expect(page.find(".value.warning")).to have_content("Link cannot be blank")
+    expect(page.find(".title.warning")).to have_content(
+      I18n.t("js.sidebar.sections.custom.title.validation.blank"),
+    )
+    expect(page.find(".name.warning")).to have_content(
+      I18n.t("js.sidebar.sections.custom.links.name.validation.blank"),
+    )
+    expect(page.find(".value.warning")).to have_content(
+      I18n.t("js.sidebar.sections.custom.links.value.validation.blank"),
+    )
     expect(section_modal).to have_disabled_save
 
     sidebar.click_add_link_button
@@ -205,7 +233,9 @@ describe "Custom sidebar sections" do
     visit("/latest")
 
     sidebar.edit_custom_section("My section")
-    expect(find("#discourse-modal-title")).to have_content("Edit custom section")
+    expect(find("#discourse-modal-title")).to have_content(
+      I18n.t("js.sidebar.sections.custom.edit"),
+    )
 
     section_modal.fill_name("Edited section")
     section_modal.fill_link("Edited Tags", "/tags")
@@ -587,7 +617,7 @@ describe "Custom sidebar sections" do
     sidebar.edit_custom_section("My section")
 
     section_modal.delete
-    expect(section_modal).to have_text("Are you sure you want to delete this section?")
+    expect(section_modal).to have_text(I18n.t("js.sidebar.sections.custom.delete_confirm"))
     section_modal.confirm_delete
 
     expect(sidebar).to have_no_section("My section")
@@ -612,7 +642,9 @@ describe "Custom sidebar sections" do
     section_modal.save
 
     expect(section_modal).to have_text(
-      "Changes will be visible to everyone on this site. Are you sure?",
+      ActionView::Base.full_sanitizer.sanitize(
+        I18n.t("js.sidebar.sections.custom.update_public_confirm"),
+      ),
     )
 
     section_modal.confirm_update
@@ -621,9 +653,7 @@ describe "Custom sidebar sections" do
 
     sidebar.edit_custom_section("Edited public section")
     section_modal.delete
-    expect(section_modal).to have_text(
-      "This section is visible to everyone, are you sure you want to delete it?",
-    )
+    expect(section_modal).to have_text(I18n.t("js.sidebar.sections.custom.delete_public_confirm"))
     section_modal.confirm_delete
 
     expect(sidebar).to have_no_section("Edited public section")
@@ -1061,7 +1091,9 @@ describe "Custom sidebar sections" do
     section_modal.save
 
     expect(section_modal).to have_text(
-      "This section is visible to everyone. After the update, it will be visible only to you. Are you sure?",
+      ActionView::Base.full_sanitizer.sanitize(
+        I18n.t("js.sidebar.sections.custom.mark_as_private_confirm"),
+      ),
     )
 
     section_modal.confirm_update
