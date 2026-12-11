@@ -7,6 +7,16 @@ RSpec.describe "Editing Sidebar Community Section" do
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
   let(:sidebar_header_dropdown) { PageObjects::Components::NavigationMenu::HeaderDropdown.new }
 
+  def community_link_labels(*keys)
+    keys.map do |key|
+      if key == :more
+        I18n.t("js.sidebar.more")
+      else
+        I18n.t("js.sidebar.sections.community.links.#{key}.content")
+      end
+    end
+  end
+
   it "hides the edit-section button from non-administrators" do
     sign_in(user)
 
@@ -35,7 +45,7 @@ RSpec.describe "Editing Sidebar Community Section" do
     page.refresh
 
     expect(sidebar.primary_section_links("community")).to eq(
-      ["My posts", "My messages", "Topics", "Review", "Admin", "Invite", "More"],
+      community_link_labels(:my_posts, :my_messages, :topics, :review, :admin, :invite, :more),
     )
 
     expect(sidebar.primary_section_icons("community")).to eq(
@@ -48,7 +58,7 @@ RSpec.describe "Editing Sidebar Community Section" do
     expect(sidebar).to have_section("Community")
 
     expect(sidebar.primary_section_links("community")).to eq(
-      ["Topics", "My posts", "My messages", "Review", "Admin", "Invite", "More"],
+      community_link_labels(:topics, :my_posts, :my_messages, :review, :admin, :invite, :more),
     )
 
     expect(sidebar.primary_section_icons("community")).to eq(
@@ -98,7 +108,7 @@ RSpec.describe "Editing Sidebar Community Section" do
 
       try_until_success do
         expect(sidebar.primary_section_links("community")).to eq(
-          ["My posts", "My messages", "Topics", "Review", "Admin", "Invite", "More"],
+          community_link_labels(:my_posts, :my_messages, :topics, :review, :admin, :invite, :more),
         )
       end
 
@@ -115,7 +125,7 @@ RSpec.describe "Editing Sidebar Community Section" do
 
       try_until_success do
         expect(sidebar.primary_section_links("community")).to eq(
-          ["Topics", "My posts", "My messages", "Review", "Admin", "Invite", "More"],
+          community_link_labels(:topics, :my_posts, :my_messages, :review, :admin, :invite, :more),
         )
       end
 

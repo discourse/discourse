@@ -245,7 +245,7 @@ module PageObjects
       end
 
       def link_handle(name)
-        find("button[aria-label='Reorder #{name}']")
+        find("button[aria-label='#{I18n.t("js.reorder.handle", label: name)}']")
       end
 
       # Read from the name inputs, not from the drag handles, so it reports the

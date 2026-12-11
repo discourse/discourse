@@ -32,7 +32,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/admin/menu")
     expect(tab_bar).to have_active_tab("admin")
 
-    find("#{admin_page} .sidebar-section-link", text: "Users").click
+    find("#{admin_page} .sidebar-section-link[data-link-name='admin_users']").click
 
     expect(page).to have_current_path(%r{\A/admin/users})
 
@@ -77,9 +77,13 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_create
 
-    expect(tab_bar).to have_create_actions("New topic", "New personal message", "Drafts (1)")
+    expect(tab_bar).to have_create_actions(
+      I18n.t("js.mobile_tab_bar.new_topic"),
+      I18n.t("js.mobile_tab_bar.new_personal_message"),
+      I18n.t("js.mobile_tab_bar.drafts", count: 1),
+    )
 
-    tab_bar.click_create_action("Drafts (1)")
+    tab_bar.click_create_action(I18n.t("js.mobile_tab_bar.drafts", count: 1))
 
     expect(page).to have_current_path("/u/#{current_user.username}/activity/drafts")
   end
@@ -104,7 +108,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     PageObjects::Pages::Discovery.new.nav_item("categories").click
 
     expect(page).to have_current_path("/categories")
-    expect(page).to have_css("#create-category", text: "New category")
+    expect(page).to have_css("#create-category", text: I18n.t("js.category.create"))
     expect(page).to have_no_css(".category-breadcrumb")
 
     find(".mobile-tab-bar__views .navigation-options__trigger").click
@@ -276,9 +280,13 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     visit(topic.url)
     tab_bar.click_create
 
-    expect(tab_bar).to have_create_actions("Reply to topic", "New topic", "New personal message")
+    expect(tab_bar).to have_create_actions(
+      I18n.t("js.composer.composer_actions.reply_to_topic.label"),
+      I18n.t("js.mobile_tab_bar.new_topic"),
+      I18n.t("js.mobile_tab_bar.new_personal_message"),
+    )
 
-    tab_bar.click_create_action("Reply to topic")
+    tab_bar.click_create_action(I18n.t("js.composer.composer_actions.reply_to_topic.label"))
 
     expect(page).to have_css("#reply-control.open .composer-action-title", text: topic.title)
   end
@@ -382,7 +390,9 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     visit(category.url)
 
-    expect(page).to have_css(".mobile-tab-bar__create[aria-label='New personal message']")
+    expect(page).to have_css(
+      ".mobile-tab-bar__create[aria-label='#{I18n.t("js.mobile_tab_bar.new_personal_message")}']",
+    )
   end
 
   it "lets moderators who manage categories reorder them once their positions are fixed" do
@@ -405,9 +415,12 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_create
 
-    expect(tab_bar).to have_create_actions("New topic", "New personal message")
+    expect(tab_bar).to have_create_actions(
+      I18n.t("js.mobile_tab_bar.new_topic"),
+      I18n.t("js.mobile_tab_bar.new_personal_message"),
+    )
 
-    tab_bar.click_create_action("New topic")
+    tab_bar.click_create_action(I18n.t("js.mobile_tab_bar.new_topic"))
 
     expect(page).to have_css("#reply-control.open")
     expect(PageObjects::Components::SelectKit.new(".category-chooser")).to have_selected_value(
@@ -447,7 +460,10 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     visit("/admin/users")
 
     expect(page).to have_css(".mobile-tab-bar-back")
-    expect(page).to have_css(".d-header .mobile-tab-bar-title", text: "Users")
+    expect(page).to have_css(
+      ".d-header .mobile-tab-bar-title",
+      text: I18n.t("admin_js.admin.config.users.title"),
+    )
     expect(page).to have_no_css(".d-page-header__title", visible: :visible)
 
     find(".mobile-tab-bar-back").click
@@ -491,13 +507,19 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   it "offers the forum menu on the admin page and keeps tab destinations after opening a profile" do
     visit("/admin/menu")
 
-    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
+    expect(page).to have_css(
+      "#{admin_page} .sidebar-section-link",
+      text: I18n.t("admin_js.admin.config.dashboard.title"),
+    )
 
     tab_bar.open_menu
 
     expect(page).to have_css(forum_menu)
     expect(page).to have_no_css(admin_menu)
-    expect(page).to have_css("#{admin_page} .sidebar-section-link", text: "Dashboard")
+    expect(page).to have_css(
+      "#{admin_page} .sidebar-section-link",
+      text: I18n.t("admin_js.admin.config.dashboard.title"),
+    )
 
     forum_sidebar.click_outside
     expect(forum_sidebar).to be_hidden
