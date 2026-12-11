@@ -98,6 +98,10 @@ module(
       assert.dom(".onebox-wrapper").exists();
       assert.strictEqual(view.state.doc.lastChild.textContent, "next");
       assert.strictEqual(editor.value, `${URL}\nnext`);
+      assert.strictEqual(
+        view.state.tr.insertText("!").doc.lastChild.textContent,
+        "next!"
+      );
       undo(view.state, view.dispatch);
       assert.strictEqual(
         editor.value,

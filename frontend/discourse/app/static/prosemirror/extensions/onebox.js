@@ -3,7 +3,8 @@ import {
   cachedInlineOnebox,
 } from "pretty-text/inline-oneboxer";
 import { load } from "pretty-text/oneboxer";
-import { PluginKey, Selection } from "prosemirror-state";
+import { PluginKey } from "prosemirror-state";
+import { StepMap } from "prosemirror-transform";
 import { ajax } from "discourse/lib/ajax";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import {
@@ -541,8 +542,7 @@ const extension = {
                   const $pos = tr.doc.resolve(decoration.from);
                   const from = $pos.before();
                   const to = $pos.after();
-                  const cursorOnLine =
-                    tr.selection.from >= from && tr.selection.to <= to;
+                  const selection = tr.selection;
                   const nodes = splitParagraphAroundOnebox($pos, oneboxNode);
 
                   // Give the cursor somewhere to land after the onebox when it
@@ -557,15 +557,23 @@ const extension = {
 
                   OneboxRenderStep.replace(tr, from, to, nodes);
 
-                  if (cursorOnLine) {
-                    const afterOnebox =
-                      from +
-                      (nodes[0] === oneboxNode ? 0 : nodes[0].nodeSize) +
-                      oneboxNode.nodeSize;
-                    tr.setSelection(
-                      Selection.near(tr.doc.resolve(afterOnebox), 1)
-                    );
-                  }
+                  // The step replaces the paragraph for undo. Map the selection
+                  // through just the link and its surrounding breaks.
+                  const index = $pos.index();
+                  const start = index > 1 ? decoration.from - 1 : from;
+                  const end =
+                    index + 2 < $pos.parent.childCount
+                      ? decoration.from + nodeAtPos.nodeSize + 1
+                      : to;
+                  const removed = end - start;
+                  const inserted =
+                    removed + tr.doc.content.size - $pos.doc.content.size;
+                  tr.setSelection(
+                    selection.map(
+                      tr.doc,
+                      new StepMap([start, removed, inserted])
+                    )
+                  );
                 } else {
                   failedUrls.full.add(decoration.spec.oneboxUrl);
                 }
