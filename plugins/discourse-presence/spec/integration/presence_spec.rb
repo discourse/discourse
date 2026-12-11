@@ -225,6 +225,39 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "recomputes restricted whisper audiences after group membership changes" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.suppress_secured_categories_from_admin = true
+      group.add(user2)
+      post = Fabricate(:whisper, topic: private_topic, user: user2)
+      names = [
+        "/discourse-presence/whisper/#{private_topic.id}",
+        "/discourse-presence/edit/#{post.id}",
+        "/discourse-presence/translate/#{post.id}",
+      ]
+
+      names.each do |name|
+        expect(PresenceChannel.new(name).can_view?(user_id: user.id)).to eq(true)
+      end
+
+      group.remove(user)
+
+      names.each do |name|
+        channel = PresenceChannel.new(name)
+        expect(channel.can_view?(user_id: user.id)).to eq(false)
+        expect(channel.can_enter?(user_id: user.id)).to eq(false)
+        messages =
+          MessageBus.track_publish(channel.message_bus_channel_name) do
+            channel.present(user_id: user2.id, client_id: "current-member")
+          end
+
+        expect(messages.size).to eq(1)
+        expect(messages.first.user_ids).to include(user2.id)
+        expect(messages.first.user_ids).not_to include(user.id)
+        expect(messages.first.group_ids).to be_blank
+      end
+    end
+
     it "requires both message participation and whisper access for post presence" do
       whisperers = Fabricate(:group)
       participants = Fabricate(:group)

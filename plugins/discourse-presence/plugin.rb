@@ -22,6 +22,8 @@ after_initialize do
       PresenceChannel::Config.new(
         allowed_user_ids: allowed_user_ids.uniq.presence,
         allowed_group_ids: allowed_group_ids.presence,
+        # This audience contains user IDs derived from current group membership.
+        cacheable: false,
       )
     end
 
@@ -150,6 +152,7 @@ after_initialize do
       PresenceChannel::Config.new(
         allowed_group_ids: shared_group_ids.presence,
         allowed_user_ids: allowed_user_ids.presence,
+        cacheable: false,
       )
     end
 

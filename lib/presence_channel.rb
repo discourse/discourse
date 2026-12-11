@@ -36,28 +36,31 @@ class PresenceChannel
   end
 
   # Class for managing config of PresenceChannel
-  # Three parameters can be provided on initialization:
+  # Parameters that can be provided on initialization:
   #   public: boolean value. If true, channel information is visible to all users (default false)
   #   allowed_user_ids: array of user_ids that can view, and become present in, the channel (default [])
   #   allowed_group_ids: array of group_ids that can view, and become present in, the channel (default [])
   #   count_only: boolean. If true, user identities are never revealed to clients. (default [])
+  #   cacheable: boolean. Set false when the audience must be recomputed for each request (default true)
   class Config
     NOT_FOUND = "notfound"
 
-    attr_accessor :public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout
+    attr_accessor :public, :allowed_user_ids, :allowed_group_ids, :count_only, :timeout, :cacheable
 
     def initialize(
       public: false,
       allowed_user_ids: nil,
       allowed_group_ids: nil,
       count_only: false,
-      timeout: nil
+      timeout: nil,
+      cacheable: true
     )
       @public = public
       @allowed_user_ids = allowed_user_ids
       @allowed_group_ids = allowed_group_ids
       @count_only = count_only
       @timeout = timeout
+      @cacheable = cacheable
     end
 
     def self.from_json(json)
@@ -323,8 +326,10 @@ class PresenceChannel
           raise InvalidConfig.new "Expected PresenceChannel::Config or nil. Got a #{result.class.name}"
         end
 
-      DiscourseRedis.ignore_readonly do
-        PresenceChannel.redis.set(redis_key_config, to_cache, ex: CONFIG_CACHE_SECONDS)
+      if result.nil? || result.cacheable
+        DiscourseRedis.ignore_readonly do
+          PresenceChannel.redis.set(redis_key_config, to_cache, ex: CONFIG_CACHE_SECONDS)
+        end
       end
 
       raise PresenceChannel::NotFound if result.nil?

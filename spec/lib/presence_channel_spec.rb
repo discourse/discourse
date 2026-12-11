@@ -69,6 +69,20 @@ RSpec.describe PresenceChannel do
     expect(channel3.count).to eq(0)
   end
 
+  it "does not cache configurations with membership-derived user IDs" do
+    PresenceChannel.register_prefix("uncached") do |_channel|
+      PresenceChannel::Config.new(allowed_user_ids: group.users.pluck(:id), cacheable: false)
+    end
+
+    begin
+      expect(PresenceChannel.new("/uncached/members").can_view?(user_id: user.id)).to eq(true)
+      group.remove(user)
+      expect(PresenceChannel.new("/uncached/members").can_view?(user_id: user.id)).to eq(false)
+    ensure
+      PresenceChannel.unregister_prefix("uncached")
+    end
+  end
+
   it "does not raise error when getting channel config under readonly" do
     PresenceChannel.redis.stubs(:set).raises(Redis::ReadOnlyError).once
     channel = PresenceChannel.new("/test/public1")
