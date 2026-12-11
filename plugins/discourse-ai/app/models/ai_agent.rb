@@ -296,7 +296,6 @@ class AiAgent < ActiveRecord::Base
     end
 
     return if errors.any? || custom_tool_ids.empty?
-    return if builtin_tool_ids_by_name.empty? && custom_tool_ids.one?
 
     previous_tool_ids =
       Array(tools_in_database)
@@ -305,6 +304,12 @@ class AiAgent < ActiveRecord::Base
           tool_id.start_with?("custom-") ? tool_id.delete_prefix("custom-").to_i : tool_id
         end
         .to_set
+    if builtin_tool_ids_by_name.empty? && custom_tool_ids.one? &&
+         previous_tool_ids.include?(custom_tool_ids.first)
+      return
+    end
+
+    reserved_tool_name = DiscourseAi::Agents::Tools::ViewImage.name
     custom_tool_names = {}
     AiTool
       .where(id: custom_tool_ids)
@@ -313,6 +318,11 @@ class AiAgent < ActiveRecord::Base
         function_name = tool_name.presence || name
         normalized_name = function_name.downcase
         newly_selected = !previous_tool_ids.include?(id)
+
+        if newly_selected && normalized_name == reserved_tool_name
+          errors.add(:tools, :reserved_tool_name, tool: name, tool_name: function_name)
+          break
+        end
 
         builtin_tool_id = builtin_tool_ids_by_name[normalized_name]
         if builtin_tool_id &&

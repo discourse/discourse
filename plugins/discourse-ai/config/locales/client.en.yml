@@ -1572,6 +1572,7 @@ en:
         generate_tool_name: "Generate the tool name from this name"
         generated_tool_name: "Agents call this tool using %{name}."
         generated_tool_name_taken: "“%{name}” is already in use. Turn off name generation to enter a different tool name."
+        generated_tool_name_reserved: "“%{name}” is reserved for a built-in tool. Turn off name generation to enter a different tool name."
         use_shared_description: "Use the same description for agents"
         agent_description: "Description for agents"
         description_discovery_help: "The first 180 characters help agents decide if this tool fits the task."

@@ -37,6 +37,14 @@ RSpec.describe AiAgent do
     ).to eq(true)
   end
 
+  it "rejects a custom tool that uses the reserved vision tool name" do
+    tool = Fabricate(:ai_tool, name: "View image", tool_name: "view_image")
+    basic_agent.tools = ["custom-#{tool.id}"]
+
+    expect(basic_agent.save).to eq(false)
+    expect(basic_agent.errors.of_kind?(:tools, :reserved_tool_name)).to eq(true)
+  end
+
   it "locks the agent before destroying its RAG sources" do
     agent = Fabricate(:ai_agent)
     source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")

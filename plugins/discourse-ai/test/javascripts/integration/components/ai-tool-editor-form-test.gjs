@@ -12,7 +12,7 @@ const ROWS = ".rag-uploader__uploads-list tr";
 
 let model;
 
-function renderForm(isNew = false) {
+function renderForm(isNew = false, settings) {
   const tools = { content: [model] };
 
   return render(
@@ -21,6 +21,7 @@ function renderForm(isNew = false) {
         @editingModel={{model}}
         @isNew={{isNew}}
         @model={{model}}
+        @settings={{settings}}
         @tools={{tools}}
       />
     </template>
@@ -64,6 +65,39 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     const saved = model.save.firstCall.args[0];
     assert.strictEqual(saved.tool_name, "find_forum_topics");
     assert.strictEqual(saved.description, saved.summary);
+  });
+
+  test("shows a validation error when generation produces a reserved tool name", async function (assert) {
+    Object.assign(model, { name: "", tool_name: "" });
+    await renderForm(true, { reserved_tool_names: ["view_image"] });
+
+    await fillIn('[name="name"]', "View image");
+    await click(".ai-tool-editor__save");
+
+    assert.true(model.save.notCalled);
+    assert
+      .dom('[name="generate_tool_name"]')
+      .hasAttribute("aria-invalid", "true");
+
+    await click('[name="generate_tool_name"]');
+    await fillIn('[name="tool_name"]', "describe_image");
+    await click(".ai-tool-editor__save");
+
+    assert.strictEqual(
+      model.save.firstCall.args[0].tool_name,
+      "describe_image"
+    );
+  });
+
+  test("can edit a legacy tool whose display name already supplies the reserved identifier", async function (assert) {
+    Object.assign(model, { name: "view_image", tool_name: "" });
+    await renderForm(false, { reserved_tool_names: ["view_image"] });
+
+    await fillIn('[name="summary"]', "Updated summary");
+    await click(".ai-tool-editor__save");
+
+    assert.true(model.save.calledOnce);
+    assert.strictEqual(model.save.firstCall.args[0].tool_name, "view_image");
   });
 
   test("copies the current name and description when a preset first uses separate values", async function (assert) {

@@ -12,6 +12,7 @@ en:
               duplicate_tool: "include %{tool} more than once. Select it only once."
               conflicting_tool_names: "include %{builtin_tool} and %{custom_tool}. Both use the tool name %{tool_name}. Select one."
               conflicting_custom_tool_names: "include %{first} and %{second}. Both use the tool name %{tool_name}. Select one."
+              reserved_tool_name: "include %{tool}, which uses the reserved name %{tool_name}. Select a different tool."
   dashboard:
     problem:
       ai_spam_scan_errors: "AI spam detection could not scan posts because its AI model failed to respond. Check for model configuration, provider availability, or credit issues. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Review spam detection settings</a>."

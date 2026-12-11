@@ -136,20 +136,35 @@ export default class AiToolEditorForm extends Component {
   @action
   validateToolName(data, { addError, removeError }) {
     const name = generatedName(data.name);
-    const alreadyUsed =
-      data.generate_tool_name &&
-      name &&
-      (this.args.isNew || name !== this.args.editingModel.tool_name) &&
-      this.args.tools.content.some(
-        (tool) =>
-          tool.id !== this.args.model.id &&
-          (tool.tool_name || tool.name)?.toLowerCase() === name
-      );
+    const saved = this.args.editingModel;
+    const savedToolName = saved.tool_name?.trim()
+      ? saved.tool_name
+      : saved.name;
+    if (
+      !data.generate_tool_name ||
+      !name ||
+      (!this.args.isNew && name === savedToolName)
+    ) {
+      removeError("generate_tool_name");
+      return;
+    }
 
-    if (alreadyUsed) {
+    const isReserved = this.args.settings?.reserved_tool_names?.includes(name);
+    const isTaken = this.args.tools.content.some(
+      (tool) =>
+        tool.id !== this.args.model.id &&
+        (tool.tool_name || tool.name)?.toLowerCase() === name
+    );
+
+    if (isReserved || isTaken) {
       addError("generate_tool_name", {
         title: i18n("discourse_ai.tools.generate_tool_name"),
-        message: i18n("discourse_ai.tools.generated_tool_name_taken", { name }),
+        message: i18n(
+          isReserved
+            ? "discourse_ai.tools.generated_tool_name_reserved"
+            : "discourse_ai.tools.generated_tool_name_taken",
+          { name }
+        ),
       });
     } else {
       removeError("generate_tool_name");
