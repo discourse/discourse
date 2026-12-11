@@ -17,7 +17,8 @@ RSpec.describe "Imported topic embeds" do
 
   it "does not execute JavaScript from an imported URL" do
     visit("/embed/comments?#{{ embed_url: embed_url }.to_query}")
-    expect(page).to have_content(I18n.t("embed.loading"))
+    # Capybara reads non-breaking spaces as plain spaces, and some translations have them.
+    expect(page).to have_content(I18n.t("embed.loading").tr("\u00A0", " "))
 
     visit(TopicEmbed.last.post.topic.url)
     link = find("#post_1 .cooked a", text: embed_url)

@@ -104,11 +104,11 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       end
 
       if reply_to_topic
-        within(".actions") { click_button("Reply") }
+        within(".actions") { click_button(I18n.t("js.topic.reply.title")) }
         composer.focus
         send_keys("This is a long enough reply.")
         expect(page).to have_css(".d-editor-preview p", visible: true)
-        within(".save-or-cancel") { click_button("Reply") }
+        within(".save-or-cancel") { click_button(I18n.t("js.composer.reply")) }
         expect(page).to have_content("This is a long enough reply.")
       end
     end
@@ -123,7 +123,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       composer.fill_title("This is a new topic")
       composer.fill_content("This is a long enough sentence.")
       expect(page).to have_css(".d-editor-preview p", visible: true)
-      within(".save-or-cancel") { click_button("Create Topic") }
+      within(".save-or-cancel") { click_button(I18n.t("js.composer.create_topic")) }
       expect(page).to have_content("This is a new topic")
       expect(page).to have_content("This is a long enough sentence.")
     end
@@ -139,7 +139,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       it "sees a user's profile and Activity tab while logged out" do
         visit("/u/#{user.username}/summary")
         expect(page).to have_content(user.name)
-        expect(page).to have_content("Activity")
+        expect(page).to have_content(I18n.t("js.user.activity_stream"))
       end
 
       it "views another user's profile and then their own while logged in" do
@@ -153,7 +153,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         user_menu.open.click_profile_tab.click_summary
         expect(page).to have_current_path("/u/#{active_user.username}/summary")
         expect(page).to have_content(active_user.name)
-        expect(page).to have_content("Preferences")
+        expect(page).to have_content(I18n.t("js.user.preferences.title"))
       end
     end
   end

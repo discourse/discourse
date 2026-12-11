@@ -59,8 +59,8 @@ RSpec.describe "Nested view structural tree minimap" do
 
     it "keeps topic controls available without the desktop rail" do
       SiteSetting.content_localization_enabled = true
-      topic.update!(locale: "ja")
-      Fabricate(:topic_localization, topic:, locale: "en")
+      topic.update!(locale: SiteSetting.default_locale == "ja" ? "en" : "ja")
+      Fabricate(:topic_localization, topic:, locale: SiteSetting.default_locale)
 
       nested_view.visit_nested(topic)
 
@@ -118,7 +118,10 @@ RSpec.describe "Nested view structural tree minimap" do
     expect(find(".nested-minimap-tooltip__excerpt")).to have_text("Second top-level thread")
 
     # Stepping to next root jumps directly and highlights the target post.
-    find(".nested-minimap__step-btn[title='Next thread']").click
+    click_button(
+      class: "nested-minimap__step-btn",
+      title: I18n.t("js.nested_replies.minimap.next_thread"),
+    )
     expect(page).to have_css(".nested-post[data-highlighted]")
 
     # Collapsing root1 removes its descendants from the minimap silhouette.
@@ -135,9 +138,10 @@ RSpec.describe "Nested view structural tree minimap" do
 
     expect(page).to have_css(".nested-minimap-rail__controls .toggle-admin-menu")
     expect(page).to have_css(".nested-minimap-rail__sort .nested-sort-selector.--compact")
-    expect(page).to have_css(
-      ".nested-minimap-rail__sort .nested-sort-selector__trigger[title='Sort replies: Top']",
-    )
+    sort_title = I18n.t("js.nested_replies.sort.title", sort: I18n.t("js.nested_replies.sort.top"))
+    within(".nested-minimap-rail__sort") do
+      expect(page).to have_button(class: "nested-sort-selector__trigger", title: sort_title)
+    end
     expect(page).to have_css(".nested-sort-selector__trigger", count: 1)
     expect(page).to have_no_css(".nested-view__controls")
     expect(page).to have_no_css(".nested-view__floating-actions")

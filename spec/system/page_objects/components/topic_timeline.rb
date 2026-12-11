@@ -16,7 +16,11 @@ module PageObjects
       def has_position?(current, total)
         has_css?(
           "#{SCROLLER_SELECTOR} .timeline-replies",
-          exact_text: "#{current} / #{total}",
+          # Built like the template: the current number, then the key without it.
+          exact_text:
+            "#{current} #{I18n.t("js.topic.timeline.replies_short", current: "", total:)}".squeeze(
+              " ",
+            ),
           normalize_ws: true,
         )
       end

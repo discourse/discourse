@@ -22,6 +22,10 @@ describe "Editing topic timers" do
     edit_topic_timer_modal.set_relative_time_interval("hours")
     edit_topic_timer_modal.click_save
 
-    expect(page).to have_text("This topic will automatically close in 10 hours.")
+    # The page words the remaining time with moment in the site's language.
+    time_left = page.evaluate_script("moment.duration(10, 'hours').humanize(true)")
+    expect(page).to have_text(
+      I18n.t("js.topic.status_update_notice.auto_close", timeLeft: time_left),
+    )
   end
 end

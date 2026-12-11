@@ -9,6 +9,8 @@ describe "Topic bulk select" do
   let(:topic_list) { PageObjects::Components::TopicList.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:topic_bulk_actions_modal) { PageObjects::Modals::TopicBulkActions.new }
+  # Capybara reads non-breaking spaces as plain spaces, and some translations have them.
+  let(:nothing_new_text) { I18n.t("js.topics.none.education.new").tr("\u00A0", " ") }
 
   def open_bulk_actions_modal(topics_to_select = nil, action)
     topic_list_header.click_bulk_select_button
@@ -86,7 +88,7 @@ describe "Topic bulk select" do
         topic_list_header.click_bulk_select_topics_dropdown
         topic_list_header.click_bulk_button("dismiss-new")
 
-        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
+        expect(page).to have_text(nothing_new_text)
       end
 
       it "turns off bulk select after dismissing" do
@@ -119,7 +121,7 @@ describe "Topic bulk select" do
 
         topic_list_controls.dismiss_new
 
-        expect(page).to have_text(I18n.t("js.topics.none.education.new"))
+        expect(page).to have_text(nothing_new_text)
       end
 
       it "turns off bulk select after dismissing" do
@@ -639,7 +641,9 @@ describe "Topic bulk select" do
       topic_bulk_actions_modal.category_selector.select_row_by_value(destination_category.id)
       topic_bulk_actions_modal.click_bulk_topics_confirm
 
-      expect(topic_bulk_actions_modal).to have_errors("could not be updated")
+      expect(topic_bulk_actions_modal).to have_errors(
+        ActionView::Base.full_sanitizer.sanitize(I18n.t("js.topics.bulk.not_completed", count: 1)),
+      )
 
       expect(topics.first.reload.category).to eq(original_category)
     end
