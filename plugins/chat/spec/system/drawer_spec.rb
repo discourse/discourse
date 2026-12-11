@@ -63,14 +63,22 @@ RSpec.describe "Drawer" do
 
       it "opens preferences with a back button and working settings and members tabs" do
         expect(drawer_page).to have_channel_preferences
-        expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Settings")
-        expect(drawer_page).to have_css(".c-channel-info__nav li a", text: "Members")
+        settings_tab = ".c-channel-info__nav li a[href$='/info/settings']"
+        members_tab = ".c-channel-info__nav li a[href$='/info/members']"
+        expect(drawer_page).to have_css(
+          settings_tab,
+          text: I18n.t("js.chat.channel_info.tabs.settings"),
+        )
+        expect(drawer_page).to have_css(
+          members_tab,
+          text: I18n.t("js.chat.channel_info.tabs.members"),
+        )
         expect(drawer_page).to have_css(".c-navbar__back-button")
 
-        page.find(".c-channel-info__nav li a", text: "Members").click
+        page.find(members_tab).click
         expect(drawer_page).to have_channel_members
 
-        page.find(".c-channel-info__nav li a", text: "Settings").click
+        page.find(settings_tab).click
         expect(drawer_page).to have_channel_settings
       end
     end

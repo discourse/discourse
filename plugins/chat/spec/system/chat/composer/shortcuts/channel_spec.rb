@@ -20,11 +20,11 @@ RSpec.describe "Chat | composer | shortcuts | channel" do
     composer = channel_page.composer
 
     composer.bold_text_shortcut
-    expect(composer).to have_value("**strong text**")
+    expect(composer).to have_value("**#{I18n.t("js.composer.bold_text")}**")
 
     composer.fill_in(with: "")
     composer.emphasized_text_shortcut
-    expect(composer).to have_value("*emphasized text*")
+    expect(composer).to have_value("*#{I18n.t("js.composer.italic_text")}*")
 
     composer.fill_in(with: "")
     composer.indented_text_shortcut
@@ -48,7 +48,7 @@ RSpec.describe "Chat | composer | shortcuts | channel" do
       channel_page.message_thread_indicator(thread.original_message).click
       channel_page.composer.emphasized_text_shortcut
 
-      expect(channel_page.composer.value).to eq("*emphasized text*")
+      expect(channel_page.composer.value).to eq("*#{I18n.t("js.composer.italic_text")}*")
       expect(thread_page.composer.value).to eq("")
 
       channel_page.composer.fill_in(with: "")
@@ -57,7 +57,7 @@ RSpec.describe "Chat | composer | shortcuts | channel" do
       thread_page.composer.emphasized_text_shortcut
 
       expect(channel_page.composer.value).to eq("")
-      expect(thread_page.composer.value).to eq("*emphasized text*")
+      expect(thread_page.composer.value).to eq("*#{I18n.t("js.composer.italic_text")}*")
     end
   end
 

@@ -65,17 +65,18 @@ RSpec.describe "Chat composer rich editor" do
     chat_page.open_from_header
     PageObjects::Pages::ChatDrawer.new.open_channel(channel_1)
 
+    staff = Group[:staff].name
     PageObjects::CDP.new.copy_paste(
-      "@staff @nosuchchatuser ",
+      "@#{staff} @nosuchchatuser ",
       css_selector: ".chat-composer__input.ProseMirror",
     )
-    expect(page).to have_css(".chat-composer__input a.mention", exact_text: "@staff")
+    expect(page).to have_css(".chat-composer__input a.mention", exact_text: "@#{staff}")
     expect(page).to have_css(".chat-composer__input", text: "@nosuchchatuser")
     expect(page).to have_no_css(".chat-composer__input a.mention", exact_text: "@nosuchchatuser")
-    warning = I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: "staff")
+    warning = I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: staff)
     expect(page).to have_no_css("#reply-control .composer-popup", text: warning)
 
-    find("#reply-control .ProseMirror").send_keys(" @staff ")
+    find("#reply-control .ProseMirror").send_keys(" @#{staff} ")
     expect(page).to have_css("#reply-control .composer-popup", text: warning)
   end
 
@@ -342,7 +343,7 @@ RSpec.describe "Chat composer rich editor" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.bold_text_shortcut
 
-    expect(channel_page.composer).to have_value("**strong text**")
+    expect(channel_page.composer).to have_value("**#{I18n.t("js.composer.bold_text")}**")
   end
 
   it "completes emojis and mentions" do
@@ -434,7 +435,7 @@ RSpec.describe "Chat composer rich editor" do
 
     paste_embedded_image
 
-    expect(channel_page.composer).to have_value("look image here")
+    expect(channel_page.composer).to have_value("look #{I18n.t("js.composer.image")} here")
   end
 
   it "keeps pasted embedded images as text when they're more than chat uploads at once" do
@@ -444,7 +445,8 @@ RSpec.describe "Chat composer rich editor" do
 
     paste_embedded_image(count: 3)
 
-    expect(channel_page.composer).to have_value("look image image image here")
+    image = I18n.t("js.composer.image")
+    expect(channel_page.composer).to have_value("look #{image} #{image} #{image} here")
     expect(page).to have_no_css(".dialog-container")
     expect(page).to have_no_css(".chat-composer-upload")
   end
@@ -456,7 +458,7 @@ RSpec.describe "Chat composer rich editor" do
     paste_embedded_image(unreadable: 1)
 
     expect(page).to have_css(".chat-composer-upload--image")
-    expect(channel_page.composer).to have_value("look image here")
+    expect(channel_page.composer).to have_value("look #{I18n.t("js.composer.image")} here")
   end
 
   it "uploads pasted embedded images when uploads at once are unlimited" do
@@ -477,7 +479,7 @@ RSpec.describe "Chat composer rich editor" do
 
     paste_embedded_image
 
-    expect(channel_page.composer).to have_value("look image here")
+    expect(channel_page.composer).to have_value("look #{I18n.t("js.composer.image")} here")
   end
 
   it "replaces a partial emoji term picked from the full picker" do

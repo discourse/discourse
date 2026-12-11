@@ -11,242 +11,223 @@ RSpec.describe "Styleguide Smoke Test" do
   # keep this hash updated when adding, removing or renaming components
   sections = {
     "syntax" => [
-      {
-        href: "/syntax/bem",
-        title: "BEM",
-        body: ".section-description h3",
-        body_text: "Modifiers",
-      },
+      { href: "/syntax/bem", key: "bem", body: ".section-description h3", body_text: "Modifiers" },
     ],
     "atoms" => [
       {
         href: "/atoms/typography",
-        title: "Typography",
+        key: "typography",
         body: ".styleguide-example__body h1",
-        body_text: "Welcome to Discourse",
+        body_text_key: "js.styleguide.sections.typography.example",
       },
-      { href: "/atoms/font-scale", title: "Font System", body: ".font-up-6" },
-      { href: "/atoms/buttons", title: "Buttons", body: "button.btn-primary.btn-large" },
-      { href: "/atoms/colors", title: "Colors", body: ".color-name", body_text: "var(--primary)" },
-      { href: "/atoms/icons", title: "Icons", body: ".styleguide-icon" },
-      { href: "/atoms/forms", title: "Forms", body: "form.form-kit #control-username" },
-      { href: "/atoms/spinners", title: "Spinners", body: ".spinner.small" },
-      { href: "/atoms/otp", title: "OTP", body: ".d-otp .d-otp-slot" },
+      { href: "/atoms/font-scale", key: "font_scale", body: ".font-up-6" },
+      { href: "/atoms/buttons", key: "buttons", body: "button.btn-primary.btn-large" },
+      { href: "/atoms/colors", key: "colors", body: ".color-name", body_text: "var(--primary)" },
+      { href: "/atoms/icons", key: "icons", body: ".styleguide-icon" },
+      { href: "/atoms/forms", key: "forms", body: "form.form-kit #control-username" },
+      { href: "/atoms/spinners", key: "spinners", body: ".spinner.small" },
+      { href: "/atoms/otp", key: "otp", body: ".d-otp .d-otp-slot" },
       {
         href: "/atoms/date-time-inputs",
-        title: "Date/Time inputs",
+        key: "date_time_inputs",
         body: ".calendar-date-time-input .date-picker .pika-table",
       },
       {
         href: "/atoms/dropdowns",
-        title: "Dropdowns",
+        key: "dropdowns",
         body: ".select-kit.combo-box summary .name",
         body_text: "Orange",
       },
-      { href: "/atoms/topic-link", title: "Topic Link and Status", body: ".topic-status.--closed" },
-      { href: "/atoms/pill", title: "Pill", body: ".d-pill" },
+      { href: "/atoms/topic-link", key: "topic_link", body: ".topic-status.--closed" },
+      { href: "/atoms/pill", key: "pill", body: ".d-pill" },
       {
         href: "/atoms/segmented-control",
-        title: "Segmented Control (Button toggle group)",
+        key: "segmented_control",
         body: ".d-segmented-control__text",
         body_text: "Week",
       },
-      {
-        href: "/atoms/shortcut",
-        title: "Shortcut",
-        body: "kbd.d-shortcut__key",
-        body_text: "Enter",
-      },
+      { href: "/atoms/shortcut", key: "shortcut", body: "kbd.d-shortcut__key", body_text: "Enter" },
       {
         href: "/atoms/design-variables",
-        title: "Design variables",
+        key: "design_variables",
         body: ".styleguide-design-variables__row[data-variable='--d-border-radius-large']",
       },
     ],
     "molecules" => [
       {
         href: "/molecules/bread-crumbs",
-        title: "Bread Crumbs",
+        key: "bread_crumbs",
         body: ".category-breadcrumb .category-breadcrumb__category-selector",
       },
       {
         href: "/molecules/categories",
-        title: "Categories",
+        key: "categories",
         body: ".badge-category__name",
         body_text: "Fruit",
       },
       {
         href: "/molecules/char-counter",
-        title: "Character Counter",
+        key: "char_counter",
         body: ".char-counter__ratio",
         body_text: "0/50",
       },
-      {
-        href: "/molecules/combo-button",
-        title: "Combo Button",
-        body: "button.d-combo-button-menu",
-      },
+      { href: "/molecules/combo-button", key: "combo_button", body: "button.d-combo-button-menu" },
       {
         href: "/molecules/context-menu",
-        title: "Context menu",
+        key: "context_menu",
         body: ".context-menu-demo__label",
-        body_text: "Inner surface",
+        body_text_key: "js.styleguide.sections.context_menu.nesting.inner",
       },
-      { href: "/molecules/empty-state", title: "Empty State", body: ".empty-state__title" },
+      { href: "/molecules/empty-state", key: "empty_state", body: ".empty-state__title" },
       {
         href: "/molecules/menus",
-        title: "Menus",
+        key: "menus",
         body: "button#menu-instance",
         body_text: "What is this?",
       },
       {
         href: "/molecules/navigation-bar",
-        title: "Navigation Bar",
+        key: "navigation_bar",
         body: ".horizontal-overflow-nav .nav-pills[data-d-scroll-overflow]",
       },
       {
         href: "/molecules/navigation-stacked",
-        title: "Navigation Stacked",
+        key: "navigation_stacked",
         body: ".nav-stacked a",
-        body_text: "Categories",
+        body_text_key: "js.filters.categories.title",
       },
-      { href: "/molecules/post-menu", title: "Post Menu", body: ".post-controls button" },
+      { href: "/molecules/post-menu", key: "post_menu", body: ".post-controls button" },
       {
         href: "/molecules/reorderable-list",
-        title: "Reorderable list",
+        key: "reorderable_list",
         body: "button.d-reorderable-list__handle",
       },
       {
         href: "/molecules/roving-focus",
-        title: "Roving focus",
+        key: "roving_focus",
         body: ".roving-demo__toolbar[role='toolbar'] button",
       },
       {
         href: "/molecules/signup-cta",
-        title: "Signup CTA",
+        key: "signup_cta",
         body: ".signup-cta button",
-        body_text: "Sign Up",
+        body_text_key: "js.signup_cta.sign_up",
       },
       {
         href: "/molecules/multi-select",
-        title: "Multi select",
+        key: "multi_select",
         body: ".d-multi-select-trigger__selection-label",
         body_text: "foo",
       },
       {
         href: "/molecules/toasts",
-        title: "Toasts",
+        key: "toasts",
         body: ".styleguide__component-actions button",
         body_text: "Show default toast",
       },
       {
         href: "/molecules/dialog",
-        title: "Dialog",
+        key: "dialog",
         body: ".styleguide__component-actions button",
         body_text: "Trigger",
       },
       {
         href: "/molecules/drag-and-drop",
-        title: "Drag and drop",
+        key: "drag_and_drop",
         body: ".styleguide-drag-and-drop__swatches",
       },
       {
         href: "/molecules/tooltips",
-        title: "Tooltips",
+        key: "tooltips",
         body: ".fk-d-tooltip__label",
         body_text: "What is this?",
       },
       {
         href: "/molecules/topic-list-item",
-        title: "Topic List Item",
+        key: "topic_list_item",
         body: ".topic-list-item .raw-topic-link",
         body_text: "Example Topic Title 2000001",
       },
       {
         href: "/molecules/topic-notifications",
-        title: "Topic Notifications",
+        key: "topic_notifications",
         body: "button.topic-notifications-tracking",
         body_text: "Normal",
       },
       {
         href: "/molecules/topic-timer-info",
-        title: "Topic Timers",
+        key: "topic_timer_info",
         body: ".topic-timer-info .topic-timer-heading",
       },
       {
         href: "/molecules/virtual-list",
-        title: "Virtual list",
+        key: "virtual_list",
         body: ".styleguide-virtual-list__row[role='option']",
       },
-      {
-        href: "/molecules/tabs",
-        title: "Tabs",
-        body: ".d-tabs [role='tab']",
-        body_text: "Overview",
-      },
+      { href: "/molecules/tabs", key: "tabs", body: ".d-tabs [role='tab']", body_text: "Overview" },
       {
         href: "/molecules/overflow-controls",
-        title: "Overflow controls",
+        key: "overflow_controls",
         body: ".styleguide-overflow-controls__chip",
         body_text: "Overview",
       },
     ],
     "organisms" => [
-      { href: "/organisms/post", title: "Post", body: "article.boxed .cooked" },
+      { href: "/organisms/post", key: "post", body: "article.boxed .cooked" },
       {
         href: "/organisms/post-list",
-        title: "Post List",
+        key: "post_list",
         body: ".styleguide-post-list-item .post-list-item__details",
       },
       {
         href: "/organisms/post-oneboxes",
-        title: "Post Oneboxes",
+        key: "post_oneboxes",
         body: "aside.onebox.githubpullrequest",
       },
-      { href: "/organisms/topic-map", title: "Topic Map", body: ".topic-map__views-trigger" },
+      { href: "/organisms/topic-map", key: "topic_map", body: ".topic-map__views-trigger" },
       {
         href: "/organisms/topic-footer-buttons",
-        title: "Topic Footer Buttons",
+        key: "topic_footer_buttons",
         body: "#topic-footer-button-share-and-invite",
       },
-      { href: "/organisms/topic-list", title: "Topic List", body: "th.topic-list-data.posters" },
+      { href: "/organisms/topic-list", key: "topic_list", body: "th.topic-list-data.posters" },
       {
         href: "/organisms/basic-topic-list",
-        title: "Basic Topic List",
+        key: "basic_topic_list",
         body: ".topic-list-body .raw-topic-link",
         body_text: "Example Topic Title 2000001",
       },
       {
         href: "/organisms/categories-list",
-        title: "Categories List",
+        key: "categories_list",
         body: ".category-list a.category-title-link",
       },
-      { href: "/organisms/chat", title: "Chat", body: "textarea.chat-composer__input" },
+      { href: "/organisms/chat", key: "chat", body: "textarea.chat-composer__input" },
       {
         href: "/organisms/docked-composer",
-        title: "Docked Composer",
+        key: "docked_composer",
         body: ".docked-composer button.docked-composer__submit-btn",
       },
       {
         href: "/organisms/modal",
-        title: "Modal",
+        key: "modal",
         body: ".styleguide__component-sample button",
-        body_text: "Open modal",
+        body_text_key: "js.styleguide.sections.modal.open",
       },
       {
         href: "/organisms/navigation",
-        title: "Navigation",
+        key: "navigation",
         body: ".navigation-container .category-breadcrumb",
       },
       {
         href: "/organisms/site-header",
-        title: "Site Header",
+        key: "site_header",
         body: "header.d-header a.topic-link",
         body_text: "Example Topic Title 2000001",
       },
       {
         href: "/organisms/more-topics",
-        title: "More Topics",
+        key: "more_topics",
         body: ".more-topics__list .raw-topic-link",
         body_text: "Suggested Topic 1",
       },
@@ -262,7 +243,7 @@ RSpec.describe "Styleguide Smoke Test" do
   # declared in the sections hash above
   it "renders the index page correctly and collect information about the available page" do
     visit "/styleguide"
-    expect(styleguide).to have_heading("Styleguide")
+    expect(styleguide).to have_heading(I18n.t("js.styleguide.title"))
 
     existing_sections = {}
     page
@@ -291,10 +272,10 @@ RSpec.describe "Styleguide Smoke Test" do
     sections.each do |section, items|
       items.each do |item|
         existing_items = existing_sections[section]
-        existing_item = existing_items.find { |i| i[:title] == item[:title] }
+        title = section_title(item)
+        existing_item = existing_items.find { |i| i[:title] == title }
 
-        expect(existing_item).not_to be_nil,
-        "Item #{item[:title]} not declared in section #{section}"
+        expect(existing_item).not_to be_nil, "Item #{title} not declared in section #{section}"
         expect(existing_item[:href]).to end_with(item[:href])
 
         expect(existing_items.size).to eq(items.size),
@@ -307,20 +288,20 @@ RSpec.describe "Styleguide Smoke Test" do
     visit "/styleguide/molecules/does-not-exist"
 
     expect(page).to have_css(".page-not-found")
-    expect(styleguide).to have_no_heading("Styleguide")
+    expect(styleguide).to have_no_heading(I18n.t("js.styleguide.title"))
   end
 
   it "shows the reader the trail back to the styleguide index" do
     visit "/styleguide/atoms/buttons"
 
-    expect(styleguide).to have_breadcrumb("Styleguide")
-    expect(styleguide).to have_breadcrumb("Buttons")
+    expect(styleguide).to have_breadcrumb(I18n.t("js.styleguide.title"))
+    expect(styleguide).to have_breadcrumb(I18n.t("js.styleguide.sections.buttons.title"))
   end
 
   it "renders the drag and drop examples" do
     visit "/styleguide/molecules/drag-and-drop"
 
-    expect(styleguide).to have_heading("Drag and drop")
+    expect(styleguide).to have_heading(I18n.t("js.styleguide.sections.drag_and_drop.title"))
     # The first group renders by default; the rest are behind the group subnav.
     expect(page).to have_css("[data-test-styleguide-group='basics']")
     expect(page).to have_css(".styleguide-drag-and-drop__zone")
@@ -384,7 +365,7 @@ RSpec.describe "Styleguide Smoke Test" do
   it "renders the tabs examples" do
     visit "/styleguide/molecules/tabs"
 
-    expect(styleguide).to have_heading("Tabs")
+    expect(styleguide).to have_heading(I18n.t("js.styleguide.sections.tabs.title"))
     expect(page).to have_css(".d-tabs [role='tablist']", count: 4)
     expect(page).to have_css(".d-tabs [role='tab'][aria-selected='true']", count: 4)
     expect(page).to have_css(".styleguide-tabs.--vertical [aria-orientation='vertical']")
@@ -395,7 +376,7 @@ RSpec.describe "Styleguide Smoke Test" do
   it "renders the overflow controls examples" do
     visit "/styleguide/molecules/overflow-controls"
 
-    expect(styleguide).to have_heading("Overflow controls")
+    expect(styleguide).to have_heading(I18n.t("js.styleguide.sections.overflow_controls.title"))
     expect(page).to have_css(".d-overflow-controls", count: 4)
     expect(page).to have_css(".d-overflow-controls__btn.--right", minimum: 3)
     expect(page).to have_css(".d-overflow-controls__btn.--down")
@@ -417,9 +398,13 @@ RSpec.describe "Styleguide Smoke Test" do
     SiteSetting.default_theme_id = Fabricate(:theme).id
     visit "/styleguide"
 
-    expect(styleguide).to have_heading("Styleguide")
+    expect(styleguide).to have_heading(I18n.t("js.styleguide.title"))
     # There is nothing to switch to, so the selector hides itself rather than offering a no-op.
     expect(styleguide).to have_no_color_selector
+  end
+
+  def section_title(item)
+    I18n.t("js.styleguide.sections.#{item[:key]}.title")
   end
 
   def expect_no_render_errors_since(log_offset, section:)
@@ -445,7 +430,7 @@ RSpec.describe "Styleguide Smoke Test" do
   # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
   sections.each do |section, items|
     items.each_slice(5) do |items_in_tour|
-      titles = items_in_tour.pluck(:title).join(", ")
+      titles = items_in_tour.pluck(:key).join(", ")
       it "renders #{section} sections: #{titles}" do
         items_in_tour.each_with_index do |item, index|
           path = "/styleguide#{item[:href]}"
@@ -460,8 +445,9 @@ RSpec.describe "Styleguide Smoke Test" do
           end
 
           expect(page).to have_current_path(path)
-          expect(styleguide).to have_heading(item[:title])
-          expect(styleguide).to have_section_body(item[:body], text: item[:body_text])
+          expect(styleguide).to have_heading(section_title(item))
+          body_text = item[:body_text_key] ? I18n.t(item[:body_text_key]) : item[:body_text]
+          expect(styleguide).to have_section_body(item[:body], text: body_text)
           expect_no_render_errors_since(log_offset, section: item[:href])
         end
       end
@@ -477,7 +463,7 @@ RSpec.describe "Styleguide Smoke Test" do
 
     it "renders a page using HighlightedCode for anonymous users" do
       visit "/styleguide/atoms/font-scale"
-      expect(styleguide).to have_heading("Font System")
+      expect(styleguide).to have_heading(I18n.t("js.styleguide.sections.font_scale.title"))
       expect(page).to have_css("code.hljs")
     end
   end
@@ -489,14 +475,14 @@ RSpec.describe "Styleguide Smoke Test" do
       user = Fabricate(:user)
       sign_in(user)
       visit "/styleguide"
-      expect(page).to have_content("That page doesn’t exist or is private.")
+      expect(page).to have_content(I18n.t("page_not_found.title"))
     end
 
     it "allows access to staff users" do
       moderator = Fabricate(:moderator)
       sign_in(moderator)
       visit "/styleguide"
-      expect(styleguide).to have_heading("Styleguide")
+      expect(styleguide).to have_heading(I18n.t("js.styleguide.title"))
     end
   end
 end

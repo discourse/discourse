@@ -13,7 +13,9 @@ RSpec.describe "Styleguide design variables" do
 
     radius = find(".styleguide-design-variables__row[data-variable='--d-border-radius-large']")
     expect(radius).to have_text("length")
-    expect(radius).to have_text("0px to 32px")
+    expect(radius).to have_text(
+      I18n.t("js.styleguide.sections.design_variables.length_bounds", min: 0, max: 32),
+    )
 
     find(".styleguide-design-variables__filter input").fill_in(with: "--d-tooltip-")
     expect(page).to have_css(".styleguide-design-variables__row.--not-editable")

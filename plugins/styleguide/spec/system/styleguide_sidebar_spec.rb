@@ -29,7 +29,7 @@ RSpec.describe "Styleguide sidebar panel" do
     # The forum's own sections are displaced rather than merely pushed down.
     expect(sidebar).to have_no_section("categories")
 
-    expect(styleguide).to have_active_nav_link("Buttons")
+    expect(styleguide).to have_active_nav_link(I18n.t("js.styleguide.sections.buttons.title"))
     screenshot_marker(label: "styleguide-sidebar", only: :desktop)
 
     sidebar.click_back_to_forum
@@ -68,12 +68,14 @@ RSpec.describe "Styleguide sidebar panel" do
   it "lists and filters section links on the index without a panel switch button" do
     visit "/styleguide"
 
-    expect(sidebar).to have_section_link("Buttons", href: "/styleguide/atoms/buttons")
+    buttons = I18n.t("js.styleguide.sections.buttons.title")
+    typography = I18n.t("js.styleguide.sections.typography.title")
+    expect(sidebar).to have_section_link(buttons, href: "/styleguide/atoms/buttons")
     expect(sidebar).to have_no_switch_button("styleguide")
 
-    filter.filter("typography")
+    filter.filter(typography.downcase)
 
-    expect(sidebar).to have_section_link("Typography")
-    expect(sidebar).to have_no_section_link("Buttons")
+    expect(sidebar).to have_section_link(typography)
+    expect(sidebar).to have_no_section_link(buttons)
   end
 end
