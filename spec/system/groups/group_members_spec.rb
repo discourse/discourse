@@ -19,7 +19,7 @@ describe "Group members" do
       group_page.add_users.select_user_and_add(admin)
 
       expect(page.find(".modal-container #modal-alert")).to have_text(
-        "'#{admin.username}' is already a member of this group",
+        I18n.t("groups.errors.member_already_exist", count: 1, username: admin.username),
       )
     end
   end

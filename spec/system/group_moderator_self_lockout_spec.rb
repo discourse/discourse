@@ -21,7 +21,10 @@ describe "Group moderator self-lockout warning" do
   def visit_membership_settings
     group_page.visit(group)
     group_page.click_manage
-    page.find(".user-secondary-navigation li", text: "Membership").click
+    page.find(
+      ".user-secondary-navigation li",
+      text: I18n.t("js.groups.manage.membership.title"),
+    ).click
   end
 
   context "when non-owner moderator changes visibility to 'Owners only'" do
