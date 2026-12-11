@@ -842,8 +842,7 @@ module(
             `${name}: the outgoing rows are showing`
           );
 
-        // Matches none of the outgoing rows, so all of them stay on screen until the skeleton.
-        const querying = fillIn("[role='combobox']", "Zzz");
+        const querying = fillIn("[role='combobox']", "Item 4");
         await waitUntil(query.asked);
         await waitUntil(() => find(".d-select__skeleton"));
 

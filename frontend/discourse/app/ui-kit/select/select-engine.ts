@@ -887,9 +887,7 @@ export default class SelectEngine {
 
   /**
    * The options a list shows for a loaded snapshot: a client list narrowed by the query it was
-   * loaded for, and a server page as it came. While another query loads, a server page shows
-   * only its options that match it, so the list follows typing. If none match, it shows them all
-   * rather than an empty list.
+   * loaded for, and a server page as it came.
    *
    * @param options - The loaded options.
    * @param filter - The query they were loaded for.
@@ -900,17 +898,7 @@ export default class SelectEngine {
     filter: string
   ): readonly SelectOption[] {
     if (this.#args.fixed.isAsync) {
-      const live = this.#state.filter;
-      if (live === filter) {
-        return options;
-      }
-      const matching = filterLocal(
-        this.#args,
-        live,
-        (option) => this.#authorityRecordOf(option),
-        options
-      );
-      return matching.length ? matching : options;
+      return options;
     }
     if (filter === this.#state.filter && options === this.#localOptions()) {
       return this.filteredOptions;
