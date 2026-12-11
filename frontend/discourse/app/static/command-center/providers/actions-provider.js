@@ -1,4 +1,5 @@
 import KeyboardShortcutsHelp from "discourse/components/modal/keyboard-shortcuts-help";
+import UpsertHyperlink from "discourse/components/modal/upsert-hyperlink";
 import getURL from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
@@ -572,6 +573,183 @@ function buildGlobalActions(context) {
   return items;
 }
 
+const EXPLICIT_MODIFIER_PREFIX =
+  /^(mod|meta|command|cmd|ctrl|control|alt|option)\+/i;
+
+function formatPopupShortcut(shortcut) {
+  if (!shortcut) {
+    return undefined;
+  }
+
+  const normalized = shortcut.toLowerCase();
+  return EXPLICIT_MODIFIER_PREFIX.test(normalized)
+    ? normalized
+    : `mod+${normalized}`;
+}
+
+function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
+  if (!option?.condition) {
+    return null;
+  }
+
+  const optionId =
+    option.name ||
+    option.label ||
+    option.translatedLabel ||
+    option.title ||
+    option.translatedTitle;
+  const label =
+    option.translatedLabel ||
+    (option.label ? i18n(option.label) : null) ||
+    option.translatedTitle ||
+    (option.title ? i18n(option.title) : option.name);
+  if (!optionId || !label) {
+    return null;
+  }
+
+  const resolvedIcon =
+    typeof option.icon === "function"
+      ? option.icon({ state: resolveToolbarEvent()?.state || {} })
+      : option.icon;
+
+  if (Array.isArray(option.submenu)) {
+    const children = option.submenu
+      .map((child) =>
+        buildPopupMenuItem(child, { composer, resolveToolbarEvent })
+      )
+      .filter(Boolean);
+
+    if (children.length === 0) {
+      return null;
+    }
+
+    return {
+      id: `composer:popup:${optionId}`,
+      label,
+      icon: resolvedIcon || "plus",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: ["composer", option.name, label].filter(Boolean),
+      children,
+    };
+  }
+
+  if (!option.action) {
+    return null;
+  }
+
+  return {
+    id: `composer:popup:${optionId}`,
+    label,
+    icon: resolvedIcon || "plus",
+    shortcut: formatPopupShortcut(option.shortcut),
+    active:
+      typeof option.active === "function"
+        ? Boolean(option.active({ state: resolveToolbarEvent()?.state || {} }))
+        : undefined,
+    group: "composer",
+    modes: ["default", "commands"],
+    keywords: ["composer", option.name, label].filter(Boolean),
+    perform: () => {
+      const event = resolveToolbarEvent();
+      if (!event) {
+        return;
+      }
+      composer.storeToolbarState(event);
+      return composer.onPopupMenuAction(option, event);
+    },
+  };
+}
+
+function buildComposerActions(context) {
+  const { composer, currentUser, modal } = context;
+  if (!composer?.model?.viewOpenOrFullscreen) {
+    return [];
+  }
+
+  const resolveToolbarEvent = () =>
+    context.composerToolbarEvent || composer.createToolbarEvent?.() || null;
+
+  const items = [];
+
+  if (
+    resolveToolbarEvent() &&
+    currentUser &&
+    currentUser.link_posting_access !== "none"
+  ) {
+    items.push({
+      id: "composer:insert-link",
+      label: i18n("command_center.actions.insert_link"),
+      icon: "link",
+      shortcut: "mod+k",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: ["composer", "link", "url", "hyperlink", "insert"],
+      perform: () => {
+        const event = resolveToolbarEvent();
+        if (!event) {
+          return;
+        }
+        return modal.show(UpsertHyperlink, {
+          model: {
+            hasSelection: Boolean(
+              event.selected && event.selected.start !== event.selected.end
+            ),
+            toolbarEvent: event,
+          },
+        });
+      },
+    });
+  }
+
+  for (const option of composer.popupMenuOptions || []) {
+    const item = buildPopupMenuItem(option, {
+      composer,
+      resolveToolbarEvent,
+    });
+    if (item) {
+      items.push(item);
+    }
+  }
+
+  if (composer.allowPreview) {
+    items.push({
+      id: "composer:toggle-preview",
+      label: i18n("command_center.actions.toggle_preview"),
+      icon: "desktop",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: ["composer", "preview", "hide", "show"],
+      perform: () => composer.togglePreview(),
+    });
+  }
+
+  items.push({
+    id: "composer:toggle-fullscreen",
+    label: i18n("command_center.actions.toggle_fullscreen"),
+    icon: "up-right-and-down-left-from-center",
+    shortcut: "shift+f11",
+    group: "composer",
+    modes: ["default", "commands"],
+    keywords: ["composer", "fullscreen", "expand", "collapse"],
+    perform: () => composer.toggleFullscreen(),
+  });
+
+  if (composer.allowUpload && document.getElementById("file-uploader")) {
+    items.push({
+      id: "composer:upload-file",
+      label: i18n("command_center.actions.upload_file"),
+      icon: "upload",
+      group: "composer",
+      modes: ["default", "commands"],
+      keywords: ["composer", "upload", "file", "image", "attach"],
+      perform: () => document.getElementById("file-uploader")?.click(),
+    });
+  }
+
+  return items;
+}
+
 export const actionsProvider = {
   id: "core-actions",
   modes: ["default", "commands"],
@@ -579,6 +757,7 @@ export const actionsProvider = {
 
   getItems(_query, context) {
     return [
+      ...buildComposerActions(context),
       ...buildTopicActions(context),
       ...buildCategoryActions(context),
       ...buildUserActions(context),

@@ -43,6 +43,7 @@ const VALID_PREFIX_TYPES = new Set([
 ]);
 
 const GROUP_ORDER = [
+  "composer",
   "contextual",
   "recent",
   "navigation",
@@ -60,6 +61,7 @@ const GROUP_ORDER = [
 ];
 
 const ADMIN_GROUP_ORDER = [
+  "composer",
   "contextual",
   "recent",
   "admin",
@@ -77,13 +79,18 @@ const ADMIN_GROUP_ORDER = [
 ];
 
 const CORE_GROUP_SET = new Set(GROUP_ORDER);
-const NON_DEDUP_GROUPS = new Set(["recent", "contextual", "search"]);
+const NON_DEDUP_GROUPS = new Set([
+  "composer",
+  "recent",
+  "contextual",
+  "search",
+]);
 const MAX_GROUP_MATCH_TIER = {
   tags: MATCH_TIER.WORD,
   topics: MATCH_TIER.WORD,
 };
 const SCOPE_FALLBACK_GROUPS = {
-  commands: new Set(["actions", "contextual"]),
+  commands: new Set(["actions", "composer", "contextual"]),
   entities: new Set(["categories", "tags"]),
   users: new Set(["users", "groups"]),
   admin: new Set(["admin", "reports", "admin_settings"]),
@@ -376,6 +383,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
     }
   }
 
+  const composer = [];
   const contextual = [];
   const admin = [];
   const actions = [];
@@ -384,7 +392,11 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
   const pluginGroups = new Map();
 
   for (const item of scopedItems) {
-    if (item.group === "contextual") {
+    if (item.group === "composer") {
+      if (composer.length < MAX_PRIORITIZED_GROUP_ITEMS) {
+        composer.push(withPlainSegments(item));
+      }
+    } else if (item.group === "contextual") {
       contextual.push(withPlainSegments(item));
     } else if (isAdmin && item.group === "admin") {
       if (admin.length < 6) {
@@ -458,6 +470,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
   }
 
   return [
+    ...composer,
     ...prioritizedPluginItems,
     ...contextual,
     ...recentItems,
@@ -517,7 +530,8 @@ export function preloadProviders(context) {
   return Promise.allSettled(tasks);
 }
 
-export function buildContext(owner) {
+export function buildContext(owner, { composerToolbarEvent = null } = {}) {
+  const composer = owner?.lookup("service:composer");
   const router = owner?.lookup("service:router");
   const discovery = owner?.lookup("service:discovery");
   const routeName = router?.currentRouteName;
@@ -553,7 +567,12 @@ export function buildContext(owner) {
     scope: null,
     a11y: owner?.lookup("service:a11y"),
     appEvents: owner?.lookup("service:app-events"),
-    composer: owner?.lookup("service:composer"),
+    composer,
+    composerToolbarEvent:
+      composerToolbarEvent ??
+      (composer?.model?.viewOpenOrFullscreen
+        ? composer.createToolbarEvent?.() || null
+        : null),
     currentUser: owner?.lookup("service:current-user"),
     discovery: owner?.lookup("service:discovery"),
     interfaceColor: owner?.lookup("service:interface-color"),
@@ -664,7 +683,7 @@ export function getSyncItems({
 
     const bonus =
       frecencyBonus(item.id, store.counts) +
-      (item.group === "contextual" ? 20 : 0) +
+      (item.group === "contextual" || item.group === "composer" ? 20 : 0) +
       (effectiveContext.isAdmin && item.group === "admin" ? 10 : 0) +
       (item.prioritized ? 20 : 0) +
       (item.primaryNav ? 15 : 0);
