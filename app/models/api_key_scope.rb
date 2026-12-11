@@ -364,7 +364,7 @@ class ApiKeyScope < ActiveRecord::Base
       mappings.each_value do |resource_actions|
         resource_actions.each_value do |action_data|
           action_data[:urls] = find_urls(
-            actions: action_data[:actions],
+            actions: Array(action_data[:actions]) + Array(action_data[:collection_actions]),
             methods: action_data[:methods],
           )
         end
@@ -426,8 +426,13 @@ class ApiKeyScope < ActiveRecord::Base
   def permits?(env)
     return false if mapping.nil?
 
+    if (actions = mapping[:collection_actions]).present? &&
+         RouteMatcher.new(actions:, methods: [:get]).match?(env: env)
+      return true
+    end
+
     RouteMatcher.new(
-      **mapping.except(:urls, :required_params_for_all_users),
+      **mapping.except(:urls, :required_params_for_all_users, :collection_actions),
       allowed_param_values: allowed_parameters,
     ).match?(env: env)
   end
