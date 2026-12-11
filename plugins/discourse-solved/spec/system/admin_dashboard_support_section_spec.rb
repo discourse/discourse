@@ -9,6 +9,7 @@ describe "Admin dashboard Support section" do
 
   let(:dashboard) { PageObjects::Pages::AdminDashboard.new }
   let(:support) { PageObjects::Components::AdminDashboardSupport.new }
+  let(:support_prefix) { "admin_js.admin.dashboard.sections.support" }
 
   before do
     SiteSetting.solved_enabled = true
@@ -36,22 +37,35 @@ describe "Admin dashboard Support section" do
 
     expect(support).to have_section
     expect(support).to have_headline(
-      "The resolution rate has improved in the selected period",
-      "More questions are getting answered, but the time to first reply has increased. Check " \
-        "out the unanswered topics to see which you can address.",
+      I18n.t("#{support_prefix}.headline.titles.resolution_rate_improved"),
+      [
+        I18n.t("#{support_prefix}.headline.summaries.more_answers_but_slower_replies"),
+        I18n.t("#{support_prefix}.headline.cta.unanswered"),
+      ].join(" "),
     )
-    expect(support).to have_kpi("Resolution rate")
-    expect(support).to have_kpi("Staff involvement")
-    expect(support).to have_kpi("Avg. first reply")
+    expect(support).to have_kpi(I18n.t("#{support_prefix}.kpi.resolution_rate.label"))
+    expect(support).to have_kpi(I18n.t("#{support_prefix}.kpi.staff_involvement.label"))
+    expect(support).to have_kpi(I18n.t("#{support_prefix}.kpi.avg_first_reply.label"))
 
-    expect(support).to have_topic_outcome("Resolved", count: 1)
-    expect(support).to have_topic_outcome("In progress", count: 1)
-    expect(support).to have_topic_outcome("Unanswered", count: 1)
+    expect(support).to have_topic_outcome(
+      I18n.t("#{support_prefix}.outcomes.resolved.label"),
+      count: 1,
+    )
+    expect(support).to have_topic_outcome(
+      I18n.t("#{support_prefix}.outcomes.in_progress.label"),
+      count: 1,
+    )
+    expect(support).to have_topic_outcome(
+      I18n.t("#{support_prefix}.outcomes.unanswered.label"),
+      count: 1,
+    )
 
-    expect(support).to have_answerer("Staff")
-    expect(support).to have_answerer("Members")
+    expect(support).to have_answerer(I18n.t("#{support_prefix}.answerers.staff"))
+    expect(support).to have_answerer(I18n.t("#{support_prefix}.answerers.member"))
 
-    expect(support).to have_response_time_bucket("< 1 hour")
+    expect(support).to have_response_time_bucket(
+      I18n.t("#{support_prefix}.response_time.buckets.lt_1h"),
+    )
 
     # With a single support category there is nothing to filter between.
     expect(support).to have_no_category_filter

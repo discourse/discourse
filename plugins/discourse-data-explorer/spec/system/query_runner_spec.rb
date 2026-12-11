@@ -29,7 +29,7 @@ RSpec.describe "Data explorer query runner" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
       expect(page).to have_css(".query-mode-switch input[value='ai']:checked", visible: :all)
 
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='manual'])").click
       expect(page).to have_css(".query-mode-switch input[value='manual']:checked", visible: :all)
     end
   end

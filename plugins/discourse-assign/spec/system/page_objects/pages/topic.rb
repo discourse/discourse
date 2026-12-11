@@ -60,7 +60,7 @@ module PageObjects
             "js.action_codes.#{args[:action]}",
             path: "",
             who: "@#{assignee}",
-            when: "just now",
+            when: I18n.t("js.now"),
           )
 
         if args[:action] == "assigned_to_post" || args[:action] == "unassigned_from_post"

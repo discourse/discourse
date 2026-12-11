@@ -14,24 +14,28 @@ RSpec.describe "Support Category Type Setup" do
   # (dots and dashes aren't FormKit-safe), so derive it the same way.
   let(:shared_issue_field) { "site_texts.#{"js.solved.shared_issue.label".gsub(/\W/, "_")}" }
 
+  let(:support_name) { I18n.t("category_types.support.name") }
+  let(:support_title) { I18n.t("category_types.support.title") }
+  let(:discussion_title) { I18n.t("category_types.discussion.title") }
+
   before { sign_in(admin) }
 
   it "works with correct defaults and configures site settings and category custom field automatically" do
     visit("/new-category/setup")
     category_type_card.find_type_card("support").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: support_title))
 
     # Preload basic data for this category type
-    expect(form.field("name").value).to eq("Support")
+    expect(form.field("name").value).to eq(support_name)
     expect(category_page).to have_style_emoji("red_question_mark")
 
     expect(banner).to be_visible
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/c/support/\d+\z})
+    expect(page).to have_current_path(%r{\A/c/#{Slug.for(support_name)}/\d+\z})
     expect(SiteSetting.solved_enabled).to eq(true)
     expect(SiteSetting.show_filter_by_solved_status).to eq(true)
-    category = Category.find_by(name: "Support")
+    category = Category.find_by(name: support_name)
     expect(category.custom_fields["enable_accepted_answers"]).to eq("true")
     expect(category.custom_fields["solved_topics_auto_close_hours"]).to eq("48")
     expect(category.custom_fields["notify_on_staff_accept_solved"]).to eq("true")
@@ -41,7 +45,7 @@ RSpec.describe "Support Category Type Setup" do
   it "can add the support type via the selector while creating a category of another type" do
     visit("/new-category/setup")
     category_type_card.find_type_card("discussion").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: discussion_title))
 
     form.field("name").fill_in("Discussion + Support")
 
@@ -63,14 +67,14 @@ RSpec.describe "Support Category Type Setup" do
   it "can remove the type picked on the setup screen while creating a category" do
     visit("/new-category/setup")
     category_type_card.find_type_card("support").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: support_title))
 
     form.field("name").fill_in("No longer support")
 
     category_page.toggle_advanced_settings
 
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
-    category_type_selector.remove_selected_option("Support")
+    category_type_selector.remove_selected_option(support_name)
     banner.click_save
 
     expect(page).to have_current_path(%r{\A/c/no-longer-support/\d+\z})
@@ -84,7 +88,7 @@ RSpec.describe "Support Category Type Setup" do
     SiteSetting.solved_enabled = false
     visit("/new-category/setup")
     category_type_card.find_type_card("support").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: support_title))
     expect(page).to have_css(".d-nav-submenu__tabs .edit-category-support")
   end
 
@@ -117,7 +121,7 @@ RSpec.describe "Support Category Type Setup" do
       visit("/new-category/setup")
       category_type_card.find_type_card("support").click
 
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
+      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: support_title))
       expect(form.field("name").value).to eq("")
       expect(category_page).to have_no_style_emoji
     end
@@ -169,12 +173,12 @@ RSpec.describe "Support Category Type Setup" do
 
       expect(form.field("custom_fields.enable_shared_issues").value).to be_truthy
       expect(form).to have_field_with_name(shared_issue_field)
-      expect(form.field(shared_issue_field)).to have_value("Me too")
+      expect(form.field(shared_issue_field)).to have_value(I18n.t("js.solved.shared_issue.label"))
 
       form.field("custom_fields.enable_shared_issues").toggle
       expect(form).to have_no_field_with_name(shared_issue_field)
       form.field("custom_fields.enable_shared_issues").toggle
-      expect(form.field(shared_issue_field)).to have_value("Me too")
+      expect(form.field(shared_issue_field)).to have_value(I18n.t("js.solved.shared_issue.label"))
 
       form.field(shared_issue_field).fill_in("We have this too")
       banner.click_save
@@ -191,7 +195,7 @@ RSpec.describe "Support Category Type Setup" do
     it "can remove the support category type" do
       visit("/c/#{category.slug}/edit")
       category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
-      category_type_selector.remove_selected_option("Support")
+      category_type_selector.remove_selected_option(support_name)
       banner.click_save
       expect(toast).to have_success(I18n.t("js.saved"))
       expect(page).to have_no_css(".nav-pills .edit-category-support")

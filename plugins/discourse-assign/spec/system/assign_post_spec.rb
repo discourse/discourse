@@ -133,7 +133,7 @@ describe "Assign | Assigning posts" do
         find(".topic-admin-close").click
 
         expect(find("#post_4")).to have_content(
-          I18n.t("js.action_codes.closed.enabled", when: "just now"),
+          I18n.t("js.action_codes.closed.enabled", when: I18n.t("js.now")),
         )
         expect(page).to have_no_css("#post_5")
         expect(page).to have_no_css("#topic .assigned-to")
@@ -159,7 +159,7 @@ describe "Assign | Assigning posts" do
           find(".topic-admin-close").click
 
           expect(find("#post_4")).to have_content(
-            I18n.t("js.action_codes.closed.enabled", when: "just now"),
+            I18n.t("js.action_codes.closed.enabled", when: I18n.t("js.now")),
           )
           expect(page).to have_no_css("#post_5")
           expect(page).to have_no_css("#topic .assigned-to")
@@ -168,7 +168,7 @@ describe "Assign | Assigning posts" do
           find(".topic-admin-open").click
 
           expect(find("#post_5")).to have_content(
-            I18n.t("js.action_codes.closed.disabled", when: "just now"),
+            I18n.t("js.action_codes.closed.disabled", when: I18n.t("js.now")),
           )
           expect(page).to have_no_css("#post_6")
           expect(topic_page).to have_post_assignment(post1, staff_user.username)

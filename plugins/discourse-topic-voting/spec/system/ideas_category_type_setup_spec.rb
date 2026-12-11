@@ -10,36 +10,39 @@ RSpec.describe "Ideas Category Type Setup" do
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:toast) { PageObjects::Components::Toasts.new }
 
+  let(:ideas_name) { I18n.t("category_types.ideas.name") }
+  let(:ideas_title) { I18n.t("category_types.ideas.title") }
+
   before { sign_in(admin) }
 
   it "works with correct defaults and configures site settings and category setting automatically" do
     visit("/new-category/setup")
     category_type_card.find_type_card("ideas").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: ideas_title))
 
-    expect(form.field("name").value).to eq("Ideas")
+    expect(form.field("name").value).to eq(ideas_name)
     expect(category_page).to have_style_emoji("bulb")
 
     expect(banner).to be_visible
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/c/ideas/\d+\z})
+    expect(page).to have_current_path(%r{\A/c/#{Slug.for(ideas_name)}/\d+\z})
     expect(SiteSetting.topic_voting_enabled).to eq(true)
-    category = Category.find_by(name: "Ideas")
+    category = Category.find_by(name: ideas_name)
     expect(Category.can_vote?(category.id)).to eq(true)
   end
 
   it "can remove the ideas type picked on the setup screen while creating a category" do
     visit("/new-category/setup")
     category_type_card.find_type_card("ideas").click
-    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
+    expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: ideas_title))
 
     form.field("name").fill_in("No longer ideas")
 
     category_page.toggle_advanced_settings
 
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
-    category_type_selector.remove_selected_option("Ideas")
+    category_type_selector.remove_selected_option(ideas_name)
     banner.click_save
 
     expect(page).to have_current_path(%r{\A/c/no-longer-ideas/\d+\z})
@@ -61,7 +64,7 @@ RSpec.describe "Ideas Category Type Setup" do
       )
 
       banner.click_save
-      expect(page).to have_current_path(%r{\A/c/ideas/\d+\z})
+      expect(page).to have_current_path(%r{\A/c/#{Slug.for(ideas_name)}/\d+\z})
 
       expect(SiteSetting.topic_voting_tl0_vote_limit).to eq(10)
       expect(
@@ -87,7 +90,7 @@ RSpec.describe "Ideas Category Type Setup" do
       visit("/new-category/setup")
       category_type_card.find_type_card("ideas").click
 
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
+      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: ideas_title))
       expect(form.field("name").value).to eq("")
       expect(category_page).to have_no_style_emoji
     end

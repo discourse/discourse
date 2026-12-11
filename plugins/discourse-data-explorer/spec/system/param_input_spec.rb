@@ -106,11 +106,18 @@ RSpec.describe "Param input" do
     end
 
     it "supports setting a group_list param" do
-      query_runner.visit_admin_query(q2.id, params: { groups: "admins,trust_level_1" }).run_query
+      admins = Group[:admins].name
+      trust_level_1 = Group[:trust_level_1].name
+      query_runner.visit_admin_query(
+        q2.id,
+        params: {
+          groups: "#{admins},#{trust_level_1}",
+        },
+      ).run_query
 
       expect(query_runner).to have_result_header
-      expect(query_runner).to have_result_cell_at(1, 2, text: "admins")
-      expect(query_runner).to have_result_cell_at(2, 2, text: "trust_level_1")
+      expect(query_runner).to have_result_cell_at(1, 2, text: admins)
+      expect(query_runner).to have_result_cell_at(2, 2, text: trust_level_1)
     end
   end
 

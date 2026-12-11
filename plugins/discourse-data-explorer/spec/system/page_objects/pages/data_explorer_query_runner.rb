@@ -38,7 +38,7 @@ module PageObjects
       def click_save_and_run
         # Run auto-saves when dirty. Wait for the label to morph to "Save
         # changes and run" so we know the debounced dirty flag has fired.
-        page.find(".query-run-split__primary", text: /Save changes and run/i)
+        page.find(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
         run_query
       end
 
