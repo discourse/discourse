@@ -136,6 +136,27 @@ RSpec.describe PendingAssignsReminder do
       expect(post.raw).to_not include(post.topic.fancy_title)
     end
 
+    it "doesn't leak assigned topics that were moved to shared drafts" do
+      shared_drafts_category = Fabricate(:category)
+      SiteSetting.shared_drafts_category = shared_drafts_category.id
+      confidential_title = "Confidential shared draft title #{SecureRandom.hex(3)}"
+      post = Fabricate(:post)
+      post.topic.update!(title: confidential_title)
+      Assigner.new(post.topic, user).assign(user)
+      post.topic.update!(category: shared_drafts_category)
+      Fabricate(:shared_draft, topic: post.topic, category: shared_drafts_category)
+
+      expect(user.guardian.can_see_topic?(post.topic)).to eq(false)
+
+      reminder.remind(user)
+
+      reminder_post = Post.last
+      expect(reminder_post.topic.title).to eq(
+        I18n.t("pending_assigns_reminder.title", pending_assignments: 2),
+      )
+      expect(reminder_post.raw).to_not include(confidential_title)
+    end
+
     it "reminds about PMs" do
       pm = Fabricate(:private_message_topic, user: user)
       Fabricate(:post, topic: pm)

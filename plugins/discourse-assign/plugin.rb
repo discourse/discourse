@@ -21,6 +21,7 @@ end
 require_relative "lib/discourse_assign/engine"
 require_relative "lib/discourse_assign/assignee_resolver"
 require_relative "lib/discourse_assign/assignment_permissions"
+require_relative "lib/discourse_assign/visibility"
 require_relative "lib/discourse_assign/guardian_extensions"
 require_relative "lib/validators/assign_statuses_validator"
 
@@ -94,10 +95,12 @@ after_initialize do
     :assignment_count,
     include_condition: -> { scope.can_assign_globally? },
   ) do
-    Topic.joins(<<~SQL).where(<<~SQL, group_id: object.id).where("topics.deleted_at IS NULL").count
+    Topic
+      .joins(<<~SQL)
         JOIN assignments a
         ON topics.id = a.topic_id AND a.assigned_to_id IS NOT NULL
       SQL
+      .where(<<~SQL, group_id: object.id)
         a.active AND
         ((
           a.assigned_to_type = 'User' AND a.assigned_to_id IN (
@@ -109,6 +112,9 @@ after_initialize do
           a.assigned_to_type = 'Group' AND a.assigned_to_id = :group_id
         ))
       SQL
+      .where("topics.deleted_at IS NULL")
+      .where(DiscourseAssign::Visibility.visible_assignments_sql(scope, table_alias: "a"))
+      .count
   end
 
   add_to_serializer(:group_show, :assignable_level) { object.assignable_level }
@@ -217,6 +223,8 @@ after_initialize do
 
     next if !allowed_access || topics.empty?
 
+    guardian = Guardian.new(topic_list.current_user)
+
     assignments =
       Assignment.strict_loading.active.where(topic: topics).includes(:target, :assigned_to)
     assignments_map = assignments.group_by(&:topic_id)
@@ -237,6 +245,7 @@ after_initialize do
 
         post_assignments.each do |assignment|
           next unless assignment.target
+          next if !guardian.can_see_post?(assignment.target)
 
           if assignment.assigned_to_user?
             indirectly_assigned_to[assignment.target_id] = {
@@ -295,6 +304,8 @@ after_initialize do
 
         indirect_assignments.each do |assignment|
           next unless assignment.target
+          next if !search.guardian.can_see_post?(assignment.target)
+
           indirect_assignment_map[assignment.target_id] = {
             assigned_to: assignment.assigned_to,
             post_number: assignment.target.post_number,
@@ -316,30 +327,20 @@ after_initialize do
 
     next results if !topic_query.guardian.can_assign_globally? && !SiteSetting.assigns_public
 
-    if name == "nobody"
-      next(
-        results.joins("LEFT JOIN assignments a ON a.topic_id = topics.id AND active").where(
-          "a.assigned_to_id IS NULL",
-        )
-      )
-    end
+    visible_assignment_topic_ids =
+      DiscourseAssign::Visibility.visible_assignment_topic_ids(topic_query.guardian)
 
-    if name == "*"
-      next(
-        results
-          .joins("JOIN assignments a ON a.topic_id = topics.id AND active")
-          .where.not(a: { assigned_to_id: nil })
-      )
-    end
+    next results.where.not(id: visible_assignment_topic_ids) if name == "nobody"
+
+    next results.where(id: visible_assignment_topic_ids) if name == "*"
 
     user_id = topic_query.guardian.user.id if name == "me"
     user_id ||= User.where(username_lower: name.downcase).pick(:id)
 
     if user_id
       next(
-        results.joins("JOIN assignments a ON a.topic_id = topics.id AND active").where(
-          "a.assigned_to_id = ? AND a.assigned_to_type = 'User'",
-          user_id,
+        results.where(
+          id: visible_assignment_topic_ids.where(assigned_to_id: user_id, assigned_to_type: "User"),
         )
       )
     end
@@ -353,9 +354,9 @@ after_initialize do
 
     if group_id
       next(
-        results.joins("JOIN assignments a ON a.topic_id = topics.id AND active").where(
-          "a.assigned_to_id = ? AND a.assigned_to_type = 'Group'",
-          group_id,
+        results.where(
+          id:
+            visible_assignment_topic_ids.where(assigned_to_id: group_id, assigned_to_type: "Group"),
         )
       )
     end
@@ -372,6 +373,7 @@ after_initialize do
       where_clause << "OR (assigned_to_id IN (group_users.group_id) AND assigned_to_type = 'Group' AND active)"
     end
     where_clause << ")"
+    where_clause << "AND #{DiscourseAssign::Visibility.visible_assignments_sql(@guardian)}"
 
     if ignored_assignment_ids.present?
       where_clause << "AND assignments.id NOT IN (:ignored_assignment_ids)"
@@ -409,6 +411,7 @@ after_initialize do
           (a.target_type = 'Post' AND p.deleted_at IS NULL AND p.deleted_by_id IS NULL AND p.user_deleted = false)
         )
         AND (#{assignee_condition})
+        AND #{DiscourseAssign::Visibility.visible_assignments_sql(@guardian, table_alias: "a")}
     SQL
 
     sql = "topics.id IN (#{topic_ids_sql})"
@@ -435,7 +438,8 @@ after_initialize do
         SELECT topic_id FROM assignments WHERE
         active AND
         ((assigned_to_id = :user_id AND assigned_to_type = 'User') OR
-        (assigned_to_id IN (:group_ids) AND assigned_to_type = 'Group'))
+        (assigned_to_id IN (:group_ids) AND assigned_to_type = 'Group')) AND
+        #{DiscourseAssign::Visibility.visible_assignments_sql(@guardian)}
       )
     SQL
   end
@@ -485,23 +489,24 @@ after_initialize do
     @assignment_status = assignment.status if SiteSetting.enable_assign_status && assignment&.active
   end
 
-  add_to_class(:topic, :indirectly_assigned_to) do
+  add_to_class(:topic, :indirectly_assigned_to) do |guardian = nil|
     return @indirectly_assigned_to if defined?(@indirectly_assigned_to)
     @indirectly_assigned_to =
       Assignment
         .where(topic_id: id, target_type: "Post", active: true)
         .includes(:target)
         .inject({}) do |acc, assignment|
-          if assignment.target
-            acc[assignment.target_id] = {
-              assigned_to: assignment.assigned_to,
-              post_number: assignment.target.post_number,
-              assignment_note: assignment.note,
-            }
-            acc[assignment.target_id][
-              :assignment_status
-            ] = assignment.status if SiteSetting.enable_assign_status
-          end
+          next acc if !assignment.target
+          next acc if guardian && !guardian.can_see_post?(assignment.target)
+
+          acc[assignment.target_id] = {
+            assigned_to: assignment.assigned_to,
+            post_number: assignment.target.post_number,
+            assignment_note: assignment.note,
+          }
+          acc[assignment.target_id][
+            :assignment_status
+          ] = assignment.status if SiteSetting.enable_assign_status
           acc
         end
   end
@@ -571,11 +576,11 @@ after_initialize do
     :indirectly_assigned_to,
     include_condition: -> do
       (SiteSetting.assigns_public || scope.can_assign?(object.topic)) &&
-        object.topic.indirectly_assigned_to.present?
+        object.topic.indirectly_assigned_to(scope).present?
     end,
   ) do
     DiscourseAssign::Helpers.build_indirectly_assigned_to(
-      object.topic.indirectly_assigned_to,
+      object.topic.indirectly_assigned_to(scope),
       object.topic,
     )
   end
@@ -621,9 +626,14 @@ after_initialize do
     :indirectly_assigned_to,
     include_condition: -> do
       (SiteSetting.assigns_public || scope.can_assign?(object)) &&
-        object.indirectly_assigned_to.present?
+        object.indirectly_assigned_to(scope).present?
     end,
-  ) { DiscourseAssign::Helpers.build_indirectly_assigned_to(object.indirectly_assigned_to, object) }
+  ) do
+    DiscourseAssign::Helpers.build_indirectly_assigned_to(
+      object.indirectly_assigned_to(scope),
+      object,
+    )
+  end
 
   add_to_serializer(
     :topic_list_item,
@@ -637,9 +647,14 @@ after_initialize do
     :indirectly_assigned_to,
     include_condition: -> do
       (SiteSetting.assigns_public || scope.can_assign?(object)) &&
-        object.indirectly_assigned_to.present?
+        object.indirectly_assigned_to(scope).present?
     end,
-  ) { DiscourseAssign::Helpers.build_indirectly_assigned_to(object.indirectly_assigned_to, object) }
+  ) do
+    DiscourseAssign::Helpers.build_indirectly_assigned_to(
+      object.indirectly_assigned_to(scope),
+      object,
+    )
+  end
 
   add_to_serializer(
     :topic_list_item,
@@ -689,9 +704,14 @@ after_initialize do
     :indirectly_assigned_to,
     include_condition: -> do
       (SiteSetting.assigns_public || scope.can_assign?(object)) &&
-        object.indirectly_assigned_to.present?
+        object.indirectly_assigned_to(scope).present?
     end,
-  ) { DiscourseAssign::Helpers.build_indirectly_assigned_to(object.indirectly_assigned_to, object) }
+  ) do
+    DiscourseAssign::Helpers.build_indirectly_assigned_to(
+      object.indirectly_assigned_to(scope),
+      object,
+    )
+  end
 
   # TopicsBulkAction
   TopicsBulkAction.register_operation("assign") do
@@ -849,10 +869,14 @@ after_initialize do
 
   # TopicTrackingState
   add_class_method(:topic_tracking_state, :publish_assigned_private_message) do |topic, assignee|
-    return unless topic.private_message?
-    opts = (assignee.is_a?(User) ? { user_ids: [assignee.id] } : { group_ids: [assignee.id] })
+    return unless topic.private_message? && assignee.present?
 
-    MessageBus.publish("/private-messages/assigned", { topic_id: topic.id }, opts)
+    assignees = assignee.is_a?(User) ? User.where(id: assignee.id) : assignee.users
+    user_ids =
+      DiscourseAssign::Visibility.visible_users(topic).where(id: assignees.select(:id)).pluck(:id)
+    return if user_ids.blank?
+
+    MessageBus.publish("/private-messages/assigned", { topic_id: topic.id }, user_ids:)
   end
 
   add_api_key_scope(
@@ -996,13 +1020,12 @@ after_initialize do
 
     next if names.blank?
 
-    if names.include?("nobody")
-      next scope.where("topics.id NOT IN (SELECT a.topic_id FROM assignments a WHERE a.active)")
-    end
+    visible_assignment_topic_ids =
+      DiscourseAssign::Visibility.visible_assignment_topic_ids(guardian)
 
-    if names.include?("*")
-      next scope.where("topics.id IN (SELECT a.topic_id FROM assignments a WHERE a.active)")
-    end
+    next scope.where.not(id: visible_assignment_topic_ids) if names.include?("nobody")
+
+    next scope.where(id: visible_assignment_topic_ids) if names.include?("*")
 
     found_names, user_ids =
       User.where(username_lower: names.map(&:downcase)).pluck(:username, :id).transpose
@@ -1025,22 +1048,24 @@ after_initialize do
 
     next scope.none if user_ids.empty? && group_ids.empty?
 
-    assignment_query = Assignment.none # needed cause we are adding .or later
+    assignee_query = Assignment.none # needed cause we are adding .or later
     if user_ids.present?
-      assignment_query =
-        assignment_query.or(
+      assignee_query =
+        assignee_query.or(
           Assignment.active.where(assigned_to_type: "User", assigned_to_id: user_ids),
         )
     end
 
     if group_ids.present?
-      assignment_query =
-        assignment_query.or(
+      assignee_query =
+        assignee_query.or(
           Assignment.active.where(assigned_to_type: "Group", assigned_to_id: group_ids),
         )
     end
 
-    scope.where(id: assignment_query.select(:topic_id))
+    # Both predicates must hold for the same assignment row, otherwise a visible
+    # assignment to one user leaks an invisible assignment to another.
+    scope.where(id: visible_assignment_topic_ids.where(id: assignee_query.select(:id)))
   end
 
   register_modifier(:topics_filter_options) do |results, guardian|
@@ -1086,47 +1111,53 @@ after_initialize do
       filter_values.compact.flat_map { |value| value.to_s.split(",") }.map(&:strip).reject(&:blank?)
     next scope if names.blank?
 
-    next scope.where.not(topic_id: Assignment.active.select(:topic_id)) if names.include?("nobody")
+    visible_assignment_topic_ids =
+      DiscourseAssign::Visibility.visible_assignment_topic_ids(guardian)
 
-    next scope.where(topic_id: Assignment.active.select(:topic_id)) if names.include?("*")
+    next scope.where.not(topic_id: visible_assignment_topic_ids) if names.include?("nobody")
+
+    next scope.where(topic_id: visible_assignment_topic_ids) if names.include?("*")
 
     user_ids = User.where(username_lower: names.map(&:downcase)).select(:id)
     scope.where(
       topic_id:
-        Assignment
-          .active
-          .where(assigned_to_type: "User", assigned_to_id: user_ids)
-          .select(:topic_id),
+        visible_assignment_topic_ids.where(assigned_to_type: "User", assigned_to_id: user_ids),
     )
   end
 
   register_search_advanced_filter(/in:assigned/) do |posts|
     next if !@guardian.can_assign_globally?
 
-    posts.where("topics.id IN (SELECT a.topic_id FROM assignments a WHERE a.active)")
+    posts.where(topic_id: DiscourseAssign::Visibility.visible_assignment_topic_ids(@guardian))
   end
 
   register_search_advanced_filter(/in:unassigned/) do |posts|
     next if !@guardian.can_assign_globally?
 
-    posts.where("topics.id NOT IN (SELECT a.topic_id FROM assignments a WHERE a.active)")
+    posts.where.not(topic_id: DiscourseAssign::Visibility.visible_assignment_topic_ids(@guardian))
   end
 
   register_search_advanced_filter(/assigned:(.+)$/) do |posts, match|
     next if !@guardian.can_assign_globally? || match.blank?
+
+    visible_assignment_topic_ids =
+      DiscourseAssign::Visibility.visible_assignment_topic_ids(@guardian)
+
     if user_id = User.find_by_username(match)&.id
-      posts.where(<<~SQL, user_id)
-        topics.id IN (SELECT a.topic_id FROM assignments a WHERE a.assigned_to_id = ? AND a.assigned_to_type = 'User' AND a.active)
-      SQL
+      posts.where(
+        topic_id:
+          visible_assignment_topic_ids.where(assigned_to_type: "User", assigned_to_id: user_id),
+      )
     elsif group_id =
           Group
             .visible_groups(@guardian.user)
             .members_visible_groups(@guardian.user)
             .where(name: match)
             .pick(:id)
-      posts.where(<<~SQL, group_id)
-        topics.id IN (SELECT a.topic_id FROM assignments a WHERE a.assigned_to_id = ? AND a.assigned_to_type = 'Group' AND a.active)
-      SQL
+      posts.where(
+        topic_id:
+          visible_assignment_topic_ids.where(assigned_to_type: "Group", assigned_to_id: group_id),
+      )
     end
   end
 

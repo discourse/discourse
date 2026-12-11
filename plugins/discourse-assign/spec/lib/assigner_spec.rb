@@ -1059,6 +1059,110 @@ RSpec.describe Assigner do
     end
   end
 
+  describe "tracking posts for post targets the topic audience cannot see" do
+    fab!(:admin)
+    fab!(:tracking_topic, :topic)
+    fab!(:whisper_group, :group)
+
+    before do
+      Fabricate(:post, topic: tracking_topic, user: admin)
+      SiteSetting.assigns_public = true
+      SiteSetting.whispers_allowed_groups = whisper_group.id.to_s
+    end
+
+    it "does not create a tracking post for a hidden post target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin, hidden: true)
+
+      expect {
+        described_class.new(post, admin).assign(admin, note: "hidden target note")
+      }.not_to change { tracking_topic.posts.count }
+    end
+
+    it "does not create a tracking post for a trashed post target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin)
+      described_class.new(post, admin).assign(admin)
+      post.update!(deleted_at: 1.minute.ago)
+      trashed_post = Post.with_deleted.find(post.id)
+
+      expect { described_class.new(trashed_post, admin).unassign }.not_to change {
+        tracking_topic.posts.count
+      }
+    end
+
+    it "still creates a whisper tracking post for a whisper target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin, post_type: Post.types[:whisper])
+
+      expect { described_class.new(post, admin).assign(admin, note: "whisper note") }.to change {
+        tracking_topic.posts.count
+      }.by(1)
+      expect(tracking_topic.posts.last).to be_whisper
+    end
+  end
+
+  describe "unassign broadcasts for deleted targets" do
+    fab!(:admin)
+    fab!(:category_group, :group)
+    fab!(:private_category) { Fabricate(:private_category, group: category_group) }
+    fab!(:category_member) { Fabricate(:user, groups: [category_group]) }
+    fab!(:delete_all_group, :group)
+    fab!(:delete_all_member) { Fabricate(:user, groups: [delete_all_group]) }
+    fab!(:delete_all_category_member) do
+      Fabricate(:user, groups: [delete_all_group, category_group])
+    end
+
+    before do
+      SiteSetting.delete_all_posts_and_topics_allowed_groups = delete_all_group.id.to_s
+      SiteSetting.unassign_creates_tracking_post = false
+      assign_allowed_group.add(delete_all_member)
+      assign_allowed_group.add(category_member)
+      assign_allowed_group.add(delete_all_category_member)
+    end
+
+    it "does not broadcast a deleted topic's unassignment to assigners who cannot see it" do
+      topic = Fabricate(:topic_with_op, category: private_category, user: admin)
+      Fabricate(
+        :topic_assignment,
+        topic: topic,
+        target: topic,
+        assigned_to: admin,
+        assigned_by_user: admin,
+      )
+      topic.trash!(admin)
+      deleted_topic = Topic.with_deleted.find(topic.id)
+
+      messages =
+        MessageBus.track_publish("/staff/topic-assignment") do
+          described_class.new(deleted_topic, admin).unassign
+        end
+
+      user_ids = messages.flat_map(&:user_ids)
+      expect(user_ids).to include(admin.id, delete_all_category_member.id)
+      expect(user_ids).not_to include(delete_all_member.id, category_member.id)
+    end
+
+    it "does not broadcast a deleted private message's unassignment to non-participants" do
+      private_message = Fabricate(:private_message_post, user: admin).topic
+      Fabricate(
+        :topic_assignment,
+        topic: private_message,
+        target: private_message,
+        assigned_to: admin,
+        assigned_by_user: admin,
+      )
+      private_message.trash!(admin)
+      deleted_private_message = Topic.with_deleted.find(private_message.id)
+
+      messages =
+        MessageBus.track_publish("/staff/topic-assignment") do
+          described_class.new(deleted_private_message, admin).unassign
+        end
+
+      user_ids = messages.flat_map(&:user_ids)
+      expect(user_ids).to include(admin.id)
+      expect(user_ids).not_to include(delete_all_member.id, category_member.id)
+    end
+  end
+
   describe "assign_emailer" do
     let(:post) { Fabricate(:post) }
     let(:topic) { post.topic }
