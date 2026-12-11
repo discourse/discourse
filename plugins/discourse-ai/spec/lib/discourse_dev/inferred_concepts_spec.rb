@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe DiscourseAi::InferredConcepts::SampleData do
+RSpec.describe DiscourseAi::DiscourseDev::InferredConcepts do
   fab!(:vector_def, :cloudflare_embedding_def)
 
   before do
@@ -10,14 +10,16 @@ RSpec.describe DiscourseAi::InferredConcepts::SampleData do
   end
 
   it "creates linked sample data and removes it again" do
-    described_class.new(topics: 4, days: 30, log: ->(_) {}).populate!
+    described_class.new(topics: 4, days: 30, users: 6, log: ->(_) {}).populate!
 
     record = PluginStore.get(DiscourseAi::PLUGIN_NAME, described_class::STORE_KEY)
     topic_ids = record["topic_ids"]
     post_ids = Post.where(topic_id: topic_ids).pluck(:id)
 
     expect(topic_ids.size).to eq(4)
-    expect(InferredConcept.where.not(parent_id: nil).count).to eq(17)
+    expect(InferredConcept.where(parent_id: nil).count).to eq(described_class::MODEL[:roots])
+    expect(InferredConcept.where.not(parent_id: nil).count).to be >=
+      2 * described_class::MODEL[:roots]
     expect(InferredConceptTopic.where(topic_id: topic_ids, primary: true).count).to eq(4)
     expect(ClassificationResult.where(target_type: "Post", target_id: post_ids).count).to eq(
       post_ids.size,
