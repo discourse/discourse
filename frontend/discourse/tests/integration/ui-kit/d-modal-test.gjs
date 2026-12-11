@@ -1195,6 +1195,48 @@ module("Integration | ui-kit | DModal", function (hooks) {
 
       assert.strictEqual(this.closed, 1);
     });
+
+    test("Escape during IME composition does not close the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="ime-input" type="text" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await focus(".ime-input");
+      const inputElement = find(".ime-input");
+
+      inputElement.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          isComposing: true,
+          bubbles: true,
+        })
+      );
+      inputElement.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          keyCode: 229,
+          bubbles: true,
+        })
+      );
+      await settled();
+
+      assert.strictEqual(
+        this.closed,
+        0,
+        "ignores Escape while an IME composition is active"
+      );
+
+      await triggerKeyEvent(".ime-input", "keydown", "Escape");
+      assert.strictEqual(
+        this.closed,
+        1,
+        "closes the modal on non-composing Escape"
+      );
+    });
   });
 
   module("escape in a DSelectList", function (innerHooks) {

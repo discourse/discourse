@@ -12,6 +12,8 @@ pl_PL:
           descriptions:
             ai:
               search: "Umożliwia wyszukiwanie AI"
+              list_custom_tools: "Umożliwia wyświetlenie listy niestandardowych narzędzi AI, które może uruchomić ten klucz. Wymaga również zakresu „Uruchom narzędzie niestandardowe”."
+              run_custom_tool: "Umożliwia uruchamianie zapisanych niestandardowych narzędzi AI. Ogranicz ten zakres do określonych identyfikatorów narzędzi."
               stream_completion: "Umożliwia strumieniowe uzupełnianie agentów AI"
               check_access: "Umożliwia zewnętrznemu botowi sprawdzenie, czy użytkownik może korzystać z jego agenta"
               update_agents: "Umożliwia aktualizację agentów AI"

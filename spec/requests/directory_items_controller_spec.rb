@@ -386,6 +386,57 @@ RSpec.describe DirectoryItemsController do
       expect(ordered_usernames).to eq(baseline_usernames)
     end
 
+    it "orders user fields by visible values and keeps all rows with stable ties" do
+      %w[text number].each do |field_type|
+        SiteSetting.allow_users_to_hide_profile = true
+        SiteSetting.hide_new_user_profiles = false
+        group.add(walter_white)
+        evil_trout.update!(trust_level: TrustLevel[2])
+        walter_white.update!(trust_level: TrustLevel[2])
+        stage_user.update!(trust_level: TrustLevel[0])
+        evil_trout.user_option.update!(hide_profile: true)
+        field = Fabricate(:user_field, field_type: field_type, show_on_profile: true)
+        { evil_trout => "1", stage_user => "2", walter_white => "3" }.each do |member, value|
+          UserCustomField.create!(user: member, name: "user_field_#{field.id}", value:)
+        end
+        tied_users =
+          DirectoryItem
+            .where(user: [evil_trout, stage_user], period_type: DirectoryItem.period_types[:all])
+            .order(:id)
+            .map(&:user_id)
+
+        [true, false].each do |ascending|
+          get "/directory_items.json",
+              params: {
+                period: "all",
+                group: group.name,
+                order: field.name,
+                asc: ascending ? true : nil,
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["directory_items"].map { |item| item["id"] }).to eq(
+            [walter_white.id, *tied_users],
+          )
+        end
+
+        sign_in(user)
+        get "/directory_items.json",
+            params: {
+              period: "all",
+              group: group.name,
+              order: field.name,
+              asc: true,
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["directory_items"].map { |item| item["id"] }).to eq(
+          [stage_user.id, walter_white.id, evil_trout.id],
+        )
+        delete "/session/#{user.encoded_username}"
+        expect(response).to redirect_to("/")
+      end
+    end
+
     it "searches users by user field value" do
       field1 = Fabricate(:user_field, searchable: true, show_on_profile: true)
       field2 = Fabricate(:user_field, searchable: true, show_on_profile: true)

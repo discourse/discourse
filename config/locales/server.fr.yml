@@ -705,21 +705,6 @@ fr:
       body: |
         Votre demande à rejoindre le groupe @%{group_name} a été acceptée et vous êtes désormais membre.
   education:
-    until_posts:
-      one: "%{count} message"
-      other: "%{count} messages"
-    "new-topic": |
-      Merci de votre contribution à %{site_name} !
-
-      Avant de publier, veuillez sélectionner une catégorie ou une étiquette pour regrouper ce sujet avec les discussions connexes afin que les autres utilisateurs puissent le retrouver facilement.
-
-      Pour obtenir plus d'astuces et de conseils sur la façon de participer à notre communauté, [consultez les règles de la communauté] (%{base_path}/guidelines).
-    "new-reply": |
-      Merci de votre contribution à %{site_name} !
-
-      Souvenez-vous que nous sommes des personnes réelles. Faites preuve de bienveillance à l'égard des autres membres de votre communauté.
-
-      Pour obtenir plus d'astuces et de conseils sur la façon de participer à notre communauté, [consultez les règles de la communauté] (%{base_path}/guidelines).
     dominating_topic: Vous avez publié beaucoup de choses dans ce sujet ! Envisagez de donner aux autres utilisateurs la possibilité de participer également.
     get_a_room:
       one: Vous avez répondu une fois à @%{reply_username}, saviez-vous que vous pouvez lui envoyer un message privé à la place ?
@@ -1857,7 +1842,6 @@ fr:
     allow_duplicate_topic_titles: "Autoriser la création de sujets ayant des titres identiques."
     allow_duplicate_topic_titles_category: "Autoriser les sujets ayant des titres identiques ou en double si la catégorie est différente. {{setting:allow_duplicate_topic_titles}} doit être désactivé."
     unique_posts_mins: "Combien de temps avant qu'un utilisateur puisse publier le même contenu à nouveau"
-    educate_until_posts: "Lors de la rédaction des (n) premiers nouveaux sujets de l'utilisateur, afficher le panneau d'aide à la saisie."
     title: "Le nom de ce site. Visible pour tous les visiteurs, y compris les utilisateurs anonymes. Notez que la modification de ce titre peut envoyer une invite aux utilisateurs de la PWA leur demandant de mettre à jour ou de désinstaller l'application."
     site_description: "Décrivez ce site en une phrase. Visible par tous les visiteurs, y compris les utilisateurs anonymes."
     short_site_description: "Brève description en quelques mots. Visible par tous les visiteurs, y compris les utilisateurs anonymes."

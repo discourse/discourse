@@ -818,7 +818,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
           @inline={{true}}
           @label="label"
         >
-          <:content><div style="height: 3000px"></div></:content>
+          <:content>
+            <div style="height: 3000px">tall content</div>
+          </:content>
         </DMenu>
       </template>
     );
@@ -826,34 +828,38 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     assert.true(
       find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
-      "the content gets a pixel height cap"
+      "the content gets a max-height in pixels"
     );
   });
 
   test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {
-    // Only below is allowed, so the menu can't flip to a side with more room.
-    const below = ["bottom-start"];
+    const fallbackPlacements = ["bottom-start"];
+
     await render(
       <template>
         <div style="height: 160px"></div>
         <DMenu
           @crossAxisShift={{false}}
-          @fallbackPlacements={{below}}
+          @fallbackPlacements={{fallbackPlacements}}
           @inline={{true}}
           @label="label"
           @placement="bottom-start"
         >
-          <:content><div style="height: 3000px"></div></:content>
+          <:content>
+            <div style="height: 3000px">tall content</div>
+          </:content>
         </DMenu>
       </template>
     );
     await open();
 
-    const trigger = find(".fk-d-menu__trigger").getBoundingClientRect();
-    const menu = find(".fk-d-menu").getBoundingClientRect();
+    const menuTop = find(".fk-d-menu").getBoundingClientRect().top;
+    const triggerBottom = find(".fk-d-menu__trigger").getBoundingClientRect()
+      .bottom;
+
     assert.true(
-      menu.top >= trigger.bottom,
-      `the menu (${menu.top}) starts below the trigger (${trigger.bottom})`
+      menuTop >= triggerBottom,
+      `the menu (top ${menuTop}px) stays below its trigger (bottom ${triggerBottom}px)`
     );
   });
 

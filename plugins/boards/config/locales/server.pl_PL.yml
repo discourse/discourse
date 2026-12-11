@@ -30,6 +30,8 @@ pl_PL:
         acl_update_failed: "Nie udało się zaktualizować uprawnień tablicy."
         acl_create_failed: "Nie udało się utworzyć uprawnień do tablicy."
     errors:
+      too_many_acl: "Jednorazowo możesz ustawić maksymalnie %{max} uprawnień do tablicy."
+      too_many_owner_user_ids: "Można skonfigurować do %{max} właścicieli tablicy na raz."
       slug_unavailable: "Ten skrót adresu URL jest już używany. Wybierz inny skrót adresu URL."
       board_not_found: "Nie znaleziono tablicy"
       board_read_forbidden: "Nie masz uprawnień do przeglądania tej tablicy"

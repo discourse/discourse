@@ -250,6 +250,8 @@ it:
         name: Polacco
       pt:
         name: Portoghese
+      pt_BR:
+        name: Portoghese brasiliano
       ro:
         name: Rumeno
       ru:

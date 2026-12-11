@@ -304,8 +304,9 @@ export interface MenuOptions extends TooltipOptions {
   constrainHeightToViewport: boolean;
 
   /**
-   * Whether to shift the float along its side to keep it on screen. A float too tall for its
-   * side is then pushed back over its trigger, so a float that caps its height turns this off.
+   * Whether the content may also be shifted toward its trigger to stay on screen, not only along
+   * its side. A float too tall for its side is then pushed back over its trigger, so a float that
+   * caps its height turns this off.
    */
   crossAxisShift: boolean;
 }

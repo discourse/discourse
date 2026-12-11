@@ -863,6 +863,16 @@ en:
         options:
           frequent: "Most frequently used chat reactions"
           custom: "Custom reactions"
+      command_center:
+        group: "Chat"
+        channel_subtitle: "Chat channel"
+        dm_subtitle: "Direct message"
+        new_message: "New chat message"
+        toggle_drawer: "Toggle chat drawer"
+        chat_with_user: "Chat with @%{username}"
+        chat_with_group: "Chat with %{group}"
+        user_cannot_chat: "Chat is not available for @%{username}."
+        group_cannot_chat: "Chat is not available for %{group}."
     notifications:
       chat_invitation: "invited you to join a chat channel"
       chat_invitation_html: "<span>%{username}</span> <span>invited you to join a chat channel</span>"

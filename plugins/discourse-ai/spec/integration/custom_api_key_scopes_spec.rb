@@ -272,3 +272,43 @@ describe "API keys scoped to ai#author_artifacts" do
     expect(response.status).to eq(403)
   end
 end
+
+describe "API keys scoped to ai:run_custom_tool" do
+  fab!(:admin)
+  fab!(:tool) { Fabricate(:ai_tool, script: "function invoke(args) { return args.text; }") }
+
+  before { enable_current_plugin }
+
+  it "runs the saved tool without granting access to the tester or other tools" do
+    scopes =
+      ApiKeyScope.build_from_params(
+        [
+          { scope_id: "ai:run_custom_tool", tool_id: tool.id },
+          { scope_id: "ai:list_custom_tools" },
+        ],
+      )
+    key = ApiKey.create!(user: admin, scope_mode: :granular, api_key_scopes: scopes)
+    headers = { "Api-Key" => key.key }
+    path = "/admin/plugins/discourse-ai/ai-tools"
+
+    post "#{path}/#{tool.id}/run.json", headers:, params: { arguments: { text: "hi" } }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to eq("output" => "hi")
+
+    other_tool = Fabricate(:ai_tool, name: "Other tool", script: tool.script)
+    post "#{path}/#{other_tool.id}/run.json", headers: headers
+    expect(response).to have_http_status(:not_found)
+
+    get "#{path}/runnable.json", headers: headers
+    expect(response.parsed_body.fetch("ai_tools")).to eq(
+      [tool.as_json(only: %i[id name tool_name description parameters])],
+    )
+
+    tool.update!(enabled: false)
+    get "#{path}/runnable.json", headers: headers
+    expect(response.parsed_body.fetch("ai_tools")).to be_empty
+
+    post "#{path}/#{tool.id}/test.json", headers: headers
+    expect(response).to have_http_status(:not_found)
+  end
+end
