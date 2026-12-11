@@ -73,14 +73,21 @@ interface LoadingListSignature {
     /** Draws the call site's own loading rows. */
     skeleton: [];
   };
+  /** The list element. */
+  Element: HTMLUListElement;
 }
 
-/** The list while rows are loading, or while a paste resolves. */
+/** The list while rows are loading, while a paste resolves, or while hidden rows page on. */
 const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
   {{! The skeleton scrolls itself, and its rows are inert placeholders, so it would be
   adopted as a tab stop by a browser with keyboard-focusable scrollers — a stop onto
   nothing, in a panel the reader is still waiting on. }}
-  <ul aria-busy="true" class="d-select__listbox --loading" tabindex="-1">
+  <ul
+    aria-busy="true"
+    class="d-select__listbox --loading"
+    tabindex="-1"
+    ...attributes
+  >
     {{#if @host.engine.config.loadingStatus}}
       {{! Spoken through the announcer: a live region mounted with its text speaks
         unreliably. }}
@@ -717,6 +724,22 @@ export default class SelectPanel<State> extends Component<
                   {{/if}}
                 {{/let}}
               {{/if}}
+            {{else if
+              (or @host.engine.serverPending @host.engine.canRevealMore)
+            }}
+              {{! Every loaded row is hidden, as held values are with hideSelected, but more can
+                load. With no list to scroll, this asks for the next page. The reveal limit stops
+                a run of pages that add nothing. }}
+              <LoadingList
+                @hasSkeletonBlock={{@blocks.skeleton}}
+                @host={{@host}}
+                {{didInsert @host.engine.revealMore}}
+                {{didUpdate @host.engine.revealMore @host.engine.serverPending}}
+              >
+                <:skeleton>
+                  {{yield to="skeleton"}}
+                </:skeleton>
+              </LoadingList>
             {{else if (or content.filter (not @hideEmptyQuery))}}
               {{! Recorded here too, not only on the list: a query that found nothing is a
             rendered state with a row count of zero, and leaving the previous count
