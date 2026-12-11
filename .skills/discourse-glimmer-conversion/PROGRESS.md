@@ -283,6 +283,8 @@
   - basic-topic-list
 - [discourse/discourse-global-communities#1463](https://github.com/discourse/discourse-global-communities/pull/1463) (follow-up, closed)
   - flaky spec found on #1462
+- [discourse/discourse-global-communities#1464](https://github.com/discourse/discourse-global-communities/pull/1464)
+  - ui-kit/d-date-input
 
 ## Third-party repos
 
