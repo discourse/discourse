@@ -9,6 +9,8 @@ import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import { buildTagUrl } from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
 
+const MAX_TAG_RESULTS = 6;
+
 const GROUP_ALIAS_LEVELS = {
   NOBODY: 0,
   ONLY_ADMINS: 1,
@@ -253,13 +255,20 @@ async function fetchMatchingTags(term, context, signal) {
     return [];
   }
 
-  const cacheKey = `tags:${term.toLowerCase()}`;
+  const configuredMax = Number(siteSettings.max_tag_search_results);
+  const limit =
+    Number.isFinite(configuredMax) && configuredMax > 0
+      ? Math.min(MAX_TAG_RESULTS, Math.floor(configuredMax))
+      : undefined;
+  const cacheKey = `tags:${limit ?? "default"}:${term.toLowerCase()}`;
 
   try {
     let rawResults = sessionCache?.get(cacheKey);
     if (!rawResults) {
       const response = await awaitAbortable(
-        ajax("/tags/filter/search", { data: { limit: 6, q: term } }),
+        ajax("/tags/filter/search", {
+          data: limit ? { limit, q: term } : { q: term },
+        }),
         signal
       );
       if (signal?.aborted || !response) {
@@ -298,7 +307,7 @@ async function fetchMatchingTags(term, context, signal) {
       }
     }
 
-    return items.slice(0, 6);
+    return items.slice(0, limit || MAX_TAG_RESULTS);
   } catch {
     return [];
   }

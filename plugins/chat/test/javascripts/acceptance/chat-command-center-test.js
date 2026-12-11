@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import {
   click,
+  currentURL,
   fillIn,
   find,
   findAll,
@@ -14,6 +15,7 @@ import {
   acceptance,
   metaModifier,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Chat | Command center", function (needs) {
   needs.user({ has_chat_enabled: true });
@@ -691,12 +693,31 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
             avatar_template:
               "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
           },
+          {
+            id: 43,
+            username: "bob",
+            name: "Bob Disabled",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/b/8c91f0/{size}.png",
+          },
         ],
         groups: [
           {
             id: 10,
             name: "designers",
             full_name: "Designers",
+            messageable: true,
+          },
+          {
+            id: 11,
+            name: "silent-team",
+            full_name: "Silent Team",
+            messageable: true,
+          },
+          {
+            id: 12,
+            name: "huge-team",
+            full_name: "Huge Team",
             messageable: true,
           },
         ],
@@ -716,14 +737,90 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
       })
     );
 
-    server.get("/chat/api/chatables", () =>
-      helper.response({
-        users: [],
-        groups: [],
+    server.get("/chat/api/chatables", (request) => {
+      const term = (request.queryParams.term || "").toLowerCase();
+      const includeUsers = request.queryParams.include_users === "true";
+      const includeGroups = request.queryParams.include_groups === "true";
+
+      const allUsers = [
+        {
+          identifier: "u-42",
+          type: "user",
+          model: {
+            id: 42,
+            username: "alice",
+            name: "Alice Example",
+            can_chat: true,
+            has_chat_enabled: true,
+          },
+        },
+        {
+          identifier: "u-43",
+          type: "user",
+          model: {
+            id: 43,
+            username: "bob",
+            name: "Bob Disabled",
+            can_chat: true,
+            has_chat_enabled: false,
+          },
+        },
+      ];
+
+      const allGroups = [
+        {
+          identifier: "g-10",
+          type: "group",
+          model: {
+            id: 10,
+            name: "designers",
+            full_name: "Designers",
+            chat_enabled: true,
+            chat_enabled_user_count: 2,
+            can_chat: true,
+          },
+        },
+        {
+          identifier: "g-11",
+          type: "group",
+          model: {
+            id: 11,
+            name: "silent-team",
+            full_name: "Silent Team",
+            chat_enabled: true,
+            chat_enabled_user_count: 0,
+            can_chat: true,
+          },
+        },
+        {
+          identifier: "g-12",
+          type: "group",
+          model: {
+            id: 12,
+            name: "huge-team",
+            full_name: "Huge Team",
+            chat_enabled: true,
+            chat_enabled_user_count: 100,
+            can_chat: false,
+          },
+        },
+      ];
+
+      return helper.response({
+        users: includeUsers
+          ? allUsers.filter((entry) =>
+              entry.model.username.toLowerCase().includes(term)
+            )
+          : [],
+        groups: includeGroups
+          ? allGroups.filter((entry) =>
+              entry.model.name.toLowerCase().includes(term)
+            )
+          : [],
         direct_message_channels: [],
         category_channels: [],
-      })
-    );
+      });
+    });
 
     server.post("/chat/api/direct-message-channels.json", (request) => {
       dmPayload = request.requestBody;
@@ -811,5 +908,79 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
       decodeURIComponent(dmPayload).includes("target_usernames[]=alice"),
       "creates user DM channel when selecting Chat DM action"
     );
+  });
+
+  test("does not create a self-DM when selecting Chat with a disabled user or ineligible group", async function (assert) {
+    dmPayload = null;
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "bob");
+    await click('[data-command-id="user:bob"]');
+    await click('[data-command-id="chat:dm:user:bob"]');
+
+    assert.strictEqual(
+      dmPayload,
+      null,
+      "does not call DM creation endpoint when user has chat disabled"
+    );
+    assert.strictEqual(
+      currentURL(),
+      "/latest",
+      "does not navigate to a self-DM for disabled user"
+    );
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("chat.command_center.user_cannot_chat", { username: "bob" }),
+        "alerts user that chat is unavailable for disabled recipient"
+      );
+    await click(".dialog-footer .btn-primary");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "silent-team");
+    await click('[data-command-id="group:silent-team"]');
+    await click('[data-command-id="chat:dm:group:silent-team"]');
+
+    assert.strictEqual(
+      dmPayload,
+      null,
+      "does not call DM creation endpoint when group has zero chat-enabled users"
+    );
+    assert.strictEqual(
+      currentURL(),
+      "/latest",
+      "does not navigate to a self-DM for group with zero chat-enabled users"
+    );
+    assert.dom(".dialog-body").hasText(
+      i18n("chat.command_center.group_cannot_chat", {
+        group: "Silent Team",
+      }),
+      "alerts user that chat is unavailable for group with no enabled users"
+    );
+    await click(".dialog-footer .btn-primary");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "huge-team");
+    await click('[data-command-id="group:huge-team"]');
+    await click('[data-command-id="chat:dm:group:huge-team"]');
+
+    assert.strictEqual(
+      dmPayload,
+      null,
+      "does not call DM creation endpoint when group exceeds chat limit"
+    );
+    assert.strictEqual(
+      currentURL(),
+      "/latest",
+      "does not navigate to a self-DM for ineligible group"
+    );
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("chat.command_center.group_cannot_chat", { group: "Huge Team" }),
+        "alerts user that chat is unavailable for oversized group"
+      );
+    await click(".dialog-footer .btn-primary");
   });
 });

@@ -1,10 +1,90 @@
 import { get } from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
+import ChatChatable from "discourse/plugins/chat/discourse/models/chat-chatable";
+
+function isUnexpectedSelfDm(channel, currentUser, { allowSelf = false } = {}) {
+  if (
+    allowSelf ||
+    !channel?.isDirectMessageChannel ||
+    channel.chatable?.group
+  ) {
+    return false;
+  }
+
+  const currentUsername = currentUser?.username?.toLowerCase();
+  const users = channel.chatable?.users || [];
+  return (
+    Boolean(currentUsername) &&
+    users.length === 1 &&
+    users[0]?.username?.toLowerCase() === currentUsername
+  );
+}
+
+async function findChatableTarget(type, identifier) {
+  const isUser = type === "user";
+  const results = await ajax("/chat/api/chatables", {
+    data: {
+      term: identifier,
+      include_users: isUser,
+      include_groups: !isUser,
+      include_category_channels: false,
+      include_direct_message_channels: false,
+    },
+  });
+
+  const normalized = identifier.toLowerCase();
+  const entries = isUser ? results?.users : results?.groups;
+  const match = (entries || []).find((entry) => {
+    const candidate = isUser ? entry?.model?.username : entry?.model?.name;
+    return candidate?.toLowerCase() === normalized;
+  });
+
+  return match ? ChatChatable.create(match) : null;
+}
+
+async function openValidatedDm({
+  type,
+  identifier,
+  unavailableMessage,
+  targets,
+  allowSelf = false,
+  isTargetEligible,
+  chatService,
+  currentUser,
+  dialog,
+  router,
+}) {
+  let chatable;
+  try {
+    chatable = await findChatableTarget(type, identifier);
+  } catch (error) {
+    popupAjaxError(error);
+    return;
+  }
+
+  if (!isTargetEligible(chatable)) {
+    dialog.alert(unavailableMessage);
+    return;
+  }
+
+  const channel = await chatService.upsertDmChannel(targets);
+  if (!channel) {
+    return;
+  }
+
+  if (isUnexpectedSelfDm(channel, currentUser, { allowSelf })) {
+    dialog.alert(unavailableMessage);
+    return;
+  }
+
+  router.transitionTo("chat.channel", ...channel.routeModels);
+}
 
 function buildChatChannelPrefix(channel, { chatService, siteSettings } = {}) {
   const emoji = siteSettings?.enable_emoji ? channel.emoji : null;
@@ -118,6 +198,8 @@ export default {
     const router = container.lookup("service:router");
     const siteSettings = container.lookup("service:site-settings");
     const appEvents = container.lookup("service:app-events");
+    const currentUser = container.lookup("service:current-user");
+    const dialog = container.lookup("service:dialog");
     const modal = container.lookup("service:modal");
     const chatStateManager = container.lookup("service:chat-state-manager");
     const chatThreadPane = container.lookup("service:chat-thread-pane");
@@ -475,14 +557,24 @@ export default {
                 entity.username,
                 entity.name,
               ].filter(Boolean),
-              perform: async () => {
-                const channel = await chatService.upsertDmChannel({
-                  usernames: [entity.username],
-                });
-                if (channel) {
-                  router.transitionTo("chat.channel", ...channel.routeModels);
-                }
-              },
+              perform: () =>
+                openValidatedDm({
+                  type: "user",
+                  identifier: entity.username,
+                  unavailableMessage: i18n(
+                    "chat.command_center.user_cannot_chat",
+                    { username: entity.username }
+                  ),
+                  targets: { usernames: [entity.username] },
+                  allowSelf:
+                    entity.username.toLowerCase() ===
+                    currentUser?.username?.toLowerCase(),
+                  isTargetEligible: (chatable) => Boolean(chatable?.enabled),
+                  chatService,
+                  currentUser,
+                  dialog,
+                  router,
+                }),
             });
           } else if (type === "group" && entity?.name) {
             const displayName = entity.fullName || entity.name;
@@ -499,14 +591,23 @@ export default {
                 entity.name,
                 displayName,
               ].filter(Boolean),
-              perform: async () => {
-                const channel = await chatService.upsertDmChannel({
-                  groups: [entity.name],
-                });
-                if (channel) {
-                  router.transitionTo("chat.channel", ...channel.routeModels);
-                }
-              },
+              perform: () =>
+                openValidatedDm({
+                  type: "group",
+                  identifier: entity.name,
+                  unavailableMessage: i18n(
+                    "chat.command_center.group_cannot_chat",
+                    { group: displayName }
+                  ),
+                  targets: { groups: [entity.name] },
+                  isTargetEligible: (chatable) =>
+                    Boolean(chatable?.enabled) &&
+                    (chatable.model?.chat_enabled_user_count ?? 0) >= 1,
+                  chatService,
+                  currentUser,
+                  dialog,
+                  router,
+                }),
             });
           }
 

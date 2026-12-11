@@ -2400,4 +2400,85 @@ module("Unit | Service | command-center", function (hooks) {
     assert.strictEqual(invalid.prefixValue, undefined);
     assert.strictEqual(invalid.prefixBadge, undefined);
   });
+
+  test("caps tag search limit at max_tag_search_results and omits limit when unset", async function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+
+    const recordedLimits = [];
+    pretender.get("/tags/filter/search", (request) => {
+      const requestedLimit = request.queryParams.limit;
+      if (
+        requestedLimit !== undefined &&
+        Number(requestedLimit) > siteSettings.max_tag_search_results
+      ) {
+        return response(400, { errors: ["limit is invalid"] });
+      }
+
+      recordedLimits.push(requestedLimit);
+      return response({
+        results: [{ id: 90, name: "alpha-tag", slug: "alpha-tag" }],
+      });
+    });
+
+    siteSettings.max_tag_search_results = 5;
+    let items = await getAsyncItems({
+      query: "#alpha",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      recordedLimits.at(-1),
+      "5",
+      "uses max_tag_search_results when lower than the 6-item cap"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:alpha-tag"),
+      "returns matched tag at default max_tag_search_results = 5"
+    );
+
+    siteSettings.max_tag_search_results = 3;
+    items = await getAsyncItems({
+      query: "#alpha",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      recordedLimits.at(-1),
+      "3",
+      "respects lower max_tag_search_results settings"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:alpha-tag"),
+      "returns matched tag when limit = 3"
+    );
+
+    siteSettings.max_tag_search_results = 20;
+    items = await getAsyncItems({
+      query: "#alpha",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      recordedLimits.at(-1),
+      "6",
+      "caps request limit at 6 when max_tag_search_results is higher"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:alpha-tag"),
+      "returns matched tag when capped at 6"
+    );
+
+    siteSettings.max_tag_search_results = undefined;
+    items = await getAsyncItems({
+      query: "#alpha",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      recordedLimits.at(-1),
+      undefined,
+      "omits limit parameter when max_tag_search_results is unset"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:alpha-tag"),
+      "returns matched tag when limit is omitted"
+    );
+  });
 });
