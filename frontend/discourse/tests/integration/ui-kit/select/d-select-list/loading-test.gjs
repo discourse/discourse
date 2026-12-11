@@ -354,6 +354,44 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .doesNotExist("the list never claims there are no results");
     });
 
+    test("DSelectList hideSelected shows the narrow hint when the cap stops paging over held rows", async function (assert) {
+      const held = tracked([1, 2]);
+      const setHeld = (next) => (held.value = next);
+      const load = async (filter, { offset = 0 }) => ({
+        options: FRUIT.slice(offset, offset + 2),
+        hasMore: offset + 2 < FRUIT.length,
+      });
+      const resolveValue = async (id) => FRUIT.find((item) => item.id === id);
+      await render(
+        <template>
+          <DSelectList
+            @hideSelected={{true}}
+            @load={{load}}
+            @maxLoaded={{2}}
+            @onChange={{setHeld}}
+            @resolveValue={{resolveValue}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select__narrow")
+        .exists("the hint says narrowing the search finds more");
+      assert
+        .dom(".d-select__empty")
+        .doesNotExist("the list doesn't claim there are no results");
+
+      await type("a");
+      assert
+        .dom(".d-select__narrow")
+        .exists("a search held back by the cap shows the hint too");
+      assert
+        .dom(".d-select__empty")
+        .doesNotExist("and doesn't claim there are no results either");
+    });
+
     test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
       const held = tracked([1]);
       await renderList(held, { hideSelected: true, options: FRUIT });
