@@ -168,6 +168,71 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a board tag must replace a sibling column tag in the same group" do
+      fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
+      fab!(:reviewed_tag) { Fabricate(:tag, name: "reviewed") }
+      fab!(:unrelated_tag, :tag)
+      fab!(:status_group) do
+        Fabricate(:tag_group, tags: [queued_tag, reviewed_tag], one_per_topic: true)
+      end
+      fab!(:source) { Fabricate(:boards_column, board:, tag: queued_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+      fab!(:destination_card) { Fabricate(:boards_card, board:, column: destination) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        topic.update!(tags: [queued_tag, unrelated_tag])
+        board.update!(tag_ids: [queued_tag.id, reviewed_tag.id])
+      end
+
+      it "moves the existing card and swaps the status tags in a single update" do
+        events = DiscourseEvent.track_events(:topic_tags_changed) { result }
+
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(card)
+        expect(destination.cards.order(:position)).to eq([destination_card, card])
+        expect(topic.reload.tags).to contain_exactly(reviewed_tag, unrelated_tag)
+        expect(events).to contain_exactly(
+          a_hash_including(
+            params: [
+              topic,
+              {
+                old_tag_names: contain_exactly(queued_tag.name, unrelated_tag.name),
+                new_tag_names: contain_exactly(reviewed_tag.name, unrelated_tag.name),
+                user: acting_user,
+              },
+            ],
+          ),
+        )
+      end
+    end
+
+    context "when the first allowed category cannot satisfy the board's tag constraint" do
+      fab!(:required_tag, :tag)
+      fab!(:other_tag, :tag)
+      fab!(:first_category) { Fabricate(:category, allowed_tags: [other_tag.name]) }
+      fab!(:second_category) { Fabricate(:category, allowed_tags: [required_tag.name]) }
+
+      let(:params) { super().merge(constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(
+          category_ids: [first_category.id, second_category.id],
+          tag_ids: [required_tag.id],
+        )
+      end
+
+      it "places the topic in the first category compatible with the required tag" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.reload.category).to eq(second_category)
+        expect(topic.tags).to contain_exactly(required_tag)
+      end
+    end
+
     context "when placement changes the topic to a category hidden from the actor" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
 

@@ -55,12 +55,10 @@ module Boards
         model :source_card, :resolve_source_card, optional: true
         step :capture_original_placement
 
-        only_if(:repair_constraints?) do
-          model :constraint_fix, :select_constraint_fix, optional: true
-          policy :can_fix_constraints
-          only_if(:configured_category_required_for_tag_fix?) { step :apply_column_category }
-          only_if(:constraint_fix_needed?) { step :apply_constraint_fix }
-        end
+        model :constraint_fix, :select_constraint_fix, optional: true
+        policy :can_fix_constraints
+        only_if(:configured_category_required_for_tag_fix?) { step :apply_column_category }
+        only_if(:category_fix_needed?) { step :apply_category_fix }
 
         model :card, :place_card
         only_if(:reconcile_loose_card_tags?) { step :apply_column_tags_to_loose_card }
@@ -137,21 +135,23 @@ module Boards
       context[:original_tag_ids] = (topic || source_card).tag_ids.sort
     end
 
-    def repair_constraints?(params:, topic:)
-      params.constraint_fix && topic.present?
-    end
+    def select_constraint_fix(board:, column:, topic:, guardian:, params:)
+      if params.constraint_fix && topic.present?
+        mismatches =
+          CheckBoardTopicConstraintMismatches.call(
+            guardian:,
+            params: {
+              id: board.id,
+              topic_id: topic.id,
+              target_column_id: column.id,
+            },
+          )
+        unless mismatches.success?
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.topic_does_not_match_constraints"),
+                )
+        end
 
-    def select_constraint_fix(board:, column:, topic:, guardian:)
-      mismatches =
-        CheckBoardTopicConstraintMismatches.call(
-          guardian:,
-          params: {
-            id: board.id,
-            topic_id: topic.id,
-            target_column_id: column.id,
-          },
-        )
-      if mismatches.success?
         Action::SelectColumnConstraintFix.call(
           topic:,
           column:,
@@ -160,9 +160,7 @@ module Boards
           tags_needed: mismatches[:tags_needed],
         )
       else
-        raise Discourse::InvalidParameters.new(
-                I18n.t("boards.errors.topic_does_not_match_constraints"),
-              )
+        {}
       end
     end
 
@@ -170,9 +168,10 @@ module Boards
       !constraint_fix.nil?
     end
 
-    def configured_category_required_for_tag_fix?(constraint_fix:, column:, topic:)
-      constraint_fix["tag_names"].present? && constraint_fix["category_id"].nil? &&
-        column.move_to_category_id.present? && column.move_to_category_id != topic.category_id
+    def configured_category_required_for_tag_fix?(constraint_fix:, column:, topic:, source_card:)
+      source_card&.column_id == column.id && constraint_fix["tag_ids"].present? &&
+        constraint_fix["category_id"].nil? && column.move_to_category_id.present? &&
+        column.move_to_category_id != topic.category_id
     end
 
     def apply_column_category(topic:, column:, guardian:)
@@ -181,24 +180,26 @@ module Boards
       topic.reload
     end
 
-    def constraint_fix_needed?(constraint_fix:)
-      constraint_fix.present?
+    def category_fix_needed?(constraint_fix:)
+      constraint_fix["category_id"].present?
     end
 
-    def apply_constraint_fix(constraint_fix:, board:, topic:, guardian:)
-      ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
+    def apply_category_fix(constraint_fix:, board:, topic:, guardian:)
+      ConstraintFixer.apply!(fix: constraint_fix.slice("category_id"), board:, topic:, guardian:)
     end
 
-    def place_card(board:, column:, source_card:, topic:, guardian:)
+    def place_card(board:, column:, source_card:, topic:, guardian:, constraint_fix:)
       if source_card&.column_id == column.id
         source_card
       else
         params = { board_id: board.id, column_id: column.id }
+        # Applying repair tags after placement lets topic sync keep the moved card.
+        options = { topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []) }
         result =
           if source_card
-            UpdateCard.call(guardian:, params: params.merge(id: source_card.id))
+            UpdateCard.call(guardian:, params: params.merge(id: source_card.id), options:)
           else
-            CreateCard.call(guardian:, params: params.merge(topic_id: topic.id))
+            CreateCard.call(guardian:, params: params.merge(topic_id: topic.id), options:)
           end
         result[:card] if result.success?
       end
@@ -208,17 +209,25 @@ module Boards
       topic.reload
     end
 
-    def reconcile_topic_tags?(source_card:, card:, topic:, column:)
-      return unless topic
+    def reconcile_topic_tags?(source_card:, card:, topic:, column:, constraint_fix:)
       return if source_card && source_card.column_id != card.column_id
 
-      tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
+      tag_ids =
+        ColumnTagResolver.resolve_tag_ids(
+          current_tag_ids: topic.tag_ids | constraint_fix.fetch("tag_ids", []),
+          column:,
+        )
       tag_ids.sort != topic.tag_ids.sort
     end
 
-    def apply_column_tags_to_topic(topic:, column:, guardian:)
+    def apply_column_tags_to_topic(topic:, column:, guardian:, constraint_fix:)
       guardian.ensure_can_edit!(topic)
-      TopicMutator.move_topic_tags(topic, column, guardian)
+      TopicMutator.move_topic_tags(
+        topic,
+        column,
+        guardian,
+        tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+      )
     end
 
     def reconcile_loose_card_tags?(source_card:, card:)

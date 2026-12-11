@@ -2,15 +2,15 @@
 
 module Boards
   class TopicMutator
-    def self.apply!(topic:, column:, guardian:)
-      return unless mutates_topic?(column)
+    def self.apply!(topic:, column:, guardian:, tag_ids_to_add: [])
+      return unless tag_ids_to_add.present? || mutates_topic?(column)
 
       user = guardian.user
       raise Discourse::InvalidAccess.new unless user
       raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
 
       move_topic_to_category(topic, column, guardian, user)
-      move_topic_tags(topic, column, guardian)
+      move_topic_tags(topic, column, guardian, tag_ids_to_add:)
       move_topic_assignment(topic, column, guardian, user)
       move_topic_status(topic, column, guardian, user)
     end
@@ -40,10 +40,12 @@ module Boards
       topic.first_post.revise(user, { category_id: category.id }, options)
     end
 
-    def self.move_topic_tags(topic, column, guardian)
-      resolved_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
+    def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
+      resolved_tag_ids =
+        ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
       return if resolved_tag_ids.sort == topic.tag_ids.sort
 
+      guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
       updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
       DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
     end

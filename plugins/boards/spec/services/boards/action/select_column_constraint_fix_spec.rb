@@ -58,7 +58,7 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       let(:tags_needed) { [last_eligible_tag.name, sibling_tag.name, first_eligible_tag.name] }
 
       it "selects the alphabetically first eligible tag that will survive the move" do
-        expect(fix).to eq("tag_names" => [first_eligible_tag.name])
+        expect(fix).to eq("tag_ids" => [first_eligible_tag.id])
       end
     end
 
@@ -72,7 +72,7 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       before { column.update!(move_to_category: target_category) }
 
       it "selects a tag permitted in the destination's configured category" do
-        expect(fix).to eq("tag_names" => [allowed_tag.name])
+        expect(fix).to eq("tag_ids" => [allowed_tag.id])
       end
     end
   end

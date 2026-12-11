@@ -104,7 +104,7 @@ if defined?(DiscourseWorkflows)
 
           def execute(exec_ctx)
             items =
-              exec_ctx.input_items.map.with_index do |_item, item_index|
+              exec_ctx.each_item do |_item, item_index|
                 guardian = exec_ctx.actor_from_parameter("actor_username", item_index).guardian
                 params =
                   %w[board_id column_id topic_id card_id constraint_fix].index_with do |name|

@@ -22,6 +22,10 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
   after { sandbox.dispose }
 
   def execute_node(**params)
+    execute_node_items(**params).sole.fetch("json")
+  end
+
+  def execute_node_items(input_items: [{ "json" => {} }], node_settings: {}, **params)
     configuration = {
       board_id: board.id,
       column_id: destination.id,
@@ -30,13 +34,14 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
     resolver = DiscourseWorkflows::ExpressionResolver.new({ "$json" => {} }, sandbox:)
     context =
       DiscourseWorkflows::Executor::NodeExecutionContext.new(
-        input_items: [{ "json" => {} }],
+        input_items:,
+        node_settings:,
         user: admin,
         resolver:,
         parameters: configuration,
         property_schema: described_class.property_schema,
       )
-    described_class.new(parameters: configuration).execute(context).first.sole.fetch("json")
+    described_class.new(parameters: configuration).execute(context).sole
   end
 
   it "registers a per-item action available with Boards" do
@@ -109,6 +114,41 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
       )
 
     expect(output).to include("board_id" => board.id, "column_id" => destination.id)
+  end
+
+  it "preserves successful output on both sides of a failed input when continuing on error" do
+    first_card = Fabricate(:boards_card, column: source)
+    last_card = Fabricate(:boards_card, column: source)
+    input_items = [first_card.id, 0, last_card.id].map { |id| { "json" => { "card_id" => id } } }
+
+    first, failed, last =
+      execute_node_items(
+        input_items:,
+        card_id: "={{ $json.card_id }}",
+        node_settings: {
+          "onError" => "continueErrorOutput",
+        },
+      )
+
+    expect(first).to include(
+      "json" => include("card_id" => first_card.id, "changed" => true),
+      "pairedItem" => {
+        "item" => 0,
+      },
+    )
+    expect(failed).to include(
+      DiscourseWorkflows::Item::FAILED_KEY => true,
+      "pairedItem" => {
+        "item" => 1,
+      },
+    )
+    expect(last).to include(
+      "json" => include("card_id" => last_card.id, "changed" => true),
+      "pairedItem" => {
+        "item" => 2,
+      },
+    )
+    expect(destination.cards).to contain_exactly(first_card, last_card)
   end
 
   it "adds a topic to the board and applies the destination tag" do
