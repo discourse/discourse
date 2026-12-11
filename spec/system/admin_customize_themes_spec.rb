@@ -5,7 +5,7 @@ describe "Admin Customize Themes" do
     Fabricate(:color_scheme, base_scheme_id: ColorScheme::NAMES_TO_ID_MAP["Light"])
   end
   fab!(:theme) { Fabricate(:theme, name: "Cool theme 1", user_selectable: true) }
-  fab!(:admin) { Fabricate(:admin, locale: "en") }
+  fab!(:admin)
 
   let(:theme_page) { PageObjects::Pages::AdminCustomizeThemes.new }
   let(:themes_page) { PageObjects::Pages::AdminCustomizeThemesConfigArea.new }
@@ -224,6 +224,7 @@ describe "Admin Customize Themes" do
     end
 
     it "uses translations matching the current user's locale" do
+      admin.update!(locale: "en")
       SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.default_locale = "fr"

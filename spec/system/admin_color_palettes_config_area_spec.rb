@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 describe "Admin Color Palettes Config Area Page" do
-  fab!(:admin) { Fabricate(:admin, locale: "en") }
+  fab!(:admin)
   fab!(:palette) { Fabricate(:color_scheme, user_selectable: false, name: "A Test Palette") }
   fab!(:theme) { Fabricate(:theme, name: "Test Theme") }
   fab!(:user_selectable_palette) do
@@ -77,7 +77,7 @@ describe "Admin Color Palettes Config Area Page" do
     config_area.visit
 
     config_area.create_button.click
-    create_color_palette_modal.base_dropdown.select_row_by_name("Grey Amber")
+    create_color_palette_modal.base_dropdown.select_row_by_name(I18n.t("color_schemes.grey_amber"))
     create_color_palette_modal.create_button.click
 
     expect(page).to have_current_path(%r{/admin/config/colors/\d+})
@@ -236,6 +236,8 @@ describe "Admin Color Palettes Config Area Page" do
 
   describe "sort" do
     before do
+      # The base palette's name is translated, so the sort order depends on the language.
+      admin.update!(locale: "en")
       ColorScheme.delete_all
       foundation_scheme_a
       foundation_scheme_b
@@ -277,7 +279,7 @@ describe "Admin Color Palettes Config Area Page" do
           "Horizon scheme b",
           "Foundation scheme a",
           "Foundation scheme b",
-          I18n.t("admin_js.admin.customize.theme.default_light_scheme"),
+          I18n.t("admin_js.admin.customize.theme.default_light_scheme", locale: admin.locale),
         ],
       )
     end
@@ -288,7 +290,7 @@ describe "Admin Color Palettes Config Area Page" do
       color_schemes = page.all(".color-palette__details h3").map(&:text)
       expect(color_schemes).to eq(
         [
-          I18n.t("admin_js.admin.customize.theme.default_light_scheme"),
+          I18n.t("admin_js.admin.customize.theme.default_light_scheme", locale: admin.locale),
           "Selectable custom scheme a",
           "Selectable custom scheme b",
           "Selectable foundation scheme a",

@@ -4,6 +4,10 @@ describe "Admin Customize Form Templates" do
   let(:form_template_page) { PageObjects::Pages::FormTemplate.new }
   let(:code_editor) { PageObjects::Components::CodeEditor.new }
 
+  def field_placeholder(key)
+    I18n.t("admin_js.admin.form_templates.field_placeholders.#{key}")
+  end
+
   fab!(:admin)
   fab!(:form_template)
   fab!(:category)
@@ -159,29 +163,29 @@ describe "Admin Customize Form Templates" do
       {
         "checkbox" => <<~YAML.chomp,
           - type: checkbox
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             attributes:
-              label: "Enter label here"
+              label: "#{field_placeholder("label")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
         "input" => <<~YAML.chomp,
           - type: input
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             attributes:
-              label: "Enter label here"
-              placeholder: "Enter placeholder here"
+              label: "#{field_placeholder("label")}"
+              placeholder: "#{field_placeholder("placeholder")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
         "textarea" => <<~YAML.chomp,
           - type: textarea
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             attributes:
-              label: "Enter label here"
-              placeholder: "Enter placeholder here"
+              label: "#{field_placeholder("label")}"
+              placeholder: "#{field_placeholder("placeholder")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
       }.each do |field_type, snippet|
         code_editor.set_input("")
@@ -197,39 +201,39 @@ describe "Admin Customize Form Templates" do
       {
         "dropdown" => <<~YAML.chomp,
           - type: dropdown
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             choices:
-              - "Option 1"
-              - "Option 2"
-              - "Option 3"
+              - "#{field_placeholder("choices.first")}"
+              - "#{field_placeholder("choices.second")}"
+              - "#{field_placeholder("choices.third")}"
             attributes:
-              none_label: "Select an item"
-              label: "Enter label here"
+              none_label: "#{field_placeholder("none_label")}"
+              label: "#{field_placeholder("label")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
         "upload" => <<~YAML.chomp,
           - type: upload
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             attributes:
               file_types: ".jpg, .png, .gif"
               allow_multiple: false
-              label: "Enter label here"
+              label: "#{field_placeholder("label")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
         "multiselect" => <<~YAML.chomp,
           - type: multi-select
-            id: enter-id-here
+            id: #{field_placeholder("id")}
             choices:
-              - "Option 1"
-              - "Option 2"
-              - "Option 3"
+              - "#{field_placeholder("choices.first")}"
+              - "#{field_placeholder("choices.second")}"
+              - "#{field_placeholder("choices.third")}"
             attributes:
-              none_label: "Select an item"
-              label: "Enter label here"
+              none_label: "#{field_placeholder("none_label")}"
+              label: "#{field_placeholder("label")}"
             validations:
-              # enter validations here
+              # #{field_placeholder("validations")}
         YAML
       }.each do |field_type, snippet|
         code_editor.set_input("")

@@ -143,7 +143,7 @@ describe "Admin Customize Themes Config Area Page" do
         "Description of my remote component",
       )
       expect(config_area.component(remote_component_with_update.id)).to have_description(
-        "Show banners on category pages using your existing category details.",
+        I18n.t("popular_themes.category_banners.description"),
       )
       expect(config_area.component(remote_component.id)).to be_not_pending_update
 

@@ -108,7 +108,13 @@ describe "Admin editing objects type" do
         locale: "ja",
         theme_id: theme.id,
       )
-      expect(page).to have_content("Default text · English")
+      # The client shows the language as "<name in the site's language> (<native name>)".
+      native_name = LocaleSiteSetting.language_names["en"]["nativeName"]
+      language = I18n.t("js.languages.en.name")
+      language = "#{language} (#{native_name})" if language != native_name
+      expect(page).to have_content(
+        I18n.t("admin_js.admin.site_text.default_text_language", language: language),
+      )
       site_texts_page.override_translation("ガイドライン")
       expect(page).to have_css(".saved")
       page.refresh
@@ -257,9 +263,12 @@ describe "Admin editing objects type" do
         .fill_in_field("name", "")
         .save
 
-      expect(find(".schema-setting-editor__errors")).to have_text(
-        "The property at JSON Pointer '/0/name' must be present. The property at JSON Pointer '/1/name' must be present. The property at JSON Pointer '/1/links/0/name' must be present.",
-      )
+      expected_errors =
+        %w[/0/name /1/name /1/links/0/name].map do |pointer|
+          I18n.t("themes.settings_errors.objects.humanize_required", property_json_pointer: pointer)
+        end
+
+      expect(find(".schema-setting-editor__errors")).to have_text(expected_errors.join(" "))
     end
 
     it "allows an admin to type a decimal into a float property" do
