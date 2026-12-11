@@ -9,6 +9,33 @@ describe Chat do
   end
 
   describe "MessageBus group lookup" do
+    it "does not match retained audiences from before category permission enforcement" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      moderator = Fabricate(:moderator)
+      channel =
+        Fabricate(:private_category_channel, group: Group.find(Group::AUTO_GROUPS[:moderators]))
+      client =
+        MessageBus::Client.new(
+          client_id: "versioned-category-audience",
+          user_id: moderator.id,
+          group_ids:
+            Chat.message_bus_group_ids_for(
+              moderator.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+            ),
+          message_bus: MessageBus,
+        )
+      retained_message = MessageBus::Message.new(1, 1, "/chat/#{channel.id}", "{}")
+      retained_message.group_ids = [
+        "chat-restricted-category-group-#{Group::AUTO_GROUPS[:moderators]}",
+        "chat-restricted-category-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
+      ]
+
+      expect(client.allowed?(retained_message)).to eq(false)
+
+      retained_message.group_ids = channel.message_bus_group_ids
+      expect(client.allowed?(retained_message)).to eq(true)
+    end
+
     it "builds suppressed administrator chat audiences from actual memberships without changing core groups" do
       SiteSetting.suppress_secured_categories_from_admin = true
       SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
