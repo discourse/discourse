@@ -48,6 +48,20 @@ module DiscourseAi
                }
       end
 
+      def activity
+        end_date = parse_date(params[:end_date])&.end_of_day || Time.zone.now
+        start_date = parse_date(params[:start_date])&.beginning_of_day || (end_date - 28.days)
+        raise Discourse::InvalidParameters.new(:start_date) if start_date >= end_date
+
+        render json:
+                 DiscourseAi::InferredConcepts::ActivityMap.new(
+                   start_date: start_date,
+                   end_date: end_date,
+                   category_ids: params[:category_ids],
+                   group_id: params[:group_id],
+                 ).call
+      end
+
       def tree
         concepts =
           InferredConcept
@@ -326,6 +340,12 @@ module DiscourseAi
       end
 
       private
+
+      def parse_date(value)
+        Time.zone.parse(value.to_s) if value.present?
+      rescue ArgumentError
+        raise Discourse::InvalidParameters.new(:date)
+      end
 
       def apply_status_filter(scope)
         status = params[:status].to_s

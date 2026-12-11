@@ -513,6 +513,83 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     end
   end
 
+  describe "#activity" do
+    fab!(:group)
+    fab!(:member) { Fabricate(:user, groups: [group]) }
+    fab!(:parent_concept) { Fabricate(:inferred_concept, name: "Getting started") }
+    fab!(:child_concept) { Fabricate(:inferred_concept, name: "Wi-Fi", parent: parent_concept) }
+    fab!(:topic)
+    fab!(:post) { Fabricate(:post, topic: topic, user: member) }
+    fab!(:other_post) { Fabricate(:post, topic: topic) }
+
+    before do
+      InferredConceptTopic.create!(inferred_concept: child_concept, topic: topic)
+      TopicViewStat.create!(
+        topic_id: topic.id,
+        viewed_at: Time.zone.today,
+        anonymous_views: 3,
+        logged_in_views: 4,
+      )
+      PostTiming.create!(
+        topic_id: topic.id,
+        post_number: post.post_number,
+        user_id: member.id,
+        msecs: 1,
+      )
+      PostTiming.create!(
+        topic_id: topic.id,
+        post_number: post.post_number,
+        user_id: user.id,
+        msecs: 1,
+      )
+      ClassificationResult.create!(
+        target: post,
+        classification_type: "sentiment",
+        model_used: DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment),
+        classification: {
+          positive: 0.8,
+          neutral: 0.1,
+          negative: 0.1,
+        },
+      )
+    end
+
+    def concept_row(id)
+      response.parsed_body["concepts"].find { |row| row["id"] == id }
+    end
+
+    it "rolls topic activity up to ancestors and splits views by group via post reads" do
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json"
+
+      expect(response.status).to eq(200)
+      expect(concept_row(parent_concept.id)).to include(
+        "views" => 7,
+        "posts" => 2,
+        "classified" => 1,
+        "positive" => 1,
+        "topic_count" => 1,
+      )
+      expect(concept_row(child_concept.id)["views"]).to eq(7)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json", params: { group_id: group.id }
+
+      expect(concept_row(child_concept.id)).to include("views" => 1, "posts" => 1)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            category_ids: [Fabricate(:category).id],
+          }
+
+      expect(response.parsed_body["concepts"]).to be_empty
+    end
+
+    it "is admin only" do
+      sign_in(user)
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#tree" do
     fab!(:root) { Fabricate(:inferred_concept, name: "Infrastructure") }
     fab!(:child) { Fabricate(:inferred_concept, name: "Kubernetes", parent: root) }
