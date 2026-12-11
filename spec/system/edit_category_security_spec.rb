@@ -33,7 +33,10 @@ describe "Edit Category Security" do
       category_group_1.group_name,
       %w[create reply],
     )
-    expect(category_permission_row).to have_group_permission("everyone", %w[create reply])
+    expect(category_permission_row).to have_group_permission(
+      category_group_everyone.group.name,
+      %w[create reply],
+    )
   end
 
   it "can navigate to a group" do
@@ -61,33 +64,34 @@ describe "Edit Category Security" do
 
   it "keeps logged-in permissions through edits and upcoming-change toggles" do
     form = PageObjects::Components::FormKit.new(".form-kit")
+    logged_in_users = Group.find(Group::AUTO_GROUPS[:logged_in_users]).name
     category_page.visit_security(category)
-    category_permission_row.remove_group_permission("everyone")
+    category_permission_row.remove_group_permission(category_group_everyone.group.name)
     category_permission_row.remove_group_permission(group.name)
     form.field("security_add_group_id").select(Group::AUTO_GROUPS[:logged_in_users])
     category_page.save_settings
     category_page.visit_security(category)
-    expect(category_permission_row).to have_group_permission("logged_in_users")
+    expect(category_permission_row).to have_group_permission(logged_in_users)
 
-    category_permission_row.toggle_group_permission("logged_in_users", "reply")
+    category_permission_row.toggle_group_permission(logged_in_users, "reply")
     category_page.save_settings
     category_page.visit_security(category)
-    expect(category_permission_row).to have_group_permission("logged_in_users", %w[reply])
+    expect(category_permission_row).to have_group_permission(logged_in_users, %w[reply])
 
     SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
     category_page.visit_security(category)
-    expect(category_permission_row).to have_group_permission("logged_in_users", %w[reply])
-    category_permission_row.toggle_group_permission("logged_in_users", "create")
+    expect(category_permission_row).to have_group_permission(logged_in_users, %w[reply])
+    category_permission_row.toggle_group_permission(logged_in_users, "create")
     category_page.save_settings
     category_page.visit_security(category)
-    expect(category_permission_row).to have_group_permission("logged_in_users", %w[create reply])
+    expect(category_permission_row).to have_group_permission(logged_in_users, %w[create reply])
 
     SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
     category_page.visit_general(category)
     form.field("name").fill_in("Renamed logged-in category")
     category_page.save_settings
     category_page.visit_security(category)
-    expect(category_permission_row).to have_group_permission("logged_in_users", %w[create reply])
-    expect(category_permission_row).to have_no_group_permission("everyone")
+    expect(category_permission_row).to have_group_permission(logged_in_users, %w[create reply])
+    expect(category_permission_row).to have_no_group_permission(category_group_everyone.group.name)
   end
 end

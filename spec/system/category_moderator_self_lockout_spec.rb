@@ -22,7 +22,7 @@ describe "Category moderator self-lockout warning" do
 
   def remove_everyone_and_add_restricted_group
     category_page.visit_security(category)
-    permission_row.remove_group_permission("everyone")
+    permission_row.remove_group_permission(category_group_everyone.group.name)
     form.field("security_add_group_id").select(restricted_group.id)
   end
 
@@ -54,7 +54,7 @@ describe "Category moderator self-lockout warning" do
       dialog.click_no
 
       category_page.visit_security(category)
-      expect(permission_row).to have_group_permission("everyone")
+      expect(permission_row).to have_group_permission(category_group_everyone.group.name)
     end
   end
 
