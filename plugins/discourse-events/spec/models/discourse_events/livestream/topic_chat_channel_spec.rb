@@ -197,6 +197,13 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(channel.allowed_user_ids).to contain_exactly(invitee_with_access.id)
     end
 
+    it "preserves the explicit invitee audience even without a group audience" do
+      channel = create_channel.chat_channel
+      channel.stubs(:message_bus_group_ids).returns([])
+
+      expect(Chat::Publisher.permissions(channel)).to eq(user_ids: [invitee_with_access.id])
+    end
+
     it "stops addressing an invitee whose category access is revoked" do
       channel = create_channel.chat_channel
       expect(delivers?(Chat::Publisher.permissions(channel), invitee_with_access)).to eq(true)

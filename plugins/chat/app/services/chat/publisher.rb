@@ -596,9 +596,10 @@ module Chat
     def self.permissions(channel)
       if channel.category_channel? && channel.read_restricted?
         group_ids = channel.message_bus_group_ids
-        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty?
+        user_ids = channel.message_bus_user_ids.presence
+        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty? && user_ids.blank?
 
-        return { group_ids: }
+        return { group_ids: group_ids.presence, user_ids: }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

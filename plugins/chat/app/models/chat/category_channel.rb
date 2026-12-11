@@ -53,6 +53,10 @@ module Chat
       audiences
     end
 
+    def message_bus_user_ids
+      nil
+    end
+
     def allowed_user_ids
       return if !read_restricted? || !SiteSetting.suppress_secured_categories_from_admin
 

@@ -36,6 +36,12 @@ module DiscourseEvents
           )
       end
 
+      def message_bus_user_ids
+        return super if livestream_invited_group_names.nil?
+
+        allowed_user_ids
+      end
+
       def reload(*)
         %i[
           @livestream_invited_group_names
