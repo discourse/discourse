@@ -47,11 +47,13 @@ describe "Composer - ProseMirror - Inline and Block Wrap" do
 
       expect(rich).to have_css(".composer-wrap-node")
       expect(rich).to have_content("Text before")
-      expect(rich).to have_content("Wrap content")
+      expect(rich).to have_content(I18n.t("js.composer.wrap_text"))
 
       composer.toggle_rich_editor
 
-      expect(composer).to have_value("Text before [wrap=inline]Wrap content[/wrap] ")
+      expect(composer).to have_value(
+        "Text before [wrap=inline]#{I18n.t("js.composer.wrap_text")}[/wrap] ",
+      )
     end
   end
 
@@ -68,14 +70,14 @@ describe "Composer - ProseMirror - Inline and Block Wrap" do
 
     page.fill_in("name", with: "updated")
 
-    page.find("button", text: "Add attribute").click
+    page.find("button", text: I18n.t("js.composer.wrap_modal.add_attribute")).click
 
     within(".wrap-modal__attribute-row") do
-      page.fill_in("Key", with: "class")
-      page.fill_in("Value", with: "highlight")
+      page.fill_in(I18n.t("js.composer.wrap_modal.attribute_key"), with: "class")
+      page.fill_in(I18n.t("js.composer.wrap_modal.attribute_value"), with: "highlight")
     end
 
-    page.find("button", text: "Apply").click
+    page.find(".wrap-attributes-modal .btn-primary").click
 
     expect(rich).to have_css(".composer-wrap-node", count: 1)
 
@@ -98,12 +100,12 @@ describe "Composer - ProseMirror - Inline and Block Wrap" do
 
     expect(page).to have_css(".wrap-attributes-modal")
     expect(page).to have_field("name", with: "example") # Should show existing wrap name
-    expect(page).to have_field("Key", with: "class") # Should show existing class attribute
-    expect(page).to have_field("Value", with: "test")
+    expect(page).to have_field(I18n.t("js.composer.wrap_modal.attribute_key"), with: "class") # Should show existing class attribute
+    expect(page).to have_field(I18n.t("js.composer.wrap_modal.attribute_value"), with: "test")
 
     page.fill_in("name", with: "updated")
-    page.fill_in("Value", with: "highlight")
-    page.find("button", text: "Apply").click
+    page.fill_in(I18n.t("js.composer.wrap_modal.attribute_value"), with: "highlight")
+    page.find(".wrap-attributes-modal .btn-primary").click
 
     expect(rich).to have_css(".composer-wrap-node", count: 1)
 

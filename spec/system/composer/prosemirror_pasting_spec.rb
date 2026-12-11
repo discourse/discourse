@@ -201,7 +201,9 @@ describe "Composer - ProseMirror - Pasting content" do
     cdp.copy_paste(html, html: true)
     expect(rich).to have_css("img[alt='img1'][width='100'][height='100'][data-orig-src]")
     expect(rich).to have_css("img[alt='img2'][data-orig-src]")
-    expect(rich).to have_css("img[alt='image'][data-orig-src]")
+    expect(rich).to have_css(
+      "img[alt='#{I18n.t("js.upload_selector.default_image_alt_text")}'][data-orig-src]",
+    )
     expect(rich).to have_css("p", text: "before 1")
     expect(rich).to have_css("p", text: "between")
     expect(rich).to have_css("p", text: "after 2")
@@ -249,9 +251,9 @@ describe "Composer - ProseMirror - Pasting content" do
         HTML
         cdp.copy_paste(html, html: true)
         expect(rich).to have_no_css("img")
-        expect(rich).to have_text("image")
+        expect(rich).to have_text(I18n.t("js.composer.image"))
         composer.toggle_rich_editor
-        expect(composer).to have_value("image")
+        expect(composer).to have_value(I18n.t("js.composer.image"))
       end
 
       reset_composer
@@ -273,7 +275,9 @@ describe "Composer - ProseMirror - Pasting content" do
         expect(rich).to have_text("middle")
         expect(rich).to have_text("after")
         composer.toggle_rich_editor
-        expect(composer).to have_value("before\n\nimage\n\nmiddle\n\nimage\n\nafter")
+        expect(composer).to have_value(
+          "before\n\n#{I18n.t("js.composer.image")}\n\nmiddle\n\n#{I18n.t("js.composer.image")}\n\nafter",
+        )
       end
     end
   end
