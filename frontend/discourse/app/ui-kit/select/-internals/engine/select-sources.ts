@@ -166,6 +166,12 @@ export class PagedQuery {
    */
   started?: () => ReturnType<NonNullable<SelectEngineInit["load"]>>;
 
+  /**
+   * Cancels the request behind {@link PagedQuery#started}. It aborts when the query is replaced,
+   * or when the list's own request, which takes the answer over, is aborted.
+   */
+  startedAbort?: AbortController;
+
   /** The request in flight, released when it settles or is aborted. */
   request?: Promise<SelectLoadResult>;
 
@@ -394,6 +400,7 @@ export class PagedSource {
    * query read as pending until its first page lands.
    */
   reset(): void {
+    this.#state.query.startedAbort?.abort();
     this.#state.query = new PagedQuery();
   }
 
@@ -405,9 +412,10 @@ export class PagedSource {
   loadNow(): void {
     const query = this.#state.query;
     const filter = this.#state.filter;
+    const controller = new AbortController();
     let answer: ReturnType<NonNullable<SelectEngineInit["load"]>>;
     try {
-      answer = this.#callLoad(query, filter, {});
+      answer = this.#callLoad(query, filter, { signal: controller.signal });
     } catch (error) {
       query.started = () => {
         throw error;
@@ -416,6 +424,7 @@ export class PagedSource {
     }
     if (!this.#answeredSynchronously) {
       query.started = () => answer;
+      query.startedAbort = controller;
       return;
     }
     this.#acceptPage(query, answer as SelectLoadResult);
@@ -444,13 +453,15 @@ export class PagedSource {
     }
 
     const key: CompletedLoad = { query, filter, reveal: query.reveal };
-    const started = query.started;
+    const { started, startedAbort } = query;
     query.started = undefined;
+    query.startedAbort = undefined;
     // Started after the current task rather than inside it: this runs during render, where a
     // loader writing tracked state would fail the render and its tracked reads would turn into
     // reload triggers. A request abandoned or reset before it starts is never sent.
     const request = Promise.resolve().then(() => {
       if (opts.signal?.aborted || query !== this.#state.query) {
+        startedAbort?.abort();
         return [];
       }
       return started ? started() : this.#callLoad(query, filter, opts);
@@ -462,6 +473,7 @@ export class PagedSource {
     opts.signal?.addEventListener(
       "abort",
       () => {
+        startedAbort?.abort();
         if (query.request === request) {
           query.request = undefined;
         }

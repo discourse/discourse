@@ -254,6 +254,47 @@ module(
           "the loader is asked once per filter"
         );
       });
+
+      test("a request the loader starts for a new filter is cancelled with the query or the list's request", async function (assert) {
+        const signals = {};
+        const newEngine = () =>
+          new SelectEngine({
+            load(filter, { signal }) {
+              if (filter === "") {
+                return items(3);
+              }
+              signals[filter] = signal;
+              return new Promise(() => {});
+            },
+          });
+
+        const engine = newEngine();
+        await engine.loadOptions(engine.loadContext);
+        engine.setFilter("2", { listShown: true });
+        engine.setFilter("3", { listShown: true });
+
+        assert.true(
+          signals["2"] instanceof AbortSignal,
+          "the request gets a signal"
+        );
+        assert.true(
+          signals["2"].aborted,
+          "and it is aborted once the filter moves on"
+        );
+
+        const listed = newEngine();
+        await listed.loadOptions(listed.loadContext);
+        listed.setFilter("4", { listShown: true });
+        const list = new AbortController();
+        listed.loadOptions(listed.loadContext, { signal: list.signal });
+        await Promise.resolve();
+        list.abort();
+
+        assert.true(
+          signals["4"].aborted,
+          "the list takes the request over, and aborting the list's request cancels it"
+        );
+      });
     });
 
     module("grouping", function () {
