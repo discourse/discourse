@@ -1,9 +1,19 @@
 .d-modal.command-center-modal {
   --modal-max-width: 640px;
+  overflow: hidden;
+  overscroll-behavior: contain;
 
   .d-modal__container {
     padding: 0;
     overflow: hidden;
+  }
+
+  .d-modal__body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
 
@@ -11,8 +21,10 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-height: 0;
 
   &__input-row {
+    flex-shrink: 0;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--content-border-color);
   }
@@ -94,8 +106,11 @@
   }
 
   &__results {
+    flex: 1 1 auto;
+    min-height: 0;
     max-height: min(60dvh, 28rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding-block: var(--space-2);
   }
 

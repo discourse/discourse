@@ -9,6 +9,11 @@ import { applyValueTransformer } from "discourse/lib/transformer";
 import { stripDiscoursePrefix } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
+function lookupTranslation(key) {
+  const value = I18n.findTranslationWithFallback(key, {});
+  return typeof value === "string" ? value : null;
+}
+
 export function stripHtml(text) {
   if (!text) {
     return "";
@@ -46,8 +51,8 @@ function resolveDescription(description) {
   }
 
   if (!description.includes(" ") && description.includes(".")) {
-    const translated = I18n.lookup(description);
-    return typeof translated === "string" ? stripHtml(translated) : "";
+    const translated = lookupTranslation(description);
+    return translated ? stripHtml(translated) : "";
   }
 
   return stripHtml(description);
@@ -63,8 +68,8 @@ function resolveLinkKeywords(keywords) {
   }
 
   if (!keywords.includes(" ") && keywords.includes(".")) {
-    const translated = I18n.lookup(keywords);
-    if (typeof translated === "string") {
+    const translated = lookupTranslation(keywords);
+    if (translated) {
       return translated
         .split("|")
         .map((keyword) => keyword.trim())
@@ -526,18 +531,18 @@ export function formatAdminSettingItem(
         })
       : i18n("admin.plugins.title");
   } else if (setting.primary_area) {
-    const areaTitle = I18n.lookup(`admin.config.${setting.primary_area}.title`);
+    const areaTitle = lookupTranslation(
+      `admin.config.${setting.primary_area}.title`
+    );
     const categoryTitle = setting.category
-      ? I18n.lookup(`admin.site_settings.categories.${setting.category}`)
+      ? lookupTranslation(`admin.site_settings.categories.${setting.category}`)
       : "";
-    rootLabel =
-      (typeof areaTitle === "string" ? areaTitle : "") ||
-      (typeof categoryTitle === "string" ? categoryTitle : "");
+    rootLabel = areaTitle || categoryTitle || "";
   } else if (setting.category) {
-    const categoryTitle = I18n.lookup(
+    const categoryTitle = lookupTranslation(
       `admin.site_settings.categories.${setting.category}`
     );
-    rootLabel = typeof categoryTitle === "string" ? categoryTitle : "";
+    rootLabel = categoryTitle || "";
   }
 
   const settingName = setting.humanized_name || setting.setting;

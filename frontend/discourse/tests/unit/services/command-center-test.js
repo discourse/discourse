@@ -41,6 +41,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import I18n from "discourse-i18n";
 
 function makeItem(id, label, group, extra = {}) {
   return { id, label, group, ...extra };
@@ -63,6 +64,10 @@ module("Unit | Service | command-center", function (hooks) {
       }
       if (route === "preferences.interface") {
         return `/u/${models[0]}/preferences/interface`;
+      }
+      if (route === "userPrivateMessages.tags.show") {
+        const username = (models[0]?.username || models[0] || "").toLowerCase();
+        return `/u/${username}/messages/tags/${encodeURIComponent(models[1])}`;
       }
       return `/${route.replace(/\./g, "/")}`;
     });
@@ -2086,6 +2091,277 @@ module("Unit | Service | command-center", function (hooks) {
         items.some((item) => item.id === "tag:alpha-tag"),
         `returns matched tag (${label})`
       );
+    }
+  });
+
+  test("keeps server-returned accent-folded user and tag matches and ranks client matches higher", async function (assert) {
+    resetUserSearchCache();
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 88, username: "jrivera", name: "José Rivera" },
+          { id: 89, username: "joseph", name: "Joseph" },
+        ],
+        groups: [],
+      })
+    );
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 91, name: "café", slug: "café" }],
+      })
+    );
+
+    const context = buildContext(this.owner);
+
+    const userItems = await getAsyncItems({ query: "@jose", context });
+    assert.true(
+      userItems.some((item) => item.id === "user:jrivera"),
+      "keeps server-returned accent-folded user match"
+    );
+    assert.true(
+      userItems.some((item) => item.id === "user:joseph"),
+      "keeps client-matched user"
+    );
+
+    const userGroup = groupItems(userItems).find(
+      (group) => group.key === "users"
+    );
+    assert.deepEqual(
+      userGroup.items.map((item) => item.id),
+      ["user:joseph", "user:jrivera"],
+      "ranks client-matched user ahead of accent-folded server match"
+    );
+
+    const tagItems = await getAsyncItems({ query: "#cafe", context });
+    assert.true(
+      tagItems.some((item) => item.id === "tag:café"),
+      "keeps server-returned accent-folded tag match"
+    );
+  });
+
+  test("ranks user and group candidates before applying default palette limits", async function (assert) {
+    resetUserSearchCache();
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 101, username: "u1", name: "Jón A" },
+          { id: 102, username: "u2", name: "Jón B" },
+          { id: 103, username: "u3", name: "Jón C" },
+          { id: 104, username: "u4", name: "Jón D" },
+          { id: 105, username: "u5", name: "Jón E" },
+          { id: 106, username: "joseph", name: "Joseph" },
+        ],
+        groups: [
+          { id: 201, name: "g1", full_name: "Jóns A" },
+          { id: 202, name: "g2", full_name: "Jóns B" },
+          { id: 203, name: "g3", full_name: "Jóns C" },
+          { id: 204, name: "journalists", full_name: "Journalists" },
+        ],
+      })
+    );
+
+    const items = await getAsyncItems({
+      query: "jo",
+      context: buildContext(this.owner),
+    });
+
+    const userIds = items
+      .filter((item) => item.group === "users")
+      .map((item) => item.id);
+    assert.deepEqual(
+      userIds,
+      ["user:joseph", "user:u1", "user:u2", "user:u3", "user:u4"],
+      "ranks stronger user match before applying default 5-user limit"
+    );
+
+    const groupIds = items
+      .filter((item) => item.group === "groups")
+      .map((item) => item.id);
+    assert.deepEqual(
+      groupIds,
+      ["group:journalists", "group:g1", "group:g2"],
+      "ranks stronger group match before applying default 3-group limit"
+    );
+  });
+
+  test("routes saved pm_only sidebar tags to userPrivateMessages.tags.show", async function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    updateCurrentUser({
+      username: "Alice",
+      sidebar_tags: [
+        { id: 10, name: "pm-secret", slug: "pm-secret", pm_only: true },
+        { id: 11, name: "public-tag", slug: "public-tag", pm_only: false },
+      ],
+    });
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 10, name: "pm-secret", slug: "pm-secret" }],
+      })
+    );
+
+    const context = buildContext(this.owner);
+    const pmTagItems = getSyncItems({ query: "#pm-secret", context });
+    const publicTagItems = getSyncItems({ query: "#public-tag", context });
+
+    assert.strictEqual(
+      pmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "uses userPrivateMessages.tags.show route for pm_only sidebar tags"
+    );
+    assert.strictEqual(
+      publicTagItems.find((item) => item.id === "tag:public-tag")?.url,
+      "/tag/public-tag/11",
+      "keeps public tag URL for non-pm_only sidebar tags"
+    );
+
+    const noRouterItems = getSyncItems({
+      query: "pm-secret",
+      context: { ...context, router: null },
+    });
+    assert.false(
+      noRouterItems.some((item) => item.id === "tag:pm-secret"),
+      "does not fall back to public tag URL when PM route cannot be resolved"
+    );
+
+    const asyncPmTagItems = await getAsyncItems({
+      query: "#pm/secret",
+      context,
+    });
+    assert.strictEqual(
+      asyncPmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "routes async tag hits matching saved pm_only sidebar tags to userPrivateMessages.tags.show"
+    );
+
+    const noRouterAsyncItems = await getAsyncItems({
+      query: "#pm/secret",
+      context: {
+        ...context,
+        router: null,
+        sessionCache: new Map(),
+      },
+    });
+    assert.false(
+      noRouterAsyncItems.some((item) => item.id === "tag:pm-secret"),
+      "skips async pm_only tag hit when PM route cannot be resolved"
+    );
+  });
+
+  test("caps tag matchTier at WORD so Commands stay ahead of matching tags", async function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    const session = this.owner.lookup("service:session");
+    session.darkModeAvailable = true;
+    session.defaultColorSchemeIsDark = false;
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [
+          { id: 92, name: "light", slug: "light" },
+          { id: 93, name: "dark", slug: "dark" },
+        ],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    const context = buildContext(this.owner);
+
+    for (const query of ["light", "dark"]) {
+      const syncItems = getSyncItems({ query, context });
+      const asyncItems = await getAsyncItems({ query, context });
+      const tagItem = asyncItems.find((item) => item.id === `tag:${query}`);
+
+      assert.strictEqual(
+        tagItem.matchTier,
+        MATCH_TIER.WORD,
+        `caps exact '${query}' tag match at WORD tier`
+      );
+
+      const groupKeys = groupItems([...syncItems, ...asyncItems]).map(
+        (group) => group.key
+      );
+      assert.true(
+        groupKeys.includes("actions"),
+        `includes actions group for '${query}'`
+      );
+      assert.true(
+        groupKeys.includes("tags"),
+        `includes tags group for '${query}'`
+      );
+      assert.true(
+        groupKeys.indexOf("actions") < groupKeys.indexOf("tags"),
+        `keeps Commands above Tags for '${query}'`
+      );
+    }
+  });
+
+  test("falls back across locales when top menu filter translations are inherited", function (assert) {
+    const previousLocale = I18n.locale;
+    const hadEnGb = Object.hasOwn(I18n.translations, "en_GB");
+    const previousEnGb = I18n.translations.en_GB;
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|unseen|top|hot";
+
+    const site = this.owner.lookup("service:site");
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "unseen",
+      "top",
+      "hot",
+      "categories",
+    ]);
+    updateCurrentUser({ unified_new_enabled: true });
+
+    try {
+      I18n.locale = "en_GB";
+      I18n.translations.en_GB = {
+        js: {
+          filters: {
+            categories: { title: "Categories" },
+          },
+        },
+      };
+
+      const context = buildContext(this.owner);
+
+      for (const [query, id] of [
+        ["Latest", "nav:latest"],
+        ["New", "nav:new"],
+        ["Unseen", "nav:unseen"],
+        ["Top", "nav:top"],
+        ["Hot", "nav:hot"],
+      ]) {
+        assert.true(
+          getSyncItems({ query, context }).some((item) => item.id === id),
+          `discovers ${id} for query "${query}" on locale inheriting filters from en`
+        );
+      }
+
+      assert.false(
+        getSyncItems({ query: "Unread", context }).some(
+          (item) => item.id === "nav:unread"
+        ),
+        "continues excluding Unread when unified_new_enabled is true"
+      );
+    } finally {
+      I18n.locale = previousLocale;
+      if (hadEnGb) {
+        I18n.translations.en_GB = previousEnGb;
+      } else {
+        delete I18n.translations.en_GB;
+      }
     }
   });
 });

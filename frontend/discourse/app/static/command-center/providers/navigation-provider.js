@@ -7,6 +7,7 @@ import {
   getCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
+import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
 import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
@@ -31,6 +32,11 @@ const TOP_MENU_ICONS = {
 
 const PRIMARY_TOP_MENU_ORDER = ["latest", "new", "categories"];
 const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
+
+function lookupTranslation(key) {
+  const value = I18n.findTranslationWithFallback(key, {});
+  return typeof value === "string" ? value : null;
+}
 
 function normalizeUrl(url) {
   if (!url) {
@@ -223,8 +229,8 @@ function collectCoreDiscoveryItems(context) {
     }
 
     const keyPart = filterType.replace("/", ".");
-    const label = I18n.lookup(`filters.${keyPart}.title`);
-    if (typeof label !== "string" || !label.trim()) {
+    const label = lookupTranslation(`filters.${keyPart}.title`);
+    if (!label?.trim()) {
       continue;
     }
 
@@ -232,7 +238,7 @@ function collectCoreDiscoveryItems(context) {
       filterType === "new" && currentUser?.unified_new_enabled
         ? "filters.unified_new.help"
         : `filters.${keyPart}.help`;
-    const helpText = I18n.lookup(helpKey);
+    const helpText = lookupTranslation(helpKey);
     const isPrimary = PRIMARY_TOP_MENU_SET.has(filterType);
 
     const item = {
@@ -247,7 +253,7 @@ function collectCoreDiscoveryItems(context) {
       keywords: [
         filterType,
         label,
-        typeof helpText === "string" ? helpText : null,
+        helpText,
         filterType === "latest" ? "topics" : null,
       ].filter(Boolean),
     };
@@ -296,7 +302,9 @@ function collectCoreDiscoveryItems(context) {
         const rawLabel =
           navItem.displayName ||
           (navItem.name
-            ? I18n.lookup(`filters.${navItem.name.replace("/", ".")}.title`)
+            ? lookupTranslation(
+                `filters.${navItem.name.replace("/", ".")}.title`
+              )
             : null);
         if (typeof rawLabel === "string" && rawLabel.trim()) {
           const label = rawLabel.trim();
@@ -344,7 +352,9 @@ function collectCoreDiscoveryItems(context) {
         const rawLabel =
           descriptor.displayName ||
           (descriptor.name
-            ? I18n.lookup(`filters.${descriptor.name.replace("/", ".")}.title`)
+            ? lookupTranslation(
+                `filters.${descriptor.name.replace("/", ".")}.title`
+              )
             : null);
 
         if (url && typeof rawLabel === "string" && rawLabel.trim()) {
@@ -559,7 +569,7 @@ function collectCategoryItems(context) {
 }
 
 function collectTagItems(context) {
-  const { currentUser, site, siteSettings } = context;
+  const { currentUser, router, site, siteSettings } = context;
   if (!siteSettings?.tagging_enabled) {
     return [];
   }
@@ -576,17 +586,30 @@ function collectTagItems(context) {
     const id = isObject ? rawTag.id : null;
     const name = isObject ? rawTag.name : rawTag;
     const slug = isObject ? rawTag.slug || name : rawTag;
+    const isPmOnly = isObject && Boolean(rawTag.pm_only);
     if (!name || seen.has(name)) {
       continue;
     }
     seen.add(name);
+
+    const url = isPmOnly
+      ? currentUser
+        ? resolveLinkUrl(
+            new PMTagSectionLink({ tag: rawTag, currentUser }),
+            router
+          )
+        : null
+      : buildTagUrl({ id, name, slug });
+    if (!url) {
+      continue;
+    }
 
     items.push({
       id: `tag:${name}`,
       label: name,
       subtitle: i18n("command_center.subtitles.tag"),
       icon: "tag",
-      url: buildTagUrl({ id, name, slug }),
+      url,
       group: "tags",
       modes: ["default", "entities"],
       keywords: [name, slug, "tag"].filter(Boolean),

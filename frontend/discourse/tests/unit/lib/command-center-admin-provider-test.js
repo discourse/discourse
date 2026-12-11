@@ -23,6 +23,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import I18n from "discourse-i18n";
 
 function fabricateVisiblePlugins() {
   return [
@@ -705,5 +706,51 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       reopenedResults.some((item) => item.label === "Fresh Theme"),
       "surfaces newly added themes on next palette open"
     );
+  });
+
+  test("falls back across locales for admin page metadata and setting area prefixes", async function (assert) {
+    pretender.get("/admin/search/all.json", () =>
+      response(adminSearchFixtures["/admin/search/all.json"])
+    );
+
+    const previousLocale = I18n.locale;
+    const hadEnGb = Object.hasOwn(I18n.translations, "en_GB");
+    const previousEnGb = I18n.translations.en_GB;
+
+    try {
+      I18n.locale = "en_GB";
+      I18n.translations.en_GB = { js: {} };
+
+      const context = buildContext(this.owner);
+      const flagsPage = getSyncItems({ query: "illegal", context }).find(
+        (item) => item.id === "admin:page:admin_moderation_flags"
+      );
+      assert.strictEqual(
+        flagsPage?.url,
+        "/admin/config/flags",
+        "resolves keyword-matched admin page across fallback locales"
+      );
+      assert.notStrictEqual(
+        flagsPage?.subtitle,
+        "Admin page",
+        "resolves header description subtitle across fallback locales"
+      );
+
+      const titleSetting = (
+        await getAsyncItems({ query: "title", scope: "admin", context })
+      ).find((item) => item.id === "admin:setting:title");
+      assert.strictEqual(
+        titleSetting?.label,
+        "About your site › Title",
+        "resolves setting area label prefix across fallback locales"
+      );
+    } finally {
+      I18n.locale = previousLocale;
+      if (hadEnGb) {
+        I18n.translations.en_GB = previousEnGb;
+      } else {
+        delete I18n.translations.en_GB;
+      }
+    }
   });
 });
