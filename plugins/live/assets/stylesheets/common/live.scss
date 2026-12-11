@@ -139,6 +139,14 @@
     }
   }
 
+  // Lost contact with the server; mesh media may still be flowing to them.
+  &--reconnecting {
+    .sidebar-section-link-prefix img,
+    .sidebar-section-link-content-text {
+      opacity: 0.6;
+    }
+  }
+
   &--afk {
     .sidebar-section-link-prefix img {
       opacity: 0.4;

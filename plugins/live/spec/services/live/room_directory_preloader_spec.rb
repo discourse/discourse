@@ -64,6 +64,39 @@ RSpec.describe Live::RoomDirectoryPreloader do
     MethodProfiler.clear
   end
 
+  context "when a member's presence lapsed while their session can resume" do
+    fab!(:third_user, :user)
+
+    before do
+      [first_room, second_room].each do |room|
+        Live::ParticipantTracker.add(room.id, third_user.id)
+        Live::ParticipantTracker.update_metadata(room.id, third_user.id, role: "participant")
+        Live::ParticipantTracker.create_participant_session!(room.id, third_user.id)
+        Live::ParticipantTracker.expire_presence(room.id, third_user.id)
+      end
+    end
+
+    it "lists them apart from present members in mesh rooms only" do
+      entries = described_class.preload([first_room, second_room])
+
+      expect(entries[second_room.id].participant_users).to eq([first_user])
+      expect(entries[second_room.id].reconnecting_users).to eq([third_user])
+      expect(entries[first_room.id].reconnecting_users).to be_empty
+    end
+
+    it "checks their sessions in one more Redis round trip" do
+      MethodProfiler.ensure_discourse_instrumentation!
+      MethodProfiler.start
+
+      described_class.preload([first_room, second_room])
+      profile = MethodProfiler.stop
+
+      expect(profile.dig(:redis, :calls)).to eq(2)
+    ensure
+      MethodProfiler.clear
+    end
+  end
+
   it "does no work for an empty directory" do
     expect(track_sql_queries { described_class.preload([]) }).to be_empty
     expect(described_class.preload([])).to eq({})

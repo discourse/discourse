@@ -219,6 +219,21 @@ module Live
         [users, users.map(&:id) & resuming_ids]
       end
 
+      # The roster's reconnecting members for many rooms at once, from states
+      # room_states already read: one round trip, none when nobody has lapsed.
+      def reconnecting_ids_by_room(room_states)
+        pairs =
+          room_states.flat_map do |room_id, state|
+            next [] if state.pinned_transport == "livekit"
+
+            lapsed_ids(state.participant_metadata.keys, state.participant_ids).map do |id|
+              [room_id, id]
+            end
+          end
+
+        holding_session(pairs).group_by(&:first).transform_values { |found| found.map(&:last) }
+      end
+
       # Short-lived tombstone for a deliberate departure (leave/kick), letting
       # presence-refreshing endpoints distinguish a racing in-flight heartbeat
       # (dropped) from an intentional return (join clears it). Purely
@@ -553,16 +568,24 @@ module Live
       private
 
       def resumable_user_ids(room_id, present_ids)
+        candidates = lapsed_ids(redis.hkeys(metadata_key(room_id)).map(&:to_i), present_ids)
+        holding_session(candidates.map { |id| [room_id, id] }).map(&:last)
+      end
+
+      def lapsed_ids(metadata_ids, present_ids)
         present = present_ids.to_set
-        candidates = redis.hkeys(metadata_key(room_id)).map(&:to_i)
-        candidates = candidates.select { |id| id.positive? && present.exclude?(id) }
-        return [] if candidates.empty?
+        metadata_ids.select { |id| id.positive? && present.exclude?(id) }
+      end
+
+      # [room_id, user_id] pairs whose participant session is still live.
+      def holding_session(pairs)
+        return [] if pairs.empty?
 
         exists =
           redis.pipelined do |pipeline|
-            candidates.each { |id| pipeline.exists(participant_session_key(room_id, id)) }
+            pairs.each { |room_id, id| pipeline.exists(participant_session_key(room_id, id)) }
           end
-        candidates.zip(exists).filter_map { |id, count| id if count.to_i > 0 }
+        pairs.zip(exists).filter_map { |pair, count| pair if count.to_i > 0 }
       end
 
       def deserialize_all_metadata(raw)

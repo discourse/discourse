@@ -79,6 +79,27 @@ RSpec.describe Live::RoomsController do
       Live::ParticipantTracker.clear(room.id)
     end
 
+    it "lists a member whose presence lapsed but whose session is resumable as reconnecting" do
+      sign_in(user)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms.json"
+
+      listed_room = response.parsed_body["rooms"].find { |candidate| candidate["id"] == room.id }
+      expect(listed_room["active_participants"]).to contain_exactly(
+        include("id" => other_participant.id, "reconnecting" => true),
+      )
+    ensure
+      Live::ParticipantTracker.clear(room.id)
+    end
+
     it "does not add membership queries as the directory grows" do
       sign_in(user)
       get "/live/rooms.json"

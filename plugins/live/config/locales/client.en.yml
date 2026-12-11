@@ -357,6 +357,7 @@ en:
         status_video: "Camera on"
         status_ptt: "Push to talk enabled"
         status_hand_raised: "Wants to speak"
+        status_reconnecting: "Reconnecting"
       flagging:
         notify_moderators_description: "This participant requires staff attention for a reason not listed above."
       review:
