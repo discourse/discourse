@@ -24,20 +24,34 @@ module Acl
     # Returns the ids of categories where the user holds a reachable moderation
     # grant. Ownership is not a moderation grant, so it is filtered out here.
     def moderation_ids
-      @moderation_ids ||=
-        begin
-          granted =
-            Acl::Inheritance
-              .new(Category)
-              .effective_permissions(@user)
-              .where(permission: GRANTED_PERMISSIONS)
-              .distinct
-              .pluck(:checked_target_id)
-          granted.empty? ? [] : reachable(granted.to_set)
-        end
+      ids_for(GRANTED_PERMISSIONS)
+    end
+
+    # Same reachability rules, limited to effective manage_private_spaces
+    # grants. Moderation alone and ownership never qualify.
+    def manage_private_space_ids
+      ids_for([Category::ACL_PERMISSIONS.manage_private_spaces])
     end
 
     private
+
+    # Every grant lets the user visit its category, so the chain walk uses all
+    # of them and only the result is limited to the requested permissions.
+    def ids_for(permissions)
+      @ids_for ||= {}
+      @ids_for[permissions] ||= begin
+        rows =
+          Acl::Inheritance
+            .new(Category)
+            .effective_permissions(@user)
+            .where(permission: GRANTED_PERMISSIONS)
+            .distinct
+            .pluck(:checked_target_id, :permission)
+        granted = rows.map(&:first).to_set
+        wanted = rows.select { |_, permission| permissions.include?(permission) }.map(&:first)
+        wanted.empty? ? [] : reachable(granted, wanted.uniq)
+      end
+    end
 
     # Only the granted categories and their ancestors are needed to walk the
     # chains. UNION dedups on stable row columns, so cycles terminate.
@@ -56,7 +70,7 @@ module Acl
       SQL
     end
 
-    def reachable(granted)
+    def reachable(granted, wanted)
       parents = {}
       public_ids = Set.new
       granted_with_ancestors(granted).each do |id, parent_id, restricted|
@@ -66,7 +80,7 @@ module Acl
       readable = @readable_ids.to_set
 
       visitable = {}
-      granted.select do |id|
+      wanted.select do |id|
         chain = []
         current = id
         result = nil

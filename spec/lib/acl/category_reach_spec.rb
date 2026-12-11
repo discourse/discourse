@@ -76,6 +76,17 @@ RSpec.describe Acl::CategoryReach do
     expect(guardian.can_see_category?(leaf)).to eq(true)
   end
 
+  it "limits management reach to manage_private_spaces grants under reachable parents" do
+    grant(top, "moderate", cascade: true)
+    grant(middle, "manage_private_spaces")
+    grant(sibling, "manage_private_spaces")
+    readable(sibling)
+
+    reach = Acl::CategoryReach.new(member, readable_ids: guardian.send(:base_secure_category_ids))
+    expect(reach.moderation_ids).to include(top.id, middle.id, sibling.id)
+    expect(reach.manage_private_space_ids).to contain_exactly(middle.id, sibling.id)
+  end
+
   it "does not reach a grant under an unreadable parent" do
     grant(middle)
 

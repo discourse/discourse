@@ -754,8 +754,16 @@ class Guardian
   def category_acl_moderation_ids
     return [] if !category_acl_moderation_allowed?
 
-    @category_acl_moderation_ids ||=
-      Acl::CategoryReach.new(user, readable_ids: base_secure_category_ids).moderation_ids
+    @category_acl_moderation_ids ||= category_acl_reach.moderation_ids
+  end
+
+  # Scoped private-space management is an explicit, effective and reachable
+  # manage_private_spaces grant. Staff, category edit rights and ownership do
+  # not imply it.
+  def can_manage_category_private_space?(category)
+    return false if category.blank? || !category_acl_moderation_allowed?
+
+    category_acl_reach.manage_private_space_ids.include?(category.id)
   end
 
   def legacy_category_group_moderator_scope
@@ -767,6 +775,10 @@ class Guardian
   end
 
   private
+
+  def category_acl_reach
+    @category_acl_reach ||= Acl::CategoryReach.new(user, readable_ids: base_secure_category_ids)
+  end
 
   def category_group_moderator_ids
     ids = category_group_moderation_allowed? ? legacy_category_group_moderator_scope.pluck(:id) : []
