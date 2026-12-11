@@ -1014,9 +1014,11 @@ RSpec.describe TopicsBulkAction do
         bulk_action =
           TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [synonym.id])
 
-        expect(bulk_action.perform!).to eq([topic.id])
+        expect(bulk_action.perform!).to eq([])
         expect(bulk_action.errors).to be_empty
         expect(topic.reload.tags).to contain_exactly(tag1)
+        expect(first_post.reload.version).to eq(1)
+        expect(PostRevision.where(post: first_post)).to be_empty
       end
 
       it "is a no-op when appending empty array" do
