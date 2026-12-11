@@ -3,10 +3,8 @@
 class User::Suspend
   include Service::Base
 
-  params do
+  params base_class: User::PenaltyReasonContract do
     attribute :user_id, :integer
-    attribute :reason, :string
-    attribute :message, :string
     attribute :suspend_until, :datetime
     attribute :other_user_ids, :array
     attribute :post_id, :integer
@@ -15,7 +13,6 @@ class User::Suspend
     attribute :reviewable_id, :integer
 
     validates :user_id, presence: true
-    validates :reason, presence: true, length: { maximum: 300 }
     validates :suspend_until, presence: true
     validates :other_user_ids, length: { maximum: User::MAX_SIMILAR_USERS }
     validates :post_action,
@@ -25,7 +22,10 @@ class User::Suspend
               allow_blank: true
   end
 
-  options { attribute :raise_on_failure, :boolean, default: false }
+  options do
+    attribute :raise_on_failure, :boolean, default: false
+    attribute :community_rule
+  end
 
   model :user
   policy :not_suspended_already, class_name: User::Policy::NotAlreadySuspended
@@ -55,6 +55,7 @@ class User::Suspend
       actor: guardian.user,
       params:,
       raise_on_failure: options.raise_on_failure,
+      community_rule: options.community_rule,
     )
   end
 
@@ -68,6 +69,7 @@ class User::Suspend
       post:,
       params:,
       raise_on_failure: options.raise_on_failure,
+      community_rule: options.community_rule,
     )
   end
 end

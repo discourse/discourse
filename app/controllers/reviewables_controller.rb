@@ -258,7 +258,7 @@ class ReviewablesController < ApplicationController
       if reviewable.update_fields(edit_params, current_user, version: params[:version].to_i)
         result = edit_params.merge(version: reviewable.version)
         if reviewable.is_a?(ReviewableQueuedPost) && reviewable.payload.present?
-          result[:cooked] = PrettyText.cook(reviewable.payload["raw"]) if reviewable.payload["raw"]
+          result[:cooked] = reviewable.cooked if reviewable.payload["raw"]
           if reviewable.payload["title"]
             result[:fancy_title] = ERB::Util.html_escape(reviewable.payload["title"])
           end

@@ -214,6 +214,16 @@ describe PostLocalizationsController do
       expect(post_record.topic.reload.locale).to eq("fr")
     end
 
+    it "destroys localizations in the post's new language" do
+      Fabricate(:post_localization, post: post_record, locale: "ja")
+      es_localization = Fabricate(:post_localization, post: post_record, locale: "es")
+
+      put "/post_localizations/#{post_record.id}/locale.json", params: { locale: "ja" }
+
+      expect(response.status).to eq(200)
+      expect(post_record.localizations.reload).to contain_exactly(es_localization)
+    end
+
     it "returns forbidden when the user cannot localize the post" do
       group.remove(user)
 
@@ -329,6 +339,54 @@ describe PostLocalizationsController do
         }.not_to change { PostLocalization.count }
 
         expect(response.status).to eq(403)
+      end
+
+      it "rejects a localized raw longer than the post length limit" do
+        SiteSetting.content_localization_allow_author_localization = true
+        sign_in(author)
+        oversized_raw = "a" * (SiteSetting.max_post_length + 1)
+
+        expect {
+          post "/post_localizations/create_or_update.json",
+               params: {
+                 post_id: author_post.id,
+                 locale:,
+                 raw: oversized_raw,
+               }
+        }.not_to change { PostLocalization.count }
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"].first).to include(
+          "Body is limited to 32000 characters; you entered 32001.",
+        )
+      end
+
+      it "only accepts locales the site localizes into" do
+        SiteSetting.content_localization_allow_author_localization = true
+        sign_in(author)
+
+        %w[x1 fr].each do |rejected_locale|
+          expect {
+            post "/post_localizations/create_or_update.json",
+                 params: {
+                   post_id: author_post.id,
+                   locale: rejected_locale,
+                   raw: "Translated body",
+                 }
+          }.not_to change { PostLocalization.count }
+
+          expect(response.status).to eq(400)
+        end
+
+        expect {
+          post "/post_localizations/create_or_update.json",
+               params: {
+                 post_id: author_post.id,
+                 locale: SiteSetting.default_locale,
+                 raw: "Translated body",
+               }
+        }.to change { PostLocalization.count }.by(1)
+        expect(response.status).to eq(201)
       end
 
       it "allows author to update their own localization" do

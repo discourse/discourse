@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import {
   click,
+  fillIn,
   find,
   focus,
   render,
@@ -11,6 +12,7 @@ import {
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape";
@@ -210,6 +212,39 @@ module("Integration | ui-kit | DModal", function (hooks) {
       testState.closeModalCalled,
       "closeModal is called when close button clicked"
     );
+  });
+
+  test("opens and closes without waiting for its animations in tests", async function (assert) {
+    forceMobile();
+    const slow = document.createElement("style");
+    slow.textContent =
+      ".d-modal__container { animation-duration: 9s !important; }";
+    document.head.appendChild(slow);
+    let closed = false;
+    const closeModal = () => (closed = true);
+
+    try {
+      let started = performance.now();
+      await render(
+        <template>
+          <DModal @closeModal={{closeModal}} @inline={{true}} />
+        </template>
+      );
+      assert.true(
+        performance.now() - started < 1000,
+        "opening does not wait for the entering animation"
+      );
+
+      started = performance.now();
+      await click(".d-modal .modal-close");
+      assert.true(closed, "the modal closes");
+      assert.true(
+        performance.now() - started < 1000,
+        "closing does not wait for the exiting animation"
+      );
+    } finally {
+      slow.remove();
+    }
   });
 
   test("beforeClose can abort closing", async function (assert) {
@@ -741,6 +776,34 @@ module("Integration | ui-kit | DModal", function (hooks) {
     );
   });
 
+  // VoiceOver announces a dialog with the number of boxes directly inside it ("dialog, with 3
+  // items"). The outlets a modal provides for menus and announcements must not add to it.
+  test("its dialog holds one box for assistive technology to count", async function (assert) {
+    await render(
+      <template>
+        <A11yLiveRegions />
+        <DModal @inline={{true}} @title="Manage">Body</DModal>
+      </template>
+    );
+
+    const dialog = find("[aria-modal='true']");
+    const boxed = [...dialog.children].filter(
+      (child) => getComputedStyle(child).display !== "contents"
+    );
+
+    assert.deepEqual(
+      boxed.map((child) => child.className),
+      ["d-modal__container"],
+      "only the container is a box inside the dialog"
+    );
+    assert
+      .dom(".d-modal__container #a11y-announcements-polite")
+      .exists("the polite live region is inside the container");
+    assert
+      .dom(".d-modal__container #a11y-announcements-assertive")
+      .exists("the assertive live region is inside the container");
+  });
+
   module("enter on a combobox", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.actionCalled = false;
@@ -861,6 +924,73 @@ module("Integration | ui-kit | DModal", function (hooks) {
       await triggerKeyEvent(".body-combobox", "keydown", "Enter");
 
       assert.true(this.actionCalled, "the modal submits");
+    });
+  });
+
+  module("Escape in the modal's own list search", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.closed = 0;
+      this.closeModal = () => this.closed++;
+    });
+
+    test("a search field driving a listbox keeps the modal open while it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="own-options"
+                class="own-search"
+                type="search"
+              />
+              <ul id="own-options" role="listbox"></ul>
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".own-search", "app");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 0, "the field's list keeps the key");
+
+      await fillIn(".own-search", "");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 1, "an empty field closes the modal");
+    });
+
+    test("a plain search field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain-search" type="search" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain-search", "app");
+      await triggerKeyEvent(".plain-search", "keydown", "Escape");
+
+      assert.strictEqual(
+        this.closed,
+        1,
+        "browsers differ on clearing it, so the modal closes as before"
+      );
+    });
+
+    test("a plain text field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain" type="text" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain", "draft");
+      await triggerKeyEvent(".plain", "keydown", "Escape");
+
+      assert.strictEqual(this.closed, 1);
     });
   });
 
@@ -1135,6 +1265,41 @@ module("Integration | ui-kit | DModal", function (hooks) {
 
       assert.strictEqual(this.closed.upper, 1, "the shown modal closes");
       assert.strictEqual(this.closed.lower, 1, "the one below stays open");
+    });
+
+    test("Escape closes a top modal while a list search below it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="lower-options"
+                class="lower-search"
+                type="search"
+              />
+              <ul id="lower-options" role="listbox"></ul>
+            </:body>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal
+              @autofocus={{false}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            />
+          {{/if}}
+        </template>
+      );
+      await fillIn(".lower-search", "app");
+      this.upperOpen.value = true;
+      await settled();
+
+      assert.dom(".lower-search").isFocused("focus stays in the field below");
+
+      await triggerKeyEvent(".lower-search", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the top modal closes");
+      assert.strictEqual(this.closed.lower, 0, "the modal below stays open");
     });
   });
 

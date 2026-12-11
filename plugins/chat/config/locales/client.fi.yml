@@ -405,6 +405,7 @@ fi:
           other: "<span>%{commaSeparatedUsernames} ja %{count} muuta reagoivat emojilla </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Vaihda työkalupalkki"
+        rich_text: "Muotoiltu teksti"
         italic_text: "korostettu teksti"
         bold_text: "lihavoitu teksti"
         code_text: "kooditeksti"

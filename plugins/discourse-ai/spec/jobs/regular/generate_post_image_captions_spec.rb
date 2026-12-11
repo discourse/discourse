@@ -240,6 +240,91 @@ describe Jobs::GeneratePostImageCaptions do
     expect(image_caption.last_error).to eq("no_post_image_nodes")
   end
 
+  it "records a backfill post image that is not captioned in the post", :aggregate_failures do
+    AiPostImageCaption.create!(
+      post_id: post.id,
+      upload_id: upload.id,
+      base62_sha1: upload.base62_sha1,
+      locale: SiteSetting.default_locale,
+      description: "A stored description",
+    )
+    quoted_upload =
+      UploadCreator.new(
+        file_from_fixtures(
+          "An image of discobot in action.png",
+          "images",
+          Rails.root.join("plugins/discourse-ai/spec/fixtures").to_s,
+        ),
+        "quoted-image.png",
+      ).create_for(Discourse.system_user.id)
+    post.update_column(:image_upload_id, quoted_upload.id)
+
+    described_class.new.execute(post_id: post.id, locale: SiteSetting.default_locale)
+
+    image_caption = AiPostImageCaption.find_by(post_id: post.id, upload_id: quoted_upload.id)
+
+    expect(image_caption.description).to be_nil
+    expect(image_caption.last_error).to eq("no_post_image_nodes")
+    expect(
+      DiscourseAi::PostImageCaptions.backfill_targets(limit: 10).map { _1[:post_id] },
+    ).not_to include(post.id)
+  end
+
+  it "captions an image that was skipped while it was missing from the post", :aggregate_failures do
+    AiPostImageCaption.create!(
+      post_id: post.id,
+      upload_id: upload.id,
+      base62_sha1: upload.base62_sha1,
+      locale: SiteSetting.default_locale,
+      attempts: DiscourseAi::PostImageCaptions::MAX_ATTEMPTS,
+      last_attempted_at: Time.zone.now,
+      last_error: DiscourseAi::PostImageCaptions::NOT_IN_POST_ERROR,
+    )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["A now visible image"]) do
+      described_class.new.execute(
+        post_id: post.id,
+        locale: SiteSetting.default_locale,
+        base62_sha1s: [upload.base62_sha1],
+      )
+    end
+
+    image_caption = AiPostImageCaption.find_by(post_id: post.id, upload_id: upload.id)
+
+    expect(image_caption).to have_attributes(
+      description: "A now visible image",
+      attempts: 1,
+      last_error: nil,
+    )
+  end
+
+  it "keeps a localized description when the localization is missing the image",
+     :aggregate_failures do
+    SiteSetting.content_localization_enabled = true
+    localization =
+      Fabricate(
+        :post_localization,
+        post: post,
+        locale: "ja",
+        raw: "No image",
+        cooked: "<p>No image</p>",
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["日本語の説明"]) do
+      described_class.new.execute(post_id: post.id, locale: "ja")
+    end
+
+    Jobs::ProcessLocalizedCooked.new.execute(post_localization_id: localization.id, recook: true)
+
+    expect(AiPostImageCaption.find_by(post_id: post.id, locale: "ja").description).to eq("日本語の説明")
+    expect(
+      DiscourseAi::Completions::Llm.with_prepared_responses(["unused"]) do |_, _, prompts|
+        described_class.new.execute(post_id: post.id, locale: "ja")
+        prompts
+      end,
+    ).to be_empty
+  end
+
   it "records blank responses without retrying immediately", :aggregate_failures do
     DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
       described_class.new.execute(

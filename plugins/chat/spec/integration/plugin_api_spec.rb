@@ -21,5 +21,15 @@ describe "Plugin API for chat" do
 
       expect(DiscoursePluginRegistry.chat_markdown_features.include?(:foo)).to be_truthy
     end
+
+    it "sends the markdown feature to the client" do
+      client_features = Site.markdown_additional_options["chat"][:limited_pretty_text_features]
+
+      plugin_instance.chat.enable_markdown_feature(:foo)
+
+      expect(client_features).to include("foo")
+    ensure
+      client_features.delete("foo")
+    end
   end
 end

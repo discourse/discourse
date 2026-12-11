@@ -1,0 +1,56 @@
+en:
+  category_types:
+    documentation:
+      name: "Documentation"
+      description: "Organize documentation topics with a sidebar editor."
+  reports:
+    doc_categories_missing_topics:
+      title: "Docs - Topics not indexed"
+      description: "List topics from the documentation categories that are not indexed in the sidebar"
+      labels:
+        index_category: "Index Category"
+        topic: "Topic"
+    doc_categories_extraneous_items:
+      title: "Docs - Extraneous items"
+      description: "List items indexed in the documentation categories that do not match a topic in the category"
+      labels:
+        index_category: "Index Category"
+        item: "Item"
+        reason: "Reason"
+  documentation:
+    initial_sections: "Initial sidebar sections"
+    include_topics: "Include existing topics"
+    all_topics: "All topics"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "The sidebar changed while you were editing. Reload the category to see the latest sidebar, then reapply your edits."
+      private_topic: "Topics in other private categories cannot be included in this index."
+      only_one_auto_index_section: "Only one auto-index section is allowed per index."
+      index_topic_managed: "This index is managed by a topic. Clear the index topic first to edit directly."
+      section_depth_limit: "Sections can be nested up to %{max} levels deep."
+      too_many_sections: "Too many sections. Maximum is %{max}."
+      too_many_links: "Too many links in a section. Maximum is %{max}."
+      invalid_sections: "Sections must be an array."
+      index_admin_required: "Only site admins can edit the documentation index."
+      index_editor_unavailable: "The documentation index editor is unavailable for this category."
+      index_section_not_found: "Section not found in this documentation index."
+      index_section_title_required: "Only the first top-level section can be untitled, and it cannot have subsections."
+      index_topic_unavailable: "A topic could not be found or is unavailable for linking."
+      index_topic_link_not_found: "The specified section does not link to this topic."
+      invalid_section_move: "A section cannot be moved relative to itself or into one of its descendants."
+      auto_index_section_must_be_at_root: "The auto-index section must stay at the top level."
+      auto_index_section_cannot_have_subsections: "The auto-index section cannot have subsections."
+      index_patch_conflict: "The documentation index changed during the edit. Read it again before retrying."
+      index_patch_failed: "The documentation index could not be updated."
+      unindexed_topics_unavailable: "Unindexed topics could not be listed."
+  site_settings:
+    documentation_enabled: "Enable the Documentation plugin."
+    documentation_simple_mode: "Enable simple mode for documentation categories. Simplifies topic lists and collapses comments behind a toggle on topic pages."
+    documentation_index_editor: "Enable the visual index editor for documentation categories. Allows building sidebar indexes directly instead of using a topic."
+    documentation_docs_legacy_enabled: "Enable redirects for old Docs Plugin URLs. This setting has no effect if the Docs plugin is installed and enabled"
+    documentation_homepage: "When {{setting:documentation_docs_legacy_enabled}} is enabled, the old Docs homepage redirects to this address."
+  mcp_tools:
+    index_page_structured: "The documentation index page is in the structured result."
+    errors:
+      category_not_found: "Category not found or you do not have permission to view it."
+      index_entry_too_large: "A documentation index entry is too large to return."

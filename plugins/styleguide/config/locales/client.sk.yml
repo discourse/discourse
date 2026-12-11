@@ -132,6 +132,11 @@ sk:
           title: "Ikony záhlavia"
         spinners:
           title: "Načítavanie"
+        pill:
+          neutral: "Zajtra"
+          success: "Doručené"
+          locked: "Len na čítanie"
+          category_name: "Personál"
         empty_state:
           title: "Prázdny stav"
         tooltips:

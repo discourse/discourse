@@ -139,6 +139,11 @@ ug:
           title: "چىغ توپچە"
         otp:
           title: "OTP"
+        pill:
+          neutral: "ئەتە"
+          success: "يەتكۈزۈلدى"
+          locked: "پەقەت ئوقۇلىدۇ"
+          category_name: "باشقۇرغۇچى خادىم"
         empty_state:
           title: "بوش ھالەت"
         tooltips:

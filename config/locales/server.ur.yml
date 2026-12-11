@@ -528,6 +528,8 @@ ur:
         category_id: "زمرہ"
       post:
         raw: "متن"
+      post_localization:
+        raw: "متن"
       user_profile:
         bio_raw: "میرے بارے میں"
       user:

@@ -145,6 +145,11 @@ ru:
           title: "Значки заголовков"
         spinners:
           title: "Спиннеры"
+        pill:
+          neutral: "Завтра"
+          success: "Доставленные"
+          locked: "Только для чтения"
+          category_name: "Персонал"
         empty_state:
           title: "Пустое состояние"
         tooltips:

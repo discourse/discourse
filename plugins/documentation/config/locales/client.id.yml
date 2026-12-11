@@ -1,0 +1,33 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+id:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+  js:
+    documentation:
+      move_selection:
+        position: "Posisi"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Dinonaktifkan"
+          mode_direct: "Editor"
+          add_menu:
+            label: "Tambahkan…"
+            topic: "Topik"
+          all_topics_section: "Semua topik"
+          save: "Simpan"
+          unindexed_topics:
+            search_field: "Cari"
+            selected:
+              other: "%{count} dipilih"
+            clear: "Bersihkan"
+            dismiss: "Bubar"

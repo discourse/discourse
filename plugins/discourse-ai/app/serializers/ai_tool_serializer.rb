@@ -12,7 +12,10 @@ class AiToolSerializer < ApplicationSerializer
   end
 
   def name
-    object.name.humanize.titleize
+    I18n.t(
+      "discourse_ai.tools.catalog_names.#{id.underscore}",
+      default: object.name.humanize.titleize,
+    )
   end
 
   def help

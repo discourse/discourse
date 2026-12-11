@@ -13,23 +13,29 @@ RSpec.describe ComposerMessagesController do
     context "when logged in" do
       fab!(:user)
 
-      let(:args) do
-        { "topic_id" => post.topic.id, "post_id" => "333", "composer_action" => "reply" }
-      end
-
       before { sign_in(user) }
 
-      it "redirects to your user preferences" do
-        get "/composer_messages.json"
+      it "returns no messages when a new user starts a topic" do
+        SiteSetting.educate_until_posts = 10
+
+        get "/composer_messages.json", params: { composer_action: "createTopic" }
+
         expect(response.status).to eq(200)
+        expect(response.parsed_body["composer_messages"]).to eq([])
       end
 
       it "delegates args to the finder" do
-        get "/composer_messages.json", params: args
-        expect(response.status).to eq(200)
+        args = { topic_id: topic.id.to_s, post_id: post.id.to_s, composer_action: "reply" }
+        message = { "id" => "too_many_replies" }
+        ComposerMessagesFinder
+          .expects(:new)
+          .with(user, ActionController::Parameters.new(args))
+          .returns(stub(find: message))
 
-        json = response.parsed_body
-        expect(json["composer_messages"].first["id"]).to eq("education")
+        get "/composer_messages.json", params: args
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["composer_messages"]).to eq([message])
       end
 
       it "does not include links from hidden posts in duplicate_lookup" do

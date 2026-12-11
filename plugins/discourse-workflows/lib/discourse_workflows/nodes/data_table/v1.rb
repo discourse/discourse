@@ -195,12 +195,13 @@ module DiscourseWorkflows
             },
             sort_direction: {
               type: :options,
-              required: false,
+              required: true,
               options: %w[asc desc],
               default: "asc",
               display_options: {
                 show: {
                   operation: ["get"],
+                  sort_column: [{ condition: { exists: true } }],
                 },
               },
             },

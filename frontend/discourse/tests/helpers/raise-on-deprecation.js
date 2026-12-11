@@ -11,7 +11,7 @@ let disabledQUnitResult = false;
 
 /**
  * Configures deprecation handlers to raise errors when deprecations occur in tests.
- * This ensures core and preinstalled plugins remain deprecation-free.
+ * This ensures core and preinstalled plugins and themes remain deprecation-free.
  */
 export function configureRaiseOnDeprecation() {
   if (config.RAISE_ON_DEPRECATION !== undefined) {
@@ -51,7 +51,7 @@ function raiseDeprecationError(message, options) {
     ? ""
     : ` FROM ${prefix.substring(1, prefix.length - 1)}`;
 
-  message = `DEPRECATION${from}: ${message} (deprecation id: ${options.id})\n\nCore and all the preinstalled plugins tests runs must be deprecation-free. Use ember-deprecation-workflow to silence unresolved deprecations.`;
+  message = `DEPRECATION${from}: ${message} (deprecation id: ${options.id})\n\nTest runs of core and of preinstalled plugins and themes must be deprecation-free. Use ember-deprecation-workflow to silence unresolved deprecations.`;
 
   if (QUnit.config.current && !disabledQUnitResult) {
     QUnit.assert.pushResult({

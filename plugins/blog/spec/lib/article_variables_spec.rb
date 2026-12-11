@@ -47,7 +47,14 @@ RSpec.describe Blog::ArticleVariables do
         "replies_label" => I18n.t("blog.replies", count: 2),
         "index" => "03",
         "updated_label" => I18n.t("blog.updated", date: I18n.l(Time.current, format: :date_only)),
+        "tags" => [{ "name" => tag.name, "url" => "https://blog.example.com/tag/#{tag.slug}" }],
       )
+    end
+
+    it "leaves out tags that are no longer public" do
+      Fabricate(:tag_group, tags: [tag], permissions: { "staff" => 1 })
+
+      expect(described_class.new(publication).summary["tags"]).to eq([])
     end
 
     it "leaves out the byline when the system user owns the article" do
@@ -108,15 +115,12 @@ RSpec.describe Blog::ArticleVariables do
   end
 
   describe "#to_h" do
-    it "adds the body and public tags for the article page" do
+    it "adds the body for the article page" do
       values = described_class.new(publication).to_h
 
       expect(values).to include(described_class.new(publication).summary)
       expect(values["body_html"]).to be_a(Blog::TemplateRenderer::Html)
       expect(values["body_html"]).to include(topic.first_post.cooked)
-      expect(values["tags"]).to eq(
-        [{ "name" => tag.name, "url" => "https://blog.example.com/tag/#{tag.slug}" }],
-      )
     end
   end
 

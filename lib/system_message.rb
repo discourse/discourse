@@ -45,8 +45,15 @@ class SystemMessage
     raw =
       params[:message_raw] ||
         I18n.with_locale(locale) do
-          I18n.t("system_messages.#{type}.text_body_template", body_params)
+          translate_body("system_messages.#{type}.text_body_template", body_params)
         end
+    raw =
+      Dsa::ModerationGuideline.append_to(
+        raw,
+        rule: params[:community_rule],
+        locale:,
+        for_responders: params[:community_rule_for_responders],
+      )
 
     if key = params[:body_suffix_key]
       paragraph = I18n.with_locale(locale) { I18n.t(key, body_params) }
@@ -118,6 +125,27 @@ class SystemMessage
   end
 
   private
+
+  def translate_body(key, params)
+    return I18n.t(key, params) unless params[:community_rule] && params[:flagged_post_raw_content]
+
+    template = I18n.t(key, skip_interpolation: true)
+    template =
+      template.gsub(
+        /^(?<indent> {0,3})(?<fence>`{2,}|~{3,})(?<language>[^\n]*)\n%\{(?<content>flagged_post_(?:response_)?raw_content)\}\n(?<closing_indent> {0,3})\k<fence>[ \t]*$/,
+      ) do |block|
+        match = Regexp.last_match
+        fence = match[:fence]
+        longest_run =
+          params[match[:content].to_sym].to_s.scan(/#{fence[0]}+/).map(&:length).max.to_i
+        fence_length = [3, longest_run + 1].max
+        next block if fence_length <= fence.length
+
+        fence = fence[0] * fence_length
+        "#{match[:indent]}#{fence}#{match[:language]}\n%{#{match[:content]}}\n#{match[:closing_indent]}#{fence}"
+      end
+    I18n.interpolate(template, params)
+  end
 
   # Escapes user-provided values so that they render as literal text instead of
   # adding links, images, tags or block level elements to the cooked body.

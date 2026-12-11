@@ -784,6 +784,8 @@ sk:
         category_id: "Kategória"
       post:
         raw: "Telo"
+      post_localization:
+        raw: "Telo"
       user_profile:
         bio_raw: "O mne"
       user:

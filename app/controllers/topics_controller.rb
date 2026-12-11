@@ -3,6 +3,7 @@
 class TopicsController < ApplicationController
   include TagParamLimit
   include EmbedModeHandler
+  include NestedTopicResponses
 
   MAX_BULK_TOPIC_IDS = 1_000
 
@@ -130,6 +131,10 @@ class TopicsController < ApplicationController
       end
     end
 
+    if nested_view_opt_in?(opts) && skip_flat_posts_for_nested?
+      opts[:skip_post_loading_if_nested] = true
+    end
+
     begin
       @topic_view = TopicView.new(params[:id] || params[:topic_id], current_user, opts)
     rescue Discourse::NotFound => ex
@@ -189,7 +194,7 @@ class TopicsController < ApplicationController
     page = params[:page]
     raise Discourse::NotFound if page < 0
 
-    if page > 1
+    if page > 1 && !@topic_view.skip_post_loading
       visible_posts_count = @topic_view.filtered_posts.count
       chunk_size = @topic_view.chunk_size
       if (page - 1) * chunk_size >= visible_posts_count
@@ -218,8 +223,6 @@ class TopicsController < ApplicationController
     # route decides whether to mount the flat post stream or the nested tree;
     # crawlers still receive the flat topic HTML from this controller.
 
-    track_visit_to_topic
-
     if should_track_visit_to_topic?
       @topic_view.draft = Draft.get(current_user, @topic_view.draft_key, @topic_view.draft_sequence)
     end
@@ -241,6 +244,7 @@ class TopicsController < ApplicationController
     end
 
     perform_show_response
+    track_visit_to_topic
   end
 
   def publish
@@ -1541,7 +1545,10 @@ class TopicsController < ApplicationController
       TopicsController.defer_add_incoming_link(hash)
     end
 
-    TopicsController.defer_track_visit(topic_id, user_id) if should_track_visit_to_topic?
+    if should_track_visit_to_topic?
+      TopicsController.defer_track_visit(topic_id, user_id)
+      NestedTopicsController.defer_mark_caught_up(topic_id, user_id) if serving_nested_view?
+    end
   end
 
   def self.defer_track_visit(topic_id, user_id)
@@ -1584,19 +1591,26 @@ class TopicsController < ApplicationController
       return
     end
 
-    if params[:replies_to_post_number] || params[:filter_upwards_post_id] ||
-         params[:filter_top_level_replies] || @topic_view.next_page.present?
-      @topic_view.include_suggested = false
-      @topic_view.include_related = false
-    end
+    if serving_nested_view?
+      nested_response, desired_post = build_nested_show_response
+      if request.format.html? && @topic_view.skip_post_loading
+        @topic_view.desired_post = guardian.can_see_post?(desired_post) ? desired_post : nil
+      end
+    else
+      if params[:replies_to_post_number] || params[:filter_upwards_post_id] ||
+           params[:filter_top_level_replies] || @topic_view.next_page.present?
+        @topic_view.include_suggested = false
+        @topic_view.include_related = false
+      end
 
-    topic_view_serializer =
-      TopicViewSerializer.new(
-        @topic_view,
-        scope: guardian,
-        root: false,
-        include_raw: !!params[:include_raw],
-      )
+      topic_view_serializer =
+        TopicViewSerializer.new(
+          @topic_view,
+          scope: guardian,
+          root: false,
+          include_raw: !!params[:include_raw],
+        )
+    end
 
     respond_to do |format|
       format.html do
@@ -1612,12 +1626,16 @@ class TopicsController < ApplicationController
         @breadcrumbs = helpers.categories_breadcrumb(@topic_view.topic) || []
         @description_meta = @topic_view.first_post_excerpt || @topic_view.summary
         if set_layout == "application"
-          store_preloaded("topic_#{@topic_view.topic.id}", MultiJson.dump(topic_view_serializer))
+          if nested_response
+            store_preloaded("nested_topic_#{@topic_view.topic.id}", MultiJson.dump(nested_response))
+          else
+            store_preloaded("topic_#{@topic_view.topic.id}", MultiJson.dump(topic_view_serializer))
+          end
         end
         render :show
       end
 
-      format.json { render_json_dump(topic_view_serializer) }
+      format.json { render_json_dump(nested_response || topic_view_serializer) }
       format.md do
         render_markdown(
           MarkdownEndpoint::TopicRenderer.new(
@@ -1631,6 +1649,61 @@ class TopicsController < ApplicationController
           ).render,
         )
       end
+    end
+  end
+
+  def nested_view_opt_in?(opts = nil)
+    return false unless SiteSetting.nested_replies_enabled
+    return false if opts&.dig(:print) || params[:print] == "true"
+
+    if request.format.json?
+      ActiveModel::Type::Boolean.new.cast(params[:nested_view]) == true
+    elsif request.format.html?
+      set_layout == "application"
+    else
+      false
+    end
+  end
+
+  def serving_nested_view?
+    nested_view_opt_in? && @topic_view.topic.nested_view?
+  end
+
+  def skip_flat_posts_for_nested?
+    return true if request.format.json?
+    return false unless request.format.html?
+    return false if use_crawler_layout?
+
+    if current_user
+      !params.key?(:print)
+    else
+      SiteSetting.login_required? ||
+        (
+          MobileDetection.mobile_device?(request.user_agent) &&
+            MobileDetection.modern_mobile_device?(request.user_agent)
+        )
+    end
+  end
+
+  def build_nested_show_response
+    nested_topic_view =
+      if @topic_view.skip_post_loading
+        @topic_view
+      else
+        TopicView
+          .new(@topic_view.topic, current_user, skip_custom_fields: true, skip_post_loading: true)
+          .tap { |tv| tv.draft = @topic_view.draft }
+      end
+
+    post_number = params[:post_number].to_i
+    if post_number > 1
+      nested_show_context_result(
+        topic_view: nested_topic_view,
+        post_number: post_number,
+        fallback_to_roots: true,
+      )
+    else
+      nested_list_roots_result(topic_view: nested_topic_view, page: 0)
     end
   end
 
