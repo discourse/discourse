@@ -34,7 +34,13 @@ const MAX_RECENT_ITEMS = 8;
 const MAX_SYNC_RESULTS = 30;
 const MAX_PLUGIN_GROUP_ITEMS = 4;
 const MAX_PRIORITIZED_GROUP_ITEMS = 6;
-const VALID_PREFIX_TYPES = new Set(["icon", "emoji", "image", "text"]);
+const VALID_PREFIX_TYPES = new Set([
+  "icon",
+  "emoji",
+  "image",
+  "text",
+  "square",
+]);
 
 const GROUP_ORDER = [
   "contextual",
@@ -178,6 +184,19 @@ function sanitizePrefixFields(item) {
         item.prefixValue.trim()
       ) {
         safeValue = item.prefixValue.trim();
+      }
+    } else if (item.prefixType === "square") {
+      const rawColors = Array.isArray(item.prefixValue)
+        ? item.prefixValue
+        : typeof item.prefixValue === "string"
+          ? [item.prefixValue]
+          : [];
+      const validColors = rawColors
+        .map((color) => sanitizeHexColor(color))
+        .filter(Boolean)
+        .slice(0, 2);
+      if (validColors.length > 0) {
+        safeValue = validColors;
       }
     } else if (
       typeof item.prefixValue === "string" &&

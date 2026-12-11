@@ -6,7 +6,7 @@ let externalActions = [];
  *
  * Returned items may set `prioritized: true` to lift their group ahead of
  * standard groups and boost their ranking in the current context, and may set
- * `prefixType` (`"icon" | "emoji" | "image" | "text"`), `prefixValue`,
+ * `prefixType` (`"icon" | "emoji" | "image" | "text" | "square"`), `prefixValue`,
  * `prefixColor`, `prefixBadge`, and `prefixActive` for rich prefix rendering.
  *
  * @param {object} provider

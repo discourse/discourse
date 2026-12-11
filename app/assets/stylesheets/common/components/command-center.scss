@@ -211,7 +211,7 @@
   &__item-swatch {
     width: 0.75rem;
     height: 0.75rem;
-    border-radius: 2px;
+    border-radius: var(--category-badge-border-radius, 2px);
     background-color: var(--category-badge-color);
   }
 

@@ -8,6 +8,12 @@ import {
 } from "discourse/lib/command-center/registry";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  registerCustomCategoryLockIcon,
+  registerCustomCategorySectionLinkPrefix,
+  resetCustomCategoryLockIcon,
+  resetCustomCategorySectionLinkPrefix,
+} from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import { resetTransformers } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
@@ -2171,5 +2177,227 @@ module("Unit | Service | command-center", function (hooks) {
       afterPreload.some((item) => item.id === "admin:setting:title"),
       "includes admin settings synchronously once preloaded into sessionCache"
     );
+  });
+
+  test("builds category prefixes matching sidebar styles and custom overrides", function (assert) {
+    const site = this.owner.lookup("service:site");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_emoji = true;
+
+    site.set("categories", [
+      {
+        id: 10,
+        name: "Engineering",
+        slug: "engineering",
+        style_type: "icon",
+        icon: "shield-halved",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 11,
+        name: "Site Feedback",
+        slug: "site-feedback",
+        style_type: "emoji",
+        emoji: "thought_balloon",
+        color: "808281",
+        read_restricted: false,
+      },
+      {
+        id: 12,
+        name: "Staff",
+        slug: "staff",
+        style_type: "emoji",
+        emoji: "shield",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 13,
+        name: "Design",
+        slug: "design",
+        style_type: "square",
+        color: "8B5CF6",
+        read_restricted: false,
+      },
+      {
+        id: 14,
+        name: "Parent Color Source",
+        slug: "parent-color-source",
+        style_type: "square",
+        color: "25AAE2",
+        read_restricted: false,
+      },
+      {
+        id: 15,
+        name: "Sub Design",
+        slug: "sub-design",
+        style_type: "square",
+        color: "8B5CF6",
+        parent_category_id: 14,
+        read_restricted: true,
+      },
+      {
+        id: 16,
+        name: "Missing Icon",
+        slug: "missing-icon",
+        style_type: "icon",
+        icon: null,
+        color: "0088CC",
+        read_restricted: false,
+      },
+      {
+        id: 17,
+        name: "Missing Emoji",
+        slug: "missing-emoji",
+        style_type: "emoji",
+        emoji: null,
+        color: "3AB54A",
+        read_restricted: false,
+      },
+    ]);
+
+    const items = getSyncItems({
+      query: "#",
+      context: buildContext(this.owner),
+    });
+
+    const iconCategory = items.find((item) => item.id === "category:10");
+    assert.strictEqual(iconCategory.prefixType, "icon");
+    assert.strictEqual(iconCategory.prefixValue, "shield-halved");
+    assert.strictEqual(iconCategory.prefixColor, "#E45735");
+    assert.strictEqual(iconCategory.prefixBadge, "category.restricted");
+
+    const feedbackCategory = items.find((item) => item.id === "category:11");
+    assert.strictEqual(feedbackCategory.prefixType, "emoji");
+    assert.strictEqual(feedbackCategory.prefixValue, "thought_balloon");
+    assert.strictEqual(feedbackCategory.prefixColor, undefined);
+    assert.strictEqual(feedbackCategory.prefixBadge, undefined);
+
+    const staffCategory = items.find((item) => item.id === "category:12");
+    assert.strictEqual(staffCategory.prefixType, "emoji");
+    assert.strictEqual(staffCategory.prefixValue, "shield");
+    assert.strictEqual(staffCategory.prefixColor, undefined);
+    assert.strictEqual(staffCategory.prefixBadge, "category.restricted");
+
+    const designCategory = items.find((item) => item.id === "category:13");
+    assert.strictEqual(designCategory.prefixType, "square");
+    assert.deepEqual(designCategory.prefixValue, ["#8B5CF6"]);
+    assert.strictEqual(designCategory.color, "8B5CF6");
+
+    const subDesignCategory = items.find((item) => item.id === "category:15");
+    assert.strictEqual(subDesignCategory.prefixType, "square");
+    assert.deepEqual(subDesignCategory.prefixValue, ["#25AAE2", "#8B5CF6"]);
+    assert.strictEqual(subDesignCategory.prefixBadge, "category.restricted");
+
+    const missingIcon = items.find((item) => item.id === "category:16");
+    assert.strictEqual(missingIcon.prefixType, "square");
+    assert.deepEqual(missingIcon.prefixValue, ["#0088CC"]);
+
+    const missingEmoji = items.find((item) => item.id === "category:17");
+    assert.strictEqual(missingEmoji.prefixType, "square");
+    assert.deepEqual(missingEmoji.prefixValue, ["#3AB54A"]);
+
+    siteSettings.enable_emoji = false;
+    const emojiDisabledItems = getSyncItems({
+      query: "#",
+      context: buildContext(this.owner),
+    });
+    const disabledFeedback = emojiDisabledItems.find(
+      (item) => item.id === "category:11"
+    );
+    assert.strictEqual(
+      disabledFeedback.prefixType,
+      "square",
+      "falls back to square when enable_emoji is false"
+    );
+    assert.deepEqual(disabledFeedback.prefixValue, ["#808281"]);
+
+    siteSettings.enable_emoji = true;
+
+    try {
+      registerCustomCategoryLockIcon("shield");
+      registerCustomCategorySectionLinkPrefix({
+        categoryId: 13,
+        prefixType: "span",
+        prefixValue: ["112233", "445566"],
+      });
+      registerCustomCategorySectionLinkPrefix({
+        categoryId: 11,
+        prefixType: "icon",
+        prefixValue: "wrench",
+        prefixColor: "ABCDEF",
+      });
+
+      const customItems = getSyncItems({
+        query: "#",
+        context: buildContext(this.owner),
+      });
+
+      const customSpanCategory = customItems.find(
+        (item) => item.id === "category:13"
+      );
+      assert.strictEqual(customSpanCategory.prefixType, "square");
+      assert.deepEqual(customSpanCategory.prefixValue, ["#112233", "#445566"]);
+
+      const customIconCategory = customItems.find(
+        (item) => item.id === "category:11"
+      );
+      assert.strictEqual(customIconCategory.prefixType, "icon");
+      assert.strictEqual(customIconCategory.prefixValue, "wrench");
+      assert.strictEqual(customIconCategory.prefixColor, "#ABCDEF");
+
+      const customLockCategory = customItems.find(
+        (item) => item.id === "category:12"
+      );
+      assert.strictEqual(customLockCategory.prefixBadge, "shield");
+    } finally {
+      resetCustomCategorySectionLinkPrefix();
+      resetCustomCategoryLockIcon();
+    }
+  });
+
+  test("sanitizes square prefix fields on registered providers", function (assert) {
+    registerCommandCenterProvider({
+      id: "square-prefix-sanitizer",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "square:valid",
+            label: "Square Valid",
+            url: "/square-valid",
+            group: "plugin-prefix",
+            prefixType: "square",
+            prefixValue: ["0088cc", "not-a-color", "#ff0000", "123456"],
+            prefixBadge: "lock",
+          },
+          {
+            id: "square:invalid",
+            label: "Square Invalid",
+            url: "/square-invalid",
+            group: "plugin-prefix",
+            prefixType: "square",
+            prefixValue: ["rgb(1, 2, 3)", "expression(1)", "#12"],
+            prefixBadge: "lock",
+          },
+        ];
+      },
+    });
+
+    const items = getSyncItems({
+      query: "square",
+      context: buildContext(this.owner),
+    });
+
+    const valid = items.find((item) => item.id === "square:valid");
+    assert.strictEqual(valid.prefixType, "square");
+    assert.deepEqual(valid.prefixValue, ["#0088cc", "#ff0000"]);
+    assert.strictEqual(valid.prefixBadge, "lock");
+
+    const invalid = items.find((item) => item.id === "square:invalid");
+    assert.strictEqual(invalid.prefixType, undefined);
+    assert.strictEqual(invalid.prefixValue, undefined);
+    assert.strictEqual(invalid.prefixBadge, undefined);
   });
 });

@@ -2,6 +2,10 @@ import { setOwner } from "@ember/owner";
 import getURL from "discourse/lib/get-url";
 import CommonCommunitySection from "discourse/lib/sidebar/common/community-section/section";
 import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
+import {
+  getCustomCategoryLockIcon,
+  getCustomCategorySectionLinkPrefix,
+} from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
@@ -463,27 +467,95 @@ function collectSidebarSectionItems(context) {
   return items;
 }
 
+function buildCategoryPrefix(category, parentCategory, context) {
+  const customPrefix = getCustomCategorySectionLinkPrefix(category.id);
+  const prefixBadge = category.read_restricted
+    ? getCustomCategoryLockIcon() || "category.restricted"
+    : undefined;
+
+  if (customPrefix?.prefixType && customPrefix?.prefixValue) {
+    const normalizedType =
+      customPrefix.prefixType === "span" ? "square" : customPrefix.prefixType;
+    const prefixColor =
+      customPrefix.prefixColor ||
+      (normalizedType === "icon" ? category.color : undefined);
+
+    return {
+      prefixType: normalizedType,
+      prefixValue: customPrefix.prefixValue,
+      ...(prefixColor ? { prefixColor } : {}),
+      ...(prefixBadge ? { prefixBadge } : {}),
+    };
+  }
+
+  const rawStyleType = category.styleType || category.style_type || "square";
+  const emojiEnabled = context?.siteSettings?.enable_emoji !== false;
+  const styleType =
+    rawStyleType === "emoji" && !emojiEnabled ? "square" : rawStyleType;
+
+  if (styleType === "icon" && category.icon) {
+    return {
+      prefixType: "icon",
+      prefixValue: category.icon,
+      ...(category.color ? { prefixColor: category.color } : {}),
+      ...(prefixBadge ? { prefixBadge } : {}),
+    };
+  }
+
+  if (styleType === "emoji" && category.emoji) {
+    return {
+      prefixType: "emoji",
+      prefixValue: category.emoji,
+      ...(prefixBadge ? { prefixBadge } : {}),
+    };
+  }
+
+  const squareColors = [parentCategory?.color, category.color].filter(Boolean);
+  if (squareColors.length > 0) {
+    return {
+      prefixType: "square",
+      prefixValue: squareColors,
+      ...(prefixBadge ? { prefixBadge } : {}),
+    };
+  }
+
+  return {};
+}
+
 function collectCategoryItems(context) {
   const { site } = context;
   const categories = site?.categories || [];
+  const categoriesById = new Map(
+    categories
+      .filter((category) => category?.id != null)
+      .map((category) => [category.id, category])
+  );
 
-  return categories.map((category) => ({
-    id: `category:${category.id}`,
-    label: category.name,
-    subtitle:
-      category.parentCategory?.name ||
-      i18n("command_center.subtitles.category"),
-    icon: "hashtag",
-    color: category.color,
-    url:
-      sanitizeCommandUrl(category.url) ||
-      getURL(`/c/${category.slug}/${category.id}`),
-    group: "categories",
-    modes: ["default", "entities"],
-    keywords: [category.slug, category.parentCategory?.name, "category"].filter(
-      Boolean
-    ),
-  }));
+  return categories.map((category) => {
+    const parentCategory =
+      category.parentCategory ||
+      (category.parent_category_id != null
+        ? categoriesById.get(category.parent_category_id)
+        : null);
+
+    return {
+      id: `category:${category.id}`,
+      label: category.name,
+      subtitle:
+        parentCategory?.name || i18n("command_center.subtitles.category"),
+      icon: "hashtag",
+      color: category.color,
+      ...buildCategoryPrefix(category, parentCategory, context),
+      url:
+        sanitizeCommandUrl(category.url) ||
+        getURL(`/c/${category.slug}/${category.id}`),
+      group: "categories",
+      modes: ["default", "entities"],
+      keywords: [category.slug, parentCategory?.name, "category"].filter(
+        Boolean
+      ),
+    };
+  });
 }
 
 function collectTagItems(context) {

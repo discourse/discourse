@@ -48,6 +48,26 @@ function formatEmojiCode(value) {
   return `:${value}:`;
 }
 
+function squareSwatchStyle(colors) {
+  const rawColors = Array.isArray(colors) ? colors : [colors];
+  const safeColors = rawColors
+    .map((color) => sanitizeHexColor(color))
+    .filter(Boolean)
+    .slice(0, 2);
+
+  if (!safeColors.length) {
+    return undefined;
+  }
+
+  if (safeColors.length === 1) {
+    return trustHTML(`background-color: ${safeColors[0]}`);
+  }
+
+  return trustHTML(
+    `background: linear-gradient(90deg, ${safeColors[0]} 50%, ${safeColors[1]} 50%)`
+  );
+}
+
 const CommandCenterItemBody = <template>
   <span
     class="command-center__item-icon"
@@ -70,6 +90,11 @@ const CommandCenterItemBody = <template>
         }}</span>
     {{else if (eq @item.prefixType "icon")}}
       {{dIcon (or @item.prefixValue @item.icon "arrow-right")}}
+    {{else if (eq @item.prefixType "square")}}
+      <span
+        class="command-center__item-swatch"
+        style={{squareSwatchStyle @item.prefixValue}}
+      ></span>
     {{else if @item.color}}
       <span
         class="command-center__item-swatch"

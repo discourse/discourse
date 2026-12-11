@@ -732,4 +732,115 @@ module("Integration | Component | CommandCenter", function (hooks) {
       "appends slow provider below already-rendered fast group despite higher normal priority"
     );
   });
+
+  test("renders category emoji, icon color, swatch gradients, and lock badges", async function (assert) {
+    this.siteSettings.enable_emoji = true;
+    this.site.set("categories", [
+      {
+        id: 41,
+        name: "Ops Icon",
+        slug: "ops-icon",
+        style_type: "icon",
+        icon: "wrench",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 42,
+        name: "Site Feedback",
+        slug: "site-feedback",
+        style_type: "emoji",
+        emoji: "thought_balloon",
+        color: "808281",
+        read_restricted: false,
+      },
+      {
+        id: 43,
+        name: "Staff",
+        slug: "staff",
+        style_type: "emoji",
+        emoji: "shield",
+        color: "E45735",
+        read_restricted: true,
+      },
+      {
+        id: 44,
+        name: "Design",
+        slug: "design",
+        style_type: "square",
+        color: "8B5CF6",
+        read_restricted: false,
+      },
+      {
+        id: 45,
+        name: "Sub Design",
+        slug: "sub-design",
+        style_type: "square",
+        color: "00FF00",
+        parent_category_id: 44,
+        read_restricted: true,
+      },
+    ]);
+
+    await render(
+      <template><CommandCenter @initialScope="entities" /></template>
+    );
+
+    assert
+      .dom('[data-command-id="category:41"] .d-icon-wrench')
+      .exists("renders category icon");
+    assert.strictEqual(
+      getComputedStyle(
+        find('[data-command-id="category:41"] .command-center__item-icon')
+      ).color,
+      "rgb(228, 87, 53)",
+      "applies category color to icon prefix"
+    );
+    assert
+      .dom(
+        '[data-command-id="category:41"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders lock badge on restricted icon category");
+
+    assert
+      .dom(
+        '[data-command-id="category:42"] .command-center__item-emoji .emoji[title="thought_balloon"]'
+      )
+      .exists("renders emoji for emoji-styled category");
+    assert
+      .dom('[data-command-id="category:42"] .command-center__item-swatch')
+      .doesNotExist("does not render square swatch for emoji-styled category");
+
+    assert
+      .dom(
+        '[data-command-id="category:43"] .command-center__item-emoji .emoji[title="shield"]'
+      )
+      .exists("renders emoji for restricted emoji category");
+    assert
+      .dom(
+        '[data-command-id="category:43"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders lock badge on restricted emoji category");
+
+    assert.strictEqual(
+      getComputedStyle(
+        find('[data-command-id="category:44"] .command-center__item-swatch')
+      ).backgroundColor,
+      "rgb(139, 92, 246)",
+      "renders solid square swatch for square-styled category"
+    );
+
+    assert
+      .dom('[data-command-id="category:45"] .command-center__item-swatch')
+      .hasAttribute(
+        "style",
+        /linear-gradient\(90deg,\s*#8B5CF6 50%,\s*#00FF00 50%\)/i,
+        "renders dual-color square gradient for subcategory"
+      );
+    assert
+      .dom(
+        '[data-command-id="category:45"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders lock badge on restricted square category");
+  });
 });
