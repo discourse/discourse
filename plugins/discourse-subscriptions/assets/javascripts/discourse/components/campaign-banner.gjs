@@ -6,6 +6,7 @@ import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -45,12 +46,6 @@ export default class CampaignBanner extends Component {
       }
     }
 
-    if (this.isSidebar && this.shouldShow && this.site.desktopView) {
-      document.body.classList.add(SIDEBAR_BODY_CLASS);
-    } else {
-      document.body.classList.remove(SIDEBAR_BODY_CLASS);
-    }
-
     // makes sure to only play animation once, & not repeat on reload
     if (this.isGoalMet) {
       const successAnimationKey = this.keyValueStore.get(
@@ -77,16 +72,12 @@ export default class CampaignBanner extends Component {
       this.siteSettings.discourse_subscriptions_campaign_enabled
     ) {
       this.loading = true;
-      ajax("/s/contributors", { method: "get" }).then((result) => {
-        this.contributors = result;
-        this.loading = false;
-      });
+      ajax("/s/contributors", { method: "get" })
+        .then((result) => (this.contributors = result))
+        // The banner works without contributors.
+        .catch(() => {})
+        .finally(() => (this.loading = false));
     }
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-    document.body.classList.remove(SIDEBAR_BODY_CLASS);
   }
 
   get dropShadowColor() {
@@ -200,6 +191,12 @@ export default class CampaignBanner extends Component {
     );
   }
 
+  get sidebarBodyClass() {
+    if (this.isSidebar && this.shouldShow && this.site.desktopView) {
+      return SIDEBAR_BODY_CLASS;
+    }
+  }
+
   get subscribeRoute() {
     if (this.pricingTableEnabled) {
       return "subscriptions";
@@ -221,10 +218,10 @@ export default class CampaignBanner extends Component {
       key: "dismissed_campaign_banner",
       value: Date.now(),
     });
-    document.body.classList.remove(SIDEBAR_BODY_CLASS);
   }
 
   <template>
+    {{bodyClass this.sidebarBodyClass}}
     <div class={{if this.isGoalMet "goal-met"}} ...attributes>
       {{#if this.shouldShow}}
         <div
