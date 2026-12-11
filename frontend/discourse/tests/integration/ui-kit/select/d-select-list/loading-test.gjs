@@ -329,6 +329,31 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert.strictEqual(calls.length, requests, "no request in between");
     });
 
+    test("DSelectList hideSelected loads on while every loaded row is held", async function (assert) {
+      const held = tracked([1, 2]);
+      const offsets = [];
+      const load = async (filter, { offset = 0 }) => {
+        offsets.push(offset);
+        return {
+          options: FRUIT.slice(offset, offset + 2),
+          hasMore: offset + 2 < FRUIT.length,
+        };
+      };
+      const resolveValue = async (id) => FRUIT.find((item) => item.id === id);
+      await renderList(held, { hideSelected: true, load, resolveValue });
+      await settled();
+
+      assert.deepEqual(
+        rowNames(),
+        ["Cherry", "Date"],
+        "the next page fills the list in"
+      );
+      assert.deepEqual(offsets, [0, 2], "the source is asked for it");
+      assert
+        .dom(".d-select__empty")
+        .doesNotExist("the list never claims there are no results");
+    });
+
     test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
       const held = tracked([1]);
       await renderList(held, { hideSelected: true, options: FRUIT });

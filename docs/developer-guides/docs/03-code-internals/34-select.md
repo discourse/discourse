@@ -152,7 +152,8 @@ It returns an array of records or options, or `{ options, total?, hasMore?, curs
 - `opts.offset`, `opts.limit` (a page-size hint) and `opts.page` (1-based) say which page is
   asked. `opts.cursor` is the `cursor` of the previous page, passed back unchanged.
 - `hasMore: false` ends paging. `hasMore: true`, or a `total` above the loaded count, asks for
-  another page when the list scrolls. `total` also sizes the list for `aria-setsize`.
+  another page when the list scrolls to its end, or when none of the loaded options is left to
+  show, as with `@hideSelected`. `total` also sizes the list for `aria-setsize`.
 - Two pages in a row that add nothing new stop paging, whatever the source says.
 - `@maxLoaded` stops after that many options and shows a hint to narrow the search. Lists have no
   ceiling by default. Rendering is windowed, so a long list costs only the rows on screen.
