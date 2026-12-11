@@ -31,7 +31,11 @@ module DiscourseAi
 
       def self.options
         built_ins.map do |tool|
-          { id: "builtin:#{tool.name}", name: AiToolSerializer.new(tool).name, custom: false }
+          {
+            id: "builtin:#{tool.legacy_names.first || tool.name}",
+            name: AiToolSerializer.new(tool).name,
+            custom: false,
+          }
         end +
           custom_tools.map do |tool|
             {
@@ -48,7 +52,10 @@ module DiscourseAi
         source, id = reference.split(":", 2)
         case source
         when "builtin"
-          tool = built_ins.find { |candidate| candidate.name == id }
+          tools = built_ins
+          tool =
+            tools.find { |candidate| candidate.name == id } ||
+              tools.find { |candidate| candidate.legacy_names.include?(id) }
         when "custom"
           return if !id&.match?(/\A[1-9][0-9]*\z/)
           tool = custom_tools.find_by(id: id)

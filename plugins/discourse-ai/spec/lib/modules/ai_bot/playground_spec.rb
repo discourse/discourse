@@ -163,7 +163,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(options.map { |option| option[:feature_name] }).to eq(
           %w[context_compression bot bot],
         )
-        expect(prompts[1].tool_choice).to eq("categories")
+        expect(prompts[1].tool_choice).to eq("discourse_list_categories")
         expect(prompts.last.tool_choice).to be_nil
         expect(prompts.first.messages.last[:content]).to include(first_post.raw, large_result)
         expect(prompts.last.messages.map { |message| message[:content] }).to include(

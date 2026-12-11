@@ -132,8 +132,47 @@ RSpec.describe DiscourseAi::Mcp::ToolRegistry do
   end
 
   describe ".tool_classes_for_servers" do
-    fab!(:first_server) { Fabricate(:ai_mcp_server, name: "Jira") }
+    fab!(:first_server) { Fabricate(:ai_mcp_server, name: "Jira", auth_type: "none") }
     fab!(:second_server) { Fabricate(:ai_mcp_server, name: "GitHub") }
+
+    it "loads the canonical tool by default and honors an explicitly selected legacy alias" do
+      canonical = {
+        "name" => "discourse_list_topics",
+        "description" => "List topics",
+        "inputSchema" => {
+          "type" => "object",
+        },
+      }
+      legacy =
+        canonical.merge(
+          "name" => "discourse_topic_list",
+          "_meta" => {
+            "discourse.org/canonicalToolName" => canonical["name"],
+          },
+        )
+      described_class.stubs(:tool_definitions_for).with(first_server).returns([canonical, legacy])
+      agent = Fabricate(:ai_agent)
+      assignment = agent.ai_agent_mcp_servers.create!(ai_mcp_server: first_server)
+
+      expect(described_class.tool_classes_for_servers([first_server]).map(&:tool_name)).to eq(
+        [canonical["name"]],
+      )
+      expect(assignment.tools_for_serialization.pluck(:name)).to eq([canonical["name"]])
+      expect(DiscourseAi::Mcp::WorkflowTool.find(first_server.id, legacy["name"]).name).to eq(
+        legacy["name"],
+      )
+
+      assignment.update!(selected_tool_names: [legacy["name"]])
+      selected =
+        described_class.tool_classes_for_servers(
+          [first_server],
+          selected_tool_names_by_server: {
+            first_server.id => assignment.selected_tool_names,
+          },
+        )
+      expect(selected.map(&:tool_name)).to eq([legacy["name"]])
+      expect(assignment.tools_for_serialization.pluck(:name)).to eq([legacy["name"]])
+    end
 
     it "namespaces colliding tool names" do
       described_class

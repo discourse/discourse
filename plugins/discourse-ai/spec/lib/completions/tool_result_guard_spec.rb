@@ -82,6 +82,15 @@ RSpec.describe DiscourseAi::Completions::ToolResultGuard do
     expect(capped.last).to eq("tiny")
   end
 
+  it "keeps an oversized replacement valid JSON" do
+    text = numbered("Row", 6000)
+    replacement = { error: text }.to_json
+
+    expect(JSON.parse(guard.cap([text], replacements: [replacement]).sole)).to eq(
+      "error" => "tool_result_too_large",
+    )
+  end
+
   it "bounds huge results without tokenizing them in full" do
     text = numbered("Row", 400_000)
     allow(tokenizer).to receive(:encode).and_call_original

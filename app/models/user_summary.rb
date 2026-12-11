@@ -14,13 +14,15 @@ class UserSummary
   end
 
   def topics
-    Topic
-      .secured(@guardian)
-      .listable_topics
-      .visible
-      .where(user: @user)
-      .order("like_count DESC, created_at DESC")
-      .limit(MAX_SUMMARY_RESULTS)
+    topics =
+      Topic
+        .secured(@guardian)
+        .listable_topics
+        .visible
+        .where(user: @user)
+        .order("like_count DESC, created_at DESC")
+        .limit(MAX_SUMMARY_RESULTS)
+    SiteSetting.content_localization_enabled ? topics.includes(:localizations) : topics
   end
 
   def replies

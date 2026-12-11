@@ -15,36 +15,38 @@ module DiscourseDataExplorer
         },
       )
 
+    QUERY_PROPERTIES = {
+      name: {
+        type: "string",
+        minLength: 1,
+        maxLength: 255,
+        pattern: "\\S",
+      },
+      sql: {
+        type: "string",
+        minLength: 1,
+        maxLength: 100_000,
+        pattern: "\\S",
+      },
+      description: {
+        type: "string",
+        maxLength: 10_000,
+      },
+      group_ids: {
+        type: "array",
+        maxItems: 100,
+        uniqueItems: true,
+        items: {
+          type: "integer",
+          minimum: 0,
+        },
+      },
+      confirm_save: {
+        const: true,
+      },
+    }.freeze
     module Support
       module_function
-
-      def query!(id, guardian:, admin: false)
-        guardian.ensure_is_admin! if admin
-
-        query = Query.find(id)
-        if query.hidden || (!admin && !guardian.user_can_access_query?(query))
-          raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
-        end
-
-        query
-      rescue ActiveRecord::RecordNotFound
-        raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
-      end
-
-      def validate_fields!(arguments)
-        fields = arguments.slice("name", "sql", "description")
-        if fields.values.any? { |value| value.include?("\0") } ||
-             fields.slice("name", "sql").values.any?(&:blank?)
-          raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.invalid_fields")
-        end
-      end
-
-      def validate_groups!(group_ids)
-        return if group_ids.nil?
-        unless Group.where(id: group_ids).count == group_ids.uniq.size
-          raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.groups_not_found")
-        end
-      end
 
       def saved_query_json(query)
         {
@@ -55,19 +57,6 @@ module DiscourseDataExplorer
         }
       end
 
-      def log_change(request_context, action, query, arguments:)
-        details = {
-          query_id: query.id,
-          oauth_client_id: request_context.oauth_client_id,
-          fields: arguments.keys & %w[name sql description group_ids],
-        }
-        details[:group_ids] = arguments["group_ids"] if arguments.key?("group_ids")
-        StaffActionLogger.new(request_context.user).log_custom(
-          "data_explorer_query_#{action}",
-          details,
-        )
-      end
-
       def parameter_json(parameter)
         {
           identifier: parameter.identifier,
@@ -76,61 +65,60 @@ module DiscourseDataExplorer
           nullable: parameter.nullable,
         }
       end
-
-      def limit(value)
-        return SiteSetting.data_explorer_query_result_limit if value.nil?
-        return QUERY_RESULT_MAX_LIMIT if value == "ALL"
-
-        value
-      end
     end
 
     class CreateQuery
       REQUIRED_SCOPES = [WRITE_SCOPE].freeze
       OUTPUT_SCHEMA = SAVED_QUERY_SCHEMA
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          required: %w[name sql confirm_save],
+          **QUERY_PROPERTIES,
+        )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        Support.validate_fields!(arguments)
-        Support.validate_groups!(arguments["group_ids"])
-        query = nil
-        Query.transaction do
-          result =
-            ::DiscourseDataExplorer::CreateQuery.call(
-              guardian: request_context.guardian,
-              params: arguments.slice("name", "sql", "description", "group_ids"),
-            )
-          if result.failure?
-            raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.invalid_fields")
-          end
-          query = result.query
-          Support.log_change(request_context, "created", query, arguments:)
-        end
+        query =
+          QueryOperations.create!(
+            guardian: request_context.guardian,
+            fields: arguments.slice("name", "sql", "description", "group_ids"),
+            audit: {
+              oauth_client_id: request_context.oauth_client_id,
+            },
+          )
         DiscourseMcp::ToolHelpers.text_and_structured(Support.saved_query_json(query))
+      rescue QueryOperations::Failure => error
+        raise DiscourseMcp::ToolError,
+              I18n.t("discourse_data_explorer.mcp.#{error.code}", **error.details)
       end
     end
 
     class UpdateQuery
       REQUIRED_SCOPES = [WRITE_SCOPE].freeze
       OUTPUT_SCHEMA = SAVED_QUERY_SCHEMA
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          required: %w[id confirm_save],
+          **QUERY_PROPERTIES,
+          id: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
 
       def self.call(arguments:, request_context:)
         query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
-        query_params = arguments.slice("name", "sql", "description")
-        if query_params.empty? && !arguments.key?("group_ids")
-          raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.no_changes")
-        end
-        Support.validate_fields!(arguments)
-        Support.validate_groups!(arguments["group_ids"])
-        query.with_lock do
-          if query.hidden
-            raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
-          end
-          QueryUpdater.update(query:, query_params:, group_ids: arguments["group_ids"])
-          Support.log_change(request_context, "updated", query, arguments:)
-        end
+          QueryOperations.update!(
+            id: arguments.fetch("id"),
+            guardian: request_context.guardian,
+            fields: arguments.slice("name", "sql", "description", "group_ids"),
+            audit: {
+              oauth_client_id: request_context.oauth_client_id,
+            },
+          )
         DiscourseMcp::ToolHelpers.text_and_structured(Support.saved_query_json(query))
+      rescue QueryOperations::Failure => error
+        raise DiscourseMcp::ToolError,
+              I18n.t("discourse_data_explorer.mcp.#{error.code}", **error.details)
       end
     end
 
@@ -141,18 +129,30 @@ module DiscourseDataExplorer
           id: DiscourseMcp::OutputSchema::INTEGER,
           deleted: DiscourseMcp::OutputSchema::BOOLEAN,
         )
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          id: {
+            type: "integer",
+            minimum: 1,
+          },
+          confirm_delete: {
+            const: true,
+          },
+        )
 
       def self.call(arguments:, request_context:)
         query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
-        query.with_lock do
-          if query.hidden
-            raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
-          end
-          QueryDestroyer.destroy(query:)
-          Support.log_change(request_context, "deleted", query, arguments:)
-        end
+          QueryOperations.delete!(
+            id: arguments.fetch("id"),
+            guardian: request_context.guardian,
+            audit: {
+              oauth_client_id: request_context.oauth_client_id,
+            },
+          )
         DiscourseMcp::ToolHelpers.text_and_structured(id: query.id, deleted: true)
+      rescue QueryOperations::Failure => error
+        raise DiscourseMcp::ToolError,
+              I18n.t("discourse_data_explorer.mcp.#{error.code}", **error.details)
       end
     end
 
@@ -184,7 +184,11 @@ module DiscourseDataExplorer
 
       def self.call(arguments:, request_context:)
         query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
+          QueryOperations.find_visible!(
+            arguments.fetch("id"),
+            guardian: request_context.guardian,
+            admin: true,
+          )
 
         DiscourseMcp::ToolHelpers.text_and_structured(
           id: query.id,
@@ -197,6 +201,9 @@ module DiscourseDataExplorer
           param_info:
             query.params.uniq(&:identifier).map { |parameter| Support.parameter_json(parameter) },
         )
+      rescue QueryOperations::Failure => error
+        raise DiscourseMcp::ToolError,
+              I18n.t("discourse_data_explorer.mcp.#{error.code}", **error.details)
       end
     end
 
@@ -240,26 +247,12 @@ module DiscourseDataExplorer
         )
 
       def self.call(arguments:, request_context:)
-        query = Support.query!(arguments.fetch("id"), guardian: request_context.guardian)
-        QueryRunRateLimiter.perform!(query_id: query.id)
-        query.record_run!
-
         result =
-          QueryRunner.run(
-            query,
-            arguments["params"],
-            current_user: request_context.user,
-            explain: arguments.fetch("explain", false),
-            limit: Support.limit(arguments["limit"]),
+          QueryOperations.run(
+            id: arguments.fetch("id"),
+            guardian: request_context.guardian,
+            **arguments.slice("params", "explain", "limit").symbolize_keys,
           )
-
-        if result[:error]
-          raise DiscourseMcp::ToolError,
-                I18n.t(
-                  "discourse_data_explorer.mcp.query_failed",
-                  message: QueryErrorFormatter.message(result[:error]),
-                )
-        end
 
         output = {
           columns: result[:columns],
@@ -269,8 +262,10 @@ module DiscourseDataExplorer
         }
         output[:explain] = result[:explain] if result[:explain]
         output[:relations] = result[:relations] if result[:relations].present?
-
         DiscourseMcp::ToolHelpers.text_and_structured(output)
+      rescue QueryOperations::Failure => error
+        raise DiscourseMcp::ToolError,
+              I18n.t("discourse_data_explorer.mcp.#{error.code}", **error.details)
       end
     end
   end

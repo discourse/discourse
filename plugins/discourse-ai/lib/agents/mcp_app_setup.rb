@@ -204,13 +204,7 @@ module DiscourseAi
 
       # The tools apps are offered: turned on and working on this site.
       def self.exposed_tools
-        exposed = McpPrimitive.exposed.where(kind: "tool").pluck(:identifier).to_set
-        return [] if exposed.empty?
-
-        DiscourseMcp
-          .registry
-          .all(:tool)
-          .select { |tool| exposed.include?(tool.identifier) && tool.available? }
+        DiscourseMcp::Catalog.exposed(:tool)
       end
 
       # Whether the user may grant an app the access at least one of the tools

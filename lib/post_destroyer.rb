@@ -7,6 +7,27 @@
 class PostDestroyer
   TOPIC_CLOSED_BY_AUTHOR_DELETION = "topic_closed_by_author_deletion"
 
+  def self.set_deleted_by_author(post_id:, guardian:, deleted:)
+    actor = guardian.user or raise Discourse::InvalidAccess
+    raise Discourse::InvalidParameters.new(:deleted) if [true, false].exclude?(deleted)
+
+    posts = deleted ? Post.all : Post.with_deleted
+    post = posts.find_by(id: post_id, user_id: actor.id)
+    return unless post
+
+    post.topic ||= Topic.with_deleted.find_by(id: post.topic_id)
+    if deleted
+      guardian.ensure_can_delete_post_or_topic!(post)
+    else
+      guardian.ensure_can_recover_post!(post)
+    end
+    yield post if block_given?
+
+    destroyer = new(actor, post)
+    deleted ? destroyer.destroy : destroyer.recover
+    post
+  end
+
   def self.destroy_old_hidden_posts
     Post
       .where(deleted_at: nil, hidden: true)

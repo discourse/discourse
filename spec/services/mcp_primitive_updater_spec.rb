@@ -101,7 +101,7 @@ describe McpPrimitiveUpdater do
           .registry
           .all
           .select(&:default_enabled?)
-          .map { |primitive| [primitive.kind.to_s, primitive.identifier] }
+          .map { |primitive| [primitive.kind.to_s, primitive.policy_identifier] }
 
       expect(defaults).to be_present
       expect(McpPrimitive.exposed.pluck(:kind, :identifier)).to match_array(defaults)

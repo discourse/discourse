@@ -2,6 +2,11 @@
 
 module DiscourseSolved
   class SolvedTopic < ActiveRecord::Base
+    def self.set_solution(guardian:, post_id:, accepted:)
+      service = accepted ? AcceptAnswer : UnacceptAnswer
+      service.call(guardian:, params: { post_id: })
+    end
+
     self.table_name = "discourse_solved_solved_topics"
 
     # TODO: Remove these columns fully in a future migration

@@ -177,6 +177,51 @@ RSpec.describe ReviewableAiToolAction do
       expect(topic.reload.closed).to eq(true)
     end
 
+    it "rechecks the requester's permission when another staff member approves" do
+      requester = Fabricate(:moderator)
+      tool_action =
+        create_tool_action(
+          tool_name: "discourse_set_topic_pin",
+          params: {
+            topic_id: topic.id,
+            mode: "global",
+          },
+        )
+      reviewable = create_reviewable(tool_action)
+      reviewable.update!(payload: reviewable.payload.merge("requester_user_id" => requester.id))
+      requester.update!(moderator: false)
+
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(reviewable.reload).to be_pending
+      expect(topic.reload.pinned_at).to be_nil
+
+      requester.update!(moderator: true)
+      expect(reviewable.perform(admin, :approve)).to be_success
+      expect(topic.reload).to be_pinned_globally
+    end
+
+    it "uses the source conversation when approving a personal message reply" do
+      source = Fabricate(:private_message_post, user: admin, recipient: bot_user)
+      reply = "A reply approved by the original requester."
+      tool_action =
+        create_tool_action(
+          tool_name: "discourse_create_post",
+          post_id: source.id,
+          params: {
+            topic_id: source.topic_id,
+            raw: reply,
+          },
+        )
+      reviewable = create_reviewable(tool_action)
+      reviewable.update!(payload: reviewable.payload.merge("requester_user_id" => admin.id))
+
+      other_admin = Fabricate(:admin)
+      expect { reviewable.perform(other_admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+
+      expect(reviewable.perform(admin, :approve).success?).to eq(true)
+      expect(source.topic.posts.last).to have_attributes(user_id: admin.id, raw: reply)
+    end
+
     it "executes inline approval from the bot post containing its approval card" do
       source_post = Fabricate(:post, topic: topic)
       tool_action = create_tool_action(post_id: source_post.id)

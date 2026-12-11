@@ -51,21 +51,24 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_found"))
           end
 
-          if !guardian.can_close_topic?(topic)
-            return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_allowed"))
-          end
-
           if reason.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.no_reason"))
           end
 
           closed = !!parameters[:closed]
 
-          opts = {}
-          opts[:message] = reason if !!parameters[:public_reason]
-          TopicStatusUpdater.new(topic, acting_user).update!("closed", closed, opts)
+          TopicStatusUpdater.set_closed(
+            topic:,
+            guardian:,
+            closed:,
+            actor: acting_user,
+            message: (reason if parameters[:public_reason]),
+            audit_and_archive: false,
+          )
 
           { status: "success", message: I18n.t("discourse_ai.ai_bot.close_topic.success") }
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_allowed"))
         end
 
         def description_args

@@ -2,6 +2,41 @@
 
 TopicStatusUpdater =
   Struct.new(:topic, :user) do
+    def self.set_closed(
+      topic:,
+      guardian:,
+      closed:,
+      actor: guardian.user,
+      message: nil,
+      audit_and_archive: true
+    )
+      guardian.ensure_can_close_topic!(topic)
+      raise Discourse::InvalidParameters.new(:closed) if [true, false].exclude?(closed)
+
+      if audit_and_archive
+        topic.update_status("closed", closed, actor, message:) if topic.closed != closed
+      else
+        new(topic, actor).update!("closed", closed, message:)
+      end
+      topic.reload
+    end
+
+    def self.set_pin(topic:, guardian:, mode:)
+      raise Discourse::InvalidParameters.new(:mode) if %w[category global unpin].exclude?(mode)
+      if mode == "global"
+        guardian.ensure_can_moderate!(topic)
+      else
+        guardian.ensure_can_pin_unpin_topic!(topic)
+      end
+
+      topic.update_status(
+        mode == "global" ? "pinned_globally" : "pinned",
+        mode != "unpin",
+        guardian.user,
+      )
+      topic.reload
+    end
+
     def update!(status, enabled, opts = {})
       status = Status.new(status, enabled)
       previous_pin = topic.slice(:pinned_at, :pinned_globally, :pinned_until) if status.pinned? ||

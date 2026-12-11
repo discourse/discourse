@@ -20,6 +20,71 @@ class GroupDirectoryQuery
 
   Result = Data.define(:groups, :total, :type_filters, :order, :memberships)
 
+  MemberPage = Data.define(:users, :memberships, :total)
+  RequestPage = Data.define(:requests, :total)
+
+  def self.find_visible(guardian, id: nil, name: nil)
+    name = name.to_s.strip.presence
+    return if id.present? == name.present?
+
+    groups = Group.visible_groups(guardian.user)
+    return groups.find_by(id:) if id
+
+    groups.find_by("LOWER(groups.name) = ?", name.downcase)
+  end
+
+  def self.member_page(
+    group,
+    guardian:,
+    offset:,
+    limit:,
+    filter: nil,
+    order: "username",
+    ascending: true
+  )
+    guardian.ensure_can_see_group_members!(group)
+    users = filter_users(group.listed_users.includes(:user_option, :user_stat), filter, guardian)
+    direction = ascending ? "ASC" : "DESC"
+    sort =
+      case order
+      when "last_posted_at", "last_seen_at"
+        "users.#{order} #{direction} NULLS LAST"
+      when "added_at"
+        "group_users.created_at #{direction}"
+      else
+        "users.username_lower #{direction}"
+      end
+    users = users.reorder(Arel.sql(sort), username_lower: direction.downcase.to_sym)
+    total = users.count
+    users = users.offset(offset).limit(limit).to_a
+    memberships = group.group_users.where(user: users).index_by(&:user_id)
+    MemberPage.new(users:, memberships:, total:)
+  end
+
+  def self.request_page(group, guardian:, offset:, limit:, filter: nil, ascending: true)
+    guardian.ensure_can_edit!(group)
+    requests = group.group_requests.includes(:user)
+    if filter.present?
+      matching_users = filter_users(group.requesters, filter, guardian)
+      requests = requests.where(user_id: matching_users.select("users.id"))
+    end
+    direction = ascending ? :asc : :desc
+    requests = requests.order(created_at: direction, id: direction)
+    RequestPage.new(requests: requests.offset(offset).limit(limit).to_a, total: requests.count)
+  end
+
+  def self.filter_users(users, filter, guardian)
+    return users if filter.blank?
+
+    filter = filter.split(",") if filter.include?(",")
+    if guardian.is_admin?
+      users.filter_by_username_or_email(filter)
+    else
+      users.filter_by_username(filter)
+    end
+  end
+  private_class_method :filter_users
+
   def initialize(user:, guardian:, modifier_context:)
     @user = user
     @guardian = guardian

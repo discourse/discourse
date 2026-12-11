@@ -3,7 +3,9 @@
 class Draft < ActiveRecord::Base
   NEW_TOPIC = "new_topic"
   NEW_PRIVATE_MESSAGE = "new_private_message"
+  PRIVATE_MESSAGE_ACTION = "privateMessage"
   EXISTING_TOPIC = "topic_"
+  TOPIC_KEY = /\Atopic_(\d+)(?:_|\z)/
 
   belongs_to :user
 
@@ -15,6 +17,183 @@ class Draft < ActiveRecord::Base
 
   class OutOfSequence < StandardError
   end
+
+  PrivateMessageNotAllowed = Class.new(Discourse::InvalidAccess)
+  TopicNotFound = Class.new(StandardError)
+  LimitExceeded = Class.new(StandardError)
+  ContentTooLong = Class.new(StandardError)
+  ReadResult = Data.define(:sequence, :data)
+
+  def self.read(
+    guardian:,
+    key:,
+    sequence: nil,
+    include_private_messages: false,
+    requester_only: false
+  )
+    raise Discourse::InvalidAccess unless guardian.authenticated?
+    raise Discourse::InvalidParameters unless key.is_a?(String) && key.length.between?(1, 40)
+
+    if !sequence.nil?
+      sequence = Discourse::Utils.exact_integer(sequence)
+      raise Discourse::InvalidParameters unless sequence && sequence >= 0
+    end
+
+    if !include_private_messages && key.start_with?(NEW_PRIVATE_MESSAGE)
+      raise PrivateMessageNotAllowed
+    end
+
+    user = guardian.user
+    topic_scope =
+      visible_topic_scope_for_key(key, guardian:, deleted: requester_only ? :visible : :include)
+    if topic_scope
+      archetype = topic_scope.pick(:archetype)
+      if archetype == Archetype.private_message
+        if (requester_only || !include_private_messages) &&
+             !topic_scope.private_messages_for_user(user).exists?
+          archetype = nil
+        elsif !include_private_messages
+          raise PrivateMessageNotAllowed
+        end
+      end
+    end
+
+    sequence ||= DraftSequence.current(user, key)
+    draft = get(user, key, sequence)
+    return if draft.blank? || (topic_scope && archetype.nil?)
+
+    data = JSON.parse(draft)
+    data = {} if !data.is_a?(Hash)
+    if !include_private_messages &&
+         (
+           data["action"] == PRIVATE_MESSAGE_ACTION ||
+             data["archetypeId"] == Archetype.private_message
+         )
+      raise PrivateMessageNotAllowed
+    end
+
+    ReadResult.new(sequence:, data:)
+  rescue JSON::ParserError
+    ReadResult.new(sequence:, data: {})
+  end
+
+  def self.visible_topic_scope_for_key(key, guardian:, deleted: :include)
+    match = key.match(TOPIC_KEY)
+    return unless match
+
+    guardian.visible_topic_scope(Topic.with_deleted.where(id: match[1].to_i), deleted:)
+  end
+
+  def self.private_message_draft?(key, guardian:, action: nil, archetype: nil)
+    if key.start_with?(NEW_PRIVATE_MESSAGE) || action == PRIVATE_MESSAGE_ACTION ||
+         archetype == Archetype.private_message
+      return true
+    end
+
+    visible_topic_scope_for_key(key, guardian:)&.private_messages&.exists?
+  end
+
+  def self.write(
+    guardian:,
+    key:,
+    reply:,
+    title: nil,
+    category_id: nil,
+    tags: nil,
+    action: nil,
+    sequence: 0,
+    include_private_messages: false,
+    requester_only: false
+  )
+    user = guardian.user or raise Discourse::InvalidAccess
+    sequence = write_sequence!(key, sequence)
+    archetype = writable_topic_archetype!(key, guardian:, requester_only:)
+
+    action ||= default_write_action(key)
+    existing = find_by(user:, draft_key: key)
+    ensure_draft_write_access!(key, guardian:, existing:, action:, include_private_messages:)
+    raise LimitExceeded if !existing && where(user:).count >= SiteSetting.max_drafts_per_user
+
+    data = { reply:, action:, title:, categoryId: category_id }.compact
+    data[:tags] = tags if tags.present?
+    data[:archetypeId] = archetype if archetype == Archetype.private_message
+    if (match = key.match(/\Atopic_(\d+)\z/))
+      data[:topic_id] = match[1].to_i
+    end
+    serialized = data.to_json
+    raise ContentTooLong if serialized.length > SiteSetting.max_draft_length
+
+    set(user, key, sequence, serialized)
+  end
+
+  def self.delete_for_user(
+    guardian:,
+    key:,
+    sequence:,
+    include_private_messages: false,
+    requester_only: false
+  )
+    user = guardian.user or raise Discourse::InvalidAccess
+    sequence = write_sequence!(key, sequence)
+    writable_topic_archetype!(key, guardian:, requester_only:) if requester_only
+    existing = find_by(user:, draft_key: key)
+    ensure_draft_write_access!(key, guardian:, existing:, include_private_messages:)
+    clear(user, key, sequence)
+  end
+
+  def self.writable_topic_archetype!(key, guardian:, requester_only:)
+    scope = visible_topic_scope_for_key(key, guardian:)
+    return unless scope
+
+    if requester_only
+      scope = scope.where(deleted_at: nil)
+      scope =
+        scope
+          .where.not(archetype: Archetype.private_message)
+          .or(scope.private_messages_for_user(guardian.user))
+    end
+    scope.pick(:archetype) or raise TopicNotFound
+  end
+  private_class_method :writable_topic_archetype!
+
+  def self.write_sequence!(key, sequence)
+    sequence = Discourse::Utils.exact_integer(sequence)
+    unless key.is_a?(String) && key.length.between?(1, 40) && sequence && sequence >= 0
+      raise Discourse::InvalidParameters
+    end
+    sequence
+  end
+  private_class_method :write_sequence!
+
+  def self.ensure_draft_write_access!(
+    key,
+    guardian:,
+    existing:,
+    include_private_messages:,
+    action: nil
+  )
+    return if include_private_messages
+
+    data = existing&.parsed_data
+    data = {} unless data.is_a?(Hash)
+    if action == PRIVATE_MESSAGE_ACTION ||
+         private_message_draft?(
+           key,
+           guardian:,
+           action: data["action"],
+           archetype: data["archetypeId"],
+         )
+      raise PrivateMessageNotAllowed
+    end
+  end
+  private_class_method :ensure_draft_write_access!
+
+  def self.default_write_action(key)
+    return "createTopic" if key == NEW_TOPIC
+    return PRIVATE_MESSAGE_ACTION if key == NEW_PRIVATE_MESSAGE
+    "reply" if key.match?(/\Atopic_\d+\z/)
+  end
+  private_class_method :default_write_action
 
   def self.set(user, key, sequence, data, owner = nil, force_save: false)
     return 0 if !User.human_user_id?(user.id)

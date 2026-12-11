@@ -426,6 +426,29 @@ en:
     tools:
       custom_name: "%{name} (custom)"
       catalog_names:
+        create_topic: "Create topic"
+        create_post: "Reply to topic"
+        update_topic: "Update topic"
+        set_topic_pin: "Pin or unpin topic"
+        set_post_deleted: "Delete or restore post"
+        get_current_user: "Get current user"
+        list_bookmarks: "List bookmarks"
+        get_draft: "Get draft"
+        save_draft: "Save draft"
+        delete_draft: "Delete draft"
+        list_notifications: "List notifications"
+        list_private_messages: "List personal messages"
+        read_private_message: "Read personal message"
+        create_private_message: "Send personal message"
+        reply_private_message: "Reply to personal message"
+        invite_to_private_message: "Invite to personal message"
+        list_events: "List events"
+        get_source_version: "Get source version"
+        read_source: "Read source"
+        search_source: "Search source"
+        list_authoring_guides: "List authoring guides"
+        read_authoring_guide: "Read authoring guide"
+        get_setup_guide: "Get site setup guide"
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
         create_category: "Create category"
@@ -435,8 +458,22 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_user: "Get user"
+        get_user_summary: "Get user summary"
+        list_user_posts: "List user posts"
+        list_user_actions: "List user actions"
+        list_directory_items: "List directory items"
         list_categories: "List categories"
         list_tags: "List tags"
+        list_topics: "List topics"
+        filter_topics: "Filter topics"
+        list_latest_posts: "List latest posts"
+        get_topic_view_stats: "Get topic view stats"
+        search_topics: "Search topics"
+        search_posts: "Search posts"
+        read: "Read topic"
+        read_post: "Read post"
+        get_post_replies: "Get post replies"
         set_category_permissions: "Set category permissions"
       presets:
         browse_web_jina:
@@ -682,6 +719,41 @@ en:
         summary: "Consulting %{agent}"
         failed: "The delegated task could not be completed."
         unknown_agent: "subagent"
+      forum_read:
+        requester_conversation_required: "Enable Read private and use a conversation between the requester and the agent."
+        invalid_personal_read_limit: "Use a limit from 1 to 100."
+        draft_too_large: "This draft is too large to read with the current agent."
+        private_draft_disabled: "Turn on Include personal messages to read this draft."
+        invalid_draft: "Provide a draft key and an optional non-negative sequence number."
+        invalid_mailbox: "Use a valid mailbox, a non-negative page, and a page size from 1 to 100."
+        invalid_message_page: "Use a positive ID, a positive start post number, and a page size from 1 to 50."
+        events_disabled: "Events are disabled on this site."
+        invalid_event_limit: "Use an event limit from 1 to 100."
+        repository_access_required: "Enable Read private and use this tool in a conversation between the requesting administrator and the agent."
+        source_page_too_large: "The page is too large. Request fewer lines."
+        invalid_source_page: "Provide a valid path, start line, and page size."
+        invalid_source_search: "Provide a search of 3 to 200 characters and a limit from 1 to 50."
+        working_tree_disabled: "Working tree access is disabled for this tool. Use committed mode."
+        guide_catalog_too_large: "The authoring guide list is too large for this agent."
+        setup_guide_too_large: "Reduce the site details included with the setup guide."
+        invalid_page: "Use a positive start post number and a page size from 1 to 50, without an exact post selection."
+        invalid_post_numbers: "Provide post numbers as an array."
+        page_too_large: "The page is too large. Request fewer posts or read one post by ID."
+        invalid_post_selector: "Use a positive post ID or a topic ID and post number."
+        invalid_selection: "Provide a selection mode and its matching arguments. Request up to 50 posts and use positive post IDs and numbers."
+        invalid_reply_selector: "Provide a positive post ID, a valid reply mode, and a non-negative post number if paging."
+        replies_too_large: "The reply result is too large. Try direct replies or read one post by ID."
+        invalid_feed: "Use a positive post ID for the cursor, a limit from 1 to 50, and a boolean replies-only option."
+        invalid_list_limit: "Use a limit from 1 to 50."
+        invalid_topic_filter: "Use a valid topic view, a non-negative page number, and a page size from 1 to 50."
+        reduce_limit: "The result is too large. Use a smaller limit."
+        reduce_page_size: "The result is too large. Use a smaller page size."
+        reduce_date_range: "The result is too large. Use a shorter date range."
+        reduce_search_scope: "The result is too large. Narrow the search query."
+        user_summary_too_large: "The summary is too large. Read the profile or list a page of posts."
+        invalid_user_post_page: "Use a non-negative page number and a limit from 1 to 50."
+        invalid_user_action_filter: "Use supported activity filters, a non-negative offset, and a limit from 1 to 100."
+        invalid_directory_filters: "Use valid directory filters, a page from 0 to 10, and a limit from 1 to 50."
       read_post:
         unknown_post: "post"
       tool_errors:
@@ -966,6 +1038,96 @@ en:
       summarizing: "Summarizing topic"
       searching: "Searching for: '%{query}'"
       tool_options:
+        list_reports:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        get_report:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_site_settings:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_webhooks:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        get_webhook:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_webhook_deliveries:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_themes:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        get_theme:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+          include_theme_code:
+            name: "Include theme code"
+            description: "Return source code in the tool result. Requires Read private."
+        get_query:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+          include_query_sql:
+            name: "Include query SQL"
+            description: "Return the saved SQL in the tool result. Requires Read private."
+        run_query:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_groups:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        get_group:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_group_members:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_group_membership_requests:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_group_posts:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        search_tag_groups:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_tag_groups:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        get_tag_group:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_user_accounts:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        read_documentation_index:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
+        list_unindexed_documentation_topics:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s access in a private conversation with the agent."
         researcher:
           researcher_llm:
             name: "LLM"
@@ -1011,6 +1173,193 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        get_post_replies:
+          read_private:
+            name: "Read private"
+            description: "Allow access to replies the requesting user can see in a private conversation with the agent"
+        list_topics:
+          read_private:
+            name: "Read private"
+            description: "Include topics from restricted categories the requesting user can see in a private conversation with the agent."
+        filter_topics:
+          read_private:
+            name: "Read private"
+            description: "Include topics from restricted categories the requesting user can see in a private conversation with the agent."
+        list_latest_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from restricted categories the requesting user can see in a private conversation with the agent."
+        get_topic_view_stats:
+          read_private:
+            name: "Read private"
+            description: "Allow view stats for topics the requesting user can see in a private conversation with the agent."
+        search_topics:
+          read_private:
+            name: "Read private"
+            description: "Search restricted categories the requesting user can see in a private conversation with the agent."
+          search_private_messages:
+            name: "Search personal messages"
+            description: "Allow private-message search operators in a private conversation with the agent. Requires Read private. Searches only the requesting user's messages."
+        search_posts:
+          read_private:
+            name: "Read private"
+            description: "Search restricted categories the requesting user can see in a private conversation with the agent."
+          search_private_messages:
+            name: "Search personal messages"
+            description: "Allow private-message search operators in a private conversation with the agent. Requires Read private. Searches only the requesting user's messages."
+        get_user:
+          read_private:
+            name: "Read private"
+            description: "Use the requesting user's profile access in a private conversation with the agent."
+        get_user_summary:
+          read_private:
+            name: "Read private"
+            description: "Use the requesting user's profile and topic access in a private conversation with the agent."
+        list_user_posts:
+          read_private:
+            name: "Read private"
+            description: "Use the requesting user's forum post access in a private conversation with the agent."
+        list_user_actions:
+          read_private:
+            name: "Read private"
+            description: "Use the requesting user's access in a private conversation with the agent."
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include selected action types from personal messages the requester belongs to. Requires Read private."
+        list_directory_items:
+          read_private:
+            name: "Read private"
+            description: "Use the requesting user's directory and group access in a private conversation with the agent."
+        get_current_user:
+          read_private:
+            name: "Read private"
+            description: "Read the requester's identity in a conversation between the requester and the agent."
+        list_bookmarks:
+          read_private:
+            name: "Read private"
+            description: "Read the requester's bookmark list in a conversation between the requester and the agent."
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include data related to personal messages. Requires Read private."
+          include_chat:
+            name: "Include chat bookmarks"
+            description: "Include bookmarks for chat messages. Requires Read private."
+        get_draft:
+          read_private:
+            name: "Read private"
+            description: "Read the requester's drafts in a conversation between the requester and the agent."
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include data related to personal messages. Requires Read private."
+        save_draft:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Allow saving personal-message drafts in a conversation between the requester and the agent."
+        delete_draft:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Allow deleting personal-message drafts in a conversation between the requester and the agent."
+        list_notifications:
+          read_private:
+            name: "Read private"
+            description: "Read the requester's notifications in a conversation between the requester and the agent."
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include data related to personal messages. Requires Read private."
+          include_chat:
+            name: "Include chat notifications"
+            description: "Include notifications about the requester’s chat activity. Requires Read private."
+          include_moderation:
+            name: "Include review queue notifications"
+            description: "Include review queue mentions when the requester can see the queue. Requires Read private."
+        list_chat_channels:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s chat access in a private conversation with the agent."
+          include_direct_messages:
+            name: "Include direct messages"
+            description: "Include direct messages the requester belongs to. Requires Read private."
+        get_chat_messages:
+          read_private:
+            name: "Read private"
+            description: "Use the requester’s chat access in a private conversation with the agent."
+          include_direct_messages:
+            name: "Include direct messages"
+            description: "Include direct messages the requester belongs to. Requires Read private."
+        create_chat_message:
+          include_direct_messages:
+            name: "Include direct messages"
+            description: "Allow the agent to send messages in direct chats the requester belongs to."
+        get_review_queue_count:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Count reviews of personal messages and direct chats the requester belongs to."
+        get_reviewable:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include review items for personal messages and direct chats the requester belongs to."
+        list_reviewable_topics:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include personal message topics the requester belongs to."
+        get_post_revision:
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Read revisions in personal messages the requester belongs to."
+        list_private_messages:
+          read_private:
+            name: "Read private"
+            description: "Read the requester's mailboxes in a conversation between the requester and the agent."
+        read_private_message:
+          read_private:
+            name: "Read private"
+            description: "Read personal messages the requester belongs to in a conversation between the requester and the agent."
+        list_events:
+          read_private:
+            name: "Read private"
+            description: "Read restricted events the requester can see in a conversation with the agent."
+          include_private_messages:
+            name: "Include personal messages"
+            description: "Include events from the requester's personal messages. Requires Read private."
+        get_source_version:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+        read_source:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+          include_working_tree:
+            name: "Allow working tree reads"
+            description: "Allow reading tracked local files, including unpublished changes."
+        search_source:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+          include_working_tree:
+            name: "Allow working tree search"
+            description: "Allow searching tracked local files, including unpublished changes."
+        list_authoring_guides:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+        read_authoring_guide:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+        get_setup_guide:
+          read_private:
+            name: "Read private"
+            description: "Allow access in a conversation between the requesting administrator and the agent."
+          include_themes:
+            name: "Include theme details"
+            description: "Include the default theme and its color palettes."
+          include_categories:
+            name: "Include categories"
+            description: "Include categories visible to the requesting administrator."
+          include_topics:
+            name: "Include setup topics"
+            description: "Include the welcome, guidelines, terms, and privacy topics the requester can see."
         search:
           search_private:
             name: "Search Private"
@@ -1048,6 +1397,59 @@ en:
           name: "Code execution (native)"
           help: "Lets the model write and run Python code in the provider's sandbox, when the agent is forced to a supported Gemini LLM."
       tool_summary:
+        list_reports: "List reports"
+        get_report: "Get report"
+        list_site_settings: "List site settings"
+        update_site_setting: "Update site setting"
+        list_webhooks: "List webhooks"
+        get_webhook: "Get webhook"
+        list_webhook_deliveries: "List webhook deliveries"
+        create_webhook: "Create webhook"
+        update_webhook: "Update webhook"
+        delete_webhook: "Delete webhook"
+        ping_webhook: "Ping webhook"
+        redeliver_webhook_event: "Redeliver webhook event"
+        list_themes: "List themes"
+        get_theme: "Get theme"
+        create_theme: "Create theme"
+        update_theme: "Update theme"
+        delete_theme: "Delete theme"
+        install_theme: "Install theme"
+        sync_remote_theme: "Sync remote theme"
+        set_theme_code: "Set theme code"
+        upload_theme_asset: "Upload theme asset"
+        update_theme_setting: "Update theme setting"
+        update_theme_translations: "Update theme translations"
+        get_query: "Get Data Explorer query"
+        run_query: "Run Data Explorer query"
+        create_query: "Create Data Explorer query"
+        update_query: "Update Data Explorer query"
+        delete_query: "Delete Data Explorer query"
+        list_groups: "List groups"
+        get_group: "Get group"
+        list_group_members: "List group members"
+        list_group_membership_requests: "List group membership requests"
+        list_group_posts: "List group posts"
+        create_group: "Create group"
+        update_group: "Update group"
+        delete_group: "Delete group"
+        manage_group_members: "Manage group members"
+        invite_group_members: "Invite group members"
+        manage_group_owners: "Manage group owners"
+        manage_group_membership: "Manage group membership"
+        handle_group_membership_request: "Handle group membership request"
+        search_tag_groups: "Search tag groups"
+        list_tag_groups: "List tag groups"
+        get_tag_group: "Get tag group"
+        create_tag_group: "Create tag group"
+        update_tag_group: "Update tag group"
+        delete_tag_group: "Delete tag group"
+        list_user_accounts: "List user accounts"
+        create_user_account: "Create user account"
+        manage_user_activation: "Manage user activation"
+        read_documentation_index: "Read documentation index"
+        list_unindexed_documentation_topics: "List unindexed documentation topics"
+        edit_documentation_index: "Edit documentation index"
         load_admin_tools: "Load administration tools"
         tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
@@ -1072,6 +1474,11 @@ en:
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
+        create_topic: "Create topic"
+        create_post: "Reply to topic"
+        update_topic: "Update topic"
+        set_topic_pin: "Pin or unpin topic"
+        set_post_deleted: "Delete or restore post"
         suspend_user: "Suspend user"
         silence_user: "Silence user"
         unlist_topic: "Unlist topic"
@@ -1091,6 +1498,21 @@ en:
         move_posts: "Move posts"
         grant_badge: "Grant badge"
         list_reviewables: "List review queue"
+        unsuspend_user: "Unsuspend user"
+        unsilence_user: "Unsilence user"
+        get_review_queue_count: "Get review queue count"
+        update_user: "Update user profile"
+        set_user_status: "Set user status"
+        upload_file: "Upload file"
+        list_chat_channels: "List chat channels"
+        get_chat_messages: "Get chat messages"
+        create_chat_message: "Create chat message"
+        toggle_post_reaction: "Toggle post reaction"
+        set_topic_vote: "Set topic vote"
+        get_reviewable: "Get reviewable"
+        list_reviewable_topics: "List reviewable topics"
+        get_user_moderation_summary: "Get user moderation summary"
+        get_post_revision: "Get post revision"
         perform_reviewable_action: "Review queue action"
         add_reviewable_note: "Add review queue note"
         assign: "Assign topic"
@@ -1104,6 +1526,36 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        get_post_replies: "Get post replies"
+        list_topics: "List topics"
+        get_current_user: "Get current user"
+        list_bookmarks: "List bookmarks"
+        get_draft: "Get draft"
+        save_draft: "Save draft"
+        delete_draft: "Delete draft"
+        list_notifications: "List notifications"
+        list_private_messages: "List personal messages"
+        read_private_message: "Read personal message"
+        create_private_message: "Send personal message"
+        reply_private_message: "Reply to personal message"
+        invite_to_private_message: "Invite to personal message"
+        list_events: "List events"
+        get_source_version: "Get source version"
+        read_source: "Read source"
+        search_source: "Search source"
+        list_authoring_guides: "List authoring guides"
+        read_authoring_guide: "Read authoring guide"
+        get_setup_guide: "Get site setup guide"
+        filter_topics: "Filter topics"
+        list_latest_posts: "List latest posts"
+        get_topic_view_stats: "Get topic view stats"
+        search_topics: "Search topics"
+        search_posts: "Search posts"
+        get_user: "Get user"
+        get_user_summary: "Get user summary"
+        list_user_posts: "List user posts"
+        list_user_actions: "List user actions"
+        list_directory_items: "List directory items"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1125,6 +1577,59 @@ en:
         researcher: "Researching"
         researcher_dry_run: "Preparing research"
       tool_help:
+        list_reports: "List staff-visible site reports."
+        get_report: "Read a staff-visible site report."
+        list_site_settings: "List visible site settings with sensitive values hidden."
+        update_site_setting: "Set or reset a site setting after approval."
+        list_webhooks: "List configured webhooks."
+        get_webhook: "Read redacted details for one webhook."
+        list_webhook_deliveries: "List delivery statuses and times."
+        create_webhook: "Create a webhook after approval."
+        update_webhook: "Update a webhook after approval."
+        delete_webhook: "Delete a webhook after approval."
+        ping_webhook: "Send an approved test event to a webhook."
+        redeliver_webhook_event: "Redeliver a webhook event after approval."
+        list_themes: "List installed themes and components."
+        get_theme: "Read theme metadata and the current code revision."
+        create_theme: "Create a theme after approval."
+        update_theme: "Update a theme after approval."
+        delete_theme: "Delete a theme after approval."
+        install_theme: "Install an approved theme from a repository or an archive."
+        sync_remote_theme: "Check or update a remote theme after approval."
+        set_theme_code: "Save approved CSS or JavaScript and check compilation."
+        upload_theme_asset: "Upload an approved theme asset."
+        update_theme_setting: "Set or revert a theme setting after approval."
+        update_theme_translations: "Update theme translations after approval."
+        get_query: "Read a saved Data Explorer query as an administrator."
+        run_query: "Run a saved Data Explorer query the requester can access."
+        create_query: "Save a Data Explorer query after approval."
+        update_query: "Update a Data Explorer query after approval."
+        delete_query: "Hide a Data Explorer query after approval."
+        list_groups: "List groups visible to the requester."
+        get_group: "Read a visible group's settings."
+        list_group_members: "List visible group members."
+        list_group_membership_requests: "List requests for a group the requester can edit."
+        list_group_posts: "List visible posts by group members."
+        create_group: "Create a group after approval."
+        update_group: "Update a group the requester can manage."
+        delete_group: "Delete a group after approval."
+        manage_group_members: "Add or remove existing group members."
+        invite_group_members: "Invite people to a group after approval."
+        manage_group_owners: "Add or remove group owners after approval."
+        manage_group_membership: "Join or leave a group, or request membership as the requester."
+        handle_group_membership_request: "Approve or deny a pending group membership request."
+        search_tag_groups: "Search visible tag groups by name."
+        list_tag_groups: "List tag groups visible to staff."
+        get_tag_group: "Read one tag group's settings and permissions."
+        create_tag_group: "Create a tag group after approval."
+        update_tag_group: "Update a tag group's settings after approval."
+        delete_tag_group: "Delete a tag group after approval."
+        list_user_accounts: "List staff-visible account states."
+        create_user_account: "Create an account after approval. Active accounts receive password setup instructions."
+        manage_user_activation: "Activate, approve, or deactivate a user after approval."
+        read_documentation_index: "Read the category's documentation sidebar."
+        list_unindexed_documentation_topics: "List eligible topics missing from the documentation sidebar."
+        edit_documentation_index: "Apply an approved change to the documentation sidebar."
         load_admin_tools: "Load the administration tools needed for a request."
         tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
@@ -1149,6 +1654,11 @@ en:
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
+        create_topic: "Create a topic as the requester"
+        create_post: "Post a reply as the requester"
+        update_topic: "Update a topic's title, category, tags, or featured link"
+        set_topic_pin: "Pin a topic in its category or across the site, or unpin it"
+        set_post_deleted: "Delete or restore a post written by the requester"
         suspend_user: "Suspend (ban) a user, blocking them from logging in or posting"
         silence_user: "Silence a user, blocking them from posting while they can still read"
         unlist_topic: "List or unlist a topic"
@@ -1168,6 +1678,21 @@ en:
         move_posts: "Move posts to a new or existing topic"
         grant_badge: "Grant a badge to a user"
         list_reviewables: "List pending review queue items with optional filtering"
+        unsuspend_user: "Remove a user suspension after staff approval"
+        unsilence_user: "Remove a user silence after staff approval"
+        get_review_queue_count: "Count visible review queue items"
+        update_user: "Update the requester’s profile and avatar"
+        set_user_status: "Set or clear the requester’s status"
+        upload_file: "Upload a file for the requester"
+        list_chat_channels: "List the requester’s followed chat channels"
+        get_chat_messages: "Read a page of chat messages"
+        create_chat_message: "Create a message in a visible chat channel"
+        toggle_post_reaction: "Toggle the requester’s reaction on a post"
+        set_topic_vote: "Cast or remove a topic vote for the requester"
+        get_reviewable: "Get one visible review queue item"
+        list_reviewable_topics: "List visible topics with pending review queue items"
+        get_user_moderation_summary: "Get staff-visible moderation counts for one user"
+        get_post_revision: "Get a visible revision of a post"
         perform_reviewable_action: "Perform an action on a review queue item"
         add_reviewable_note: "Add a note to a review queue item"
         assign: "Assign or unassign a topic to a user or group"
@@ -1183,6 +1708,36 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        get_post_replies: "Read reply relationships and reply posts on the forum"
+        list_topics: "List the latest visible topics"
+        get_current_user: "Identify the requesting user"
+        list_bookmarks: "List the requester's bookmarks"
+        get_draft: "Read a draft owned by the requester"
+        save_draft: "Save a draft owned by the requester"
+        delete_draft: "Delete a draft owned by the requester"
+        list_notifications: "List the requester's notifications"
+        list_private_messages: "List the requester's personal or group mailbox"
+        read_private_message: "Read a personal message the requester belongs to"
+        create_private_message: "Send a new personal message as the requester"
+        reply_private_message: "Send a reply as the requester"
+        invite_to_private_message: "Invite a recipient to a personal message"
+        list_events: "List upcoming events"
+        get_source_version: "Show the site's source revision"
+        read_source: "Read a page of tracked source"
+        search_source: "Find a string in tracked source"
+        list_authoring_guides: "List installed Discourse authoring guides"
+        read_authoring_guide: "Read an installed authoring guide"
+        get_setup_guide: "Read the site setup guide and selected site details"
+        filter_topics: "List topics that match a filter or show top or hot topics"
+        list_latest_posts: "List recent posts and continue from a post ID"
+        get_topic_view_stats: "Get daily view totals for a topic"
+        search_topics: "Find topics using Discourse keyword search"
+        search_posts: "Find posts and highlighted excerpts using Discourse keyword search"
+        get_user: "Look up a visible user profile by exact username"
+        get_user_summary: "Read profile-visible activity and summary information"
+        list_user_posts: "List a user's visible forum topics and replies"
+        list_user_actions: "List activity visible to the requesting user"
+        list_directory_items: "List activity from the user directory"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1201,6 +1756,59 @@ en:
         javascript_evaluator: "Evaluate JavaScript"
         researcher: "Research forum information using the AI Bot"
       tool_description:
+        list_reports: "Listing reports"
+        get_report: "Reading report"
+        list_site_settings: "Listing site settings"
+        update_site_setting: "Updating site setting"
+        list_webhooks: "Listing webhooks"
+        get_webhook: "Reading webhook"
+        list_webhook_deliveries: "Listing webhook deliveries"
+        create_webhook: "Creating webhook"
+        update_webhook: "Updating webhook"
+        delete_webhook: "Deleting webhook"
+        ping_webhook: "Pinging webhook"
+        redeliver_webhook_event: "Redelivering webhook event"
+        list_themes: "Listing themes"
+        get_theme: "Reading theme"
+        create_theme: "Creating theme"
+        update_theme: "Updating theme"
+        delete_theme: "Deleting theme"
+        install_theme: "Installing theme"
+        sync_remote_theme: "Syncing remote theme"
+        set_theme_code: "Saving theme code"
+        upload_theme_asset: "Uploading theme asset"
+        update_theme_setting: "Updating theme setting"
+        update_theme_translations: "Updating theme translations"
+        get_query: "Reading Data Explorer query"
+        run_query: "Running Data Explorer query"
+        create_query: "Creating Data Explorer query"
+        update_query: "Updating Data Explorer query"
+        delete_query: "Deleting Data Explorer query"
+        list_groups: "Listing groups"
+        get_group: "Getting group"
+        list_group_members: "Listing group members"
+        list_group_membership_requests: "Listing group membership requests"
+        list_group_posts: "Listing group posts"
+        create_group: "Creating group"
+        update_group: "Updating group"
+        delete_group: "Deleting group"
+        manage_group_members: "Changing group members"
+        invite_group_members: "Inviting group members"
+        manage_group_owners: "Changing group owners"
+        manage_group_membership: "Changing group membership"
+        handle_group_membership_request: "Handling group membership request"
+        search_tag_groups: "Searching tag groups"
+        list_tag_groups: "Listing tag groups"
+        get_tag_group: "Getting tag group"
+        create_tag_group: "Creating tag group"
+        update_tag_group: "Updating tag group"
+        delete_tag_group: "Deleting tag group"
+        list_user_accounts: "Listing user accounts"
+        create_user_account: "Creating user account"
+        manage_user_activation: "Changing user activation"
+        read_documentation_index: "Reading documentation index"
+        list_unindexed_documentation_topics: "Listing unindexed documentation topics"
+        edit_documentation_index: "Editing documentation index"
         load_admin_tools: "Loading administration tools"
         tool_discovery: "Finding and loading tools for this reply"
         load_discourse_website_page: "Loaded the %{page_name} page from the official Discourse website"
@@ -1219,6 +1827,11 @@ en:
         random_picker: "Picking from %{options}, picked: %{result}"
         flag_post: "Flagging post %{post_id} (flag_post: %{flag_post})"
         close_topic: "Closing topic %{topic_id} (closed: %{closed})"
+        create_topic: "Creating topic"
+        create_post: "Posting reply"
+        update_topic: "Updating topic metadata"
+        set_topic_pin: "Changing topic pin"
+        set_post_deleted: "Changing post deletion state"
         suspend_user: "Suspending %{username} for %{duration_days} day(s)"
         silence_user: "Silencing %{username} for %{duration_days} day(s)"
         unlist_topic: "Unlisting topic %{topic_id} (unlisted: %{unlisted})"
@@ -1238,12 +1851,57 @@ en:
         move_posts: "Moving posts %{post_ids} from topic %{topic_id}"
         grant_badge: "Granting badge '%{badge_name}' to %{username}"
         list_reviewables: "Listing review queue items (type: %{type})"
+        unsuspend_user: "Removing the suspension for %{username}"
+        unsilence_user: "Removing the silence for %{username}"
+        get_review_queue_count: "Counting review queue items"
+        update_user: "Updating the user profile"
+        set_user_status: "Updating the user status"
+        upload_file: "Uploading a file"
+        list_chat_channels: "Listing chat channels"
+        get_chat_messages: "Getting chat messages"
+        create_chat_message: "Creating a chat message"
+        toggle_post_reaction: "Toggling a post reaction"
+        set_topic_vote: "Updating a topic vote"
+        get_reviewable: "Getting a review queue item"
+        list_reviewable_topics: "Listing topics in the review queue"
+        get_user_moderation_summary: "Getting user moderation counts"
+        get_post_revision: "Getting a post revision"
         perform_reviewable_action: "Performing %{action} on reviewable %{reviewable_id}"
         add_reviewable_note: "Adding note to reviewable %{reviewable_id}"
         assign: "Assigning topic %{topic_id} (assigned: %{assigned})"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        get_post_replies: "Reading post replies"
+        list_topics: "Listing topics"
+        get_current_user: "Identifying the requesting user"
+        list_bookmarks: "Listing bookmarks"
+        get_draft: "Reading a draft"
+        save_draft: "Saving a draft"
+        delete_draft: "Deleting a draft"
+        list_notifications: "Listing notifications"
+        list_private_messages: "Listing personal messages"
+        read_private_message: "Reading a personal message"
+        create_private_message: "Sending a personal message"
+        reply_private_message: "Replying to a personal message"
+        invite_to_private_message: "Inviting a recipient to a personal message"
+        list_events: "Listing events"
+        get_source_version: "Reading the source version"
+        read_source: "Reading source"
+        search_source: "Searching source"
+        list_authoring_guides: "Listing authoring guides"
+        read_authoring_guide: "Reading an authoring guide"
+        get_setup_guide: "Reading the site setup guide"
+        filter_topics: "Filtering topics"
+        list_latest_posts: "Listing latest posts"
+        get_topic_view_stats: "Reading topic view stats"
+        search_topics: "Searching topics"
+        search_posts: "Searching posts"
+        get_user: "Reading user profile"
+        get_user_summary: "Reading user summary"
+        list_user_posts: "Listing user posts"
+        list_user_actions: "Listing user actions"
+        list_directory_items: "Listing directory items"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1323,6 +1981,46 @@ en:
         reason: "AI bot flagged this post.\n\nReason: %{reason}"
         score_reason: "AI bot flagged this post."
 
+      site_administration:
+        invalid_arguments: "The tool arguments are invalid."
+        invalid_webhook: "The webhook configuration is invalid."
+        invalid_theme: "The theme configuration is invalid."
+        theme_compilation_failed: "Theme compilation failed. No changes were saved."
+        result_too_large: "The result is too large. Request a smaller page or use a more specific filter."
+
+      community_tools:
+        invalid_group_arguments: "The group details are invalid."
+        invalid_group_members: "One or more selected accounts could not be found."
+        invalid_tag_group_arguments: "The tag group details are invalid."
+        invalid_user_arguments: "The account details are invalid."
+        invalid_documentation_arguments: "The documentation index details are invalid."
+        result_too_large: "The result is too large. Request a smaller page or use a more specific filter."
+
+      bundled_tools:
+        chat_read_failed: "Unable to read the requested chat channel or page."
+        chat_write_failed: "Unable to create the chat message in this channel."
+        vote_failed: "Unable to change this topic vote."
+
+      moderation_read:
+        not_allowed: "This moderation tool requires review queue access and a private requester conversation."
+        result_too_large: "This moderation result is too large to return."
+        invalid_page: "Enter a valid offset and a limit from 1 to 100."
+        restriction_not_allowed: "You are not allowed to remove this restriction."
+
+      forum_write:
+        requester_conversation_required: "Use this tool in a conversation between the requester and the agent."
+        requester_approval_required: "Only a staff requester can approve this change."
+        private_message_not_allowed: "You are not allowed to make this change to a personal message."
+        private_draft_disabled: "Turn on Include personal messages to change this draft."
+        invalid_draft: "Provide valid draft content, key, and sequence."
+        invalid_profile_update: "Provide valid profile fields and upload ID."
+        invalid_user_status: "Provide status text and an emoji, or clear the current status."
+        invalid_private_message: "Provide a valid personal message and recipient."
+        invalid_topic: "Provide a title, topic content, and valid category and tags."
+        invalid_reply: "Provide a topic ID and reply content."
+        invalid_topic_metadata: "Provide valid topic metadata and topic ID."
+        invalid_topic_pin: "Choose category, global, or unpin."
+        invalid_post_deleted: "Choose true to delete the post or false to restore it."
       close_topic:
         errors:
           not_found: "Topic not found."

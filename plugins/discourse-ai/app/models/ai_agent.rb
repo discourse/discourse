@@ -413,7 +413,10 @@ class AiAgent < ActiveRecord::Base
         klass
       end
 
-    reserved_names = tools.filter_map { |tool| tool.signature[:name].to_s.downcase.presence }
+    reserved_names =
+      tools
+        .flat_map { |tool| [tool.signature[:name], *tool.legacy_names] }
+        .filter_map { |name| name.to_s.downcase.presence }
     reserved_names << DiscourseAi::Agents::Tools::SpawnAgent.name if subagent_ids.present?
     ActiveRecord::Associations::Preloader.new(
       records: [self],

@@ -80,6 +80,38 @@ RSpec.describe Draft do
     expect(Draft.get(Fabricate(:user), "test", 0)).to eq nil
   end
 
+  it "gives the same result for draft keys that reference an inaccessible or missing topic" do
+    topic = Fabricate(:private_message_topic)
+    keys = [
+      "topic_#{topic.id}",
+      "topic_#{topic.id}_post_1",
+      "topic_#{topic.id + 1}",
+      "topic_#{"9" * 33}",
+    ]
+    guardian = user.guardian
+
+    keys.each do |key|
+      expect { Draft.read(guardian:, key:, sequence: 1) }.to raise_error(Draft::OutOfSequence)
+      Draft.set(user, key, 0, { reply: "draft content" }.to_json)
+      expect(Draft.read(guardian:, key:)).to be_nil
+    end
+  end
+
+  it "requires current membership to change requester-only personal message drafts" do
+    requester = Fabricate(:admin)
+    topic = Fabricate(:private_message_topic, recipient: requester)
+    key = topic.draft_key
+    arguments = { guardian: requester.guardian, key:, requester_only: true }
+    sequence = Draft.write(**arguments, reply: "Own personal draft", include_private_messages: true)
+    expect(Draft.find_by!(user: requester, draft_key: key).parsed_data["archetypeId"]).to eq(
+      Archetype.private_message,
+    )
+
+    topic.topic_allowed_users.where(user: requester).delete_all
+    expect { Draft.delete_for_user(**arguments, sequence:) }.to raise_error(Draft::TopicNotFound)
+    expect(Draft.where(user: requester, draft_key: key)).to exist
+  end
+
   it "overwrites draft data correctly" do
     seq = Draft.set(user, "test", 0, "data")
     seq = Draft.set(user, "test", seq, "new data")

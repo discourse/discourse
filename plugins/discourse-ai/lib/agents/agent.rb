@@ -133,15 +133,63 @@ module DiscourseAi
             Tools::FindCategory,
             Tools::GetCategory,
             Tools::ListUsers,
+            Tools::ListUserAccounts,
+            Tools::CreateUserAccount,
+            Tools::ManageUserActivation,
+            Tools::ListGroups,
+            Tools::GetGroup,
+            Tools::ListGroupMembers,
+            Tools::ListGroupMembershipRequests,
+            Tools::ListGroupPosts,
+            Tools::CreateGroup,
+            Tools::UpdateGroup,
+            Tools::DeleteGroup,
+            Tools::ManageGroupMembers,
+            Tools::InviteGroupMembers,
+            Tools::ManageGroupOwners,
+            Tools::ManageGroupMembership,
+            Tools::HandleGroupMembershipRequest,
+            Tools::ListDirectoryItems,
+            Tools::GetUser,
+            Tools::GetUserSummary,
+            Tools::ListUserPosts,
+            Tools::ListUserActions,
+            Tools::GetCurrentUser,
+            Tools::ListBookmarks,
+            Tools::GetDraft,
+            Tools::SaveDraft,
+            Tools::UpdateUser,
+            Tools::UploadFile,
+            Tools::DeleteDraft,
+            Tools::ListNotifications,
+            Tools::ListPrivateMessages,
+            Tools::ReadPrivateMessage,
+            Tools::CreatePrivateMessage,
+            Tools::ReplyPrivateMessage,
+            Tools::InviteToPrivateMessage,
             Tools::Time,
             Tools::Search,
+            Tools::SearchTopics,
+            Tools::SearchPosts,
             Tools::SearchUploadedDocuments,
             Tools::Read,
             Tools::ReadPost,
+            Tools::GetPostReplies,
+            Tools::ListLatestPosts,
+            Tools::GetTopicViewStats,
+            Tools::ListTopics,
+            Tools::FilterTopics,
             Tools::FlagPost,
             Tools::CloseTopic,
+            Tools::SetTopicPin,
+            Tools::SetPostDeleted,
+            Tools::CreateTopic,
+            Tools::CreatePost,
+            Tools::UpdateTopic,
             Tools::SuspendUser,
             Tools::SilenceUser,
+            Tools::UnsuspendUser,
+            Tools::UnsilenceUser,
             Tools::UnlistTopic,
             Tools::LockPost,
             Tools::DeleteTopic,
@@ -156,6 +204,11 @@ module DiscourseAi
             Tools::MovePosts,
             Tools::GrantBadge,
             Tools::ListReviewables,
+            Tools::GetReviewQueueCount,
+            Tools::GetReviewable,
+            Tools::ListReviewableTopics,
+            Tools::GetUserModerationSummary,
+            Tools::GetPostRevision,
             Tools::PerformReviewableAction,
             Tools::AddReviewableNote,
             Tools::DbSchema,
@@ -163,6 +216,30 @@ module DiscourseAi
             Tools::SearchDiscourseNavigation,
             Tools::SettingContext,
             Tools::ReadSiteSetting,
+            Tools::ListReports,
+            Tools::GetReport,
+            Tools::ListSiteSettings,
+            Tools::UpdateSiteSetting,
+            Tools::ListWebhooks,
+            Tools::GetWebhook,
+            Tools::ListWebhookDeliveries,
+            Tools::CreateWebhook,
+            Tools::UpdateWebhook,
+            Tools::DeleteWebhook,
+            Tools::PingWebhook,
+            Tools::RedeliverWebhookEvent,
+            Tools::ListThemes,
+            Tools::GetTheme,
+            Tools::CreateTheme,
+            Tools::UpdateTheme,
+            Tools::DeleteTheme,
+            Tools::InstallTheme,
+            Tools::SyncRemoteTheme,
+            Tools::SetThemeCode,
+            Tools::UploadThemeAsset,
+            Tools::UpdateThemeSetting,
+            Tools::UpdateThemeTranslations,
+            Tools::GetSetupGuide,
             Tools::ListUpcomingChanges,
             Tools::ListMcpActivity,
             Tools::ConnectAiApp,
@@ -194,12 +271,30 @@ module DiscourseAi
           end
 
           tools << Tools::GithubSearchCode if SiteSetting.ai_bot_github_access_token.present?
+          tools << Tools::ListEvents if Tools::ListEvents.available?
+          tools << Tools::SetUserStatus if Tools::SetUserStatus.available?
+          if RepositorySource.available?
+            tools.concat([Tools::GetSourceVersion, Tools::ReadSource, Tools::SearchSource])
+          end
+          if AuthoringGuides.available?
+            tools.concat([Tools::ListAuthoringGuides, Tools::ReadAuthoringGuide])
+          end
 
           if SiteSetting.tagging_enabled
             tools << Tools::ListTags
             tools << Tools::CreateTag
             tools << Tools::EditTag
             tools << Tools::ChangeTopicTags
+            tools.concat(
+              [
+                Tools::SearchTagGroups,
+                Tools::ListTagGroups,
+                Tools::GetTagGroup,
+                Tools::CreateTagGroup,
+                Tools::UpdateTagGroup,
+                Tools::DeleteTagGroup,
+              ],
+            )
           end
 
           # Image generation tools - use custom UI-configured tools
@@ -687,7 +782,9 @@ module DiscourseAi
                   tool_name.to_s.casecmp(Tools::SpawnAgent.name).zero?
             end
           end
-        tool_klass = exposed_tools.find { |tool| tool.signature.dig(:name) == function_name }
+        tool_klass =
+          exposed_tools.find { |tool| tool.signature.dig(:name) == function_name } ||
+            exposed_tools.find { |tool| tool.legacy_names.include?(function_name) }
         return nil if tool_klass.nil?
 
         arguments =
@@ -698,7 +795,9 @@ module DiscourseAi
           end
 
         tool_instance =
-          existing_tools.find { |t| t.name == function_name && t.tool_call_id == function_id }
+          existing_tools.find do |tool|
+            tool.class == tool_klass && tool.tool_call_id == function_id
+          end
 
         if tool_instance
           tool_instance.parameters = arguments

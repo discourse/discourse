@@ -9,6 +9,35 @@ class NewPostManager
   attr_reader :user, :args
 
   FAST_TYPING_THRESHOLD_MAP = { disabled: 0, low: 1000, standard: 3000, high: 5000 }
+  SubmissionFailed = Class.new(StandardError)
+
+  def self.submit!(user, **options)
+    result = new(user, options.with_indifferent_access).perform
+    if result.failed? || (result.post.nil? && result.action != :enqueued)
+      raise SubmissionFailed, result.errors.full_messages.flatten.to_sentence
+    end
+
+    result
+  end
+
+  def self.create_topic!(guardian:, title:, raw:, category_id: nil, tags: [])
+    category = nil
+    if category_id
+      guardian.ensure_can_create!(Topic)
+      category = Category.secured(guardian).find_by(id: category_id)
+      raise Discourse::InvalidParameters.new(:category_id) unless category
+    end
+    yield category if block_given?
+
+    submit!(guardian.user, title:, raw:, category: category&.id, tags:)
+  end
+
+  def self.create_reply!(guardian:, topic:, raw:, reply_to_post_number: nil)
+    guardian.ensure_can_see!(topic)
+    yield topic if block_given?
+
+    submit!(guardian.user, topic_id: topic.id, raw:, reply_to_post_number:)
+  end
 
   def self.sorted_handlers
     @sorted_handlers ||= clear_handlers!

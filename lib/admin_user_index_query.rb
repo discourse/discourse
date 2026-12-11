@@ -1,6 +1,18 @@
 # frozen_string_literal: true
 
 class AdminUserIndexQuery
+  Page = Data.define(:users, :has_more)
+
+  def self.page_for_staff(guardian:, params:, page:, limit:, include_emails: false)
+    guardian.ensure_is_staff!
+    include_emails &&= guardian.can_check_emails?(nil)
+    query =
+      new(params.merge(show_emails: include_emails ? "true" : nil), guardian:).find_users_query
+    query = query.preload(:primary_email) if include_emails
+    users = query.offset(page * limit).limit(limit + 1).to_a
+    Page.new(users: users.first(limit), has_more: users.length > limit)
+  end
+
   def initialize(
     params = {},
     klass = User,
@@ -136,6 +148,7 @@ class AdminUserIndexQuery
     terms = filter.split(FILTER_SPLIT_REGEX).reject(&:blank?)
     return if terms.empty?
     raise Discourse::InvalidParameters.new(:filter) if terms.size > MAX_FILTER_TERMS
+    return @query.filter_by_username(terms) if params[:filter_username_only]
 
     if terms.size == 1
       term = terms.first

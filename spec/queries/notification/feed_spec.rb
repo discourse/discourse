@@ -15,6 +15,35 @@ RSpec.describe Notification::Feed do
     )
   end
 
+  it "skips chat notifications before applying the page limit when chat notifications are disabled" do
+    forum_notification = notify(:edited, topic: Fabricate(:topic))
+    chat_notification = notify(:chat_message)
+    feed = described_class.new(user)
+
+    expect(feed.recent(limit: 1)).to eq([chat_notification])
+    expect(feed.recent(limit: 1, chat_notifications: :none)).to eq([forum_notification])
+  end
+
+  it "limits requester-only personal message notifications to conversations the admin belongs to" do
+    member_topic = Fabricate(:private_message_topic, user: admin)
+    other_topic = Fabricate(:private_message_topic)
+    notifications =
+      [member_topic, other_topic].map do |topic|
+        Fabricate(
+          :notification,
+          user: admin,
+          topic:,
+          notification_type: Notification.types[:edited],
+        )
+      end
+    feed = described_class.new(admin)
+
+    expect(feed.recent(limit: 1, include_private_messages: true)).to eq([notifications.last])
+    expect(feed.recent(limit: 1, include_private_messages: true, requester_only: true)).to eq(
+      [notifications.first],
+    )
+  end
+
   describe "#types" do
     before do
       notify(:liked, topic: Fabricate(:topic)).update!(read: true)

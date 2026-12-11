@@ -68,38 +68,23 @@ module DiscourseMcp
       module_function
 
       def find_visible!(arguments, guardian)
-        id = arguments["id"]
-        name = arguments["name"].to_s.strip.presence
-        raise ToolError, I18n.t("mcp.errors.group_not_found") if id.present? == name.present?
-
-        group =
-          if id
-            Group.visible_groups(guardian.user).find_by(id:)
-          else
-            Group.visible_groups(guardian.user).find_by("LOWER(groups.name) = ?", name.downcase)
-          end
-        group or raise ToolError, I18n.t("mcp.errors.group_not_found")
+        GroupDirectoryQuery.find_visible(guardian, id: arguments["id"], name: arguments["name"]) or
+          raise ToolError, I18n.t("mcp.errors.group_not_found")
       end
 
       def find_managed!(group_id, guardian)
-        group = Group.visible_groups(guardian.user).find_by(id: group_id)
-        group or raise ToolError, I18n.t("mcp.errors.group_not_found")
+        find_visible!({ "id" => group_id }, guardian)
       end
 
       def user_selectors!(arguments)
-        selectors = {
+        GroupMutations.require_tool_selectors!(
           usernames: arguments["usernames"],
           user_ids: arguments["user_ids"],
           user_emails: arguments["user_emails"],
-        }.compact_blank
-        raise ToolError, I18n.t("mcp.errors.group_member_selector_required") if selectors.size != 1
-
-        limit = ManageGroupMembers::MAX_SELECTED_USERS
-        if GroupMutations.split_values(selectors.values.first).size > limit
-          raise ToolError, I18n.t("mcp.errors.group_user_limit", count: limit)
-        end
-
-        selectors.merge(require_all: true)
+          limit: ManageGroupMembers::MAX_SELECTED_USERS,
+        )
+      rescue GroupMutations::InvalidSelectors => error
+        raise ToolError, error.message
       end
 
       def group_json(group, guardian, membership:, can_see_members:)
@@ -133,17 +118,6 @@ module DiscourseMcp
           .new(group, scope: guardian, root: false)
           .as_json
           .slice(*SAFE_DETAIL_FIELDS)
-      end
-
-      def filter_users(users, filter, guardian)
-        return users if filter.blank?
-
-        filter = filter.split(",") if filter.include?(",")
-        if guardian.is_admin?
-          users.filter_by_username_or_email(filter)
-        else
-          users.filter_by_username(filter)
-        end
       end
     end
 
@@ -257,31 +231,24 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
-        guardian.ensure_can_see_group_members!(group)
-
-        users = group.listed_users.includes(:user_option, :user_stat)
-        users = GroupSupport.filter_users(users, arguments["filter"], guardian)
-        direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
-        order =
-          case arguments.fetch("order", "username")
-          when "last_posted_at", "last_seen_at"
-            "users.#{arguments.fetch("order")} #{direction} NULLS LAST"
-          when "added_at"
-            "group_users.created_at #{direction}"
-          else
-            "users.username_lower #{direction}"
-          end
-        users = users.reorder(Arel.sql(order), username_lower: direction.downcase.to_sym)
-        total = users.count
         offset = arguments.fetch("offset", 0)
         limit = arguments.fetch("limit", 50)
-        users = users.offset(offset).limit(limit).to_a
-        memberships = group.group_users.where(user: users).index_by(&:user_id)
+        result =
+          GroupDirectoryQuery.member_page(
+            group,
+            guardian:,
+            offset:,
+            limit:,
+            filter: arguments["filter"],
+            order: arguments.fetch("order", "username"),
+            ascending: arguments.fetch("ascending", true),
+          )
+        total = result.total
 
         ToolHelpers.text_and_structured(
           members:
-            users.map do |member|
-              membership = memberships.fetch(member.id)
+            result.users.map do |member|
+              membership = result.memberships.fetch(member.id)
               member_json = {
                 id: member.id,
                 username: member.username,
@@ -324,24 +291,22 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
-        guardian.ensure_can_edit!(group)
-
-        requests = group.group_requests.includes(:user)
-        if arguments["filter"].present?
-          matching_users =
-            GroupSupport.filter_users(group.requesters, arguments["filter"], guardian)
-          requests = requests.where(user_id: matching_users.select("users.id"))
-        end
-        direction = arguments.fetch("ascending", true) ? :asc : :desc
-        requests = requests.order(created_at: direction, id: direction)
-        total = requests.count
         offset = arguments.fetch("offset", 0)
         limit = arguments.fetch("limit", 50)
-        requests = requests.offset(offset).limit(limit)
+        result =
+          GroupDirectoryQuery.request_page(
+            group,
+            guardian:,
+            offset:,
+            limit:,
+            filter: arguments["filter"],
+            ascending: arguments.fetch("ascending", true),
+          )
+        total = result.total
 
         ToolHelpers.text_and_structured(
           requests:
-            requests.map do |request|
+            result.requests.map do |request|
               {
                 user_id: request.user_id,
                 username: request.user.username,
@@ -525,13 +490,11 @@ module DiscourseMcp
         if arguments["confirm"] != true
           raise ToolError, I18n.t("mcp.errors.group_delete_confirmation_required")
         end
-        if arguments.fetch("expected_name") != group.name
-          raise ToolError, I18n.t("mcp.errors.group_delete_name_mismatch")
-        end
-
         group_id = group.id
-        GroupDestroyer.destroy(guardian, group)
+        GroupDestroyer.destroy(guardian, group, expected_name: arguments.fetch("expected_name"))
         ToolHelpers.text_and_structured(deleted: true, group_id:)
+      rescue GroupDestroyer::NameMismatch
+        raise ToolError, I18n.t("mcp.errors.group_delete_name_mismatch")
       rescue GroupMutations::AutomaticGroup => error
         raise ToolError, error.message
       end
@@ -636,12 +599,8 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         group = GroupSupport.find_managed!(arguments.fetch("group_id"), guardian)
-        # GroupMutations guards the user_emails selector, but this tool passes
-        # addresses as `emails`, and the response names the accounts they matched.
-        guardian.ensure_can_see_emails!
-
         result =
-          GroupMemberAdder.add(
+          GroupMemberAdder.invite(
             guardian,
             group,
             emails: arguments.fetch("emails"),
@@ -776,13 +735,16 @@ module DiscourseMcp
 
         user = User.find_by_username(arguments.fetch("username"))
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
-        if !GroupRequest.exists?(group_id: group.id, user_id: user.id)
-          raise ToolError, I18n.t("mcp.errors.group_membership_request_not_found")
-        end
 
         action = arguments.fetch("action")
         accepted = action == "approve"
-        GroupMembershipRequestHandler.handle(guardian, group, user, accept: accepted)
+        GroupMembershipRequestHandler.handle(
+          guardian,
+          group,
+          user,
+          accept: accepted,
+          require_request: true,
+        )
 
         ToolHelpers.text_and_structured(
           group_id: group.id,
@@ -790,6 +752,8 @@ module DiscourseMcp
           action:,
           accepted:,
         )
+      rescue GroupMembershipRequestHandler::RequestNotFound
+        raise ToolError, I18n.t("mcp.errors.group_membership_request_not_found")
       end
     end
 
@@ -817,16 +781,15 @@ module DiscourseMcp
 
         guardian = request_context.guardian
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
-        guardian.ensure_can_see_group_members!(group)
         limit = arguments.fetch("limit", 20)
         filters = {
           before_post_id: arguments["before_post_id"],
           before: arguments["before"],
           category_id: arguments["category_id"],
         }.compact
-        posts = group.posts_for(guardian, filters).limit(limit + 1).to_a
-        has_more = posts.length > limit
-        posts = posts.first(limit)
+        page = group.posts_page(guardian, filters, limit:)
+        posts = page.posts
+        has_more = page.has_more
 
         ToolHelpers.text_and_structured(
           posts:

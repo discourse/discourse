@@ -86,14 +86,15 @@ module DiscourseMcp
     def register_source_tools(registry)
       register_tool(
         registry,
-        "discourse_source_version",
-        title: "Source version",
+        "discourse_get_source_version",
+        legacy_identifier: "discourse_source_version",
+        title: "Get source version",
         description:
           "Reports the site's version, reported Git revision, local checkout revision, and whether tracked files have local edits. Use before inspecting source. Committed source is pinned to the reported revision, not latest main; this does not prove every running process has reloaded local changes. Administrator only.",
         implementation: Tools::SourceVersion,
         annotations: READ_ONLY,
         risk: :read,
-        availability: -> { Tools::SourceSupport.available? },
+        availability: -> { RepositorySource.available? },
         default_enabled: true,
       )
       register_tool(
@@ -105,7 +106,7 @@ module DiscourseMcp
         implementation: Tools::ReadSource,
         annotations: READ_ONLY,
         risk: :read,
-        availability: -> { Tools::SourceSupport.available? },
+        availability: -> { RepositorySource.available? },
         default_enabled: true,
       )
       register_tool(
@@ -117,7 +118,7 @@ module DiscourseMcp
         implementation: Tools::SearchSource,
         annotations: READ_ONLY,
         risk: :read,
-        availability: -> { Tools::SourceSupport.available? },
+        availability: -> { RepositorySource.available? },
         default_enabled: true,
       )
     end
@@ -146,7 +147,7 @@ module DiscourseMcp
         implementation: Tools::ListAuthoringGuides,
         annotations: READ_ONLY,
         risk: :read,
-        availability: -> { Tools::AuthoringGuideSupport.available? },
+        availability: -> { AuthoringGuides.available? },
         default_enabled: true,
       )
       register_tool(
@@ -158,7 +159,7 @@ module DiscourseMcp
         implementation: Tools::ReadAuthoringGuide,
         annotations: READ_ONLY,
         risk: :read,
-        availability: -> { Tools::AuthoringGuideSupport.available? },
+        availability: -> { AuthoringGuides.available? },
         default_enabled: true,
       )
     end
@@ -396,7 +397,8 @@ module DiscourseMcp
     def register_read_tools(registry)
       register_tool(
         registry,
-        "discourse_current_user_get",
+        "discourse_get_current_user",
+        legacy_identifier: "discourse_current_user_get",
         title: "Get current user",
         description:
           "Returns the authenticated Discourse user, granted scopes, and MCP server URI.",
@@ -406,8 +408,9 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_search",
-        title: "Search Discourse",
+        "discourse_search_topics",
+        legacy_identifier: "discourse_search",
+        title: "Search topics",
         description:
           "Searches topics and posts visible to the authenticated user using Discourse search syntax.",
         implementation: Tools::Search,
@@ -515,7 +518,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_topic_list",
+        "discourse_list_topics",
+        legacy_identifier: "discourse_topic_list",
         title: "List topics",
         description: "Lists recent topics visible to the authenticated user.",
         implementation: Tools::ListTopics,
@@ -524,7 +528,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_category_list",
+        "discourse_list_categories",
+        legacy_identifier: "discourse_category_list",
         title: "List categories",
         description: "Lists the visible category hierarchy.",
         implementation: Tools::ListCategories,
@@ -533,7 +538,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_tag_list",
+        "discourse_list_tags",
+        legacy_identifier: "discourse_tag_list",
         title: "List tags",
         description: "Lists visible tags ordered by usage.",
         implementation: Tools::ListTags,
@@ -587,7 +593,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_bookmark_list",
+        "discourse_list_bookmarks",
+        legacy_identifier: "discourse_bookmark_list",
         title: "List bookmarks",
         description: "Lists the authenticated user's bookmarks.",
         implementation: Tools::ListBookmarks,
@@ -596,7 +603,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_notification_list",
+        "discourse_list_notifications",
+        legacy_identifier: "discourse_notification_list",
         title: "List notifications",
         description: "Lists the authenticated user's notifications.",
         implementation: Tools::ListNotifications,
@@ -714,7 +722,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_post_set_deleted",
+        "discourse_set_post_deleted",
+        legacy_identifier: "discourse_post_set_deleted",
         title: "Delete or recover own post",
         description: "Deletes or recovers a post owned by the authenticated user.",
         implementation: Tools::SetPostDeleted,
@@ -743,7 +752,8 @@ module DiscourseMcp
       )
       register_tool(
         registry,
-        "discourse_user_status_set",
+        "discourse_set_user_status",
+        legacy_identifier: "discourse_user_status_set",
         title: "Set user status",
         description: "Sets or clears the authenticated user's status.",
         implementation: Tools::SetUserStatus,

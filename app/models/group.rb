@@ -469,6 +469,19 @@ class Group < ActiveRecord::Base
       end
   end
 
+  PostPage = Data.define(:posts, :has_more)
+
+  def posts_page(guardian, filters, limit:)
+    guardian.ensure_can_see_group_members!(self)
+    scope = posts_for(guardian, filters).limit(limit + 1)
+    if SiteSetting.content_localization_enabled &&
+         ContentLocalization.automatically_translate?(guardian)
+      scope = scope.preload(:localizations)
+    end
+    posts = scope.to_a
+    PostPage.new(posts: posts.first(limit), has_more: posts.length > limit)
+  end
+
   def posts_for(guardian, opts = nil)
     result =
       Post

@@ -89,8 +89,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
         expect(agent_bot.reply(context).last.first).to eq("Done")
         expect(prompts.first.tools.map(&:name)).to include("tool_discovery", "search", "time")
         expect(prompts.first.tool_choice).to eq("time")
-        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
-        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts.first.tools.map(&:name)).not_to include(
+          "discourse_list_categories",
+          "discourse_list_tags",
+        )
+        expect(prompts[2].tools.map(&:name)).to include(
+          "discourse_list_categories",
+          "discourse_list_tags",
+        )
         expect(prompts[2].tools.map(&:name)).not_to include(
           "list_mcp_activity",
           "read_site_setting",
@@ -147,14 +153,23 @@ RSpec.describe DiscourseAi::Agents::Bot do
         ],
       ) do |_, _, prompts|
         result = agent_bot.reply(context)
-        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
-        expect(prompts[1].tools.map(&:name)).to include("tags")
-        expect(prompts[1].tools.map(&:name)).not_to include("categories", "read_site_setting")
-        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts.first.tools.map(&:name)).not_to include(
+          "discourse_list_categories",
+          "discourse_list_tags",
+        )
+        expect(prompts[1].tools.map(&:name)).to include("discourse_list_tags")
+        expect(prompts[1].tools.map(&:name)).not_to include(
+          "discourse_list_categories",
+          "read_site_setting",
+        )
+        expect(prompts[2].tools.map(&:name)).to include(
+          "discourse_list_categories",
+          "discourse_list_tags",
+        )
         expect(prompts[2].tools.map(&:name)).not_to include("read_site_setting")
         calls = result.select { |entry| entry[2] == "tool_call" }
         expect(calls.map { |entry| [entry[3], entry[1]] }).to eq(
-          [%w[tool_discovery discover-tags], %w[categories retry-categories]],
+          [%w[tool_discovery discover-tags], %w[discourse_list_categories retry-categories]],
         )
         expect(calls.last[4]).to eq(retry_thinking.as_json)
         expect(result.last.first).to eq("Another reply")
@@ -201,7 +216,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           streamed = +""
           result = agent_bot.reply(context) { |partial| streamed << partial }
           expect(prompts.map(&:tool_choice)).to eq([nil, nil, nil, :none])
-          expect(prompts.last.tools.map(&:name)).not_to include("categories")
+          expect(prompts.last.tools.map(&:name)).not_to include("discourse_list_categories")
           fallback = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
           expect(streamed).to eq("Let me check the categories.\n\n#{fallback}")
           expect(result.map(&:first)).to eq(["Let me check the categories.", fallback])
@@ -363,7 +378,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           result = agent_bot.reply(discovery_context)
           expect(prompts[1].tool_choice).to be_nil
           expect(result.select { |entry| entry[2] == "tool" }.map { |entry| entry[3] }).to eq(
-            %w[tool_discovery tags],
+            %w[tool_discovery discourse_list_tags],
           )
           expect(result.last.first).to eq(answer)
         end
@@ -439,10 +454,10 @@ RSpec.describe DiscourseAi::Agents::Bot do
           prompts.last.messages.last(4).map { |message| message.values_at(:type, :name) },
         ).to eq(
           [
-            [:tool_call, "categories"],
-            [:tool_call, "tags"],
-            [:tool, "categories"],
-            [:tool, "tags"],
+            [:tool_call, "discourse_list_categories"],
+            [:tool_call, "discourse_list_tags"],
+            [:tool, "discourse_list_categories"],
+            [:tool, "discourse_list_tags"],
           ],
         )
         expect(result.filter_map { |entry| entry[2] }).to eq(%w[tool_call tool_call tool tool])
@@ -1020,6 +1035,46 @@ RSpec.describe DiscourseAi::Agents::Bot do
           expect(prompts.map(&:tool_choice)).to eq([nil, nil, nil])
         end
         expect(agent_record.reload.max_turn_tokens).to eq(4000)
+      end
+
+      it "never passes an advancement cursor from a topic page that the batch cap omits" do
+        agent_record.update!(tools: ["Read"])
+        gpt_4.update!(max_prompt_tokens: 6000, max_output_tokens: 1000)
+        topic = Fabricate(:topic)
+        first_post = Fabricate(:post, topic:, raw: "First evidence " * 230)
+        Fabricate(:post, topic:, raw: "Second evidence " * 230)
+        Fabricate(:post, topic:, raw: "Third evidence " * 230)
+        Fabricate(:post, topic:)
+        call =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "paged-read",
+            name: "discourse_read_topic",
+            parameters: {
+              topic_id: topic.id,
+              start_post_number: 1,
+              post_limit: 3,
+            },
+          )
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            user:,
+            messages: [{ type: :user, content: "Read a page of the topic" }],
+          )
+        bot = described_class.as(bot_user, agent: agent_record.class_instance.new, model: gpt_4)
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Try a smaller page"]) do
+          reader = bot.agent.find_tool(call, bot_user:, llm: bot.llm, context:)
+          expect(reader.invoke).to include(:meta)
+
+          raw = bot.reply(context)
+          result = JSON.parse(raw.find { |entry| entry[2] == "tool" }.first)
+
+          expect(result).to eq(
+            "status" => "error",
+            "error" => I18n.t("discourse_ai.ai_bot.forum_read.page_too_large"),
+            "post_id" => first_post.id,
+          )
+        end
       end
 
       it "admits a huge tool result once and then gives only one bounded final answer" do
@@ -1681,6 +1736,69 @@ RSpec.describe DiscourseAi::Agents::Bot do
       expect(target_user.reload).not_to be_suspended
       expect(SiteSetting.min_post_length).not_to eq(42)
       expect(ReviewableAiToolAction.count).to eq(3)
+    end
+
+    it "posts as the requester and records the staff member who approved" do
+      requester = Fabricate(:moderator)
+      record = Fabricate(:ai_agent, tools: ["CreatePost"], require_approval: true)
+      source = Fabricate(:post, topic:, user: requester)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: requester,
+          guardian: requester.guardian,
+          post: source,
+        )
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      reply = "A public reply written on behalf of the requester."
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "create-post",
+          name: "discourse_create_post",
+          parameters: {
+            topic_id: topic.id,
+            raw: reply,
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic:)
+      expect(approval.perform(admin, :approve)).to be_success
+      expect(topic.posts.find_by!(raw: reply).user).to eq(requester)
+      expect(approval.history.last).to have_attributes(status: "approved", created_by: admin)
+    end
+
+    it "keeps a personal message approval visible to the requesting staff member only" do
+      record = Fabricate(:ai_agent, tools: ["CreatePrivateMessage"])
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      source = Fabricate(:post, topic: conversation, user: admin, post_number: 1)
+      context =
+        DiscourseAi::Agents::BotContext.new(user: admin, guardian: admin.guardian, post: source)
+      agent_bot = described_class.new(Discourse.system_user, record.class_instance.new, fake)
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "create-pm",
+          name: "discourse_create_private_message",
+          parameters: {
+            title: "A proposed personal message",
+            raw: "A personal message which requires approval.",
+            usernames: [user.username],
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([call, "Awaiting approval."]) do
+        agent_bot.reply(context)
+      end
+
+      approval = ReviewableAiToolAction.find_by!(topic: conversation)
+      expect(Reviewable.viewable_by(admin)).to exist(approval.id)
+      expect(Reviewable.viewable_by(Fabricate(:admin), preload: false)).not_to exist(approval.id)
+      expect(Topic.where(title: "A proposed personal message")).to be_empty
+      expect(approval.perform(admin, :approve)).to be_success
+      expect(Topic.find_by!(title: "A proposed personal message").user).to eq(admin)
     end
 
     it "executes immediately when require_approval is false" do

@@ -26,18 +26,13 @@ module DiscourseEvents
         )
 
       def self.call(arguments:, request_context:)
-        limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)
         events =
-          DiscourseEvents::Events::Finder.search(
-            request_context.user,
-            after: "now",
-            include_ongoing: true,
-            limit:,
+          DiscourseEvents::Events::Finder.upcoming(
+            guardian: request_context.guardian,
+            limit: arguments.fetch("limit", 50),
+            include_private_messages:
+              request_context.has_scopes?(DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ),
           )
-        if !request_context.has_scopes?(DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ)
-          events = events.where.not(topics: { archetype: Archetype.private_message })
-        end
-        events = events.preload(post: :topic)
         values =
           events.map do |event|
             {

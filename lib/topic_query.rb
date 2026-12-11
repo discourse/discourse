@@ -100,6 +100,7 @@ class TopicQuery
           destination_category_id
           include_all_pms
           include_pms
+          include_filter_option_info
         ]
   end
 

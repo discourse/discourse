@@ -23,12 +23,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
         ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        guardian.ensure_can_close_topic!(topic)
-        closed = arguments.fetch("closed")
-        raise Discourse::InvalidParameters.new(:closed) if [true, false].exclude?(closed)
-
-        topic.update_status("closed", closed, request_context.user) if topic.closed != closed
-        topic.reload
+        TopicStatusUpdater.set_closed(topic:, guardian:, closed: arguments.fetch("closed"))
         ToolHelpers.text_and_structured(
           topic_id: topic.id,
           closed: topic.closed,
@@ -59,20 +54,7 @@ module DiscourseMcp
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
         ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        mode = arguments.fetch("mode")
-        raise Discourse::InvalidParameters.new(:mode) if %w[category global unpin].exclude?(mode)
-        if mode == "global"
-          guardian.ensure_can_moderate!(topic)
-        else
-          guardian.ensure_can_pin_unpin_topic!(topic)
-        end
-
-        topic.update_status(
-          mode == "global" ? "pinned_globally" : "pinned",
-          mode != "unpin",
-          request_context.user,
-        )
-        topic.reload
+        TopicStatusUpdater.set_pin(topic:, guardian:, mode: arguments.fetch("mode"))
         ToolHelpers.text_and_structured(
           topic_id: topic.id,
           pinned: topic.pinned_at.present?,
@@ -108,25 +90,21 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         user = request_context.user
         ToolHelpers.ensure_current_author!(arguments, user)
-        category_id = arguments["category_id"]
-        if category_id
-          request_context.guardian.ensure_can_create!(Topic)
-          # NewPostManager raises ActiveRecord::RecordNotFound for a missing category.
-          raise Discourse::InvalidParameters.new(:category_id) if !Category.exists?(id: category_id)
-        end
         submitted_title = arguments.fetch("title")
         submission =
-          ToolHelpers.submit_post!(
-            user,
+          NewPostManager.create_topic!(
+            guardian: request_context.guardian,
             title: submitted_title,
             raw: arguments.fetch("raw"),
-            category: category_id,
+            category_id: arguments["category_id"],
             tags: Array(arguments["tags"]),
           )
         ToolHelpers.text_and_structured(
           **topic_fields(submission, submitted_title),
           **ToolHelpers.author_fields(arguments, user),
         )
+      rescue NewPostManager::SubmissionFailed => error
+        raise ToolError, error.message.presence || I18n.t("mcp.errors.post_not_created")
       end
 
       def self.topic_fields(submission, submitted_title)
@@ -169,19 +147,22 @@ module DiscourseMcp
         if topic.blank? || !request_context.guardian.can_see?(topic)
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
         submission =
-          ToolHelpers.submit_post!(
-            user,
-            topic_id: topic.id,
+          NewPostManager.create_reply!(
+            guardian: request_context.guardian,
+            topic:,
             raw: arguments.fetch("raw"),
             reply_to_post_number: arguments["reply_to_post_number"],
-          )
+          ) do |candidate|
+            ToolHelpers.ensure_private_message_scope!(candidate, request_context, access: :write)
+          end
         ToolHelpers.text_and_structured(
           **reply_fields(submission),
           topic_id: topic.id,
           **ToolHelpers.author_fields(arguments, user),
         )
+      rescue NewPostManager::SubmissionFailed => error
+        raise ToolError, error.message.presence || I18n.t("mcp.errors.post_not_created")
       end
 
       def self.reply_fields(submission)
@@ -216,14 +197,21 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         post = Post.find_by(id: arguments.fetch("post_id").to_i)
-        if post.blank? || !request_context.guardian.can_edit_post?(post)
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
-        end
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found") if post.blank?
 
-        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :write)
-        fields = { raw: arguments.fetch("raw") }
-        fields[:edit_reason] = arguments["edit_reason"] if arguments["edit_reason"].present?
-        success = PostRevisor.new(post, post.topic).revise!(request_context.user, fields)
+        success =
+          PostRevisor.edit_content!(
+            post:,
+            guardian: request_context.guardian,
+            raw: arguments.fetch("raw"),
+            edit_reason: arguments["edit_reason"].presence,
+          ) do |candidate|
+            ToolHelpers.ensure_private_message_scope!(
+              candidate.topic,
+              request_context,
+              access: :write,
+            )
+          end
         raise ToolError, post.errors.full_messages.join(", ") if !success
         post.reload
         ToolHelpers.text_and_structured(
@@ -234,12 +222,13 @@ module DiscourseMcp
           updated_at: post.updated_at.iso8601,
           edit_reason: post.edit_reason,
         )
+      rescue PostRevisor::ContentEditNotAllowed
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
       end
     end
 
     class UpdateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
-      MUTABLE_FIELDS = %w[title category_id tags featured_link].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
@@ -272,39 +261,19 @@ module DiscourseMcp
         raise ToolError, I18n.t("mcp.errors.topic_not_found") if topic.blank?
 
         guardian = request_context.guardian
-        guardian.ensure_can_edit!(topic)
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        verify_original_values!(topic, arguments, guardian)
-        changes = requested_changes(topic, arguments, guardian)
-        shared_draft = topic.shared_draft
-        destination_category_id = changes.delete("category_id") if shared_draft
-        updated_fields = changes.keys
-        updated_fields << "category_id" if destination_category_id
-        raise ToolError, I18n.t("mcp.errors.topic_update_required") if updated_fields.empty?
-
-        Topic.transaction do
-          shared_draft.update!(category_id: destination_category_id) if destination_category_id
-
-          if changes.present?
-            category_changed = changes.key?("category_id")
-            success =
-              PostRevisor.new(topic.first_post, topic).revise!(
-                request_context.user,
-                changes.symbolize_keys,
-                validate_post: false,
-              )
-            if !success
-              raise ToolError,
-                    TopicCategoryChangeValidator.safe_revision_errors(
-                      topic:,
-                      guardian:,
-                      category_changed:,
-                    ).join(", ")
-            end
+        original_values =
+          arguments
+            .slice("original_title", "original_tags")
+            .transform_keys { |key| key.delete_prefix("original_").to_sym }
+        updated_fields =
+          PostRevisor.update_topic_metadata!(
+            topic:,
+            guardian:,
+            attributes: arguments.symbolize_keys,
+            original_values:,
+          ) do |candidate|
+            ToolHelpers.ensure_private_message_scope!(candidate, request_context, access: :write)
           end
-        end
-
-        topic.reload
         visible_tag_ids = ToolHelpers.visible_tag_ids([topic], guardian)
         ToolHelpers.text_and_structured(
           success: true,
@@ -320,49 +289,20 @@ module DiscourseMcp
             featured_link: topic.featured_link,
           },
         )
-      end
-
-      def self.verify_original_values!(topic, arguments, guardian)
-        if arguments.key?("original_title") && arguments["original_title"] != topic.title
-          raise ToolError, I18n.t("edit_conflict")
-        end
-        visible_tag_ids = ToolHelpers.visible_tag_ids([topic], guardian)
-        visible_tag_names =
-          topic.tags.select { |tag| visible_tag_ids.include?(tag.id) }.map(&:name).sort
-        if arguments.key?("original_tags") && arguments["original_tags"].sort != visible_tag_names
-          raise ToolError, I18n.t("edit_conflict")
-        end
-      end
-      private_class_method :verify_original_values!
-
-      def self.requested_changes(topic, arguments, guardian)
-        changes = arguments.slice(*MUTABLE_FIELDS)
-        changes.delete("title") if changes["title"] == topic.title
-        current_category_id = topic.shared_draft&.category_id || topic.category_id
-        changes.delete("category_id") if changes["category_id"].to_i == current_category_id.to_i
-        if changes.key?("tags") && PostRevisor.tag_change_noop?(topic, changes["tags"])
-          changes.delete("tags")
-        end
-        changes.delete("featured_link") if changes["featured_link"] == topic.featured_link
-
-        if changes.key?("category_id")
-          category_validation =
-            TopicCategoryChangeValidator.call(
-              topic:,
-              category_id: changes["category_id"],
-              guardian:,
-              tag_names: changes.fetch("tags", topic.tags.map(&:name)),
-              tags_changed: changes.key?("tags"),
-            )
-          if !category_validation.success?
-            raise Discourse::InvalidAccess if category_validation.status == :forbidden
-
-            raise ToolError, category_validation.error
+      rescue PostRevisor::TopicMetadataError => error
+        message =
+          case error.reason
+          when :edit_conflict
+            I18n.t("edit_conflict")
+          when :nothing_to_update
+            I18n.t("mcp.errors.topic_update_required")
+          when :not_found
+            I18n.t("mcp.errors.topic_not_found")
+          else
+            error.message
           end
-        end
-        changes
+        raise ToolError, message
       end
-      private_class_method :requested_changes
     end
 
     class SetPostDeleted
@@ -379,26 +319,21 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        posts = arguments.fetch("deleted") ? Post.all : Post.with_deleted
-        post = posts.find_by(id: arguments.fetch("post_id").to_i, user_id: request_context.user_id)
-        raise DiscourseMcp::ToolError, "Post not found" if post.blank?
-        post.topic ||= Topic.with_deleted.find_by(id: post.topic_id)
-
-        if arguments.fetch("deleted")
-          if !request_context.guardian.can_delete_post_or_topic?(post)
-            raise Discourse::InvalidAccess
+        deleted = arguments.fetch("deleted")
+        post =
+          PostDestroyer.set_deleted_by_author(
+            post_id: arguments.fetch("post_id").to_i,
+            guardian: request_context.guardian,
+            deleted:,
+          ) do |candidate|
+            ToolHelpers.ensure_private_message_scope!(
+              candidate.topic,
+              request_context,
+              access: :write,
+            )
           end
-        else
-          raise Discourse::InvalidAccess if !request_context.guardian.can_recover_post?(post)
-        end
-        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :write)
-
-        if arguments.fetch("deleted")
-          PostDestroyer.new(request_context.user, post).destroy
-        else
-          PostDestroyer.new(request_context.user, post).recover
-        end
-        ToolHelpers.text_and_structured(post_id: post.id, deleted: arguments.fetch("deleted"))
+        raise DiscourseMcp::ToolError, "Post not found" if post.blank?
+        ToolHelpers.text_and_structured(post_id: post.id, deleted:)
       end
     end
   end

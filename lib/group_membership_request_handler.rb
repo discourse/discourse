@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class GroupMembershipRequestHandler
-  def self.handle(guardian, group, user, accept:)
-    new(guardian, group, user, accept:).handle
+  RequestNotFound = Class.new(StandardError)
+
+  def self.handle(guardian, group, user, accept:, require_request: false)
+    new(guardian, group, user, accept:).handle(require_request:)
   end
 
   def initialize(guardian, group, user, accept:)
@@ -12,17 +14,23 @@ class GroupMembershipRequestHandler
     @accept = accept
   end
 
-  def handle
+  def handle(require_request: false)
     guardian.ensure_can_edit!(group)
-    request_topic = accept ? find_request_topic : nil
+    request_topic = nil
 
     Group.transaction do
+      group.lock! if require_request
+      requests = GroupRequest.where(group_id: group.id, user_id: user.id)
+      request = requests.lock.first if require_request
+      raise RequestNotFound if require_request && !request
+
       if accept
+        request_topic = request ? find_verified_request_topic(request) : find_request_topic
         group.add(user)
         GroupActionLogger.new(guardian.user, group).log_add_user_to_group(user)
       end
 
-      GroupRequest.where(group_id: group.id, user_id: user.id).delete_all
+      requests.delete_all
     end
 
     reply_to_request(request_topic) if accept && request_topic
@@ -32,6 +40,19 @@ class GroupMembershipRequestHandler
   private
 
   attr_reader :guardian, :group, :user, :accept
+
+  def find_verified_request_topic(request)
+    matching_topic_ids = TopicCustomField.where(name: "requested_group_id", value: group.id.to_s)
+    Topic
+      .where(
+        id: matching_topic_ids.select(:topic_id),
+        archetype: Archetype.private_message,
+        user_id: user.id,
+      )
+      .where("created_at >= ?", request.created_at)
+      .order(id: :desc)
+      .first
+  end
 
   def find_request_topic
     Topic.find_by(

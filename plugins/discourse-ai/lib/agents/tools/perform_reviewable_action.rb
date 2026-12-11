@@ -72,6 +72,10 @@ module DiscourseAi
             )
           end
 
+          claim_error =
+            ReviewableClaimedTopic.action_error(topic_id: reviewable.topic_id, user: guardian.user)
+          return error_response(I18n.t(claim_error)) if claim_error
+
           action_id = parameters[:action_id].to_s.to_sym
           available_actions = reviewable.actions_for(guardian)
           valid_action_ids =
@@ -91,16 +95,6 @@ module DiscourseAi
             )
           end
 
-          note = reviewable.reviewable_notes.build(user: acting_user, content: reason)
-          if !note.save
-            return(
-              error_response(
-                note.errors.full_messages.join(", ").presence ||
-                  I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.action_failed"),
-              )
-            )
-          end
-
           begin
             result =
               reviewable.perform(
@@ -109,6 +103,7 @@ module DiscourseAi
                 version: reviewable.version,
                 guardian: guardian,
                 decision_automation: decision_automation,
+                audit_note: reason,
               )
           rescue Reviewable::InvalidAction
             return(
@@ -120,6 +115,8 @@ module DiscourseAi
                 ),
               )
             )
+          rescue ActiveRecord::RecordInvalid => error
+            return error_response(error.record.errors.full_messages.to_sentence)
           rescue Reviewable::UpdateConflict
             return(
               error_response(

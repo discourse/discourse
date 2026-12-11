@@ -446,9 +446,14 @@ end
 
 after_initialize do
   require_relative "lib/discourse_reactions/mcp_tools"
+  if defined?(DiscourseAi)
+    require_relative "lib/discourse_reactions/ai_agent_tools"
+    DiscourseAi.register_tools([DiscourseReactions::AiAgentTools::TogglePostReaction], plugin: self)
+  end
   register_mcp_tool(
-    "discourse_reactions_post_reaction_set",
-    title: "Set post reaction",
+    "discourse_toggle_post_reaction",
+    legacy_identifier: "discourse_reactions_post_reaction_set",
+    title: "Toggle post reaction",
     description: "Adds, changes, or removes the authenticated user's reaction to a visible post.",
     implementation: DiscourseReactions::McpTools::SetReaction,
     input_schema: DiscourseReactions::McpTools::SetReaction::INPUT_SCHEMA,

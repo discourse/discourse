@@ -1,6 +1,67 @@
 # frozen_string_literal: true
 
 class TagGroupUpdater
+  TOOL_ATTRIBUTES = %w[name tags parent_tag one_per_topic permissions].freeze
+  InvalidToolAttributes = Class.new(StandardError)
+
+  def self.resolve_tool_attributes!(arguments, allow_tag_creation:)
+    attributes = arguments.deep_stringify_keys.slice(*TOOL_ATTRIBUTES).deep_dup
+    attributes["parent_tag"] = Array.wrap(attributes["parent_tag"]) if attributes.key?("parent_tag")
+    selectors = Array(attributes["tags"]) + Array(attributes["parent_tag"])
+    named_selectors = selectors.select { |selector| selector.key?("name") }
+    if named_selectors.present? && !allow_tag_creation
+      raise InvalidToolAttributes, I18n.t("mcp.errors.tag_group_tag_creation_confirmation")
+    end
+    ids = selectors.filter_map { |selector| selector["id"] }.uniq
+    tags = Tag.where(id: ids)
+    if named_selectors.present?
+      names =
+        named_selectors.flat_map do |selector|
+          [selector["name"], DiscourseTagging.clean_tag(selector["name"])]
+        end
+      tags = tags.or(Tag.where_name(names.uniq))
+    end
+    tags = tags.pluck(:id, :name, :target_tag_id)
+    canonical_ids = tags.to_h { |id, _name, target_id| [id, target_id || id] }
+    if (ids - canonical_ids.keys).present?
+      raise InvalidToolAttributes, I18n.t("mcp.errors.tag_group_unknown_tags")
+    end
+    canonical_ids_by_name = tags.to_h { |id, name, target_id| [name.downcase, target_id || id] }
+    if named_selectors.any? { |selector|
+         !canonical_ids_by_name.key?(selector["name"].downcase) &&
+           DiscourseTagging.clean_tag(selector["name"]).blank?
+       }
+      raise InvalidToolAttributes, I18n.t("mcp.errors.tag_group_tags_unresolved")
+    end
+    resolved_tag_ids =
+      selectors
+        .filter_map do |selector|
+          resolved_id =
+            if selector.key?("id")
+              canonical_ids.fetch(selector["id"])
+            else
+              canonical_ids_by_name.fetch(selector["name"].downcase) do
+                canonical_ids_by_name[DiscourseTagging.clean_tag(selector["name"]).downcase]
+              end
+            end
+          next unless resolved_id
+          selector.replace("id" => resolved_id)
+          resolved_id
+        end
+        .uniq
+    if resolved_tag_ids.present? &&
+         Tag.base_tags.where(id: resolved_tag_ids).count != resolved_tag_ids.length
+      raise InvalidToolAttributes, I18n.t("mcp.errors.tag_group_unknown_tags")
+    end
+    if attributes["permissions"]
+      ids = attributes["permissions"].keys.map(&:to_i) - [Group::AUTO_GROUPS[:everyone]]
+      if Group.where(id: ids).count != ids.length
+        raise InvalidToolAttributes, I18n.t("mcp.errors.tag_group_unknown_permission_groups")
+      end
+    end
+    attributes
+  end
+
   def self.update(guardian, tag_group, attributes, partial: false)
     guardian.ensure_can_admin_tag_groups!
     TagGroup.transaction do

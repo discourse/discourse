@@ -7,8 +7,14 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: SchemaDefinition.string(min_length: 1, max_length: 500),
-          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 10),
+          query:
+            SchemaDefinition.string(min_length: 1, max_length: ForumSearchQuery::MAX_QUERY_LENGTH),
+          max_results:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: ForumSearchQuery::MAX_TOPICS,
+              default: ForumSearchQuery::DEFAULT_TOPICS,
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -17,38 +23,40 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        query = arguments.fetch("query").to_s
-        limit = arguments.fetch("max_results", 10)
-        results =
-          ::Search.execute(
-            query,
+        page =
+          ForumSearchQuery.topics(
+            query: arguments.fetch("query").to_s,
             guardian: request_context.guardian,
-            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            limit: arguments.fetch("max_results", ForumSearchQuery::DEFAULT_TOPICS),
+            include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
           )
-        topics = results.posts.filter_map(&:topic).uniq(&:id).first(limit + 1)
-        has_more = topics.length > limit
-        topics = topics.first(limit)
         ToolHelpers.text_and_structured(
-          results: topics.map { |topic| topic.slice(:id, :slug, :title).symbolize_keys },
+          results: page.topics.map { |topic| topic.slice(:id, :slug, :title).symbolize_keys },
           meta: {
-            total: topics.length,
-            has_more:,
+            total: page.topics.length,
+            has_more: page.has_more,
           },
         )
+      rescue Discourse::InvalidParameters
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_search_query")
       end
     end
 
     class FilterTopics
-      TOP_PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          filter: SchemaDefinition.string(max_length: 1_000),
-          view: SchemaDefinition.string(enum: %w[filtered top hot], default: "filtered"),
-          top_period: SchemaDefinition.string(enum: TOP_PERIODS),
+          filter: SchemaDefinition.string(max_length: TopicListingQuery::MAX_FILTER_LENGTH),
+          view: SchemaDefinition.string(enum: TopicListingQuery::VIEWS, default: "filtered"),
+          top_period: SchemaDefinition.string(enum: TopicListingQuery::TOP_PERIODS),
           page: SchemaDefinition.integer(minimum: 0, default: 0),
-          per_page: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 20),
+          per_page:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: TopicListingQuery::MAX_RESULTS,
+              default: TopicListingQuery::DEFAULT_PER_PAGE,
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -58,24 +66,19 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         view = arguments.fetch("view", "filtered")
-        filter = arguments["filter"]&.strip
-        top_period = arguments["top_period"]
         page = arguments.fetch("page", 0)
-        per_page = arguments.fetch("per_page", 20)
-        validate_arguments!(view:, filter:, top_period:)
-
-        period = view == "hot" ? "daily" : (top_period || "weekly" if view == "top")
-        topics = topic_page(view:, filter:, period:, page:, per_page:, request_context:)
-        next_topics =
-          topic_page(
+        per_page = arguments.fetch("per_page", TopicListingQuery::DEFAULT_PER_PAGE)
+        listing =
+          TopicListingQuery.filter(
+            guardian: request_context.guardian,
             view:,
-            filter:,
-            period:,
-            page: (page + 1) * per_page,
-            per_page: 1,
-            request_context:,
+            filter: arguments["filter"],
+            top_period: arguments["top_period"],
+            page:,
+            per_page:,
           )
 
+        topics = listing.topics
         visible_tag_ids = ToolHelpers.visible_tag_ids(topics, request_context.guardian)
         plugin_data = ToolHelpers.topic_plugin_data(topics, request_context)
         results =
@@ -88,41 +91,16 @@ module DiscourseMcp
           results:,
           meta: {
             view:,
-            top_period: period,
+            top_period: listing.top_period,
             page:,
             per_page:,
             returned: results.length,
-            has_more: next_topics.present?,
+            has_more: listing.has_more,
           },
         )
+      rescue TopicListingQuery::InvalidFilter => error
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.#{error.reason}")
       end
-
-      def self.validate_arguments!(view:, filter:, top_period:)
-        if view == "filtered" && filter.blank?
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.filter_required")
-        end
-        if view != "filtered" && filter.present?
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.filter_only_for_filtered_view")
-        end
-        if view != "top" && top_period.present?
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.top_period_only_for_top_view")
-        end
-      end
-      private_class_method :validate_arguments!
-
-      def self.topic_page(view:, filter:, period:, page:, per_page:, request_context:)
-        options = { page:, per_page: }
-        options[:q] = filter if view == "filtered"
-        query = TopicQuery.new(request_context.user, options)
-        list =
-          if view == "filtered"
-            query.list_filter
-          else
-            query.list_top_for(period.to_sym)
-          end
-        list.topics
-      end
-      private_class_method :topic_page
     end
 
     class SearchPosts
@@ -130,8 +108,14 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: SchemaDefinition.string(min_length: 1, max_length: 500),
-          page: SchemaDefinition.integer(minimum: 1, maximum: 10, default: 1),
+          query:
+            SchemaDefinition.string(min_length: 1, max_length: ForumSearchQuery::MAX_QUERY_LENGTH),
+          page:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: ForumSearchQuery::MAX_POST_PAGE,
+              default: 1,
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -149,16 +133,12 @@ module DiscourseMcp
         page = arguments.fetch("page", 1)
         guardian = request_context.guardian
         results =
-          ::Search.execute(
-            query,
+          ForumSearchQuery.posts(
+            query:,
             guardian:,
-            type_filter: "topic",
-            search_type: :full_page,
             page:,
-            blurb_length: 300,
-            exclude_private_messages: !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            include_private_messages: request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
           )
-        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_search_query") if results.blank?
 
         posts = results.posts
         ActiveRecord::Associations::Preloader.new(
@@ -191,6 +171,8 @@ module DiscourseMcp
             term: results.term || query,
           },
         )
+      rescue Discourse::InvalidParameters
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_search_query")
       end
 
       def self.search_topic_json(topic, visible_tag_ids)

@@ -634,6 +634,15 @@ module DiscourseAi
       end
 
       def enqueue_tool_for_approval(tool, context, &update_blk)
+        if tool.is_a?(Tools::ForumWriteTool)
+          requester = context.user
+          if !requester&.human? || (context.guardian && context.guardian.user != requester)
+            return { status: "error", error: I18n.t("invalid_access") }
+          end
+          requester_user_id = requester.id
+        end
+
+        reviewer_user_id = context.user.id if tool.is_a?(Tools::RequesterOwnedWriteTool)
         tool_action =
           AiToolAction.create!(
             tool_name: tool.name,
@@ -656,6 +665,8 @@ module DiscourseAi
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
               visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              requester_user_id:,
+              reviewer_user_id:,
             },
           )
 
@@ -783,7 +794,8 @@ module DiscourseAi
 
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
-        batch_evidence << tool.work_evidence(invocation_result)
+        replacement = tool.result_if_truncated&.to_json if execute
+        batch_evidence << [tool.work_evidence(invocation_result), replacement]
 
         raw_context << [
           tool_call_message[:content],
@@ -805,14 +817,15 @@ module DiscourseAi
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, replacements: evidence.map(&:last))
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]
             raw_entry[0] = content if raw_entry && raw_entry[1] == messages[index][:id]
-            next if !evidence[index]
+            work_evidence = evidence[index]&.first
+            next if !work_evidence
             work_budget.debit(
-              [guard.capped_size(evidence[index]), guard.capped_size(content)].min,
+              [guard.capped_size(work_evidence), guard.capped_size(content)].min,
               event_id: "tool:#{SecureRandom.uuid}",
             )
           end

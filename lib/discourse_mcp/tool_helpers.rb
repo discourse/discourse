@@ -3,7 +3,6 @@
 module DiscourseMcp
   module ToolHelpers
     MAX_READ_LENGTH = 50_000
-    PRIVATE_MESSAGE_DRAFT_ACTION = "privateMessage"
 
     module_function
 
@@ -127,30 +126,21 @@ module DiscourseMcp
     end
 
     def post_excerpt(post, guardian)
-      cooked = ContentLocalization.translated_post_cooked(post, guardian)
-      cooked ? Post.excerpt(cooked, nil, post:) : post.excerpt
+      ContentLocalization.post_excerpt(post, guardian)
     end
 
     def visible_user!(username, guardian)
-      user = User.find_by_username(username)
-      if user.blank? || !guardian.can_see_profile?(user)
-        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
-      end
+      user = UserProfileReadQuery.find(username:, guardian:)
+      raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found") unless user
 
       user
     end
 
     def visible_post!(post_id, request_context, access: :read)
-      guardian = request_context.guardian
-      post = Post.with_deleted.find_by(id: post_id)
-      topic = Topic.with_deleted.find_by(id: post&.topic_id)
-      post.association(:topic).target = topic if post && topic
+      post = PostReadQuery.by_id(post_id:, guardian: request_context.guardian)
+      raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found") unless post
 
-      if post.blank? || topic.blank? || !guardian.can_see?(topic) || !guardian.can_see?(post)
-        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
-      end
-
-      ensure_private_message_scope!(topic, request_context, access:)
+      ensure_private_message_scope!(post.topic, request_context, access:)
       post
     end
 
@@ -158,48 +148,6 @@ module DiscourseMcp
       return unless topic.private_message?
 
       request_context.ensure_scopes!("mcp:private-messages:#{access}")
-    end
-
-    def ensure_private_message_draft_scope!(
-      draft_key,
-      request_context,
-      access:,
-      action: nil,
-      archetype: nil
-    )
-      topic_id = draft_key.match(/\Atopic_(\d+)\z/)&.captures&.first
-      private_message_draft =
-        draft_key.start_with?(Draft::NEW_PRIVATE_MESSAGE) ||
-          action == PRIVATE_MESSAGE_DRAFT_ACTION || archetype == Archetype.private_message ||
-          (
-            topic_id &&
-              Topic.with_deleted.exists?(id: topic_id.to_i, archetype: Archetype.private_message)
-          )
-      return if !private_message_draft
-
-      request_context.ensure_scopes!("mcp:private-messages:#{access}")
-    end
-
-    def ensure_private_message_stored_draft_scope!(draft, request_context, access:)
-      return if draft.blank?
-
-      ensure_private_message_draft_scope!(
-        draft.draft_key,
-        request_context,
-        access:,
-        action: draft_action(draft),
-        archetype: draft_archetype(draft),
-      )
-    end
-
-    def draft_action(draft)
-      data = draft&.parsed_data
-      data["action"] if data.is_a?(Hash)
-    end
-
-    def draft_archetype(draft)
-      data = draft&.parsed_data
-      data["archetypeId"] if data.is_a?(Hash)
     end
 
     def ensure_current_author!(arguments, user)
@@ -213,15 +161,9 @@ module DiscourseMcp
     # silence regex) stay off, as for an API request: a tool call has no
     # typing time.
     def submit_post!(user, **options)
-      result = NewPostManager.new(user, options.with_indifferent_access).perform
-
-      if result.failed? || (result.post.nil? && !queued?(result))
-        raise ToolError,
-              result.errors.full_messages.flatten.to_sentence.presence ||
-                I18n.t("mcp.errors.post_not_created")
-      end
-
-      result
+      NewPostManager.submit!(user, **options)
+    rescue NewPostManager::SubmissionFailed => error
+      raise ToolError, error.message.presence || I18n.t("mcp.errors.post_not_created")
     end
 
     def queued?(submission)

@@ -216,7 +216,7 @@ RSpec.describe DiscourseMcp::Tools do
     end
 
     it "keeps page output bounded even when a file is within the read limit" do
-      @root.join("app/long.rb").write("x" * (DiscourseMcp::Tools::SourceSupport::MAX_BYTES + 1))
+      @root.join("app/long.rb").write("x" * (RepositorySource::MAX_BYTES + 1))
       git("add", ".")
       commit
       Discourse.stubs(:git_version).returns(git("rev-parse", "HEAD").strip)
@@ -269,7 +269,7 @@ RSpec.describe DiscourseMcp::Tools do
       trace = TracePoint.new(:thread_begin) { threads << Thread.current }
 
       trace.enable(target_thread: nil) do
-        stub_const(DiscourseMcp::Tools::SourceSupport, :COMMAND_TIMEOUT_SECONDS, 0.1) do
+        stub_const(RepositorySource, :COMMAND_TIMEOUT_SECONDS, 0.1) do
           expect do
             expect do
               DiscourseMcp::Tools::SourceVersion.call(
@@ -329,7 +329,7 @@ RSpec.describe DiscourseMcp::Tools do
 
     it "bounds oversized source reads and search output" do
       @root.join("app/large.rb").write(
-        "BOUNDED_MATCH\n" * (DiscourseMcp::Tools::SourceSupport::MAX_FILE_BYTES / 14 + 1),
+        "BOUNDED_MATCH\n" * (RepositorySource::MAX_FILE_BYTES / 14 + 1),
       )
       git("add", ".")
       commit
@@ -359,6 +359,17 @@ RSpec.describe DiscourseMcp::Tools do
         ]
       expect(result[:matches].size).to eq(5)
       expect(result[:truncated]).to eq(true)
+    end
+
+    it "rejects multi-line source queries" do
+      expect do
+        DiscourseMcp::Tools::SearchSource.call(
+          arguments: {
+            "query" => "line one\nline two",
+          },
+          request_context: request_context,
+        )
+      end.to raise_error(Discourse::InvalidParameters)
     end
 
     it "requires administrator access" do

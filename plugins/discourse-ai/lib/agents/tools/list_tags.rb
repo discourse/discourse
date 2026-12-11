@@ -12,22 +12,29 @@ module DiscourseAi
         end
 
         def self.name
+          "discourse_list_tags"
+        end
+
+        def self.legacy_names
+          ["tags"]
+        end
+
+        def self.translation_key
           "tags"
         end
 
         def invoke
-          column_names = { name: "Name", public_topic_count: "Topic Count" }
-
           tags =
             DiscourseTagging
-              .filter_visible(Tag.where("public_topic_count > 0"), Guardian.new)
+              .visible_tags(Guardian.new)
+              .where("public_topic_count > 0")
               .order(public_topic_count: :desc)
               .limit(100)
-              .pluck(*column_names.keys)
+              .pluck(:name, :public_topic_count)
 
           @last_count = tags.length
 
-          format_results(tags, column_names.values)
+          format_results(tags, ["Name", "Topic Count"])
         end
 
         private

@@ -61,7 +61,7 @@ module DiscourseMcp
         .pluck(:kind, :identifier)
         .any? do |kind, identifier|
           primitive = DiscourseMcp.registry.find(kind, identifier)
-          primitive&.available? &&
+          primitive&.policy_identifier == identifier && primitive.available? &&
             primitive.required_scopes.all? { |scope| eligible_scopes.include?(scope) }
         end
     end

@@ -280,17 +280,26 @@ module DiscourseMcp
     end
 
     def list_tools(params)
-      page, next_cursor = paginate(catalog.list(:tool), params["cursor"])
+      # Saved remote tool selections resolve their name against the published list.
+      entries = catalog.list(:tool).flat_map { |tool| tool.identifiers.map { |name| [name, tool] } }
+      page, next_cursor = paginate(entries.sort_by(&:first), params["cursor"])
       tools =
-        page.map do |tool|
+        page.map do |name, tool|
+          description = tool.description
+          if name != tool.identifier
+            description = "#{description} Legacy alias for #{tool.identifier}."
+          end
           value = {
-            name: tool.identifier,
+            name:,
             title: tool.title,
-            description: tool.description,
+            description:,
             inputSchema: tool.input_schema,
             annotations: tool.annotations,
           }
           value[:outputSchema] = tool.output_schema if tool.output_schema
+          if name != tool.identifier
+            value[:_meta] = { Primitive::CANONICAL_TOOL_NAME_META_KEY => tool.identifier }
+          end
           value
         end
       Response.complete_result(

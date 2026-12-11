@@ -50,8 +50,11 @@ class ReviewableAiToolAction < Reviewable
     ensure_performed_by_is_a_real_person!(performed_by)
 
     tool, context = build_tool!
-    # without a user the tool's guardian falls back to the bot account
-    context.user = performed_by
+    if tool.is_a?(DiscourseAi::Agents::Tools::ForumWriteTool)
+      restore_write_context!(context, approver: performed_by)
+    else
+      context.user = performed_by
+    end
 
     # Suppress automation re-triggers caused by the tool's side effects
     # (e.g. change_topic_tags → topic_tags_changed → automation fires again → loop).
@@ -83,6 +86,25 @@ class ReviewableAiToolAction < Reviewable
   end
 
   private
+
+  def restore_write_context!(context, approver:)
+    requester = User.real.find_by(id: payload["requester_user_id"])
+    if !requester&.active? || requester.suspended? || requester.staged?
+      raise Discourse::InvalidAccess
+    end
+
+    context.user = requester
+    context.feature_context[:approval_approver_id] = approver.id
+    if (post = Post.find_by(id: target.post_id))
+      context.topic_id = post.topic_id
+      context.private_message = post.topic&.private_message?
+    end
+
+    if payload["chat_message_id"].present? && defined?(::Chat::Message) &&
+         (message = ::Chat::Message.find_by(id: payload["chat_message_id"]))
+      context.channel_id = message.chat_channel_id
+    end
+  end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     return unless action_id == :approve
@@ -315,7 +337,7 @@ class ReviewableAiToolAction < Reviewable
   end
 
   # The replayed tool reports precondition/service failures as an error hash
-  # (e.g. the approver lost permission, or the target was already actioned
+  # (e.g. the actor lost permission, or the target was already actioned
   # between enqueue and approval). Surface the reason to the moderator and let
   # the surrounding transaction roll back so the reviewable stays pending,
   # instead of recording a phantom approval for an action that never ran.

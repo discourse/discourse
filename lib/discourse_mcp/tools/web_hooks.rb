@@ -5,25 +5,6 @@ module DiscourseMcp
     module WebHookSupport
       PAGE_LIMIT = 50
       MAX_CONTENT_LENGTH = 4_000
-      MAX_INSPECTION_BYTES = 65_536
-      ATTRIBUTES = %w[
-        payload_url
-        content_type
-        secret
-        active
-        verify_certificate
-        wildcard_web_hook
-        event_type_ids
-        category_ids
-        tag_ids
-        group_ids
-      ].freeze
-      RELATIONSHIPS = {
-        "event_type_ids" => %w[web_hook_event_type_ids WebHookEventType],
-        "category_ids" => %w[category_ids Category],
-        "tag_ids" => %w[tag_ids Tag],
-        "group_ids" => %w[group_ids Group],
-      }.freeze
       CREDENTIAL_KEYS =
         /secret|token|password|passphrase|private.?key|api.?key|access.?key|authorization|cookie|signature|credential/i
       HOOK_SCHEMA =
@@ -96,164 +77,12 @@ module DiscourseMcp
 
       module_function
 
-      def find!(guardian, id)
-        guardian.ensure_is_admin!
-        WebHook.find_by(id:) || raise(ToolError, I18n.t("mcp.errors.webhook_not_found"))
-      end
-
-      def confirmed!(arguments, field)
-        return if arguments[field] == true
-        raise ToolError, I18n.t("mcp.errors.webhook_confirmation", field:)
-      end
-
-      def check_identity!(web_hook, arguments, active: false)
-        if web_hook.destination_fingerprint != arguments["expected_destination_fingerprint"] ||
-             (active && web_hook.active != arguments["expected_active"])
-          raise ToolError, I18n.t("mcp.errors.webhook_changed")
-        end
-      end
-
-      def lock!(web_hook)
-        web_hook.lock!
-      rescue ActiveRecord::RecordNotFound
-        raise ToolError, I18n.t("mcp.errors.webhook_not_found")
-      end
-
-      def destination_origin(web_hook)
-        uri = URI.parse(web_hook.payload_url)
-        return unless uri.is_a?(URI::HTTP) && uri.host.present?
-        uri.class.build(host: uri.host, port: uri.port).to_s
-      rescue URI::InvalidURIError, URI::InvalidComponentError
-        nil
-      end
-
       def json(web_hook)
-        relationships = {
-          event_type_ids: web_hook.web_hook_event_types.map(&:id),
-          category_ids: web_hook.categories.map(&:id),
-          tag_ids: web_hook.tags.map(&:id),
-          group_ids: web_hook.groups.map(&:id),
-        }
-        {
-          id: web_hook.id,
-          destination_origin: destination_origin(web_hook),
-          destination_fingerprint: web_hook.destination_fingerprint,
-          content_type: WebHook.content_types[web_hook.content_type],
-          last_delivery_status:
-            WebHook.last_delivery_statuses[
-              (
-                if web_hook.active
-                  web_hook.last_delivery_status
-                else
-                  WebHook.last_delivery_statuses[:disabled]
-                end
-              )
-            ]&.to_s,
-          active: web_hook.active,
-          wildcard_web_hook: web_hook.wildcard_web_hook,
-          verify_certificate: web_hook.verify_certificate,
-          secret_configured: web_hook.secret.present?,
-          **relationships.transform_values { |ids| ids.first(100) },
-          relationships_truncated: relationships.values.any? { |ids| ids.length > 100 },
-        }
-      end
-
-      def catalog
-        {
-          event_types:
-            WebHookEventType.active.map do |type|
-              { id: type.id, name: type.name, group: type.group }
-            end,
-          content_types: WebHook.content_types.keys,
-          delivery_statuses: WebHook.last_delivery_statuses.keys.map(&:to_s),
-        }
-      end
-
-      def attributes(arguments, web_hook)
-        result = arguments.slice(*ATTRIBUTES).deep_dup
-        if result.key?("payload_url")
-          result["payload_url"] = validate_destination!(result["payload_url"])
-          if !web_hook.new_record? && result["payload_url"] != web_hook.payload_url &&
-               result.fetch("active", web_hook.active)
-            confirmed!(arguments, "confirm_external_delivery")
-          end
-          if URI.parse(result["payload_url"]).scheme == "http"
-            confirmed!(arguments, "confirm_insecure_http")
-          end
-        end
-        if result.key?("content_type")
-          result["content_type"] = WebHook.content_types.fetch(result["content_type"])
-        end
-        confirmed!(arguments, "confirm_activate") if result["active"] == true && !web_hook.active
-        if result["verify_certificate"] == false && web_hook.verify_certificate
-          confirmed!(arguments, "confirm_disable_tls_verification")
-        end
-        if result["wildcard_web_hook"] == true && !web_hook.wildcard_web_hook
-          confirmed!(arguments, "confirm_wildcard")
-        end
-        if !web_hook.new_record? && result.key?("secret") && result["secret"].blank?
-          confirmed!(arguments, "confirm_clear_secret")
-        end
-        wildcard = result.fetch("wildcard_web_hook", web_hook.wildcard_web_hook)
-        if wildcard && (result.key?("event_type_ids") || result["wildcard_web_hook"] == true)
-          event_type_ids = result.fetch("event_type_ids") { web_hook.web_hook_event_type_ids }
-          raise ToolError, I18n.t("mcp.errors.webhook_wildcard_events") if event_type_ids.present?
-        end
-        RELATIONSHIPS.each do |input_name, (attribute_name, class_name)|
-          next unless result.key?(input_name)
-          ids = result.delete(input_name)
-          scope = class_name.constantize.all
-          scope = scope.active if class_name == "WebHookEventType"
-          if (ids - scope.where(id: ids).pluck(:id)).present?
-            raise ToolError, I18n.t("mcp.errors.webhook_unknown_selection", field: input_name)
-          end
-          if !web_hook.new_record? && web_hook.public_send(attribute_name).sort != ids.sort
-            confirmed!(arguments, "confirm_scope_replacement")
-          end
-          result[attribute_name] = ids
-        end
-        result
-      end
-
-      def validate_destination!(value)
-        uri = URI.parse(value.strip)
-        unless uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank? &&
-                 uri.fragment.nil? && uri.port.between?(1, 65_535)
-          raise ToolError, I18n.t("mcp.errors.webhook_invalid_destination")
-        end
-        uri.to_s
-      rescue URI::InvalidURIError, URI::InvalidComponentError
-        raise ToolError, I18n.t("mcp.errors.webhook_invalid_destination")
-      end
-
-      def changed_fields(web_hook, attributes)
-        attributes.keys.select do |name|
-          value = web_hook.public_send(name)
-          name == "secret" ||
-            (value.is_a?(Array) ? value.sort != attributes[name].sort : value != attributes[name])
-        end
-      end
-
-      def log(guardian, web_hook, action, changed_fields: [], event_id: nil)
-        StaffActionLogger.new(guardian.user).log_web_hook_operation(
-          web_hook,
-          action:,
-          destination_origin: destination_origin(web_hook),
-          destination_fingerprint: web_hook.destination_fingerprint,
-          changed_fields:,
-          event_id:,
-        )
+        WebHookSummarySerializer.new(web_hook, root: false).as_json
       end
 
       def event_json(event, web_hook, include_content: false, content_limit: 1_000)
-        result = {
-          id: event.id,
-          webhook_id: event.web_hook_id,
-          status: event.status,
-          duration_ms: event.duration.to_i,
-          created_at: event.created_at&.iso8601,
-          redelivering: event.redelivering_webhook_event.present?,
-        }
+        result = WebHookEventSummarySerializer.new(event, root: false).as_json
         if include_content
           payload = preview(event.payload, web_hook, content_limit)
           response = preview(event.response_body, web_hook, content_limit)
@@ -267,8 +96,12 @@ module DiscourseMcp
         result
       end
 
+      def error_message(error)
+        I18n.t("mcp.errors.#{error.code}", **error.details)
+      end
+
       def preview(value, web_hook, limit)
-        if value.blank? || value.bytesize > MAX_INSPECTION_BYTES
+        if value.blank? || value.bytesize > WebHookAdministration::MAX_INSPECTION_BYTES
           return { text: nil, truncated: false, omitted: value.present? }
         end
         data = JSON.parse(value)
@@ -326,38 +159,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        scope = WebHook.all
-        scope = scope.where(active: arguments["active"]) if arguments.key?("active")
-        if status = arguments["delivery_status"]
-          scope =
-            (
-              if status == "disabled"
-                scope.where(active: false)
-              else
-                scope.where(
-                  active: true,
-                  last_delivery_status: WebHook.last_delivery_statuses[status.to_sym],
-                )
-              end
-            )
-        end
-        limit = arguments.fetch("limit", WebHookSupport::PAGE_LIMIT)
         offset = arguments.fetch("offset", 0)
-        hooks =
-          scope
-            .offset(offset)
-            .limit(limit + 1)
-            .preload(:web_hook_event_types, :categories, :tags, :groups)
-            .to_a
-        has_more = hooks.length > limit
+        limit = arguments.fetch("limit", WebHookSupport::PAGE_LIMIT)
+        page =
+          WebHookAdministration.list(
+            guardian: request_context.guardian,
+            offset:,
+            limit:,
+            **arguments.slice("active", "delivery_status").symbolize_keys,
+          )
         result = {
-          webhooks: hooks.first(limit).map { |hook| WebHookSupport.json(hook) },
-          has_more:,
-          next_offset: has_more ? offset + limit : nil,
+          webhooks: page.entries.map { |hook| WebHookSupport.json(hook) },
+          has_more: page.has_more,
+          next_offset: (offset + limit if page.has_more),
         }
-        result[:catalog] = WebHookSupport.catalog if arguments["include_catalog"]
+        result[:catalog] = WebHookAdministration.catalog if arguments["include_catalog"]
         ToolHelpers.text_and_structured(result)
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -377,10 +196,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        hook = WebHookSupport.find!(request_context.guardian, arguments.fetch("webhook_id"))
+        hook = WebHookAdministration.find!(request_context.guardian, arguments.fetch("webhook_id"))
         result = { webhook: WebHookSupport.json(hook) }
-        result[:catalog] = WebHookSupport.catalog if arguments["include_catalog"]
+        result[:catalog] = WebHookAdministration.catalog if arguments["include_catalog"]
         ToolHelpers.text_and_structured(result)
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -406,53 +227,41 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        hook = WebHookSupport.find!(request_context.guardian, arguments.fetch("webhook_id"))
+        guardian = request_context.guardian
+        webhook_id = arguments.fetch("webhook_id")
+        WebHookAdministration.find!(guardian, webhook_id)
         include_content = arguments.fetch("include_content", false)
         if include_content
-          WebHookSupport.confirmed!(arguments, "confirm_sensitive_content")
-          # Delivery bodies can contain private messages without a reliable payload discriminator.
+          WebHookAdministration.confirmed!(arguments, "confirm_sensitive_content")
           request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
         end
-        events =
-          hook
-            .web_hook_events
-            .reorder(created_at: :desc, id: :desc)
-            .preload(:redelivering_webhook_event)
-        events = events.successful if arguments["status"] == "successful"
-        events = events.failed if arguments["status"] == "failed"
-        columns = %i[id web_hook_id status duration created_at]
-        if include_content
-          columns += [
-            Arel.sql(
-              "LEFT(web_hook_events.payload, ?) AS payload",
-              WebHookSupport::MAX_INSPECTION_BYTES + 1,
-            ),
-            Arel.sql(
-              "LEFT(web_hook_events.response_body, ?) AS response_body",
-              WebHookSupport::MAX_INSPECTION_BYTES + 1,
-            ),
-          ]
-        end
-        limit = arguments.fetch("limit", WebHookSupport::PAGE_LIMIT)
         offset = arguments.fetch("offset", 0)
-        rows = events.select(*columns).offset(offset).limit(limit + 1).to_a
-        has_more = rows.length > limit
+        limit = arguments.fetch("limit", WebHookSupport::PAGE_LIMIT)
+        hook, page =
+          WebHookAdministration.events(
+            guardian:,
+            webhook_id:,
+            status: arguments["status"],
+            include_content:,
+            offset:,
+            limit:,
+          )
         ToolHelpers.text_and_structured(
           webhook_id: hook.id,
           events:
-            rows
-              .first(limit)
-              .map do |event|
-                WebHookSupport.event_json(
-                  event,
-                  hook,
-                  include_content:,
-                  content_limit: arguments.fetch("content_limit", 1_000),
-                )
-              end,
-          has_more:,
-          next_offset: has_more ? offset + limit : nil,
+            page.entries.map do |event|
+              WebHookSupport.event_json(
+                event,
+                hook,
+                include_content:,
+                content_limit: arguments.fetch("content_limit", 1_000),
+              )
+            end,
+          has_more: page.has_more,
+          next_offset: (offset + limit if page.has_more),
         )
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -467,19 +276,15 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(webhook: WebHookSupport::HOOK_SCHEMA)
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        guardian.ensure_is_admin!
-        WebHookSupport.confirmed!(arguments, "confirm_external_delivery")
-        hook = WebHook.new
-        attributes = WebHookSupport.attributes(arguments, hook)
-        WebHook.transaction do
-          hook.assign_attributes(attributes)
-          hook.save!
-          WebHookSupport.log(guardian, hook, :web_hook_create, changed_fields: attributes.keys)
-        end
+        hook =
+          WebHookAdministration.create!(
+            guardian: request_context.guardian,
+            values: arguments.slice(*WebHookAdministration::CONFIGURATION_FIELDS),
+            confirmations: arguments,
+          )
         ToolHelpers.text_and_structured(webhook: WebHookSupport.json(hook))
-      rescue FinalDestination::SSRFDetector::LookupFailedError
-        raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -499,21 +304,18 @@ module DiscourseMcp
       OUTPUT_SCHEMA = CreateWebhook::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_update")
-        WebHook.transaction do
-          WebHookSupport.lock!(hook)
-          WebHookSupport.check_identity!(hook, arguments, active: true)
-          attributes = WebHookSupport.attributes(arguments, hook)
-          fields = WebHookSupport.changed_fields(hook, attributes)
-          raise ToolError, I18n.t("mcp.errors.webhook_no_change") if fields.empty?
-          hook.update!(attributes)
-          WebHookSupport.log(guardian, hook, :web_hook_update, changed_fields: fields)
-        end
-        ToolHelpers.text_and_structured(webhook: WebHookSupport.json(hook.reload))
-      rescue FinalDestination::SSRFDetector::LookupFailedError
-        raise ToolError, I18n.t("mcp.errors.webhook_destination_unreachable")
+        hook =
+          WebHookAdministration.update!(
+            guardian: request_context.guardian,
+            webhook_id: arguments.fetch("webhook_id"),
+            fingerprint: arguments.fetch("expected_destination_fingerprint"),
+            expected_active: arguments.fetch("expected_active"),
+            values: arguments.slice(*WebHookAdministration::CONFIGURATION_FIELDS),
+            confirmations: arguments,
+          )
+        ToolHelpers.text_and_structured(webhook: WebHookSupport.json(hook))
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -532,16 +334,16 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_delete")
-        WebHook.transaction do
-          WebHookSupport.lock!(hook)
-          WebHookSupport.check_identity!(hook, arguments)
-          hook.destroy!
-          WebHookSupport.log(guardian, hook, :web_hook_destroy)
-        end
+        hook =
+          WebHookAdministration.destroy!(
+            guardian: request_context.guardian,
+            webhook_id: arguments.fetch("webhook_id"),
+            fingerprint: arguments.fetch("expected_destination_fingerprint"),
+            confirmations: arguments,
+          )
         ToolHelpers.text_and_structured(deleted: true, webhook_id: hook.id)
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -561,23 +363,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_external_request")
-        WebHookSupport.check_identity!(hook, arguments)
-        WebHookSupport.log(guardian, hook, :web_hook_ping)
-        Jobs.enqueue(
-          :emit_web_hook_event,
-          web_hook_id: hook.id,
-          event_type: "ping",
-          event_name: "ping",
-          expected_destination_fingerprint: hook.destination_fingerprint,
-        )
+        hook =
+          WebHookAdministration.ping(
+            guardian: request_context.guardian,
+            webhook_id: arguments.fetch("webhook_id"),
+            fingerprint: arguments.fetch("expected_destination_fingerprint"),
+            confirmations: arguments,
+          )
         ToolHelpers.text_and_structured(
           webhook_id: hook.id,
           enqueued: true,
           delivery_succeeded: nil,
         )
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
 
@@ -607,53 +406,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        hook = WebHookSupport.find!(guardian, arguments.fetch("webhook_id"))
-        WebHookSupport.confirmed!(arguments, "confirm_redelivery")
-        WebHookSupport.check_identity!(hook, arguments)
-        event = hook.web_hook_events.find_by(id: arguments.fetch("event_id"))
-        raise ToolError, I18n.t("mcp.errors.webhook_event_not_found") unless event
-        headers, claim =
-          begin
-            event.with_lock do
-              headers = JSON.parse(event.headers.presence || "{}")
-              if event.status != arguments["expected_event_status"] ||
-                   RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
-                raise ToolError, I18n.t("mcp.errors.webhook_changed")
-              end
-              if event.status == 0 || !headers.is_a?(Hash) ||
-                   headers.any? { |name, value|
-                     name.casecmp?("x-discourse-event-type") && value == "ping"
-                   }
-                raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
-              end
-              [
-                headers,
-                RedeliveringWebhookEvent.create!(web_hook_event_id: event.id, processing: true),
-              ]
-            end
-          rescue ActiveRecord::RecordNotFound
-            raise ToolError, I18n.t("mcp.errors.webhook_event_not_found")
-          end
-        begin
-          # Keep result persistence bound to the same parent snapshot as the outbound request.
-          hook.web_hook_event_types.load unless hook.wildcard_web_hook
-          event.web_hook = hook
-          WebHookSupport.log(guardian, hook, :web_hook_redeliver, event_id: event.id)
-          WebHookEmitter.new(hook, event).emit!(headers:, body: event.payload)
-        ensure
-          RedeliveringWebhookEvent.where(id: claim.id).delete_all
-          event.association(:redelivering_webhook_event).reset
-        end
+        event =
+          WebHookAdministration.redeliver(
+            guardian: request_context.guardian,
+            webhook_id: arguments.fetch("webhook_id"),
+            event_id: arguments.fetch("event_id"),
+            fingerprint: arguments.fetch("expected_destination_fingerprint"),
+            expected_event_status: arguments.fetch("expected_event_status"),
+            confirmations: arguments,
+          )
         ToolHelpers.text_and_structured(
-          webhook_id: hook.id,
+          webhook_id: event.web_hook_id,
           event_id: event.id,
           attempted: true,
           delivery_succeeded: event.status.between?(200, 299),
-          event: WebHookSupport.event_json(event, hook),
+          event: WebHookSupport.event_json(event, event.web_hook),
         )
-      rescue JSON::ParserError
-        raise ToolError, I18n.t("mcp.errors.webhook_event_not_deliverable")
+      rescue WebHookAdministration::Failure => error
+        raise ToolError, WebHookSupport.error_message(error)
       end
     end
   end

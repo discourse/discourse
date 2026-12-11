@@ -766,9 +766,21 @@ end
 
 after_initialize do
   require_relative "lib/chat/mcp_tools"
+  if defined?(DiscourseAi)
+    require_relative "lib/chat/ai_agent_tools"
+    DiscourseAi.register_tools(
+      [
+        Chat::AiAgentTools::ListChatChannels,
+        Chat::AiAgentTools::GetChatMessages,
+        Chat::AiAgentTools::CreateChatMessage,
+      ],
+      plugin: self,
+    )
+  end
 
   register_mcp_tool(
-    "chat_channel_list",
+    "discourse_list_chat_channels",
+    legacy_identifier: "chat_channel_list",
     title: "List chat channels",
     description:
       "Lists chat channels followed by the authenticated user, including direct-message channels.",
@@ -797,7 +809,8 @@ after_initialize do
     availability: -> { SiteSetting.chat_enabled },
   )
   register_mcp_tool(
-    "chat_message_create",
+    "discourse_create_chat_message",
+    legacy_identifier: "chat_message_create",
     title: "Create chat message",
     description: "Creates a message in a chat channel as the authenticated user.",
     implementation: Chat::McpTools::CreateMessage,

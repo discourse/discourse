@@ -120,6 +120,7 @@ en:
       private_message_email_message: "A custom message is only valid with an email recipient"
       private_message_group_notification: "Group notifications are only valid with a group recipient"
       private_message_invite_failed: "The participant could not be added to the personal message"
+      private_message_invalid_recipient: "Provide each personal message recipient as a separate item"
       private_message_not_found: "Personal message not found"
       private_message_recipient_required: "At least one private-message recipient is required"
       private_message_single_recipient: "Provide exactly one user, group, or email recipient"

@@ -143,7 +143,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
     tools = rendered.tools
 
     expect(tools.find { |t| t.name == "search" }).to be_present
-    expect(tools.find { |t| t.name == "tags" }).to be_present
+    expect(tools.find { |t| t.name == "discourse_list_tags" }).to be_present
 
     # needs to be configured so it is not available
     expect(tools.find { |t| t.name == "image" }).to be_nil

@@ -71,7 +71,7 @@ module DiscourseAi
                 normalize_selected_tool_names(selected_tool_names_by_server, server)
 
               hash[server] = if selected_tool_names.blank?
-                definitions
+                canonical_tool_definitions(definitions)
               else
                 definitions.select do |definition|
                   selected_tool_names.include?(definition["name"].to_s)
@@ -111,7 +111,25 @@ module DiscourseAi
           end
         end
 
+        def canonical_tool_definitions(definitions)
+          by_name = definitions.index_by { |definition| definition["name"] }
+          definitions.reject do |definition|
+            canonical = by_name[canonical_tool_name(definition)]
+            canonical && canonical != definition && canonical_tool_name(canonical).nil? &&
+              definition.values_at("inputSchema", "outputSchema", "annotations") ==
+                canonical.values_at("inputSchema", "outputSchema", "annotations")
+          end
+        end
+
         private
+
+        def canonical_tool_name(definition)
+          metadata = definition["_meta"]
+          return unless metadata.is_a?(Hash)
+
+          name = metadata[DiscourseMcp::Primitive::CANONICAL_TOOL_NAME_META_KEY]
+          name if name.is_a?(String)
+        end
 
         def normalize_selected_tool_names(selected_tool_names_by_server, server)
           selected_tool_names_by_server[server.id] || selected_tool_names_by_server[server.id.to_s]

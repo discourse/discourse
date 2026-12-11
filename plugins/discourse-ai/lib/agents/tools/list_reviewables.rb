@@ -91,24 +91,8 @@ module DiscourseAi
             filters[:from_date] = parameters[:max_hours_old].to_i.hours.ago
           end
 
+          filters[:has_notes] = ActiveModel::Type::Boolean.new.cast(parameters[:has_notes])
           relation = Reviewable.list_for(guardian.user, **filters)
-
-          if parameters.key?(:has_notes) && !parameters[:has_notes].nil?
-            notes_exists = <<~SQL
-              EXISTS(
-                SELECT 1 FROM reviewable_notes
-                WHERE reviewable_notes.reviewable_id = reviewables.id
-              )
-            SQL
-            relation =
-              (
-                if ActiveModel::Type::Boolean.new.cast(parameters[:has_notes])
-                  relation.where(notes_exists)
-                else
-                  relation.where("NOT #{notes_exists}")
-                end
-              )
-          end
 
           rows =
             Reviewable.with_deleted_content do

@@ -2,6 +2,8 @@
 
 module Documentation
   class Index < ActiveRecord::Base
+    ENTRY_PAGE_SIZE = 50
+
     self.table_name = "doc_categories_indexes"
 
     # Sentinel value for index_topic_id indicating visual editor (direct) mode.
@@ -58,6 +60,30 @@ module Documentation
     def append_root_section!(title)
       roots = sidebar_sections.where(parent_section_id: nil)
       roots.create!(title:, position: (roots.maximum(:position) || -1) + 1)
+    end
+
+    def self.sections_for(category, guardian:)
+      raise Discourse::NotFound unless guardian.can_see_category?(category)
+
+      index = category.documentation_index
+      index&.sidebar_available? ? index.sidebar_structure(include_empty: true) : []
+    end
+
+    def self.flatten_sidebar_sections(sections, parent_section_id = nil)
+      sections.flat_map do |section|
+        section_id = section.fetch(:id)
+        entries = section[:items] || section.fetch(:links)
+        [
+          { type: "section", id: section_id, parent_section_id:, text: section.fetch(:text) },
+          *entries.flat_map do |entry|
+            if entry[:type] == "section"
+              flatten_sidebar_sections([entry], section_id)
+            else
+              entry.merge(type: "link", section_id:)
+            end
+          end,
+        ]
+      end
     end
 
     def sidebar_structure(include_empty: false)

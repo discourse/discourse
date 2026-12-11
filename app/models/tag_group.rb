@@ -1,6 +1,15 @@
 # frozen_string_literal: true
 
 class TagGroup < ActiveRecord::Base
+  def self.page_for_staff(guardian, limit:, offset:)
+    guardian.ensure_is_staff!
+    order(:name, :id)
+      .offset(offset)
+      .limit(limit + 1)
+      .preload(:parent_tag, :base_tags, :tag_group_permissions)
+      .to_a
+  end
+
   validates :name, length: { maximum: 100 }
   validates :name, uniqueness: { case_sensitive: false }
   validate :ensure_permissions_not_empty, on: :update

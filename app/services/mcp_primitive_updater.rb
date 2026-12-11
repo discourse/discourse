@@ -15,7 +15,7 @@ class McpPrimitiveUpdater
         .registry
         .all
         .select(&:default_enabled?)
-        .map { |primitive| "#{primitive.kind}:#{primitive.identifier}" }
+        .map { |primitive| "#{primitive.kind}:#{primitive.policy_identifier}" }
 
     update!(actor:, primitive_ids:)
   end
@@ -40,10 +40,11 @@ class McpPrimitiveUpdater
 
   def set_emergency_block!(primitive_id:, blocked:)
     kind, identifier = primitive_id.to_s.split(":", 2)
-    primitive = DiscourseMcp.registry.find(kind, identifier)
+    primitive = DiscourseMcp.registry.find(kind, identifier) if identifier
     raise Discourse::NotFound if primitive.blank?
 
-    primitive_record = McpPrimitive.find_or_initialize_by(kind:, identifier:)
+    primitive_record =
+      McpPrimitive.find_or_initialize_by(kind:, identifier: primitive.policy_identifier)
     McpPrimitive.transaction do
       was_exposed = primitive_record.exposed?
       primitive_record.assign_attributes(emergency_blocked: blocked)
@@ -72,9 +73,14 @@ class McpPrimitiveUpdater
   def update_primitive_records!
     DiscourseMcp.registry.all.each do |primitive|
       primitive_record =
-        McpPrimitive.find_or_initialize_by(kind: primitive.kind, identifier: primitive.identifier)
+        McpPrimitive.find_or_initialize_by(
+          kind: primitive.kind,
+          identifier: primitive.policy_identifier,
+        )
       primitive_record.enabled =
-        enabled_primitive_ids.include?("#{primitive.kind}:#{primitive.identifier}")
+        primitive.identifiers.any? do |identifier|
+          enabled_primitive_ids.include?("#{primitive.kind}:#{identifier}")
+        end
       primitive_record.save!
     end
   end
@@ -95,7 +101,7 @@ class McpPrimitiveUpdater
     McpPrimitive
       .exposed
       .filter_map do |primitive_record|
-        primitive = DiscourseMcp.registry.find(primitive_record.kind, primitive_record.identifier)
+        primitive = primitive_record.registered_primitive
         primitive_record.id if primitive&.consent_relevant?
       end
       .to_set
@@ -104,12 +110,7 @@ class McpPrimitiveUpdater
   def scopes_for_primitive_records(primitive_record_ids)
     McpPrimitive
       .where(id: primitive_record_ids)
-      .flat_map do |primitive_record|
-        DiscourseMcp
-          .registry
-          .find(primitive_record.kind, primitive_record.identifier)
-          &.required_scopes || []
-      end
+      .flat_map { |primitive_record| primitive_record.registered_primitive&.required_scopes || [] }
       .uniq
   end
 end

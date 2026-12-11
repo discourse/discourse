@@ -29,6 +29,14 @@ RSpec.describe Jobs::NotifyReviewable do
       )
     end
 
+    it "publishes assigned reviewables only to their reviewer" do
+      reviewable = Fabricate(:reviewable, payload: { reviewer_user_id: moderator.id })
+      messages =
+        MessageBus.track_publish { described_class.new.execute(reviewable_id: reviewable.id) }
+
+      expect(messages.map(&:user_ids)).to eq([[moderator.id]])
+    end
+
     it "notifies users of new reviewable content for the user menu" do
       SiteSetting.navigation_menu = "sidebar"
       SiteSetting.enable_category_group_moderation = true

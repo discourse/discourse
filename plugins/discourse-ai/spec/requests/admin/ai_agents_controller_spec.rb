@@ -427,8 +427,9 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
       tool = response.parsed_body.dig("meta", "tools").find { |item| item["id"] == "ReadPost" }
-      expect(tool).to include("name" => "Read Post", "help" => "Read one exact post on the forum")
+      expect(tool).to include("name" => "Read post", "help" => "Read one exact post on the forum")
       expect(tool["options"].keys).to contain_exactly("read_private", "max_invocations")
+      expect(tool.dig("options", "read_private", "name")).to eq("Read private")
     end
 
     it "serializes configured subagent IDs, including disabled children" do

@@ -9,7 +9,7 @@ class AiToolAction < ActiveRecord::Base
     tools = DiscourseAi::Agents::Agent.all_available_tools
     tools.find { |tool| tool.name == tool_name } ||
       tools.find do |tool|
-        tool < DiscourseAi::Agents::Tools::McpCategoryTool && tool::LEGACY_NAME == tool_name
+        tool < DiscourseAi::Agents::Tools::CategoryTool && tool::LEGACY_NAME == tool_name
       end
   end
 end

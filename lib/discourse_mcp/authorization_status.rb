@@ -28,7 +28,7 @@ module DiscourseMcp
       McpPrimitive
         .where.not(consent_required_at: nil)
         .filter_map do |policy|
-          primitive = DiscourseMcp.registry.find(policy.kind, policy.identifier)
+          primitive = policy.registered_primitive
           [primitive.required_scopes, policy.consent_required_at] if primitive.present?
         end
     end

@@ -3,8 +3,9 @@
 module DiscourseAi
   module Agents
     module Tools
-      class GetCategory < McpCategoryTool
-        MCP_IDENTIFIER = "discourse_get_category"
+      class GetCategory < CategoryTool
+        TOOL_IDENTIFIER = "discourse_get_category"
+        INPUT_SCHEMA = DiscourseMcp::Tools::GetCategory::INPUT_SCHEMA
         LEGACY_NAME = "get_category"
 
         def self.signature
@@ -44,13 +45,18 @@ module DiscourseAi
           end
 
           category_id = parameters[:category_id]
-          minimum_id = self.class.mcp_tool.input_schema.dig("properties", "category_id", "minimum")
+          minimum_id = INPUT_SCHEMA.dig(:properties, :category_id, :minimum)
           if !category_id.is_a?(Integer) || category_id < minimum_id
             return error_response(I18n.t("discourse_ai.ai_bot.get_category.errors.invalid_id"))
           end
 
-          { category: category_operation.read!(category_id, guardian:, require_visibility: true) }
-        rescue Discourse::InvalidAccess, DiscourseMcp::ToolError
+          category =
+            CategorySettings.find_editable!(category_id, guardian:, require_visibility: true)
+          {
+            category:
+              CategorySettingsSerializer.new(category, scope: guardian, root: false).as_json,
+          }
+        rescue Discourse::InvalidAccess, ActiveRecord::RecordNotFound
           error_response(I18n.t("discourse_ai.ai_bot.get_category.errors.not_found"))
         end
       end

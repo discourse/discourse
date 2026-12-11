@@ -21,6 +21,11 @@ class Jobs::NotifyReviewable < ::Jobs::Base
             status: r.status_for_database,
           }
 
+          if (reviewer_user_id = r.reviewer_user_id)
+            all_updates[[:reviewer, reviewer_user_id]][r.id] = payload
+            next
+          end
+
           all_updates[:admins][r.id] = payload
           all_updates[:moderators][r.id] = payload if r.reviewable_by_moderator?
 
@@ -32,6 +37,12 @@ class Jobs::NotifyReviewable < ::Jobs::Base
               .each { |group_id| all_updates[group_id][r.id] = payload }
           end
         end
+    end
+
+    if (reviewer_user_id = reviewable.reviewer_user_id)
+      reviewer = User.real.find_by(id: reviewer_user_id)
+      notify_user(reviewer, all_updates[[:reviewer, reviewer_user_id]]) if reviewer&.staff?
+      return
     end
 
     DistributedMutex.synchronize("notify_reviewable_job", validity: 120) do

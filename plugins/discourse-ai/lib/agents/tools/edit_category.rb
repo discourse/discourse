@@ -3,8 +3,9 @@
 module DiscourseAi
   module Agents
     module Tools
-      class EditCategory < McpCategoryTool
-        MCP_IDENTIFIER = "discourse_update_category"
+      class EditCategory < CategoryTool
+        TOOL_IDENTIFIER = "discourse_update_category"
+        INPUT_SCHEMA = DiscourseMcp::Tools::UpdateCategory::INPUT_SCHEMA
         LEGACY_NAME = "edit_category"
         EDITABLE_PARAMS = %i[name description color text_color].freeze
 
@@ -55,7 +56,7 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.edit_category.errors.no_reason"))
           end
 
-          if !category_operation.valid?(category, changes)
+          if !CategoryUpdater.valid?(category, changes)
             error_response(category.errors.full_messages.to_sentence)
           end
         end
@@ -144,13 +145,13 @@ module DiscourseAi
         end
 
         def current_description
-          DiscourseMcp::Tools::CategorySupport.category_description(category, plain_text: true)
+          CategorySettings.description(category, plain_text: true)
         end
 
         def changes
           @changes ||=
-            category_operation
-              .category_attributes(parameters.slice(*EDITABLE_PARAMS).stringify_keys)
+            CategorySettings
+              .normalize_attributes(parameters.slice(*EDITABLE_PARAMS))
               .symbolize_keys
               .reject do |field, value|
                 value.nil? || (field != :description && value.blank?) ||
@@ -159,7 +160,7 @@ module DiscourseAi
         end
 
         def perform_edit
-          if category_operation.update(category, changes, guardian:)
+          if CategoryUpdater.update(guardian, category, changes)
             {
               status: "success",
               message: I18n.t("discourse_ai.ai_bot.edit_category.success", name: category.name),

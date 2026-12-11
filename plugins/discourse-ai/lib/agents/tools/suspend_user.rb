@@ -4,9 +4,7 @@ module DiscourseAi
   module Agents
     module Tools
       class SuspendUser < Tool
-        # ~100 years — an effectively permanent ban, while keeping
-        # `duration_days.days.from_now` inside a representable time range.
-        MAX_DURATION_DAYS = 36_500
+        MAX_DURATION_DAYS = UserModerationActions::MAX_DURATION_DAYS
 
         def self.signature
           {
@@ -134,21 +132,16 @@ module DiscourseAi
         def perform_suspend
           user = User.find_by_username(parameters[:username])
 
-          if !guardian.can_suspend?(user)
-            return error_response(I18n.t("discourse_ai.ai_bot.suspend_user.errors.not_allowed"))
-          end
-
           result =
-            User::Suspend.call(
-              guardian: guardian,
-              params: {
-                user_id: user.id,
-                reason: reason,
-                suspend_until: duration_days.days.from_now,
-                message: parameters[:message],
-                reviewable_id: context.reviewable_id,
-              },
-            )
+            UserModerationActions.change(
+              guardian:,
+              user:,
+              operation: :suspend,
+              duration_days:,
+              reason:,
+              message: parameters[:message],
+              reviewable_id: context.reviewable_id,
+            ).service_result
 
           return error_response(suspend_error_message(result)) if result.failure?
 
@@ -156,6 +149,10 @@ module DiscourseAi
             status: "success",
             message: I18n.t("discourse_ai.ai_bot.suspend_user.success", username: user.username),
           }
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.suspend_user.errors.not_allowed"))
+        rescue UserModerationActions::RestrictionNotApplied
+          error_response(I18n.t("discourse_ai.ai_bot.suspend_user.errors.failed"))
         end
 
         def duration_days

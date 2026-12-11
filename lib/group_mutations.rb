@@ -15,7 +15,21 @@ module GroupMutations
     end
   end
 
+  InvalidSelectors = Class.new(StandardError)
+
   module_function
+
+  def require_tool_selectors!(usernames:, user_ids:, user_emails:, limit:)
+    selectors = { usernames:, user_ids:, user_emails: }.compact_blank
+    if selectors.size != 1
+      raise InvalidSelectors, I18n.t("mcp.errors.group_member_selector_required")
+    end
+    if split_values(selectors.values.first).size > limit
+      raise InvalidSelectors, I18n.t("mcp.errors.group_user_limit", count: limit)
+    end
+
+    selectors.merge(require_all: true)
+  end
 
   def ensure_not_automatic!(group)
     raise AutomaticGroup if group.automatic

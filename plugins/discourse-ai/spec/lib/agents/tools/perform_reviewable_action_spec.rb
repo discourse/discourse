@@ -75,6 +75,22 @@ RSpec.describe DiscourseAi::Agents::Tools::PerformReviewableAction do
       expect(flagged_reviewable.reload.status).to eq("approved")
     end
 
+    it "respects a claim made by someone other than the requesting moderator" do
+      SiteSetting.reviewable_claiming = "optional"
+      Fabricate(:reviewable_claimed_topic, topic: post.topic, user: bot_user)
+
+      result =
+        tool(
+          reviewable_id: flagged_reviewable.id,
+          action_id: "agree_and_keep",
+          reason: "Confirmed violation",
+        ).invoke
+
+      expect(result[:error]).to eq(I18n.t("reviewables.user_claimed"))
+      expect(flagged_reviewable.reload).to be_pending
+      expect(flagged_reviewable.reviewable_notes).to be_empty
+    end
+
     it "persists the reason as a reviewable note" do
       tool(
         reviewable_id: flagged_reviewable.id,

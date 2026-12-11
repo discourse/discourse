@@ -22,13 +22,16 @@ class AiAgentMcpServer < ActiveRecord::Base
     return @tools_for_serialization if instance_variable_defined?(:@tools_for_serialization)
 
     tools = ai_mcp_server&.tools_for_serialization || []
-    @tools_for_serialization =
+    selected_names =
       if all_tools_enabled?
-        tools
+        DiscourseAi::Mcp::ToolRegistry
+          .canonical_tool_definitions(ai_mcp_server&.tool_definitions || [])
+          .pluck("name")
+          .to_set
       else
-        selected_names = selected_tool_names.to_set
-        tools.select { |tool| selected_names.include?(tool[:name]) }
+        selected_tool_names.to_set
       end
+    @tools_for_serialization = tools.select { |tool| selected_names.include?(tool[:name]) }
   end
 
   def tool_count

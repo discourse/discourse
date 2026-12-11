@@ -4,6 +4,119 @@ require "edit_rate_limiter"
 require "post_locker"
 
 class PostRevisor
+  ContentEditNotAllowed = Class.new(Discourse::InvalidAccess)
+  TopicTitleChangeNotAllowed = Class.new(Discourse::InvalidAccess)
+
+  class TopicMetadataError < StandardError
+    attr_reader :reason
+
+    def initialize(reason, message = nil)
+      @reason = reason
+      super(message)
+    end
+  end
+
+  def self.edit_content!(
+    post:,
+    guardian:,
+    raw: nil,
+    title: nil,
+    edit_reason: nil,
+    actor: guardian.user
+  )
+    raise ContentEditNotAllowed unless guardian.can_edit_post?(post)
+    topic = post.topic
+    if title.present? && title != topic.title && !guardian.can_edit_topic?(topic)
+      raise TopicTitleChangeNotAllowed
+    end
+
+    yield post if block_given?
+
+    updates = { raw:, title:, edit_reason: }.compact
+    new(post, topic).revise!(actor, updates, guardian:)
+  end
+
+  def self.update_topic_metadata!(topic:, guardian:, attributes:, original_values: {})
+    guardian.ensure_can_edit!(topic)
+
+    first_post = topic.first_post
+    raise TopicMetadataError.new(:not_found) unless first_post
+
+    Topic.transaction do
+      first_post.lock!
+      topic.lock!
+      guardian.ensure_can_edit!(topic)
+      yield topic if block_given?
+
+      verify_original_topic_metadata!(topic, guardian, original_values)
+      attributes = topic_metadata_changes(topic, guardian, attributes)
+      shared_draft = topic.shared_draft
+      destination = attributes.delete(:category_id) if shared_draft
+      updated_fields = attributes.keys.map(&:to_s)
+      updated_fields << "category_id" if destination
+      raise TopicMetadataError.new(:nothing_to_update) if updated_fields.empty?
+
+      shared_draft.update!(category_id: destination) if destination
+      if attributes.present? &&
+           !new(first_post, topic).revise!(
+             guardian.user,
+             attributes,
+             validate_post: false,
+             guardian:,
+             defer_post_actions: true,
+           )
+        errors =
+          TopicCategoryChangeValidator.safe_revision_errors(
+            topic:,
+            guardian:,
+            category_changed: attributes.key?(:category_id),
+          )
+        raise TopicMetadataError.new(:revision_failed, errors.join(", "))
+      end
+
+      topic.reload
+      updated_fields
+    end
+  end
+
+  def self.verify_original_topic_metadata!(topic, guardian, original_values)
+    if original_values.key?(:title) && original_values[:title] != topic.title
+      raise TopicMetadataError.new(:edit_conflict)
+    end
+
+    if original_values.key?(:tags)
+      visible = DiscourseTagging.visible_tag_ids(topic.tags, guardian)
+      names = topic.tags.select { |tag| visible.include?(tag.id) }.map(&:name).sort
+      raise TopicMetadataError.new(:edit_conflict) if original_values[:tags].sort != names
+    end
+  end
+  private_class_method :verify_original_topic_metadata!
+
+  def self.topic_metadata_changes(topic, guardian, attributes)
+    changes = attributes.slice(:title, :category_id, :tags, :featured_link)
+    changes.delete(:title) if changes[:title] == topic.title
+    current_category_id = topic.shared_draft&.category_id || topic.category_id
+    changes.delete(:category_id) if changes[:category_id].to_i == current_category_id.to_i
+    changes.delete(:tags) if changes.key?(:tags) && tag_change_noop?(topic, changes[:tags])
+    changes.delete(:featured_link) if changes[:featured_link] == topic.featured_link
+
+    if changes.key?(:category_id)
+      validation =
+        TopicCategoryChangeValidator.call(
+          topic:,
+          category_id: changes[:category_id],
+          guardian:,
+          tag_names: changes.fetch(:tags, topic.tags.map(&:name)),
+          tags_changed: changes.key?(:tags),
+        )
+      raise Discourse::InvalidAccess if validation.status == :forbidden
+      raise TopicMetadataError.new(:invalid_category, validation.error) unless validation.success?
+    end
+
+    changes
+  end
+  private_class_method :topic_metadata_changes
+
   # Helps us track changes to a topic.
   #
   # It's passed to `track_topic_fields` callbacks so they can record if they
@@ -493,46 +606,11 @@ class PostRevisor
     # bail out if the post or topic failed to save
     return false if !successfully_saved_post_and_topic
 
-    bump_topic if @should_bump_topic
-
-    # Lock the post by default if the appropriate setting is true
-    if SiteSetting.staff_edit_locks_post? && !@post.wiki? && @fields.has_key?("raw") &&
-         @editor.staff? && @editor != Discourse.system_user && !@post.user&.staff?
-      PostLocker.new(@post, @editor).lock
+    if opts[:defer_post_actions]
+      DB.after_commit { post_save_actions(old_raw) }
+    else
+      post_save_actions(old_raw)
     end
-
-    # We log staff/group moderator edits to posts
-    if (
-         @editor.staff? ||
-           (
-             @post.is_category_description? &&
-               guardian.can_edit_category_description?(@post.topic.category)
-           )
-       ) && @editor.id != @post.user_id && @fields.has_key?("raw") && !@opts[:skip_staff_log]
-      StaffActionLogger.new(@editor).log_post_edit(@post, old_raw: old_raw)
-    end
-
-    # WARNING: do not pull this into the transaction
-    # it can fire events in sidekiq before the post is done saving
-    # leading to corrupt state
-    QuotedPost.extract_from(@post)
-    TopicLink.extract_from(@post)
-
-    # Skip heavy post processing operations if the only change was the post ownership (user merges)
-    only_user_id_changed =
-      if @fields.has_key?("user_id")
-        content_tracked_fields = POST_TRACKED_FIELDS - %w[user_id edit_reason]
-        content_tracked_fields.none? { |f| @post.previous_changes.has_key?(f) }
-      end
-
-    Topic.reset_highest(@topic.id) unless only_user_id_changed
-    post_process_post
-    alert_users(old_raw)
-    publish_changes
-    grant_badge
-
-    ReviewablePost.queue_for_review_if_possible(@post, @editor) if should_create_new_version?
-
     successfully_saved_post_and_topic
   end
 
@@ -1055,6 +1133,48 @@ class PostRevisor
   end
 
   private
+
+  def post_save_actions(old_raw)
+    bump_topic if @should_bump_topic
+
+    # Lock the post by default if the appropriate setting is true
+    if SiteSetting.staff_edit_locks_post? && !@post.wiki? && @fields.has_key?("raw") &&
+         @editor.staff? && @editor != Discourse.system_user && !@post.user&.staff?
+      PostLocker.new(@post, @editor).lock
+    end
+
+    # We log staff/group moderator edits to posts
+    if (
+         @editor.staff? ||
+           (
+             @post.is_category_description? &&
+               guardian.can_edit_category_description?(@post.topic.category)
+           )
+       ) && @editor.id != @post.user_id && @fields.has_key?("raw") && !@opts[:skip_staff_log]
+      StaffActionLogger.new(@editor).log_post_edit(@post, old_raw: old_raw)
+    end
+
+    # WARNING: do not pull this into the transaction
+    # it can fire events in sidekiq before the post is done saving
+    # leading to corrupt state
+    QuotedPost.extract_from(@post)
+    TopicLink.extract_from(@post)
+
+    # Skip heavy post processing operations if the only change was the post ownership (user merges)
+    only_user_id_changed =
+      if @fields.has_key?("user_id")
+        content_tracked_fields = POST_TRACKED_FIELDS - %w[user_id edit_reason]
+        content_tracked_fields.none? { |f| @post.previous_changes.has_key?(f) }
+      end
+
+    Topic.reset_highest(@topic.id) unless only_user_id_changed
+    post_process_post
+    alert_users(old_raw)
+    publish_changes
+    grant_badge
+
+    ReviewablePost.queue_for_review_if_possible(@post, @editor) if should_create_new_version?
+  end
 
   def validate_post_type
     return true if self.class.valid_post_type?(@fields[:post_type])

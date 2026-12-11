@@ -21,20 +21,11 @@ module DiscourseSolved
           request_context,
           access: :write,
         )
-        service =
-          (
-            if arguments.fetch("accepted")
-              DiscourseSolved::AcceptAnswer
-            else
-              DiscourseSolved::UnacceptAnswer
-            end
-          )
         result =
-          service.call(
-            params: {
-              post_id: arguments.fetch("post_id"),
-            },
+          SolvedTopic.set_solution(
             guardian: request_context.guardian,
+            post_id: arguments.fetch("post_id"),
+            accepted: arguments.fetch("accepted"),
           )
         raise DiscourseMcp::ToolError, "Unable to change solution" if result.failure?
         DiscourseMcp::ToolHelpers.text_and_structured(

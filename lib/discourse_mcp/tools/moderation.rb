@@ -28,12 +28,14 @@ module DiscourseMcp
       def without_private_messages(scope, request_context)
         return scope if request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
 
-        private_message_topic_ids =
-          Topic.unscoped.where(archetype: Archetype.private_message).select(:id)
-        scope.where(topic_id: nil).or(scope.where.not(topic_id: private_message_topic_ids))
+        scope.excluding_private_conversations
       end
 
       def ensure_private_message_scope!(reviewable, request_context, access:)
+        if reviewable.reviewer_user_id || reviewable.queued_private_message?
+          request_context.ensure_scopes!("mcp:private-messages:#{access}")
+        end
+
         topic = reviewable.topic || Topic.unscoped.find_by(id: reviewable.topic_id)
         return if topic.blank?
 
@@ -126,17 +128,8 @@ module DiscourseMcp
       end
 
       def find_visible_post!(post_id, guardian)
-        post = Post.with_deleted.find_by(id: post_id)
-        topic = Topic.with_deleted.find_by(id: post&.topic_id)
-        post.association(:topic).target = topic if post && topic
-
-        deleted = post&.deleted_at.present? || topic&.deleted_at.present?
-        if post.blank? || topic.blank? || (deleted && !guardian.can_moderate_topic?(topic)) ||
-             !guardian.can_see?(post)
+        PostRevision.moderatable_post(guardian:, post_id:) or
           raise ToolError, I18n.t("mcp.errors.post_not_found")
-        end
-
-        post
       end
 
       def available_actions(reviewable, guardian)
@@ -176,15 +169,8 @@ module DiscourseMcp
       end
 
       def ensure_claim_allows_action!(reviewable, user)
-        return if SiteSetting.reviewable_claiming == "disabled" || reviewable.topic_id.blank?
-
-        claimed_by_id = ReviewableClaimedTopic.where(topic_id: reviewable.topic_id).pick(:user_id)
-        if SiteSetting.reviewable_claiming == "required" && claimed_by_id.blank?
-          raise ToolError, I18n.t("reviewables.must_claim")
-        end
-        if claimed_by_id && claimed_by_id != user.id
-          raise ToolError, I18n.t("reviewables.user_claimed")
-        end
+        error = ReviewableClaimedTopic.action_error(topic_id: reviewable.topic_id, user:)
+        raise ToolError, I18n.t(error) if error
       end
     end
 
@@ -285,45 +271,20 @@ module DiscourseMcp
         ModerationSupport.ensure_queue_access!(guardian)
         offset = arguments.fetch("offset", 0)
         limit = arguments.fetch("limit", 100)
-        reviewable_scope =
-          ModerationSupport
-            .without_private_messages(
-              Reviewable.viewable_by(request_context.user, preload: false),
-              request_context,
-            )
-            .pending
-            .where("score >= ?", Reviewable.min_score_for_priority)
-        visible_topic_ids =
-          reviewable_scope.reorder(nil).where.not(topic_id: nil).select(:topic_id).distinct
-        topic_scope = Topic.where(id: visible_topic_ids).order(reviewable_score: :desc, id: :desc)
-        total = topic_scope.count
-        topics = topic_scope.offset(offset).limit(limit).to_a
-        topic_ids = topics.map(&:id)
-        serialized_stats = topic_ids.index_with { { count: 0, unique_users: 0 } }
-        if topic_ids.present?
-          visible_reviewable_ids =
-            reviewable_scope.reorder(nil).where(topic_id: topic_ids).select(:id)
-          ReviewableScore
-            .joins(:reviewable)
-            .where(reviewable_id: visible_reviewable_ids)
-            .group("reviewables.topic_id")
-            .pluck(
-              "reviewables.topic_id",
-              Arel.sql("COUNT(*)"),
-              Arel.sql("COUNT(DISTINCT reviewable_scores.user_id)"),
-            )
-            .each do |topic_id, count, unique_users|
-              serialized_stats[topic_id] = { count:, unique_users: }
-            end
-        end
-        claimed_topics = ReviewableClaimedTopic.claimed_hash(topic_ids)
+        result =
+          Reviewable.pending_topic_page(request_context.user, offset:, limit:) do |scope|
+            ModerationSupport.without_private_messages(scope, request_context)
+          end
+        topics = result.topics
+        total = result.total
+        claimed_topics = ReviewableClaimedTopic.claimed_hash(topics.map(&:id))
         serialized_topics =
           topics.map do |topic|
             ReviewableTopicSerializer.new(
               topic,
               root: false,
               scope: guardian,
-              stats: serialized_stats,
+              stats: result.stats,
               claimed_topics:,
             ).as_json
           end
@@ -397,16 +358,7 @@ module DiscourseMcp
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
 
         request_context.guardian.ensure_can_see_staff_info!(user)
-        ToolHelpers.text_and_structured(
-          username: user.username,
-          deleted_posts: user.number_of_deleted_posts,
-          flags_received: user.number_of_flags,
-          flags_given: user.number_of_flags_given,
-          silencings: user.number_of_silencings,
-          suspensions: user.number_of_suspensions,
-          warnings_received: user.warnings_received_count,
-          rejected_posts: user.number_of_rejected_posts,
-        )
+        ToolHelpers.text_and_structured(user.moderation_summary)
       end
     end
 
@@ -429,19 +381,11 @@ module DiscourseMcp
         post = ModerationSupport.find_visible_post!(arguments.fetch("post_id"), guardian)
         ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :read)
 
-        finder = PostRevision.where(post_id: post.id)
-        finder = finder.where(hidden: false) if !guardian.can_view_hidden_post_revisions?
-        requested_revision = arguments.fetch("revision", "latest")
-        post_revision =
-          if requested_revision == "latest"
-            finder.order(:number).last
-          else
-            finder.find_by(number: requested_revision)
-          end
-        raise ToolError, I18n.t("mcp.errors.post_revision_not_found") if post_revision.blank?
+        number = arguments["revision"]
+        number = nil if number == "latest"
+        post_revision = PostRevision.find_visible_for(post, guardian, number:)
+        raise ToolError, I18n.t("mcp.errors.post_revision_not_found") unless post_revision
 
-        post_revision.post = post
-        guardian.ensure_can_see!(post_revision)
         result =
           PostRevisionSerializer
             .new(post_revision, root: false, scope: guardian)

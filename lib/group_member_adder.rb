@@ -30,6 +30,11 @@ class GroupMemberAdder
     end
   end
 
+  def self.invite(guardian, group, emails:, skip_email: false)
+    guardian.ensure_can_see_emails!
+    add(guardian, group, emails:, skip_email:)
+  end
+
   def self.add(guardian, group, notify_users: nil, skip_email: false, emails: nil, **selectors)
     new(guardian, group, notify_users:, skip_email:, emails:, **selectors).add
   end

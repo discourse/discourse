@@ -674,6 +674,21 @@ describe "MCP content access" do
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Updated public reply")
   end
 
+  it "gives the same save error for inaccessible and nonexistent draft topics" do
+    hidden = Fabricate(:private_message_post)
+    authorize("mcp:drafts:write")
+
+    [hidden.topic_id, hidden.topic_id + 1].each do |topic_id|
+      draft_key = "topic_#{topic_id}"
+      call_tool("discourse_save_draft", { draft_key:, reply: "Draft text" })
+
+      expect(response.parsed_body.dig("result", "content", 0, "text")).to eq(
+        I18n.t("mcp.errors.topic_not_found"),
+      )
+      expect(Draft.exists?(user:, draft_key:)).to eq(false)
+    end
+  end
+
   it "excludes bookmarks on trashed private messages without the read scope" do
     user.update!(admin: true)
     Group.refresh_automatic_groups_for_user!(user)

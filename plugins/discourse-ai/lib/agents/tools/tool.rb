@@ -15,6 +15,32 @@ module DiscourseAi
             raise NotImplemented
           end
 
+          def signature_with_schema(description:, parameters:)
+            definition = { name:, description:, parameters: }
+            schema = Completions::ToolDefinition.from_hash(definition).parameters_json_schema
+            definition.merge(json_schema: schema.merge(additionalProperties: false))
+          end
+
+          def signature_from_schema(description:, input_schema:)
+            schema = input_schema.deep_stringify_keys
+            properties = schema.fetch("properties", {})
+            required = schema.fetch("required", [])
+            parameters =
+              properties.map do |parameter_name, property|
+                {
+                  name: parameter_name,
+                  description: property["description"],
+                  type: Array(property["type"]).compact.first || "object",
+                  required: required.include?(parameter_name),
+                }.compact
+              end
+            { name:, description:, parameters:, json_schema: schema }
+          end
+
+          def argument_schema
+            signature.fetch(:json_schema)
+          end
+
           def name
             raise NotImplemented
           end
@@ -43,6 +69,10 @@ module DiscourseAi
 
           def translation_key
             nil
+          end
+
+          def legacy_names
+            []
           end
 
           def custom_system_message
@@ -240,6 +270,10 @@ module DiscourseAi
           result.to_json
         end
 
+        def result_if_truncated
+          nil
+        end
+
         def chain_next_response?
           true
         end
@@ -388,6 +422,20 @@ module DiscourseAi
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def schema_arguments!
+          arguments = parameters.deep_stringify_keys
+          schema = self.class.argument_schema
+          raise Discourse::InvalidParameters unless JSONSchemer.schema(schema).valid?(arguments)
+
+          arguments
+        end
+
+        def private_conversation_for?(user)
+          member_ids = FindCategory.conversation_member_ids(context)
+          member_ids&.include?(user.id) &&
+            member_ids.all? { |id| id == user.id || !User.human_user_id?(id) }
         end
 
         def translation_key
