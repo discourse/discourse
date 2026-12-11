@@ -278,7 +278,7 @@ class AiAgent < ActiveRecord::Base
 
   def with_requested_rag_upload_ids(upload_ids)
     @requested_rag_upload_ids = upload_ids
-    yield
+    self.class.transaction { yield }
   ensure
     @requested_rag_upload_ids = nil
   end
@@ -359,11 +359,18 @@ class AiAgent < ActiveRecord::Base
       return assigned_agents.select(:id, :name).first
     end
 
-    if name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name &&
-         DiscourseAi::Embeddings.enabled?
+    if name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name
       uploaded_agents = UploadReference.where(target_type: "AiAgent").select(:target_id)
-      if (agent_with_uploads = assigned_agents.where(id: uploaded_agents).select(:id, :name).first)
-        return agent_with_uploads
+      source_agents = RagDocumentSource.where(target_type: "AiAgent").select(:target_id)
+      if (
+           agent_with_documents =
+             assigned_agents
+               .where(id: uploaded_agents)
+               .or(assigned_agents.where(id: source_agents))
+               .select(:id, :name)
+               .first
+         )
+        return agent_with_documents
       end
     end
 
@@ -412,7 +419,12 @@ class AiAgent < ActiveRecord::Base
       TOOL_CONFIGURATION_COLUMNS.select { |column| will_save_change_to_attribute?(column) }
     previous = TOOL_CONFIGURATION_COLUMNS.to_h { |column| [column, attribute_in_database(column)] }
 
-    if changed_columns.present?
+    adding_documents =
+      @requested_rag_upload_ids.present? ||
+        rag_document_sources.target.any? do |source|
+          source.new_record? && !source.marked_for_destruction?
+        end
+    if changed_columns.present? || adding_documents
       self.class.lock_tool_configuration
       if persisted? && (stored = self.class.where(id:).pick(*TOOL_CONFIGURATION_COLUMNS))
         previous = TOOL_CONFIGURATION_COLUMNS.zip(stored).to_h
@@ -421,12 +433,12 @@ class AiAgent < ActiveRecord::Base
 
     configuration = previous.merge(changed_columns.to_h { |column| [column, self[column]] })
     forced_default_llm_preconditions(configuration)
-    tools_can_not_be_duplicated(configuration, previous)
+    tools_can_not_be_duplicated(configuration, previous, adding_documents:)
     native_tools_require_supported_forced_llm(configuration)
     subagents_can_not_use_spawn_agent(configuration)
   end
 
-  def tools_can_not_be_duplicated(configuration, previous)
+  def tools_can_not_be_duplicated(configuration, previous, adding_documents:)
     tools = configuration[:tools]
     return unless tools.is_a?(Array)
 
@@ -465,8 +477,9 @@ class AiAgent < ActiveRecord::Base
 
     previous_tool_ids = self.class.configured_tool_ids(previous[:tools]).to_set
     enabling_vision = configuration[:vision_enabled] && !previous[:vision_enabled]
-    if !enabling_vision && builtin_tool_ids.empty? && native_tool_ids_by_name.empty? &&
-         custom_tool_ids.one? && previous_tool_ids.include?(custom_tool_ids.first)
+    if !adding_documents && !enabling_vision && builtin_tool_ids.empty? &&
+         native_tool_ids_by_name.empty? && custom_tool_ids.one? &&
+         previous_tool_ids.include?(custom_tool_ids.first)
       return
     end
 
@@ -509,9 +522,9 @@ class AiAgent < ActiveRecord::Base
             newly_selected || !previous_tool_ids.include?(tool_id) ||
               (tool_name.present? && matches_configuration_id)
           end
-        if newly_selected &&
-             normalized_name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name &&
-             document_search_available_after_save?
+        if normalized_name == DiscourseAi::Agents::Tools::SearchUploadedDocuments.name &&
+             (newly_selected || (adding_documents && !document_search_configured?)) &&
+             document_search_configured_after_save?
           builtin_tool_id = I18n.t("discourse_ai.ai_bot.tool_summary.search_uploaded_documents")
         end
         native_tool_id = native_tool_ids_by_name[normalized_name]
@@ -852,20 +865,22 @@ class AiAgent < ActiveRecord::Base
 
   private
 
-  def document_search_available_after_save?
-    return false if !DiscourseAi::Embeddings.enabled?
-    return true if @requested_rag_upload_ids.present?
+  def document_search_configured?
+    upload_references.exists? || rag_document_sources.exists?
+  end
 
-    if @requested_rag_upload_ids
-      rag_document_sources.any? { |source| !source.marked_for_destruction? && source.upload_id }
-    else
-      removed_upload_ids =
-        rag_document_sources
-          .target
-          .select(&:marked_for_destruction?)
-          .flat_map { |source| [source.upload_id, source.pending_upload_id].compact }
-      upload_references.where.not(upload_id: removed_upload_ids).exists?
+  def document_search_configured_after_save?
+    if @requested_rag_upload_ids && DiscourseAi::Embeddings.enabled?
+      return true if @requested_rag_upload_ids.present?
+      return rag_document_sources.any? { |source| !source.marked_for_destruction? }
     end
+
+    sources = rag_document_sources.to_a
+    return true if sources.any? { |source| !source.marked_for_destruction? }
+
+    removed_upload_ids =
+      sources.flat_map { |source| [source.upload_id, source.pending_upload_id].compact }
+    upload_references.where.not(upload_id: removed_upload_ids).exists?
   end
 
   def sync_bot_user_activation
