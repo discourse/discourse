@@ -798,12 +798,17 @@ after_initialize do
     scope.can_assign?(object)
   end
 
+  add_to_class(:post_serializer, :include_post_assignment?) do
+    (SiteSetting.assigns_public || scope.can_assign?(object)) && object.assignment.present? &&
+      scope.can_see_post?(object)
+  end
+
   add_to_serializer(
     :post,
     :assigned_to_user,
     include_condition: -> do
-      (SiteSetting.assigns_public || scope.can_assign?(object)) &&
-        object.assignment&.assigned_to.is_a?(User) && object.assignment.active
+      include_post_assignment? && object.assignment.assigned_to.is_a?(User) &&
+        object.assignment.active
     end,
   ) { BasicUserSerializer.new(object.assignment.assigned_to, scope: scope, root: false).as_json }
 
@@ -811,28 +816,21 @@ after_initialize do
     :post,
     :assigned_to_group,
     include_condition: -> do
-      (SiteSetting.assigns_public || scope.can_assign?(object)) &&
-        object.assignment&.assigned_to.is_a?(Group) && object.assignment.active
+      include_post_assignment? && object.assignment.assigned_to.is_a?(Group) &&
+        object.assignment.active
     end,
   ) do
     AssignedGroupSerializer.new(object.assignment.assigned_to, scope: scope, root: false).as_json
   end
 
-  add_to_serializer(
-    :post,
-    :assignment_note,
-    include_condition: -> do
-      (SiteSetting.assigns_public || scope.can_assign?(object)) && object.assignment.present?
-    end,
-  ) { object.assignment.note }
+  add_to_serializer(:post, :assignment_note, include_condition: -> { include_post_assignment? }) do
+    object.assignment.note
+  end
 
   add_to_serializer(
     :post,
     :assignment_status,
-    include_condition: -> do
-      SiteSetting.enable_assign_status &&
-        (SiteSetting.assigns_public || scope.can_assign?(object)) && object.assignment.present?
-    end,
+    include_condition: -> { SiteSetting.enable_assign_status && include_post_assignment? },
   ) { object.assignment.status }
 
   # CurrentUser serializer

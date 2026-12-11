@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Assignment target visibility" do
+RSpec.describe "Assignment target visibility", type: :request do
   fab!(:assign_group, :group)
   fab!(:participant) { Fabricate(:user, groups: [assign_group]) }
   fab!(:outsider) { Fabricate(:user, groups: [assign_group]) }
@@ -70,6 +70,81 @@ RSpec.describe "Assignment target visibility" do
     expect(
       channel_messages(participant, channel, last_id).map { |m| m.dig("data", "assignment_note") },
     ).to include(note)
+  end
+
+  describe "post assignments on hidden post placeholders" do
+    fab!(:admin)
+    fab!(:topic, :topic_with_op)
+    fab!(:hidden_post) { Fabricate(:post, topic:, user: admin, hidden: true) }
+    fab!(:hidden_group_post) { Fabricate(:post, topic:, user: admin, hidden: true) }
+
+    before do
+      SiteSetting.enable_assign_status = true
+      Fabricate(
+        :post_assignment,
+        post: hidden_post,
+        assigned_to: admin,
+        assigned_by_user: admin,
+        note: "User assignment note",
+        status: "Done",
+      )
+      Fabricate(
+        :post_assignment,
+        post: hidden_group_post,
+        assigned_to: assign_group,
+        assigned_by_user: admin,
+        note: "Group assignment note",
+        status: "Done",
+      )
+    end
+
+    def serialized_post(post)
+      response.parsed_body.dig("post_stream", "posts").find { |entry| entry["id"] == post.id }
+    end
+
+    def expect_no_assignment_on_placeholder(post)
+      placeholder = serialized_post(post)
+      expect(placeholder).to include("cooked_hidden" => true)
+      expect(
+        placeholder.keys & %w[assigned_to_user assigned_to_group assignment_note assignment_status],
+      ).to be_empty
+    end
+
+    it "withholds assignment fields from assigners who cannot read the posts" do
+      SiteSetting.assigns_public = false
+      sign_in(outsider)
+      expect(outsider.guardian.can_assign?(hidden_post)).to eq(true)
+      expect(outsider.guardian.can_see_post?(hidden_post)).to eq(false)
+
+      get "/t/#{topic.id}.json"
+      expect(response.status).to eq(200)
+      expect_no_assignment_on_placeholder(hidden_post)
+      expect_no_assignment_on_placeholder(hidden_group_post)
+    end
+
+    it "withholds public assignment fields when loading hidden posts in the stream" do
+      SiteSetting.assigns_public = true
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [hidden_post.id, hidden_group_post.id] }
+      expect(response.status).to eq(200)
+      expect_no_assignment_on_placeholder(hidden_post)
+      expect_no_assignment_on_placeholder(hidden_group_post)
+    end
+
+    it "includes the assignment fields for a reader who can see the hidden posts" do
+      sign_in(admin)
+      get "/t/#{topic.id}.json"
+      expect(response.status).to eq(200)
+      expect(serialized_post(hidden_post)).to include(
+        "assigned_to_user" => a_hash_including("id" => admin.id),
+        "assignment_note" => "User assignment note",
+        "assignment_status" => "Done",
+      )
+      expect(serialized_post(hidden_group_post)).to include(
+        "assigned_to_group" => a_hash_including("id" => assign_group.id),
+        "assignment_note" => "Group assignment note",
+        "assignment_status" => "Done",
+      )
+    end
   end
 
   describe "post assignments in topic JSON" do
