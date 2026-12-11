@@ -63,6 +63,26 @@ module(
       assert.deepEqual(data, { foo: new Date(2025, 4, 3, 11, 12) });
     });
 
+    test("clearing the time keeps the value", async function (assert) {
+      let data = { foo: new Date(2025, 4, 22, 11, 12) };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await fillIn(".form-kit__control-time", "");
+      await formKit().submit();
+
+      assert.deepEqual(data, { foo: new Date(2025, 4, 22, 11, 12) });
+    });
+
     test("@includeTime", async function (assert) {
       await render(
         <template>
