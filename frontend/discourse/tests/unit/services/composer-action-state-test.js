@@ -1,4 +1,5 @@
 import { getOwner } from "@ember/owner";
+import Service from "@ember/service";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -15,6 +16,16 @@ module("Unit | Service | composer-action-state", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
+    this.owner.register(
+      "service:composer",
+      class extends Service {
+        model = null;
+
+        destroyDraft() {}
+        close() {}
+        open() {}
+      }
+    );
     this.composerActionState = getOwner(this).lookup(
       "service:composer-action-state"
     );
