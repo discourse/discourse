@@ -257,18 +257,7 @@ module PageObjects
       end
 
       def preset_label(period)
-        case period
-        when "last_7_days"
-          "Last 7 days"
-        when "last_30_days"
-          "Last 30 days"
-        when "last_3_months"
-          "Last 3 months"
-        when "last_6_months"
-          "Last 6 months"
-        when "last_year"
-          "Last year"
-        end
+        I18n.t("js.date_range_picker.presets.#{period}")
       end
     end
   end

@@ -105,11 +105,11 @@ module PageObjects
       end
 
       def has_save_button_with_state?(disabled:)
-        find_button("Save", disabled:)
+        find_button(I18n.t("admin_js.admin.form_templates.new_template_form.submit"), disabled:)
       end
 
       def has_preview_button_with_state?(disabled:)
-        find_button("Preview", disabled:)
+        find_button(I18n.t("admin_js.admin.form_templates.new_template_form.preview"), disabled:)
       end
     end
   end

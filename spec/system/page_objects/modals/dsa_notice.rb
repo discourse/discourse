@@ -10,7 +10,7 @@ module PageObjects
       end
 
       def go_back
-        find(full_modal_selector).click_button("Go back")
+        find(full_modal_selector).click_button(I18n.t("js.dsa_notice.go_back"))
       end
 
       def enter_email(email)
@@ -18,7 +18,7 @@ module PageObjects
       end
 
       def request_email_code
-        find(full_modal_selector).click_button("Get email code")
+        find(full_modal_selector).click_button(I18n.t("js.dsa_notice.get_email_code"))
       end
 
       def fill_verification_code(code)
@@ -43,7 +43,7 @@ module PageObjects
       def has_post_url?(post)
         within(full_modal_selector) do
           has_field?(
-            "Exact URL of the content",
+            I18n.t("js.dsa_notice.content_url"),
             with: URI.join(page.current_url, post.url).to_s,
             disabled: :all,
           )
@@ -53,7 +53,7 @@ module PageObjects
       def has_topic_url?(topic)
         within(full_modal_selector) do
           has_field?(
-            "Exact URL of the content",
+            I18n.t("js.dsa_notice.content_url"),
             with: URI.join(page.current_url, topic.relative_url).to_s,
             disabled: :all,
           )
@@ -61,7 +61,10 @@ module PageObjects
       end
 
       def has_disabled_submit?
-        has_css?("#{full_modal_selector} button[type='submit']:disabled", text: "Submit report")
+        has_css?(
+          "#{full_modal_selector} button[type='submit']:disabled",
+          text: I18n.t("js.dsa_notice.submit"),
+        )
       end
 
       def has_verification_code_input?
@@ -73,8 +76,10 @@ module PageObjects
       end
 
       def has_verified_email?
-        has_css?("#{full_modal_selector} button:disabled", text: "Verified") &&
-          has_css?("#{full_modal_selector} input[name='email']:disabled")
+        has_css?(
+          "#{full_modal_selector} button:disabled",
+          text: I18n.t("js.dsa_notice.email_verified"),
+        ) && has_css?("#{full_modal_selector} input[name='email']:disabled")
       end
 
       def has_declaration?(text)
@@ -82,7 +87,10 @@ module PageObjects
       end
 
       def has_confirmation?
-        has_css?("#{full_modal_selector} .dsa-notice__confirmation", text: "Report received")
+        has_css?(
+          "#{full_modal_selector} .dsa-notice__confirmation",
+          text: I18n.t("js.dsa_notice.received"),
+        )
       end
 
       private

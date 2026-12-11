@@ -66,21 +66,30 @@ module PageObjects
 
         def toggle_block_visual_overlay
           open_blocks_menu
-          find(".block-debug-menu label", text: "Visual overlay").click
+          find(
+            ".block-debug-menu label",
+            text: I18n.t("js.dev_tools.block_debug.visual_overlay"),
+          ).click
           close_blocks_menu
           self
         end
 
         def toggle_ghost_blocks
           open_blocks_menu
-          find(".block-debug-menu label", text: "Ghost blocks").click
+          find(
+            ".block-debug-menu label",
+            text: I18n.t("js.dev_tools.block_debug.ghost_blocks"),
+          ).click
           close_blocks_menu
           self
         end
 
         def toggle_block_outlet_boundaries
           open_blocks_menu
-          find(".block-debug-menu label", text: "Outlet boundaries").click
+          find(
+            ".block-debug-menu label",
+            text: I18n.t("js.dev_tools.block_debug.outlet_boundaries"),
+          ).click
           close_blocks_menu
           self
         end

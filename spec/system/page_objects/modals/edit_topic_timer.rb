@@ -22,7 +22,7 @@ module PageObjects
       end
 
       def click_save
-        click_button("Set Timer")
+        click_button(I18n.t("js.topic.topic_status_update.save"))
       end
     end
   end

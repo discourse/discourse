@@ -14,7 +14,10 @@ module PageObjects
       end
 
       def has_discourse_id_button?
-        page.has_css?(".finish-installation__discourse-id", text: "Login with Discourse ID")
+        page.has_css?(
+          ".finish-installation__discourse-id",
+          text: I18n.t("finish_installation.login_with_discourse_id"),
+        )
       end
 
       def has_no_discourse_id_button?
@@ -22,7 +25,10 @@ module PageObjects
       end
 
       def has_register_button?
-        page.has_css?(".finish-installation__register", text: "Register")
+        page.has_css?(
+          ".finish-installation__register",
+          text: I18n.t("finish_installation.register.button"),
+        )
       end
 
       def has_no_register_button?
@@ -83,14 +89,14 @@ module PageObjects
       end
 
       def has_username_error?(message = nil)
-        field = find(".wizard-container__field", text: "Username")
+        field = find(".wizard-container__field", text: I18n.t("js.user.username.title"))
         return false if field[:class].exclude?("invalid")
         return true if message.nil?
         field.has_css?(".field-error-description", text: message)
       end
 
       def has_password_error?(message = nil)
-        field = find(".wizard-container__field", text: "Password")
+        field = find(".wizard-container__field", text: I18n.t("js.user.password.title"))
         return false if field[:class].exclude?("invalid")
         return true if message.nil?
         field.has_css?(".field-error-description", text: message)
