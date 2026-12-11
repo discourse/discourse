@@ -16,6 +16,27 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  it "does not let two custom tools with the same function name run in one agent" do
+    first_tool = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
+    second_tool = Fabricate(:ai_tool, name: "Find-topics", tool_name: "FIND_TOPICS")
+    basic_agent.tools = ["custom-#{first_tool.id}", ["custom-#{second_tool.id}", nil, false]]
+
+    expect(basic_agent.save).to eq(false)
+    expect(basic_agent.errors.of_kind?(:tools, :conflicting_custom_tool_names)).to eq(true)
+
+    basic_agent.tools = ["custom-#{first_tool.id}"]
+    basic_agent.save!
+    basic_agent.update_column(:tools, ["custom-0#{first_tool.id}", "custom-#{second_tool.id}"])
+    basic_agent.reload
+
+    expect(
+      basic_agent.update(
+        description: "Updated description",
+        tools: [["custom-#{first_tool.id}", {}, false], ["custom-#{second_tool.id}", {}, false]],
+      ),
+    ).to eq(true)
+  end
+
   it "locks the agent before destroying its RAG sources" do
     agent = Fabricate(:ai_agent)
     source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")

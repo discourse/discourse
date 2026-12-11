@@ -142,6 +142,34 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     assert.dom(".ai-tool-editor__test [role=status]").hasText('"Finished"');
   });
 
+  test("sends an explicit empty string and omits a separate optional string", async function (assert) {
+    model.parameters = [
+      {
+        name: "title",
+        type: "string",
+        description: "New title",
+        required: true,
+      },
+      { name: "summary", type: "string", description: "New summary" },
+    ];
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-tools/test.json",
+      (request) => {
+        assert.deepEqual(JSON.parse(request.requestBody).parameters, {
+          title: "",
+        });
+        return response({ output: "Finished" });
+      }
+    );
+    await renderForm(true);
+
+    await click('[aria-label="Tool editor"] .btn:nth-child(2)');
+    await click('input[name="empty_arg_0"]');
+    await formKit(".ai-tool-editor__test form").submit();
+
+    assert.dom(".ai-tool-editor__test [role=status]").hasText('"Finished"');
+  });
+
   test("tests a typed array without splitting a multiline item", async function (assert) {
     const excerpt = "First line\nSecond line";
     model.parameters = [

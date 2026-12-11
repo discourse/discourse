@@ -134,6 +134,29 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
+  validateToolName(data, { addError, removeError }) {
+    const name = generatedName(data.name);
+    const alreadyUsed =
+      data.generate_tool_name &&
+      name &&
+      (this.args.isNew || name !== this.args.editingModel.tool_name) &&
+      this.args.tools.content.some(
+        (tool) =>
+          tool.id !== this.args.model.id &&
+          (tool.tool_name || tool.name)?.toLowerCase() === name
+      );
+
+    if (alreadyUsed) {
+      addError("generate_tool_name", {
+        title: i18n("discourse_ai.tools.generate_tool_name"),
+        message: i18n("discourse_ai.tools.generated_tool_name_taken", { name }),
+      });
+    } else {
+      removeError("generate_tool_name");
+    }
+  }
+
+  @action
   saveFromTest() {
     this.showSetup();
     return this.#form.submit();
@@ -292,6 +315,7 @@ export default class AiToolEditorForm extends Component {
       @data={{this.formData}}
       @onRegisterApi={{this.registerForm}}
       @onSubmit={{this.save}}
+      @validate={{this.validateToolName}}
       as |form data|
     >
       <nav

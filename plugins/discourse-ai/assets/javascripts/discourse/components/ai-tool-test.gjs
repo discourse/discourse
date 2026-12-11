@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -13,6 +13,10 @@ import {
   parseParameterValue,
 } from "../lib/ai-tool-parameters.js";
 import { jsonToHtml } from "../lib/utilities.js";
+
+function supportsEmptyString(parameter) {
+  return parameter.type === "string" && !parameter.enum?.length;
+}
 
 export default class AiToolTest extends Component {
   @tracked testResult;
@@ -52,6 +56,9 @@ export default class AiToolTest extends Component {
     try {
       const parameters = Object.fromEntries(
         this.args.parameters.flatMap((parameter, index) => {
+          if (supportsEmptyString(parameter) && values[`empty_arg_${index}`]) {
+            return [[parameter.name, ""]];
+          }
           const value = values[`arg_${index}`];
           if (value == null || value === "") {
             return [];
@@ -94,7 +101,7 @@ export default class AiToolTest extends Component {
       <Form
         @onDirtyCheck={{this.noDirtyPrompt}}
         @onSubmit={{this.runTest}}
-        as |form|
+        as |form data|
       >
         {{#if @parameters.length}}
           <form.Section @title={{i18n "discourse_ai.tools.test_modal.inputs"}}>
@@ -142,6 +149,7 @@ export default class AiToolTest extends Component {
               {{else}}
                 <form.Field
                   @description={{parameter.description}}
+                  @disabled={{get data (concat "empty_arg_" index)}}
                   @name={{concat "arg_" index}}
                   @title={{parameter.name}}
                   @type={{if
@@ -158,6 +166,19 @@ export default class AiToolTest extends Component {
                     step={{if (eq parameter.type "number") "any"}}
                   />
                 </form.Field>
+                {{#if (supportsEmptyString parameter)}}
+                  <form.Field
+                    @name={{concat "empty_arg_" index}}
+                    @title={{i18n
+                      "discourse_ai.tools.test_modal.send_empty_string"
+                      name=parameter.name
+                    }}
+                    @type="checkbox"
+                    as |field|
+                  >
+                    <field.Control />
+                  </form.Field>
+                {{/if}}
               {{/if}}
             {{/each}}
           </form.Section>

@@ -295,23 +295,50 @@ class AiAgent < ActiveRecord::Base
       end
     end
 
-    return if errors.any? || builtin_tool_ids_by_name.empty? || custom_tool_ids.empty?
+    return if errors.any? || custom_tool_ids.empty?
+    return if builtin_tool_ids_by_name.empty? && custom_tool_ids.one?
 
+    previous_tool_ids =
+      Array(tools_in_database)
+        .map do |tool|
+          tool_id = (tool.is_a?(Array) ? tool.first : tool).to_s
+          tool_id.start_with?("custom-") ? tool_id.delete_prefix("custom-").to_i : tool_id
+        end
+        .to_set
+    custom_tool_names = {}
     AiTool
       .where(id: custom_tool_ids)
-      .pluck(:name, :tool_name)
-      .each do |name, tool_name|
-        builtin_tool_id = builtin_tool_ids_by_name[tool_name.downcase]
-        next if !builtin_tool_id
+      .pluck(:id, :name, :tool_name)
+      .each do |id, name, tool_name|
+        function_name = tool_name.presence || name
+        normalized_name = function_name.downcase
+        newly_selected = !previous_tool_ids.include?(id)
 
-        errors.add(
-          :tools,
-          :conflicting_tool_names,
-          builtin_tool: builtin_tool_id,
-          custom_tool: I18n.t("discourse_ai.tools.custom_name", name: name.capitalize),
-          tool_name:,
-        )
-        break
+        builtin_tool_id = builtin_tool_ids_by_name[normalized_name]
+        if builtin_tool_id &&
+             (tool_name.present? || newly_selected || !previous_tool_ids.include?(builtin_tool_id))
+          errors.add(
+            :tools,
+            :conflicting_tool_names,
+            builtin_tool: builtin_tool_id,
+            custom_tool: I18n.t("discourse_ai.tools.custom_name", name: name.capitalize),
+            tool_name: function_name,
+          )
+          break
+        end
+
+        other_name, other_newly_selected = custom_tool_names[normalized_name]
+        if other_name && (newly_selected || other_newly_selected)
+          errors.add(
+            :tools,
+            :conflicting_custom_tool_names,
+            first: other_name,
+            second: name,
+            tool_name: function_name,
+          )
+          break
+        end
+        custom_tool_names[normalized_name] = [name, newly_selected]
       end
   end
 
