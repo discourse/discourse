@@ -57,6 +57,19 @@ RSpec.describe Categories::UpdateModerationAcl do
       end
     end
 
+    context "when an entry applies to children" do
+      let(:acl_entries) do
+        [{ type: :group, id: group.id, permission: "moderate", apply_to_children: true }]
+      end
+
+      it "stores the propagation flag" do
+        expect(result).to be_a_success
+        acl =
+          AccessControlList.where(target: category).target_acl(category, include_propagation: true)
+        expect(acl.permission_lookup.dig("moderate", :propagating_group_ids)).to eq([group.id])
+      end
+    end
+
     context "when the actor is an admin" do
       it { is_expected.to run_successfully }
 

@@ -21,7 +21,11 @@ module Acl
     # Get the enabled providers. Each returns at most one row per child, with
     # child_id and parent_id aliases, plus a map of the permissions it passes down.
     def self.providers
-      DiscoursePluginRegistry.acl_parent_providers
+      core_providers.select(&:enabled?) + DiscoursePluginRegistry.acl_parent_providers
+    end
+
+    def self.core_providers
+      [CategoryParents]
     end
 
     def initialize(model, targets: model.all)

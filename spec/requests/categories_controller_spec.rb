@@ -1926,6 +1926,18 @@ RSpec.describe CategoriesController do
 
     before { SiteSetting.enable_category_moderation_acl = true }
 
+    it "passes apply_to_children through to the ACL" do
+      sign_in(admin)
+      child = Fabricate(:category, parent_category: category)
+
+      put_category(acl: [acl.first.merge(apply_to_children: true)])
+
+      expect(response.status).to eq(200)
+      expect(user.guardian.has_acl_permission?(child, "moderate")).to eq(false)
+      group.add(user)
+      expect(user.reload.guardian.has_acl_permission?(child, "moderate")).to eq(true)
+    end
+
     it "leaves the ACL unchanged when acl is omitted" do
       sign_in(admin)
       put_category(acl:)

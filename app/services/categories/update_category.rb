@@ -23,6 +23,7 @@ module Categories
         attribute :type, :symbol
         attribute :id, :integer
         attribute :permission, :string
+        attribute :apply_to_children, :boolean, strict: true
       end
       attribute :category_types, :array
       attribute :category_type_settings

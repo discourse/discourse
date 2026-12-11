@@ -585,7 +585,7 @@ class CategoriesController < ApplicationController
       raise Discourse::InvalidParameters.new(:acl)
     end
 
-    entries.map { |entry| entry.permit(:type, :id, :permission).to_h }
+    entries.map { |entry| entry.permit(:type, :id, :permission, :apply_to_children).to_h }
   end
 
   def topics_per_page

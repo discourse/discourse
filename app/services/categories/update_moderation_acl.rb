@@ -15,6 +15,7 @@ module Categories
         attribute :type, :symbol
         attribute :id, :integer
         attribute :permission, :string
+        attribute :apply_to_children, :boolean, strict: true
       end
 
       validates :category_id, presence: true
