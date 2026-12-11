@@ -297,8 +297,9 @@ function findInlineCloseTag(state, openTag, start, max) {
           closeTag = null;
         } else {
           closeTag.start = j;
-          break;
         }
+        // an inline close tag has to end the line, so it can only start at the last "["
+        break;
       }
     }
   }
