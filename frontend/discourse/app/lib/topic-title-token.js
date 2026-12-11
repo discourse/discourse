@@ -1,3 +1,5 @@
+import Site from "discourse/models/site";
+
 export default function topicTitleToken(model, siteSettings) {
   if (!model) {
     return;
@@ -23,10 +25,7 @@ export default function topicTitleToken(model, siteSettings) {
   if (
     siteSettings.topic_page_title_includes_category &&
     cat &&
-    !(
-      cat.get("isUncategorizedCategory") &&
-      cat.get("name").toLowerCase() === "uncategorized"
-    )
+    !(cat.get("isUncategorizedCategory") && hasDefaultName(cat))
   ) {
     let catName = cat.get("name");
 
@@ -39,4 +38,14 @@ export default function topicTitleToken(model, siteSettings) {
   }
 
   return result;
+}
+
+// A renamed Uncategorized category stays in the title, its default name in
+// the site's language doesn't.
+function hasDefaultName(category) {
+  const name = category.get("name");
+  return (
+    name.toLowerCase() === "uncategorized" ||
+    name === Site.currentProp("uncategorized_category_default_name")
+  );
 }

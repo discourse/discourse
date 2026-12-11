@@ -220,6 +220,7 @@ export interface SiteFields {
   top_menu_items?: string[];
   anonymous_top_menu_items?: string[];
   uncategorized_category_id?: number;
+  uncategorized_category_default_name?: string;
   user_field_max_length?: number;
   post_action_types?: PostActionType[];
   topic_flag_types?: PostActionType[];

@@ -18,6 +18,7 @@ class SiteSerializer < ApplicationSerializer
     :top_menu_items,
     :anonymous_top_menu_items,
     :uncategorized_category_id, # this is hidden so putting it here
+    :uncategorized_category_default_name,
     :user_field_max_length,
     :post_action_types,
     :topic_flag_types,
@@ -259,6 +260,10 @@ class SiteSerializer < ApplicationSerializer
 
   def uncategorized_category_id
     SiteSetting.uncategorized_category_id
+  end
+
+  def uncategorized_category_default_name
+    I18n.t("uncategorized_category_name", locale: SiteSetting.default_locale)
   end
 
   def user_field_max_length
