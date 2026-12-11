@@ -10,9 +10,13 @@ module JsonApiKit
 
     def subject = resource
 
-    def query_input
-      raise NotImplementedError, "#{self.class} must implement #query_input."
+    def document
+      raise NotImplementedError, "#{self.class} must implement #document."
     end
+
+    def query_input = document.input_class
+
+    def success_statuses = %w[200]
 
     def body = Request::Body::Empty
 

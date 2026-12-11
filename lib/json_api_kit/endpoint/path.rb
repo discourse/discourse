@@ -39,6 +39,10 @@ module JsonApiKit
         self.class.new(pattern.sub(segment) { value.to_s }, constraints: constraints.without(key))
       end
 
+      def template
+        pattern.gsub(PARAMETER_PATTERN) { yield(Regexp.last_match(1).to_sym) }
+      end
+
       def ==(other) = other.instance_of?(self.class) && other.to_s == pattern
 
       def eql?(other) = self == other

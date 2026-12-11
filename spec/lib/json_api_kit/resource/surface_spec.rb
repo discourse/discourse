@@ -90,6 +90,7 @@ RSpec.describe JsonApiKit::Resource::Surface do
               declaration: have_attributes(resource: user_resource),
             ),
           ],
+          relationship_parameter_names: %w[firstPosterId],
           sorts: %w[topicTitle score firstPoster.displayName],
           filters: %w[createdAfter],
           anchors: %w[topicTitle cursorKey],
@@ -97,6 +98,10 @@ RSpec.describe JsonApiKit::Resource::Surface do
             "firstPoster.displayName" => :desc,
           },
           include_paths: %w[firstPoster firstPoster.featuredBadges],
+          include_targets: {
+            "firstPoster" => user_resource,
+            "firstPoster.featuredBadges" => badge_resource,
+          },
           included_resources: [user_resource, badge_resource],
         )
       end,
@@ -105,6 +110,31 @@ RSpec.describe JsonApiKit::Resource::Surface do
 
   it "emits dotted sort names accepted by Request::Input::Collection" do
     expect(collection_input).not_to be_invalid
+  end
+
+  context "when a three-level include path has no declared two-level prefix" do
+    subject(:category_surface) { described_class.new(category_resource, edition:) }
+
+    let(:category_resource) do
+      topics = resource_class
+      Class.new(JsonApiKit::Resource) do
+        model Category
+        type :categories
+        has_many :latest_topics, resource: topics
+        includes "latest_topics.first_poster.featured_badges"
+      end
+    end
+
+    it "includes the intermediate resource without making it an include target" do
+      expect(category_surface).to have_attributes(
+        include_paths: %w[latestTopics latestTopics.firstPoster.featuredBadges],
+        include_targets: {
+          "latestTopics" => resource_class,
+          "latestTopics.firstPoster.featuredBadges" => badge_resource,
+        },
+        included_resources: [resource_class, user_resource, badge_resource],
+      )
+    end
   end
 
   context "with a historical edition containing pure renames and removed sorts and filters" do
@@ -143,6 +173,10 @@ RSpec.describe JsonApiKit::Resource::Surface do
           "legacyRank" => :asc,
         },
         include_paths: %w[author author.featuredBadges],
+        include_targets: {
+          "author" => user_resource,
+          "author.featuredBadges" => badge_resource,
+        },
       )
     end
 

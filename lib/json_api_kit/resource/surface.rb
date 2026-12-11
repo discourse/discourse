@@ -5,6 +5,8 @@ module JsonApiKit
     class Surface
       UnsupportedEdition = Class.new(StandardError)
       Member = Data.define(:declaration, :name)
+      Include = Data.define(:path, :resources) { def target = resources.last }
+      private_constant :Include
 
       delegate :addressable?, :page_limits, to: :resource
 
@@ -28,6 +30,10 @@ module JsonApiKit
         end
       end
 
+      def relationship_parameter_names
+        resource.relationships.parameter_names.map { member_name(Name::Field, it) }
+      end
+
       def sorts = sort_names.map { member_name(Name::Sort, it) }
 
       def filters = filter_names.map { member_name(Name::Filter, it) }
@@ -38,10 +44,11 @@ module JsonApiKit
         edition.default_sorts.for(resource).transform_keys { member_name(Name::Sort, it) }
       end
 
-      def include_paths = resource.include_paths.map { relationship_paths.member_path(it) }.uniq
+      def include_paths = includes.map(&:path).uniq
 
-      def included_resources =
-        resource.include_paths.flat_map { relationship_paths.resources_along(it) }.uniq
+      def include_targets = includes.to_h { [it.path, it.target] }
+
+      def included_resources = includes.flat_map(&:resources).uniq
 
       private
 
@@ -70,6 +77,16 @@ module JsonApiKit
       def scoped_name(kind, value) = kind.new(value:, type: resource.type)
 
       def member_name(kind, value) = glossary.member_name(scoped_name(kind, value)).value
+
+      def includes
+        @includes ||=
+          resource.include_paths.map do |path|
+            Include.new(
+              path: relationship_paths.member_path(path),
+              resources: relationship_paths.resources_along(path),
+            )
+          end
+      end
 
       def relationship_paths = @relationship_paths ||= RelationshipPaths.new(resource:, glossary:)
     end
