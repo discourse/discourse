@@ -235,6 +235,7 @@ export default class BreadCrumbs extends Component {
                 @identifier="breadcrumb-tag-intersection"
                 @multiple={{true}}
                 @onChange={{this.changeIntersection}}
+                @showCounts={{not @category}}
                 @value={{this.intersectionTags}}
               />
             {{else}}
@@ -254,6 +255,7 @@ export default class BreadCrumbs extends Component {
                 @categoryId={{@category.id}}
                 @identifier="breadcrumb-tag"
                 @onChange={{this.changeTag}}
+                @showCounts={{not @category}}
                 @value={{@tag}}
               />
             {{else}}

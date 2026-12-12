@@ -299,6 +299,50 @@ module(
           );
         });
 
+        test("breadcrumb tag filters show topic counts, except in a category", async function (assert) {
+          // The counts are site-wide, so they would mislead next to a category's tags.
+          const tags = [{ id: 1, name: "alpha", slug: "alpha", count: 5 }];
+          this.site.set("top_tags", tags);
+          this.site.set("category_top_tags", tags);
+          const category = { id: 7, path: "/c/support/7", ancestors: [] };
+
+          await render(
+            <template><BreadCrumbs @categories={{this.categories}} /></template>
+          );
+          await click(".d-select-tag-filter");
+          assert
+            .dom(".discourse-tag-count", optionNamed("alpha"))
+            .hasText("x5", "outside a category, a tag shows its count");
+
+          const main = { id: 2, name: "ui", slug: "ui" };
+          await render(
+            <template>
+              <BreadCrumbs
+                @additionalTags={{array "perf"}}
+                @categories={{this.categories}}
+                @tag={{main}}
+              />
+            </template>
+          );
+          await click(".d-select-tag-filter");
+          assert
+            .dom(".discourse-tag-count", optionNamed("alpha"))
+            .hasText("x5", "so does the intersection filter");
+
+          await render(
+            <template>
+              <BreadCrumbs
+                @categories={{this.categories}}
+                @category={{category}}
+              />
+            </template>
+          );
+          await click(".d-select-tag-filter");
+          assert
+            .dom(".discourse-tag-count", optionNamed("alpha"))
+            .doesNotExist("in a category, it shows none");
+        });
+
         test("breadcrumb shortcuts preserve no-subcategory routes", async function (assert) {
           const category = { id: 7, path: "/c/support/7", ancestors: [] };
           const tag = { id: 1, name: "alpha", slug: "alpha" };
