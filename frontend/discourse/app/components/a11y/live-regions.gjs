@@ -37,6 +37,15 @@ class AssertiveGuard {
   #filledAt = -Infinity;
   #waiting = false;
   #listeners = new Set();
+  #serviceWrites;
+  #seenWrites = null;
+
+  /**
+   * @param {Function} serviceWrites - Returns the service's current count of assertive writes.
+   */
+  constructor(serviceWrites) {
+    this.#serviceWrites = serviceWrites;
+  }
 
   /**
    * How much longer a polite message has to wait.
@@ -55,6 +64,28 @@ class AssertiveGuard {
   /** An assertive message is waiting for its element. */
   assertiveQueued() {
     this.#waiting = true;
+  }
+
+  /**
+   * The assertive region has seen the service's writes up to `writeCount`.
+   *
+   * @param {number} writeCount - The write count it has handled.
+   */
+  assertiveSeen(writeCount) {
+    this.#seenWrites = writeCount;
+  }
+
+  /**
+   * Whether the service has an assertive write that its region has not seen yet. Backburner runs
+   * every timer that is due in one flush, so such a write can land just before a polite fill, and
+   * the region only sees it when the flush renders.
+   *
+   * @returns {boolean}
+   */
+  hasUnseenAssertive() {
+    return (
+      this.#seenWrites !== null && this.#serviceWrites() !== this.#seenWrites
+    );
   }
 
   /**
@@ -80,6 +111,19 @@ class AssertiveGuard {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   }
+}
+
+/**
+ * What a region has taken from the service and not shown yet. The parent keeps it, because the
+ * regions are rendered anew whenever an open modal dialog takes them or gives them back, and the
+ * service may already have cleared a message that is still waiting.
+ */
+class PendingMessage {
+  text = null;
+  since = null;
+  clearDelay = 0;
+  expireAfterFill = false;
+  assertiveWaiting = false;
 }
 
 /** One live element of a region and the text it holds. */
@@ -117,11 +161,14 @@ class LiveRegion extends Component {
       this.#handledEmpties !== null && emptyCount !== this.#handledEmpties;
     this.#handledWrites = writeCount;
     this.#handledEmpties = emptyCount;
+    if (!this.#isPolite) {
+      this.args.guard.assertiveSeen(writeCount);
+    }
 
     if (text) {
       if (isWrite) {
-        this.#clearDelay = clearDelay ?? 0;
-        this.#expireAfterFill = false;
+        this.#pending.clearDelay = clearDelay ?? 0;
+        this.#pending.expireAfterFill = false;
         this.#queue(text);
       }
     } else if (isEmptied) {
@@ -134,24 +181,24 @@ class LiveRegion extends Component {
   #filled = null;
   #filledAt = 0;
   #fillTimer = null;
-  #pendingSince = null;
-  #pendingText = null;
   #handledEmpties = null;
   #handledWrites = null;
-  #clearDelay = 0;
-  #expireAfterFill = false;
   #expiryTimer = null;
-  #assertiveWaiting = false;
   #stopListening = null;
 
   constructor() {
     super(...arguments);
     if (this.#isPolite) {
       this.#stopListening = this.args.guard.onSettled(() => {
-        if (this.#pendingText && !this.isDestroying) {
+        if (this.#pending.text && !this.isDestroying) {
           this.#schedule();
         }
       });
+    }
+
+    // A message the previous rendering of this region was still holding.
+    if (this.#pending.text) {
+      this.#schedule();
     }
   }
 
@@ -160,7 +207,6 @@ class LiveRegion extends Component {
     cancel(this.#fillTimer);
     cancel(this.#expiryTimer);
     this.#stopListening?.();
-    this.#settleAssertive(null);
   }
 
   get elements() {
@@ -171,6 +217,10 @@ class LiveRegion extends Component {
     return this.args.live === "polite";
   }
 
+  get #pending() {
+    return this.args.pending;
+  }
+
   /**
    * Holds `text` until the empty element has aged enough. Ember's `later` is used rather than
    * `discourseLater`, because the wait itself is what screen readers need, in tests too.
@@ -179,10 +229,10 @@ class LiveRegion extends Component {
    */
   #queue(text) {
     // The hold counts from the first message still waiting, so fast typing is not put off.
-    this.#pendingSince ??= performance.now();
-    this.#pendingText = text;
-    if (!this.#isPolite && !this.#assertiveWaiting) {
-      this.#assertiveWaiting = true;
+    this.#pending.since ??= performance.now();
+    this.#pending.text = text;
+    if (!this.#isPolite && !this.#pending.assertiveWaiting) {
+      this.#pending.assertiveWaiting = true;
       this.args.guard.assertiveQueued();
     }
     if (this.#fillTimer) {
@@ -226,7 +276,7 @@ class LiveRegion extends Component {
       if (guardWait === null) {
         return null;
       }
-      wait = Math.max(wait, guardWait, this.#pendingSince + POLITE_HOLD - now);
+      wait = Math.max(wait, guardWait, this.#pending.since + POLITE_HOLD - now);
     }
 
     return Math.max(0, wait);
@@ -238,6 +288,12 @@ class LiveRegion extends Component {
       return;
     }
 
+    // Read only here, outside rendering, so the polite region does not track assertive writes.
+    if (this.#isPolite && this.args.guard.hasUnseenAssertive()) {
+      this.#fillTimer = next(() => this.#fill());
+      return;
+    }
+
     // Checked again when the timer fires: an assertive message can have arrived since it was
     // armed, and the run loop counts whole milliseconds of `Date.now()`, so a timer can fire a
     // fraction early by this clock.
@@ -246,9 +302,9 @@ class LiveRegion extends Component {
       return;
     }
 
-    const text = this.#pendingText;
-    this.#pendingText = null;
-    this.#pendingSince = null;
+    const text = this.#pending.text;
+    this.#pending.text = null;
+    this.#pending.since = null;
     if (!text) {
       return;
     }
@@ -263,8 +319,8 @@ class LiveRegion extends Component {
     this.#elements.push(new LiveElement());
     this.#settleAssertive(this.#filledAt);
 
-    if (this.#expireAfterFill) {
-      this.#expireAfterFill = false;
+    if (this.#pending.expireAfterFill) {
+      this.#pending.expireAfterFill = false;
       this.#armExpiry();
     }
   }
@@ -275,8 +331,8 @@ class LiveRegion extends Component {
    * after it was shown.
    */
   #expire() {
-    if (this.#pendingText) {
-      this.#expireAfterFill = true;
+    if (this.#pending.text) {
+      this.#pending.expireAfterFill = true;
     } else if (this.#filled) {
       this.#armExpiry();
     }
@@ -284,7 +340,7 @@ class LiveRegion extends Component {
 
   #armExpiry() {
     cancel(this.#expiryTimer);
-    const wait = this.#filledAt + this.#clearDelay - performance.now();
+    const wait = this.#filledAt + this.#pending.clearDelay - performance.now();
     this.#expiryTimer = discourseLater(
       () => {
         this.#expiryTimer = null;
@@ -302,16 +358,16 @@ class LiveRegion extends Component {
    * @param {number|null} filledAt - When it was filled, or `null` if it was dropped.
    */
   #settleAssertive(filledAt) {
-    if (this.#assertiveWaiting) {
-      this.#assertiveWaiting = false;
+    if (this.#pending.assertiveWaiting) {
+      this.#pending.assertiveWaiting = false;
       this.args.guard.assertiveSettled(filledAt);
     }
   }
 
   #clear() {
-    this.#pendingText = null;
-    this.#pendingSince = null;
-    this.#expireAfterFill = false;
+    this.#pending.text = null;
+    this.#pending.since = null;
+    this.#pending.expireAfterFill = false;
     cancel(this.#fillTimer);
     this.#fillTimer = null;
     cancel(this.#expiryTimer);
@@ -361,7 +417,9 @@ class LiveRegion extends Component {
 export default class A11yLiveRegions extends Component {
   @service a11y;
 
-  guard = new AssertiveGuard();
+  assertivePending = new PendingMessage();
+  guard = new AssertiveGuard(() => this.a11y.liveRegionWriteCount("assertive"));
+  politePending = new PendingMessage();
 
   get assertiveClearDelay() {
     return this.a11y.liveRegionClearDelay("assertive");
@@ -403,6 +461,7 @@ export default class A11yLiveRegions extends Component {
         @guard={{this.guard}}
         @id="a11y-announcements-polite"
         @live="polite"
+        @pending={{this.politePending}}
         @role="status"
         @text={{this.a11y.politeMessage}}
         @writeCount={{this.politeWriteCount}}
@@ -413,6 +472,7 @@ export default class A11yLiveRegions extends Component {
         @guard={{this.guard}}
         @id="a11y-announcements-assertive"
         @live="assertive"
+        @pending={{this.assertivePending}}
         @role="alert"
         @text={{this.a11y.assertiveMessage}}
         @writeCount={{this.assertiveWriteCount}}

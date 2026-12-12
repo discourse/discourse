@@ -131,7 +131,7 @@ export default class A11y extends Service {
     /**
      * The clear delay of each region's latest write
      */
-    #clearDelays = new Map<AnnouncementType, number>();
+    #clearDelays = trackedMap<AnnouncementType, number>();
 
     /**
      * Map of announcement clear timers by type

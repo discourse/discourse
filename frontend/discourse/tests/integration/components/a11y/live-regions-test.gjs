@@ -229,6 +229,36 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
       .hasText("Fresh", "what came after the clear is announced on its own");
   });
 
+  // A region takes the clear delay together with each write, and keeps a message it shows late
+  // for that long. The delay must reach a region that rendered before the first announcement.
+  test("a reader rendered before any announcement sees each write's clear delay", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
+
+    class ClearDelayReader extends Component {
+      @service a11y;
+
+      get delay() {
+        return String(this.a11y.liveRegionClearDelay("polite"));
+      }
+
+      <template>
+        <span class="clear-delay">{{this.delay}}</span>
+      </template>
+    }
+
+    await render(<template><ClearDelayReader /></template>);
+    assert
+      .dom(".clear-delay")
+      .hasText("undefined", "there is no delay before the first write");
+
+    getOwner(this).lookup("service:a11y").announce("1 result", "polite", 3000);
+    await settled();
+
+    assert
+      .dom(".clear-delay")
+      .hasText("3000", "the write's clear delay reaches the reader");
+  });
+
   test("announce called during render does not trigger a backtracking assertion", async function (assert) {
     disableClearA11yAnnouncementsInTests();
 
@@ -617,6 +647,45 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     );
   });
 
+  // Backburner runs every timer that is due in one go when the page is busy. An assertive write
+  // due in the same flush as a waiting polite message's fill then reaches the service before its
+  // region has seen it.
+  test("an assertive write in the same flush as a polite fill is still shown first", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
+    const renderStartedAt = performance.now();
+    await render(<template><A11yLiveRegions /></template>);
+    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+
+    const polite = watchLiveElements(
+      "#a11y-announcements-polite",
+      renderStartedAt
+    );
+    const assertive = watchLiveElements(
+      "#a11y-announcements-assertive",
+      renderStartedAt
+    );
+    const a11y = getOwner(this).lookup("service:a11y");
+
+    a11y.announce("1 result", "polite");
+    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+
+    a11y.announce("Upload failed", "assertive");
+    // Keeps the page busy past the polite fill, so the assertive write and that fill run together.
+    const busyUntil = performance.now() + POLITE_HOLD + 100;
+    while (performance.now() < busyUntil) {
+      // Busy.
+    }
+    await settled();
+
+    const politeAt = filledAt(polite, "1 result");
+    const assertiveAt = filledAt(assertive, "Upload failed");
+    assert.true(assertiveAt < politeAt, "the assertive message is shown first");
+    assert.true(
+      politeAt - assertiveAt >= ASSERTIVE_GUARD - GUARD_SLACK,
+      `and the polite one ${ASSERTIVE_GUARD} ms later`
+    );
+  });
+
   // The service clears a message `clearDelay` after it was announced. A message held back by its
   // element's age or by the assertive guard can still be waiting then; that timed clear must not
   // drop it. Clears are left on here, and fall due within the test's collapsed timers.
@@ -939,6 +1008,65 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
       assert
         .dom(".inner #a11y-announcements-polite")
         .exists("closing a lower modal leaves them in the topmost one");
+    });
+
+    // An open modal takes the live regions and gives them back when it closes, so they are
+    // rendered anew. A message still waiting to be shown at that moment may already be cleared
+    // in the service, which then no longer holds it. Clears are left on here, and fall due within
+    // the test's collapsed timers.
+    test("a message still waiting when the modal closes is shown in the page", async function (assert) {
+      const open = tracked(true);
+
+      await render(
+        <template>
+          <A11yLiveRegions />
+          {{#if open.value}}
+            <DModal class="outer" @inline={{true}} @title="Outer">Body</DModal>
+          {{/if}}
+        </template>
+      );
+      await new Promise((resolve) =>
+        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
+      );
+
+      const texts = [];
+      const observer = new MutationObserver(() => {
+        const region = find("#a11y-announcements-polite");
+        const text = region ? spoken(region.textContent) : "";
+        if (text && texts.at(-1) !== text) {
+          texts.push(text);
+        }
+      });
+      observer.observe(this.element, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      observers.push(observer);
+
+      const a11y = getOwner(this).lookup("service:a11y");
+      a11y.announce("1 result", "polite");
+      await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+      assert.strictEqual(
+        a11y.politeMessage,
+        undefined,
+        "the service has cleared the message"
+      );
+      assert.deepEqual(texts, [], "and it is still waiting to be shown");
+
+      open.value = false;
+      await settled();
+
+      assert.deepEqual(
+        texts,
+        [spoken("1 result")],
+        "the region in the page shows it once the modal has closed"
+      );
+      assert.strictEqual(
+        find("#a11y-announcements-polite").closest("[aria-modal]"),
+        null,
+        "in the page, not in a modal"
+      );
     });
   });
 });
