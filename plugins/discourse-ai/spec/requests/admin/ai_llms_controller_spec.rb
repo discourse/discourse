@@ -1053,7 +1053,6 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         "clear_site_default" => true,
         "agent_names" => [agent.name],
       )
-      token = response.parsed_body.fetch("agent_list_token")
 
       delete "#{model_path}.json"
 
@@ -1064,7 +1063,7 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
       expect(response).to have_http_status(:conflict)
       expect(agent.reload.default_llm_id).to eq(site_default.id)
 
-      delete "#{model_path}.json", params: { clear_site_default: true, agent_list_token: token }
+      delete "#{model_path}.json", params: { clear_site_default: true, reassign_agents: true }
 
       expect(response).to have_http_status(:no_content)
       expect(SiteSetting.ai_default_llm_model).to eq("")
@@ -1125,37 +1124,19 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         expect(llm_model.reload).to eq(llm_model)
       end
 
-      it "saves the same inherited model selection as the agent form" do
+      it "switches the agents using the model when deletion is confirmed" do
         assign_fake_provider_to(:ai_default_llm_model)
         model_path = "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}"
-
         get "#{model_path}/deletion.json"
         expect(response.parsed_body["agent_names"]).to eq([ai_agent.name])
 
-        delete "#{model_path}.json",
-               params: {
-                 agent_list_token: response.parsed_body.fetch("agent_list_token"),
-               }
+        added_agent = Fabricate(:ai_agent, default_llm: llm_model)
+        delete "#{model_path}.json", params: { reassign_agents: true }
 
         expect(response).to have_http_status(:no_content)
         expect(ai_agent.reload.default_llm_id).to be_nil
+        expect(added_agent.reload.default_llm_id).to be_nil
         expect(LlmModel.exists?(llm_model.id)).to eq(false)
-      end
-
-      it "requires a new confirmation when another agent starts using the model" do
-        model_path = "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}"
-        get "#{model_path}/deletion.json"
-        token = response.parsed_body.fetch("agent_list_token")
-
-        added_agent = Fabricate(:ai_agent, default_llm: llm_model)
-        delete "#{model_path}.json", params: { agent_list_token: token }
-
-        expect(response).to have_http_status(:conflict)
-        expect(response.parsed_body["errors"]).to eq(
-          [I18n.t("discourse_ai.llm.delete_agents_changed")],
-        )
-        expect(added_agent.reload.default_llm_id).to eq(llm_model.id)
-        expect(ai_agent.reload.default_llm_id).to eq(llm_model.id)
       end
 
       it "keeps the model and agent selections when an agent cannot use the site default" do
@@ -1168,10 +1149,9 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
             force_default_llm: true,
             tools: ["native-web_search"],
           )
-        get "/admin/plugins/discourse-ai/ai-llms/#{model.id}/deletion.json"
         delete "/admin/plugins/discourse-ai/ai-llms/#{model.id}.json",
                params: {
-                 agent_list_token: response.parsed_body.fetch("agent_list_token"),
+                 reassign_agents: true,
                }
 
         expect(response).to have_http_status(:conflict)

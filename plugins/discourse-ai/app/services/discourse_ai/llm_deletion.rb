@@ -15,18 +15,15 @@ module DiscourseAi
       clear_site_default = site_default?
       ensure_site_default_can_be_cleared! if clear_site_default
 
-      agent_list = agents.order(:id).pluck(:id, :name)
-      agent_names = agent_list.map(&:last).sort
+      agent_names = agents.pluck(:name).sort
       blockers = other_users
       raise_if_in_use!(agent_names | blockers) if blockers.present?
 
-      return { clear_site_default: true } if clear_site_default && agent_list.empty?
-      return { agent_names: } if agent_list.empty?
-
-      { agent_names:, agent_list_token: token_for(agent_list), clear_site_default: }
+      return { clear_site_default: true } if clear_site_default && agent_names.empty?
+      { agent_names:, clear_site_default: }
     end
 
-    def destroy!(agent_list_token:, clear_site_default:, actor:)
+    def destroy!(reassign_agents:, clear_site_default:, actor:)
       clearing_default = false
       LlmModel.transaction do
         @model = LlmModel.lock.find(@model.id)
@@ -43,7 +40,7 @@ module DiscourseAi
         blockers = other_users
         raise_if_in_use!(agents.pluck(:name) | blockers) if blockers.present?
 
-        reassigned_agents = reassign_agents!(agent_list_token) if agent_list_token.present?
+        reassigned_agents = reassign_agents! if reassign_agents
         raise_if_in_use!(agents.pluck(:name) | other_users)
         ensure_site_default_can_be_cleared! if clear_site_default
         @model.destroy!
@@ -129,27 +126,22 @@ module DiscourseAi
       names
     end
 
-    def token_for(agent_list)
-      Digest::SHA256.hexdigest(agent_list.to_json)
-    end
-
-    def reassign_agents!(agent_list_token)
-      confirmed_agents = agents.order(:id).lock.includes(:rag_document_sources).to_a
-      if agent_list_token != token_for(confirmed_agents.map { |agent| [agent.id, agent.name] })
-        raise Blocked, I18n.t("discourse_ai.llm.delete_agents_changed")
-      end
-
-      confirmed_agents.map do |agent|
-        agent.update!(default_llm_id: nil)
-        agent.id
-      rescue ActiveRecord::RecordInvalid => error
-        raise Blocked,
-              I18n.t(
-                "discourse_ai.llm.delete_agent_update_failed",
-                agent: agent.name,
-                errors: error.record.errors.full_messages.to_sentence,
-              )
-      end
+    def reassign_agents!
+      agents
+        .order(:id)
+        .lock
+        .includes(:rag_document_sources)
+        .map do |agent|
+          agent.update!(default_llm_id: nil)
+          agent.id
+        rescue ActiveRecord::RecordInvalid => error
+          raise Blocked,
+                I18n.t(
+                  "discourse_ai.llm.delete_agent_update_failed",
+                  agent: agent.name,
+                  errors: error.record.errors.full_messages.to_sentence,
+                )
+        end
     end
 
     def raise_if_in_use!(names)

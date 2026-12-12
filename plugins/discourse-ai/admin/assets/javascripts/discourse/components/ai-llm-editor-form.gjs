@@ -342,17 +342,17 @@ export default class AiLlmEditorForm extends Component {
 
     try {
       const {
-        agent_names: agentNames,
-        agent_list_token: agentListToken,
+        agent_names: agentNames = [],
         clear_site_default: clearSiteDefault,
       } = await model.deletionPreview();
+      const reassignAgents = agentNames.length > 0;
       const confirmation = {};
-      if (agentListToken || clearSiteDefault) {
+      if (reassignAgents || clearSiteDefault) {
         confirmation.title = i18n("discourse_ai.llms.delete_model_title", {
           model: model.display_name,
         });
       }
-      if (agentListToken) {
+      if (reassignAgents) {
         confirmation.bodyComponent = AiLlmReassignment;
         confirmation.bodyComponentModel = {
           agentNames,
@@ -374,9 +374,9 @@ export default class AiLlmEditorForm extends Component {
         return;
       }
 
-      if (agentListToken || clearSiteDefault) {
+      if (reassignAgents || clearSiteDefault) {
         await model.destroyWithOptions({
-          agent_list_token: agentListToken,
+          reassign_agents: reassignAgents,
           clear_site_default: clearSiteDefault,
         });
       } else {
