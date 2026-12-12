@@ -979,6 +979,31 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    test("a trigger drawn as a field keeps its focus ring while open", async function (assert) {
+      await render(
+        <template>
+          <DSelect class="ring-static" @options={{ITEMS}} @variant="static" />
+          <DSelect class="ring-button" @options={{ITEMS}} @variant="button" />
+          <DSelect class="ring-typeahead" @options={{ITEMS}} />
+        </template>
+      );
+      const trigger = (name) =>
+        find(
+          `.ring-${name}.d-select__trigger, .ring-${name} .d-select__trigger`
+        );
+      const outline = (name) => getComputedStyle(trigger(name)).outlineStyle;
+
+      for (const name of ["static", "button", "typeahead"]) {
+        await click(trigger(name));
+        assert.strictEqual(
+          outline(name),
+          "solid",
+          `${name}: ringed while open`
+        );
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+      }
+    });
+
     // Form integration hangs on these landing where `role="combobox"` actually is, which differs
     // by variant. Passed as plain attributes they would settle on the wrapper instead, where a
     // `<label for>` resolves to nothing and a description is never announced.

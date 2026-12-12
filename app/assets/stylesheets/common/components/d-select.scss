@@ -69,6 +69,9 @@
       border: var(--d-input-border);
       cursor: pointer;
 
+      // Drawn as a field, it keeps the ring while focused or open, as a typeahead and a text input
+      // do. Drawn as a button, it shows the ring for the keyboard only, as a button does.
+      &:is(:focus, [aria-expanded="true"]):not(.--icon-only, .--menu-item),
       &:focus-visible {
         @include default-focus;
       }
