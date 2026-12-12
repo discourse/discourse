@@ -299,10 +299,10 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("caps the RETURNED slice, not just the decision to fetch", async function (assert) {
+    test("caps the rows shown, not just the decision to fetch", async function (assert) {
       // 60-row pages: the accumulator reaches 180 (under the cap, so another page is
       // fetched) and that page would take it to 240.
-      const { load } = recordingLoad((offset) => ({
+      const { load, calls } = recordingLoad((offset) => ({
         options: pageOf(offset, 60),
         hasMore: true,
       }));
@@ -315,10 +315,11 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       }
 
       assert.strictEqual(
-        result.length,
+        engine.listInputs(result, engine.filter).length,
         MAX_RENDERED,
         "an over-long final page is trimmed to the cap"
       );
+      assert.strictEqual(calls.length, 4, "no page is asked for past the cap");
     });
 
     test("the cap hint respects a reported total", async function (assert) {
@@ -361,6 +362,34 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
 
       await engine.loadOptions(engine.loadContext);
       assert.false(getValue(pending), "cleared once the page lands");
+    });
+
+    test("a reveal accepted before the cap is lowered still settles", async function (assert) {
+      let maxLoaded = 50;
+      const { load, calls } = recordingLoad((offset) => ({
+        options: pageOf(offset, 10),
+        hasMore: true,
+      }));
+      const engine = new SelectEngine({
+        load,
+        get maxLoaded() {
+          return maxLoaded;
+        },
+      });
+
+      await engine.loadOptions(engine.loadContext);
+      assert.true(engine.revealMore(), "the reveal is accepted");
+      maxLoaded = 10;
+      const loaded = await engine.loadOptions(engine.loadContext);
+
+      assert.strictEqual(calls.length, 2, "the accepted page still loads");
+      assert.false(engine.serverPending, "nothing is left pending");
+      assert.strictEqual(
+        engine.listInputs(loaded, engine.filter).length,
+        10,
+        "the lowered cap hides the new page"
+      );
+      assert.true(engine.atCapWithMore, "and says more exist");
     });
 
     test("a client source is never reported as pending", function (assert) {
@@ -782,7 +811,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
         const result = await engine.loadOptions(engine.loadContext);
 
         assert.strictEqual(
-          result.length,
+          engine.listInputs(result, engine.filter).length,
           MAX_RENDERED,
           `${name}: the render stays capped`
         );

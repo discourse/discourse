@@ -333,11 +333,13 @@ export default class ListComposer {
     const endOptions = this.#endOptions(end, rows, filter);
     rows.push(...endOptions.shown.map((option) => ({ option })));
 
-    // A total counts the held option too, so ahead of its page it isn't counted twice.
+    // A total above the rows received counts the held option too, so ahead of its page it
+    // isn't counted twice.
+    const total = this.#getTotal();
     const alsoInTotal =
       !hideSelected &&
-      this.#canGrow() &&
-      this.#getTotal() != null &&
+      total != null &&
+      total > rawCount &&
       heldFirst.some((option) => !before.has(this.#keyOf(option)!));
 
     return this.#describeList(

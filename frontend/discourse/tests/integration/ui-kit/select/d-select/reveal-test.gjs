@@ -150,9 +150,9 @@ module(
       }
     });
 
-    test("raising @maxLoaded while open brings back the rows it cut", async function (assert) {
+    test("raising @maxLoaded while open shows the rows it hid without asking again", async function (assert) {
       const limits = trackedObject({ maxLoaded: 3 });
-      const load = () => Promise.resolve(buildItems(5));
+      const load = sinon.spy(() => Promise.resolve(buildItems(5)));
 
       await render(
         <template>
@@ -168,6 +168,63 @@ module(
       assert
         .dom(OPTION_SELECTOR)
         .exists({ count: 5 }, "the raised cap shows the whole page");
+      assert.true(load.calledOnce, "the loader isn't asked again");
+    });
+
+    test("changing @maxLoaded leaves a request in flight alone", async function (assert) {
+      const limits = trackedObject({ maxLoaded: 10 });
+      const signals = [];
+      let release;
+      const held = new Promise((resolve) => (release = resolve));
+      const load = (_filter, { signal }) => {
+        signals.push(signal);
+        return held.then(() => buildItems(15));
+      };
+
+      await render(
+        <template>
+          <DSelect @load={{load}} @maxLoaded={{limits.maxLoaded}} />
+        </template>
+      );
+      find("[role='combobox']").dispatchEvent(
+        new MouseEvent("click", { bubbles: true })
+      );
+      await waitUntil(() => signals.length === 1);
+
+      limits.maxLoaded = 5;
+      await rerender();
+      const requests = signals.length;
+      const aborted = signals[0].aborted;
+      release();
+      await settled();
+
+      assert.strictEqual(requests, 1, "no second request starts");
+      assert.false(aborted, "the first request isn't aborted");
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists({ count: 5 }, "its answer shows under the new cap");
+    });
+
+    test("lowering @maxLoaded after a typed search hides rows at once", async function (assert) {
+      const limits = trackedObject({ maxLoaded: 20 });
+      const load = () => Promise.resolve(buildItems(10));
+
+      await render(
+        <template>
+          <DSelect @load={{load}} @maxLoaded={{limits.maxLoaded}} />
+        </template>
+      );
+      await openSelect();
+      await fillIn("[role='combobox']", "Item");
+      assert.dom(OPTION_SELECTOR).exists({ count: 10 }, "the search's rows");
+
+      limits.maxLoaded = 3;
+      await settled();
+
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists({ count: 3 }, "the lowered cap applies");
+      assert.dom(".d-select__narrow").exists("and says there are more");
     });
 
     // A server source caps only when it opts in with `@maxLoaded`. Closing must reset the
@@ -1175,6 +1232,52 @@ module(
 
     hooks.afterEach(function () {
       disableVirtualization();
+    });
+
+    test("raising @maxLoaded pages on from where the list stopped", async function (assert) {
+      const items = buildItems(6);
+      for (const [name, firstPage, raisedTo, expected] of [
+        ["a page that fills the cap", 2, 4, [0, 2]],
+        ["a page the cap cuts", 3, 5, [0, 3]],
+      ]) {
+        const limits = trackedObject({ maxLoaded: 2 });
+        const calls = [];
+        const load = (_filter, { offset = 0, cursor, page }) => {
+          calls.push({ offset, cursor, page });
+          const size = offset === 0 ? firstPage : 2;
+          return Promise.resolve({
+            options: items.slice(offset, offset + size),
+            hasMore: offset + size < items.length,
+            cursor: `after-${offset + size}`,
+          });
+        };
+
+        await render(
+          <template>
+            <DSelect @load={{load}} @maxLoaded={{limits.maxLoaded}} />
+          </template>
+        );
+        await openSelect();
+        assert.dom(OPTION_SELECTOR).exists({ count: 2 }, `${name}: capped`);
+
+        limits.maxLoaded = raisedTo;
+        await settled();
+
+        assert.deepEqual(
+          calls.map((call) => call.offset),
+          expected,
+          `${name}: the next page starts after the rows already loaded`
+        );
+        assert.deepEqual(
+          calls.at(-1),
+          { offset: expected[1], cursor: `after-${expected[1]}`, page: 2 },
+          `${name}: with the cursor and page number it was given`
+        );
+        assert
+          .dom(OPTION_SELECTOR)
+          .exists({ count: raisedTo }, `${name}: the raised cap fills up`);
+        await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
+      }
     });
 
     test("a page that adds no rows does not stall paging at the end of the list", async function (assert) {

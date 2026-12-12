@@ -1696,7 +1696,7 @@ module(
     const B = { id: 2, name: "Two" };
     const C = { id: 3, name: "Three" };
 
-    test("a raised cap reloads the query it cut short", async function (assert) {
+    test("a changed cap shows more or fewer of the loaded rows without asking again", async function (assert) {
       let maxLoaded = 3;
       let loads = 0;
       const engine = new SelectEngine({
@@ -1708,26 +1708,66 @@ module(
           return { options: [A, B, C, { id: 4, name: "Four" }] };
         },
       });
+      const shown = (loaded) => engine.listInputs(loaded, engine.filter);
 
-      assert.strictEqual(
-        (await engine.loadOptions(engine.loadContext)).length,
-        3,
-        "the live reader caps the first query"
+      const loaded = await engine.loadOptions(engine.loadContext);
+      assert.deepEqual(
+        shown(loaded).map((option) => option.record),
+        [A, B, C],
+        "the cap cuts the list"
       );
-      assert.true(engine.atCapWithMore, "discarded rows produce the hint");
-
-      engine.reloadIfContextChanged();
-      await engine.loadOptions(engine.loadContext);
-      assert.strictEqual(loads, 1, "an unchanged cap keeps the query");
+      assert.true(engine.atCapWithMore, "the rows it hides produce the hint");
 
       maxLoaded = undefined;
       engine.reloadIfContextChanged();
       assert.strictEqual(
-        (await engine.loadOptions(engine.loadContext)).length,
+        shown(await engine.loadOptions(engine.loadContext)).length,
         4,
-        "removing the cap brings back the rows it dropped"
+        "removing the cap shows the rows it hid"
       );
-      assert.false(engine.atCapWithMore, "the uncapped query has no hint");
+      assert.false(engine.atCapWithMore, "the uncapped list has no hint");
+
+      maxLoaded = 2;
+      engine.reloadIfContextChanged();
+      assert.strictEqual(
+        shown(await engine.loadOptions(engine.loadContext)).length,
+        2,
+        "a lowered cap hides them again"
+      );
+      assert.true(engine.atCapWithMore, "and brings the hint back");
+      assert.strictEqual(loads, 1, "no change of cap asked the loader again");
+    });
+
+    test("a cap is read as a whole number of rows and must be at least one", async function (assert) {
+      let maxLoaded;
+      const engine = new SelectEngine({
+        get maxLoaded() {
+          return maxLoaded;
+        },
+        load: () => ({ options: [A, B, C] }),
+      });
+      const loaded = await engine.loadOptions(engine.loadContext);
+      const shownCount = () => engine.listInputs(loaded, engine.filter).length;
+
+      for (const [cap, count] of [
+        [undefined, 3],
+        [2.9, 2],
+        [1, 1],
+        [Infinity, 3],
+      ]) {
+        maxLoaded = cap;
+        assert.strictEqual(shownCount(), count, `${cap} shows ${count}`);
+        assert.strictEqual(
+          engine.loadedCount,
+          count,
+          `${cap} reports ${count} shown`
+        );
+      }
+
+      for (const cap of [0, -1, 0.5, NaN]) {
+        maxLoaded = cap;
+        assert.throws(shownCount, /@maxLoaded/, `${cap} is refused`);
+      }
     });
 
     test("an uncapped source remains revealable after each page settles", async function (assert) {

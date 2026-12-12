@@ -106,12 +106,6 @@ export class PagedQuery {
   @tracked complete = false;
 
   /**
-   * Whether a row not already held was discarded at the render cap. Merely filling the cap
-   * exactly does not make the result truncated.
-   */
-  @tracked truncated = false;
-
-  /**
    * How many deduped rows the query holds. Mirrors the untracked buffer's length so the
    * gating getters depend on real tracked state rather than reading the buffer.
    */
@@ -222,7 +216,16 @@ export class SelectState {
   @tracked completed: CompletedLoad | null = null;
 }
 
-/** A server source: pages a loader's answers per query, and tracks what is in flight. */
+/**
+ * A server source: pages a loader's answers per query, and tracks what is in flight.
+ *
+ * `@maxLoaded` limits the rows shown, not the rows fetched. The loader is never told the cap, so
+ * a page can bring more rows than the list shows, and the source keeps them all.
+ *
+ * Lowering the cap then needs no request. Raising it shows the kept rows, then pages on from the
+ * same offset or cursor. The cap is never read while a page loads: a change there would re-run or
+ * abort the request, and a debounced load would never see it.
+ */
 export class PagedSource {
   /** Resolves the source for the first request of each query. */
   #resolveLoad: (filter: string) => NonNullable<SelectEngineInit["load"]>;
@@ -249,7 +252,7 @@ export class PagedSource {
     keyOf: (option: SelectOption) => string | null;
     /** Wraps a page's entries as options when it arrives. */
     wrap: (entries: readonly SelectOptionLike[]) => readonly SelectOption[];
-    /** Reads the optional server row ceiling. */
+    /** Reads the optional cap on the rows shown, normalized. */
     getMaxLoaded?: () => number | undefined;
     /**
      * Receives the keyed options a settled page added, after the await, so a write there never
@@ -281,16 +284,25 @@ export class PagedSource {
   }
 
   /**
-   * The size of the result set: `undefined` once the query is visibly exhausted, the loaded
-   * count when the source declared the set complete, and the declared total otherwise.
+   * The size of the result set a reader can reach: `undefined` once the query is visibly
+   * exhausted, the loaded count when the source declared the set complete (`undefined` when the
+   * cap hides some of it), and the declared total otherwise.
    */
   total(): number | undefined {
-    const { complete, loadedCount, total, truncated, visiblyExhausted } =
+    const { complete, loadedCount, total, visiblyExhausted } =
       this.#state.query;
     if (visiblyExhausted) {
       return undefined;
     }
-    return complete && !truncated ? loadedCount : total;
+    if (!complete) {
+      return total;
+    }
+    return this.shownCount() < loadedCount ? undefined : loadedCount;
+  }
+
+  /** How many of the query's rows the cap lets the list show. */
+  shownCount(): number {
+    return this.#capped(this.#state.query.loadedCount);
   }
 
   /** Whether a reveal can start now: no load is in flight and more options can load. */
@@ -298,7 +310,7 @@ export class PagedSource {
     return !this.pending() && this.mayGrow();
   }
 
-  /** Whether more options can still load for the query, below `@maxLoaded`. */
+  /** Whether more options can still load for the query. The cap stops paging here. */
   mayGrow(): boolean {
     const maxLoaded = this.#getMaxLoaded();
     const query = this.#state.query;
@@ -309,29 +321,18 @@ export class PagedSource {
     );
   }
 
-  /**
-   * Whether `@maxLoaded` rose above a page it cut short. The rows it dropped are fetched again
-   * only by a fresh query, since the next page starts after them.
-   */
-  capRaisedPastCut(): boolean {
-    const maxLoaded = this.#getMaxLoaded();
-    const query = this.#state.query;
-    return (
-      query.truncated && (maxLoaded == null || maxLoaded > query.options.length)
-    );
-  }
-
-  /** Whether `@maxLoaded` stopped loading while the source still has more. */
+  /** Whether the cap hides rows, or stopped paging while the source still has more. */
   atCapWithMore(): boolean {
     const maxLoaded = this.#getMaxLoaded();
-    const { exhausted, loadedCount, total, truncated, visiblyExhausted } =
+    const { exhausted, loadedCount, total, visiblyExhausted } =
       this.#state.query;
-    if (maxLoaded == null || visiblyExhausted) {
+    if (maxLoaded == null) {
       return false;
     }
     return (
-      truncated ||
-      (loadedCount >= maxLoaded &&
+      loadedCount > maxLoaded ||
+      (!visiblyExhausted &&
+        loadedCount >= maxLoaded &&
         !exhausted &&
         (total == null || loadedCount < total))
     );
@@ -407,7 +408,7 @@ export class PagedSource {
   /** Ignores retained rows both during a request and before its new rows reach the list. */
   noteVisible(visible: number, input: number): void {
     const query = this.#state.query;
-    if (query.request || input !== query.options.length) {
+    if (query.request || input !== this.#capped(query.options.length)) {
       return;
     }
     query.visible = visible;
@@ -480,15 +481,13 @@ export class PagedSource {
     filter: string,
     opts: SelectLoadRequest
   ): SelectOption[] | Promise<SelectOption[]> {
-    const maxLoaded = this.#getMaxLoaded();
     const query = this.#state.query;
     if (
       query.request ||
       query.exhausted ||
-      (maxLoaded != null && query.options.length >= maxLoaded) ||
       query.settledReveal === query.reveal
     ) {
-      return query.options.slice(0, maxLoaded);
+      return query.options.slice();
     }
 
     const key: CompletedLoad = { query, filter, reveal: query.reveal };
@@ -533,13 +532,13 @@ export class PagedSource {
       const response = await request;
       if (signal?.aborted || query !== this.#state.query) {
         // A superseded settle answers with the current query's rows, never its own.
-        return this.#state.query.options.slice(0, this.#getMaxLoaded());
+        return this.#state.query.options.slice();
       }
 
       this.#acceptPage(query, response);
       settled = true;
 
-      return query.options.slice(0, this.#getMaxLoaded());
+      return query.options.slice();
     } finally {
       if (query.request === request) {
         query.request = undefined;
@@ -578,7 +577,7 @@ export class PagedSource {
     const knownTotal = total ?? query.total;
     const before = query.options.length;
     query.pageSize ??= options.length || undefined;
-    const truncated = this.#appendServerOptions(query, options);
+    this.#appendServerOptions(query, options);
     query.offset += options.length;
     query.cursor = cursor;
     query.page++;
@@ -607,9 +606,6 @@ export class PagedSource {
     // narrower than it looks: it only catches a source that replayed pages and *then*
     // declared completeness, which has already proven it cannot be trusted to count.
     query.complete = !moreDeclared && query.barrenPages < 2;
-    // Assigned rather than accumulated: filling the cap stops the next fetch outright, so
-    // no page can follow a truncating one within a query.
-    query.truncated = truncated;
     query.exhausted = !moreDeclared || ceilingReached || query.barrenPages >= 2;
     query.loadedCount = query.options.length;
   }
@@ -617,40 +613,27 @@ export class PagedSource {
   #appendServerOptions(
     query: PagedQuery,
     options: readonly SelectOption[]
-  ): boolean {
+  ): void {
     const accepted = new Map<string, SelectOption>();
-    const truncated = this.#appendEach(query, options, accepted);
-    if (accepted.size) {
-      this.#onAccept(accepted);
-    }
-    return truncated;
-  }
-
-  #appendEach(
-    query: PagedQuery,
-    options: readonly SelectOption[],
-    accepted: Map<string, SelectOption>
-  ): boolean {
-    const maxLoaded = this.#getMaxLoaded();
     for (const option of options) {
       const key = this.#keyOf(option);
       if (key != null && query.keys.has(key)) {
         continue;
       }
-
-      if (maxLoaded != null && query.options.length >= maxLoaded) {
-        // One discarded unique row proves truncation without scanning the rest of the page.
-        return true;
-      }
-
       query.options.push(option);
       if (key != null) {
         query.keys.add(key);
         accepted.set(key, option);
       }
     }
+    if (accepted.size) {
+      this.#onAccept(accepted);
+    }
+  }
 
-    return false;
+  #capped(count: number): number {
+    const maxLoaded = this.#getMaxLoaded();
+    return maxLoaded == null ? count : Math.min(count, maxLoaded);
   }
 
   /** Whether a finished load answered the current query. */

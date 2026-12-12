@@ -433,6 +433,41 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .doesNotExist("and doesn't claim there are no results either");
     });
 
+    test("DSelectList hideSelected shows the narrow hint when a lowered cap leaves only held rows", async function (assert) {
+      const cap = tracked(10);
+      const held = [FRUIT[0].id, FRUIT[1].id];
+      const heldRecords = FRUIT.slice(0, 2);
+      const load = async () => FRUIT;
+      await render(
+        <template>
+          <DSelectList
+            @hideSelected={{true}}
+            @load={{load}}
+            @maxLoaded={{cap.value}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held}}
+            @valueRecords={{heldRecords}}
+          />
+        </template>
+      );
+      assert.deepEqual(
+        rowNames(),
+        FRUIT.slice(2).map((fruit) => fruit.name),
+        "the complete answer shows its unheld rows"
+      );
+
+      cap.value = 2;
+      await settled();
+
+      assert.deepEqual(rowNames(), [], "the cap now shows only held rows");
+      assert
+        .dom(".d-select__narrow")
+        .exists("the hint says narrowing the search finds more");
+      assert
+        .dom(".d-select__empty")
+        .doesNotExist("the list doesn't claim there are no results");
+    });
+
     test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
       const held = tracked([1]);
       await renderList(held, { hideSelected: true, options: FRUIT });

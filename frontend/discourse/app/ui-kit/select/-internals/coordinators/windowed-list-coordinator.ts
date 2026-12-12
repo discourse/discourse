@@ -370,10 +370,13 @@ export default class WindowedListCoordinator {
     this.#listboxApi = api;
   }
 
-  /** Re-arms the end edge after a settled page, including one that added no rows. */
+  /**
+   * Re-arms the end edge when another page can load: after a settled page, including one that
+   * added no rows, and after a raised `@maxLoaded`.
+   */
   @action
   rearmEndAfterPage(): void {
-    if (!this.#engine.serverPending && this.#engine.canRevealMore) {
+    if (this.#engine.canRevealMore) {
       this.#listboxApi?.armEdge("end");
     }
   }
