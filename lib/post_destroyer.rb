@@ -274,7 +274,8 @@ class PostDestroyer
         PublishedPage.unpublish!(@user, @topic) if @topic.published_page
       end
 
-      TopicLink.where(link_post_id: @post.id).destroy_all
+      # Preserve incoming links and click history during reversible author withdrawal.
+      TopicLink.where(link_post_id: @post.id).destroy_all unless immediately_withdrawn
       update_associated_category_latest_topic
       update_user_counts if !permanent?
       TopicUser.update_post_action_cache(post_id: @post.id)

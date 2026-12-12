@@ -315,6 +315,52 @@ RSpec.describe PostDestroyer do
       expect(parent.reply_count).to eq(0)
     end
 
+    it "preserves incoming links and click history during immediate author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      source = create_post
+
+      link = Fabricate(:topic_link, post: source, link_topic: reply.topic, link_post: reply)
+
+      click = Fabricate(:topic_link_click, topic_link: link)
+      viewer = Guardian.new
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_present
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(TopicLink.exists?(link.id)).to eq(true)
+      expect(TopicLinkClick.exists?(click.id)).to eq(true)
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_blank
+
+      expect(TopicLink.topic_map(viewer, source.topic_id)).to be_empty
+
+      PostDestroyer.new(trusted_author, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(link.reload.clicks).to eq(1)
+      expect(TopicLinkClick.exists?(click.id)).to eq(true)
+
+      expect(TopicLink.counts_for(viewer, source.topic, [source])[source.id]).to be_present
+
+      expect(TopicLink.topic_map(viewer, source.topic_id).first.clicks).to eq(1)
+    end
+
+    it "continues to remove incoming links during moderator deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      link = Fabricate(:topic_link, post: create_post, link_topic: reply.topic, link_post: reply)
+
+      click = Fabricate(:topic_link_click, topic_link: link)
+
+      PostDestroyer.new(moderator, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(TopicLink.exists?(link.id)).to eq(false)
+      expect(TopicLinkClick.exists?(click.id)).to eq(false)
+    end
+
     it "records an immediate withdrawal and removes its marker on recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
 
