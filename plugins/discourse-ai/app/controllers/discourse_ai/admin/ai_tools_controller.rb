@@ -210,7 +210,7 @@ module DiscourseAi
       def ai_tool_params(editor: false)
         tool = params.require(:ai_tool)
         parameter_fields = %i[name type description required]
-        parameter_fields << :item_type if editor
+        parameter_fields << :item_type if editor || action_name == "import"
         permitted =
           tool.permit(
             :name,

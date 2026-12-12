@@ -98,9 +98,11 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
     end
 
     it "imports a new AI tool successfully" do
+      parameter = { name: "scores", type: "array", item_type: "number", description: "Scores" }
+
       expect {
         post "/admin/plugins/discourse-ai/ai-tools/import.json",
-             params: { ai_tool: import_attributes }.to_json,
+             params: { ai_tool: import_attributes.merge(parameters: [parameter]) }.to_json,
              headers: {
                "CONTENT_TYPE" => "application/json",
              }
@@ -109,6 +111,9 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Imported Tool")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("imported_tool")
+      expect(AiTool.find_by!(tool_name: "imported_tool").parameters).to eq(
+        [parameter.stringify_keys],
+      )
     end
 
     it "returns conflict error when tool with same tool_name exists without force" do

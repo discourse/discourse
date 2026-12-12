@@ -8,7 +8,7 @@ import { i18n } from "discourse-i18n";
 import { toPlainObject } from "../../lib/utilities.js";
 
 const ARRAY_ITEM_TYPES = ["string", "number", "boolean"];
-const PARAMETER_TYPES = [...ARRAY_ITEM_TYPES, "integer", "array"];
+const PARAMETER_TYPES = [...ARRAY_ITEM_TYPES, "array"];
 
 function containsArrayChoice(choices) {
   return choices?.some(Array.isArray);
@@ -107,6 +107,9 @@ export default class AiToolParametersModal extends Component {
                       {{#each PARAMETER_TYPES as |type|}}
                         <select.Option @value={{type}}>{{type}}</select.Option>
                       {{/each}}
+                      {{#if (eq collectionData.type "integer")}}
+                        <select.Option @value="integer">integer</select.Option>
+                      {{/if}}
                     </field.Control>
                   </collection.Field>
                 </row.Col>

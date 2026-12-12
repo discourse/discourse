@@ -43,6 +43,10 @@ describe "AI Tool Management" do
     click_button "Manage parameters"
     form = PageObjects::Components::FormKit.new(".ai-tool-parameters-modal")
     expect(form.collection_field("parameters", 0, "required")).to be_checked
+    within ".ai-tool-parameters-modal" do
+      type_picker = find("select", match: :first)
+      expect(type_picker).to have_no_css('option[value="integer"]', visible: :all)
+    end
     click_button "Cancel"
 
     visit "/admin/plugins/discourse-ai/ai-agents/new"
