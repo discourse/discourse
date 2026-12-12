@@ -42,33 +42,39 @@ class AiSummary < ActiveRecord::Base
 
   def self.drop_for_hidden_post!(post)
     transaction do
-      # Staff can rewrite post timestamps, and moves can renumber replies.
-      where(
-        <<~SQL,
-          updated_at >= :created_at OR highest_target_number = 0
-            OR highest_target_number >= :post_number
-            OR EXISTS (
-              SELECT 1 FROM user_histories
-              WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
-            )
-        SQL
-        created_at: post.created_at,
-        post_number: post.post_number,
-        topic_id: post.topic_id,
-        timestamp_changes:
-          UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
-      ).drop_since!(post.topic_id)
+      Topic.with_deleted.where(id: post.topic_id).lock.pick(:id)
 
-      # A move can hold the source topic while waiting for this post. Only delete
-      # summaries written before the move, without locking the former topic.
-      where(target_type: "Topic").where(<<~SQL, post_id: post.id).delete_all
-        EXISTS (
-          SELECT 1 FROM moved_posts m
-          WHERE m.new_post_id = :post_id AND m.old_post_id = :post_id
-            AND m.old_topic_id = ai_summaries.target_id
-            AND m.created_at >= ai_summaries.updated_at
+      # A move can hold a former topic while waiting for this post. Lock the
+      # affected summaries together so concurrent hides take them in ID order.
+      previous_ids =
+        MovedPost.where(new_post_id: post.id, old_post_id: post.id).pluck(:old_topic_id)
+      affected =
+        where(target_type: "Topic", target_id: previous_ids + [post.topic_id]).where(
+          <<~SQL,
+            (target_id = :topic_id AND (
+              updated_at >= :created_at OR highest_target_number = 0
+              OR highest_target_number >= :post_number
+              OR EXISTS (
+                SELECT 1 FROM user_histories
+                WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
+                  AND user_histories.created_at >= ai_summaries.updated_at
+              )
+            ))
+            OR EXISTS (
+              SELECT 1 FROM moved_posts m
+              WHERE m.new_post_id = :post_id AND m.old_post_id = :post_id
+                AND m.old_topic_id = ai_summaries.target_id
+                AND m.created_at >= ai_summaries.updated_at
+            )
+          SQL
+          post_id: post.id,
+          created_at: post.created_at,
+          post_number: post.post_number,
+          topic_id: post.topic_id,
+          timestamp_changes:
+            UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
         )
-      SQL
+      where(id: affected.order(:id).lock.pluck(:id)).delete_all
     end
   end
 

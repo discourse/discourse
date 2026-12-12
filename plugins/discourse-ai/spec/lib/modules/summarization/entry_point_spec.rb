@@ -498,8 +498,9 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
 
     it "keeps summaries that predate an auto-silenced user's reply" do
       first_post = Fabricate(:post, created_at: 2.hours.ago)
+      StaffActionLogger.new(Discourse.system_user).log_topic_published(first_post.topic)
       gist = Fabricate(:topic_ai_gist, target: first_post.topic)
-      gist.update_columns(created_at: 1.hour.ago, updated_at: 1.hour.ago)
+      freeze_time(1.hour.from_now)
       user = Fabricate(:user, trust_level: TrustLevel[0])
       reply = Fabricate(:post, topic: first_post.topic, user: user)
       summary =

@@ -29,6 +29,7 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
               OR EXISTS (
                 SELECT 1 FROM user_histories
                 WHERE topic_id = p.topic_id AND action IN (54, 68) -- published or re-dated
+                  AND user_histories.created_at >= ai_summaries.updated_at
               )
             )
         )
