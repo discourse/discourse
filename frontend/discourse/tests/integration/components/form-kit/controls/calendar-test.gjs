@@ -365,6 +365,51 @@ module(
       );
     });
 
+    test("a blank expanded picker keeps a selectable month when bounds change", async function (assert) {
+      const validation = tracked(undefined);
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form @data={{hash foo=null}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation={{validation.value}}
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      validation.value = "dateBeforeOrEqual:1900-12-31";
+      await rerender();
+      assert
+        .dom(
+          'td:not(.is-disabled) > [data-pika-year="1900"][data-pika-month="11"]'
+        )
+        .exists("moves to December 1900 when the current month is excluded");
+
+      await click(".date-picker-container .pika-prev");
+      validation.value =
+        "dateAfterOrEqual:1900-11-15|dateBeforeOrEqual:1900-12-30";
+      await rerender();
+      assert
+        .dom(
+          'td:not(.is-disabled) > [data-pika-year="1900"][data-pika-month="10"]'
+        )
+        .exists("keeps November visible while it still has selectable days");
+      assert
+        .dom(".date-picker-container .is-selected")
+        .doesNotExist("leaves all days unselected");
+      await formKit().submit();
+      assert.strictEqual(submitted, null, "submits the blank draft");
+    });
+
     test("expanded picker uses updated date bounds", async function (assert) {
       const data = { foo: new Date(1999, 0, 1) };
       const validation = tracked(
