@@ -474,6 +474,13 @@ const extension = {
         decorations: activeDecorations,
         transformCopied(slice) {
           if (slice.size !== 1) {
+            // Keep destination text from becoming part of the card's URL on paste.
+            if (
+              slice.openEnd === 1 &&
+              slice.content.lastChild?.lastChild?.type.name === "onebox_line"
+            ) {
+              return new Slice(slice.content, slice.openStart, 0);
+            }
             return slice;
           }
           const card = slice.content.firstChild?.isTextblock

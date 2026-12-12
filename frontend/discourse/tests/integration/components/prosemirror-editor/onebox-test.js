@@ -137,6 +137,31 @@ module(
       });
     }
 
+    test("mixed card paste preserves the original root URL", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      const url = "https://example.com";
+      pretender.get("/onebox", oneboxResponse);
+      view.pasteHTML(
+        `<p>intro<br><a href="${url}" data-markup="linkify">${url}</a><br>tail</p><p>/docs</p>`
+      );
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 8))
+      );
+      const { dom } = view.serializeForClipboard(
+        view.state.selection.content()
+      );
+      moveCursorTo(view, lastParagraphStart(view.state.doc));
+      view.pasteHTML(dom.innerHTML);
+      await settled();
+      assert.strictEqual(
+        editor.value,
+        `intro\n${url}\ntail\n\nintro\n${url}\n\n/docs`
+      );
+    });
+
     test("formatting a card on a Shift+Enter line preserves the formatted URL", async function (assert) {
       const editor = await typePastOnebox(assert);
       const { view } = editor;
