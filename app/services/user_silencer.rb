@@ -120,6 +120,7 @@ class UserSilencer
           CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
         end
 
+        DiscourseEvent.trigger(:before_bulk_post_hidden, affected_ids) if newly_hidden_ids.size > 1
         Post
           .where(id: newly_hidden_ids)
           .find_each { |post| DiscourseEvent.trigger(:post_hidden, post) }
