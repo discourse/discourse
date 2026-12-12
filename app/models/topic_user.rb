@@ -185,15 +185,21 @@ class TopicUser < ActiveRecord::Base
         tag_notification_level =
           TagUser
             .where(user_id: user_id)
-            .where("tag_id IN (SELECT tag_id FROM topic_tags WHERE topic_id = :id)", id: topic_id)
             .where(
-              "notification_level IN (:levels)",
+              "tag_users.tag_id IN (SELECT tag_id FROM topic_tags WHERE topic_id = :id)",
+              id: topic_id,
+            )
+            .where(
+              "tag_users.notification_level IN (:levels)",
               levels: [
                 CategoryUser.notification_levels[:watching],
                 CategoryUser.notification_levels[:tracking],
               ],
             )
-            .order("notification_level DESC")
+            .notification_level_visible(
+              [TagUser.notification_levels[:watching], TagUser.notification_levels[:tracking]],
+            )
+            .order("tag_users.notification_level DESC")
             .limit(1)
             .pluck(:notification_level)
             .first
