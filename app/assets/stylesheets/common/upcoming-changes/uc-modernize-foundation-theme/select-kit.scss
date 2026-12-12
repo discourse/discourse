@@ -8,8 +8,7 @@
   }
 
   .list-controls .combo-box .combo-box-header,
-  .list-controls .d-select.d-select-category-filter,
-  .list-controls .d-select-tag-filter:not(.--multiple) {
+  .list-controls .d-select__trigger.--control:not(.--multiple) {
     &:hover {
       background-color: var(--primary-100);
     }
@@ -33,20 +32,19 @@
   }
 
   .d-tag-drop__selection,
-  .d-select.d-select-category-filter
-    :is(.d-select__placeholder, .d-select__caret),
-  .d-select-tag-filter:not(.--multiple)
+  .list-controls
+    .d-select__trigger.--control:not(.--multiple)
     :is(.d-select__placeholder, .d-select__caret) {
     color: var(--primary);
   }
 
-  .d-select.d-select-category-filter .d-select__caret,
-  .d-select-tag-filter:not(.--multiple) .d-select__caret {
+  .list-controls
+    .d-select__trigger.--control:not(.--multiple)
+    .d-select__caret {
     font-size: var(--font-down-1);
   }
 
-  .d-select.d-select-category-filter.d-select__trigger,
-  .d-select-tag-filter:not(.--multiple).d-select__trigger {
+  .list-controls .d-select__trigger.--control:not(.--multiple) {
     &[aria-expanded="true"],
     &:focus,
     &:active {
