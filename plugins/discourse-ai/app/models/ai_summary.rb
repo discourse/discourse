@@ -25,6 +25,7 @@ class AiSummary < ActiveRecord::Base
     attributes.merge!(new(attributes).cooked_attributes)
 
     strategy.target.with_lock do
+      lock_topic_summary!(strategy.target.id) if strategy.target.is_a?(Topic)
       if source_sha && source_changed?(strategy, og_content, source_sha)
         next new(attributes.merge(updated_at: Time.zone.now)).tap(&:mark_as_outdated)
       end
@@ -40,19 +41,16 @@ class AiSummary < ActiveRecord::Base
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
 
+  # Moves may hold the topic while waiting for a post. Serialize hides with
+  # summary writers independently of that row, including when no summary exists.
+  def self.lock_topic_summary!(topic_id)
+    DB.exec("SELECT pg_advisory_xact_lock(hashtext('ai_summaries'), :topic_id)", topic_id: topic_id)
+  end
+  private_class_method :lock_topic_summary!
+
   def self.drop_for_hidden_post!(post)
     transaction do
-      # A move may own the topic while waiting for this post. Clear existing rows
-      # now and catch any concurrent summary writer after releasing the post.
-      topic = Topic.with_deleted.where(id: post.topic_id)
-      unless topic.lock("FOR UPDATE SKIP LOCKED").pick(:id)
-        ActiveRecord.after_all_transactions_commit do
-          transaction do
-            topic.lock.pick(:id)
-            delete_hidden_post_summaries(post)
-          end
-        end
-      end
+      lock_topic_summary!(post.topic_id)
       delete_hidden_post_summaries(post)
     end
   end
