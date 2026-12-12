@@ -8,6 +8,7 @@ import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus"
 import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
 import DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
+import { pressTakesFocus } from "discourse/ui-kit/select/-internals/coordinators/press-target";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
@@ -584,6 +585,17 @@ export default class DSelectInteraction {
   @action
   shouldSelectOnFocus(): boolean {
     return !this.#suppressSelectOnFocus;
+  }
+
+  /**
+   * Keeps focus where it is when a press lands on the panel's own text, such as a hint or the
+   * empty state, or on its blank space. A press on the panel's search or a button still moves it.
+   */
+  @action
+  preventPanelBlur(event: MouseEvent): void {
+    if (!pressTakesFocus(event)) {
+      this.preventPointerBlur(event);
+    }
   }
 
   /**

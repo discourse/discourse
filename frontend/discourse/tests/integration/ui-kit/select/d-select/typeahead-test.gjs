@@ -466,23 +466,39 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
 
   // Pressing an option must not blur the input that holds focus (the typeahead's field or the
   // button panel's filter), or the menu closes before the click lands.
-  test("pressing an option keeps focus on the input that holds it", async function (assert) {
-    const pressOption = () => {
+  test("pressing an option or the panel's text keeps focus on the input that holds it", async function (assert) {
+    const press = (selector) => {
       const event = new MouseEvent("mousedown", {
         bubbles: true,
         cancelable: true,
       });
-      find("[role='option']").dispatchEvent(event);
+      find(selector).dispatchEvent(event);
       return event.defaultPrevented;
     };
 
     await render(<template><Host /></template>);
     await click("[role='combobox']");
-    assert.true(pressOption(), "the typeahead cancels the focus change");
+    assert.true(
+      press("[role='option']"),
+      "the typeahead cancels the focus change"
+    );
+    await fillIn("[role='combobox']", "zzz");
+    assert.true(press(".d-select__empty"), "so does the panel's text");
 
     await render(<template><Host @variant="button" /></template>);
     await click(".d-select__trigger");
-    assert.true(pressOption(), "so does the button variant's panel input");
+    assert.true(
+      press("[role='option']"),
+      "so does the button variant's panel input"
+    );
+    assert.true(
+      press(".d-select__panel .d-virtual-list"),
+      "and a press on the list's blank space"
+    );
+    assert.false(
+      press(".d-select__panel .d-select__filter"),
+      "a press in the panel's search still places the caret"
+    );
   });
 
   test("Enter (without an ArrowDown) and a pointer click select an option and close", async function (assert) {

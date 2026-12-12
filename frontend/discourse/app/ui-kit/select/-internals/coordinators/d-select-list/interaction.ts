@@ -7,6 +7,7 @@ import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select-list/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
+import { pressTakesFocus } from "discourse/ui-kit/select/-internals/coordinators/press-target";
 import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import type WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
@@ -109,11 +110,15 @@ export default class DSelectListInteraction {
     });
   };
 
-  /** Chip presses keep focus in this select's search, as option presses do. */
+  /**
+   * Presses on chips, the list's text and its blank space keep focus in this select's search,
+   * as option presses do. A press on the search or another control keeps its default.
+   */
   #handleRootMousedown = (event: MouseEvent): void => {
     if (
-      event.target instanceof Element &&
-      event.target.closest(".d-select__chip-remove")
+      !pressTakesFocus(event) ||
+      (event.target instanceof Element &&
+        event.target.closest(".d-select__chip-remove"))
     ) {
       this.preventPointerBlur(event);
     }
