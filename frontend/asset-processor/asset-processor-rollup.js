@@ -10,6 +10,7 @@ import StripTestSelectorsPlugin from "strip-test-selectors/src/strip-test-select
 import { browsers } from "../discourse/config/targets.js";
 import babelTransformModuleRenames from "../discourse/lib/babel-transform-module-renames.js";
 import discourseSourceImports from "../discourse/lib/discourse-source-imports.mjs";
+import AddLoaderGlobals from "./add-loader-globals.js";
 import AddThemeGlobals from "./add-theme-globals.js";
 import BabelResolveCoreImports from "./babel-resolve-core-imports.js";
 import BabelResolvePluginImports from "./babel-resolve-plugin-imports.js";
@@ -98,6 +99,7 @@ async function performRollup(modules, opts) {
         plugins: [
           [DecoratorTransforms, { runEarly: true }],
           opts.themeId ? AddThemeGlobals : null,
+          AddLoaderGlobals,
           babelTransformModuleRenames,
           colocatedBabelPlugin,
           [

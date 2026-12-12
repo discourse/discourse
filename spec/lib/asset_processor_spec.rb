@@ -412,6 +412,32 @@ RSpec.describe AssetProcessor do
       expect(code).not_to include('"discourse/plugins/styleguide"')
     end
 
+    it "routes plugin uses of the loader globals through deprecating wrappers" do
+      script = <<~JS.chomp
+        export default function foo() {
+          return require("discourse/plugins/styleguide/discourse/components/example").default;
+        }
+      JS
+
+      result =
+        AssetProcessor.new.rollup(
+          { "discourse/components/foo.js" => script },
+          {
+            pluginName: "chat",
+            entrypoints: {
+              main: {
+                modules: ["discourse/components/foo.js"],
+              },
+            },
+          },
+        )
+
+      code = entrypoint(result, "main")["code"]
+      expect(code).to include('"discourse/lib/-internals/loader-globals"')
+      expect(code).to include('deprecatedLoaderGlobal("require")')
+      expect(code).not_to include('deprecatedLoaderGlobal("define")')
+    end
+
     it "can use themePrefix not in a template" do
       script = <<~JS.chomp
         export default function foo() {
