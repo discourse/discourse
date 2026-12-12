@@ -949,8 +949,7 @@ export default class ListComposer {
     const selected = !structural && !option.action && this.#isSelected(option);
     const reasonDisabled = option.disabled;
     const locked = selected && this.#isLockedValue(value);
-    const capDisabled =
-      atMaximum && !selected && !structural && (!option.action || !!boundary);
+    const capDisabled = atMaximum && !selected && !structural && !option.action;
     return {
       key: this.#rowKey(placed, value, index),
       value,
@@ -962,8 +961,8 @@ export default class ListComposer {
         sticky: placed.divider
           ? placed.divider.sticky
           : option.position === "sticky" && !structural && !boundary,
-        // At the cap only rows that would add a value close, which includes a group's action
-        // header or footer.
+        // At the cap only rows that would add a value close. An action, a group's included, stays
+        // open: the engine refuses any value it tries to add.
         disabled: reasonDisabled || capDisabled || locked,
         reasonDisabled,
         capDisabled,

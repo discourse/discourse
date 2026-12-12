@@ -1336,7 +1336,7 @@ module(
           );
         });
 
-        test("an action boundary is closed off at the selection limit", function (assert) {
+        test("an action boundary stays open at the selection limit, like any action option", function (assert) {
           const engine = new SelectEngine({
             options: produce,
             multiple: true,
@@ -1354,15 +1354,20 @@ module(
             (row) => row.flags.groupHeader || row.flags.groupFooter
           );
 
+          assert.strictEqual(boundaries.length, 4, "precondition: two groups");
           assert.true(
             boundaries.every(
-              (row) => row.flags.capDisabled && row.flags.disabled
+              (row) => !row.flags.capDisabled && !row.flags.disabled
             ),
-            "header and footer actions add values, so the limit closes them"
+            "header and footer actions stay open: the cap refuses only what they would add"
           );
           assert.false(
             rows.find((row) => row.value === "act").flags.capDisabled,
             "another action option stays open"
+          );
+          assert.true(
+            rows.find((row) => row.value === 2).flags.capDisabled,
+            "an option that would add a value is still closed off"
           );
         });
 
