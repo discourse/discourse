@@ -143,8 +143,13 @@ export default class SelectHost {
     );
   });
 
-  /** Defers context checks so a reactive argument never writes state during render. */
+  /**
+   * Defers checks of the load context and `@maxLoaded`, so a reactive argument never writes
+   * state during render.
+   */
   watchLoadContext = modifier(() => {
+    // Read only to subscribe: a raised cap can bring back rows a page lost to the old one.
+    void this.#init.args.maxLoaded;
     const context = this.#init.args.loadContext ?? {};
     // Reading each entry subscribes the modifier to it, and an array's elements to an array
     // that changes in place.

@@ -1696,13 +1696,17 @@ module(
     const B = { id: 2, name: "Two" };
     const C = { id: 3, name: "Three" };
 
-    test("maxLoaded reads the live cap for each query", async function (assert) {
+    test("a raised cap reloads the query it cut short", async function (assert) {
       let maxLoaded = 3;
+      let loads = 0;
       const engine = new SelectEngine({
         get maxLoaded() {
           return maxLoaded;
         },
-        load: () => ({ options: [A, B, C, { id: 4, name: "Four" }] }),
+        load: () => {
+          loads++;
+          return { options: [A, B, C, { id: 4, name: "Four" }] };
+        },
       });
 
       assert.strictEqual(
@@ -1712,12 +1716,16 @@ module(
       );
       assert.true(engine.atCapWithMore, "discarded rows produce the hint");
 
+      engine.reloadIfContextChanged();
+      await engine.loadOptions(engine.loadContext);
+      assert.strictEqual(loads, 1, "an unchanged cap keeps the query");
+
       maxLoaded = undefined;
-      engine.reload();
+      engine.reloadIfContextChanged();
       assert.strictEqual(
         (await engine.loadOptions(engine.loadContext)).length,
         4,
-        "removing the live cap restores every row on reload"
+        "removing the cap brings back the rows it dropped"
       );
       assert.false(engine.atCapWithMore, "the uncapped query has no hint");
     });

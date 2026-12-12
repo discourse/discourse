@@ -150,6 +150,26 @@ module(
       }
     });
 
+    test("raising @maxLoaded while open brings back the rows it cut", async function (assert) {
+      const limits = trackedObject({ maxLoaded: 3 });
+      const load = () => Promise.resolve(buildItems(5));
+
+      await render(
+        <template>
+          <DSelect @load={{load}} @maxLoaded={{limits.maxLoaded}} />
+        </template>
+      );
+      await openSelect();
+      assert.dom(OPTION_SELECTOR).exists({ count: 3 }, "the cap cuts the page");
+
+      limits.maxLoaded = 10;
+      await settled();
+
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists({ count: 5 }, "the raised cap shows the whole page");
+    });
+
     // A server source caps only when it opts in with `@maxLoaded`. Closing must reset the
     // once-per-query guard, or a reopen with the empty query stays silent.
     test("a capped server list shows and announces the keep-filtering hint on every open", async function (assert) {
