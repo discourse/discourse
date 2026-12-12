@@ -494,6 +494,24 @@ RSpec.describe DiscourseConnect do
     expect(admin.email).to eq("test@bob.com")
     expect(admin.username).to eq "bob_the_admin"
     expect(admin.name).to eq "Louis C.K."
+
+    sso.name = nil
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Louis C.K."
+
+    SiteSetting.full_name_requirement = "required_at_signup"
+    sso.name = ""
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Louis C.K."
+
+    SiteSetting.full_name_requirement = "optional_at_signup"
+    sso.name = " "
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Louis C.K."
+
+    sso.name = ""
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to be_blank
   end
 
   it "can override username properly when only the case changes" do
