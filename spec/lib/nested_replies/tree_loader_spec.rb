@@ -188,6 +188,38 @@ RSpec.describe NestedReplies::TreeLoader do
     end
   end
 
+  describe "#hot_preload_candidate_rows" do
+    it "uses indexed physical parent lookups for ordinary and reparented children" do
+      root = create_root
+      withdrawn = create_child(root)
+      direct_child = create_child(root)
+      surviving_child = create_child(withdrawn)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+      candidate_query = nil
+
+      allow(DB).to receive(:query).and_wrap_original do |method, sql, *args|
+        candidate_query = sql if sql.include?("WITH RECURSIVE preload_tree")
+        method.call(sql, *args)
+      end
+
+      rows = loader.hot_preload_candidate_rows([root], 1)
+
+      children = rows.select { |row| row.depth == 1 }
+
+      expect(children.map(&:id)).to contain_exactly(direct_child.id, surviving_child.id)
+      expect(children.map(&:reply_to_post_number).uniq).to eq([root.post_number])
+
+      lateral_query = candidate_query.split("CROSS JOIN LATERAL (", 2).last
+
+      expect(lateral_query).to include("FROM posts")
+      expect(lateral_query).not_to include("CASE posts.reply_to_post_number")
+    end
+  end
+
   describe "#resolve_withdrawn_parents" do
     it "resolves withdrawn ancestors with linear parent-map lookups" do
       loader = described_class.new(topic: nil, guardian: nil)

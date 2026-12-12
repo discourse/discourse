@@ -404,6 +404,31 @@ module NestedReplies
     end
 
     def hot_preload_candidate_rows(starting_posts, max_depth)
+      parents = withdrawn_parent_map
+
+      parent_cases =
+        parents
+          .group_by { |_, parent| parent }
+          .filter_map do |parent, entries|
+            next if parent.nil?
+
+            numbers = [parent, *entries.map(&:first)].map(&:to_i)
+            "WHEN #{parent.to_i} THEN ARRAY[#{numbers.join(", ")}]"
+          end
+          .join(" ")
+
+      parent_filter =
+        if parent_cases.empty?
+          "posts.reply_to_post_number = preload_tree.post_number"
+        else
+          "posts.reply_to_post_number = ANY(CASE preload_tree.post_number #{parent_cases} ELSE ARRAY[preload_tree.post_number] END)"
+        end
+
+      withdrawn_filter =
+        if parents.present?
+          "AND posts.post_number NOT IN (#{parents.keys.map(&:to_i).join(", ")})"
+        end
+
       thread_hot_score = NestedReplies::Sort.hot_score_expression("posts", :thread_hot_score)
       hot_score = NestedReplies::Sort.hot_score_expression("posts", :hot_score)
 
@@ -449,13 +474,14 @@ module NestedReplies
             CROSS JOIN LATERAL (
               SELECT posts.id,
                      posts.post_number,
-                     posts.reply_to_post_number,
+                     preload_tree.post_number AS reply_to_post_number,
                      #{thread_hot_score} AS thread_hot_score,
                      #{hot_score} AS hot_score
-              FROM #{viewer_posts_source} posts
+              FROM posts
               #{NestedReplies::Sort.hot_score_join_sql}
               WHERE posts.topic_id = :topic_id
-                AND posts.reply_to_post_number = preload_tree.post_number
+                AND #{parent_filter}
+                #{withdrawn_filter}
                 AND posts.post_number > 1
                 AND posts.post_type IN (:post_types)
                 AND (
