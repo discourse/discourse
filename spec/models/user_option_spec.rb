@@ -82,7 +82,7 @@ RSpec.describe UserOption do
     end
 
     it "stores each supported default calendar" do
-      %w[ics google outlook apple].each do |calendar|
+      %w[ics google outlook office365 apple].each do |calendar|
         user.user_option.update!(default_calendar: calendar)
 
         expect(user.user_option.reload.default_calendar).to eq(calendar)

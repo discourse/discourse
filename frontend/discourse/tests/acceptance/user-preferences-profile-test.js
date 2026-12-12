@@ -134,7 +134,13 @@ acceptance(
       const calendarSelector = selectKit("#user-default-calendar");
       await calendarSelector.expand();
 
-      for (const calendar of ["google", "outlook", "apple", "ics"]) {
+      for (const calendar of [
+        "google",
+        "outlook",
+        "office365",
+        "apple",
+        "ics",
+      ]) {
         assert.true(
           calendarSelector.rowByValue(calendar).exists(),
           `${calendar} is available as a default calendar`

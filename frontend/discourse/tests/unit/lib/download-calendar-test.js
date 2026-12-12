@@ -2,6 +2,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import {
+  addToCalendar,
   downloadGoogle,
   downloadOutlook,
   formatDates,
@@ -461,6 +462,23 @@ module("Unit | Utility | download-calendar", function (hooks) {
     });
     assert.strictEqual(target, "_blank");
     assert.deepEqual(features, ["noopener", "noreferrer"]);
+  });
+
+  test("correct url for Outlook with a Microsoft 365 account", function (assert) {
+    addToCalendar("office365", "event", [
+      {
+        startsAt: "2021-10-12T15:00:00.000Z",
+        endsAt: "2021-10-12T16:00:00.000Z",
+      },
+    ]);
+
+    const link = new URL(window.open.getCall(0).args[0]);
+
+    assert.strictEqual(
+      link.origin + link.pathname,
+      "https://outlook.office.com/calendar/0/deeplink/compose"
+    );
+    assert.strictEqual(link.searchParams.get("rru"), "addevent");
   });
 
   test("all-day Outlook url uses an exclusive date-only range", function (assert) {
