@@ -113,5 +113,48 @@ RSpec.describe DiscourseWorkflows::Execution::ExpireWaiting do
         expect(waiting_execution.reload).to have_attributes(status: "success", timeout_action: nil)
       end
     end
+
+    context "when a form is never submitted" do
+      let(:waiting_execution) do
+        graph =
+          build_workflow_graph do |builder|
+            builder.node "start", "trigger:manual"
+            builder.node "appeal",
+                         "action:form",
+                         configuration: {
+                           "form_title" => "Appeal",
+                           "form_fields" => [
+                             {
+                               "field_label" => "Reason",
+                               "field_type" => "text",
+                               "required" => true,
+                             },
+                           ],
+                         }
+            builder.node "after", "action:log"
+            builder.chain "start", "appeal", "after"
+          end
+        workflow =
+          Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
+        DiscourseWorkflows::Executor.new(workflow, "start", { "query" => "original" }).run
+      end
+
+      it "ends without an error and without passing its input downstream" do
+        freeze_time
+        expect(waiting_execution).to be_waiting
+        freeze_time(waiting_execution.waiting_until + 1.second)
+
+        expect(result).to run_successfully
+
+        expect(waiting_execution.reload).to have_attributes(status: "success", error: nil)
+        data = waiting_execution.execution_data
+        expect(data.find_step(node_id: "appeal")).to include(
+          "status" => "skipped",
+          "error" => I18n.t("discourse_workflows.errors.prompt_unanswered"),
+          "output" => [],
+        )
+        expect(data.find_step(node_id: "after")).to be_nil
+      end
+    end
   end
 end

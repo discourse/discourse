@@ -76,7 +76,12 @@ module DiscourseWorkflows
           credentials: NodeData.credentials(node),
           webhook_id: NodeData.webhook_id(node),
         )
-      response = node.webhook(webhook_context)
+      response =
+        begin
+          node.webhook(webhook_context)
+        rescue NodeError => e
+          return fail_execution(execution, e)
+        end
       return response_from(response, execution) unless response.resume?
 
       resume_execution(execution, response.workflow_data, node_class, node_parameters)
@@ -95,16 +100,7 @@ module DiscourseWorkflows
       response_items = workflow_data.fetch(0) { [] }
 
       claimed_execution = WaitingExecution.claim(execution, signature: @signature)
-      unless claimed_execution
-        return(
-          Response.new(
-            status: :conflict,
-            body: {
-              error: I18n.t("discourse_workflows.errors.already_resumed"),
-            },
-          )
-        )
-      end
+      return already_resumed unless claimed_execution
 
       resumed_execution =
         WaitingExecution.resume_claimed(
@@ -113,9 +109,32 @@ module DiscourseWorkflows
           user: guardian_user,
         ).reload
 
+      execution_response(resumed_execution)
+    end
+
+    def fail_execution(execution, error)
+      claimed_execution = WaitingExecution.claim(execution, signature: @signature)
+      return already_resumed unless claimed_execution
+
+      Executor.resume_with_error(
+        claimed_execution,
+        error,
+        user: guardian_user,
+        continue_on_fail: false,
+      )
+      execution_response(claimed_execution.reload)
+    end
+
+    def execution_response(execution)
+      Response.new(status: response_status_for(execution), body: response_body_for(execution))
+    end
+
+    def already_resumed
       Response.new(
-        status: response_status_for(resumed_execution),
-        body: response_body_for(resumed_execution),
+        status: :conflict,
+        body: {
+          error: I18n.t("discourse_workflows.errors.already_resumed"),
+        },
       )
     end
 

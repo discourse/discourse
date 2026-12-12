@@ -611,6 +611,114 @@ RSpec.describe DiscourseWorkflows::FormsController do
         )
       end
 
+      def set_second_page_default(expression)
+        form = workflow.nodes.find { |node| node["id"] == "form-action-1" }
+        form["parameters"]["form_fields"].first["default_value"] = expression
+        workflow.update!(nodes: workflow.nodes)
+        publish_workflow!(workflow)
+      end
+
+      def second_page_step
+        DiscourseWorkflows::Execution.last.execution_data.find_step(node_id: "form-action-1")
+      end
+
+      it "fails a page with a broken field expression instead of waiting on it" do
+        set_second_page_default("={{ $json.missing.email }}")
+
+        post form_path,
+             params: {
+               resume_token: initial_resume_token,
+               form_data: {
+                 name: "Test User",
+               },
+             },
+             headers: origin_headers
+
+        expect(response.parsed_body).to include(
+          "status" => "error",
+          "errors" => [I18n.t("discourse_workflows.errors.workflow_failed")],
+        )
+        expect(response.parsed_body).not_to have_key("form_waiting_url")
+        expect(second_page_step).to include(
+          "status" => "error",
+          "error" => a_string_including("$json.missing.email"),
+        )
+      end
+
+      it "fails the execution when a waiting page can no longer be rendered" do
+        variable = Fabricate(:discourse_workflows_variable, key: "greeting", value: "Hello")
+        set_second_page_default("={{ $vars.greeting.toUpperCase() }}")
+
+        post form_path,
+             params: {
+               resume_token: initial_resume_token,
+               form_data: {
+                 name: "Test User",
+               },
+             },
+             headers: origin_headers
+        waiting_url = response.parsed_body.fetch("form_waiting_url")
+        variable.destroy!
+
+        get waiting_url
+
+        expect(response).to have_http_status(:internal_server_error)
+        expect(response.parsed_body).to include(
+          "status" => "error",
+          "errors" => [I18n.t("discourse_workflows.errors.workflow_failed")],
+        )
+        expect(DiscourseWorkflows::Execution.last).to be_error
+        expect(second_page_step).to include(
+          "status" => "error",
+          "error" => a_string_including("$vars.greeting"),
+        )
+      end
+
+      it "fails the execution when a page set to continue on error can no longer be rendered" do
+        variable = Fabricate(:discourse_workflows_variable, key: "greeting", value: "Hello")
+        update_workflow_node(workflow, "form-action-1") do |node|
+          node["onError"] = "continueRegularOutput"
+        end
+        set_second_page_default("={{ $vars.greeting.toUpperCase() }}")
+
+        post form_path,
+             params: {
+               resume_token: initial_resume_token,
+               form_data: {
+                 name: "Test User",
+               },
+             },
+             headers: origin_headers
+        waiting_url = response.parsed_body.fetch("form_waiting_url")
+        variable.destroy!
+
+        get waiting_url
+
+        execution = DiscourseWorkflows::Execution.last
+        expect(response).to have_http_status(:internal_server_error)
+        expect(execution).to be_error
+        expect(second_page_step).to include("status" => "error")
+        expect(execution.execution_data.find_step(node_id: "form-completion-1")).to be_nil
+      end
+
+      it "renders a waiting page that reads the item of an earlier node" do
+        set_second_page_default("={{ $('Form Trigger').item.json.name }}")
+
+        post form_path,
+             params: {
+               resume_token: initial_resume_token,
+               form_data: {
+                 name: "Test User",
+               },
+             },
+             headers: origin_headers
+        get response.parsed_body.fetch("form_waiting_url")
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["data"]).to include("email" => "Test User")
+        expect(DiscourseWorkflows::Execution.last).to be_waiting
+      end
+
       it "returns an error when a waiting form resumes into a failing workflow" do
         extra =
           build_workflow_graph do |g|

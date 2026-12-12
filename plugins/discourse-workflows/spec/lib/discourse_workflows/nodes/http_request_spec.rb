@@ -83,6 +83,24 @@ RSpec.describe DiscourseWorkflows::Nodes::HttpRequest::V1 do
       expect(result).to eq("id" => 1)
     end
 
+    it "stops before sending a request when a header expression fails" do
+      url = "https://api.example.com/data"
+      request = stub_request(:post, url)
+      configuration = {
+        "method" => "POST",
+        "url" => url,
+        "headers" => {
+          "values" => [{ "key" => "X-User", "value" => "={{ $json.user.name }}" }],
+        },
+      }
+
+      expect { execute_node(configuration:) }.to raise_error(
+        DiscourseWorkflows::NodeError,
+        /\$json\.user\.name/,
+      )
+      expect(request).not_to have_been_requested
+    end
+
     it "sends fixed-collection query params resolved through the execution context" do
       stub_request(:get, "https://api.example.com/search").with(
         query: {
@@ -422,6 +440,32 @@ RSpec.describe DiscourseWorkflows::Nodes::HttpRequest::V1 do
 
         result = execute_node(configuration: config, item: item)
         expect(result).to eq("ok" => true)
+      end
+
+      it "does not send the request or expose a failed credential expression" do
+        credential.update!(data: { "user" => "api_user", "password" => "={{ $json.auth.secret }}" })
+        url = "https://api.example.com/data"
+        request = stub_request(:get, url)
+        configuration = {
+          "url" => url,
+          "authentication" => "basic_auth",
+          "credentials" => {
+            "auth" => {
+              "id" => credential.id,
+              "credential_type" => "basic_auth",
+            },
+          },
+        }
+
+        expect { execute_node(configuration:) }.to raise_error(
+          DiscourseWorkflows::NodeError,
+          I18n.t(
+            "discourse_workflows.errors.credential.expression_failed",
+            field: "password",
+            credential: credential.name,
+          ),
+        )
+        expect(request).not_to have_been_requested
       end
 
       it "resolves credential expressions against each input item" do

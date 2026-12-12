@@ -191,7 +191,7 @@ RSpec.describe DiscourseWorkflows::Nodes::DataTable::V1 do
     end
   end
 
-  describe "empty column expressions" do
+  describe "column expressions" do
     fab!(:row) { insert_data_table_row(data_table, "email" => "up@test.com", "score" => 1) }
 
     def execute_with_columns(operation, columns, mapping_mode: "manual", json: {})
@@ -228,8 +228,16 @@ RSpec.describe DiscourseWorkflows::Nodes::DataTable::V1 do
       expect(count_data_table_rows(data_table)).to eq(1)
     end
 
+    it "leaves the row intact when one column expression fails" do
+      expect {
+        execute_with_columns("update", { "email" => "={{ $json.missing.email }}", "score" => "42" })
+      }.to raise_error(DiscourseWorkflows::NodeError, /\$json\.missing\.email/)
+
+      expect(find_data_table_row(data_table, row["id"])).to eq(row)
+    end
+
     it "ignores empty expressions when columns are not written" do
-      expect(execute_with_columns("get", { "email" => "=" }).size).to eq(1)
+      expect(execute_with_columns("get", { "email" => "={{ }}" }).size).to eq(1)
 
       items =
         execute_with_columns(

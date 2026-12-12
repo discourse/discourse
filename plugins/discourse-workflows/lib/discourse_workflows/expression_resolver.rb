@@ -48,17 +48,18 @@ module DiscourseWorkflows
 
     def self.with_owned_sandbox(context, user: nil, workflow_vars: nil)
       sandbox = JsSandbox.new(context, user: user, workflow_vars: workflow_vars)
-      resolver = new(context, user: user, sandbox: sandbox)
+      resolver = new(context, user: user, sandbox: sandbox, lenient: true)
       yield resolver
     ensure
       resolver&.dispose
       sandbox&.dispose
     end
 
-    def initialize(context, sandbox:, user: nil, **_)
+    def initialize(context, sandbox:, user: nil, lenient: false, **_)
       @context = context
       @user = user
       @sandbox = sandbox
+      @lenient = lenient
     end
 
     def resolve(value)
@@ -67,7 +68,7 @@ module DiscourseWorkflows
       expression_body = value[1..].strip
       whole_expression = whole_expression_body(expression_body)
 
-      whole_expression ? js_evaluator.evaluate(whole_expression) : render_template(expression_body)
+      whole_expression ? evaluate(whole_expression) : render_template(expression_body)
     end
 
     def resolve_hash(hash)
@@ -79,23 +80,10 @@ module DiscourseWorkflows
       @js_evaluator = nil
     end
 
-    def expression_errors
-      @js_evaluator&.expression_errors || []
-    end
-
-    def discard_expression_errors(from:)
-      @js_evaluator&.expression_errors&.slice!(from..) || []
-    end
-
     def evaluate_expression(expression)
-      result = js_evaluator.evaluate(expression)
-      last_error = js_evaluator.expression_errors.last
-
-      if last_error && last_error[:expression] == expression
-        { result: nil, error: last_error[:error], error_type: last_error[:type] }
-      else
-        { result:, error: nil, error_type: nil }
-      end
+      { result: js_evaluator.evaluate(expression), error: nil, error_type: nil }
+    rescue ExpressionError => e
+      { result: nil, error: e.reason, error_type: e.type }
     end
 
     def resolve_segments(template)
@@ -143,6 +131,12 @@ module DiscourseWorkflows
     end
 
     private
+
+    def evaluate(expression)
+      js_evaluator.evaluate(expression)
+    rescue ExpressionError
+      raise if !@lenient
+    end
 
     def normalize_input_item(item)
       if item.is_a?(Hash)
@@ -201,7 +195,7 @@ module DiscourseWorkflows
 
       scan_template(template) do |kind, content, _from, _to|
         if kind == :expression
-          result << format_value(js_evaluator.evaluate(content))
+          result << format_value(evaluate(content))
         else
           result << content
         end
@@ -252,11 +246,8 @@ module DiscourseWorkflows
         @user = user
         @sandbox = sandbox
         @initialized = false
-        @expression_errors = []
         @callback_prefix = "__dwExpr#{object_id.abs}"
       end
-
-      attr_reader :expression_errors
 
       def evaluate(expression)
         ensure_initialized!
@@ -268,8 +259,7 @@ module DiscourseWorkflows
           raise RuntimeError, NodeOutputProxy::MULTIPLE_MATCHING_ITEMS_MESSAGE
         end
 
-        @expression_errors << { expression: expression, error: e.message, type: classify_error(e) }
-        nil
+        raise ExpressionError.new(expression:, reason: e.message, type: classify_error(e))
       end
 
       def classify_error(error)

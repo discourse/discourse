@@ -246,7 +246,6 @@ module DiscourseWorkflows
                 "data_table_id" => exec_ctx.get_node_parameter("data_table_id", item_index),
                 "mapping_mode" =>
                   exec_ctx.get_node_parameter("mapping_mode", item_index, default: "manual"),
-                "columns" => exec_ctx.get_node_parameter("columns", item_index, default: {}),
                 "filter_combinator" =>
                   exec_ctx.get_node_parameter("filter_combinator", item_index, default: "and"),
                 "filter" => exec_ctx.get_node_parameter("filter", item_index),
@@ -255,13 +254,16 @@ module DiscourseWorkflows
                 "sort_direction" =>
                   exec_ctx.get_node_parameter("sort_direction", item_index, default: "asc"),
               }
-              if empty_column && manual_columns?(config)
-                raise_node_error!(
-                  I18n.t(
-                    "discourse_workflows.errors.data_table.empty_column_expression",
-                    column: empty_column,
-                  ),
-                )
+              if manual_columns?(config)
+                if empty_column
+                  raise_node_error!(
+                    I18n.t(
+                      "discourse_workflows.errors.data_table.empty_column_expression",
+                      column: empty_column,
+                    ),
+                  )
+                end
+                config["columns"] = exec_ctx.get_node_parameter("columns", item_index, default: {})
               end
               begin
                 pair_output_items(execute_with_config(config, item, exec_ctx), exec_ctx, item)

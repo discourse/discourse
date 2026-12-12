@@ -299,6 +299,10 @@ module DiscourseWorkflows
       capability_enabled?(:waits_for_resume)
     end
 
+    def self.produces_data?
+      description.dig(:capabilities, :produces_data) != false
+    end
+
     def self.max_nodes
       description_value(:max_nodes)
     end

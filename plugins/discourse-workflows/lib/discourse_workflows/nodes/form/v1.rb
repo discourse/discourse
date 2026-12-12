@@ -5,6 +5,7 @@ module DiscourseWorkflows
     module Form
       class V1 < NodeType
         COMPLETION_PAGE_TYPE = "completion"
+        PAGE_PARAMETERS = %w[form_title form_description form_fields].freeze
 
         description(
           name: "action:form",
@@ -140,6 +141,8 @@ module DiscourseWorkflows
           page_type = exec_ctx.get_node_parameter("page_type", 0, default: "page")
 
           return [exec_ctx.input_items] if page_type == COMPLETION_PAGE_TYPE
+
+          PAGE_PARAMETERS.each { |name| exec_ctx.get_node_parameter(name, 0) }
 
           exec_ctx.put_execution_to_wait(nil)
           [exec_ctx.input_items]

@@ -83,8 +83,12 @@ module DiscourseWorkflows
       )
     end
 
-    def self.resume_with_error(execution, error, user: nil)
-      build_resume_executor(execution, user:).resume_from_error(execution, error)
+    def self.resume_unanswered(execution, reason:)
+      build_resume_executor(execution, user: nil).resume_from(execution, [], skip_reason: reason)
+    end
+
+    def self.resume_with_error(execution, error, user: nil, continue_on_fail: true)
+      build_resume_executor(execution, user:).resume_from_error(execution, error, continue_on_fail:)
     end
 
     def self.build_resume_executor(execution, user:, webhook_context: nil)
@@ -138,13 +142,13 @@ module DiscourseWorkflows
       end
     end
 
-    def resume_from(execution, response_items)
+    def resume_from(execution, response_items, skip_reason: nil)
       execute_flow(:resume_execution!, execution) do
         waiting_node_id = execution.waiting_node_id
         waiting_node = @snapshot.find_node(waiting_node_id)
         raise "Waiting node #{waiting_node_id} not found in workflow snapshot" if waiting_node.nil?
 
-        update_waiting_step(waiting_node, response_items)
+        update_waiting_step(waiting_node, response_items, skip_reason:)
         @context.store_node_output(waiting_node, response_items)
         @context.store_node_run(
           waiting_node,
@@ -159,7 +163,7 @@ module DiscourseWorkflows
       end
     end
 
-    def resume_from_error(execution, error)
+    def resume_from_error(execution, error, continue_on_fail: true)
       execute_flow(:resume_execution!, execution) do
         waiting_node_id = execution.waiting_node_id
         waiting_node = @snapshot.find_node(waiting_node_id)
@@ -169,7 +173,8 @@ module DiscourseWorkflows
         input_items = execution.waiting_step_input_items
         input_groups = { 0 => input_items }
 
-        if (handled_outputs = continued_error_outputs(waiting_node, input_groups, error))
+        if continue_on_fail &&
+             (handled_outputs = continued_error_outputs(waiting_node, input_groups, error))
           handled_outputs = enforce_node_output_budget(handled_outputs, nil)
           all_items = handled_outputs.flatten(1)
           step&.add_metadata("handled_error", Item.error_metadata(error))
@@ -385,7 +390,7 @@ module DiscourseWorkflows
           raise ExecutionPaused, wait_request
         end
 
-        step_log = collect_step_log(exec_ctx, resolver)
+        step_log = collect_step_log(exec_ctx)
         if step_log&.errors?
           attach_step_log(step, step_log)
           step.fail!(step_log.error_summary)
@@ -423,7 +428,7 @@ module DiscourseWorkflows
         raise
       rescue => e
         if (handled_outputs = continued_error_outputs(node, input_groups, e))
-          step_log = collect_step_log(exec_ctx, resolver)
+          step_log = collect_step_log(exec_ctx, e)
           handled_outputs = enforce_node_output_budget(handled_outputs, step_log)
           attach_step_log(step, step_log)
           step.add_metadata("handled_error", Item.error_metadata(e))
@@ -441,9 +446,7 @@ module DiscourseWorkflows
           return
         end
 
-        unless step.metadata&.key?("logs")
-          attach_step_log(step, collect_step_log(exec_ctx, resolver))
-        end
+        attach_step_log(step, collect_step_log(exec_ctx, e)) unless step.metadata&.key?("logs")
 
         step.fail!(e.message, error_html: e.is_a?(NodeError) ? e.html : nil) unless step.error?
         raise
@@ -456,12 +459,11 @@ module DiscourseWorkflows
       end
     end
 
-    def collect_step_log(exec_ctx, resolver)
+    def collect_step_log(exec_ctx, error = nil)
       return unless exec_ctx
 
       log = exec_ctx.log || StepLog.new
-      errors = resolver&.expression_errors || []
-      errors.each { |err| log.error("#{err[:expression]}: #{err[:error]}") } if errors.present?
+      log.error(error.message) if ExpressionError.caused?(error)
       log
     end
 
@@ -938,7 +940,7 @@ module DiscourseWorkflows
       step
     end
 
-    def update_waiting_step(waiting_node, response_items)
+    def update_waiting_step(waiting_node, response_items, skip_reason: nil)
       step = @steps.find { |s| s.node_id == waiting_node.id.to_s && s.status == Step::WAITING }
       if step.nil?
         Rails.logger.warn(
@@ -947,11 +949,15 @@ module DiscourseWorkflows
         )
         return
       end
-      step.apply_updates!(
-        "status" => Step::SUCCESS,
-        "output" => response_items,
-        "finished_at" => Time.current.iso8601,
-      )
+      if skip_reason
+        step.skip!(output: response_items, reason: skip_reason)
+      else
+        step.apply_updates!(
+          "status" => Step::SUCCESS,
+          "output" => response_items,
+          "finished_at" => Time.current.iso8601,
+        )
+      end
       @store.publish_progress(step:)
     end
 
