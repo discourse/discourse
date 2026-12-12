@@ -302,6 +302,20 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           expect(Post.public_posts.count).to eq(post_count)
         end
 
+        it "rejects revise fields longer than the limit without sending a message" do
+          too_long = "a" * (ReviewableQueuedPost::MAX_REVISE_FIELD_LENGTH + 1)
+
+          %i[revise_reason revise_feedback revise_custom_reason].each do |key|
+            expect {
+              reviewable.perform(moderator, :revise_and_reject_post, key => too_long)
+            }.to raise_error(Discourse::InvalidParameters).and not_change {
+                    Topic.private_messages.count
+                  }
+          end
+
+          expect(reviewable.reload).to be_pending
+        end
+
         context "when the dsa_reporting_enabled site setting is enabled" do
           before do
             enable_dsa_reporting
