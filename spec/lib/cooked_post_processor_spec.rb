@@ -26,6 +26,30 @@ RSpec.describe CookedPostProcessor do
       expect(UploadReference.exists?(target: post, upload: upload)).to eq(true)
     end
 
+    it "uses an explicit rendering user for inline oneboxes" do
+      SiteSetting.enable_inline_onebox_on_all_domains = true
+
+      rendering_user = Fabricate(:user)
+      inline_url = "https://example.com/rendering-principal"
+      inline_post =
+        Fabricate(:post, user: user_with_auto_groups, raw: "See #{inline_url} for details")
+
+      InlineOneboxer
+        .expects(:lookup)
+        .with(
+          inline_url,
+          invalidate: false,
+          user_id: rendering_user.id,
+          category_id: inline_post.topic.category_id,
+        )
+        .returns(nil)
+
+      CookedPostProcessor.new(
+        inline_post,
+        rendering_user_id: rendering_user.id,
+      ).post_process_oneboxes
+    end
+
     describe "when post contains oneboxes and inline oneboxes" do
       let(:url_hostname) { "meta.discourse.org" }
 

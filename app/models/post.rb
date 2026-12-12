@@ -84,12 +84,15 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
+                :system_generated_post_length_overhead,
+                :system_generated_post_length_overhead_actor,
                 :skip_unique_check,
                 :skip_validation
 
   MISSING_UPLOADS = "missing uploads"
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
+  RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
 
   SHORT_POST_CHARS = 1200
   WORD_PATTERN = /[[:word:]]+/
@@ -98,6 +101,7 @@ class Post < ActiveRecord::Base
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
 
   register_custom_field_type(NOTICE, :json)
+  register_custom_field_type(RENDERING_USER_ID_CUSTOM_FIELD, :integer)
 
   scope :private_posts_for_user,
         ->(user) do
@@ -374,17 +378,34 @@ class Post < ActiveRecord::Base
     !add_nofollow?
   end
 
+  def rendering_user_id
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD]
+  end
+
+  def rendering_user_id=(user_id)
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
+  end
+
+  def system_generated_post_length_overhead_for_validation
+    return 0 unless system_generated_post_length_overhead_actor&.is_system_user?
+
+    system_generated_post_length_overhead.to_i
+  end
+
   def markdown_options(opts = {})
     options = opts.dup
     options[:cook_method] = cook_method
 
     # A rule in our Markdown pipeline may have Guardian checks that require a
-    # user to be present. The last editing user of the post will be more
-    # generally up to date than the creating user.
-    options[:user_id] = last_editor_id
+    # user to be present. By default, use the last editing user because they
+    # are more generally up to date than the creating user. Automated copies
+    # may provide a rendering user whose permissions bound the copied raw
+    # without changing its displayed authorship or edit attribution.
+    options[:user_id] = rendering_user_id || last_editor_id
     options[:hashtag_user_ids] = [
       user_id,
       last_editor_id,
+      rendering_user_id,
       *post_revisions.pluck(:user_id),
       *system_message_recipient_ids,
     ].compact
@@ -1073,6 +1094,7 @@ class Post < ActiveRecord::Base
     args = {
       bypass_bump: bypass_bump,
       cooking_options: cooking_options,
+      rendering_user_id: rendering_user_id,
       new_post: new_post,
       post_id: id,
       skip_pull_hotlinked_images: skip_pull_hotlinked_images,

@@ -56,6 +56,10 @@ class PostValidator < ActiveModel::Validator
         SiteSetting.post_length
       end
 
+    generated_overhead = post.system_generated_post_length_overhead_for_validation
+
+    range = range.begin..(range.end + generated_overhead) if generated_overhead.positive?
+
     StrippedLengthValidator.validate(
       post,
       :raw,
