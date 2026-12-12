@@ -13,6 +13,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import AiToolEditorForm from "discourse/plugins/discourse-ai/discourse/components/ai-tool-editor-form";
+import AiToolTest from "discourse/plugins/discourse-ai/discourse/components/ai-tool-test";
 
 const ROWS = ".rag-uploader__uploads-list tr";
 
@@ -90,6 +91,34 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     await click(".ai-tool-editor__save");
 
     assert.strictEqual(model.save.firstCall.args[0].tool_name, "weather");
+  });
+
+  test("tests array inputs with the saved item type", async function (assert) {
+    Object.assign(model, {
+      id: 1,
+      parameters: [{ name: "scores", type: "array", item_type: "number" }],
+    });
+    const requests = [];
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-tools/1/test.json",
+      (request) => {
+        requests.push(JSON.parse(request.requestBody).parameters);
+        return response({ output: 3 });
+      }
+    );
+
+    await render(<template><AiToolTest @tool={{model}} /></template>);
+    const input = '[name="parameter_0"]';
+    const run = ".ai-tool-editor__test button[type=submit]";
+
+    await fillIn(input, '["1", "2"]');
+    await click(run);
+    assert.dom(input).hasAttribute("aria-invalid", "true");
+    assert.deepEqual(requests, []);
+
+    await fillIn(input, "[1, 2]");
+    await click(run);
+    assert.deepEqual(requests, [{ scores: [1, 2] }]);
   });
 
   test("keeps the other uploads when one is removed", async function (assert) {

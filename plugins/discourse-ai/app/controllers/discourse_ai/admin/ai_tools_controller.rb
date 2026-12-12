@@ -154,7 +154,7 @@ module DiscourseAi
         # Mutate the in-memory model with unsaved edits (script, parameters, contracts)
         # so the test run reflects the form state without persisting anything.
         @ai_tool.assign_attributes(ai_tool_params) if params[:ai_tool]
-        parameters = params[:parameters]&.to_unsafe_h || {}
+        parameters = test_parameters
         test_bindings = secret_bindings_supplied? ? secret_bindings_params : nil
 
         # we need an llm so we have a tokenizer
@@ -197,6 +197,15 @@ module DiscourseAi
         nil
       rescue DiscourseAi::Discoveries::ExternalSource::InvalidResults => error
         error.message
+      end
+
+      def test_parameters
+        parameters = params[:parameters]&.to_unsafe_h || {}
+        return parameters if request.content_mime_type&.symbol != :json || request.raw_post.blank?
+
+        # Rails removes null elements from arrays in params.
+        body = JSON.parse(request.raw_post)
+        body.is_a?(Hash) && body["parameters"].is_a?(Hash) ? body["parameters"] : parameters
       end
 
       def attached_upload_ids

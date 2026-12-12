@@ -9,6 +9,21 @@ import DCookText from "discourse/ui-kit/d-cook-text";
 import { i18n } from "discourse-i18n";
 import { jsonToHtml } from "../lib/utilities.js";
 
+function matchesItemType(value, type) {
+  if (type === "integer") {
+    return Number.isInteger(value);
+  }
+  if (type === "number") {
+    return Number.isFinite(value);
+  }
+  const actualType = Array.isArray(value)
+    ? "array"
+    : value === null
+      ? "null"
+      : typeof value;
+  return actualType === type;
+}
+
 export default class AiToolTest extends Component {
   @tracked testResult;
   @tracked customRaw;
@@ -16,7 +31,13 @@ export default class AiToolTest extends Component {
 
   noDirtyPrompt = () => false;
 
-  #parameters = {};
+  #form;
+  #parameters = Object.create(null);
+
+  @action
+  registerForm(api) {
+    this.#form = api;
+  }
 
   @action
   updateParameter(parameterName, value, { name, set }) {
@@ -26,16 +47,21 @@ export default class AiToolTest extends Component {
 
   @action
   async runTest() {
-    this.isLoading = true;
     this.testResult = null;
     this.customRaw = null;
+    const parameters = this.#testParameters();
+    if (!parameters) {
+      return;
+    }
+
+    this.isLoading = true;
     try {
       const { output, custom_raw: customRaw } = await ajax(
         `/admin/plugins/discourse-ai/ai-tools/${this.args.tool.id}/test.json`,
         {
           type: "POST",
           contentType: "application/json",
-          data: JSON.stringify({ parameters: this.#parameters }),
+          data: JSON.stringify({ parameters }),
         }
       );
       this.testResult =
@@ -50,10 +76,56 @@ export default class AiToolTest extends Component {
     }
   }
 
+  #testParameters() {
+    const parameters = { ...this.#parameters };
+    for (const [index, parameter] of this.args.tool.parameters.entries()) {
+      const { name, type, item_type: itemType } = parameter;
+      if (type !== "array") {
+        continue;
+      }
+
+      const input = this.#parameters[name];
+      if (!input?.trim()) {
+        delete parameters[name];
+        continue;
+      }
+
+      let items;
+      try {
+        items = JSON.parse(input);
+      } catch {
+        items = null;
+      }
+
+      let error;
+      if (!Array.isArray(items)) {
+        error = i18n("discourse_ai.tools.test_modal.invalid_array");
+      } else if (
+        itemType &&
+        items.some((item) => !matchesItemType(item, itemType))
+      ) {
+        error = i18n("discourse_ai.tools.test_modal.invalid_array_items", {
+          type: itemType,
+        });
+      }
+
+      if (error) {
+        this.#form.addError(`parameter_${index}`, {
+          title: name,
+          message: error,
+        });
+        return;
+      }
+      parameters[name] = items;
+    }
+    return parameters;
+  }
+
   <template>
     <div class="ai-tool-editor__test">
       <Form
         @onDirtyCheck={{this.noDirtyPrompt}}
+        @onRegisterApi={{this.registerForm}}
         @onSubmit={{this.runTest}}
         as |form|
       >
@@ -62,6 +134,10 @@ export default class AiToolTest extends Component {
             {{#each @tool.parameters as |parameter index|}}
               <form.Field
                 @description={{parameter.description}}
+                @helpText={{if
+                  (eq parameter.type "array")
+                  (i18n "discourse_ai.tools.test_modal.array_input_hint")
+                }}
                 @name={{concat "parameter_" index}}
                 @onSet={{fn this.updateParameter parameter.name}}
                 @title={{parameter.name}}

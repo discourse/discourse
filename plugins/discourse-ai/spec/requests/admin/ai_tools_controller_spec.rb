@@ -474,11 +474,16 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
            params: {
              parameters: {
                input: "Hello, World!",
+               values: [1, nil, 2],
              },
-           }
+           },
+           as: :json
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["output"]).to eq("input" => "Hello, World!")
+      expect(response.parsed_body["output"]).to eq(
+        "input" => "Hello, World!",
+        "values" => [1, nil, 2],
+      )
     end
 
     it "accept changes to the ai_tool parameters that redefine stuff" do

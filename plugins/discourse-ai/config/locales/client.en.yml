@@ -1618,6 +1618,9 @@ en:
         confirm_delete: "Are you sure you want to delete this tool?"
         test_modal:
           save_to_test: "Save to test your changes."
+          array_input_hint: "Use JSON for array inputs."
+          invalid_array: "Enter a valid JSON array."
+          invalid_array_items: "Array items must have the type %{type}."
           run: "Run test"
           result: "Test result"
           inputs: "Test inputs"
