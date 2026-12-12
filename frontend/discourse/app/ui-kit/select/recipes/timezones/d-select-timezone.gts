@@ -38,6 +38,12 @@ interface DSelectTimezoneSignature {
   > &
     MultiSelectRecipeArgs & {
       /**
+       * Whether each zone shows its current time, and "Tomorrow" or "Yesterday" when its date
+       * differs from the device's. Defaults to `true`; pass `false` when the zone is for a date
+       * picked elsewhere, where the current time would compete with it.
+       */
+      showCurrentTime?: boolean;
+      /**
        * Whether the device's zone leads the list, followed by its region. Defaults to `true`; pass
        * `false` when the zone is somebody else's.
        */
@@ -198,7 +204,8 @@ function countryZones(): string[] {
 
 /**
  * Picks a time zone, or several with `@multiple`. Zones are named by city and country, described by their common name, show
- * their offset and current time, and are grouped by region with the device's zone first.
+ * their offset and, unless `@showCurrentTime` is `false`, their current time, and are grouped by region with the device's
+ * zone first.
  */
 export default class DSelectTimezone extends Component<DSelectTimezoneSignature> {
   /** The picker's texts; the engine's own wording covers the rest. */
@@ -236,6 +243,11 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
         a.name.localeCompare(b.name) ||
         a.id.localeCompare(b.id)
     );
+  }
+
+  /** Whether rows show the zone's current time; see `@showCurrentTime`. */
+  get showCurrentTime(): boolean {
+    return this.args.showCurrentTime ?? true;
   }
 
   /**
@@ -404,12 +416,14 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
           {{#let (zoneOf option.record) as |zone|}}
             <span class="d-select-timezone__option">
               <span class="d-select-timezone__place">{{option.label}}</span>
-              <span class="d-select-timezone__when">
-                {{#if zone.day}}
-                  <DPill class="d-select-timezone__day" @label={{zone.day}} />
-                {{/if}}
-                <span class="d-select-timezone__time">{{zone.time}}</span>
-              </span>
+              {{#if this.showCurrentTime}}
+                <span class="d-select-timezone__when">
+                  {{#if zone.day}}
+                    <DPill class="d-select-timezone__day" @label={{zone.day}} />
+                  {{/if}}
+                  <span class="d-select-timezone__time">{{zone.time}}</span>
+                </span>
+              {{/if}}
               <span class="d-select-timezone__offset">{{zone.offset}}</span>
             </span>
           {{/let}}

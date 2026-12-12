@@ -451,6 +451,7 @@ export default class LocalDatesCreate extends Component {
                     @icon="globe"
                     @identifier="local-dates-timezone"
                     @onChange={{fn (mut this.timezone)}}
+                    @showCurrentTime={{false}}
                     @value={{this.timezone}}
                   />
                 {{else}}
@@ -483,6 +484,7 @@ export default class LocalDatesCreate extends Component {
                   @icon="globe"
                   @identifier="local-dates-timezone"
                   @onChange={{fn (mut this.timezone)}}
+                  @showCurrentTime={{false}}
                   @value={{this.timezone}}
                 />
               {{else}}
@@ -558,6 +560,7 @@ export default class LocalDatesCreate extends Component {
                       @maximum={{5}}
                       @multiple={{true}}
                       @onChange={{this.updateTimezones}}
+                      @showCurrentTime={{false}}
                       @value={{this.timezones}}
                     />
                   {{else}}

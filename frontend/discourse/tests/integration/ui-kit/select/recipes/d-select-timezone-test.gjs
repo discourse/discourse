@@ -89,6 +89,25 @@ module(
         .hasText("Yesterday", "4:00 PM the day before Lisbon's 2:00 AM");
     });
 
+    test("time zones: @showCurrentTime={{false}} leaves out the time and the day", async function (assert) {
+      await render(
+        <template><DSelectTimezone @showCurrentTime={{false}} /></template>
+      );
+      const select = new DSelect();
+      await select.open();
+      await select.search("auckland");
+
+      assert
+        .dom(".d-select-timezone__time", row("Pacific/Auckland"))
+        .doesNotExist("no current time");
+      assert
+        .dom(".d-select-timezone__day", row("Pacific/Auckland"))
+        .doesNotExist("no day, which is relative to the current time");
+      assert
+        .dom(".d-select-timezone__offset", row("Pacific/Auckland"))
+        .hasText("GMT+13", "the offset stays");
+    });
+
     test("time zones: offers each zone once, under its modern name", async function (assert) {
       await render(<template><DSelectTimezone /></template>);
       const select = new DSelect();

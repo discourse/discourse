@@ -1154,6 +1154,7 @@ export default class PostEventBuilder extends Component {
                         @identifier="post-event-timezone"
                         @invalid={{if field.error true false}}
                         @onChange={{field.set}}
+                        @showCurrentTime={{false}}
                         @value={{field.value}}
                       />
                     {{else}}
