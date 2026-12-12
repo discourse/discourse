@@ -50,7 +50,7 @@ RSpec.describe Patreon::Api do
       described_class.campaign_data
       expect(ProblemCheckTracker[:access_token_invalid].blips).to eq(1)
       expect(AdminNotice.find_by(identifier: :access_token_invalid).message).to include(
-        "www.patreon.com/platform/documentation/clients",
+        "www.patreon.com/portal/registration/register-clients",
       )
     end
 

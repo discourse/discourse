@@ -86,20 +86,38 @@ RSpec.describe Admin::ApiController do
         key1.update_columns(last_used_at: nil)
         key2.update_columns(last_used_at: 3.days.ago)
         key3.update_columns(last_used_at: 1.day.ago)
-        revoked_key = Fabricate(:api_key, last_used_at: 1.hour.ago, revoked_at: 1.minute.ago)
+        revoked_never_used = Fabricate(:api_key, last_used_at: nil, revoked_at: 1.minute.ago)
+        revoked_older_used =
+          Fabricate(:api_key, last_used_at: 4.days.ago, revoked_at: 2.minutes.ago)
+        revoked_recent_used =
+          Fabricate(:api_key, last_used_at: 1.hour.ago, revoked_at: 3.minutes.ago)
 
         get "/admin/api/keys.json", params: { order: "last_used_at" }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].pluck("id")).to eq(
-          [key3.id, key2.id, key1.id, revoked_key.id],
+          [
+            key3.id,
+            key2.id,
+            key1.id,
+            revoked_recent_used.id,
+            revoked_older_used.id,
+            revoked_never_used.id,
+          ],
         )
 
         get "/admin/api/keys.json", params: { order: "last_used_at", asc: true }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].pluck("id")).to eq(
-          [key1.id, key2.id, key3.id, revoked_key.id],
+          [
+            key1.id,
+            key2.id,
+            key3.id,
+            revoked_never_used.id,
+            revoked_older_used.id,
+            revoked_recent_used.id,
+          ],
         )
       end
 
@@ -107,20 +125,23 @@ RSpec.describe Admin::ApiController do
         key1.update_columns(created_at: 3.days.ago)
         key2.update_columns(created_at: 1.day.ago)
         key3.update_columns(created_at: 2.days.ago)
-        revoked_key = Fabricate(:api_key, created_at: 1.hour.ago, revoked_at: 1.minute.ago)
+        revoked_older_created =
+          Fabricate(:api_key, created_at: 5.days.ago, revoked_at: 1.minute.ago)
+        revoked_newer_created =
+          Fabricate(:api_key, created_at: 1.hour.ago, revoked_at: 2.minutes.ago)
 
         get "/admin/api/keys.json", params: { order: "created_at", asc: true }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].pluck("id")).to eq(
-          [key1.id, key3.id, key2.id, revoked_key.id],
+          [key1.id, key3.id, key2.id, revoked_older_created.id, revoked_newer_created.id],
         )
 
         get "/admin/api/keys.json", params: { order: "created_at" }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].pluck("id")).to eq(
-          [key2.id, key3.id, key1.id, revoked_key.id],
+          [key2.id, key3.id, key1.id, revoked_newer_created.id, revoked_older_created.id],
         )
       end
 

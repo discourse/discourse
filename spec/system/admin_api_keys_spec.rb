@@ -192,6 +192,13 @@ describe "Admin API Keys Page" do
       last_used_at: 1.minute.ago,
       revoked_at: 1.minute.ago,
     )
+    Fabricate(
+      :api_key,
+      description: "Revoked never used",
+      created_at: 4.days.ago,
+      last_used_at: nil,
+      revoked_at: 30.seconds.ago,
+    )
 
     api_keys_page.visit_page
 
@@ -209,6 +216,7 @@ describe "Admin API Keys Page" do
         "Middle created, never used",
         "Older created, recent used",
         "Revoked key",
+        "Revoked never used",
       ],
     )
 
@@ -229,6 +237,7 @@ describe "Admin API Keys Page" do
         "Newer created, older used",
         "Middle created, never used",
         "Revoked key",
+        "Revoked never used",
       ],
     )
 
@@ -248,6 +257,7 @@ describe "Admin API Keys Page" do
         "Middle created, never used",
         "Newer created, older used",
         "Older created, recent used",
+        "Revoked never used",
         "Revoked key",
       ],
     )
@@ -280,6 +290,7 @@ describe "Admin API Keys Page" do
         "Older created, recent used",
         "Middle created, never used",
         "Newer created, older used",
+        "Revoked never used",
         "Revoked key",
       ],
     )

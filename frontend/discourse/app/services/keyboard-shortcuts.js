@@ -12,6 +12,7 @@ import {
   nextTopicUrl,
   previousTopicUrl,
 } from "discourse/lib/topic-list-tracker";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import Composer from "discourse/models/composer";
 import { capabilities } from "discourse/services/capabilities";
@@ -655,7 +656,15 @@ export default class KeyboardShortcutLib extends Service {
         target?.tagName?.toLowerCase()
       ) || !!target?.closest?.('[contenteditable="true"]');
 
-    if (!event?.altKey && !this.commandCenter.isOpen && isEditable) {
+    if (
+      !event?.altKey &&
+      !this.commandCenter.isOpen &&
+      isEditable &&
+      !applyValueTransformer("command-center-allow-in-editable", false, {
+        event,
+        target,
+      })
+    ) {
       return;
     }
 
