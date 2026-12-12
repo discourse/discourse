@@ -76,9 +76,7 @@ class AssertiveGuard {
   }
 
   /**
-   * Whether the service has an assertive write that its region has not seen yet. Backburner runs
-   * every timer that is due in one flush, so such a write can land just before a polite fill, and
-   * the region only sees it when the flush renders.
+   * Whether the service has an assertive write that its region has not seen yet.
    *
    * @returns {boolean}
    */
@@ -288,8 +286,13 @@ class LiveRegion extends Component {
       return;
     }
 
-    // Read only here, outside rendering, so the polite region does not track assertive writes.
-    if (this.#isPolite && this.args.guard.hasUnseenAssertive()) {
+    // Backburner runs every timer that is due in one flush, so a write or an empty announcement
+    // can land just before this fill, and the regions only see it once the flush renders. They are
+    // read only here, outside rendering, so a region does not track them.
+    if (
+      this.#hasUnseenChange() ||
+      (this.#isPolite && this.args.guard.hasUnseenAssertive())
+    ) {
       this.#fillTimer = next(() => this.#fill());
       return;
     }
@@ -384,6 +387,18 @@ class LiveRegion extends Component {
         this.#removeFilled();
       }
     });
+  }
+
+  /**
+   * Whether the service has written to or emptied this region since `sync` last ran.
+   *
+   * @returns {boolean}
+   */
+  #hasUnseenChange() {
+    return (
+      this.args.writeCount !== this.#handledWrites ||
+      this.args.emptyCount !== this.#handledEmpties
+    );
   }
 
   #removeFilled() {

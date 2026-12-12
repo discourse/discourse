@@ -686,6 +686,69 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     );
   });
 
+  // As above, but with a newer polite write due in the same flush as the fill of the message it
+  // replaces. The newest message wins, so the replaced one is never shown.
+  test("a newer write in the same flush as a polite fill replaces the waiting message", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
+    const renderStartedAt = performance.now();
+    await render(<template><A11yLiveRegions /></template>);
+    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+
+    const polite = watchLiveElements(
+      "#a11y-announcements-polite",
+      renderStartedAt
+    );
+    const a11y = getOwner(this).lookup("service:a11y");
+
+    a11y.announce("1 result", "polite");
+    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+
+    a11y.announce("2 results", "polite");
+    // Keeps the page busy past the first message's fill, so the newer write and that fill run
+    // together.
+    const busyUntil = performance.now() + POLITE_HOLD + 100;
+    while (performance.now() < busyUntil) {
+      // Busy.
+    }
+    await settled();
+
+    assert.deepEqual(
+      [...polite.values()].flatMap((entry) => entry.texts),
+      [spoken("2 results")],
+      "only the newer message is shown"
+    );
+  });
+
+  test("an empty announcement in the same flush as a polite fill drops the waiting message", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
+    const renderStartedAt = performance.now();
+    await render(<template><A11yLiveRegions /></template>);
+    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+
+    const polite = watchLiveElements(
+      "#a11y-announcements-polite",
+      renderStartedAt
+    );
+    const a11y = getOwner(this).lookup("service:a11y");
+
+    a11y.announce("1 result", "polite");
+    await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 2));
+
+    a11y.announce("", "polite");
+    // Keeps the page busy past the message's fill, so the clear and that fill run together.
+    const busyUntil = performance.now() + POLITE_HOLD + 100;
+    while (performance.now() < busyUntil) {
+      // Busy.
+    }
+    await settled();
+
+    assert.deepEqual(
+      [...polite.values()].flatMap((entry) => entry.texts),
+      [],
+      "the cleared message is never shown"
+    );
+  });
+
   // The service clears a message `clearDelay` after it was announced. A message held back by its
   // element's age or by the assertive guard can still be waiting then; that timed clear must not
   // drop it. Clears are left on here, and fall due within the test's collapsed timers.
@@ -1067,6 +1130,60 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
         null,
         "in the page, not in a modal"
       );
+    });
+
+    // An empty announcement and the modal closing in the same flush: the regions in the modal
+    // never see the clear, and the new ones in the page must still honour it.
+    test("an empty announcement made as the modal closes still drops the waiting message", async function (assert) {
+      disableClearA11yAnnouncementsInTests();
+      const open = tracked(true);
+
+      await render(
+        <template>
+          <A11yLiveRegions />
+          {{#if open.value}}
+            <DModal class="outer" @inline={{true}} @title="Outer">Body</DModal>
+          {{/if}}
+        </template>
+      );
+      await new Promise((resolve) =>
+        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
+      );
+
+      const texts = [];
+      const observer = new MutationObserver(() => {
+        const region = find("#a11y-announcements-polite");
+        const text = region ? spoken(region.textContent) : "";
+        if (text && texts.at(-1) !== text) {
+          texts.push(text);
+        }
+      });
+      observer.observe(this.element, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      observers.push(observer);
+
+      const a11y = getOwner(this).lookup("service:a11y");
+      a11y.announce("1 result", "polite");
+      await new Promise((resolve) => setTimeout(resolve, POLITE_HOLD / 4));
+
+      a11y.announce("", "polite");
+      next(() => (open.value = false));
+      // Keeps the page busy, so the clear and the close run in one flush.
+      const busyUntil = performance.now() + 20;
+      while (performance.now() < busyUntil) {
+        // Busy.
+      }
+      await settled();
+
+      assert.strictEqual(
+        find("#a11y-announcements-polite").closest("[aria-modal]"),
+        null,
+        "the regions are back in the page"
+      );
+      assert.deepEqual(texts, [], "the cleared message is never shown");
     });
   });
 });
