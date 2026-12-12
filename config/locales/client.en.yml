@@ -6531,7 +6531,7 @@ en:
       max_tags_reached:
         one: "You can only select %{count} tag. Remove one to add another."
         other: "You can only select %{count} tags. Remove one to add another."
-      filter_to_narrow_tags: "Showing the first tags only. Keep typing to narrow them down."
+      filter_to_narrow_tags: "Showing the top tags. Type to search all of them."
       info: "Show tag info"
       default_info: "This tag isn't restricted to any categories, and has no synonyms."
       staff_info: "To add restrictions, put this tag in a <a href=%{basePath}/tag_groups>tag group</a>."
