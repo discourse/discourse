@@ -725,7 +725,8 @@ export default class SelectEngine {
    * Derived from tracked state, so a reader that already read it still sees it turn on.
    */
   get serverPending(): boolean {
-    return this.#paged?.pending() ?? false;
+    // Nothing loads for a search below `minChars`, so none is pending.
+    return !this.belowMinChars && (this.#paged?.pending() ?? false);
   }
 
   /**
