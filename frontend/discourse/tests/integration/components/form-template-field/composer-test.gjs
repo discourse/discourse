@@ -11,6 +11,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import FormComposer from "discourse/components/form-template-field/composer";
 import noop from "discourse/helpers/noop";
+import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 function fakeUppy() {
@@ -39,6 +40,30 @@ module(
       assert
         .dom("[data-field-type='composer'] .d-editor-input")
         .exists("the markdown editor renders");
+    });
+
+    test("saved answers do not load remote media in a rich editor or preview", async function (assert) {
+      this.currentUser.set(
+        "user_option.composition_mode",
+        USER_OPTION_COMPOSITION_MODES.rich
+      );
+      const composer = getOwner(this).lookup("service:composer");
+      composer.set(
+        "model",
+        getOwner(this)
+          .lookup("service:store")
+          .createRecord("composer", {
+            formSubmission: { template_id: 3, answers: {} },
+          })
+      );
+      const value = "![Photo](https://example.com/photo.png)";
+      await render(
+        <template>
+          <FormComposer @onChange={{noop}} @value={{value}} />
+        </template>
+      );
+      assert.dom("textarea.d-editor-input").hasValue(value);
+      assert.dom("[data-field-type='composer'] img").doesNotExist();
     });
 
     test("assigns textManipulation when uppyComposerUpload is provided", async function (assert) {

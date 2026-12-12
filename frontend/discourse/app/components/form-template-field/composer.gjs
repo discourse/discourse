@@ -5,6 +5,7 @@ import { guidFor } from "@ember/object/internals";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import DEditor from "discourse/ui-kit/d-editor";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -31,6 +32,11 @@ export default class FormTemplateFieldComposer extends Component {
     super.willDestroy(...arguments);
     this.appEvents.off("composer:replace-text", this, this.handleReplaceText);
     this.#claimAbortController?.abort();
+  }
+
+  // Saved answers can include remote media that the published post never displays.
+  get editingSubmission() {
+    return Boolean(this.composer.model?.formSubmission);
   }
 
   get labelId() {
@@ -173,8 +179,13 @@ export default class FormTemplateFieldComposer extends Component {
       <DEditor
         class="form-template-field__composer"
         @change={{this.handleInput}}
+        @forceEditorMode={{if
+          this.editingSubmission
+          USER_OPTION_COMPOSITION_MODES.markdown
+        }}
         @onSetup={{this.onEditorSetup}}
         @placeholder={{@attributes.placeholder}}
+        @processPreview={{not this.editingSubmission}}
         @value={{this.composerValue}}
       />
       {{! the editor is not a form control, so this stands in for it to carry the
