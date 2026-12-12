@@ -2013,8 +2013,8 @@ en:
         confirm_clear_default: "This will also clear your site’s default model."
         clear_default_and_delete: "Clear default and delete"
         reassign_agents:
-          one: 'This agent will switch to the site default model, "%{replacement}".'
-          other: 'These agents will switch to the site default model, "%{replacement}".'
+          one: "This agent will use the site default model when one is set."
+          other: "These agents will use the site default model when one is set."
         delete_and_reassign: "Switch and delete"
         delete: Delete
         quotas:

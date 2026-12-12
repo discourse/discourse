@@ -31,17 +31,16 @@ import {
 
 const AiLlmReassignment = <template>
   <p>
-    {{i18n
-      "discourse_ai.llms.reassign_agents"
-      count=@model.agentNames.length
-      replacement=@model.replacement
-    }}
+    {{i18n "discourse_ai.llms.reassign_agents" count=@model.agentNames.length}}
   </p>
   <ul>
     {{#each @model.agentNames as |name|}}
       <li>{{name}}</li>
     {{/each}}
   </ul>
+  {{#if @model.clearSiteDefault}}
+    <p>{{i18n "discourse_ai.llms.confirm_clear_default"}}</p>
+  {{/if}}
 </template>;
 
 export default class AiLlmEditorForm extends Component {
@@ -343,22 +342,21 @@ export default class AiLlmEditorForm extends Component {
 
     try {
       const {
-        replacement_model: replacement,
         agent_names: agentNames,
         agent_list_token: agentListToken,
         clear_site_default: clearSiteDefault,
       } = await model.deletionPreview();
       const confirmation = {};
-      if (replacement || clearSiteDefault) {
+      if (agentListToken || clearSiteDefault) {
         confirmation.title = i18n("discourse_ai.llms.delete_model_title", {
           model: model.display_name,
         });
       }
-      if (replacement) {
+      if (agentListToken) {
         confirmation.bodyComponent = AiLlmReassignment;
         confirmation.bodyComponentModel = {
           agentNames,
-          replacement: replacement.name,
+          clearSiteDefault,
         };
         confirmation.confirmButtonLabel =
           "discourse_ai.llms.delete_and_reassign";
@@ -376,13 +374,11 @@ export default class AiLlmEditorForm extends Component {
         return;
       }
 
-      if (replacement) {
+      if (agentListToken || clearSiteDefault) {
         await model.destroyWithOptions({
-          replacement_model_id: replacement.id,
           agent_list_token: agentListToken,
+          clear_site_default: clearSiteDefault,
         });
-      } else if (clearSiteDefault) {
-        await model.destroyWithOptions({ clear_site_default: true });
       } else {
         await model.destroyRecord();
       }

@@ -1039,14 +1039,21 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
       expect(response.parsed_body["errors"].join).to include(dependent.display_name)
     end
 
-    it "clears the site default only after the administrator confirms" do
+    it "switches an agent to the site default when deleting the last model" do
       SiteSetting.ai_bot_enabled = false
+      llm_model.destroy!
       site_default = assign_fake_provider_to(:ai_default_llm_model)
+      expect(LlmModel.ids).to eq([site_default.id])
+      agent = Fabricate(:ai_agent, default_llm: site_default)
       model_path = "/admin/plugins/discourse-ai/ai-llms/#{site_default.id}"
 
       get "#{model_path}/deletion.json"
 
-      expect(response.parsed_body).to eq("clear_site_default" => true)
+      expect(response.parsed_body).to include(
+        "clear_site_default" => true,
+        "agent_names" => [agent.name],
+      )
+      token = response.parsed_body.fetch("agent_list_token")
 
       delete "#{model_path}.json"
 
@@ -1054,11 +1061,31 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
       expect(SiteSetting.ai_default_llm_model).to eq(site_default.id.to_s)
 
       delete "#{model_path}.json", params: { clear_site_default: true }
+      expect(response).to have_http_status(:conflict)
+      expect(agent.reload.default_llm_id).to eq(site_default.id)
+
+      delete "#{model_path}.json", params: { clear_site_default: true, agent_list_token: token }
 
       expect(response).to have_http_status(:no_content)
       expect(SiteSetting.ai_default_llm_model).to eq("")
+      expect(agent.reload.default_llm_id).to be_nil
       expect(SiteSetting.history_for(:ai_default_llm_model).last.acting_user_id).to eq(admin.id)
       expect(LlmModel.exists?(site_default.id)).to eq(false)
+    end
+
+    it "keeps the default when reassigning an agent would leave it without a model" do
+      SiteSetting.ai_bot_enabled = false
+      site_default = assign_fake_provider_to(:ai_default_llm_model)
+      agent = Fabricate(:ai_agent, enabled: true, default_llm: site_default)
+      model_path = "/admin/plugins/discourse-ai/ai-llms/#{site_default.id}"
+
+      get "#{model_path}/deletion.json"
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("discourse_ai.llm.delete_site_default_in_use")],
+      )
+      expect(agent.reload.default_llm_id).to eq(site_default.id)
+      expect(SiteSetting.ai_default_llm_model).to eq(site_default.id.to_s)
     end
 
     it "preserves the site default if a feature starts using it after confirmation is shown" do
@@ -1098,67 +1125,30 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         expect(llm_model.reload).to eq(llm_model)
       end
 
-      it "reassigns agents to the confirmed site default before deleting the model" do
-        site_default = assign_fake_provider_to(:ai_default_llm_model)
-        title_agent =
-          Fabricate(
-            :ai_agent,
-            external_bot: true,
-            user: Fabricate(:bot, interactive_bot: true),
-            title_llm_model: llm_model,
-          )
-        ai_agent.update!(force_default_llm: true)
+      it "saves the same inherited model selection as the agent form" do
+        assign_fake_provider_to(:ai_default_llm_model)
         model_path = "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}"
 
         get "#{model_path}/deletion.json"
+        expect(response.parsed_body["agent_names"]).to eq([ai_agent.name])
 
-        expect(response.parsed_body).to include(
-          "replacement_model" => {
-            "id" => site_default.id,
-            "name" => site_default.display_name,
-          },
-          "agent_names" => [ai_agent.name, title_agent.name].sort,
-        )
-        token = response.parsed_body.fetch("agent_list_token")
-
-        new_default = assign_fake_provider_to(:ai_default_llm_model)
         delete "#{model_path}.json",
                params: {
-                 replacement_model_id: site_default.id,
-                 agent_list_token: token,
-               }
-
-        expect(response).to have_http_status(:conflict)
-        expect(ai_agent.reload.default_llm_id).to eq(llm_model.id)
-
-        get "#{model_path}/deletion.json"
-        delete "#{model_path}.json",
-               params: {
-                 replacement_model_id: new_default.id,
                  agent_list_token: response.parsed_body.fetch("agent_list_token"),
                }
 
         expect(response).to have_http_status(:no_content)
-        expect(ai_agent.reload).to have_attributes(
-          default_llm_id: new_default.id,
-          force_default_llm: true,
-        )
-        expect(title_agent.reload.title_llm_model_id).to eq(new_default.id)
+        expect(ai_agent.reload.default_llm_id).to be_nil
         expect(LlmModel.exists?(llm_model.id)).to eq(false)
       end
 
       it "requires a new confirmation when another agent starts using the model" do
-        site_default = assign_fake_provider_to(:ai_default_llm_model)
         model_path = "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}"
         get "#{model_path}/deletion.json"
         token = response.parsed_body.fetch("agent_list_token")
 
         added_agent = Fabricate(:ai_agent, default_llm: llm_model)
-        delete "#{model_path}.json",
-               params: {
-                 replacement_model_id: site_default.id,
-                 agent_list_token: token,
-               }
+        delete "#{model_path}.json", params: { agent_list_token: token }
 
         expect(response).to have_http_status(:conflict)
         expect(response.parsed_body["errors"]).to eq(
@@ -1178,12 +1168,9 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
             force_default_llm: true,
             tools: ["native-web_search"],
           )
-        site_default = assign_fake_provider_to(:ai_default_llm_model)
-
         get "/admin/plugins/discourse-ai/ai-llms/#{model.id}/deletion.json"
         delete "/admin/plugins/discourse-ai/ai-llms/#{model.id}.json",
                params: {
-                 replacement_model_id: site_default.id,
                  agent_list_token: response.parsed_body.fetch("agent_list_token"),
                }
 

@@ -119,11 +119,9 @@ module DiscourseAi
       end
 
       def destroy
-        deletion_params =
-          params.permit(:replacement_model_id, :agent_list_token, :clear_site_default)
+        deletion_params = params.permit(:agent_list_token, :clear_site_default)
         reassignment =
           LlmDeletion.new(@llm_model).destroy!(
-            replacement_model_id: deletion_params[:replacement_model_id],
             agent_list_token: deletion_params[:agent_list_token],
             clear_site_default: deletion_params[:clear_site_default].to_s == "true",
             actor: current_user,
