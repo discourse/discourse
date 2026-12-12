@@ -135,6 +135,14 @@ RSpec.describe "Editable form submissions" do
     tag = Fabricate(:tag, name: "original")
     other = Fabricate(:tag, name: "alternate")
     fields << {
+      "id" => "single",
+      "type" => "tag-chooser",
+      "attributes" => {
+        "multiple" => false,
+      },
+      "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
+    }
+    fields << {
       "id" => "game",
       "type" => "tag-chooser",
       "attributes" => {
@@ -146,7 +154,11 @@ RSpec.describe "Editable form submissions" do
       "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
     }
     form_template.update!(template: fields.to_yaml)
-    answers = { "description" => "A sufficiently long description.", "game" => [tag.name] }
+    answers = {
+      "description" => "A sufficiently long description.",
+      "game" => [tag.name],
+      "single" => tag.name,
+    }
     submission = FormTemplate::Submission.from_template(form_template, answers:)
     form_post =
       Fabricate(:post, user:, post_number: 1, raw: submission.render, form_data: submission.to_h)
@@ -160,11 +172,13 @@ RSpec.describe "Editable form submissions" do
     page.refresh
     topic_page.click_post_action_button(form_post, :edit)
     expect(page).to have_select("game", options: ["ALTERNATE"])
+    expect(page).to have_select("single", selected: "Saved tag unavailable")
+    select "ALTERNATE", from: "single"
     find("input[name='description']").fill_in(with: "An updated description.")
     composer.submit
     expect(composer).to be_closed
     expect(form_post.reload.form_submission.answers).to eq(
-      answers.merge("description" => "An updated description."),
+      answers.merge("description" => "An updated description.", "single" => "ALTERNATE"),
     )
   end
 

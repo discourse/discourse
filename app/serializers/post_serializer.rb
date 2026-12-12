@@ -5,6 +5,7 @@ class PostSerializer < BasicPostSerializer
   INSTANCE_VARS = %i[
     parent_post
     add_raw
+    add_form_submission
     add_title
     single_post_link_counts
     draft_sequence
@@ -445,8 +446,8 @@ class PostSerializer < BasicPostSerializer
   end
 
   def include_form_submission?
-    include_raw? && object.form_data.present? && scope.can_edit_form_submission?(object) &&
-      saved_form_submission.present?
+    @add_form_submission && include_raw? && object.form_data.present? &&
+      scope.can_edit_form_submission?(object) && saved_form_submission.present?
   end
 
   def form_submission

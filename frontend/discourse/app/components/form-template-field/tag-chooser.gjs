@@ -17,15 +17,18 @@ export default class TagChooserField extends Component {
   #changed = tracked(false);
 
   get required() {
-    if (!this.args.validations?.required) {
+    return this.args.validations?.required && !this.unavailableAnswer;
+  }
+
+  get unavailableAnswer() {
+    if (!this.composer.model?.formSubmission || this.#changed.value) {
       return false;
     }
-    // The unchanged saved answer is restored when none of its tags are available.
-    const saved = this.composer.model?.formSubmission?.answers[this.args.id];
+    const saved = this.args.value;
     const values = Array.isArray(saved) ? saved : [saved];
     return (
-      !saved?.length ||
-      this.formattedChoices.some(
+      saved?.length &&
+      !this.formattedChoices.some(
         ({ name, display }) => values.includes(name) || values.includes(display)
       )
     );
@@ -193,7 +196,11 @@ export default class TagChooserField extends Component {
         required={{if this.required "required" ""}}
         {{on "input" this.handleInput}}
       >
-        {{#if @attributes.none_label}}
+        {{#if (and this.unavailableAnswer (not @attributes.multiple))}}
+          <option disabled selected value="">{{i18n
+              "form_templates.unavailable_tag"
+            }}</option>
+        {{else if @attributes.none_label}}
           <option
             class="form-template-field__multi-select-placeholder"
             disabled={{not this.selectedTags.length}}

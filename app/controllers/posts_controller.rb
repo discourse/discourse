@@ -1225,7 +1225,7 @@ class PostsController < ApplicationController
         post.form_data = nil # Saved answers are only exposed for editing the current post.
       end
     end
-    render_post_json(post)
+    render_post_json(post, add_form_submission: params[:version].blank?)
   end
 
   def restored_form_raw(form_data)

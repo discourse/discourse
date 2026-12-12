@@ -95,6 +95,18 @@ RSpec.describe PostsController do
   end
 
   describe "#show" do
+    it "keeps answers out of generic raw responses even for the system user" do
+      json =
+        PostSerializer.new(
+          form_post,
+          scope: Discourse.system_user.guardian,
+          root: false,
+          add_raw: true,
+        ).as_json
+      expect(json[:raw]).to eq(form_post.raw)
+      expect(json).not_to have_key(:form_submission)
+    end
+
     it "exposes editable state only to an authorized editor" do
       get "/posts/#{form_post.id}.json"
       expect(response.parsed_body["form_submission"]).to eq(

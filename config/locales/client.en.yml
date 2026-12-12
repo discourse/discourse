@@ -6815,6 +6815,7 @@ en:
     form_template_chooser:
       select_template: "Select form templates"
     form_templates:
+      unavailable_tag: "Saved tag unavailable"
       upload_field:
         type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"
