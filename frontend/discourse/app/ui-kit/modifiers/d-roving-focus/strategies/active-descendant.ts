@@ -245,16 +245,23 @@ export default class ActiveDescendantStrategy {
         ? container.offsetHeight / containerRect.height
         : 1;
     const style = getComputedStyle(container);
+    // The scrollport, inside any border.
+    const viewTop = containerRect.top + container.clientTop / scale;
+    const viewBottom = viewTop + container.clientHeight / scale;
     const top =
-      containerRect.top +
-      padding(style.scrollPaddingTop, container.clientHeight) / scale;
+      viewTop + padding(style.scrollPaddingTop, container.clientHeight) / scale;
     const bottom =
-      containerRect.bottom -
+      viewBottom -
       padding(style.scrollPaddingBottom, container.clientHeight) / scale;
-    if (itemRect.top < top) {
-      container.scrollTop -= (top - itemRect.top) * scale;
-    } else if (itemRect.bottom > bottom) {
+    // As the engine's own reveal does, a row reaching the bottom padding is aligned by
+    // its bottom, so one already resting there stays, even with its top in the top
+    // padding. A row that would then lose its start past the top edge shows from its
+    // start instead.
+    const fitsAbove = itemRect.height <= bottom - viewTop;
+    if (fitsAbove && itemRect.bottom >= bottom) {
       container.scrollTop += (itemRect.bottom - bottom) * scale;
+    } else if (itemRect.bottom > bottom || itemRect.top < top) {
+      container.scrollTop -= (top - itemRect.top) * scale;
     }
   }
 
