@@ -73,7 +73,7 @@ module(
         .hasText("Cherry pie", "spaces reach the filter");
     });
 
-    test("the trigger is a disclosure button that Enter, Space and click open", async function (assert) {
+    test("the trigger is a disclosure button that Enter, Space, a letter and click open", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
 
       // The panel filter is a search field, so the trigger is a disclosure, not a second combobox.
@@ -103,6 +103,22 @@ module(
 
       await click(".d-select__trigger");
       assert.dom("[role='listbox']").exists("click opens the disclosure");
+
+      await render(<template><Host @variant="button" /></template>);
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "C");
+      assert
+        .dom(".d-select__filter")
+        .isFocused("a letter opens the disclosure into its search")
+        .hasValue("C", "and starts the search with it");
+      assert
+        .dom("[role='option']")
+        .hasText("Cherry pie", "the list is already narrowed");
+      assert.strictEqual(
+        document.querySelector(".d-select__filter").selectionStart,
+        1,
+        "the caret follows the letter, so typing goes on after it"
+      );
     });
 
     test("ArrowDown + Enter and a pointer click select an option and close", async function (assert) {

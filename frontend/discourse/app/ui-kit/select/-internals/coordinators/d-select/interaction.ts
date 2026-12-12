@@ -489,6 +489,18 @@ export default class DSelectInteraction {
       this.#menu?.show();
       return;
     }
+    // A letter opens a searchable list into its search, starting the search with the letter.
+    // Letters typed before the search takes focus join it there.
+    if (
+      this.#presenter.isPanelSearchable &&
+      event.key !== " " &&
+      isTypeAheadKey(event)
+    ) {
+      event.preventDefault();
+      this.#engine.setFilter(this.#engine.filter + event.key);
+      this.#menu?.show();
+      return;
+    }
     const sideKey = this.#presenter.menuItem
       ? this.#menuItemSideKey(event)
       : null;
