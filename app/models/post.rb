@@ -790,7 +790,8 @@ class Post < ActiveRecord::Base
       )
     end
 
-    topic.reset_bumped_at if should_reset_bumped_at
+    # A review transaction may still hold locks taken by post_hidden handlers.
+    ActiveRecord.after_all_transactions_commit { topic.reset_bumped_at } if should_reset_bumped_at
   end
 
   def unhide!
