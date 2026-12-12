@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import {
   blur,
   click,
@@ -5,6 +6,7 @@ import {
   find,
   focus,
   render,
+  rerender,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -361,6 +363,42 @@ module(
         new Date(1900, 10, 22, 10, 30),
         "submits an allowed day with the edited time"
       );
+    });
+
+    test("expanded picker uses updated date bounds", async function (assert) {
+      const data = { foo: new Date(1999, 0, 1) };
+      const validation = tracked(
+        "dateAfterOrEqual:2025-01-01|dateBeforeOrEqual:2025-12-31"
+      );
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation={{validation.value}}
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      validation.value =
+        "dateAfterOrEqual:2000-01-15|dateBeforeOrEqual:2000-01-22";
+      await rerender();
+
+      assert
+        .dom(
+          'td:not(.is-disabled) > [data-pika-year="2000"][data-pika-day="15"]'
+        )
+        .exists("opens at the new minimum with selectable days");
+      assert
+        .dom('.date-picker-container td.is-disabled[data-day="23"]')
+        .exists("disables days past the new maximum");
     });
 
     test("dateAfterOrEqual validation when entering a time without a date", async function (assert) {

@@ -21,8 +21,10 @@ export default class DDatePicker extends Component {
   maxDate = null;
 
   #lastOutOfRangeBoundTime = null;
+  #pickerMaxDateTime = null;
+  #pickerMinDateTime = null;
 
-  /** @type {{ getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, gotoDate: (date: Date) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
+  /** @type {{ getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, setMinDate: (date: Date | null) => void, setMaxDate: (date: Date | null) => void, gotoDate: (date: Date) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
   _picker = null;
 
   @computed("_placeholder")
@@ -61,7 +63,24 @@ export default class DDatePicker extends Component {
     return null;
   }
 
+  #syncPickerBounds(picker, initialize) {
+    const minDateTime = this.minDate?.getTime() ?? null;
+    const maxDateTime = this.maxDate?.getTime() ?? null;
+
+    if (!initialize && minDateTime !== this.#pickerMinDateTime) {
+      picker.setMinDate(minDateTime === null ? null : new Date(minDateTime));
+    }
+    if (!initialize && maxDateTime !== this.#pickerMaxDateTime) {
+      picker.setMaxDate(maxDateTime === null ? null : new Date(maxDateTime));
+    }
+
+    this.#pickerMinDateTime = minDateTime;
+    this.#pickerMaxDateTime = maxDateTime;
+  }
+
   #syncPickerDate(picker, initialize = false) {
+    this.#syncPickerBounds(picker, initialize);
+
     const date = this.value ? moment(this.value) : null;
     const bound = this.#outOfRangeBound(date ?? moment());
     const selection = bound ? null : date;
