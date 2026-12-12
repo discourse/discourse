@@ -860,6 +860,13 @@ class PostRevisor
       end
 
       if (@post.form_data || modifications["form_data"]) && (original = cached_original_form_data)
+        # An answer-only edit can end a grace period that changed the visible post.
+        if cached_original_raw && cached_original_raw != @post.raw
+          modifications["raw"] = [cached_original_raw, @post.raw]
+        end
+        if cached_original_cooked && cached_original_cooked != @post.cooked
+          modifications["cooked"] = [cached_original_cooked, @post.cooked]
+        end
         if original == @post.form_data
           modifications.delete("form_data")
         else

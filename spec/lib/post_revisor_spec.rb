@@ -724,7 +724,10 @@ describe PostRevisor do
       fab!(:form_template) do
         Fabricate(
           :form_template,
-          template: [{ id: "description", type: "input" }].as_json.to_yaml,
+          template: [
+            { id: "description", type: "input" },
+            { id: "confirmed", type: "checkbox" },
+          ].as_json.to_yaml,
           output_template: "{{ answers.description }}",
         )
       end
@@ -775,6 +778,7 @@ describe PostRevisor do
       end
 
       it "keeps the original form in the revision created after grace period edits" do
+        original_cooked = post.cooked
         first = submission.with_answers({ "description" => "A first grace period edit." })
         PostRevisor.new(post).revise!(
           post.user,
@@ -783,7 +787,7 @@ describe PostRevisor do
         )
         expect(post.reload.version).to eq(1)
 
-        second = submission.with_answers({ "description" => "A second edit with a reason." })
+        second = first.with_answers(first.answers.merge("confirmed" => true))
         PostRevisor.new(post).revise!(
           post.user,
           { raw: second.render, form_data: second.to_h, edit_reason: "typo" },
@@ -791,6 +795,7 @@ describe PostRevisor do
         )
         expect(post.reload.version).to eq(2)
         expect(post.revisions.last.modifications["raw"][0]).to eq(submission.render)
+        expect(post.revisions.last.modifications["cooked"][0]).to eq(original_cooked)
         expect(post.revisions.last.previous_form_data).to eq(submission.to_h)
 
         post.revert_to(1)
