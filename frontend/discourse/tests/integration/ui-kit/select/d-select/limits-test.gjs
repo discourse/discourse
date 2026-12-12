@@ -1121,7 +1121,7 @@ module(
       assert.true(onChange.notCalled, "but it cannot be picked");
     });
 
-    test("Enter on a disabled row never submits the form around the select", async function (assert) {
+    test("Enter on a disabled row stays inside the select", async function (assert) {
       const formSaw = [];
       const recordEnter = (event) => {
         if (event.key === "Enter") {
@@ -1144,14 +1144,11 @@ module(
       await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
       assert.true(onChange.notCalled, "the disabled row is not picked");
-      assert.false(
-        formSaw.includes(false),
-        "the form never gets an Enter it would submit on"
-      );
+      assert.deepEqual(formSaw, [], "the form never gets the Enter");
       assert.dom(".d-select__panel").exists("the list stays open");
     });
 
-    test("Enter on an open list with no rows never submits the form around the select", async function (assert) {
+    test("Enter on an open list with no rows stays inside the select", async function (assert) {
       const formSaw = [];
       const recordEnter = (event) => {
         if (event.key === "Enter") {
@@ -1173,10 +1170,73 @@ module(
 
       await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
-      assert.false(
-        formSaw.includes(false),
-        "the form never gets an Enter it would submit on"
+      assert.deepEqual(formSaw, [], "the form never gets the Enter");
+    });
+
+    // Page and modal shortcuts listen for Enter on the document and ignore `preventDefault`.
+    function recordDocumentEnters() {
+      const seen = [];
+      const record = (event) => {
+        if (event.key === "Enter") {
+          seen.push(event.target);
+        }
+      };
+      document.addEventListener("keydown", record);
+      return {
+        seen,
+        stop: () => document.removeEventListener("keydown", record),
+      };
+    }
+
+    for (const [name, variant, narrow] of [
+      ["a typeahead", undefined, false],
+      ["a static select", "static", false],
+      ["a focused option in the narrow layout", "static", true],
+    ]) {
+      test(`Enter that picks from ${name} stays inside the select`, async function (assert) {
+        if (narrow) {
+          forceMobile();
+        }
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <DSelect
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+        await click(".d-select__trigger");
+        await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+
+        const enters = recordDocumentEnters();
+        try {
+          await triggerKeyEvent(document.activeElement, "keydown", "Enter");
+        } finally {
+          enters.stop();
+        }
+
+        assert.true(onChange.calledOnce, "the option is picked");
+        assert.deepEqual(enters.seen, [], "the document never gets the Enter");
+      });
+    }
+
+    test("Enter that opens a static select stays inside the select", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="static" /></template>
       );
+      find(".d-select__trigger").focus();
+
+      const enters = recordDocumentEnters();
+      try {
+        await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+      } finally {
+        enters.stop();
+      }
+
+      assert.dom("[role='option']").exists("the list opens");
+      assert.deepEqual(enters.seen, [], "the document never gets the Enter");
     });
 
     test("a disabled row's reason is its visible description", async function (assert) {

@@ -431,7 +431,7 @@ export default class DSelectInteraction {
 
   /**
    * Covers Enter that no row takes; active rows use activateElement. An open list owns Enter,
-   * so one on a disabled row or an empty list never submits a form around the select.
+   * so one on a disabled row or an empty list never reaches a form or shortcut around the select.
    */
   @action
   handleControllerKeydown(event: KeyboardEvent): void {
@@ -457,6 +457,7 @@ export default class DSelectInteraction {
     }
     if (!activeRow || activeRow.getAttribute("aria-disabled") === "true") {
       event.preventDefault();
+      event.stopPropagation();
     }
   }
 
@@ -505,6 +506,7 @@ export default class DSelectInteraction {
         (event.key === "ArrowDown" || event.key === "ArrowUp"))
     ) {
       event.preventDefault();
+      event.stopPropagation();
       this.#menu?.show();
       return;
     }

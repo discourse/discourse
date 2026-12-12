@@ -1010,6 +1010,39 @@ module("Integration | ui-kit | DModal", function (hooks) {
       assert.false(this.actionCalled, "the modal does not submit as well");
     });
 
+    test("Enter on a focused option picks it instead of submitting the modal", async function (assert) {
+      // The narrow layout opens a static select's list in a sheet and moves focus onto the options.
+      forceMobile();
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+      assert.dom(document.activeElement).hasAttribute("role", "option");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [2], "Enter picks the focused option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
     test("a closed typeahead still submits the modal", async function (assert) {
       await render(
         <template>
