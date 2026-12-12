@@ -613,6 +613,44 @@ module(
       );
     });
 
+    test("a clear made by change middleware revokes the update write it is running for", async function (assert) {
+      let cleared = false;
+      extendSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.change((next, context) => {
+            if (!cleared && context.value.includes(3)) {
+              cleared = true;
+              context.control.clear();
+            }
+            next();
+          })
+        )
+      );
+      const { engine, changes } = controlledEngine({
+        options: [A, B, C],
+        multiple: true,
+        value: [1, 2],
+      });
+      const gate = deferred();
+      let seen;
+
+      const done = engine.control.update(async (scope) => {
+        seen = scope;
+        await gate.promise;
+        scope.select(C);
+      });
+      gate.resolve();
+      await done;
+
+      assert.deepEqual(
+        changes.map(([value]) => value),
+        [[]],
+        "the clear commits and the write it superseded does not"
+      );
+      assert.deepEqual(engine.value, [], "the selection stays cleared");
+      assert.false(seen.current, "the clear revoked the update");
+    });
+
     test("a parent change makes the scope stale, even before any write", async function (assert) {
       const { engine, changes, setValue } = controlledEngine({
         options: [A, B],
