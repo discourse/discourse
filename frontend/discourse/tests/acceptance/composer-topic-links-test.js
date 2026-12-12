@@ -70,6 +70,20 @@ acceptance("Composer topic featured links", function (needs) {
     assert.strictEqual(composer.model.featuredLink, null);
   });
 
+  test("requires a body again once the pasted link is deleted", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    await selectKit(".category-chooser").expand();
+    await selectKit(".category-chooser").selectRowByValue(2);
+    await fillIn("#reply-title", "http://www.example.com/has-title.html");
+    await fillIn(".d-editor-input", "");
+    await click("#reply-control button.create");
+
+    assert
+      .dom(".d-editor-textarea-wrapper .popup-tip.bad")
+      .exists("shows the empty body error");
+  });
+
   test("clears the featured link when the body is back to the topic template", async function (assert) {
     const link = "http://www.example.com/has-title.html";
     await visit("/");
