@@ -6,6 +6,9 @@ class Tag < ActiveRecord::Base
   include HasCookedTagDescription
   include Localizable
 
+  # One more character than a tag list shows, so it knows the description was cut.
+  TOP_TAG_DESCRIPTION_LENGTH = 201
+
   RESERVED_TAGS = [
     "none",
     "constructor", # prevents issues with javascript's constructor of objects
@@ -161,7 +164,10 @@ class Tag < ActiveRecord::Base
     end
 
     tag_data = DB.query <<~SQL
-      SELECT tags.id as tag_id, tags.name as tag_name, tags.slug as tag_slug, SUM(stats.topic_count) AS sum_topic_count
+      SELECT tags.id as tag_id, tags.name as tag_name, tags.slug as tag_slug,
+             LEFT(tags.description, #{TOP_TAG_DESCRIPTION_LENGTH}) AS tag_description,
+             tags.#{topic_count_column(guardian)} AS tag_topic_count,
+             SUM(stats.topic_count) AS sum_topic_count
         FROM category_tag_stats stats
         JOIN tags ON stats.tag_id = tags.id AND stats.topic_count > 0
        WHERE stats.category_id in (#{scope_category_ids.join(",")})
@@ -174,12 +180,7 @@ class Tag < ActiveRecord::Base
     return [] if tag_data.empty?
 
     unless SiteSetting.content_localization_enabled
-      return(
-        tag_data.map do |row|
-          slug = row.tag_slug.presence || "#{row.tag_id}-tag"
-          { id: row.tag_id, name: row.tag_name, slug: }
-        end
-      )
+      return(tag_data.map { |row| top_tag_row(row, name: row.tag_name) })
     end
 
     tags_by_id = Tag.where(id: tag_data.map(&:tag_id)).includes(:localizations).index_by(&:id)
@@ -193,10 +194,17 @@ class Tag < ActiveRecord::Base
         else
           tag.name
         end
-      slug = row.tag_slug.presence || "#{row.tag_id}-tag"
-      { id: tag.id, name:, slug: }
+      top_tag_row(row, name:)
     end
   end
+
+  def self.top_tag_row(row, name:)
+    slug = row.tag_slug.presence || "#{row.tag_id}-tag"
+    top_tag = { id: row.tag_id, name:, slug:, count: row.tag_topic_count }
+    top_tag[:description] = row.tag_description if row.tag_description.present?
+    top_tag
+  end
+  private_class_method :top_tag_row
 
   def self.topic_count_column(guardian)
     if guardian&.is_staff? || SiteSetting.include_secure_categories_in_tag_counts

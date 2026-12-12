@@ -15,10 +15,12 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class WebhookEvents extends Component {
   @service messageBus;
+  @service siteSettings;
   @service store;
   @service dialog;
 
@@ -214,13 +216,29 @@ export default class WebhookEvents extends Component {
       {{willDestroy this.unsubscribe}}
     >
       <div class="web-hook-events-actions">
-        <ComboBox
-          class="delivery-status-filters"
-          @content={{this.statuses}}
-          @onChange={{fn (mut @status)}}
-          @options={{hash none="admin.web_hooks.events.filter_status.all"}}
-          @value={{@status}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="delivery-status-filters"
+            @noneOption={{true}}
+            @onChange={{fn (mut @status)}}
+            @options={{this.statuses}}
+            @texts={{hash
+              ariaLabel=(i18n "admin.web_hooks.events.filter_by_status")
+              noneLabel=(i18n "admin.web_hooks.events.filter_status.all")
+            }}
+            @value={{@status}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="delivery-status-filters"
+            @content={{this.statuses}}
+            @onChange={{fn (mut @status)}}
+            @options={{hash none="admin.web_hooks.events.filter_status.all"}}
+            @value={{@status}}
+          />
+        {{/if}}
 
         <DButton
           class="btn-default"

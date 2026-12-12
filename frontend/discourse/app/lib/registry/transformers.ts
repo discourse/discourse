@@ -87,6 +87,7 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "create-topic-button-draft-menu-class",
   "create-topic-icon",
   "create-topic-label",
+  "d-select-extensions",
   "draft-icon",
   "flag-button-disabled-state",
   "flag-button-dynamic-class",

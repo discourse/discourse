@@ -3,6 +3,8 @@
 require_relative "../support/nested_replies_helpers"
 
 RSpec.describe "Nested view" do
+  with_select_controls(false)
+
   include NestedRepliesHelpers
 
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }

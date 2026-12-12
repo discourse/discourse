@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin User Page" do
+  with_select_controls(false)
+
   fab!(:current_user, :admin)
 
   let(:admin_users_page) { PageObjects::Pages::AdminUsers.new }
@@ -306,23 +308,36 @@ describe "Admin User Page" do
     describe "the silence user modal" do
       before { admin_user_page.visit(user) }
 
-      it "silences and unsilences the user after showing the shared-IP matches" do
-        admin_user_page.click_silence_button
+      shared_examples "silencing until a picked date" do
+        it "silences and unsilences the user after showing the shared-IP matches" do
+          admin_user_page.click_silence_button
 
-        expect(silence_user_modal.similar_users).to contain_exactly(similar_user.username)
-        expect(admin_user_page.similar_users_warning).to include(
-          I18n.t("admin_js.admin.user.other_matches", count: 1, username: user.username),
-        )
+          expect(silence_user_modal.similar_users).to contain_exactly(similar_user.username)
+          expect(admin_user_page.similar_users_warning).to include(
+            I18n.t("admin_js.admin.user.other_matches", count: 1, username: user.username),
+          )
 
-        silence_user_modal.fill_in_silence_reason("spamming")
-        silence_user_modal.set_future_date("tomorrow")
-        silence_user_modal.perform
+          silence_user_modal.fill_in_silence_reason("spamming")
+          silence_user_modal.set_future_date("tomorrow")
+          silence_user_modal.perform
 
-        expect(silence_user_modal).to be_closed
-        expect(page).to have_css(".silence-info")
+          expect(silence_user_modal).to be_closed
+          expect(page).to have_css(".silence-info")
 
-        admin_user_page.click_unsilence_button
-        expect(page).not_to have_css(".silence-info")
+          admin_user_page.click_unsilence_button
+          expect(page).not_to have_css(".silence-info")
+        end
+      end
+
+      include_examples "silencing until a picked date"
+
+      context "with the new select controls" do
+        with_select_controls(true)
+
+        # The outer hook visited the page before the flag was on.
+        before { admin_user_page.visit(user) }
+
+        include_examples "silencing until a picked date"
       end
     end
   end

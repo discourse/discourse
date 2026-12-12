@@ -14,12 +14,18 @@
   }
 
   .d-page-header__title {
-    .tag-dropdown {
+    .tag-dropdown,
+    .tag-settings-title__select {
       font-size: var(--font-down-4);
     }
 
     .select-kit-body {
       font-size: var(--font-down-1);
+      font-weight: normal;
+    }
+
+    .d-select__trigger {
+      width: auto;
       font-weight: normal;
     }
 

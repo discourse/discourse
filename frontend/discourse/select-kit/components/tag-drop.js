@@ -15,8 +15,11 @@ import { i18n } from "discourse-i18n";
 import TagDropHeader from "./tag-drop/tag-drop-header.gjs";
 import TagRow from "./tag-row.gjs";
 
-export const NO_TAG_ID = "no-tags";
+/** Shortcut for clearing the tag filter. */
 export const ALL_TAGS_ID = "all-tags";
+
+/** Shortcut for topics without tags. */
+export const NO_TAG_ID = "no-tags";
 
 export const NONE_TAG = "none";
 
@@ -106,11 +109,13 @@ export default class TagDrop extends ComboBoxComponent {
 
   @computed("currentCategory", "site.category_top_tags.[]", "site.top_tags.[]")
   get topTags() {
-    if (this.currentCategory && this.site.category_top_tags) {
-      return this.site.category_top_tags || [];
-    }
+    const tags =
+      this.currentCategory && this.site.category_top_tags
+        ? this.site.category_top_tags
+        : this.site.top_tags;
 
-    return this.site.top_tags || [];
+    // Top tags also carry a description and a topic count, which this list doesn't show.
+    return (tags || []).map(({ id, name, slug }) => ({ id, name, slug }));
   }
 
   @computed("topTags.[]", "shortcuts.[]")

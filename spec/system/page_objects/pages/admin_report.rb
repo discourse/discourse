@@ -40,7 +40,8 @@ module PageObjects
         PageObjects::Components::DFilterControls.new(".d-filter-controls")
       end
 
-      CATEGORY_FILTER = ".admin-report .chart__additional-filters .multiple-categories-selector"
+      CATEGORY_FILTER =
+        ".admin-report .chart__additional-filters :is(.multiple-categories-selector, .d-select-category)"
 
       def visit_report(type)
         page.visit("/admin/reports/#{type}")
@@ -56,11 +57,31 @@ module PageObjects
       end
 
       def category_filter
-        PageObjects::Components::SelectKit.new(CATEGORY_FILTER)
+        selector = CATEGORY_FILTER
+        if find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector)
+        else
+          PageObjects::Components::SelectKit.new(selector)
+        end
+      end
+
+      def select_categories(*categories)
+        filter = category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          categories.each { |category| filter.select_value(category.id) }
+        else
+          filter.expand
+          categories.each { |category| filter.select_row_by_value(category.id) }
+        end
+        self
       end
 
       def has_selected_category?(category)
-        page.has_css?("#{CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
+        if category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          has_css?("#{CATEGORY_FILTER} .d-select__chip[data-value='#{category.id}']")
+        else
+          page.has_css?("#{CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
+        end
       end
 
       def has_group?(name)

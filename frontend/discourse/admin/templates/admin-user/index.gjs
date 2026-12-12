@@ -18,7 +18,19 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dFormatDuration from "discourse/ui-kit/helpers/d-format-duration";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
+
+/** A trust level in the list and in the closed field, with its number at the end. */
+const TrustLevelOption = <template>
+  <span class="trust-level-option">
+    <span class="trust-level-option__title">{{@option.label}}</span>
+    <span class="trust-level-option__level">
+      {{i18n "trust_levels.level" level=@option.value}}
+    </span>
+  </span>
+</template>;
 
 const ApiKeyRow = <template>
   <div class="display-row admin-user__api-keys">
@@ -520,19 +532,43 @@ export default <template>
     </div>
 
     <div class="display-row">
-      <div class="field">{{i18n "trust_level"}}</div>
+      <div class="field" id="admin-user-trust-level-label">
+        {{~i18n "trust_level"~}}
+      </div>
       <div class="value">
         <div class="admin-user__trust-level">
-          <ComboBox
-            class="change-trust-level-dropdown"
-            @content={{@controller.site.trustLevels}}
-            @nameProperty="detailedName"
-            @onChange={{fn (mut @controller.model.trust_level)}}
-            @options={{hash
-              disabled=(not @controller.model.can_change_trust_level)
-            }}
-            @value={{@controller.model.trustLevel.id}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="change-trust-level-dropdown"
+              @ariaLabelledBy="admin-user-trust-level-label"
+              @clearMode="never"
+              @disabled={{not @controller.model.can_change_trust_level}}
+              @labelField="displayName"
+              @onChange={{fn (mut @controller.model.trust_level)}}
+              @options={{@controller.site.trustLevels}}
+              @value={{@controller.model.trustLevel.id}}
+              @variant="static"
+            >
+              <:option as |option|>
+                <TrustLevelOption @option={{option}} />
+              </:option>
+              <:selection as |option|>
+                <TrustLevelOption @option={{option}} />
+              </:selection>
+            </DSelect>
+          {{else}}
+            <ComboBox
+              class="change-trust-level-dropdown"
+              @content={{@controller.site.trustLevels}}
+              @nameProperty="detailedName"
+              @onChange={{fn (mut @controller.model.trust_level)}}
+              @options={{hash
+                disabled=(not @controller.model.can_change_trust_level)
+              }}
+              @value={{@controller.model.trustLevel.id}}
+            />
+          {{/if}}
           {{#if @controller.model.canLockTrustLevel}}
             <span
               class="admin-user__trust-level-state"
@@ -787,12 +823,24 @@ export default <template>
       <div class="display-row admin-user__custom-groups">
         <div class="field">{{i18n "admin.groups.custom"}}</div>
         <div class="value">
-          <GroupChooser
-            @content={{@controller.availableGroups}}
-            @labelProperty="name"
-            @onChange={{fn (mut @controller.customGroupIdsBuffer)}}
-            @value={{@controller.customGroupIdsBuffer}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelectGroup
+              @automatic={{false}}
+              @multiple={{true}}
+              @onChange={{@controller.updateCustomGroupIds}}
+              @texts={{hash ariaLabel=(i18n "admin.groups.custom")}}
+              @value={{@controller.customGroupIdsBuffer}}
+            />
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <GroupChooser
+              @content={{@controller.availableGroups}}
+              @labelProperty="name"
+              @onChange={{fn (mut @controller.customGroupIdsBuffer)}}
+              @value={{@controller.customGroupIdsBuffer}}
+            />
+          {{/if}}
         </div>
         {{#if @controller.customGroupsDirty}}
           <div class="controls">
@@ -810,15 +858,29 @@ export default <template>
         {{/if}}
       </div>
       {{#if @controller.model.customGroups}}
-        <div class="display-row">
-          <div class="field">{{i18n "admin.groups.primary"}}</div>
+        <div class="display-row admin-user__primary-group">
+          <div class="field" id="admin-user-primary-group-label">
+            {{~i18n "admin.groups.primary"~}}
+          </div>
           <div class="value">
-            <ComboBox
-              @content={{@controller.model.customGroups}}
-              @onChange={{fn (mut @controller.model.primary_group_id)}}
-              @options={{hash none="admin.groups.no_primary"}}
-              @value={{@controller.model.primary_group_id}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if @controller.siteSettings.enable_new_select_controls}}
+              <DSelectGroup
+                @ariaLabelledBy="admin-user-primary-group-label"
+                @clearMode="button"
+                @onChange={{fn (mut @controller.model.primary_group_id)}}
+                @options={{@controller.model.customGroups}}
+                @texts={{hash placeholder=(i18n "admin.groups.no_primary")}}
+                @value={{@controller.model.primary_group_id}}
+              />
+            {{else}}
+              <ComboBox
+                @content={{@controller.model.customGroups}}
+                @onChange={{fn (mut @controller.model.primary_group_id)}}
+                @options={{hash none="admin.groups.no_primary"}}
+                @value={{@controller.model.primary_group_id}}
+              />
+            {{/if}}
           </div>
           {{#if @controller.primaryGroupDirty}}
             <div class="controls">

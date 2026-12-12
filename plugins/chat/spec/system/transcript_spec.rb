@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Quoting chat message transcripts" do
+  with_select_controls(false)
+
   fab!(:current_user, :user)
   fab!(:admin)
   fab!(:chat_channel_1, :chat_channel)

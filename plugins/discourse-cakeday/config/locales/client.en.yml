@@ -5,6 +5,8 @@ en:
         user_title: "Today is your birthday!"
         title: "Today is my birthday!"
         label: "Date of Birth"
+        month: "Month"
+        day: "Day"
       anniversary:
         user_title: "Today is the anniversary of the day you joined our community!"
         title: "Today is the anniversary of the day I joined this community!"

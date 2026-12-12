@@ -140,7 +140,8 @@
         width: 95%;
       }
 
-      .select-kit {
+      .select-kit,
+      .d-select-category.--multiple {
         width: 100% !important; // Needs !important to override hard-coded value
 
         @media (max-width: $mobile-breakpoint) {
@@ -267,6 +268,27 @@
     .simple {
       margin-right: var(--space-1);
     }
+  }
+}
+
+// Drawn in the select's portaled panel, outside `.settings`.
+.file-types-list {
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.4em;
+  }
+
+  &__label {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
   }
 }
 

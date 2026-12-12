@@ -3,6 +3,7 @@ import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserNav from "discourse/components/user-nav";
+import UserNotificationLevel from "discourse/components/user-notification-level";
 import UserProfileAvatar from "discourse/components/user-profile-avatar";
 import UserProfileHeader from "discourse/components/user-profile-header";
 import bodyClass from "discourse/helpers/body-class";
@@ -504,11 +505,21 @@ export default <template>
 
                   {{#if @controller.canMuteOrIgnoreUser}}
                     <li>
-                      <UserNotificationsDropdown
-                        @updateNotificationLevel={{@controller.updateNotificationLevel}}
-                        @user={{@controller.model}}
-                        @value={{@controller.userNotificationLevel}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                      {{#if
+                        @controller.siteSettings.enable_new_select_controls
+                      }}
+                        <UserNotificationLevel
+                          @updateNotificationLevel={{@controller.updateNotificationLevel}}
+                          @user={{@controller.model}}
+                        />
+                      {{else}}
+                        <UserNotificationsDropdown
+                          @updateNotificationLevel={{@controller.updateNotificationLevel}}
+                          @user={{@controller.model}}
+                          @value={{@controller.userNotificationLevel}}
+                        />
+                      {{/if}}
                     </li>
                   {{/if}}
 

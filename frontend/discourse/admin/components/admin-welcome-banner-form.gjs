@@ -10,6 +10,7 @@ import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class AdminWelcomeBannerForm extends Component {
@@ -33,6 +34,52 @@ export default class AdminWelcomeBannerForm extends Component {
 
   get availableLocales() {
     return this.siteSettings.available_locales;
+  }
+
+  get locationOptions() {
+    return [
+      {
+        id: "above_topic_content",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.above_topic_content"
+        ),
+      },
+      {
+        id: "below_site_header",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.below_site_header"
+        ),
+      },
+    ];
+  }
+
+  get pageVisibilityOptions() {
+    return [
+      {
+        id: "top_menu_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
+        ),
+      },
+      {
+        id: "homepage",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.homepage"
+        ),
+      },
+      {
+        id: "discovery",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.discovery"
+        ),
+      },
+      {
+        id: "all_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.all_pages"
+        ),
+      },
+    ];
   }
 
   @action
@@ -160,6 +207,12 @@ export default class AdminWelcomeBannerForm extends Component {
     });
 
     return textData;
+  }
+
+  @action
+  async onLocaleSet(value, { set }) {
+    await set("localeSelector", value);
+    await this.updateLocale(value);
   }
 
   @action
@@ -435,20 +488,11 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="top_menu_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
-              }}</select.Option>
-            <select.Option @value="homepage">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.homepage"
-              }}</select.Option>
-            <select.Option @value="discovery">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.discovery"
-              }}</select.Option>
-            <select.Option @value="all_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.all_pages"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.pageVisibilityOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -460,40 +504,57 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="above_topic_content">{{i18n
-                "admin.config.welcome_banner.form.location.options.above_topic_content"
-              }}</select.Option>
-            <select.Option @value="below_site_header">{{i18n
-                "admin.config.welcome_banner.form.location.options.below_site_header"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.locationOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Section
           @title={{i18n "admin.config.welcome_banner.form.text_section.title"}}
         >
-          <form.Field
-            @format="large"
-            @name="localeSelector"
-            @title={{i18n
-              "admin.config.welcome_banner.form.text_section.locale_label"
-            }}
-            @type="custom"
-            @validation="required"
-            as |field|
-          >
-            <field.Control>
-              <ComboBox
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @onSet={{this.onLocaleSet}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="select"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
                 class="translation-selector"
-                @content={{this.availableLocales}}
-                @onChange={{this.updateLocale}}
-                @options={{hash filterable=true}}
-                @value={{this.locale}}
-                @valueProperty="value"
+                @recipe={{DSelectLocale}}
               />
-            </field.Control>
-          </form.Field>
+            </form.Field>
+          {{else}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="custom"
+              @validation="required"
+              as |field|
+            >
+              <field.Control>
+                <ComboBox
+                  class="translation-selector"
+                  @content={{this.availableLocales}}
+                  @onChange={{this.updateLocale}}
+                  @options={{hash filterable=true}}
+                  @value={{this.locale}}
+                  @valueProperty="value"
+                />
+              </field.Control>
+            </form.Field>
+          {{/if}}
 
           <form.Field
             @description={{trustHTML

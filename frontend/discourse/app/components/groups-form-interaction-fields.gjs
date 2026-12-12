@@ -9,6 +9,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class GroupsFormInteractionFields extends Component {
@@ -62,29 +63,61 @@ export default class GroupsFormInteractionFields extends Component {
         <label class="control-label">
           {{i18n "groups.manage.interaction.posting"}}
         </label>
-        <label for="alias">{{i18n "groups.alias_levels.mentionable"}}</label>
+        <label for="alias" id="groups-form-mentionable-level-label">
+          {{~i18n "groups.alias_levels.mentionable"~}}
+        </label>
 
-        <ComboBox
-          class="groups-form-mentionable-level"
-          @content={{this.aliasLevelOptions}}
-          @name="alias"
-          @onChange={{fn (mut @model.mentionable_level)}}
-          @value={{this.mentionableLevel}}
-          @valueProperty="value"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="groups-form-mentionable-level"
+            @ariaLabelledBy="groups-form-mentionable-level-label"
+            @clearMode="never"
+            @onChange={{fn (mut @model.mentionable_level)}}
+            @options={{this.aliasLevelOptions}}
+            @value={{this.mentionableLevel}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="groups-form-mentionable-level"
+            @content={{this.aliasLevelOptions}}
+            @name="alias"
+            @onChange={{fn (mut @model.mentionable_level)}}
+            @value={{this.mentionableLevel}}
+            @valueProperty="value"
+          />
+        {{/if}}
       </div>
 
       <div class="control-group">
-        <label for="alias">{{i18n "groups.alias_levels.messageable"}}</label>
+        <label for="alias" id="groups-form-messageable-level-label">
+          {{~i18n "groups.alias_levels.messageable"~}}
+        </label>
 
-        <ComboBox
-          class="groups-form-messageable-level"
-          @content={{this.aliasLevelOptions}}
-          @name="alias"
-          @onChange={{fn (mut @model.messageable_level)}}
-          @value={{this.messageableLevel}}
-          @valueProperty="value"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="groups-form-messageable-level"
+            @ariaLabelledBy="groups-form-messageable-level-label"
+            @clearMode="never"
+            @onChange={{fn (mut @model.messageable_level)}}
+            @options={{this.aliasLevelOptions}}
+            @value={{this.messageableLevel}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="groups-form-messageable-level"
+            @content={{this.aliasLevelOptions}}
+            @name="alias"
+            @onChange={{fn (mut @model.messageable_level)}}
+            @value={{this.messageableLevel}}
+            @valueProperty="value"
+          />
+        {{/if}}
       </div>
 
       {{#if this.canAdminGroup}}
@@ -139,10 +172,13 @@ export default class GroupsFormInteractionFields extends Component {
       </label>
 
       <div class="control-group">
-        <label>{{i18n "groups.notification_level"}}</label>
+        <label id="groups-form-notification-level-label">
+          {{~i18n "groups.notification_level"~}}
+        </label>
 
         <NotificationsTracking
           class="groups-form-default-notification-level"
+          @ariaLabelledBy="groups-form-notification-level-label"
           @levelId={{this.defaultNotificationLevel}}
           @onChange={{fn (mut @model.default_notification_level)}}
           @prefix="groups.notifications"

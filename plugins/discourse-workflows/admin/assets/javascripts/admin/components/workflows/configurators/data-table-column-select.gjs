@@ -5,8 +5,10 @@ import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { propertySelectNoneKey } from "../../../lib/workflows/property-engine.js";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export default class DataTableColumnSelect extends Component {
+  @service siteSettings;
   @service workflowsNodeTypes;
 
   @tracked _loadedDataTables = null;
@@ -71,15 +73,28 @@ export default class DataTableColumnSelect extends Component {
       @supportsExpression={{@supportsExpression}}
     >
       {{#if this.options.length}}
-        <ComboBox
-          class="workflows-data-table-column-select"
-          @content={{this.options}}
-          @nameProperty="name"
-          @onChange={{this.handleChange}}
-          @options={{hash none=this.none}}
-          @value={{@field.value}}
-          @valueProperty="id"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <OptionsSelect
+            class="workflows-data-table-column-select"
+            @field={{@field}}
+            @none={{this.none}}
+            @onChange={{this.handleChange}}
+            @options={{this.options}}
+            @required={{@schema.required}}
+            @value={{@field.value}}
+          />
+        {{else}}
+          <ComboBox
+            class="workflows-data-table-column-select"
+            @content={{this.options}}
+            @nameProperty="name"
+            @onChange={{this.handleChange}}
+            @options={{hash none=this.none}}
+            @value={{@field.value}}
+            @valueProperty="id"
+          />
+        {{/if}}
       {{/if}}
     </ExpressionWrapper>
   </template>

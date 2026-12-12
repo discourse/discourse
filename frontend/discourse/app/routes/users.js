@@ -36,6 +36,7 @@ export default class Users extends DiscourseRoute {
         exclude_groups: null,
         lastUpdatedAt: null,
         groupOptions: null,
+        directoryGroups: null,
       });
     }
   }

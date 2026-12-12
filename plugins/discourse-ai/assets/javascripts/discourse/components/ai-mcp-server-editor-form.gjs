@@ -378,13 +378,11 @@ export default class AiMcpServerEditorForm extends Component {
         @type="select"
         as |field|
       >
-        <field.Control @includeNone={{false}} as |select|>
-          {{#each this.authTypes as |authType|}}
-            <select.Option @value={{authType.id}}>
-              {{authType.name}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control
+          @includeNone={{false}}
+          @options={{this.authTypes}}
+          @variant="static"
+        />
       </form.Field>
 
       {{#if (eq data.auth_type "header_secret")}}
@@ -397,6 +395,7 @@ export default class AiMcpServerEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{@secrets}}
               @value={{field.value}}
@@ -435,13 +434,11 @@ export default class AiMcpServerEditorForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.oauthClientRegistrations as |registration|}}
-              <select.Option @value={{registration.id}}>
-                {{registration.name}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.oauthClientRegistrations}}
+            @variant="static"
+          />
         </form.Field>
 
         {{#if (eq data.oauth_client_registration "manual")}}
@@ -465,6 +462,7 @@ export default class AiMcpServerEditorForm extends Component {
           >
             <field.Control>
               <AiSecretSelector
+                @field={{field}}
                 @onChange={{field.set}}
                 @secrets={{@secrets}}
                 @value={{field.value}}

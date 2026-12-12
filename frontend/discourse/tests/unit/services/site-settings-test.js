@@ -3,6 +3,7 @@ import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { createSiteSettingsFromPreloaded } from "discourse/services/site-settings";
 import I18n from "discourse-i18n";
 
 class TestClass extends EmberObject {
@@ -34,6 +35,34 @@ module("Unit | Service | site-settings", function (hooks) {
 
     this.siteSettings.title = "updated";
     assert.strictEqual(object.text, "The title: updated");
+  });
+
+  test("keeps each locale's own name and its name in the interface language", function (assert) {
+    const settings = createSiteSettingsFromPreloaded({
+      available_locales: JSON.stringify([
+        { value: "en", name: "languages.en.name", native_name: "English" },
+        {
+          value: "pt_BR",
+          name: "languages.pt_BR.name",
+          native_name: "Português (Brasil)",
+        },
+      ]),
+    });
+
+    assert.deepEqual(settings.available_locales, [
+      {
+        value: "en",
+        name: "English",
+        native_name: "English",
+        localized_name: "English",
+      },
+      {
+        value: "pt_BR",
+        name: "Brazilian Portuguese (Português (Brasil))",
+        native_name: "Português (Brasil)",
+        localized_name: "Brazilian Portuguese",
+      },
+    ]);
   });
 
   test("names every locale differently in the interface language", function (assert) {

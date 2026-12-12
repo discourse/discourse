@@ -9,6 +9,7 @@ const CategoryNotificationsTracking = <template>
     @prefix="category.notifications"
     @showCaret={{@showCaret}}
     @showFullTitle={{@showFullTitle}}
+    @texts={{@texts}}
     @title={{i18n "category.notifications.title"}}
   />
 </template>;

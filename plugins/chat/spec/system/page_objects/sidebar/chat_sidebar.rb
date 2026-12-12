@@ -66,6 +66,16 @@ module PageObjects
       def set_list_filter(selector, filter)
         menu = open_list_options(selector)
         filter_trigger = menu.option('[data-menu-option-id="filterChannels"]')
+
+        # TODO (select-kit-replacement-cleanup): Drop the old submenu after rollout.
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(
+              "[data-menu-option-id='filterChannels']",
+            ).select_value(filter)
+          )
+        end
+
         filter_trigger.click
         submenu =
           PageObjects::Components::DMenu.new(filter_trigger, "chat-channel-list-filter-menu")
@@ -75,6 +85,16 @@ module PageObjects
       def set_channel_sort(sort)
         menu = open_channel_list_options
         sort_trigger = menu.option('[data-menu-option-id="sortChannels"]')
+
+        # TODO (select-kit-replacement-cleanup): Drop the old submenu after rollout.
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(
+              "[data-menu-option-id='sortChannels']",
+            ).select_value(sort)
+          )
+        end
+
         sort_trigger.click
         submenu = PageObjects::Components::DMenu.new(sort_trigger, "chat-channel-list-sort-menu")
         submenu.option(%([data-menu-option-id="#{sort}"])).click
@@ -187,23 +207,45 @@ module PageObjects
         has_no_css?(".sidebar-section-link.channel-#{channel.id}.active")
       end
 
+      # TODO (select-kit-replacement-cleanup): Drop the old submenu after rollout.
       def open_notification_settings(channel)
         menu = open_channel_hover_menu(channel)
-        notification_button =
-          menu.option(".chat-channel-sidebar-link-menu__open-notification-settings")
-        notification_button.click
 
-        PageObjects::Components::DMenu.new(
-          notification_button,
-          "chat-channel-menu-notification-submenu",
-        )
+        if SiteSetting.enable_new_select_controls
+          notification_level_select.open
+        else
+          menu.option(".chat-channel-sidebar-link-menu__open-notification-settings").click
+        end
+
+        self
       end
 
       # Requires open_notification_settings to be called first
       def set_notification_level(level)
-        find(".chat-channel-sidebar-link-menu__notification-level-#{level}").click
-        has_no_css?(".chat-channel-sidebar-link-menu__notification-level-#{level}")
+        if SiteSetting.enable_new_select_controls
+          notification_level_select.select_value(level)
+          has_no_css?(".chat-channel-sidebar-link-menu__notification-level")
+        else
+          find(".chat-channel-sidebar-link-menu__notification-level-#{level}").click
+          has_no_css?(".chat-channel-sidebar-link-menu__notification-level-#{level}")
+        end
+
         self
+      end
+
+      # Requires open_notification_settings to be called first
+      def has_notification_level?(level)
+        if SiteSetting.enable_new_select_controls
+          notification_level_select.has_selected_value?(level)
+        else
+          has_css?(".chat-channel-sidebar-link-menu__notification-level-#{level}.-selected")
+        end
+      end
+
+      def notification_level_select
+        PageObjects::Components::UiKit::DSelect.at(
+          ".chat-channel-sidebar-link-menu__notification-level",
+        )
       end
 
       def open_mute_settings(channel)

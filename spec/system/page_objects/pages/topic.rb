@@ -442,8 +442,10 @@ module PageObjects
         @private_message_map_component.is_visible?
       end
 
-      def click_notifications_button
-        find(".topic-notifications-button .notifications-tracking-trigger").click
+      def notifications_button
+        PageObjects::Components::NotificationsTracking.new(
+          ".topic-notifications-button .notifications-tracking-trigger",
+        )
       end
 
       def click_admin_menu_button
@@ -452,8 +454,7 @@ module PageObjects
       end
 
       def watch_topic
-        click_notifications_button
-        find('.notifications-tracking-btn[data-level-name="watching"]').click
+        notifications_button.toggle.select_level_name("watching")
       end
 
       def close_topic
@@ -472,8 +473,17 @@ module PageObjects
       def move_to_public_category(category)
         click_admin_menu_button
         find(".topic-admin-menu-content li.topic-admin-convert").click
-        move_to_public_modal.find(".category-chooser").click
-        find(".category-row[data-value=\"#{category.id}\"]").click
+        if find(".convert-to-public-topic :is(.category-chooser, .d-select-category)").matches_css?(
+             ".d-select",
+             wait: 0,
+           )
+          PageObjects::Components::UiKit::DSelect.at(
+            ".convert-to-public-topic .d-select-category",
+          ).select_value(category.id)
+        else
+          move_to_public_modal.find(".category-chooser").click
+          find(".category-row[data-value=\"#{category.id}\"]").click
+        end
         move_to_public_modal.find(".btn-primary").click
       end
 

@@ -1,9 +1,16 @@
-import { click, findAll, triggerKeyEvent, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  findAll,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import directoryFixtures from "discourse/tests/fixtures/directory-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("User Directory", function () {
@@ -269,3 +276,121 @@ acceptance("User directory - Editing columns", function (needs) {
     ]);
   });
 });
+
+acceptance(
+  "User Directory | period with new select controls",
+  function (needs) {
+    needs.settings({ enable_new_select_controls: true });
+
+    test("picking a period lists the users for it", async function (assert) {
+      let requestedPeriod;
+      pretender.get("/directory_items", (request) => {
+        requestedPeriod = request.queryParams.period;
+        return response(cloneJSON(directoryFixtures["directory_items"]));
+      });
+
+      await visit("/u");
+      const period = ".directory-period-trigger";
+
+      assert.dSelect(period).hasValue("weekly");
+
+      await dSelect(period).select("all");
+
+      assert.strictEqual(
+        new URL(currentURL(), "http://localhost").searchParams.get("period"),
+        "all"
+      );
+      assert.strictEqual(requestedPeriod, "all", "asks for the period's users");
+    });
+  }
+);
+
+acceptance(
+  "User Directory | group filter with new select controls",
+  function (needs) {
+    const GROUP = ".directory-group-selector";
+    let requestedGroup;
+
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+    needs.site({
+      groups: [
+        {
+          id: 10,
+          name: "trust_level_0",
+          full_name: "Trust Level 0",
+          automatic: true,
+        },
+        {
+          id: 11,
+          name: "trust_level_1",
+          full_name: "Trust Level 1",
+          automatic: true,
+        },
+        { id: 41, name: "chess", full_name: "Chess club", automatic: false },
+      ],
+    });
+    needs.pretender((server, helper) => {
+      server.get("/groups/search.json", () =>
+        helper.response([
+          {
+            id: 41,
+            name: "chess",
+            full_name: "Chess club",
+            can_see_members: true,
+          },
+          { id: 42, name: "cyclists", full_name: null, can_see_members: true },
+          { id: 43, name: "secret", full_name: null, can_see_members: false },
+        ])
+      );
+      server.get("/directory_items", (request) => {
+        requestedGroup = request.queryParams.group;
+        return helper.response(cloneJSON(directoryFixtures["directory_items"]));
+      });
+    });
+
+    test("picking a group lists its members, and all groups removes the filter", async function (assert) {
+      await visit("/u");
+
+      assert.dSelect(GROUP).hasNoSelection();
+      assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));
+
+      await dSelect(GROUP).open();
+      assert.dSelect(GROUP).hasOption("chess");
+      assert.dSelect(GROUP).hasOption("cyclists");
+      assert
+        .dSelect(GROUP)
+        .hasNoOption("secret", "leaves out a group whose members are hidden");
+
+      await dSelect(GROUP).select("chess");
+      assert.true(currentURL().includes("group=chess"));
+      assert.strictEqual(requestedGroup, "chess");
+
+      await dSelect(GROUP).open();
+      assert
+        .dom("[role='option']")
+        .exists({ count: 3 }, "lists the picked group once");
+
+      await click("[role='option'].--none");
+      assert.false(currentURL().includes("group="));
+      assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));
+    });
+
+    test("offers the automatic group the URL holds, until another is picked", async function (assert) {
+      await visit("/u?group=trust_level_0");
+
+      assert.dSelect(GROUP).hasValue("trust_level_0");
+      assert.dSelect(GROUP).hasName("Trust Level 0");
+
+      await dSelect(GROUP).open();
+      assert.dSelect(GROUP).hasOption("trust_level_0");
+      assert
+        .dSelect(GROUP)
+        .hasNoOption("trust_level_1", "adds no other automatic group");
+
+      await dSelect(GROUP).select("cyclists");
+      await dSelect(GROUP).open();
+      assert.dSelect(GROUP).hasNoOption("trust_level_0");
+    });
+  }
+);

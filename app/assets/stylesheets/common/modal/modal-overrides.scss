@@ -132,12 +132,11 @@
 
   .choose-message,
   .choose-topic {
-    &__search-results {
-      margin: 0 0 1em 0;
-    }
+    margin-bottom: 1em;
   }
 
-  .category-chooser {
+  .category-chooser,
+  .d-select-category {
     margin-bottom: 9px;
   }
 
@@ -281,7 +280,8 @@
     }
   }
 
-  .user-chooser {
+  .user-chooser,
+  .d-select-user {
     width: calc(100%);
   }
 }
@@ -392,7 +392,8 @@
       display: none;
     }
 
-    .timezone-input {
+    .timezone-input,
+    .d-select-timezone {
       width: 100%;
 
       .select-kit-header {

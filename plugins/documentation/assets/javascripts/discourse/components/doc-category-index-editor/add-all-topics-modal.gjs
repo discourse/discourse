@@ -104,13 +104,12 @@ export default class AddAllTopicsModal extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control @includeNone={{false}} as |select|>
-                  {{#each this.destinations as |option|}}
-                    <select.Option
-                      @value={{option.value}}
-                    >{{option.label}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @includeNone={{false}}
+                  @labelField="label"
+                  @options={{this.destinations}}
+                  @valueField="value"
+                />
               </form.Field>
             </Form>
           {{/if}}

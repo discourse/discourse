@@ -94,10 +94,17 @@ export interface SiteTopTag {
   id: number;
   name: string;
   slug: string;
+  /** The tag's description, when it has one, cut to 201 characters. */
+  description?: string;
+  /** How many topics have the tag, counted as the tag search counts them. Top tags carry it. */
+  count?: number;
 }
 
 /** A tag as the navigation menu lists it. */
-export interface SiteSidebarTag extends SiteTopTag {
+export interface SiteSidebarTag extends Omit<
+  SiteTopTag,
+  "description" | "count"
+> {
   description: string | null;
   pm_only: boolean;
 }
@@ -624,6 +631,62 @@ export default class Site extends RestModel {
       categories.push(newCategory);
       return newCategory;
     }
+  }
+
+  /**
+   * Merges a page in place, appending new records together and marking every id as loaded.
+   *
+   * @returns Records in page order.
+   */
+  updateCategories(
+    pojos: Array<CategoryFields & { [key: string]: unknown }>
+  ): Category[] {
+    const categories = this.categories;
+    const categoriesById = new Map(
+      categories.map((category) => [category.id, category])
+    );
+    const newCategories: Category[] = [];
+    const loadedCategoryIds = this.loadedCategoryIds || new Set<number>();
+
+    const records = pojos.map((pojo) => {
+      if ((pojo as unknown) instanceof Category) {
+        throw new Error(
+          "updateCategory should be passed a pojo, not a category model instance"
+        );
+      }
+
+      const categoryId = get(pojo, "id");
+      let category = categoriesById.get(categoryId);
+
+      if (pojo.permission === null) {
+        delete pojo.permission;
+      }
+
+      if (pojo.has_children == null) {
+        delete pojo.has_children;
+      }
+
+      if (category) {
+        category.setProperties(pojo);
+        category.setupCategoryTypes();
+      } else {
+        category = this.store.createRecord("category", pojo);
+        categoriesById.set(categoryId, category);
+        newCategories.push(category);
+      }
+
+      if (categoryId != null) {
+        loadedCategoryIds.add(categoryId);
+      }
+      return category;
+    });
+
+    if (newCategories.length) {
+      categories.push(...newCategories);
+    }
+    this.set("loadedCategoryIds", loadedCategoryIds);
+
+    return records;
   }
 
   #transformTags(tags: SiteTopTag[] | undefined): Tag[] {

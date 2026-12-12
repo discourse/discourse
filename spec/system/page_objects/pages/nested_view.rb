@@ -672,10 +672,12 @@ module PageObjects
       end
 
       def change_notification_level(level)
-        find(
-          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn",
-        ).click
-        find(".notifications-tracking-btn[data-level-id='#{level}']").click
+        PageObjects::Components::NotificationsTracking
+          .new(
+            ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn",
+          )
+          .toggle
+          .select_level_id(level)
         self
       end
 

@@ -1,7 +1,10 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import Category from "discourse/models/category";
+import PermissionType from "discourse/models/permission-type";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 acceptance("CategoryChooser", function (needs) {
   needs.user();
@@ -26,5 +29,24 @@ acceptance("CategoryChooser", function (needs) {
     await visit("/new-topic?category_id=1");
 
     assert.strictEqual(selectKit(".category-chooser").header().value(), "1");
+  });
+});
+
+acceptance("CategoryChooser - new select controls", function (needs) {
+  needs.user();
+  needs.settings({
+    allow_uncategorized_topics: false,
+    enable_new_select_controls: true,
+  });
+
+  test("a new topic from a category the user cannot post in offers it disabled", async function (assert) {
+    await visit("/");
+    Category.findById(1).permission = PermissionType.READONLY;
+    await visit("/new-topic?category_id=1");
+    await dSelect("#reply-control .category-input .d-select-category").open();
+
+    assert
+      .dom(".d-select__option[data-value='1']")
+      .hasAttribute("aria-disabled", "true");
   });
 });

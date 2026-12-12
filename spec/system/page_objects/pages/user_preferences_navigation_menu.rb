@@ -9,8 +9,14 @@ module PageObjects
       end
 
       def has_navigation_menu_categories_preference?(*categories)
-        category_selector_header = page.find(".category-selector .select-kit-header-wrapper")
-        category_selector_header.has_content?(categories.map(&:name).join(", "))
+        if find(".category-selector, .d-select-category").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".d-select-category").has_selected_names?(
+            *categories.map(&:name),
+          )
+        else
+          category_selector_header = page.find(".category-selector .select-kit-header-wrapper")
+          category_selector_header.has_content?(categories.map(&:name).join(", "))
+        end
       end
 
       def has_navigation_menu_tags_preference?(*tags)

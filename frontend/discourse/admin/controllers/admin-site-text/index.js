@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import discourseDebounce from "discourse/lib/debounce";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 let lastSearch;
@@ -70,6 +71,13 @@ export default class AdminSiteTextIndexController extends Controller {
 
   get availableThemes() {
     return this.extras.themes ?? [];
+  }
+
+  /** The themes, named with their id because several can share a name. */
+  get themeOptions() {
+    return this.availableThemes.map((theme) =>
+      selectOption(theme, { label: `${theme.name} #${theme.id}` })
+    );
   }
 
   get siteTexts() {

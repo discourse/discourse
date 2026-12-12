@@ -10,6 +10,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import PollBreakdownChart from "discourse/plugins/poll/discourse/components/poll-breakdown-chart";
 import PollBreakdownOption from "discourse/plugins/poll/discourse/components/poll-breakdown-option";
@@ -146,17 +147,34 @@ export default class PollBreakdownModal extends Component {
 
         <div class="poll-breakdown-body">
           <div class="poll-breakdown-body-header">
-            <label class="poll-breakdown-body-header-label">{{i18n
-                "poll.breakdown.breakdown"
-              }}</label>
+            <label
+              class="poll-breakdown-body-header-label"
+              id="poll-breakdown-label"
+            >
+              {{~i18n "poll.breakdown.breakdown"~}}
+            </label>
 
-            <ComboBox
-              class="poll-breakdown-dropdown"
-              @content={{this.groupableUserFields}}
-              @nameProperty="label"
-              @onChange={{this.setGrouping}}
-              @value={{this.groupedBy}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="poll-breakdown-dropdown"
+                @ariaLabelledBy="poll-breakdown-label"
+                @clearMode="never"
+                @labelField="label"
+                @onChange={{this.setGrouping}}
+                @options={{this.groupableUserFields}}
+                @value={{this.groupedBy}}
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                class="poll-breakdown-dropdown"
+                @content={{this.groupableUserFields}}
+                @nameProperty="label"
+                @onChange={{this.setGrouping}}
+                @value={{this.groupedBy}}
+              />
+            {{/if}}
           </div>
 
           <div class="poll-breakdown-charts">

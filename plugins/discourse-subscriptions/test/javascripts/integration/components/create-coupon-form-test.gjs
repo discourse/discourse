@@ -2,6 +2,7 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import CreateCouponForm from "discourse/plugins/discourse-subscriptions/discourse/components/create-coupon-form";
 
 module("Integration | Component | CreateCouponForm", function (hooks) {
@@ -35,5 +36,27 @@ module("Integration | Component | CreateCouponForm", function (hooks) {
       },
       "passes the form values to create"
     );
+  });
+
+  test("picks the discount type with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let created;
+    const create = (params) => (created = params);
+    const cancel = () => {};
+
+    await render(
+      <template>
+        <CreateCouponForm @cancel={{cancel}} @create={{create}} />
+      </template>
+    );
+
+    assert.dom(".combo-box").doesNotExist();
+    assert.dSelect(".discount-type").hasLabel("Amount");
+    assert.dom(".discount-type").hasAria("labelledby", /coupon-discount-label/);
+
+    await dSelect(".discount-type").select("percent");
+    await click(".btn-primary");
+
+    assert.strictEqual(created.discount_type, "percent");
   });
 });

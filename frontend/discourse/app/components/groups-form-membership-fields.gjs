@@ -4,6 +4,7 @@ import { Input } from "@ember/component";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import GroupFlairInputs from "discourse/components/group-flair-inputs";
+import GroupsFormEmailDomains from "discourse/components/groups-form-email-domains";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import withEventValue from "discourse/helpers/with-event-value";
@@ -12,6 +13,7 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import ListSetting from "discourse/select-kit/components/list-setting";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import DRadioButton from "discourse/ui-kit/d-radio-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const JoinMethodOption = <template>
@@ -31,6 +33,7 @@ const JoinMethodOption = <template>
 export default class GroupsFormMembershipFields extends Component {
   @service currentUser;
   @service site;
+  @service siteSettings;
 
   @tracked associatedGroups;
 
@@ -244,19 +247,36 @@ export default class GroupsFormMembershipFields extends Component {
         </label>
 
         {{#if this.canAdminGroup}}
-          <label class="groups-form-visibility-label">
+          <label
+            class="groups-form-visibility-label"
+            id="groups-form-visibility-level-label"
+          >
             {{i18n "admin.groups.manage.interaction.visibility_levels.title"}}
           </label>
 
-          <ComboBox
-            class="groups-form-visibility-level"
-            @content={{this.groupVisibilityLevelOptions}}
-            @name="alias"
-            @onChange={{fn (mut @model.visibility_level)}}
-            @options={{hash castInteger=true}}
-            @value={{@model.visibility_level}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-visibility-level"
+              @ariaLabelledBy="groups-form-visibility-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut @model.visibility_level)}}
+              @options={{this.groupVisibilityLevelOptions}}
+              @value={{@model.visibility_level}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-visibility-level"
+              @content={{this.groupVisibilityLevelOptions}}
+              @name="alias"
+              @onChange={{fn (mut @model.visibility_level)}}
+              @options={{hash castInteger=true}}
+              @value={{@model.visibility_level}}
+              @valueProperty="value"
+            />
+          {{/if}}
 
           <div class="control-instructions">
             {{i18n
@@ -264,20 +284,37 @@ export default class GroupsFormMembershipFields extends Component {
             }}
           </div>
 
-          <label class="groups-form-members-visibility-label">
+          <label
+            class="groups-form-members-visibility-label"
+            id="groups-form-members-visibility-level-label"
+          >
             {{i18n
               "admin.groups.manage.interaction.members_visibility_levels.title"
             }}
           </label>
 
-          <ComboBox
-            class="groups-form-members-visibility-level"
-            @content={{this.visibilityLevelOptions}}
-            @name="alias"
-            @onChange={{fn (mut @model.members_visibility_level)}}
-            @value={{this.membersVisibilityLevel}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-members-visibility-level"
+              @ariaLabelledBy="groups-form-members-visibility-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut @model.members_visibility_level)}}
+              @options={{this.visibilityLevelOptions}}
+              @value={{this.membersVisibilityLevel}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-members-visibility-level"
+              @content={{this.visibilityLevelOptions}}
+              @name="alias"
+              @onChange={{fn (mut @model.members_visibility_level)}}
+              @value={{this.membersVisibilityLevel}}
+              @valueProperty="value"
+            />
+          {{/if}}
 
           {{#if this.membersVisibilityPrivate}}
             <div class="control-instructions">
@@ -301,17 +338,27 @@ export default class GroupsFormMembershipFields extends Component {
             }}
           </label>
 
-          <ListSetting
-            class="group-form-automatic-membership-automatic"
-            @choices={{this.emailDomains}}
-            @name="automatic_membership"
-            @nameProperty={{null}}
-            @onChange={{this.onChangeEmailDomainsSetting}}
-            @options={{hash allowAny=true}}
-            @settingName="name"
-            @value={{this.emailDomains}}
-            @valueProperty={{null}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <GroupsFormEmailDomains
+              class="group-form-automatic-membership-automatic input-xxlarge"
+              @domains={{this.emailDomains}}
+              @id="automatic_membership"
+              @onChange={{this.onChangeEmailDomainsSetting}}
+            />
+          {{else}}
+            <ListSetting
+              class="group-form-automatic-membership-automatic"
+              @choices={{this.emailDomains}}
+              @name="automatic_membership"
+              @nameProperty={{null}}
+              @onChange={{this.onChangeEmailDomainsSetting}}
+              @options={{hash allowAny=true}}
+              @settingName="name"
+              @value={{this.emailDomains}}
+              @valueProperty={{null}}
+            />
+          {{/if}}
 
           <div class="control-instructions">
             {{i18n
@@ -326,16 +373,29 @@ export default class GroupsFormMembershipFields extends Component {
               }}
             </label>
 
-            <ListSetting
-              class="group-form-automatic-membership-associated-groups"
-              @choices={{this.associatedGroups}}
-              @name="automatic_membership_associated_groups"
-              @nameProperty="label"
-              @onChange={{fn (mut @model.associated_group_ids)}}
-              @settingName="name"
-              @value={{@model.associatedGroupIds}}
-              @valueProperty="id"
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="group-form-automatic-membership-associated-groups input-xxlarge"
+                @id="automatic_membership_associated_groups"
+                @labelField="label"
+                @multiple={{true}}
+                @onChange={{fn (mut @model.associated_group_ids)}}
+                @options={{this.associatedGroups}}
+                @value={{@model.associatedGroupIds}}
+              />
+            {{else}}
+              <ListSetting
+                class="group-form-automatic-membership-associated-groups"
+                @choices={{this.associatedGroups}}
+                @name="automatic_membership_associated_groups"
+                @nameProperty="label"
+                @onChange={{fn (mut @model.associated_group_ids)}}
+                @settingName="name"
+                @value={{@model.associatedGroupIds}}
+                @valueProperty="id"
+              />
+            {{/if}}
           {{/if}}
         </div>
 
@@ -351,18 +411,33 @@ export default class GroupsFormMembershipFields extends Component {
           <label class="control-label">{{i18n
               "admin.groups.manage.membership.effects"
             }}</label>
-          <label for="grant_trust_level">{{i18n
-              "admin.groups.manage.membership.trust_levels_title"
-            }}</label>
+          <label
+            for="grant_trust_level"
+            id="groups-form-grant-trust-level-label"
+          >{{i18n "admin.groups.manage.membership.trust_levels_title"}}</label>
 
-          <ComboBox
-            class="groups-form-grant-trust-level"
-            @content={{this.trustLevelOptions}}
-            @name="grant_trust_level"
-            @onChange={{fn (mut @model.grant_trust_level)}}
-            @value={{this.groupTrustLevel}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-grant-trust-level"
+              @ariaLabelledBy="groups-form-grant-trust-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut @model.grant_trust_level)}}
+              @options={{this.trustLevelOptions}}
+              @value={{this.groupTrustLevel}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-grant-trust-level"
+              @content={{this.trustLevelOptions}}
+              @name="grant_trust_level"
+              @onChange={{fn (mut @model.grant_trust_level)}}
+              @value={{this.groupTrustLevel}}
+              @valueProperty="value"
+            />
+          {{/if}}
           <label>
             <Input
               class="groups-form-primary-group"

@@ -4,6 +4,9 @@ import Form from "discourse/components/form";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+import { ITEMS } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import DSelect from "discourse/ui-kit/select/d-select";
 
 module(
   "Integration | Component | FormKit | Controls | Custom",
@@ -87,6 +90,69 @@ module(
         tooltip < control,
         `the tooltip fits its text (${tooltip}), not the control (${control})`
       );
+    });
+
+    test("FormKit value reads use single and multiple DSelect root hooks", async function (assert) {
+      const data = { fruit: 1, fruits: [1] };
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field @name="fruit" @title="Fruit" @type="custom" as |field|>
+              <field.Control>
+                <DSelect
+                  @onChange={{field.set}}
+                  @options={{ITEMS}}
+                  @value={{field.value}}
+                  @variant="static"
+                />
+              </field.Control>
+            </form.Field>
+            <form.Field
+              @name="fruits"
+              @title="Fruits"
+              @type="custom"
+              as |field|
+            >
+              <field.Control>
+                <DSelect
+                  @multiple={{true}}
+                  @onChange={{field.set}}
+                  @options={{ITEMS}}
+                  @value={{field.value}}
+                  @variant="button"
+                />
+              </field.Control>
+            </form.Field>
+          </Form>
+        </template>
+      );
+      const form = formKit();
+      assert.strictEqual(
+        form.field("fruit").value(),
+        "1",
+        "single value is a string"
+      );
+      assert.strictEqual(
+        form.field("fruits").value(),
+        "1",
+        "multiple value is a string"
+      );
+      await form.field("fruit").select(3);
+      await form.field("fruits").select(2);
+      assert.strictEqual(
+        form.field("fruit").value(),
+        "3",
+        "single value reflects selection"
+      );
+      assert.strictEqual(
+        form.field("fruits").value(),
+        "1,2",
+        "multiple values stay comma joined"
+      );
+      assert.form().field("fruits").hasValue("1,2");
+      assert
+        .dom(".d-select__panel")
+        .doesNotExist("FormKit selection closes the panel");
     });
   }
 );

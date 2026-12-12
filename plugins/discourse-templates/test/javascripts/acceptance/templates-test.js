@@ -14,6 +14,7 @@ import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import TemplatesFixtures from "../fixtures/templates-fixtures.js";
 
@@ -231,6 +232,82 @@ acceptance("discourse-templates", function (needs) {
     assert
       .dom(".templates-list .template-item")
       .exists({ count: 1 }, "preserves selected tag across composer sessions");
+  });
+});
+
+async function selectCategoryWithNewControls() {
+  await dSelect(".category-input .d-select-category").select(2);
+}
+
+async function openTemplatesPanel() {
+  await click(".toolbar-menu__options-trigger");
+  await click(`button[title="${i18n("templates.insert_template")}"]`);
+}
+
+acceptance("discourse-templates | new select controls", function (needs) {
+  needs.settings({
+    discourse_templates_enabled: true,
+    allow_uncategorized_topics: true,
+    tagging_enabled: true,
+    enable_new_select_controls: true,
+  });
+  needs.user({
+    can_use_templates: true,
+  });
+
+  needs.pretender(templatesPretender);
+
+  test("Filtering by tags with the new select controls", async function (assert) {
+    await visit("/");
+
+    await click("#create-topic");
+    await selectCategoryWithNewControls();
+    await openTemplatesPanel();
+
+    assert
+      .dom(".templates-filter-bar .d-select-tag-filter")
+      .exists("renders the new tag drop");
+
+    const tagDrop = dSelect(".templates-filter-bar .d-select-tag-filter");
+    await tagDrop.search("cupcake");
+    await tagDrop.selectByName("cupcakes");
+    assert
+      .dom(".templates-list .template-item")
+      .exists({ count: 1 }, "filters replies by tag");
+
+    await click("#template-item-1 .templates-apply");
+
+    assert
+      .dom(".d-editor-input")
+      .includesValue(
+        "Cupcake ipsum dolor sit amet cotton candy cheesecake jelly. Candy canes sugar plum soufflé sweet roll jelly-o danish jelly muffin. I love jelly-o powder topping carrot cake toffee.",
+        "inserts the template in the composer"
+      );
+  });
+
+  test("Remembers selected tag between openings with the new select controls", async function (assert) {
+    await visit("/");
+
+    await click("#create-topic");
+    await selectCategoryWithNewControls();
+    await openTemplatesPanel();
+
+    const tagDrop = dSelect(".templates-filter-bar .d-select-tag-filter");
+    await tagDrop.search("cupcake");
+    await tagDrop.selectByName("cupcakes");
+    assert.dom(".templates-list .template-item").exists({ count: 1 });
+
+    await click("#reply-control .toggle-save-and-close");
+
+    await click("#create-topic");
+    await selectCategoryWithNewControls();
+    await openTemplatesPanel();
+    assert
+      .dom(".templates-list .template-item")
+      .exists({ count: 1 }, "preserves selected tag across composer sessions");
+    assert
+      .dom(".templates-filter-bar .d-select-tag-filter")
+      .hasAttribute("data-name", "cupcakes", "shows the remembered tag");
   });
 });
 

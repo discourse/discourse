@@ -4,6 +4,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DModal from "discourse/ui-kit/d-modal";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class BlogThemeVariables extends Component {
@@ -35,15 +36,28 @@ export default class BlogThemeVariables extends Component {
             @value={{this.editor.variableQuery}}
             {{on "keydown" this.editor.preventSearchSubmit}}
           />
-          <DNativeSelect
-            aria-label={{i18n "blog.admin.sample_article"}}
-            @includeNone={{false}}
-            @onChange={{this.editor.selectArticle}}
-            @value={{this.editor.selectedArticle}}
-            as |select|
-          >{{#each this.editor.articleOptions as |article|}}<select.Option
-                @value={{article.id}}
-              >{{article.title}}</select.Option>{{/each}}</DNativeSelect>
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.editor.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="blog-theme-variables__article"
+              @clearMode="never"
+              @labelField="title"
+              @onChange={{this.editor.selectArticle}}
+              @options={{this.editor.articleOptions}}
+              @texts={{hash ariaLabel=(i18n "blog.admin.sample_article")}}
+              @value={{this.editor.selectedArticle}}
+            />
+          {{else}}
+            <DNativeSelect
+              aria-label={{i18n "blog.admin.sample_article"}}
+              @includeNone={{false}}
+              @onChange={{this.editor.selectArticle}}
+              @value={{this.editor.selectedArticle}}
+              as |select|
+            >{{#each this.editor.articleOptions as |article|}}<select.Option
+                  @value={{article.id}}
+                >{{article.title}}</select.Option>{{/each}}</DNativeSelect>
+          {{/if}}
         </div>
         <ul class="blog-theme-variables__list">
           {{#each this.editor.variables as |variable|}}

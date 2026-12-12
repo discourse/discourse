@@ -20,6 +20,7 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -211,16 +212,30 @@ export default <template>
             {{/if}}
 
             <div class="sort-by inline-form">
-              <label>
+              <label id="search-sort-by-label">
                 {{i18n "search.sort_by"}}
               </label>
-              <ComboBox
-                @content={{@controller.sortOrders}}
-                @id="search-sort-by"
-                @onChange={{@controller.setSortOrder}}
-                @options={{hash castInteger=true}}
-                @value={{@controller.sortOrder}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  @ariaLabelledBy="search-sort-by-label"
+                  @clearMode="never"
+                  @id="search-sort-by"
+                  @onChange={{@controller.setSortOrder}}
+                  @options={{@controller.sortOrders}}
+                  @placement="bottom-end"
+                  @value={{@controller.sortOrder}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@controller.sortOrders}}
+                  @id="search-sort-by"
+                  @onChange={{@controller.setSortOrder}}
+                  @options={{hash castInteger=true}}
+                  @value={{@controller.sortOrder}}
+                />
+              {{/if}}
             </div>
           </div>
         {{/if}}

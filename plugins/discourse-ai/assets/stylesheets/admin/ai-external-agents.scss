@@ -54,6 +54,21 @@
   &__candidate-status {
     margin-inline-start: auto;
   }
+
+  // The state of a bot's key sits across from its name.
+  &__bots .d-select__option-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--space-4);
+    flex: 1;
+  }
+
+  &__bots .avatar {
+    margin-inline-end: var(--space-1);
+    vertical-align: middle;
+  }
 }
 
 .ai-external-agent-editor__cards {

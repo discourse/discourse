@@ -9,6 +9,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import {
   defaultBlog,
@@ -24,6 +25,7 @@ function withoutSlash(path) {
 export default class BlogArticleSettings extends Component {
   @service dialog;
   @service site;
+  @service siteSettings;
 
   @tracked kind = this.#savedKind;
   @tracked saving = false;
@@ -190,13 +192,10 @@ export default class BlogArticleSettings extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.site.blogs as |blog|}}
-                  <select.Option
-                    @value={{blog.id}}
-                  >{{blog.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @options={{this.site.blogs}}
+              />
             </form.Field>
           {{/if}}
           <form.Field
@@ -271,14 +270,31 @@ export default class BlogArticleSettings extends Component {
                 as |field|
               >
                 <field.Control>
-                  <UserChooser
-                    @onChange={{field.set}}
-                    @options={{hash
-                      maximum=10
-                      excludedUsernames=@model.coAuthorExclusions
-                    }}
-                    @value={{field.value}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectUser
+                      @describedBy={{field.describedBy}}
+                      @disabled={{field.disabled}}
+                      @exclude={{@model.coAuthorExclusions}}
+                      @id={{field.id}}
+                      @invalid={{if field.error true false}}
+                      @maximum={{10}}
+                      @multiple={{true}}
+                      @onChange={{field.set}}
+                      @texts={{hash ariaLabel=field.title}}
+                      @value={{field.value}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    <UserChooser
+                      @onChange={{field.set}}
+                      @options={{hash
+                        maximum=10
+                        excludedUsernames=@model.coAuthorExclusions
+                      }}
+                      @value={{field.value}}
+                    />
+                  {{/if}}
                 </field.Control>
               </form.Field>
               <form.Field

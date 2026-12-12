@@ -264,7 +264,8 @@ interface DVirtualListSignature<T> {
     /**
      * Distance from the end, in px, that still counts as resting at the end.
      * Governs whether `@anchor="bottom"` follows an append, and whether a row
-     * resize preserves the at-end position.
+     * resize preserves the at-end position. A top-anchored list resting at its
+     * start stays there, even when it is short enough to also be at its end.
      *
      * Defaults to the engine's own 1px, which means "exactly at the end". A
      * bottom-anchored list almost always wants this higher, so that a reader

@@ -364,6 +364,10 @@
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
+
+  .d-select {
+    min-width: max-content; // keeps the status on one line beside the buttons on phones
+  }
 }
 
 .web-hook-events-listing {

@@ -149,12 +149,11 @@ export default class CredentialModal extends Component {
                 @includeNone={{i18n
                   "discourse_workflows.credentials.select_type"
                 }}
-                as |c|
-              >
-                {{#each this.typeOptions as |option|}}
-                  <c.Option @value={{option.value}}>{{option.label}}</c.Option>
-                {{/each}}
-              </field.Control>
+                @labelField="label"
+                @options={{this.typeOptions}}
+                @valueField="value"
+                @variant="static"
+              />
             </form.Field>
           {{/if}}
 

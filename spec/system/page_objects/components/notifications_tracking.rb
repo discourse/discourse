@@ -15,13 +15,13 @@ module PageObjects
       end
 
       def select_level_id(id)
-        content.find("[data-level-id='#{id}']").click
+        # TODO (select-kit-replacement-cleanup): Drop the first selector after rollout.
+        content.find("[data-level-id='#{id}'], [role='option'][data-value='#{id}']").click
         self
       end
 
       def select_level_name(name)
-        content.find("[data-level-name='#{name}']").click
-        self
+        select_level_id(NotificationLevels.all[name.to_sym])
       end
 
       def has_selected_level_name?(name)

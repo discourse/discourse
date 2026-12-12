@@ -9,10 +9,12 @@ import DButton from "discourse/ui-kit/d-button";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import { i18n } from "discourse-i18n";
 import ChatChannelChooser from "discourse/plugins/chat/discourse/components/chat-channel-chooser";
+import ChatChannelSelect from "discourse/plugins/chat/discourse/components/chat-channel-select";
 
 export default class ChatIncomingWebhookEditForm extends Component {
   @service toasts;
   @service router;
+  @service siteSettings;
 
   get formData() {
     return {
@@ -107,21 +109,37 @@ export default class ChatIncomingWebhookEditForm extends Component {
         <field.Control />
       </form.Field>
 
-      <form.Field
-        @name="chat_channel_id"
-        @title={{i18n "chat.incoming_webhooks.post_to"}}
-        @type="custom"
-        @validation="required"
-        as |field|
-      >
-        <field.Control>
-          <ChatChannelChooser
-            @content={{@chatChannels}}
-            @onChange={{field.set}}
-            @value={{field.value}}
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <form.Field
+          @name="chat_channel_id"
+          @title={{i18n "chat.incoming_webhooks.post_to"}}
+          @type="select"
+          @validation="required"
+          as |field|
+        >
+          <field.Control
+            @clearMode="never"
+            @recipe={{component ChatChannelSelect options=@chatChannels}}
           />
-        </field.Control>
-      </form.Field>
+        </form.Field>
+      {{else}}
+        <form.Field
+          @name="chat_channel_id"
+          @title={{i18n "chat.incoming_webhooks.post_to"}}
+          @type="custom"
+          @validation="required"
+          as |field|
+        >
+          <field.Control>
+            <ChatChannelChooser
+              @content={{@chatChannels}}
+              @onChange={{field.set}}
+              @value={{field.value}}
+            />
+          </field.Control>
+        </form.Field>
+      {{/if}}
 
       <form.Field
         @description={{i18n "chat.incoming_webhooks.emoji_instructions"}}

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Translated Chat setting options" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   it "shows translated options and defaults for the preferred index and archive status" do

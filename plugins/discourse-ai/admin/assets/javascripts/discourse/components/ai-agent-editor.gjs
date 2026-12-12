@@ -20,6 +20,8 @@ import Group from "discourse/models/group";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import AiAgentCollapsableExample from "discourse/plugins/discourse-ai/discourse/components/ai-agent-example";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
@@ -112,10 +114,15 @@ export default class AgentEditor extends Component {
       "high",
       "xhigh",
       "max",
-    ].map((id) => ({
-      id,
-      name: i18n(`discourse_ai.ai_agent.thinking_effort_options.${id}`),
-    }));
+    ].map((id) =>
+      selectOption(
+        {
+          id,
+          name: i18n(`discourse_ai.ai_agent.thinking_effort_options.${id}`),
+        },
+        id === "default" ? { divider: "after" } : undefined
+      )
+    );
   }
 
   get forcedToolStrategies() {
@@ -677,6 +684,7 @@ export default class AgentEditor extends Component {
           <field.Control>
             <AiLlmSelector
               class="ai-agent-editor__llms"
+              @field={{field}}
               @llms={{@agents.resultSetMeta.llms}}
               @onChange={{fn this.onDefaultLlmChange form data}}
               @value={{field.value}}
@@ -706,11 +714,27 @@ export default class AgentEditor extends Component {
           as |field|
         >
           <field.Control>
-            <GroupChooser
-              @content={{this.allGroups}}
-              @onChange={{field.set}}
-              @value={{data.allowed_group_ids}}
-            />
+            {{! TODO (select-kit-replacement-cleanup) }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelectGroup
+                @describedBy={{field.describedBy}}
+                @disabled={{field.disabled}}
+                @id={{field.id}}
+                @invalid={{if field.error true false}}
+                @multiple={{true}}
+                @onChange={{field.set}}
+                @options={{this.allGroups}}
+                @texts={{hash ariaLabel=field.title}}
+                @value={{data.allowed_group_ids}}
+              />
+            {{else}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              <GroupChooser
+                @content={{this.allGroups}}
+                @onChange={{field.set}}
+                @value={{data.allowed_group_ids}}
+              />
+            {{/if}}
           </field.Control>
         </form.Field>
 
@@ -735,13 +759,11 @@ export default class AgentEditor extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.maxPixelValues as |pixelValue|}}
-                <select.Option
-                  @value={{pixelValue.id}}
-                >{{pixelValue.name}}</select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @options={{this.maxPixelValues}}
+              @variant="static"
+            />
           </form.Field>
         {{/if}}
 
@@ -783,13 +805,10 @@ export default class AgentEditor extends Component {
           @type="select"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.thinkingEffortValues as |effort|}}
-              <select.Option
-                @value={{effort.id}}
-              >{{effort.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{this.thinkingEffortValues}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -952,6 +971,7 @@ export default class AgentEditor extends Component {
               <AiToolSelector
                 @content={{this.subagentCandidates field.value}}
                 @disabled={{data.system}}
+                @field={{field}}
                 @onChange={{field.set}}
                 @value={{field.value}}
               />

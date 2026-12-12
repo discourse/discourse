@@ -18,6 +18,7 @@ import DCopyButton from "discourse/ui-kit/d-copy-button";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DModal from "discourse/ui-kit/d-modal";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const MIN_NAME_LENGTH = 4;
@@ -26,15 +27,34 @@ const CREATE_TYPES = [
   { name: i18n("admin.customize.theme.component"), value: COMPONENTS },
 ];
 
-const TypeSelect = <template>
-  <div class="label">{{i18n "admin.customize.theme.create_type"}}</div>
-  <ComboBox
-    @content={{CREATE_TYPES}}
-    @onChange={{@onChange}}
-    @value={{@value}}
-    @valueProperty="value"
-  />
-</template>;
+class TypeSelect extends Component {
+  @service siteSettings;
+
+  <template>
+    <div class="label" id="install-theme-type-label">
+      {{i18n "admin.customize.theme.create_type"}}
+    </div>
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if this.siteSettings.enable_new_select_controls}}
+      <DSelect
+        @ariaLabelledBy="install-theme-type-label"
+        @clearMode="never"
+        @onChange={{@onChange}}
+        @options={{CREATE_TYPES}}
+        @value={{@value}}
+        @valueField="value"
+        @variant="static"
+      />
+    {{else}}
+      <ComboBox
+        @content={{CREATE_TYPES}}
+        @onChange={{@onChange}}
+        @value={{@value}}
+        @valueProperty="value"
+      />
+    {{/if}}
+  </template>
+}
 
 export default class InstallThemeModal extends Component {
   @service store;

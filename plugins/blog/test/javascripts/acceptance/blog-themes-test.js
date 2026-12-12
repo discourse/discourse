@@ -21,6 +21,7 @@ import {
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 function completionLabels() {
   return [
@@ -1275,6 +1276,99 @@ acceptance("Blog themes", function (needs) {
       currentURL(),
       "/admin/plugins/blog/themes",
       "old bookmarks open the themes index"
+    );
+  });
+  test("previews with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    pretender.post("/admin/plugins/blog/theme-authoring/preview.json", () =>
+      response({ url: "about:blank#preview" })
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click(".blog-theme-editor__preview-draft");
+
+    const page = ".blog-theme-preview__page";
+    assert
+      .dom(`${page}[role='combobox']`)
+      .hasAttribute("aria-label", "Page to preview");
+    await dSelect(page).open();
+    assert
+      .dSelect(page)
+      .hasOptions([
+        "index",
+        "archive",
+        "article",
+        "page",
+        "about",
+        "not_found",
+      ]);
+    await dSelect(page).select("article");
+
+    assert
+      .dSelect(".blog-theme-preview__article")
+      .hasValue(1, "article previews select the published article");
+
+    await dSelect(".blog-theme-preview__size").select("mobile");
+    assert
+      .dom(".blog-theme-preview__frame")
+      .hasAttribute("data-size", "mobile");
+  });
+
+  test("the variable reference picks a sample article with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await click(".blog-theme-editor__customize");
+    await click(".blog-theme-editor__variables");
+
+    const article = ".blog-theme-variables__article";
+    assert
+      .dom(`${article} [role='combobox']`)
+      .hasAttribute("aria-label", "Sample published article");
+    assert.dSelect(article).hasValue(1);
+    await dSelect(article).open();
+    assert.dSelect(article).hasOptionName("Published sample");
+  });
+
+  test("new themes start from a grouped theme list with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const builtIn = {
+      ...active,
+      id: "default",
+      name: "Default",
+      revision: 1,
+      preset: true,
+    };
+    const bundled = {
+      ...builtIn,
+      id: "discourse-blog",
+      name: "Discourse Blog",
+    };
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes: [builtIn, bundled, draft], active: draft })
+    );
+
+    await visit("/admin/plugins/blog/themes/new");
+
+    const startFrom = ".blog-theme-editor__start-from .d-select";
+    assert.dSelect(startFrom).hasValue("default");
+    assert
+      .dom(`${startFrom} [role='combobox']`)
+      .hasAttribute(
+        "aria-labelledby",
+        new RegExp(`\\b${find(".blog-theme-editor__start-from label").id}\\b`)
+      );
+
+    await dSelect(startFrom).open();
+    assert
+      .dom(".d-select__group-header")
+      .exists({ count: 2 }, "included themes and saved drafts are grouped");
+
+    await dSelect(startFrom).select("discourse-blog");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/blog/themes/new?from=discourse-blog"
     );
   });
 });

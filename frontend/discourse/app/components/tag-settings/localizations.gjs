@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default class TagSettingsLocalizations extends Component {
@@ -17,10 +18,7 @@ export default class TagSettingsLocalizations extends Component {
       [...supported, ...committed, this.args.locale].filter(Boolean)
     );
 
-    return allLocales.map((value) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
-    }));
+    return allLocales.map((value) => this.languageNameLookup.findLocale(value));
   }
 
   <template>
@@ -31,11 +29,11 @@ export default class TagSettingsLocalizations extends Component {
       @type="select"
       as |field|
     >
-      <field.Control as |select|>
-        {{#each this.selectableLocales as |locale|}}
-          <select.Option @value={{locale.value}}>{{locale.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+      <field.Control
+        @options={{this.selectableLocales}}
+        @recipe={{component DSelectLocale locales=this.selectableLocales}}
+        @valueField="value"
+      />
     </@form.Field>
 
     <@form.Section @title={{i18n "tagging.settings.localizations"}}>
@@ -67,13 +65,14 @@ export default class TagSettingsLocalizations extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each this.selectableLocales as |locale|}}
-                    <select.Option
-                      @value={{locale.value}}
-                    >{{locale.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{this.selectableLocales}}
+                  @recipe={{component
+                    DSelectLocale
+                    locales=this.selectableLocales
+                  }}
+                  @valueField="value"
+                />
               </collection.Field>
             </row.Col>
 

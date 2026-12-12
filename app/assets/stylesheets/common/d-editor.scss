@@ -372,6 +372,25 @@
     justify-content: center;
   }
 
+  .toolbar-popup-select.d-select__trigger {
+    width: auto;
+    font-size: var(--font-down-1);
+    gap: 0;
+    margin: 0;
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--primary-high);
+    border-radius: var(--d-border-radius);
+
+    .d-select__leading-icon {
+      color: currentcolor;
+    }
+
+    .discourse-no-touch &:hover {
+      background-color: var(--d-hover);
+    }
+  }
+
   &.--replaced-toolbar {
     animation: float-left ease 0.2s 1 forwards;
 
@@ -451,6 +470,18 @@
   }
 
   .translation-selector-dropdown {
+    &.d-select {
+      flex-shrink: 0;
+      width: auto;
+      font-size: var(--font-down-1);
+      background: transparent;
+      border-color: var(--primary-low-mid);
+
+      &:hover {
+        background: var(--primary-low);
+      }
+    }
+
     .select-kit-header {
       --d-button-default-bg-color: transparent;
       --d-button-default-bg-color--hover: var(--primary-low);

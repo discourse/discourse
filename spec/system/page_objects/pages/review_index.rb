@@ -9,17 +9,28 @@ module PageObjects
       end
 
       def filter_by_type(name)
-        select_filter("review.filters.type.title", name)
+        select_filter("review-filter-type-label", name)
       end
 
       def filter_by_reason(name)
-        select_filter("review.filters.score_type.title", name)
+        select_filter("review-filter-score-type-label", name)
+      end
+
+      def filter_by_claimed_by(username)
+        select = filter_select("review-filter-claimed-by-label")
+        if select.is_a?(PageObjects::Components::UiKit::DSelect)
+          select.search(username)
+          select.select_value(username)
+        else
+          select.expand
+          select.search(username)
+          select.select_row_by_value(username)
+        end
+        self
       end
 
       def has_reason?(name)
-        within(filter_container("review.filters.score_type.title")) do
-          page.has_css?(".select-kit-header", text: name)
-        end
+        filter_select("review-filter-score-type-label").has_selected_name?(name)
       end
 
       def expand_filters
@@ -30,21 +41,25 @@ module PageObjects
         find(".reviewable-filters-actions .refresh").click
       end
 
-      def claimed_by_select
-        PageObjects::Components::SelectKit.new(".claimed-by .select-kit")
-      end
-
       private
 
-      def select_filter(label_key, name)
-        within(filter_container(label_key)) do
-          PageObjects::Components::SelectKit.new(".select-kit").select_row_by_name(name)
+      def select_filter(label_id, name)
+        select = filter_select(label_id)
+        if select.is_a?(PageObjects::Components::UiKit::DSelect)
+          select.select_name(name)
+        else
+          select.select_row_by_name(name)
         end
         self
       end
 
-      def filter_container(label_key)
-        find(".filter-label", exact_text: I18n.t("js.#{label_key}")).find(:xpath, "..")
+      def filter_select(label_id)
+        selector = "##{label_id} ~ .d-select, ##{label_id} ~ .select-kit"
+        if find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at("##{label_id} ~ .d-select")
+        else
+          PageObjects::Components::SelectKit.new("##{label_id} ~ .select-kit")
+        end
       end
     end
   end

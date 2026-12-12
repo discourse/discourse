@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
+import { guidFor } from "@ember/object/internals";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import type { ComponentLike } from "@glint/template";
@@ -15,12 +16,18 @@ import {
   TIME_SHORTCUT_TYPES,
   timeShortcuts,
 } from "discourse/lib/time-shortcut";
+import { removeAccents } from "discourse/lib/utilities";
 import type User from "discourse/models/user";
 import FutureDateInputSelectorUntyped, {
   FORMAT,
 } from "discourse/select-kit/components/future-date-input-selector";
 import type SiteSettingsService from "discourse/services/site-settings";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import type {
+  SelectRecord,
+  SelectValue,
+} from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 /** Legacy global supplied by the application, without introducing a module import. */
@@ -93,6 +100,9 @@ interface DFutureDateInputSignature {
     /** The translation key of the label. */
     label?: string;
 
+    /** Names the select when there is no visible label. */
+    ariaLabel?: string;
+
     /** The CSS classes of the label. */
     labelClasses?: string;
 
@@ -130,7 +140,14 @@ class InputState {
  */
 export default class DFutureDateInput extends Component<DFutureDateInputSignature> {
   @service declare currentUser: User;
-  @service declare siteSettings: SiteSettingsService;
+
+  /** TODO(typescript-pending): Remove the extension when the settings factory exposes its runtime keys. */
+  @service
+  declare siteSettings: SiteSettingsService & {
+    enable_new_select_controls: boolean;
+  };
+
+  labelId = `future-date-input-label-${guidFor(this)}`;
 
   #state = new InputState();
 
@@ -204,9 +221,41 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
     });
   }
 
+  /** Matches the typed text against a shortcut's name or its date. */
+  @action
+  filterShortcut(record: SelectRecord, term: string): boolean {
+    const { name, timeFormatted } = record as unknown as SelectorShortcut;
+    const folded = removeAccents(term);
+    return [name, timeFormatted].some((text) =>
+      removeAccents(text ?? "")
+        .toLowerCase()
+        .includes(folded)
+    );
+  }
+
   @action
   onChangeSelection(selection: string | null) {
     this.state.selection = selection;
+  }
+
+  /**
+   * Holds the picked shortcut and reports its time. The legacy selector reports the time
+   * itself; the custom shortcut reports nothing until a date is picked.
+   */
+  @action
+  onChangeShortcut(value: SelectValue) {
+    const id = typeof value === "string" ? value : null;
+    this.state.selection = id;
+
+    if (id === null) {
+      this.args.onChangeInput?.(null);
+      return;
+    }
+
+    const time = this.shortcuts.find((shortcut) => shortcut.id === id)?.time;
+    if (id !== TIME_SHORTCUT_TYPES.CUSTOM && time) {
+      this.args.onChangeInput?.(time.locale("en").format(FORMAT));
+    }
   }
 
   @action
@@ -266,19 +315,52 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
     <div class="future-date-input" ...attributes>
       {{#unless @noRelativeOptions}}
         <div class="control-group">
-          <label class={{@labelClasses}}>
+          <label class={{@labelClasses}} id={{this.labelId}}>
             {{#if @displayLabelIcon}}{{dIcon
                 @displayLabelIcon
               }}{{/if}}{{this.displayLabel}}
           </label>
-          <FutureDateInputSelector
-            @clearable={{@clearable}}
-            @content={{this.shortcuts}}
-            @onChange={{this.onChangeSelection}}
-            @onChangeInput={{@onChangeInput}}
-            @options={{hash none="time_shortcut.select_timeframe"}}
-            @value={{this.state.selection}}
-          />
+          {{! TODO (select-kit-replacement-cleanup) }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="future-date-input__select"
+              @ariaLabelledBy={{if this.displayLabel this.labelId}}
+              @clearMode={{if @clearable "button"}}
+              @descriptionField="timeFormatted"
+              @filterBy={{this.filterShortcut}}
+              @iconField="icon"
+              @identifier="future-date-input"
+              @onChange={{this.onChangeShortcut}}
+              @options={{this.shortcuts}}
+              @texts={{hash
+                ariaLabel=@ariaLabel
+                placeholder=(i18n "time_shortcut.select_timeframe")
+              }}
+              @value={{this.state.selection}}
+              @variant="typeahead"
+            >
+              <:selection as |option|>
+                <span class="future-date-input__selection">
+                  {{option.label}}
+                  {{#if option.description}}
+                    <span class="future-date-input__selection-date">
+                      {{option.description}}
+                    </span>
+                  {{/if}}
+                </span>
+              </:selection>
+            </DSelect>
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup) }}
+            <FutureDateInputSelector
+              @clearable={{@clearable}}
+              @content={{this.shortcuts}}
+              @onChange={{this.onChangeSelection}}
+              @onChangeInput={{@onChangeInput}}
+              @options={{hash none="time_shortcut.select_timeframe"}}
+              @value={{this.state.selection}}
+            />
+          {{/if}}
         </div>
       {{/unless}}
 

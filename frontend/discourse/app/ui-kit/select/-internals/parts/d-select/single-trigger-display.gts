@@ -1,0 +1,335 @@
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
+import { concat } from "@ember/helper";
+import DAsyncContent from "discourse/ui-kit/d-async-content";
+import DSkeleton from "discourse/ui-kit/d-skeleton";
+import type DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
+import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
+import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
+import SelectEngine, {
+  type SelectLoadRequest,
+  type SelectRecord,
+  type SelectResolvedOption,
+  type SelectValue,
+} from "discourse/ui-kit/select/select-engine";
+
+interface SingleTriggerDisplaySignature {
+  /** The component's arguments. */
+  Args: {
+    /** Whether asynchronous selection work is pending. */
+    pending: boolean;
+    /** The current bound selection. */
+    value?: SelectValue;
+    /** The headless selection engine. */
+    engine: SelectEngine;
+    /** The stable helper for variant-specific presentation state. */
+    presenter: DSelectPresenter;
+    /** The id of the currently rendered listbox. */
+    listboxId?: string;
+    /** Whether the menu is expanded. */
+    expanded: boolean;
+    /** The consumer's placeholder text. */
+    placeholder?: string;
+    /** Whether query editing has begun. */
+    editing: boolean;
+    /** Whether focus is inside the trigger input. */
+    triggerFocused: boolean;
+    /** The combobox element id. */
+    id?: string;
+    /** Whether the combobox is invalid. */
+    invalid?: boolean;
+    /** External description ids for the combobox. */
+    describedBy?: string;
+    /** Id of the resting selection presentation. */
+    selectionId: string;
+    /** Whether the consumer supplied custom selection markup. */
+    hasSelectionBlock: boolean;
+    /** Whether the consumer supplied custom markup for a selection that is still resolving. */
+    hasSelectionLoadingBlock: boolean;
+    /** Whether the consumer supplied custom markup for a held value that cannot be resolved. */
+    hasUnresolvedBlock: boolean;
+    /** Resolves the bound selection into its display record. */
+    resolveSelection: (
+      value: unknown,
+      request?: SelectLoadRequest
+    ) => SelectRecord | Promise<SelectRecord | undefined> | undefined;
+    /** Opens the menu. */
+    showMenu: () => void;
+    /** Closes the menu. */
+    closeMenu: () => void;
+    /** Determines whether focus should select the displayed label. */
+    shouldSelectOnFocus: () => boolean;
+    /** Handles focus leaving the desktop query input. */
+    onBlur: (event: FocusEvent) => void;
+    /** Handles query editing. */
+    onEdit: () => void;
+    /** Handles parsed pastes on the desktop query input. */
+    onPaste: (event: ClipboardEvent) => void | Promise<void>;
+    /** Captures the desktop query input. */
+    registerInput: (element: HTMLElement) => void;
+    /** Handles selection-removal keys on the query input. */
+    onInputKeydown: (event: KeyboardEvent) => void;
+    /** Handles focus entering the desktop query input. */
+    onFocus: () => void;
+    /** Whether the keyboard-occlusion correction should run. */
+    shouldCorrectKeyboardOcclusion: () => boolean;
+  };
+  /** The call site's blocks, passed through. */
+  Blocks: {
+    /** Custom markup for the selected record. */
+    selection?: [
+      /** The held option, as the select resolved it. */
+      option: SelectResolvedOption,
+    ];
+    /** Custom markup shown in place of a selection while it resolves. */
+    selectionLoading?: [];
+    /** Custom markup for a held value that cannot be resolved. */
+    unresolved?: [
+      /** The held option the select could not resolve. */
+      option: SelectResolvedOption,
+    ];
+  };
+}
+
+/**
+ * What a single select's trigger shows: the held value, or the query input while a typeahead is
+ * edited. On mobile the input moves into the modal panel.
+ */
+const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature> =
+  <template>
+    {{#if @presenter.isTypeahead}}
+      {{! Desktop: [selection] [input] [caret]. With a :selection block the label is a sibling,
+        shown at rest and hidden while the field is focused. On mobile the input is in the modal
+        panel. }}
+      {{! The held value's resolve stays mounted while the query is edited, so typing never
+        aborts it; only what it shows is hidden. }}
+      {{#if @presenter.isMobileTypeahead}}
+        {{#if (or @pending @engine.hasValue)}}
+          <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
+            <:loading>
+              {{#unless @editing}}
+                <span class="d-select__presentation --loading">
+                  {{~#if @hasSelectionLoadingBlock~}}
+                    {{yield to="selectionLoading"}}
+                  {{~else~}}
+                    <DSkeleton @variant="text" />
+                  {{~/if~}}
+                </span>
+              {{/unless}}
+            </:loading>
+            <:content as |selected|>
+              {{#unless @editing}}
+                <span class="d-select__presentation">
+                  {{#if selected}}
+                    <HeldValue
+                      @engine={{@engine}}
+                      @icon={{not @presenter.icon}}
+                      @record={{selected}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
+                  {{/if}}
+                </span>
+              {{/unless}}
+            </:content>
+          </DAsyncContent>
+        {{else if @presenter.heldNoneLabel}}
+          {{#unless @editing}}
+            <span class="d-select__presentation">
+              {{@presenter.heldNoneLabel}}
+            </span>
+          {{/unless}}
+        {{else if @placeholder}}
+          {{#unless @editing}}
+            <span class="d-select__presentation">
+              <span class="d-select__placeholder">
+                {{@placeholder}}
+              </span>
+            </span>
+          {{/unless}}
+        {{/if}}
+      {{else if @hasSelectionBlock}}
+        {{#if (or @pending @engine.hasValue)}}
+          <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
+            <:loading>
+              {{#if (and (not @editing) (or @pending (not @triggerFocused)))}}
+                <span
+                  class="d-select__presentation --beside-input --loading"
+                  id={{@selectionId}}
+                >
+                  {{~#if @hasSelectionLoadingBlock~}}
+                    {{yield to="selectionLoading"}}
+                  {{~else~}}
+                    <DSkeleton @variant="text" />
+                  {{~/if~}}
+                </span>
+              {{/if}}
+            </:loading>
+            <:content as |selected|>
+              {{! The label moves into the input on focus, so the icon stays beside it. }}
+              {{#if selected}}
+                {{#unless (or @editing @presenter.icon)}}
+                  <HeldValue
+                    @engine={{@engine}}
+                    @icon={{true}}
+                    @label={{false}}
+                    @record={{selected}}
+                  />
+                {{/unless}}
+              {{/if}}
+              {{#if (and (not @editing) (or @pending (not @triggerFocused)))}}
+                <span
+                  class="d-select__presentation --beside-input"
+                  id={{@selectionId}}
+                >
+                  {{#if selected}}
+                    <HeldValue
+                      @engine={{@engine}}
+                      @icon={{false}}
+                      @record={{selected}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
+                  {{/if}}
+                </span>
+              {{/if}}
+            </:content>
+          </DAsyncContent>
+        {{/if}}
+      {{else if (or @pending @engine.hasValue)}}
+        <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
+          <:loading>
+            {{#unless @editing}}
+              <span class="d-select__presentation --loading">
+                {{#if @hasSelectionLoadingBlock}}
+                  {{yield to="selectionLoading"}}
+                {{else}}
+                  <DSkeleton @variant="text" />
+                {{/if}}
+              </span>
+            {{/unless}}
+          </:loading>
+          <:content as |selected|>
+            {{! The label is the input's value, which is empty while a change is pending. }}
+            {{#if selected}}
+              {{#unless (or @editing @pending @presenter.icon)}}
+                <HeldValue
+                  @engine={{@engine}}
+                  @icon={{true}}
+                  @label={{false}}
+                  @record={{selected}}
+                />
+              {{/unless}}
+            {{/if}}
+          </:content>
+        </DAsyncContent>
+      {{/if}}
+      {{#if @presenter.isDesktopTypeahead}}
+        {{#let
+          (and @hasSelectionBlock @engine.hasValue (not @triggerFocused))
+          as |showsHeld|
+        }}
+          <ComboboxQueryInput
+            aria-busy={{if @pending "true"}}
+            aria-invalid={{if @invalid "true"}}
+            aria-required={{if @engine.ariaRequired "true"}}
+            id={{@id}}
+            @ariaOwns={{true}}
+            {{! Only the resting held value needs a description. Pending feedback can also
+              render while focused, when the input must not describe that sibling. }}
+            @describedBy={{concat (if showsHeld @selectionId) " " @describedBy}}
+            @disabled={{@presenter.isDisabled}}
+            @displayValue={{if
+              (or @pending showsHeld)
+              ""
+              @presenter.fallbackSelectionLabel
+            }}
+            @editing={{@editing}}
+            @engine={{@engine}}
+            @expanded={{@expanded}}
+            @label={{@presenter.ariaLabelText}}
+            @labelledBy={{@presenter.ariaLabelledBy}}
+            @listboxId={{@listboxId}}
+            @onBlur={{@onBlur}}
+            @onEdit={{@onEdit}}
+            @onOpen={{@showMenu}}
+            @onRequestClose={{@closeMenu}}
+            {{! No placeholder once a value is chosen: the value is shown either in this input
+              (default) or in the sibling selection presentation (with a :selection block),
+              so a placeholder would otherwise sit next to it. }}
+            @placeholder={{unless
+              (or @pending @presenter.showsValue)
+              @placeholder
+            }}
+            @registerInput={{@registerInput}}
+            @selectLabelOnAppear={{@hasSelectionBlock}}
+            @shouldSelectOnFocus={{@shouldSelectOnFocus}}
+            {{on "paste" @onPaste}}
+            {{keepAboveKeyboard @shouldCorrectKeyboardOcclusion}}
+            {{on "keydown" @onInputKeydown}}
+            {{on "focus" @onFocus}}
+          />
+        {{/let}}
+      {{/if}}
+    {{else if @presenter.iconOnly}}
+      {{! Icon-only trigger: the leading icon and caret (from TriggerFrame) are the whole
+        control; the selected value and placeholder text are suppressed. }}
+    {{else}}
+      <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
+        <:loading>
+          {{~#if @hasSelectionLoadingBlock~}}
+            {{yield to="selectionLoading"}}
+          {{~else~}}
+            <DSkeleton @variant="text" />
+          {{~/if~}}
+        </:loading>
+        <:content as |selected|>
+          {{#if selected}}
+            <span class="d-select__value">
+              <HeldValue
+                @engine={{@engine}}
+                @icon={{not @presenter.icon}}
+                @record={{selected}}
+                @selectionBlock={{@hasSelectionBlock}}
+                @unresolvedBlock={{@hasUnresolvedBlock}}
+              >
+                <:selection as |option|>
+                  {{~yield option to="selection"~}}
+                </:selection>
+                <:unresolved as |option|>
+                  {{~yield option to="unresolved"~}}
+                </:unresolved>
+              </HeldValue>
+            </span>
+          {{/if}}
+        </:content>
+        <:empty>
+          {{#if @presenter.heldNoneLabel}}
+            <span class="d-select__value">
+              {{@presenter.heldNoneLabel}}
+            </span>
+          {{else if @placeholder}}
+            <span class="d-select__placeholder">
+              {{@placeholder}}
+            </span>
+          {{/if}}
+        </:empty>
+      </DAsyncContent>
+    {{/if}}
+  </template>;
+
+export default SingleTriggerDisplay;

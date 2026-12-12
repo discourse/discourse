@@ -127,12 +127,6 @@ export default class UpsertCategoryAppearance extends Component {
     ];
   }
 
-  /** Converts the native select's string value back to the boolean option value. */
-  @action
-  async onSortAscendingSet(value, { name, set }) {
-    await set(name, value === null ? null : value === "true");
-  }
-
   @action
   async onSortOrderSet(value, { name, set }) {
     await set(name, value);
@@ -225,14 +219,10 @@ export default class UpsertCategoryAppearance extends Component {
     >
       <field.Control
         @nonePlaceholder={{i18n "category.sort_options.default"}}
-        as |select|
-      >
-        {{#each this.availableViews as |availableView|}}
-          <select.Option
-            @value={{availableView.value}}
-          >{{availableView.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+        @options={{this.availableViews}}
+        @valueField="value"
+        @variant="static"
+      />
     </@form.Field>
 
     <@form.Field
@@ -244,12 +234,10 @@ export default class UpsertCategoryAppearance extends Component {
     >
       <field.Control
         @nonePlaceholder={{i18n "category.sort_options.default"}}
-        as |select|
-      >
-        {{#each this.topPeriods as |period|}}
-          <select.Option @value={{period.value}}>{{period.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+        @options={{this.topPeriods}}
+        @valueField="value"
+        @variant="static"
+      />
     </@form.Field>
 
     <@form.Field
@@ -262,33 +250,26 @@ export default class UpsertCategoryAppearance extends Component {
     >
       <field.Control
         @nonePlaceholder={{i18n "category.sort_options.default"}}
-        as |select|
-      >
-        {{#each this.sortOrders as |sort|}}
-          <select.Option @value={{sort.value}}>{{sort.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+        @options={{this.sortOrders}}
+        @valueField="value"
+        @variant="static"
+      />
     </@form.Field>
 
     {{#unless this.isDefaultSortOrder}}
       <@form.Field
         @format="max"
         @name="sort_ascending"
-        @onSet={{this.onSortAscendingSet}}
         @title={{i18n "category.sort_direction"}}
         @type="select"
         as |field|
       >
         <field.Control
           @nonePlaceholder={{i18n "category.sort_options.default"}}
-          as |select|
-        >
-          {{#each this.sortAscendingOptions as |option|}}
-            <select.Option
-              @value={{option.value}}
-            >{{option.name}}</select.Option>
-          {{/each}}
-        </field.Control>
+          @options={{this.sortAscendingOptions}}
+          @valueField="value"
+          @variant="static"
+        />
       </@form.Field>
     {{/unless}}
 
@@ -301,12 +282,10 @@ export default class UpsertCategoryAppearance extends Component {
     >
       <field.Control
         @nonePlaceholder={{i18n "category.sort_options.default"}}
-        as |select|
-      >
-        {{#each this.listFilters as |filter|}}
-          <select.Option @value={{filter.value}}>{{filter.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+        @options={{this.listFilters}}
+        @valueField="value"
+        @variant="static"
+      />
     </@form.Field>
 
     {{#if this.isParentCategory}}
@@ -328,13 +307,12 @@ export default class UpsertCategoryAppearance extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.subcategoryListStyles as |style|}}
-              <select.Option
-                @value={{style.value}}
-              >{{style.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.subcategoryListStyles}}
+            @valueField="value"
+            @variant="static"
+          />
         </@form.Field>
       {{/if}}
     {{/if}}

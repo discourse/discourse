@@ -70,6 +70,7 @@ export default class RagOptionsFk extends Component {
           <field.Control>
             <AiLlmSelector
               class="ai-agent-editor__llms"
+              @field={{field}}
               @llms={{this.visionLlms}}
               @onChange={{field.set}}
               @value={{field.value}}

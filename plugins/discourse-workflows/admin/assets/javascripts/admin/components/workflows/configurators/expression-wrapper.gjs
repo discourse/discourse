@@ -232,8 +232,9 @@ export default class ExpressionWrapper extends Component {
       this.workflowsNodeTypes.expressionContext.item_prefix || "$json";
     const variableId = resolveVariableId(variable, prefix);
 
+    // A select's own inputs hold labels and searches, never the field's value.
     const control = event.currentTarget.querySelector(
-      "textarea, input[type='text']"
+      "textarea, input[type='text']:not(.d-select *)"
     );
     if (control && schemaType(this.args.schema) === "string") {
       const value = control.value ?? "";

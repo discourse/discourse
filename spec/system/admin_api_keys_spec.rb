@@ -1,6 +1,8 @@
 #frozen_string_literal: true
 
 describe "Admin API Keys Page" do
+  with_select_controls(false)
+
   fab!(:current_user, :admin)
   fab!(:bot)
 

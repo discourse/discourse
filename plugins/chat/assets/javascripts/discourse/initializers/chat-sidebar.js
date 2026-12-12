@@ -271,7 +271,10 @@ function channelListOptionsAction(section, menuService) {
     action: (event) => {
       menuService.show(event.currentTarget, {
         component: ChatChannelListSidebarMenu,
-        contentRole: "menu",
+        // A menu can't hold the select controls its rows are.
+        contentRole: helperContext().siteSettings.enable_new_select_controls
+          ? "dialog"
+          : "menu",
         identifier: "chat-channel-list-options-menu",
         modalForMobile: true,
         placement: "right-start",

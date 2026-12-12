@@ -14,10 +14,7 @@ module PageObjects
       end
 
       def select_applies_to(applies_to)
-        dropdown = PageObjects::Components::SelectKit.new(".admin-flag-form__applies-to")
-        dropdown.expand
-        dropdown.select_row_by_value(applies_to)
-        dropdown.collapse
+        form.field("appliesTo").select(applies_to)
         self
       end
 

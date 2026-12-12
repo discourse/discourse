@@ -349,14 +349,17 @@ html.composer-open:not(.has-full-page-chat) {
 
     @include viewport.until(sm) {
       .mini-tag-chooser,
-      .category-chooser {
+      .category-chooser,
+      .d-select-tag,
+      .d-select-category {
         z-index: z("base");
       }
     }
 
     .archetype-private_message & {
       // PMs don't have categories, so we need a wider tag input
-      .mini-tag-chooser {
+      .mini-tag-chooser,
+      .d-select-tag {
         width: 100%;
         max-width: 100%;
       }
@@ -371,7 +374,8 @@ html.composer-open:not(.has-full-page-chat) {
     margin: 0 0 8px 0;
     min-width: 0;
 
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       display: flex;
       flex: 1 0 auto;
       max-width: 100%;
@@ -387,6 +391,10 @@ html.composer-open:not(.has-full-page-chat) {
         color: var(--primary-high);
         white-space: nowrap;
         text-overflow: ellipsis;
+      }
+
+      &.d-select__trigger {
+        color: var(--primary-high);
       }
 
       .select-kit-body {
@@ -475,17 +483,20 @@ html.composer-open:not(.has-full-page-chat) {
     position: relative;
     margin: 0 0 0.5em 0;
     flex-grow: 1;
+    min-width: 0;
 
     @include viewport.until(sm) {
       width: 100%;
       max-width: 50%;
     }
 
-    .mini-tag-chooser {
+    .mini-tag-chooser,
+    .d-select-tag {
       z-index: z("composer", "dropdown");
       width: 100%;
 
-      .select-kit-header {
+      .select-kit-header,
+      &.d-select__trigger {
         color: var(--primary-high);
       }
     }
@@ -693,7 +704,9 @@ html.composer-open:not(.has-full-page-chat) {
         }
       }
 
-      #private-message-users,
+      // TODO (select-kit-replacement-cleanup): Drop the id with select-kit. The new select
+      // control puts it on its query input, which must keep sharing the chips' row.
+      #private-message-users:not(.d-select__input),
       .users-input {
         width: 100%;
         flex: 0 0 auto;

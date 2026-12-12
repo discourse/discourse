@@ -10,11 +10,13 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default class GroupList extends Component {
   @service currentUser;
   @service router;
+  @service siteSettings;
 
   get types() {
     const types = [];
@@ -72,13 +74,29 @@ export default class GroupList extends Component {
             {{on "input" (withEventValue @onFilterChanged)}}
           />
 
-          <ComboBox
-            class="groups-header-filters-type"
-            @content={{this.types}}
-            @onChange={{@onTypeChanged}}
-            @options={{hash clearable=true none="groups.index.filter"}}
-            @value={{@type}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-header-filters-type"
+              @clearMode="button"
+              @onChange={{@onTypeChanged}}
+              @options={{this.types}}
+              @texts={{hash
+                ariaLabel=(i18n "groups.index.group_type")
+                placeholder=(i18n "groups.index.filter")
+              }}
+              @value={{@type}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-header-filters-type"
+              @content={{this.types}}
+              @onChange={{@onTypeChanged}}
+              @options={{hash clearable=true none="groups.index.filter"}}
+              @value={{@type}}
+            />
+          {{/if}}
         </div>
       </div>
 

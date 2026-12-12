@@ -7,7 +7,8 @@
     font-size: var(--font-down-1);
   }
 
-  .list-controls .combo-box .combo-box-header {
+  .list-controls .combo-box .combo-box-header,
+  .list-controls .d-select__trigger.--control:not(.--multiple) {
     &:hover {
       background-color: var(--primary-100);
     }
@@ -28,6 +29,29 @@
   .select-kit.combo-box.tag-drop .caret-icon,
   .select-kit.combo-box.solved-status-filter .selected-name {
     color: var(--primary);
+  }
+
+  .d-tag-drop__selection,
+  .list-controls
+    .d-select__trigger.--control:not(.--multiple)
+    :is(.d-select__placeholder, .d-select__caret) {
+    color: var(--primary);
+  }
+
+  .list-controls
+    .d-select__trigger.--control:not(.--multiple)
+    .d-select__caret {
+    font-size: var(--font-down-1);
+  }
+
+  .list-controls .d-select__trigger.--control:not(.--multiple) {
+    &[aria-expanded="true"],
+    &:focus,
+    &:active {
+      background-color: var(--primary-100);
+      outline: none;
+      border-color: var(--primary-300);
+    }
   }
 
   .select-kit .select-kit-header.btn-default {

@@ -5,6 +5,7 @@ import UserNotificationSchedule from "discourse/components/user-notification-sch
 import lazyHash from "discourse/helpers/lazy-hash";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -15,15 +16,32 @@ export default <template>
       class="controls controls-dropdown"
       data-setting-name="user-like-notification-frequency"
     >
-      <label>{{i18n "user.like_notification_frequency.title"}}</label>
-      <ComboBox
-        @content={{@controller.likeNotificationFrequencies}}
-        @onChange={{fn
-          (mut @controller.model.user_option.like_notification_frequency)
-        }}
-        @value={{@controller.model.user_option.like_notification_frequency}}
-        @valueProperty="value"
-      />
+      <label id="user-like-notification-frequency-label">{{i18n
+          "user.like_notification_frequency.title"
+        }}</label>
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelect
+          @ariaLabelledBy="user-like-notification-frequency-label"
+          @clearMode="never"
+          @onChange={{fn
+            (mut @controller.model.user_option.like_notification_frequency)
+          }}
+          @options={{@controller.likeNotificationFrequencies}}
+          @value={{@controller.model.user_option.like_notification_frequency}}
+          @valueField="value"
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          @content={{@controller.likeNotificationFrequencies}}
+          @onChange={{fn
+            (mut @controller.model.user_option.like_notification_frequency)
+          }}
+          @value={{@controller.model.user_option.like_notification_frequency}}
+          @valueProperty="value"
+        />
+      {{/if}}
     </div>
 
     <PreferenceCheckbox

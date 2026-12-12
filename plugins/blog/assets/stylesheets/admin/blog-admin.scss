@@ -347,7 +347,8 @@
     align-items: center;
     gap: var(--space-2);
 
-    .d-native-select {
+    .d-native-select,
+    .d-select {
       width: auto;
       min-width: 10rem;
       max-width: 100%;
@@ -392,7 +393,8 @@
       min-width: 0;
     }
 
-    .d-native-select {
+    .d-native-select,
+    .d-select {
       width: auto;
       min-width: 12rem;
       max-width: 100%;

@@ -2,15 +2,19 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import DSelect from "discourse/ui-kit/select/d-select";
 import I18n, { i18n } from "discourse-i18n";
 
 const ACTIONS = ["delete", "delete_all", "delete_replies", "edit", "none"];
 
 export default class AdminPenaltyPostAction extends Component {
+  @service siteSettings;
+
   @tracked confirmDeleteAll = false;
 
   get editing() {
@@ -68,16 +72,29 @@ export default class AdminPenaltyPostAction extends Component {
   <template>
     <div ...attributes>
       <div class="penalty-post-controls">
-        <label>
+        <label id="penalty-post-actions-label">
           <div class="penalty-post-label">
             {{trustHTML (i18n "admin.user.penalty_post_actions")}}
           </div>
         </label>
-        <ComboBox
-          @content={{this.penaltyActions}}
-          @onChange={{@onChangePostAction}}
-          @value={{@postAction}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="penalty-post-action"
+            @ariaLabelledBy="penalty-post-actions-label"
+            @clearMode="never"
+            @onChange={{@onChangePostAction}}
+            @options={{this.penaltyActions}}
+            @value={{@postAction}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.penaltyActions}}
+            @onChange={{@onChangePostAction}}
+            @value={{@postAction}}
+          />
+        {{/if}}
       </div>
 
       {{#if this.editing}}
