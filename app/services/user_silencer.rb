@@ -78,62 +78,30 @@ class UserSilencer
   def hide_posts
     return unless @user.trust_level == TrustLevel[0]
 
-    loop do
-      busy_topic_id = nil
-      Post.transaction(requires_new: true) do
-        newly_hidden_ids =
-          DB.query_single(
-            <<~SQL,
-              UPDATE posts
-              SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
-              WHERE user_id = :user_id
-                AND created_at > :since
-                AND deleted_at IS NULL
-                AND NOT hidden
-              RETURNING id
-            SQL
-            user_id: @user.id,
-            since: 24.hours.ago,
-            reason_id: Post.hidden_reasons[:new_user_spam_threshold_reached],
-          )
-
-        topic_ids =
-          Post
-            .where(user_id: @user.id, post_number: 1)
-            .where("created_at > ?", 24.hours.ago)
-            .pluck(:topic_id)
-        # Hide handlers can invalidate both current and former topics of a moved post.
-        affected_ids = topic_ids | Post.where(id: newly_hidden_ids).pluck(:topic_id)
-        affected_ids |=
-          MovedPost
-            .where(new_post_id: newly_hidden_ids)
-            .where("old_post_id = new_post_id")
-            .pluck(:old_topic_id)
-        topics = Topic.with_deleted.where(id: affected_ids).order(:id)
-        locked_ids = topics.lock("FOR UPDATE SKIP LOCKED").pluck(:id)
-        busy_topic_id = topics.where.not(id: locked_ids).pick(:id)
-        raise ActiveRecord::Rollback if busy_topic_id
-
-        unless topic_ids.empty?
-          Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
-          TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
-          CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
-        end
-
-        DiscourseEvent.trigger(:before_bulk_post_hidden, affected_ids) if newly_hidden_ids.size > 1
-        Post
-          .where(id: newly_hidden_ids)
-          .find_each { |post| DiscourseEvent.trigger(:post_hidden, post) }
-      end
-      break unless busy_topic_id
-
-      # A post move may own the topic and need one of our posts. Wait after releasing the posts,
-      # then release that topic before retrying in the original lock order.
-      Topic.transaction(requires_new: true) do
-        Topic.with_deleted.where(id: busy_topic_id).lock.pick(:id)
-        raise ActiveRecord::Rollback
-      end
+    newly_hidden_ids =
+      DB.query_single(
+        <<~SQL,
+          UPDATE posts
+          SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
+          WHERE user_id = :user_id AND created_at > :since AND deleted_at IS NULL AND NOT hidden
+          RETURNING id
+        SQL
+        user_id: @user.id,
+        since: 24.hours.ago,
+        reason_id: Post.hidden_reasons[:new_user_spam_threshold_reached],
+      )
+    topic_ids =
+      Post
+        .where(user_id: @user.id, post_number: 1)
+        .where("created_at > ?", 24.hours.ago)
+        .pluck(:topic_id)
+    unless topic_ids.empty?
+      Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
+      TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
+      CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
     end
+
+    Post.where(id: newly_hidden_ids).find_each { |post| DiscourseEvent.trigger(:post_hidden, post) }
   end
 
   def unsilence

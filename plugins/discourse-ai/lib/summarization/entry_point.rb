@@ -136,14 +136,7 @@ module DiscourseAi
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
 
-        # Stored summaries survive disabling the plugin.
-        DiscourseEvent.on(:before_bulk_post_hidden) do |topic_ids| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          AiSummary.lock_for_topics!(topic_ids)
-        end
-
-        DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          AiSummary.drop_for_hidden_post!(post)
-        end
+        plugin.on(:post_hidden) { |post| AiSummary.drop_since!(post.topic_id) }
 
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)
@@ -166,23 +159,11 @@ module DiscourseAi
           )
         end
 
-        # Wait until all replies have moved before locking summaries shared with hides.
-        DiscourseEvent.on(:posts_moved) do |args| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          backfill =
-            SiteSetting.discourse_ai_enabled && SiteSetting.ai_summarization_enabled &&
-              !SiteSetting.ai_summary_backfill_maximum_topics_per_hour.zero?
-          topic_ids = [args[:original_topic_id], args[:destination_topic_id]].compact.uniq
-          AiSummary.lock_for_topics!(backfill ? topic_ids : [args[:original_topic_id]])
+        plugin.on(:posts_moved) do |args|
+          if SiteSetting.discourse_ai_enabled && SiteSetting.ai_summarization_enabled &&
+               !SiteSetting.ai_summary_backfill_maximum_topics_per_hour.zero?
+            topic_ids = [args[:original_topic_id], args[:destination_topic_id]].compact.uniq
 
-          if args[:min_moved_regular_reply_number]
-            AiSummary.drop_for_moved_replies!(
-              args[:original_topic_id],
-              args[:min_moved_regular_reply_number],
-              args[:earliest_moved_regular_reply_at],
-            )
-          end
-
-          if backfill
             # Mark existing summaries for regeneration by resetting highest_target_number
             AiSummary.where(target_type: "Topic", target_id: topic_ids).update_all(
               highest_target_number: 0,

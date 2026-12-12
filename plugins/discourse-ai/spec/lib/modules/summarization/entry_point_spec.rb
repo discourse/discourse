@@ -478,7 +478,7 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
-    it "drops the gist and summary when a new user is auto-silenced while AI is disabled" do
+    it "drops the gist and summary when silencing a new user hides their reply" do
       first_post = Fabricate(:post)
       reply =
         Fabricate(
@@ -489,71 +489,9 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       Fabricate(:topic_ai_gist, target: reply.topic, highest_target_number: reply.post_number)
       Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
 
-      SiteSetting.discourse_ai_enabled = false
-      UserSilencer.auto_silence(reply.user, Discourse.system_user)
-      SiteSetting.discourse_ai_enabled = true
+      UserSilencer.silence(reply.user, Discourse.system_user)
 
       expect(AiSummary.where(target: reply.topic)).to be_empty
-    end
-
-    it "keeps summaries that predate an auto-silenced user's reply" do
-      first_post = Fabricate(:post, created_at: 2.hours.ago)
-      StaffActionLogger.new(Discourse.system_user).log_topic_published(first_post.topic)
-      gist = Fabricate(:topic_ai_gist, target: first_post.topic)
-      freeze_time(1.hour.from_now)
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      reply = Fabricate(:post, topic: first_post.topic, user: user)
-      summary =
-        Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
-      # A timestamp change can move a summarized reply past the summary's update time.
-      summary.update_columns(updated_at: 30.minutes.ago)
-
-      UserSilencer.auto_silence(user, Discourse.system_user)
-
-      expect(AiSummary.where(target: reply.topic)).to contain_exactly(gist)
-    end
-
-    it "invalidates a gist when staff moved a reply's timestamp past its generation time" do
-      topic = Fabricate(:topic, created_at: 6.hours.ago)
-      Fabricate(:post, topic: topic, created_at: topic.created_at)
-      reply = Fabricate(:post, topic: topic, created_at: 4.hours.ago)
-      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: 1)
-      gist.update_columns(updated_at: 3.hours.ago)
-      previous_timestamp = topic.created_at
-      new_timestamp = 3.hours.ago
-
-      TopicTimestampChanger.new(topic: topic, timestamp: new_timestamp.to_f).change!
-      StaffActionLogger.new(Discourse.system_user).log_topic_timestamps_changed(
-        topic,
-        new_timestamp,
-        previous_timestamp,
-      )
-      expect(reply.reload.created_at).to be > gist.updated_at
-      reply.hide!(PostActionType.types[:inappropriate])
-
-      expect(AiSummary.exists?(gist.id)).to eq(false)
-    end
-
-    it "keeps the source gist when only a whisper moves" do
-      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
-      topic = Fabricate(:post).topic
-      admin = Fabricate(:admin)
-      whisper = Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper])
-      gist = Fabricate(:topic_ai_gist, target: topic)
-      PostMover.new(topic, admin, [whisper.id]).to_topic(Fabricate(:post).topic.id)
-
-      expect(whisper.reload.topic_id).not_to eq(topic.id)
-      expect(AiSummary.exists?(gist.id)).to eq(true)
-    end
-
-    it "clears the source gist on a move even when backfill is disabled" do
-      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
-      first = Fabricate(:post)
-      reply = Fabricate(:post, topic: first.topic, user: Fabricate(:user, trust_level: 0))
-      Fabricate(:topic_ai_gist, target: first.topic, highest_target_number: reply.post_number)
-      PostMover.new(first.topic, Fabricate(:admin), [reply.id]).to_topic(Fabricate(:post).topic.id)
-
-      expect(AiSummary.where(target: first.topic)).to be_empty
     end
 
     describe "post_destroyed event" do

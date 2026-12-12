@@ -40,50 +40,6 @@ class AiSummary < ActiveRecord::Base
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
 
-  # Match the lock order of an individual hide spanning multiple topics.
-  def self.lock_for_topics!(topic_ids)
-    where(target_type: "Topic", target_id: topic_ids).order(:id).lock.pluck(:id)
-  end
-
-  def self.drop_for_moved_replies!(source_id, number, created_at)
-    summaries_covering_post(source_id, number, created_at).delete_all
-  end
-
-  def self.summaries_covering_post(topic_id, number, created_at)
-    where(target_type: "Topic", target_id: topic_id).where(
-      <<~SQL,
-        updated_at >= :created_at OR highest_target_number = 0
-          OR highest_target_number >= :number
-          OR EXISTS (
-            SELECT 1 FROM user_histories
-            WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
-              AND user_histories.created_at >= ai_summaries.updated_at
-          )
-      SQL
-      created_at: created_at,
-      number: number,
-      topic_id: topic_id,
-      timestamp_changes: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
-    )
-  end
-  private_class_method :summaries_covering_post
-
-  def self.drop_for_hidden_post!(post)
-    transaction do
-      # Serialize with summary writes without blocking unrelated changes such as likes.
-      DB.exec("SELECT pg_advisory_xact_lock(hashtext('ai_summary_post'), :id)", id: post.id)
-      # Lock current and former summaries together so concurrent hides take them in ID order.
-      current = summaries_covering_post(post.topic_id, post.post_number, post.created_at)
-      moves = MovedPost.where(new_post_id: post.id, old_post_id: post.id)
-      previous =
-        where(target_type: "Topic", target_id: moves.select(:old_topic_id)).where(
-          "updated_at <= (?)",
-          moves.where("old_topic_id = ai_summaries.target_id").select("MAX(created_at)"),
-        )
-      where(id: current.or(previous).order(:id).lock.pluck(:id)).delete_all
-    end
-  end
-
   # Drops a topic's summaries, or only those updated since `time` when given.
   # When the block returns true, the stale summaries are kept, to be replaced in place.
   #
@@ -111,16 +67,6 @@ class AiSummary < ActiveRecord::Base
 
   def self.source_changed?(strategy, og_content, source_sha)
     summarized_ids = og_content.map { it[:id] }
-    if strategy.target.is_a?(Topic) && summarized_ids.any?
-      # Topic strategies identify posts by number. Never wait for a hide while holding the topic.
-      locks = DB.query_single(<<~SQL, topic_id: strategy.target.id, numbers: summarized_ids)
-        SELECT pg_try_advisory_xact_lock(hashtext('ai_summary_post'), id)
-        FROM posts
-        WHERE topic_id = :topic_id AND post_number IN (:numbers) AND NOT hidden AND deleted_at IS NULL
-      SQL
-      return true unless locks.size == summarized_ids.size && locks.all?
-    end
-
     current_content = strategy.targets_data.filter { summarized_ids.include?(it[:id]) }
     source_sha != build_source_sha(strategy, current_content)
   end
