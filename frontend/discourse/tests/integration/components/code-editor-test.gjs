@@ -6,6 +6,7 @@ import {
   find,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
   waitFor,
   waitUntil,
@@ -854,6 +855,42 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-lintRange-warning").hasText("bad");
   });
 
+  test("a throwing lint source does not interrupt an external replacement or later edits", async function (assert) {
+    const value = tracked("one");
+    const onChange = (text) => (value.value = text);
+    const failure = new Error("lint failed");
+    const errors = [];
+    const extensions = () => [
+      EditorView.exceptionSink.of((error) => errors.push(error)),
+      linter(({ state }) => {
+        if (state.doc.toString() === "nope") {
+          throw failure;
+        }
+        return [];
+      }),
+    ];
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language="json"
+          @onChange={{onChange}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+
+    value.value = "nope";
+    await settled();
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === "nope");
+    assert.true(errors.includes(failure));
+
+    codeEditorView().dispatch({ changes: { from: 4, insert: "!" } });
+    await settled();
+    assert.strictEqual(value.value, "nope!");
+  });
+
   test("clears JSON diagnostics when only lint configuration remains", async function (assert) {
     const language = tracked("json");
     const extensions = () => linter(null, { delay: 50 });
@@ -867,10 +904,13 @@ module("Integration | Component | code-editor", function (hooks) {
       </template>
     );
     await waitFor(".cm-lintRange-error");
+    await triggerEvent(".cm-lint-marker", "mouseover");
+    await waitFor(".cm-tooltip-lint");
     language.value = "text";
     await settled();
     assert.dom(".cm-lintRange-error").doesNotExist();
     assert.dom(".cm-lint-marker").doesNotExist();
+    assert.dom(".cm-tooltip-lint").doesNotExist();
   });
 
   test("ignores late lint results from the previous language", async function (assert) {

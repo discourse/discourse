@@ -535,20 +535,23 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
     // A replacement from outside is a new document: undoing back into the
     // old one would hand the caller stale content as if the user typed it.
     this.#suppressChange = true;
-    this.view.dispatch({
-      changes: { from: 0, to: this.view.state.doc.length, insert: value },
-      effects: this.#history.reconfigure([]),
-    });
-    this.view.dispatch({ effects: this.#history.reconfigure(history()) });
-    this.#lastValue = value;
+    try {
+      this.view.dispatch({
+        changes: { from: 0, to: this.view.state.doc.length, insert: value },
+        effects: this.#history.reconfigure([]),
+      });
+      this.view.dispatch({ effects: this.#history.reconfigure(history()) });
+      this.#lastValue = value;
 
-    if (this.args.lineWarnings?.length || this.#lastWarningsKey !== "[]") {
-      this.#lastWarningsKey = "";
-      this.updateWarnings();
-    } else {
-      forceLinting(this.view);
+      if (this.args.lineWarnings?.length || this.#lastWarningsKey !== "[]") {
+        this.#lastWarningsKey = "";
+        this.updateWarnings();
+      } else {
+        forceLinting(this.view);
+      }
+    } finally {
+      this.#suppressChange = false;
     }
-    this.#suppressChange = false;
   }
 
   @action
