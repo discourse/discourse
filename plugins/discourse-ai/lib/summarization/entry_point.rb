@@ -138,7 +138,12 @@ module DiscourseAi
 
         # Stored summaries survive disabling the plugin.
         DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          AiSummary.drop_since!(post.topic_id, post.created_at)
+          # Timestamps can be edited, and moves reset the post number bound to zero.
+          AiSummary.where(
+            "updated_at >= ? OR highest_target_number = 0 OR highest_target_number >= ?",
+            post.created_at,
+            post.post_number,
+          ).drop_since!(post.topic_id)
         end
 
         plugin.on(:post_revision_hidden) do |post_revision|

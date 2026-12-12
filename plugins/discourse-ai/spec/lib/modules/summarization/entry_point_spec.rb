@@ -502,7 +502,10 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       gist.update_columns(created_at: 1.hour.ago, updated_at: 1.hour.ago)
       user = Fabricate(:user, trust_level: TrustLevel[0])
       reply = Fabricate(:post, topic: first_post.topic, user: user)
-      Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
+      summary =
+        Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
+      # A timestamp change can move a summarized reply past the summary's update time.
+      summary.update_columns(updated_at: 30.minutes.ago)
 
       UserSilencer.auto_silence(user, Discourse.system_user)
 

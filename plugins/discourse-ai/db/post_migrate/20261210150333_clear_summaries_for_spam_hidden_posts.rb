@@ -10,7 +10,12 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
           SELECT 1 FROM posts
           WHERE posts.topic_id = ai_summaries.target_id
             AND posts.hidden
-            AND posts.created_at <= ai_summaries.updated_at
+            AND (posts.deleted_at IS NULL OR posts.deleted_at >= ai_summaries.updated_at)
+            AND (
+              posts.created_at <= ai_summaries.updated_at
+              OR ai_summaries.highest_target_number = 0
+              OR posts.post_number <= ai_summaries.highest_target_number
+            )
         )
     SQL
   end
