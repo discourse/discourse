@@ -403,7 +403,7 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
           <div style="width: 14em">
             <DSelect @options={{SHORT}}>
               <:footer as |state|>
-                {{#unless state.query}}
+                {{#unless state.appliedFilter}}
                   Showing the first fruit only. Keep typing to narrow them down.
                 {{/unless}}
               </:footer>
@@ -682,7 +682,7 @@ module(
               <span
                 class="custom-empty"
                 data-multiple={{if config.multiple "yes" "no"}}
-              >No match for {{state.query}}</span>
+              >No match for {{state.appliedFilter}}</span>
             </:empty>
           </DSelect>
         </template>
@@ -703,7 +703,8 @@ module(
         <template>
           <DSelect @identifier="test-select" @options={{ITEMS}}>
             <:empty as |state|>
-              <span class="custom-empty">No match for {{state.query}}</span>
+              <span class="custom-empty">No match for
+                {{state.appliedFilter}}</span>
             </:empty>
           </DSelect>
         </template>

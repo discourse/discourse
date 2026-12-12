@@ -913,8 +913,9 @@ module(
         .hasAttribute("data-name", "KIWI", "the hook remains the value label");
     });
 
-    test("local debounce retains the displayed query for creation and duplicate checks", async function (assert) {
+    test("local debounce retains the displayed query for creation, duplicate checks and extras", async function (assert) {
       const allowCreate = sinon.spy((filter) => filter === "ap");
+      const extraOptions = sinon.spy(() => []);
       const createOption = sinon.spy((filter) => ({
         id: `new:${filter}`,
         name: filter,
@@ -926,6 +927,7 @@ module(
             @allowCreate={{allowCreate}}
             @createOption={{createOption}}
             @debounce={{150}}
+            @extraOptions={{extraOptions}}
             @options={{ITEMS}}
           />
         </template>
@@ -937,6 +939,7 @@ module(
 
       allowCreate.resetHistory();
       createOption.resetHistory();
+      extraOptions.resetHistory();
       const typing = fillIn("[role='combobox']", "apple");
       try {
         await waitUntil(() => allowCreate.called);
@@ -956,12 +959,28 @@ module(
           createOption.args.every(([filter]) => filter === "ap"),
           "the factory sees only the displayed filter"
         );
+        assert.deepEqual(
+          [
+            ...new Set(
+              extraOptions.args.map(
+                ([snapshot]) => `${snapshot.filter}|${snapshot.appliedFilter}`
+              )
+            ),
+          ],
+          ["apple|ap"],
+          "extras see the typed text and the search the shown rows answer"
+        );
       } finally {
         await typing;
       }
       assert
         .dom("[role='option'].--create")
         .doesNotExist("the settled exact label no longer offers creation");
+      assert.strictEqual(
+        extraOptions.lastCall.args[0].appliedFilter,
+        "apple",
+        "once the new rows show, extras see their search"
+      );
     });
   }
 );

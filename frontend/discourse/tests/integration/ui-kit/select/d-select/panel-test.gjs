@@ -181,7 +181,7 @@ class PanelBlocksHost extends Component {
     >
       <:listHeader as |state|>
         <span class="test-list-header">
-          <span class="test-query">{{state.query}}</span>
+          <span class="test-query">{{state.appliedFilter}}</span>
           <span class="test-pending">{{if state.pending "yes" "no"}}</span>
           <span class="test-skeleton">
             {{~if state.showingSkeleton "yes" "no"~}}
@@ -189,7 +189,7 @@ class PanelBlocksHost extends Component {
         </span>
       </:listHeader>
       <:footer as |state|>
-        <span class="test-footer">query:{{state.query}}
+        <span class="test-footer">query:{{state.appliedFilter}}
           close:{{if state.close "yes" "no"~}}
         </span>
       </:footer>

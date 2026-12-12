@@ -3107,7 +3107,7 @@ module(
       });
       assert.deepEqual(
         Object.keys(snapshot).sort(),
-        ["filter", "hasValue", "value"],
+        ["appliedFilter", "filter", "hasValue", "value"],
         "the snapshot argument is unchanged"
       );
     });

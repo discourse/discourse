@@ -460,7 +460,7 @@ export interface DSelectSignature {
     /**
      * Consumer override for the no-results state, replacing the default "No results found". Its
      * rendered text is what the empty state announces. Yields the live dropdown state, whose
-     * `query` names the search the empty result is for.
+     * `appliedFilter` names the search the empty result is for.
      */
     empty?: [
       /** The live dropdown state. */
@@ -1036,7 +1036,7 @@ export default class DSelect extends Component<DSelectSignature> {
             }}
             @state={{hash
               filter=this.engine.filter
-              query=this.host.query
+              appliedFilter=this.host.appliedFilter
               pending=this.engine.serverPending
               showingSkeleton=this.feedback.showingSkeleton
               value=this.engine.value

@@ -121,7 +121,7 @@ export interface SelectPanelState {
    * The search the visible results are for. While a new search loads, the previous results stay
    * on screen and this keeps naming their search until the new results arrive.
    */
-  query: string;
+  appliedFilter: string;
   /**
    * Whether results are loading: a new search, a reload or the next page. True from the moment
    * it starts (for a search, the keystroke), before any skeleton shows.
@@ -129,8 +129,8 @@ export interface SelectPanelState {
   pending: boolean;
   /**
    * Whether skeleton rows stand in for the results, which happens once a search or the first
-   * load runs past a short delay. While true, no results are on screen and `query` names the
-   * last search that finished.
+   * load runs past a short delay. While true, no results are on screen and `appliedFilter` names
+   * the last search that finished.
    */
   showingSkeleton: boolean;
   /** Held values in selection order, or the single held value. */
