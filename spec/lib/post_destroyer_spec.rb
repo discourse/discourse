@@ -361,6 +361,34 @@ RSpec.describe PostDestroyer do
       expect(TopicLinkClick.exists?(click.id)).to eq(false)
     end
 
+    it "preserves scheduled slow mode expiry during author withdrawal and recovery" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      topic.update!(slow_mode_seconds: 300)
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:clear_slow_mode],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      freeze_time(timer.execute_at + 1.second)
+
+      Jobs::ClearSlowMode.new.execute(topic_timer_id: timer.id)
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(first_post.reload).not_to be_trashed
+      expect(topic.slow_mode_seconds).to eq(0)
+      expect(timer.reload).to be_trashed
+    end
+
     it "preserves scheduled moderator deletion during author withdrawal" do
       first_post = create_post(user: trusted_author)
       topic = first_post.topic

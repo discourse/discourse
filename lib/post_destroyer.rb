@@ -386,11 +386,8 @@ class PostDestroyer
     # Preserve the published page and its URL during reversible author deletion.
     return false if @post.is_first_post? && @topic&.published_page
 
-    # Keep topics accessible to pending scheduled deletion jobs.
-    if @post.is_first_post? &&
-         @topic&.topic_timers&.exists?(status_type: TopicTimer.types[:delete], deleted_at: nil)
-      return false
-    end
+    # Keep topics accessible to pending scheduled topic actions.
+    return false if @post.is_first_post? && @topic&.topic_timers&.exists?(deleted_at: nil)
 
     true
   end
