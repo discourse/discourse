@@ -30,16 +30,19 @@ RSpec.describe NestedReplies::TreeLoader do
   end
 
   describe "#root_posts_scope" do
-    it "filters only deleted direct leaves for anonymous and ordinary users" do
+    it "keeps deleted roots for anonymous and ordinary users only when a live reply remains" do
       deleted_null_leaf = create_root
       deleted_op_leaf = create_root(reply_to_post_number: 1)
       deleted_root_with_live_child = create_root
       deleted_root_with_deleted_child = create_root(reply_to_post_number: 1)
+      deleted_root_with_live_grandchild = create_root
       live_root_with_deleted_leaf = create_root
       live_root_with_deleted_parent = create_root(reply_to_post_number: 1)
 
       create_child(deleted_root_with_live_child)
       deleted_child = create_child(deleted_root_with_deleted_child)
+      deleted_middle = create_child(deleted_root_with_live_grandchild)
+      create_child(deleted_middle)
       live_deleted_leaf = create_child(live_root_with_deleted_leaf)
       deleted_parent = create_child(live_root_with_deleted_parent)
       deleted_grandchild = create_child(deleted_parent)
@@ -49,7 +52,9 @@ RSpec.describe NestedReplies::TreeLoader do
         deleted_op_leaf,
         deleted_root_with_live_child,
         deleted_root_with_deleted_child,
+        deleted_root_with_live_grandchild,
         deleted_child,
+        deleted_middle,
         live_deleted_leaf,
         deleted_parent,
         deleted_grandchild,
@@ -65,7 +70,7 @@ RSpec.describe NestedReplies::TreeLoader do
 
       expected_ids = [
         deleted_root_with_live_child.id,
-        deleted_root_with_deleted_child.id,
+        deleted_root_with_live_grandchild.id,
         live_root_with_deleted_leaf.id,
         live_root_with_deleted_parent.id,
       ]
