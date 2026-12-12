@@ -147,21 +147,36 @@ module NestedReplies
 
           parents = scope.pluck(:post_number, :reply_to_post_number).to_h
 
-          parents.transform_values do |parent|
-            seen = Set.new
-
-            while parents.key?(parent)
-              unless seen.add?(parent)
-                parent = nil
-                break
-              end
-
-              parent = parents[parent]
-            end
-
-            parent
-          end
+          resolve_withdrawn_parents(parents)
         end
+    end
+
+    def resolve_withdrawn_parents(parents)
+      resolved = {}
+
+      parents.each_key do |number|
+        next if resolved.key?(number)
+
+        path = Set.new
+        parent = number
+
+        # Resolve each withdrawn ancestor only once, including cycles.
+        while parents.key?(parent) && !resolved.key?(parent)
+          unless path.add?(parent)
+            parent = nil
+            break
+          end
+
+          parent = parents[parent]
+        end
+
+        parent = resolved[parent] if resolved.key?(parent)
+
+        # Every node visited on this path shares the resolved ancestor.
+        path.each { |visited| resolved[visited] = parent }
+      end
+
+      resolved
     end
 
     def viewer_posts_source

@@ -187,4 +187,73 @@ RSpec.describe NestedReplies::TreeLoader do
       expect(promoted.map(&:id)).to eq([first_root.id, deleted_pinned_root.id, last_root.id])
     end
   end
+
+  describe "#resolve_withdrawn_parents" do
+    it "resolves withdrawn ancestors with linear parent-map lookups" do
+      loader = described_class.new(topic: nil, guardian: nil)
+      parents = (2..51).to_h { |number| [number, number - 1] }
+      lookups = 0
+
+      allow(parents).to receive(:[]).and_wrap_original do |method, number|
+        lookups += 1
+        method.call(number)
+      end
+
+      resolved = loader.resolve_withdrawn_parents(parents)
+
+      expect(resolved).to eq(parents.transform_values { 1 })
+      expect(lookups).to be <= parents.size * 2
+    end
+
+    it "resolves circular ancestor chains with linear parent-map lookups" do
+      loader = described_class.new(topic: nil, guardian: nil)
+      parents = (2..51).to_h { |number| [number, number + 1] }
+      parents[51] = 2
+      lookups = 0
+
+      allow(parents).to receive(:[]).and_wrap_original do |method, number|
+        lookups += 1
+        method.call(number)
+      end
+
+      resolved = loader.resolve_withdrawn_parents(parents)
+
+      expect(resolved).to eq(parents.transform_values { nil })
+      expect(lookups).to be <= parents.size * 2
+    end
+
+    it "preserves terminal ancestors and resolves cycles to nil" do
+      loader = described_class.new(topic: nil, guardian: nil)
+
+      parents = {
+        2 => nil,
+        3 => 2,
+        4 => 1,
+        5 => 4,
+        6 => 20,
+        7 => 6,
+        8 => 9,
+        9 => 8,
+        10 => 8,
+        11 => 11,
+        12 => 11,
+      }
+
+      expect(loader.resolve_withdrawn_parents(parents)).to eq(
+        {
+          2 => nil,
+          3 => nil,
+          4 => 1,
+          5 => 1,
+          6 => 20,
+          7 => 20,
+          8 => nil,
+          9 => nil,
+          10 => nil,
+          11 => nil,
+          12 => nil,
+        },
+      )
+    end
+  end
 end
