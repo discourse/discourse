@@ -292,6 +292,37 @@ module(
       );
     });
 
+    test("each search the cap cuts short announces the keep-filtering hint", async function (assert) {
+      const announce = sinon.spy(
+        getOwner(this).lookup("service:a11y"),
+        "announce"
+      );
+      const narrowCalls = () =>
+        announce.withArgs(i18n("d_select.max_loaded"), "polite", 5000)
+          .callCount;
+
+      for (const [name, load] of [
+        ["a loader that answers at once", () => buildItems(10)],
+        ["a loader that answers later", () => Promise.resolve(buildItems(10))],
+      ]) {
+        announce.resetHistory();
+        await render(
+          <template><DSelect @load={{load}} @maxLoaded={{3}} /></template>
+        );
+        await openSelect();
+        assert.strictEqual(narrowCalls(), 1, `${name}: announced on open`);
+
+        await fillIn("[role='combobox']", "Item");
+        assert.dom(".d-select__narrow").exists(`${name}: still capped`);
+        assert.strictEqual(
+          narrowCalls(),
+          2,
+          `${name}: announced again for the new search`
+        );
+        await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
+      }
+    });
+
     // A close abandons the reveal, so its completion must not be announced on the next open.
     test("closing during a reveal does not pay its completion on the next open", async function (assert) {
       const announce = sinon.spy(

@@ -775,6 +775,11 @@ export default class SelectPanel<State> extends Component<
                     class="d-select__narrow"
                     role={{unless (eq @reportsActive false) "status"}}
                     {{didInsert @host.announcer.announceNarrow}}
+                    {{! A list that answers at once keeps the hint mounted across searches. }}
+                    {{didUpdate
+                      @host.announcer.announceNarrow
+                      @host.engine.filter
+                    }}
                   >
                     {{narrow}}
                   </div>
