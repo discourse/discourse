@@ -1807,11 +1807,26 @@ export default class Composer extends RestModel {
         }
       }
     } else if (opts.postId) {
+      if (opts.formTemplateDraft && isEdit(opts.action)) {
+        this.store
+          .createRecord("post", { id: opts.postId })
+          .set("form_submission", undefined);
+      }
       promise = promise.then(() =>
         this.store.find("post", opts.postId).then((post) => {
           this.set("post", post);
           if (post) {
             this.set("topic", post.topic);
+            if (
+              isEdit(opts.action) &&
+              opts.formTemplateDraft &&
+              !post.form_submission
+            ) {
+              this.setProperties({
+                reply: opts.reply ?? post.raw,
+                originalText: opts.original_text ?? post.raw,
+              });
+            }
           }
         })
       );

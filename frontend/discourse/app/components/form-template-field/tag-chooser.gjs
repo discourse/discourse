@@ -99,6 +99,9 @@ export default class TagChooserField extends Component {
 
   @action
   syncWithComposerTags() {
+    if (this.composer.model?.formSubmission && !this.#changed.value) {
+      return;
+    }
     if (this.args.attributes.multiple) {
       this.args.onChange?.(this.tags);
     } else {

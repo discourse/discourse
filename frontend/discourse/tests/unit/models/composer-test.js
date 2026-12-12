@@ -502,6 +502,28 @@ module("Unit | Model | composer", function (hooks) {
     category.set("form_template_ids", undefined);
   });
 
+  test("resuming an answer-only draft after a Markdown rewrite loads the current body", async function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    store.createRecord("post", {
+      id: 123,
+      form_submission: { template_id: 3, template: "", answers: {} },
+    });
+    pretender.get("/posts/123", () =>
+      response({ id: 123, post_number: 1, raw: "Current Markdown" })
+    );
+    const composer = createComposer.call(this, {});
+    await composer.open({
+      action: EDIT,
+      postId: 123,
+      draftKey: "topic_456",
+      originalFormDigest: "stale",
+      formTemplateDraft: { id: 3, answers: { description: "Saved" } },
+    });
+    assert.strictEqual(composer.formSubmission, null);
+    assert.strictEqual(composer.reply, "Current Markdown");
+    assert.strictEqual(composer.originalText, "Current Markdown");
+  });
+
   test("initial category when uncategorized is allowed", function (assert) {
     this.siteSettings.allow_uncategorized_topics = true;
     const composer = openComposer.call(this, {
