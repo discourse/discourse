@@ -4,6 +4,10 @@ import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
+function formatForInput(date) {
+  return date ? moment(date).format("YYYY-MM-DD") : null;
+}
+
 function requiresNativePicker(bound) {
   // The expanded picker uses new Date(year, month, day), mapping these years to 19xx.
   const year = bound?.getFullYear();
@@ -20,7 +24,7 @@ export default class FKControlCalendar extends FKBaseControl {
   }
 
   get date() {
-    return this.formatForInput(this.args.field.value);
+    return formatForInput(this.args.field.value);
   }
 
   get time() {
@@ -115,11 +119,6 @@ export default class FKControlCalendar extends FKBaseControl {
     this.args.field.set(updatedDate);
   }
 
-  @action
-  formatForInput(date) {
-    return date ? moment(date).format("YYYY-MM-DD") : null;
-  }
-
   #dateForUpdate() {
     const date = this.args.field.value;
     return isBlank(date) ? new Date() : new Date(date);
@@ -146,8 +145,8 @@ export default class FKControlCalendar extends FKBaseControl {
         class="form-kit__control-input form-kit__control-date"
         disabled={{@field.disabled}}
         id={{@field.id}}
-        max={{this.formatForInput this.maxDate}}
-        min={{this.formatForInput this.minDate}}
+        max={{formatForInput this.maxDate}}
+        min={{formatForInput this.minDate}}
         name={{@field.name}}
         type="date"
         value={{this.date}}

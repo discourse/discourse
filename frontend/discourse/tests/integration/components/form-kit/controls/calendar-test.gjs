@@ -1,6 +1,8 @@
 import {
   blur,
+  click,
   fillIn,
+  find,
   focus,
   render,
   triggerKeyEvent,
@@ -14,7 +16,7 @@ import { i18n } from "discourse-i18n";
 
 // `fillIn` can't leave a native input partially cleared
 function stubBadInput(selector, badInput) {
-  Object.defineProperty(document.querySelector(selector), "validity", {
+  Object.defineProperty(find(selector), "validity", {
     configurable: true,
     value: { badInput },
   });
@@ -95,7 +97,7 @@ module(
           </template>
         );
 
-        await fillIn(".form-kit__control-time", "11:12");
+        await formKit().field("foo").setTime("11:12");
         assert
           .dom(".date-picker-container .is-today.is-selected")
           .exists("selects today in the expanded calendar");
@@ -194,18 +196,11 @@ module(
 
     test("native date input shows and clears the field value", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
-      let formApi;
       const mutateData = (x) => (data = x);
-      const registerApi = (api) => (formApi = api);
 
       await render(
         <template>
-          <Form
-            @data={{data}}
-            @onRegisterApi={{registerApi}}
-            @onSubmit={{mutateData}}
-            as |form|
-          >
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
               <field.Control @expandedDatePickerOnDesktop={{false}} />
             </form.Field>
@@ -227,9 +222,9 @@ module(
       // input keeps focus when the form is submitted
       stubBadInput(".form-kit__control-date", false);
       await focus(".form-kit__control-date");
-      document.querySelector(".form-kit__control-date").value = "";
+      find(".form-kit__control-date").value = "";
       await triggerKeyEvent(".form-kit__control-date", "keyup", "Backspace");
-      await formApi.submit();
+      await formKit().submit();
 
       assert.deepEqual(data, { foo: null });
     });
@@ -262,24 +257,6 @@ module(
       assert.deepEqual(submitted, data, "submits the original date");
     });
 
-    test("native date input keeps years below 100 while typing", async function (assert) {
-      const data = { foo: new Date(2025, 4, 22, 11, 12) };
-
-      await render(
-        <template>
-          <Form @data={{data}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @expandedDatePickerOnDesktop={{false}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      await fillIn(".form-kit__control-date", "0002-05-22");
-
-      assert.dom(".form-kit__control-date").hasValue("0002-05-22");
-    });
-
     test("desktop uses the native picker for a range in year 2", async function (assert) {
       let submitted;
       const onSubmit = (values) => (submitted = values);
@@ -301,6 +278,9 @@ module(
       );
 
       await fillIn(".form-kit__control-date", "0002-05-22");
+      assert
+        .dom(".form-kit__control-date")
+        .hasValue("0002-05-22", "keeps the typed year in the native input");
       await formKit().submit();
 
       assert.strictEqual(
@@ -310,20 +290,20 @@ module(
       );
     });
 
-    test("dateBeforeOrEqual validation", async function (assert) {
-      let data = { foo: moment().toDate() };
-      const mutateData = (x) => (data = x);
-      const date = moment().subtract(2, "days");
-      const validation = `dateBeforeOrEqual:${date.format("YYYY-MM-DD")}`;
+    test("expanded picker opens at the latest allowed month for a later draft", async function (assert) {
+      const data = { foo: new Date(2026, 0, 1, 11, 12) };
+      let submitted;
+      const onSubmit = (values) => (submitted = values);
+      const date = moment("1900-12-31");
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
             <form.Field
               @name="foo"
               @title="Foo"
               @type="calendar"
-              @validation={{validation}}
+              @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
               as |field|
             >
               <field.Control />
@@ -333,8 +313,11 @@ module(
       );
 
       assert
-        .dom(".date-picker-container .pika-single")
-        .exists("keeps ordinary desktop ranges expanded");
+        .dom(".date-picker-container .pika-select-year")
+        .hasValue("1900", "opens at the allowed year");
+      assert
+        .dom(".date-picker-container .pika-select-month")
+        .hasValue("11", "opens at the latest allowed month");
       assert
         .dom(".date-picker-container .is-selected")
         .doesNotExist("does not highlight the maximum for a later date");
@@ -348,6 +331,23 @@ module(
             date: date.format("LL"),
           })
         );
+
+      await click(".date-picker-container .pika-prev");
+      await formKit().field("foo").setTime("10:30");
+      assert
+        .dom(".date-picker-container .pika-select-month")
+        .hasValue(
+          "10",
+          "keeps the month the user navigated to after a time edit"
+        );
+
+      await formKit().field("foo").setDay(22);
+      await formKit().submit();
+      assert.deepEqual(
+        submitted?.foo,
+        new Date(1900, 10, 22, 10, 30),
+        "submits an allowed day with the edited time"
+      );
     });
 
     test("dateAfterOrEqual validation when entering a time without a date", async function (assert) {
@@ -370,7 +370,7 @@ module(
         </template>
       );
 
-      await fillIn(".form-kit__control-time", "11:12");
+      await formKit().field("foo").setTime("11:12");
       assert
         .dom(".date-picker-container .is-selected")
         .doesNotExist("does not highlight tomorrow for today's draft");

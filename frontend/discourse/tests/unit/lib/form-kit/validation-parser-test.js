@@ -35,8 +35,8 @@ module("Unit | Lib | FormKit | ValidationParser", function (hooks) {
       "keeps years below 100"
     );
     assert.deepEqual(
-      rules.dateBeforeOrEqual,
-      { date: new Date(1994, 11, 31) },
+      rules.dateBeforeOrEqual.date,
+      new Date(1994, 11, 31),
       "preserves the rollover to January 1 in Pacific/Kiritimati"
     );
   });

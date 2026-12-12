@@ -20,7 +20,9 @@ export default class DDatePicker extends Component {
   /** @type {Date | null | undefined} */
   maxDate = null;
 
-  /** @type {{ getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
+  #lastOutOfRangeBoundTime = null;
+
+  /** @type {{ getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, gotoDate: (date: Date) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
   _picker = null;
 
   @computed("_placeholder")
@@ -37,24 +39,6 @@ export default class DDatePicker extends Component {
     return this.site?.mobileView ? "date" : "text";
   }
 
-  get #pickerDate() {
-    if (!this.value) {
-      return null;
-    }
-
-    const date = moment(this.value);
-    // The expanded picker would highlight the nearest bound while the draft remains out of range.
-    if (
-      this.containerId &&
-      ((this.minDate && date.isBefore(this.minDate, "day")) ||
-        (this.maxDate && date.isAfter(this.maxDate, "day")))
-    ) {
-      return null;
-    }
-
-    return date;
-  }
-
   didUpdateAttrs() {
     super.didUpdateAttrs(...arguments);
 
@@ -62,15 +46,39 @@ export default class DDatePicker extends Component {
       return;
     }
 
-    const selected = this._picker.getDate();
-    const date = this.#pickerDate;
-    if (date) {
-      if (!date.isSame(selected, "day")) {
-        this._picker.setDate(date.toDate(), true);
+    this.#syncPickerDate(this._picker);
+  }
+
+  #outOfRangeBound(date) {
+    if (this.containerId && date) {
+      if (this.minDate && date.isBefore(this.minDate, "day")) {
+        return this.minDate;
       }
-    } else if (selected) {
-      this._picker.setDate(null, true);
+      if (this.maxDate && date.isAfter(this.maxDate, "day")) {
+        return this.maxDate;
+      }
     }
+    return null;
+  }
+
+  #syncPickerDate(picker, initialize = false) {
+    const date = this.value ? moment(this.value) : null;
+    const bound = this.#outOfRangeBound(date);
+    const selection = bound ? null : date;
+    const selected = picker.getDate();
+    if (
+      initialize ||
+      (selection ? !selection.isSame(selected, "day") : selected)
+    ) {
+      picker.setDate(selection?.toDate() ?? null, true);
+    }
+
+    // Keep the user's view if the draft is still outside the same bound.
+    const boundTime = bound?.getTime() ?? null;
+    if (bound && this.#lastOutOfRangeBoundTime !== boundTime) {
+      picker.gotoDate(bound);
+    }
+    this.#lastOutOfRangeBoundTime = boundTime;
   }
 
   @on("didInsertElement")
@@ -105,9 +113,9 @@ export default class DDatePicker extends Component {
         onSelect: (date) => this._handleSelection(date),
       };
 
-      this._picker = new Pikaday(Object.assign(options, this._opts()));
-
-      this._picker.setDate(this.#pickerDate?.toDate() ?? null, true);
+      const picker = new Pikaday(Object.assign(options, this._opts()));
+      this._picker = picker;
+      this.#syncPickerDate(picker, true);
     });
   }
 
