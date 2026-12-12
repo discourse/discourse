@@ -478,7 +478,7 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
-    it "drops the gist and summary when silencing a new user hides their reply" do
+    it "drops the gist and summary when a new user is auto-silenced while AI is disabled" do
       first_post = Fabricate(:post)
       reply =
         Fabricate(
@@ -489,7 +489,9 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       Fabricate(:topic_ai_gist, target: reply.topic, highest_target_number: reply.post_number)
       Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
 
-      UserSilencer.silence(reply.user, Discourse.system_user)
+      SiteSetting.discourse_ai_enabled = false
+      UserSilencer.auto_silence(reply.user, Discourse.system_user)
+      SiteSetting.discourse_ai_enabled = true
 
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
