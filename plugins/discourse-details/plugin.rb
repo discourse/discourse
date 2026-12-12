@@ -10,7 +10,25 @@ enabled_site_setting :details_enabled
 
 register_asset "stylesheets/details.scss"
 
+module ::DiscourseDetails
+  MAX_NESTING_DEPTH = 10
+end
+
 after_initialize do
+  validate(:post, :validate_details_nesting_depth) do
+    limit = DiscourseDetails::MAX_NESTING_DEPTH
+    return unless raw_changed?
+    return unless raw.match?(/\[details(?==|\]|\s)|<details\b/i)
+
+    too_deep =
+      Nokogiri::HTML5
+        .fragment(PrettyText.cook(raw))
+        .css("details")
+        .any? { |details| details.ancestors("details").size >= limit }
+
+    errors.add(:base, I18n.t("details.max_nesting_depth_exceeded", max_depth: limit)) if too_deep
+  end
+
   Email::Styles.register_plugin_style do |fragment|
     # remove all elided content
     fragment.css("details.elided").each(&:remove)
