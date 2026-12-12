@@ -847,6 +847,107 @@ module("Unit | Controller | nested", function (hooks) {
     );
   });
 
+  for (const eventType of ["deleted", "recovered"]) {
+    for (const requestType of ["acted", "revised", "rebaked"]) {
+      test(`ignores stale ${requestType} responses after an immediate withdrawal ${eventType} event`, async function (assert) {
+        const topic = buildTopic(this.store, 724);
+        const post = buildPost(this.store, topic, 2001, 2);
+        const withdrawn = eventType === "deleted";
+        const refreshedContent = "<p>Refreshed author content</p>";
+
+        this.controller.topic = topic;
+        this.controller.postRegistry.set(post.post_number, post);
+
+        let pendingRequest;
+
+        pretender.get(
+          `/posts/${post.id}.json`,
+          (request) => {
+            pendingRequest = request;
+
+            return response({
+              id: post.id,
+              post_number: post.post_number,
+              topic_id: topic.id,
+              cooked: "<p>Stale post content</p>",
+              deleted_at: withdrawn ? null : "2026-01-01T00:00:00.000Z",
+              can_recover: !withdrawn,
+              actions_summary: [],
+            });
+          },
+          true
+        );
+
+        const router = this.owner.lookup("service:router");
+        const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+          post.setProperties({
+            cooked: refreshedContent,
+            deleted_at: withdrawn ? new Date() : null,
+            deleted_post_placeholder: withdrawn,
+            can_recover: withdrawn,
+          });
+
+          this.controller.postRegistry.set(post.post_number, post);
+        });
+
+        try {
+          this.controller._onMessage(
+            {
+              type: requestType,
+              id: post.id,
+              updated_at: "2026-01-02T00:00:00.000Z",
+            },
+            null,
+            123
+          );
+
+          await waitUntil(() => pendingRequest);
+
+          this.controller._onMessage(
+            {
+              type: eventType,
+              id: post.id,
+              immediately_withdrawn: true,
+            },
+            null,
+            124
+          );
+
+          assert.true(refresh.calledOnce);
+
+          pretender.resolve(pendingRequest);
+          await settled();
+
+          assert.strictEqual(
+            post.cooked,
+            refreshedContent,
+            "preserves the authoritative refreshed content"
+          );
+
+          assert.strictEqual(
+            Boolean(post.deleted_at),
+            withdrawn,
+            "preserves the refreshed deletion state"
+          );
+
+          assert.strictEqual(
+            post.deleted_post_placeholder,
+            withdrawn,
+            "preserves the refreshed placeholder state"
+          );
+
+          assert.strictEqual(
+            post.can_recover,
+            withdrawn,
+            "preserves the refreshed recovery permission"
+          );
+        } finally {
+          refresh.restore();
+        }
+      });
+    }
+  }
+
   test("acted event refreshes actionByName so the flag modal stays in sync", async function (assert) {
     const topic = buildTopic(this.store, 724);
     const postId = 3001;

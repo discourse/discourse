@@ -1041,9 +1041,11 @@ export default class NestedController extends Controller {
     }
 
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
     try {
       const postData = await ajax(`/posts/${data.id}.json`);
       if (
+        generation !== this.#viewGeneration ||
         this.topic?.id !== topicId ||
         !this.#postBelongsToTopic(postData, topicId)
       ) {
