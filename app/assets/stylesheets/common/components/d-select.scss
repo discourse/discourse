@@ -299,20 +299,6 @@
     list-style: none;
   }
 
-  // The skeleton fades in, and the results fade in when they replace it.
-  @media (prefers-reduced-motion: no-preference) {
-    &__listbox.--loading,
-    &__loading-status,
-    &__panel > .d-virtual-list,
-    &.--list:focus-within > .d-virtual-list {
-      transition: opacity calc(150ms * var(--d-select-motion, 1)) ease-out;
-
-      @starting-style {
-        opacity: 0;
-      }
-    }
-  }
-
   &__content {
     // FloatKit applies this as the popup's max-width. The trigger's width still wins over it.
     --d-select-content-max-width: min(
