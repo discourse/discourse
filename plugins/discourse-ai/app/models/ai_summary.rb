@@ -42,41 +42,57 @@ class AiSummary < ActiveRecord::Base
 
   def self.drop_for_hidden_post!(post)
     transaction do
-      Topic.with_deleted.where(id: post.topic_id).lock.pick(:id)
-
-      # A move can hold a former topic while waiting for this post. Lock the
-      # affected summaries together so concurrent hides take them in ID order.
-      previous_ids =
-        MovedPost.where(new_post_id: post.id, old_post_id: post.id).pluck(:old_topic_id)
-      affected =
-        where(target_type: "Topic", target_id: previous_ids + [post.topic_id]).where(
-          <<~SQL,
-            (target_id = :topic_id AND (
-              updated_at >= :created_at OR highest_target_number = 0
-              OR highest_target_number >= :post_number
-              OR EXISTS (
-                SELECT 1 FROM user_histories
-                WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
-                  AND user_histories.created_at >= ai_summaries.updated_at
-              )
-            ))
-            OR EXISTS (
-              SELECT 1 FROM moved_posts m
-              WHERE m.new_post_id = :post_id AND m.old_post_id = :post_id
-                AND m.old_topic_id = ai_summaries.target_id
-                AND m.created_at >= ai_summaries.updated_at
-            )
-          SQL
-          post_id: post.id,
-          created_at: post.created_at,
-          post_number: post.post_number,
-          topic_id: post.topic_id,
-          timestamp_changes:
-            UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
-        )
-      where(id: affected.order(:id).lock.pluck(:id)).delete_all
+      # A move may own the topic while waiting for this post. Clear existing rows
+      # now and catch any concurrent summary writer after releasing the post.
+      topic = Topic.with_deleted.where(id: post.topic_id)
+      unless topic.lock("FOR UPDATE SKIP LOCKED").pick(:id)
+        ActiveRecord.after_all_transactions_commit do
+          transaction do
+            topic.lock.pick(:id)
+            delete_hidden_post_summaries(post)
+          end
+        end
+      end
+      delete_hidden_post_summaries(post)
     end
   end
+
+  def self.drop_for_moved_post!(post, source_id)
+    number = post.post_number_before_last_save || post.post_number
+    summaries_covering_post(source_id, number, post.created_at).delete_all
+  end
+
+  def self.summaries_covering_post(topic_id, number, created_at)
+    where(target_type: "Topic", target_id: topic_id).where(
+      <<~SQL,
+        updated_at >= :created_at OR highest_target_number = 0
+          OR highest_target_number >= :number
+          OR EXISTS (
+            SELECT 1 FROM user_histories
+            WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
+              AND user_histories.created_at >= ai_summaries.updated_at
+          )
+      SQL
+      created_at: created_at,
+      number: number,
+      topic_id: topic_id,
+      timestamp_changes: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
+    )
+  end
+  private_class_method :summaries_covering_post
+
+  def self.delete_hidden_post_summaries(post)
+    # Lock current and former summaries together so concurrent hides take them in ID order.
+    current = summaries_covering_post(post.topic_id, post.post_number, post.created_at)
+    moves = MovedPost.where(new_post_id: post.id, old_post_id: post.id)
+    previous =
+      where(target_type: "Topic", target_id: moves.select(:old_topic_id)).where(
+        "updated_at <= (?)",
+        moves.where("old_topic_id = ai_summaries.target_id").select("MAX(created_at)"),
+      )
+    where(id: current.or(previous).order(:id).lock.pluck(:id)).delete_all
+  end
+  private_class_method :delete_hidden_post_summaries
 
   # Drops a topic's summaries, or only those updated since `time` when given.
   # When the block returns true, the stale summaries are kept, to be replaced in place.

@@ -162,6 +162,13 @@ module DiscourseAi
           )
         end
 
+        # A later move or permanent deletion can erase the link to the source topic.
+        DiscourseEvent.on(:post_moved) do |post, source_id, original| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+          if post.id == original&.id && post.topic_id != source_id
+            AiSummary.drop_for_moved_post!(post, source_id)
+          end
+        end
+
         plugin.on(:posts_moved) do |args|
           if SiteSetting.discourse_ai_enabled && SiteSetting.ai_summarization_enabled &&
                !SiteSetting.ai_summary_backfill_maximum_topics_per_hour.zero?

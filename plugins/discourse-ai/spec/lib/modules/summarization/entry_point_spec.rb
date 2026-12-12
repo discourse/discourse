@@ -534,14 +534,12 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.exists?(gist.id)).to eq(false)
     end
 
-    it "clears the source gist when a moved reply is hidden after the move" do
+    it "clears the source gist on a move even when backfill is disabled" do
       SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
       first = Fabricate(:post)
       reply = Fabricate(:post, topic: first.topic, user: Fabricate(:user, trust_level: 0))
       Fabricate(:topic_ai_gist, target: first.topic, highest_target_number: reply.post_number)
       PostMover.new(first.topic, Fabricate(:admin), [reply.id]).to_topic(Fabricate(:post).topic.id)
-
-      UserSilencer.auto_silence(reply.user, Discourse.system_user)
 
       expect(AiSummary.where(target: first.topic)).to be_empty
     end
