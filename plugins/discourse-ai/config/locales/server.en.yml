@@ -6,6 +6,10 @@ en:
         max_prompt_tokens: "Context window"
     errors:
       models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "is reserved for a built-in tool. Enter a different tool name."
         ai_agent:
           attributes:
             tools:

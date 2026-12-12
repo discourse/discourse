@@ -1,24 +1,34 @@
 import { getOwner } from "@ember/owner";
-import { click, find, render, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  render,
+  triggerEvent,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 import AiToolEditorForm from "discourse/plugins/discourse-ai/discourse/components/ai-tool-editor-form";
+import AiToolTest from "discourse/plugins/discourse-ai/discourse/components/ai-tool-test";
 
 const ROWS = ".rag-uploader__uploads-list tr";
 
 let model;
 
-function renderForm() {
-  const tools = { content: [model] };
+function renderForm(isNew = false, settings, otherTools = []) {
+  const tools = { content: [model, ...otherTools] };
 
   return render(
     <template>
       <AiToolEditorForm
         @editingModel={{model}}
+        @isNew={{isNew}}
         @model={{model}}
+        @settings={{settings}}
         @tools={{tools}}
       />
     </template>
@@ -44,6 +54,71 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
       ],
       save: sinon.stub().resolves(),
     };
+  });
+
+  test("suggests a name once, then blocks a conflicting tool name", async function (assert) {
+    Object.assign(model, {
+      name: "",
+      tool_name: "",
+      description: "",
+      summary: "",
+    });
+    await renderForm(true, {}, [{ id: 2, tool_name: "find_topics" }]);
+
+    await fillIn('[name="name"]', "Find Topics");
+    await triggerEvent('[name="name"]', "blur");
+    assert.dom('[name="tool_name"]').hasValue("find_topics");
+    assert.dom('[name="tool_name"]').hasAttribute("aria-invalid", "true");
+    await fillIn('[name="summary"]', "Find recent topics.");
+    await click(".ai-tool-editor__save");
+    assert.true(model.save.notCalled);
+    assert.dom('[name="tool_name"]').hasAttribute("aria-invalid", "true");
+
+    await fillIn('[name="tool_name"]', "find_forum_topics");
+    await fillIn('[name="name"]', "Find Forum Topics");
+    await triggerEvent('[name="name"]', "blur");
+    await click(".ai-tool-editor__save");
+
+    const saved = model.save.firstCall.args[0];
+    assert.strictEqual(saved.tool_name, "find_forum_topics");
+    assert.strictEqual(saved.description, saved.summary);
+  });
+
+  test("keeps a legacy tool name when its display name changes", async function (assert) {
+    await renderForm();
+    await fillIn('[name="name"]', "Local weather");
+    await triggerEvent('[name="name"]', "blur");
+    await click(".ai-tool-editor__save");
+
+    assert.strictEqual(model.save.firstCall.args[0].tool_name, "weather");
+  });
+
+  test("tests array inputs with the saved item type", async function (assert) {
+    Object.assign(model, {
+      id: 1,
+      parameters: [{ name: "scores", type: "array", item_type: "number" }],
+    });
+    const requests = [];
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-tools/1/test.json",
+      (request) => {
+        requests.push(JSON.parse(request.requestBody).parameters);
+        return response({ output: 3 });
+      }
+    );
+
+    await render(<template><AiToolTest @tool={{model}} /></template>);
+    const input = '[name="parameter_0"]';
+    const run = ".ai-tool-editor__test button[type=submit]";
+
+    await fillIn(input, '["1", "2"]');
+    await click(run);
+    assert.dom(input).hasAttribute("aria-invalid", "true");
+    assert.deepEqual(requests, []);
+
+    await fillIn(input, "[1, 2]");
+    await click(run);
+    assert.deepEqual(requests, [{ scores: [1, 2] }]);
   });
 
   test("keeps the other uploads when one is removed", async function (assert) {

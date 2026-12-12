@@ -50,7 +50,7 @@ export default class RagUploader extends Component {
 
   get acceptedFileTypes() {
     if (this.args.allowImages) {
-      return ".txt,.md,.png,.jpg,.jpeg";
+      return ".txt,.md,.pdf,.png,.jpg,.jpeg";
     } else {
       return ".txt,.md,.pdf";
     }
@@ -66,6 +66,12 @@ export default class RagUploader extends Component {
         u.original_filename.toUpperCase().indexOf(this.term.toUpperCase()) > -1
       );
     });
+  }
+
+  get formatHint() {
+    return this.args.allowImages
+      ? i18n("discourse_ai.rag.uploads.description_with_images")
+      : i18n("discourse_ai.rag.uploads.description");
   }
 
   get ragUploads() {
@@ -86,13 +92,30 @@ export default class RagUploader extends Component {
 
   <template>
     <div class="rag-uploader" ...attributes>
-      {{#if @allowImages}}
-        <p>{{i18n "discourse_ai.rag.uploads.description_with_images"}}</p>
+      {{#if @heading}}
+        <div class="rag-uploader__header">
+          <div class="rag-uploader__heading">
+            <h3>{{@heading}}</h3>
+            <p class="rag-uploader__format-hint">{{this.formatHint}}</p>
+          </div>
+          <DButton
+            class="btn-default"
+            @action={{this.submitFiles}}
+            @icon="plus"
+            @label="discourse_ai.rag.uploads.button"
+          />
+        </div>
       {{else}}
-        <p>{{i18n "discourse_ai.rag.uploads.description"}}</p>
+        <p class="rag-uploader__format-hint">{{this.formatHint}}</p>
       {{/if}}
 
-      {{#if this.ragUploads}}
+      {{#if
+        (if
+          @heading
+          (or this.term (gt this.ragUploads.length 5))
+          this.ragUploads.length
+        )
+      }}
         <div class="rag-uploader__search-input-container">
           <div class="rag-uploader__search-input">
             {{dIcon
@@ -163,13 +186,15 @@ export default class RagUploader extends Component {
         type="file"
         {{this.setupUploader}}
       />
-      <DButton
-        class="btn-default"
-        @action={{this.submitFiles}}
-        @icon="plus"
-        @label="discourse_ai.rag.uploads.button"
-        @title="discourse_ai.rag.uploads.button"
-      />
+      {{#unless @heading}}
+        <DButton
+          class="btn-default"
+          @action={{this.submitFiles}}
+          @icon="plus"
+          @label="discourse_ai.rag.uploads.button"
+          @title="discourse_ai.rag.uploads.button"
+        />
+      {{/unless}}
     </div>
   </template>
 }

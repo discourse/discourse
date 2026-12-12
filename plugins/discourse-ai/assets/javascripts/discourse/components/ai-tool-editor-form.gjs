@@ -1,148 +1,194 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
+import { slugify } from "discourse/lib/utilities";
+import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import { toPlainObject } from "../lib/utilities.js";
-import AiSecretSelector from "./ai-secret-selector.gjs";
-import AiToolTestModal from "./modal/ai-tool-test-modal.gjs";
+import AiToolCredentials, {
+  credentialAliasError,
+} from "./ai-tool-credentials.gjs";
+import AiToolTest from "./ai-tool-test.gjs";
+import AiToolParametersModal from "./modal/ai-tool-parameters-modal.gjs";
 import RagOptionsFk from "./rag-options-fk.gjs";
 import RagUploader from "./rag-uploader.gjs";
 
+function generatedName(name) {
+  const slug = slugify(name ?? "").replaceAll("-", "_");
+  const identifier = /^\d/.test(slug) ? `_${slug}` : slug;
+  // gemini on vertex ai limits function names to 64 characters
+  return identifier.slice(0, 64);
+}
+
+function parameterType(parameter) {
+  if (parameter.type === "array" && parameter.item_type) {
+    return i18n("discourse_ai.tools.array_item_type", {
+      type: parameter.item_type,
+    });
+  }
+  return parameter.type;
+}
+
 export default class AiToolEditorForm extends Component {
-  @service modal;
-  @service siteSettings;
   @service dialog;
+  @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   @tracked isSaving = false;
+  @tracked testing = false;
+  @tracked canTest = false;
+  @tracked editingCredentialIndex = null;
 
-  PARAMETER_TYPES = [
-    { name: "string", id: "string" },
-    { name: "number", id: "number" },
-    { name: "boolean", id: "boolean" },
-    { name: "array", id: "array" },
-  ];
+  formData = this.#buildFormData();
 
-  ITEM_TYPES = [
-    { name: "string", id: "string" },
-    { name: "number", id: "number" },
-    { name: "boolean", id: "boolean" },
-  ];
+  #form;
+  #savedParameters = JSON.stringify(this.formData.parameters);
 
-  get formData() {
-    const parameters = (this.args.editingModel.parameters ?? []).map(
-      (parameter) => {
-        const mappedParameter = {
-          ...parameter,
-        };
-        mappedParameter.isEnum = parameter.enum && parameter.enum.length > 0;
-        if (!mappedParameter.isEnum) {
-          delete mappedParameter.enum;
-        }
-        return mappedParameter;
-      }
-    );
-
-    // FormKit deep-freezes @data; copy so the model's own uploads stay mutable
-    const ragUploads = this.args.editingModel.rag_uploads || [];
-    const plainRagUploads =
-      ragUploads.length > 0 ? toPlainObject(ragUploads) : [];
-
-    const secretBindingMap = Object.fromEntries(
-      (this.args.editingModel.secret_bindings || []).map((binding) => [
-        binding.alias,
-        binding.ai_secret_id,
-      ])
-    );
-    const secretContracts = (this.args.editingModel.secret_contracts ?? []).map(
-      (contract) => ({
-        ...contract,
-        ai_secret_id:
-          secretBindingMap[contract.alias] || contract.ai_secret_id || null,
-      })
-    );
-
-    return {
-      id: this.args.editingModel.id,
-      name: this.args.editingModel.name || "",
-      tool_name: this.args.editingModel.tool_name || "",
-      description: this.args.editingModel.description || "",
-      summary: this.args.editingModel.summary || "",
-      parameters,
-      secret_contracts: secretContracts,
-      script: this.args.editingModel.script || "",
-      rag_uploads: plainRagUploads,
-    };
-  }
-
-  get secretOptions() {
-    return this.args.secrets || [];
-  }
-
-  get ragUploadsDescription() {
-    return this.siteSettings.rag_images_enabled
-      ? i18n("discourse_ai.rag.uploads.description_with_images")
-      : i18n("discourse_ai.rag.uploads.description");
+  get #savedToolName() {
+    const { name, tool_name: toolName } = this.args.editingModel;
+    if (toolName?.trim()) {
+      return toolName;
+    }
+    if (!this.args.isNew && name && !/[^a-zA-Z0-9_]/.test(name)) {
+      return name;
+    }
+    return "";
   }
 
   @action
-  toggleIsEnum(value, { name, parentName, set }) {
-    if (value) {
-      set(`${parentName}.enum`, [""]);
-    } else {
-      set(`${parentName}.enum`, []);
+  async suggestToolName(data, set) {
+    if (this.args.isNew && !data.tool_name) {
+      const suggestion = generatedName(data.name);
+      if (suggestion) {
+        await set("tool_name", suggestion);
+        this.warnToolName();
+      }
     }
-
-    set(name, value);
   }
 
-  cleanFormData(data) {
-    const copiedData = toPlainObject(data);
-    if (copiedData.parameters) {
-      copiedData.parameters.forEach((parameter) => {
-        if (!parameter.isEnum) {
-          delete parameter.enum;
-        }
-        delete parameter.isEnum;
-        if (parameter.type !== "array") {
-          delete parameter.item_type;
-        }
+  @action
+  async toggleSharedDescription(data, checked, { name, set }) {
+    if (!checked && !data.description) {
+      await set("description", data.summary);
+    }
+    await set(name, checked);
+  }
+
+  @action
+  editCredential(index) {
+    this.editingCredentialIndex = index;
+    this.testing = false;
+  }
+
+  @action
+  showCredentialAliasError(index, error) {
+    this.editCredential(index);
+    const name = `secret_contracts.${index}.alias`;
+    this.#form.removeError(name);
+    this.#form.addError(name, {
+      title: i18n("discourse_ai.tools.secret_alias"),
+      message: i18n(error),
+    });
+  }
+
+  @action
+  manageParameters(form, parameters) {
+    this.modal.show(AiToolParametersModal, {
+      model: {
+        parameters,
+        onApply: (updated) => form.set("parameters", updated),
+      },
+    });
+  }
+
+  @action
+  registerForm(api) {
+    this.#form = api;
+  }
+
+  @action
+  showSetup() {
+    this.testing = false;
+  }
+
+  @action
+  showTest() {
+    this.canTest = !this.args.isNew && !this.#form.isDirty;
+    this.testing = true;
+  }
+
+  @action
+  warnToolName() {
+    this.validateToolName(
+      { tool_name: this.#form.get("tool_name") },
+      this.#form
+    );
+  }
+
+  @action
+  validateToolName(data, { addError, removeError }) {
+    const name = data.tool_name?.toLowerCase();
+    if (!name || (!this.args.isNew && data.tool_name === this.#savedToolName)) {
+      removeError("tool_name");
+      return;
+    }
+
+    const isReserved = this.args.settings?.reserved_tool_names?.includes(name);
+    const isTaken = this.args.tools.content.some(
+      (tool) =>
+        tool.id !== this.args.model.id &&
+        (tool.tool_name || tool.name)?.toLowerCase() === name
+    );
+    if (isReserved || isTaken) {
+      addError("tool_name", {
+        title: i18n("discourse_ai.tools.tool_name"),
+        message: i18n(
+          isReserved
+            ? "discourse_ai.tools.tool_name_reserved"
+            : "discourse_ai.tools.tool_name_taken",
+          { name }
+        ),
       });
-    }
-
-    if (copiedData.secret_contracts) {
-      copiedData.secret_bindings = copiedData.secret_contracts.map(
-        ({ alias, ai_secret_id }) => ({
-          alias,
-          ai_secret_id,
-        })
-      );
-      copiedData.secret_contracts = copiedData.secret_contracts.map(
-        ({ alias: contractAlias }) => ({
-          alias: contractAlias,
-        })
-      );
     } else {
-      copiedData.secret_bindings = [];
+      removeError("tool_name");
     }
-
-    return copiedData;
   }
 
   @action
   async save(data) {
-    this.isSaving = true;
-    const copiedData = this.cleanFormData(data);
+    for (const [index, contract] of data.secret_contracts.entries()) {
+      const error = credentialAliasError(
+        contract.alias,
+        data.secret_contracts,
+        index
+      );
+      if (error) {
+        this.showCredentialAliasError(index, error);
+        return;
+      }
+    }
 
+    this.isSaving = true;
     try {
-      await this.args.model.save(copiedData);
+      const changes = this.#saveData(data);
+      const parameters = JSON.stringify(data.parameters);
+      if (!this.args.isNew && parameters === this.#savedParameters) {
+        delete changes.parameters;
+      }
+      await this.args.model.save(changes);
+      this.#savedParameters = parameters;
+      for (const [name, value] of Object.entries(data)) {
+        if (JSON.stringify(this.#form.get(name)) === JSON.stringify(value)) {
+          this.#form.commitField(name);
+        }
+      }
 
       this.toasts.success({
         data: { message: i18n("discourse_ai.tools.saved") },
@@ -155,6 +201,11 @@ export default class AiToolEditorForm extends Component {
         this.args.tools.content.push(this.args.model);
       }
 
+      if (this.#form.isDirty) {
+        return;
+      }
+
+      this.editingCredentialIndex = null;
       await this.router.replaceWith(
         "adminPlugins.show.discourse-ai-tools.edit",
         this.args.model
@@ -170,9 +221,9 @@ export default class AiToolEditorForm extends Component {
   delete() {
     return this.dialog.confirm({
       message: i18n("discourse_ai.tools.confirm_delete"),
-
       didConfirm: async () => {
         await this.args.model.destroyRecord();
+        this.#form.commit();
         removeValueFromArray(this.args.tools.content, this.args.model);
         this.router.transitionTo("adminPlugins.show.discourse-ai-tools.index");
       },
@@ -180,8 +231,10 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
-  updateUploads(form, uploads) {
-    form.set("rag_uploads", uploads);
+  exportTool() {
+    window.location.href = getURL(
+      `/admin/plugins/discourse-ai/ai-tools/${this.args.model.id}/export.json`
+    );
   }
 
   @action
@@ -192,344 +245,197 @@ export default class AiToolEditorForm extends Component {
     );
   }
 
-  @action
-  openTestModal(data) {
-    const toolData = this.cleanFormData(data);
+  #buildFormData() {
+    const tool = this.args.editingModel;
+    const parameters = toPlainObject(tool.parameters ?? []).map(
+      (parameter) => ({
+        ...parameter,
+        isEnum: !!parameter.enum?.length,
+      })
+    );
+    const secretBindings = new Map(
+      (tool.secret_bindings ?? []).map((binding) => [
+        binding.alias,
+        binding.ai_secret_id,
+      ])
+    );
+    const secretContracts = (tool.secret_contracts ?? []).map((contract) => ({
+      alias: contract.alias,
+      ai_secret_id:
+        secretBindings.get(contract.alias) ?? contract.ai_secret_id ?? null,
+    }));
+    const name = tool.name ?? "";
+    const toolName = this.#savedToolName;
+    const description = tool.description ?? "";
+    const summary = tool.summary ?? description;
 
-    this.modal.show(AiToolTestModal, {
-      model: {
-        toolId: this.args.editingModel.id,
-        toolData,
-      },
+    return {
+      id: tool.id,
+      name,
+      tool_name: toolName || (this.args.isNew ? generatedName(name) : ""),
+      description: summary === description ? "" : description,
+      summary,
+      use_shared_description: summary === description,
+      parameters,
+      secret_contracts: secretContracts,
+      script: tool.script ?? "",
+      rag_uploads: toPlainObject(tool.rag_uploads ?? []),
+      rag_chunk_tokens: tool.rag_chunk_tokens,
+      rag_chunk_overlap_tokens: tool.rag_chunk_overlap_tokens,
+      rag_llm_model_id: tool.rag_llm_model_id,
+    };
+  }
+
+  #saveData(data) {
+    const { use_shared_description: useSharedDescription, ...tool } =
+      toPlainObject(data);
+    if (useSharedDescription) {
+      tool.description = tool.summary;
+    }
+
+    tool.parameters.forEach((parameter) => {
+      if (!parameter.isEnum) {
+        delete parameter.enum;
+      }
+      delete parameter.isEnum;
+      if (parameter.type !== "array" || !parameter.item_type) {
+        delete parameter.item_type;
+      }
     });
-  }
 
-  currentParameterSelection(data, index) {
-    return data.parameters[index].type;
-  }
+    tool.secret_bindings = tool.secret_contracts.map(
+      ({ alias, ai_secret_id }) => ({
+        alias,
+        ai_secret_id,
+      })
+    );
+    tool.secret_contracts = tool.secret_contracts.map(({ alias }) => ({
+      alias,
+    }));
 
-  @action
-  exportTool() {
-    const exportUrl = `/admin/plugins/discourse-ai/ai-tools/${this.args.model.id}/export.json`;
-    window.location.href = getURL(exportUrl);
+    return tool;
   }
 
   <template>
     <Form
       class="ai-tool-editor"
+      @commitOnSubmit={{false}}
       @data={{this.formData}}
+      @onRegisterApi={{this.registerForm}}
       @onSubmit={{this.save}}
+      @validate={{this.validateToolName}}
       as |form data|
     >
-      {{! NAME }}
-      <form.Field
-        @format="large"
-        @name="name"
-        @title={{i18n "discourse_ai.tools.name"}}
-        @tooltip={{i18n "discourse_ai.tools.name_help"}}
-        @type="input"
-        @validation="required|length:1,100"
-        as |field|
+      <nav
+        aria-label={{i18n "discourse_ai.tools.editor_navigation"}}
+        class="ai-tool-editor__nav"
       >
-        <field.Control class="ai-tool-editor__name" />
-      </form.Field>
-
-      {{! TOOL NAME }}
-      <form.Field
-        @format="large"
-        @name="tool_name"
-        @title={{i18n "discourse_ai.tools.tool_name"}}
-        @tooltip={{i18n "discourse_ai.tools.tool_name_help"}}
-        @type="input"
-        @validation="required|length:1,100"
-        as |field|
-      >
-        <field.Control class="ai-tool-editor__tool_name" />
-      </form.Field>
-
-      {{! DESCRIPTION }}
-      <form.Field
-        @format="full"
-        @name="description"
-        @title={{i18n "discourse_ai.tools.description"}}
-        @tooltip={{i18n "discourse_ai.tools.description_help"}}
-        @type="textarea"
-        @validation="required|length:1,1000"
-        as |field|
-      >
-        <field.Control
-          class="ai-tool-editor__description"
-          placeholder={{i18n "discourse_ai.tools.description_help"}}
-          @height={{60}}
+        <DButton
+          aria-pressed={{if this.testing "false" "true"}}
+          class="btn-flat"
+          @action={{this.showSetup}}
+          @label="discourse_ai.tools.setup"
         />
-      </form.Field>
+        <DButton
+          aria-pressed={{if this.testing "true" "false"}}
+          class="btn-flat"
+          @action={{this.showTest}}
+          @label="discourse_ai.tools.test_script"
+        />
+      </nav>
 
-      {{! SUMMARY }}
-      <form.Field
-        @format="large"
-        @name="summary"
-        @title={{i18n "discourse_ai.tools.summary"}}
-        @tooltip={{i18n "discourse_ai.tools.summary_help"}}
-        @type="input"
-        @validation="required|length:1,255"
-        as |field|
-      >
-        <field.Control class="ai-tool-editor__summary" />
-      </form.Field>
+      <div class="ai-tool-editor__setup" hidden={{this.testing}}>
+        <form.Field
+          @description={{i18n "discourse_ai.tools.name_help"}}
+          @format="large"
+          @name="name"
+          @title={{i18n "discourse_ai.tools.name"}}
+          @type="input"
+          @validation="required|length:1,100"
+          as |field|
+        >
+          <field.Control
+            {{on "blur" (fn this.suggestToolName data form.set)}}
+          />
+        </form.Field>
 
-      {{! PARAMETERS }}
-      <form.Collection @name="parameters" as |collection index collectionData|>
-        <form.Container class="ai-tool-parameter">
-          <form.Row as |row|>
-            <row.Col @size={{6}}>
-              <collection.Field
-                @format="full"
-                @name="name"
-                @title={{i18n "discourse_ai.tools.parameter_name"}}
-                @type="input"
-                @validation="required|length:1,100"
-                as |field|
-              >
-                <field.Control />
-              </collection.Field>
-            </row.Col>
+        <form.Field
+          @description={{i18n "discourse_ai.tools.summary_help"}}
+          @format="full"
+          @name="summary"
+          @title={{i18n "discourse_ai.tools.description"}}
+          @type="textarea"
+          @validation="required|length:1,255"
+          as |field|
+        >
+          <field.Control @height={{60}} />
+        </form.Field>
 
-            <row.Col @size={{6}}>
-              <collection.Field
-                @format="full"
-                @name="type"
-                @title={{i18n "discourse_ai.tools.parameter_type"}}
-                @type="select"
-                @validation="required"
-                as |field|
-              >
-                <field.Control as |select|>
-                  {{#each this.PARAMETER_TYPES as |type|}}
-                    <select.Option
-                      @value={{type.id}}
-                    >{{type.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
-              </collection.Field>
-            </row.Col>
+        <div class="ai-tool-editor__agent-options">
+          <form.Field
+            @description={{i18n "discourse_ai.tools.tool_name_help"}}
+            @format="large"
+            @name="tool_name"
+            @title={{i18n "discourse_ai.tools.tool_name"}}
+            @type="input"
+            @validation="required|length:1,100"
+            as |field|
+          >
+            <field.Control {{on "blur" this.warnToolName}} />
+          </form.Field>
 
-            {{#if (eq collectionData.type "array")}}
-              <row.Col @size={{6}}>
-                <collection.Field
-                  @format="full"
-                  @name="item_type"
-                  @title={{i18n "discourse_ai.tools.parameter_item_type"}}
-                  @type="select"
-                  as |field|
-                >
-                  <field.Control as |select|>
-                    {{#each this.ITEM_TYPES as |type|}}
-                      <select.Option
-                        @value={{type.id}}
-                      >{{type.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
-                </collection.Field>
-              </row.Col>
-            {{/if}}
-          </form.Row>
+          <div class="ai-tool-editor__agent-option">
+            <form.Field
+              @helpText={{if
+                data.use_shared_description
+                (i18n "discourse_ai.tools.description_discovery_help")
+              }}
+              @name="use_shared_description"
+              @onSet={{fn this.toggleSharedDescription data}}
+              @title={{i18n "discourse_ai.tools.use_shared_description"}}
+              @type="checkbox"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
 
-          <form.Row as |row|>
-            <row.Col @size={{12}}>
-              <collection.Field
+            {{#unless data.use_shared_description}}
+              <form.Field
+                class="ai-tool-editor__agent-value"
+                @description={{i18n
+                  "discourse_ai.tools.description_discovery_help"
+                }}
                 @format="full"
                 @name="description"
-                @title={{i18n "discourse_ai.tools.parameter_description"}}
-                @type="input"
+                @title={{i18n "discourse_ai.tools.agent_description"}}
+                @type="textarea"
                 @validation="required|length:1,1000"
                 as |field|
               >
-                <field.Control class="ai-tool-editor__parameter-description" />
-              </collection.Field>
-            </row.Col>
-          </form.Row>
+                <field.Control @height={{60}} />
+              </form.Field>
+            {{/unless}}
+          </div>
+        </div>
 
-          <form.Row as |row|>
-            <row.Col>
-              <collection.Field
-                @name="required"
-                @title={{i18n "discourse_ai.tools.parameter_required"}}
-                @type="checkbox"
-                as |field|
-              >
-                <field.Control />
-              </collection.Field>
-            </row.Col>
+        <AiToolCredentials
+          @contracts={{data.secret_contracts}}
+          @editingIndex={{this.editingCredentialIndex}}
+          @form={{form}}
+          @onAliasError={{this.showCredentialAliasError}}
+          @onEdit={{this.editCredential}}
+          @secrets={{@secrets}}
+        />
 
-            <row.Col>
-              <collection.Field
-                @name="isEnum"
-                @onSet={{this.toggleIsEnum}}
-                @title={{i18n "discourse_ai.tools.parameter_enum"}}
-                @type="checkbox"
-                as |field|
-              >
-                <field.Control />
-              </collection.Field>
-            </row.Col>
-
-            {{#if collectionData.isEnum}}
-              <row.Col @size={{8}}>
-                <collection.Collection @name="enum" as |child childIndex|>
-                  <form.Container class="ai-tool-parameter__enum-values">
-                    <child.Field
-                      @title={{i18n "discourse_ai.tools.enum_value"}}
-                      @type="input"
-                      @validation="required"
-                      as |field|
-                    >
-                      <field.Control />
-
-                      {{#if
-                        (and
-                          (gt collectionData.enum.length 1) (gt childIndex 0)
-                        )
-                      }}
-                        <form.Button
-                          class="btn-danger"
-                          @action={{fn child.remove childIndex}}
-                          @icon="trash-can"
-                        />
-                      {{/if}}
-                    </child.Field>
-                  </form.Container>
-                </collection.Collection>
-              </row.Col>
-
-              <row.Col @size={{8}}>
-                <form.Button
-                  @action={{fn
-                    form.addItemToCollection
-                    (concat "parameters." index ".enum")
-                    ""
-                  }}
-                  @icon="plus"
-                  @label="discourse_ai.tools.add_enum_value"
-                />
-              </row.Col>
-            {{/if}}
-          </form.Row>
-          <form.Row as |row|>
-            <row.Col class="ai-tool-parameter-actions">
-              <form.Button
-                class="btn-danger"
-                @action={{fn collection.remove index}}
-                @icon="trash-can"
-                @label="discourse_ai.tools.remove_parameter"
-              />
-            </row.Col>
-          </form.Row>
-        </form.Container>
-      </form.Collection>
-
-      <form.Button
-        class="btn-default"
-        @action={{fn
-          form.addItemToCollection
-          "parameters"
-          (hash
-            name="" type="string" description="" required=false isEnum=false
-          )
-        }}
-        @icon="plus"
-        @label="discourse_ai.tools.add_parameter"
-      />
-
-      {{! CREDENTIAL CONTRACTS }}
-      <form.Collection @name="secret_contracts" as |collection index|>
-        <form.Container class="ai-tool-secret-contract">
-          <form.Row as |row|>
-            <row.Col @size={{6}}>
-              <collection.Field
-                @format="full"
-                @name="alias"
-                @title={{i18n "discourse_ai.tools.secret_alias"}}
-                @tooltip={{i18n "discourse_ai.tools.secret_alias_help"}}
-                @type="input"
-                @validation="required|length:1,100"
-                as |field|
-              >
-                <field.Control />
-              </collection.Field>
-            </row.Col>
-
-            <row.Col @size={{6}}>
-              <collection.Field
-                @format="full"
-                @name="ai_secret_id"
-                @title={{i18n "discourse_ai.tools.secret_credential"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <AiSecretSelector
-                    @onChange={{field.set}}
-                    @secrets={{this.secretOptions}}
-                    @value={{field.value}}
-                  />
-                </field.Control>
-              </collection.Field>
-            </row.Col>
-          </form.Row>
-
-          <form.Row as |row|>
-            <row.Col class="ai-tool-secret-contract__actions">
-              <form.Button
-                class="btn-danger"
-                @action={{fn collection.remove index}}
-                @icon="trash-can"
-                @label="discourse_ai.tools.remove_secret_contract"
-              />
-            </row.Col>
-          </form.Row>
-        </form.Container>
-      </form.Collection>
-
-      <form.Button
-        class="btn-default"
-        @action={{fn
-          form.addItemToCollection
-          "secret_contracts"
-          (hash alias="" ai_secret_id=null)
-        }}
-        @icon="plus"
-        @label="discourse_ai.tools.add_secret_contract"
-      />
-
-      {{! SCRIPT }}
-      <form.Field
-        @format="full"
-        @name="script"
-        @title={{i18n "discourse_ai.tools.script"}}
-        @type="code"
-        @validation="required|length:1,100000"
-        as |field|
-      >
-        <field.Control @height={{600}} @lang="javascript" />
-      </form.Field>
-
-      {{! UPLOADS }}
-      {{#if this.siteSettings.ai_embeddings_enabled}}
-        <form.Field
-          @format="full"
-          @name="rag_uploads"
-          @title={{i18n "discourse_ai.rag.uploads.title"}}
-          @tooltip={{this.ragUploadsDescription}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
+        {{#if this.siteSettings.ai_embeddings_enabled}}
+          <section class="ai-tool-editor__box ai-tool-editor__resources">
             <RagUploader
               @allowImages={{@settings.rag_images_enabled}}
-              @onRemove={{fn this.removeUpload form field.value}}
+              @heading={{i18n "discourse_ai.tools.reference_files"}}
+              @onRemove={{fn this.removeUpload form data.rag_uploads}}
               @target={{data}}
               @targetName="AiTool"
-              @updateUploads={{fn this.updateUploads form}}
+              @updateUploads={{fn form.set "rag_uploads"}}
             />
             <RagOptionsFk
               @allowImages={{@settings.rag_images_enabled}}
@@ -537,35 +443,88 @@ export default class AiToolEditorForm extends Component {
               @form={{form}}
               @llms={{@llms}}
             />
-          </field.Control>
-        </form.Field>
-      {{/if}}
+          </section>
+        {{/if}}
 
-      <form.Actions>
-        <form.Submit
-          class="ai-tool-editor__save"
-          @label="discourse_ai.tools.save"
-        />
+        <form.Section @title={{i18n "discourse_ai.tools.script"}}>
+          <div class="ai-tool-editor__box ai-tool-editor__parameters">
+            <div class="ai-tool-editor__box-heading">
+              <strong>
+                {{#if data.parameters.length}}
+                  {{i18n
+                    "discourse_ai.tools.parameter_count"
+                    count=data.parameters.length
+                  }}
+                {{else}}
+                  {{i18n "discourse_ai.tools.no_parameters"}}
+                {{/if}}
+              </strong>
+              <DButton
+                class="btn-primary"
+                @action={{fn this.manageParameters form data.parameters}}
+                @label={{if
+                  data.parameters.length
+                  "discourse_ai.tools.manage_parameters"
+                  "discourse_ai.tools.add_parameter"
+                }}
+              />
+            </div>
+            {{#if data.parameters.length}}
+              <ul class="ai-tool-editor__parameter-list">
+                {{#each data.parameters as |parameter|}}
+                  <li>
+                    <span>{{parameterType parameter}}</span>
+                    <code>{{parameter.name}}</code>
+                    {{#if parameter.required}}
+                      <span>{{i18n
+                          "discourse_ai.tools.parameter_required"
+                        }}</span>
+                    {{/if}}
+                    <p>{{parameter.description}}</p>
+                  </li>
+                {{/each}}
+              </ul>
+            {{/if}}
+          </div>
+          <form.Field
+            @format="full"
+            @name="script"
+            @title={{i18n "discourse_ai.tools.javascript"}}
+            @type="code"
+            @validation="required|length:1,100000"
+            as |field|
+          >
+            <field.Control @height={{260}} @lang="javascript" />
+          </form.Field>
+        </form.Section>
 
-        {{#unless @isNew}}
-          <form.Button
-            class="btn-default ai-tool-editor__test-button"
-            @action={{fn this.openTestModal data}}
-            @label="discourse_ai.tools.test"
+        <form.Actions>
+          <form.Submit
+            class="ai-tool-editor__save"
+            @label="discourse_ai.tools.save"
           />
-          <form.Button
-            class="btn-default ai-tool-editor__export"
-            @action={{this.exportTool}}
-            @label="discourse_ai.tools.export"
-          />
-          <form.Button
-            class="btn-danger ai-tool-editor__delete"
-            @action={{this.delete}}
-            @icon="trash-can"
-            @label="discourse_ai.tools.delete"
-          />
-        {{/unless}}
-      </form.Actions>
+          {{#unless @isNew}}
+            <form.Button
+              @action={{this.exportTool}}
+              @label="discourse_ai.tools.export"
+            />
+            <form.Button
+              class="btn-danger"
+              @action={{this.delete}}
+              @icon="trash-can"
+              @label="discourse_ai.tools.delete"
+            />
+          {{/unless}}
+        </form.Actions>
+      </div>
     </Form>
+
+    {{#if this.testing}}
+      {{#if this.canTest}}
+        <AiToolTest @tool={{@model}} />
+      {{else}}
+        <p>{{i18n "discourse_ai.tools.test_modal.save_to_test"}}</p>
+      {{/if}}
+    {{/if}}
   </template>
 }
