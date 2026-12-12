@@ -8,6 +8,7 @@ import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import PluginOutlet from "./plugin-outlet.gjs";
+import PrivateMessageGlyph from "./private-message-glyph.gjs";
 
 export default class TopicTitleEditor extends Component {
   @service languageNameLookup;
@@ -78,7 +79,11 @@ export default class TopicTitleEditor extends Component {
         }}
       </div>
     {{/if}}
-    <div class="edit-title__wrapper">
+    <div
+      class="edit-title__wrapper
+        {{if @model.isPrivateMessage '--private-message'}}"
+    >
+      <PrivateMessageGlyph @shouldShow={{@model.isPrivateMessage}} />
       <PluginOutlet
         @name="edit-topic-title"
         @outletArgs={{lazyHash model=@model buffered=@buffered}}

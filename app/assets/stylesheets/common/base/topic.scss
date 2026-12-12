@@ -240,9 +240,13 @@
   }
 }
 
+:where(#topic-title)
+  :where(.topic-category, .edit-category__wrapper, .edit-tags__wrapper) {
+  order: var(--topic-title-metadata-order, 0);
+}
+
 .edit-topic-title {
   --edit-topic-title-font-size: var(--font-up-4);
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -264,6 +268,7 @@
 
   // font lives here so the expanding textarea's sizing copy inherits it too
   .edit-title__wrapper {
+    position: relative;
     flex: 1 1 100%;
     min-width: 0;
     font-family: var(--heading-font-family);
@@ -307,6 +312,11 @@
 
     &:focus {
       box-shadow: inset 0 -2px var(--d-input-focused-color);
+
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
     }
   }
 
@@ -314,13 +324,11 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    font-size: var(--edit-topic-title-font-size);
-    line-height: var(--line-height-medium);
     pointer-events: none;
   }
 
   // indents only the first line, like the inline glyph in the read-only title
-  .private-message-glyph-wrapper ~ .edit-title__wrapper {
+  .edit-title__wrapper.--private-message {
     #edit-title,
     .expanding-text-area::after {
       text-indent: 1.25em;

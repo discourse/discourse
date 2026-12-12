@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+RSpec.describe "Edit topic title" do
+  include ThemeScreenshotMarker
+
+  fab!(:admin)
+  fab!(:category) { Fabricate(:category, name: "Community product feedback") }
+  fab!(:tags) do
+    %w[accessibility design-feedback announcements].map { |name| Fabricate(:tag, name: name) }
+  end
+  fab!(:topic) do
+    Fabricate(
+      :topic,
+      user: admin,
+      category: category,
+      tags: tags,
+      title:
+        "Making our community easier to use: share your ideas for navigation and accessibility",
+    )
+  end
+  fab!(:post) { Fabricate(:post, topic: topic, user: admin) }
+  fab!(:additional_tag) { Fabricate(:tag, name: "community-support") }
+
+  let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:title_editor) { PageObjects::Components::TopicTitleEditor.new }
+  let(:category_chooser) { PageObjects::Components::SelectKit.new(".category-chooser") }
+  let(:tag_chooser) { PageObjects::Components::SelectKit.new(".mini-tag-chooser") }
+
+  before do
+    SiteSetting.tagging_enabled = true
+    sign_in(admin)
+  end
+
+  it "lets the user edit a wrapping title and cancel a subsequent change" do
+    topic_page.visit_topic(topic)
+    expect(topic_page).to have_topic_title(topic.title)
+    screenshot_marker(label: "title-editor-reading")
+    metadata_first = title_editor.metadata_before_title?
+
+    topic_page.click_topic_edit_title
+    expect(topic_page).to have_topic_title_editor
+    screenshot_marker(label: "title-editor-long")
+    expect(title_editor.metadata_before_title?).to eq(metadata_first)
+
+    category_chooser.expand
+    expect(category_chooser).to be_expanded
+    screenshot_marker(label: "title-editor-category")
+    category_chooser.collapse
+
+    title_editor.search_tags(additional_tag.name)
+    expect(tag_chooser).to have_option_name(additional_tag.name)
+    screenshot_marker(label: "title-editor-tags")
+    tag_chooser.collapse_with_escape
+
+    if RSpec.current_example.metadata[:mobile]
+      page.driver.with_playwright_page do |browser|
+        browser.set_viewport_size(width: 320, height: 664)
+      end
+      screenshot_marker(label: "title-editor-narrow", only: :mobile)
+      expect(title_editor).to have_controls_within_viewport
+      page.driver.with_playwright_page do |browser|
+        browser.set_viewport_size(width: 390, height: 664)
+      end
+    end
+
+    title_editor.fill_in_title("Improving our community")
+    screenshot_marker(label: "title-editor-short")
+    topic_page.click_topic_title_submit_edit
+    page.refresh
+    expect(topic_page).to have_topic_title("Improving our community")
+
+    topic_page.click_topic_edit_title
+    title_editor.fill_in_title("An unsaved change")
+    topic_page.click_topic_title_cancel_edit
+    expect(topic_page).to have_topic_title("Improving our community")
+  end
+
+  it "lets the user edit a private message title without obscuring its first line" do
+    SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:admins]
+    message = Fabricate(:private_message_topic, user: admin, title: topic.title, tags: tags)
+    Fabricate(:post, topic: message, user: admin)
+
+    topic_page.visit_topic(message)
+    topic_page.click_topic_edit_title
+    expect(topic_page).to have_topic_title_editor
+    screenshot_marker(label: "title-editor-private-message")
+    topic_page.click_topic_title_cancel_edit
+    expect(topic_page).to have_topic_title(message.title)
+  end
+
+  it "keeps the focused title visible in high contrast mode" do
+    page.driver.with_playwright_page { |browser| browser.emulate_media(forcedColors: "active") }
+    topic_page.visit_topic(topic)
+    topic_page.click_topic_edit_title
+    screenshot_marker(label: "title-editor-focus", only: :desktop)
+    expect(title_editor).to have_visible_focus
+  ensure
+    page.driver.with_playwright_page { |browser| browser.emulate_media(forcedColors: "none") }
+  end
+end
