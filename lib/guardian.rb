@@ -155,10 +155,16 @@ class Guardian
 
   def is_category_group_moderator?(category)
     return false if !category
-    return false if !category_group_moderation_allowed?
+    moderated_category_ids.include?(category.id)
+  end
+
+  EMPTY_CATEGORY_ID_SET = Set.new.freeze
+  private_constant :EMPTY_CATEGORY_ID_SET
+
+  def moderated_category_ids
+    return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
 
     @moderated_category_ids ||= category_group_moderator_scope.pluck(:id).to_set
-    @moderated_category_ids.include?(category.id)
   end
 
   def is_silenced?
@@ -169,10 +175,7 @@ class Guardian
     @user &&
       (
         Rails.env.development? || (is_admin? && Developer.user_ids.include?(@user.id)) ||
-          (
-            Rails.configuration.respond_to?(:developer_emails) &&
-              Rails.configuration.developer_emails.include?(@user.email)
-          )
+          Developer.configured_email?(@user.email)
       )
   end
 
@@ -269,7 +272,10 @@ class Guardian
           (obj.is_a?(Topic) && @user.has_trust_level?(TrustLevel[4]) && can_see_topic?(obj))
       )
   end
-  alias can_see_flags? can_moderate?
+
+  def can_see_flags?(obj)
+    is_staff? && can_moderate?(obj)
+  end
 
   def can_delete_all_posts_and_topics?
     @user.in_any_groups?(SiteSetting.delete_all_posts_and_topics_allowed_groups_map)
@@ -296,6 +302,7 @@ class Guardian
   def can_delete_reviewable_queued_post?(reviewable)
     return false if reviewable.blank?
     return false if !authenticated?
+    return false if !reviewable.pending?
     return true if is_api? && is_admin?
 
     reviewable.target_created_by_id == @user.id
@@ -388,7 +395,7 @@ class Guardian
   end
 
   def can_activate?(target)
-    is_staff? && target && not(target.active?)
+    is_staff? && target && not(target.active?) && !Developer.configured_email?(target.email)
   end
 
   def can_suspend?(user)
@@ -590,8 +597,7 @@ class Guardian
   end
 
   def can_mute_users?
-    return false if anonymous?
-    @user.staff? || @user.trust_level >= TrustLevel.levels[:basic]
+    authenticated?
   end
 
   def can_ignore_user?(target_user)
@@ -663,6 +669,14 @@ class Guardian
     !SiteSetting.login_required? || authenticated?
   end
 
+  def auth_token_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_TOKEN_KEY)&.id
+  end
+
+  def current_login_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::BROWSER_LOGIN_ID)
+  end
+
   def auth_token
     return if !request
 
@@ -691,6 +705,14 @@ class Guardian
 
   def is_me?(other)
     other && authenticated? && other.is_a?(User) && @user == other
+  end
+
+  def category_group_moderator_scope
+    Category.joins(category_moderation_groups: { group: :group_users }).where(
+      group_users: {
+        user_id: user.id,
+      },
+    )
   end
 
   private
@@ -737,13 +759,5 @@ class Guardian
 
   def category_group_moderation_allowed?
     authenticated? && SiteSetting.enable_category_group_moderation
-  end
-
-  def category_group_moderator_scope
-    Category.joins(category_moderation_groups: { group: :group_users }).where(
-      group_users: {
-        user_id: user.id,
-      },
-    )
   end
 end

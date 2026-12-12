@@ -20,17 +20,35 @@ class ReviewableAiPost < Reviewable
       actions.add_bundle("#{id}-agree", icon: "thumbs-up", label: "reviewables.actions.agree.title")
 
     if !post.user_deleted? && !post.hidden?
-      build_action(actions, :agree_and_hide, icon: "far-eye-slash", bundle: agree)
+      build_action(
+        actions,
+        :agree_and_hide,
+        icon: "far-eye-slash",
+        bundle: agree,
+        dsa_classification_required: true,
+      )
     end
 
     if post.hidden?
-      build_action(actions, :agree_and_keep_hidden, icon: "far-eye-slash", bundle: agree)
+      build_action(
+        actions,
+        :agree_and_keep_hidden,
+        icon: "far-eye-slash",
+        bundle: agree,
+        dsa_classification_required: true,
+      )
     else
       build_action(actions, :agree_and_keep, icon: "far-eye", bundle: agree)
     end
 
     if guardian.can_delete_post_or_topic?(post)
-      build_action(actions, :delete_and_agree, icon: "trash-can", bundle: agree)
+      build_action(
+        actions,
+        :delete_and_agree,
+        icon: "trash-can",
+        bundle: agree,
+        dsa_classification_required: true,
+      )
       if post.reply_count > 0
         build_action(
           actions,
@@ -38,6 +56,7 @@ class ReviewableAiPost < Reviewable
           icon: "trash-can",
           bundle: agree,
           confirm: true,
+          dsa_classification_required: true,
         )
       end
     end
@@ -49,6 +68,7 @@ class ReviewableAiPost < Reviewable
         icon: "ban",
         bundle: agree,
         client_action: "suspend",
+        dsa_classification_required: true,
       )
       build_action(
         actions,
@@ -56,10 +76,13 @@ class ReviewableAiPost < Reviewable
         icon: "microphone-slash",
         bundle: agree,
         client_action: "silence",
+        dsa_classification_required: true,
       )
     end
 
-    delete_user_actions(actions, agree) if guardian.can_delete_user?(target_created_by)
+    if post.user && guardian.can_delete_user?(target_created_by)
+      delete_user_actions(actions, agree, dsa_classification_required: true)
+    end
 
     build_action(actions, :agree_and_restore, icon: "far-eye", bundle: agree) if post.user_deleted?
 
@@ -79,7 +102,13 @@ class ReviewableAiPost < Reviewable
     build_action(actions, :ignore, icon: "xmark", bundle: disagree_bundle)
 
     if guardian.can_delete_post_or_topic?(post)
-      build_action(actions, :delete_and_ignore, icon: "trash-can", bundle: disagree_bundle)
+      build_action(
+        actions,
+        :delete_and_ignore,
+        icon: "trash-can",
+        bundle: disagree_bundle,
+        dsa_classification_required: true,
+      )
       if post.reply_count > 0
         build_action(
           actions,
@@ -87,13 +116,16 @@ class ReviewableAiPost < Reviewable
           icon: "trash-can",
           confirm: true,
           bundle: disagree_bundle,
+          dsa_classification_required: true,
         )
       end
     end
   end
 
   def perform_agree_and_hide(performed_by, args)
-    post.hide!(reviewable_scores.first.reviewable_score_type)
+    moderation_action(performed_by:, args:).hide(
+      post_action_type_id: reviewable_scores.first.reviewable_score_type,
+    )
 
     agree
   end
@@ -140,41 +172,41 @@ class ReviewableAiPost < Reviewable
   end
 
   def perform_delete_and_ignore(performed_by, args)
-    destroyer(performed_by).destroy
+    moderation_action(performed_by:, args:).delete
 
     perform_ignore(performed_by, args)
   end
 
   def perform_delete_and_agree(performed_by, args)
-    destroyer(performed_by).destroy
+    moderation_action(performed_by:, args:).delete
 
     agree
   end
 
   def perform_delete_and_ignore_replies(performed_by, args)
-    PostDestroyer.delete_with_replies(performed_by, post, id)
+    moderation_action(performed_by:, args:).delete_with_replies
 
     perform_ignore(performed_by, args)
   end
 
   def perform_delete_and_agree_replies(performed_by, args)
-    PostDestroyer.delete_with_replies(performed_by, post, id)
+    moderation_action(performed_by:, args:).delete_with_replies
 
     agree
   end
 
   def perform_delete_user(performed_by, args)
-    UserDestroyer.new(performed_by).destroy(post.user, delete_opts.merge(reviewable_id: id))
+    delete_user(post.user, delete_opts, performed_by, args:)
 
     agree
   end
 
   def perform_delete_user_block(performed_by, args)
-    delete_options = delete_opts.merge(reviewable_id: id)
+    delete_options = delete_opts
 
     delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
 
-    UserDestroyer.new(performed_by).destroy(post.user, delete_options)
+    delete_user(post.user, delete_options, performed_by, args:)
 
     agree
   end
@@ -263,16 +295,6 @@ class ReviewableAiPost < Reviewable
     end
   end
 
-  def delete_opts
-    {
-      delete_posts: true,
-      prepare_for_destroy: true,
-      block_urls: true,
-      delete_as_spammer: true,
-      context: "review",
-    }
-  end
-
   def build_action(
     actions,
     id,
@@ -280,16 +302,20 @@ class ReviewableAiPost < Reviewable
     button_class: nil,
     bundle: nil,
     client_action: nil,
-    confirm: false
+    confirm: false,
+    dsa_classification_required: false
   )
-    actions.add(id, bundle: bundle) do |action|
+    actions.add(id, bundle:, dsa_classification_required:) do |action|
       prefix = "reviewables.actions.#{id}"
       action.icon = icon
       action.button_class = button_class
       action.label = "#{prefix}.title"
       action.description = "#{prefix}.description"
       action.client_action = client_action
-      action.confirm_message = "#{prefix}.confirm" if confirm
+      if confirm
+        action.confirm_message = "#{prefix}.confirm"
+        action.confirm_title = "#{prefix}.confirm_title"
+      end
     end
   end
 end

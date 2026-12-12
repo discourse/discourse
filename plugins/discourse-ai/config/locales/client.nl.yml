@@ -62,6 +62,7 @@ nl:
     discourse_workflows:
       nodes:
         "action:ai_agent": "AI-agent"
+        "action:ai_tool": "AI-tool"
     discourse_automation:
       scriptables:
         llm_report:
@@ -238,6 +239,15 @@ nl:
               description: "Taggen van berichten die zijn gemaakt door de systeemgebruiker toestaan."
     discourse_ai:
       title: "AI"
+      review_bulk:
+        refresh: "Vernieuwen"
+        columns:
+          user: "Gebruiker"
+          reason: "Gemarkeerd als"
+          created: "Gemaakt"
+          status: "Status"
+      dsa_classification:
+        suggest: "Voorstellen met AI"
       copied: "Gekopieerd"
       ai_decoded_transcript:
         thinking: "Denken"
@@ -246,10 +256,22 @@ nl:
         type: "Type"
         error: "Fout"
         response: "Antwoord"
+      post_image_captions:
+        image_descriptions:
+          apply: "Toepassen"
       discourse_workflows:
         ai_agent:
           agent_id: "Agent"
           mode: "Modus"
+        ai_tool:
+          tool_ref: "Tool"
+          arguments: "Argumenten"
+          list_item: "Lijstitem"
+          add_list_item: "Item toevoegen"
+        mcp_tool:
+          mcp_server_id: "MCP-server"
+          tool_name: "Tool"
+          arguments: "Argumenten"
         classify:
           text: "Tekst"
           upload_ids: "Afbeeldingen"
@@ -273,23 +295,30 @@ nl:
         short_title: "Functies"
         back: "Terug naar AI-functies"
         settings_save_error: "Sommige instellingen kunnen niet worden opgeslagen."
-        disabled: "(uitgeschakeld)"
-        agent:
-          one: "Agent:"
-          other: "Agenten:"
-        groups: "Groepen:"
-        llm:
-          one: "LLM:"
-          other: "LLM's:"
+        table:
+          status: "Status"
+          enabled: "Ingeschakeld"
+          feature: "Functie"
+          agent: "Agent"
+          llm: "LLM"
+          groups: "Groepen"
+        who_can_use:
+          no_one: "Niemand"
+        status:
+          "on": "Aan"
+          "off": "Uit"
+        chatbot:
+          column: "Chatbot"
+          new_agent: "Nieuwe agent"
+          places:
+            personal_messages: "Persoonlijke berichten"
+            chat_direct_messages: "Chatberichten"
+            none: "Niet beschikbaar"
+        set_up: "Instellen"
         no_llm: "Geen LLM geselecteerd"
         no_agent: "Niet ingesteld"
         no_groups: "Geen"
-        classification_model: "Model:"
         edit: "Instellingen"
-        expand_list:
-          one: "(Nog %{count})"
-          other: "(Nog %{count})"
-        collapse_list: "(minder weergeven)"
         bot:
           bot: "Chatbot"
           name: "Bot"
@@ -302,7 +331,6 @@ nl:
         nav:
           enabled: "Ingeschakeld"
         filters:
-          all: "Alles"
           no_results: "Geen functies gevonden die aan je filters voldoen."
           reset: "Resetten"
         no_automations: "Er zijn nog geen automatiseringen"
@@ -316,7 +344,6 @@ nl:
             emotion: "Emotie"
         summarization:
           name: "Samenvattingen"
-          description: "Maakt een samenvattingsknop beschikbaar waarmee bezoekers topics kunnen samenvatten"
           topic_summaries: "Topicsamenvattingen"
           gists: "Korte samenvattingen voor topiclijst"
           setting_groups:
@@ -333,8 +360,7 @@ nl:
             access_control: "Toegangsbeheer"
         embeddings:
           name: "Insluitingen"
-          description: "Ondersteunt functies zoals gerelateerde topics en AI-zoeken door semantische representaties van tekst te genereren"
-          hyde: "HyDE"
+          related_topics: "Gerelateerde topics"
           setting_groups:
             model_settings: "Modelinstellingen"
             related_topics: "Gerelateerde topics"
@@ -344,17 +370,12 @@ nl:
             settings: "Basisinstellingen"
         discord:
           name: "Discord-integratie"
-          description: "Voegt de mogelijkheid toe om in Discord-kanalen te zoeken"
           search: "Discord-zoeken"
           setting_groups:
             settings: "Basisinstellingen"
             discord_configuration: "Discord-configuratie"
-        inference:
-          name: "Afgeleide concepten"
+        concepts:
           description: "Classificeert topics en berichten in interessegebieden / labels."
-          generate_concepts: "Conceptenafleiding"
-          match_concepts: "Conceptenmatching"
-          deduplicate_concepts: "Conceptendeduplicatie"
           setting_groups:
             settings: "Basisinstellingen"
             topic_criteria: "Topiccriteria"
@@ -380,6 +401,9 @@ nl:
             enabled_features: "Ingeschakelde functies"
             automation: "Automatisering"
             agents: "Agenten"
+        review_queue:
+          setting_groups:
+            settings: "Instellingen"
         image_caption:
           setting_groups:
             settings: "Instellingen"
@@ -395,10 +419,6 @@ nl:
             one: "Geplande vertaling voor %{count} onvertaald bericht."
             other: "Geplande vertaling voor %{count} onvertaalde berichten."
           schedule_topic_error: "Vertalingen plannnen mislukt. Probeer het opnieuw."
-          setting_groups:
-            settings: "Basisinstellingen"
-            agents: "Agenten"
-            backfill_and_limits: "Aanvullen en limieten"
         spam:
           name: "Spam"
           description: "Identificeert potentiële spam met behulp van de geselecteerde LLM en markeert deze voor sitemoderators om te inspecteren in de beoordelingswachtrij"
@@ -417,8 +437,20 @@ nl:
       translations:
         title: "Vertalingen"
         description: "Vertaal automatisch alle con tent op je forum naar de voorkeurstaal van de gebruiker"
-        supported_locales: "Ondersteunde talen"
-        category_scope: "Categorieën"
+        sections:
+          advanced: "Geavanceerd"
+        settings:
+          ai_translation_category_scope:
+            label: "Categorieën"
+          ai_translation_personal_messages:
+            label: "Persoonlijke berichten"
+            choices:
+              none: "Geen"
+              all: "Alles"
+          content_localization_language_switcher:
+            choices:
+              none: "Niemand"
+              all: "Iedereen"
         cached_results_notice: "Gecachete resultaten van %{relative_time} worden weergegeven."
         model_progress:
           detail:
@@ -437,7 +469,7 @@ nl:
             tag:
               title: "Tags"
         admin_actions:
-          enable_translations: "Automatische vertalingen inschakelen"
+          enabled: "Ingeschakeld"
         stats:
           title: "Vertaalstatistieken"
           backfill_disabled: "Aanvullen is uitgeschakeld, alleen nieuwe berichten worden vertaald."
@@ -475,6 +507,8 @@ nl:
         short_title: "Spam"
         title: "Spamafhandeling configureren"
         select_llm: "Selecteer LLM"
+        no_llm_selected: "Geen"
+        no_decision_model_selected: "Geen"
         select_agent: "Selecteer agent"
         custom_instructions: "Aangepaste instructies"
         custom_instructions_help: "Aangepaste instructies specifiek voor jouw site om de AI te helpen bij het identificeren van spam, bijvoorbeeld 'Wees agressiever bij het scannen van berichten die niet in het Engels zijn'."
@@ -603,21 +637,46 @@ nl:
           deleted_stage: "Verwijderd"
           save: "Opslaan"
       ai_agent:
+        external:
+          replies: "Antwoorden:"
+          bot: "Bot"
+          access: "Toegang"
+          title_model: "Model"
+          status: "Status"
+          no_groups: "Geen"
+          list_status:
+            disabled: "Uitgeschakeld"
+            active: "Actief"
+          notice:
+            no_one: "niemand"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Tools"
+        tool_groups:
+          content: "Content"
+          categories_tags: "Categorieën en tags"
+          moderation: "Moderatie"
+          site_settings: "Site-instellingen"
+          appearance: "Vormgeving"
+          users: "Gebruikers"
+        tool_summary:
+          more: "+ nog %{count}"
+          fewer: "Minder weergeven"
+        tools_modal:
+          configured_status: "Geconfigureerd"
+          description: "Beschrijving"
+          group: "Groep"
+          tool: "Tool"
+          selected: "geselecteerd (%{count})"
+          all_groups: "Alle groepen"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "geselecteerd"
+          mcp_server_assigned: "Toegewezen"
+          mcp_server_unassigned: "Niet toegewezen"
+          configure: "Configureren"
+          back: "Terug naar tools"
         mcp_servers: "MCP-servers"
-        mcp_server_tools_help: "Bepaalde MCP-servers geven standaard al hun tools vrij. Beperk ze per agent om het gebruik van tokens te verminderen en de keuze van tools gericht te houden."
-        mcp_server_tool_count:
-          one: "%{count} tool"
-          other: "%{count} tools"
-        mcp_server_enabled_tool_count:
-          one: "%{count} tool ingeschakeld"
-          other: "%{count} tools ingeschakeld"
-        mcp_server_all_tools_enabled: "Alle tools ingeschakeld"
-        mcp_server_enabled_tools:
-          one: "%{count} van %{total} tool ingeschakeld"
-          other: "%{count} van %{total} tools ingeschakeld"
-        mcp_server_choose_tools: "Kies tools"
-        mcp_server_edit_tools: "Tools bewerken"
         tool_strategies:
           all: "Toepassen op alle antwoorden"
           replies:
@@ -633,7 +692,6 @@ nl:
         description: "Beschrijving"
         no_llm_selected: "Geen taalmodel geselecteerd"
         use_parent_llm: "Taalmodel van agent gebruiken"
-        compression_threshold_help: "Percentage van contextgebruik (20-99) waarbij automatische compressie begint. Lagere waarden activeren compressie eerder, waardoor meer ruimte behouden blijft."
         vision_max_pixel_sizes:
           low: Lage kwaliteit - goedkoopst (256x256)
           medium: Middelmatige kwaliteit (512x512)
@@ -663,32 +721,14 @@ nl:
         saved: "Agent opgeslagen"
         enabled: "Ingeschakeld?"
         tools: "Ingeschakelde tools"
-        tokens: "tokens"
-        context_cost: "Contextkosten"
-        token_usage: "Tokengebruik"
-        tool_count: "Aantal tools"
         tool_count_value:
           one: "%{count} tool"
           other: "%{count} tools"
-        tool_tokens_total: "~%{tokens} tokens"
         mcp_server_cost_name: "%{name} (MCP-server)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} tool"
           other: "~%{tokens} tokens, %{count} tools"
         mcp_server_tokens_only: "~%{tokens} tokens"
-        mcp_tools_modal:
-          title: "%{name} tools"
-          summary: "Standaard kan deze agent elke tool van deze server gebruiken. Selecteer een kleinere set om de toegang te beperken en de promptkosten te verlagen."
-          filter_placeholder: "Filter tools"
-          select_all: "Selecteer alles"
-          clear_all: "Alles wissen"
-          selection_summary:
-            one: "%{count} van %{total} tool geselecteerd"
-            other: "%{count} van %{total} tools geselecteerd"
-          empty: "Er zijn geen tools die aan dit filter voldoen."
-        tool_severity_medium: "Matige capaciteit"
-        tool_severity_high: "Hoge capaciteit"
-        tool_severity_too_many: "Te veel tools"
         tool_tokens_warning: "Overtollige tools verminderen de AI-prestaties doordat ze waardevol conversatiegeheugen in beslag nemen. Overweeg om niet-essentiële tools te verwijderen."
         tool_count_warning: "De definitie van elke tool wordt bij elk verzoek naar het model gestuurd. Het hebben van veel tools verhoogt het gebruik van tokens en kan het model verwarren, wat leidt tot een slechtere toolselectie. Behoud alleen tools die deze agent echt nodig heeft."
         forced_tools: "Geforceerde tools"
@@ -842,6 +882,43 @@ nl:
         mcp_server_oauth_client_secret: "OAuth-clientgeheim MCP-server"
         modal:
           title: "Nieuwe aanmeldingsgegevens maken"
+      concepts:
+        edit: "Bewerken"
+        seed:
+          refresh: "Vernieuwen"
+        delete: "Verwijderen"
+        columns:
+          status: "Status"
+          topics: "Topics"
+          posts: "Berichten"
+        statuses:
+          all: "Alle statussen"
+          active: "Actief"
+        form:
+          name: "Naam"
+          description: "Beschrijving"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} topic"
+          other: "%{count} topics"
+        tagged_topics: "Topics met tags"
+        topic_columns:
+          topic: "Topic"
+          primary: "Primair"
+          relevance: "Relevantie"
+        primary_badge: "Primair"
+        promote_to_tag:
+          tag_name: "Tagnaam"
+        views:
+          list: "Lijst"
+        hierarchy:
+          topics_count:
+            one: "%{count} topic"
+            other: "%{count} topics"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Weergeven"
       decision_models:
         no_preset: "Geen"
         display_name: "Naam"
@@ -851,6 +928,8 @@ nl:
         edit: "Bewerken"
         delete: "Verwijderen"
         test: "Test uitvoeren"
+        providers:
+          CDCK: "CDCK"
       mcp_servers:
         short_title: "MCP-servers"
         new: "Nieuwe MCP-server"
@@ -938,6 +1017,7 @@ nl:
         type: "Type"
         provider: "Provider"
         edit: "Bewerken"
+        seeded_warning: "Dit is vooraf geconfigureerd op je site en kan niet worden bewerkt."
         select_type: "Selecteren"
         types:
           embedding: "Insluiting"
@@ -1149,7 +1229,6 @@ nl:
         presets: "Selecteer een preset..."
         configure_manually: "Handmatig configureren"
         edit: "Bewerken"
-        seeded_warning: "Dit is vooraf geconfigureerd op je site en kan niet worden bewerkt."
         tests:
           title: "Test uitvoeren"
           running: "Test uitvoeren..."
@@ -1181,6 +1260,7 @@ nl:
           open_ai: "OpenAI"
           google: "Google"
           cloudflare: "Cloudflare"
+          aws_bedrock: "AWS Bedrock"
           CDCK: "CDCK"
           fake: "Aangepast"
         provider_fields:
@@ -1218,8 +1298,7 @@ nl:
         filter_conversation: "Conversatie"
       ai_bot:
         title: "AI-bot"
-        agent: "Agent:"
-        llm: "Model:"
+        agent_menu_heading: "Agent"
         pm_warning: "AI-chatbotberichten worden regelmatig gecontroleerd door moderators."
         cancel_streaming: "Stoppen met antwoorden"
         try_again: "Opnieuw proberen"
@@ -1282,9 +1361,9 @@ nl:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "AI"
           header: "Waarmee kan ik helpen?"
           submit: "Vraag verzenden"
-          disclaimer: "Generatieve AI kan fouten maken. Verifieer belangrijke informatie."
           placeholder: "Stel een vraag..."
           new: "Nieuwe vraag"
           min_input_length_message:
@@ -1300,10 +1379,7 @@ nl:
           scroll_to_bottom: "Naar beneden scrollen"
           editing_post: "Bericht bewerken "
       sentiments:
-        dashboard:
-          title: "Sentiment"
         sidebar:
-          overview: "Sentimentoverzicht"
           analysis: "Sentimentanalyse"
         sentiment_analysis:
           share_chart: "Link naar grafiek kopiëren"
@@ -1320,9 +1396,8 @@ nl:
             total_count: "Totaal"
       summarization:
         chat:
-          title: "Berichten samenvatten"
-          description: "Selecteer hieronder een optie om het gesprek samen te vatten dat tijdens de gewenste periode is gevoerd."
-          summarize: "Samenvatten"
+          title: "Samenvatten met AI"
+          panel_title: "Samenvatting"
           since:
             one: "Afgelopen uur"
             other: "Afgelopen %{count} uur"

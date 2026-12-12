@@ -6,29 +6,12 @@ module CookedProcessorMixin
   MIN_LIGHTBOX_HEIGHT = 100
 
   def post_process_oneboxes
-    limit = SiteSetting.max_oneboxes_per_post - @doc.css("aside.onebox, a.inline-onebox").size
-    oneboxes = {}
-    inlineOneboxes = {}
-
-    Oneboxer.apply(@doc, extra_paths: [".inline-onebox-loading"]) do |url, element|
-      is_onebox = element["class"] == Oneboxer::ONEBOX_CSS_CLASS
-      map = is_onebox ? oneboxes : inlineOneboxes
-      skip_onebox = limit <= 0 && !map[url]
-
-      if skip_onebox
-        if is_onebox
-          element.remove_class("onebox")
-        else
-          remove_inline_onebox_loading_class(element)
-        end
-
-        next
-      end
-
-      limit -= 1
-      map[url] = true
-
-      if is_onebox
+    Oneboxer.apply(
+      @doc,
+      extra_paths: [".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}"],
+      limit: SiteSetting.max_oneboxes_per_post - @doc.css("aside.onebox, a.inline-onebox").size,
+    ) do |url, element|
+      if element["class"] == Oneboxer::ONEBOX_CSS_CLASS
         onebox =
           Oneboxer.onebox(
             url,
@@ -36,8 +19,11 @@ module CookedProcessorMixin
             user_id: @model&.last_editor_id,
             category_id: @category_id,
             locale: @opts[:locale],
+            **@opts.slice(:external_only),
           )
 
+        onebox = nil if respond_to?(:onebox_allowed?, true) && !onebox_allowed?(url, onebox)
+        element.remove_class(Oneboxer::ONEBOX_CSS_CLASS) if @opts[:external_only] && onebox.blank?
         @has_oneboxes = true if onebox.present?
         onebox
       else
@@ -226,7 +212,6 @@ module CookedProcessorMixin
       RemoteImage.size_and_animated(absolute_url)
     end
   rescue URI::Error
-    # the secure uploads url helpers raise on malformed urls
   end
 
   def get_filename(upload, src)
@@ -348,6 +333,7 @@ module CookedProcessorMixin
         invalidate: !!@opts[:invalidate_oneboxes],
         user_id: @model&.user_id,
         category_id: @category_id,
+        **@opts.slice(:external_only),
       )
 
     if title = inline_onebox&.dig(:title)
@@ -362,7 +348,7 @@ module CookedProcessorMixin
   end
 
   def remove_inline_onebox_loading_class(element)
-    element.remove_class("inline-onebox-loading")
+    element.remove_class(Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS)
   end
 
   def dirty?

@@ -517,5 +517,30 @@ RSpec.describe "a document with related records" do
         },
       )
     end
+
+    context "when a to-one target has a nullable default sort" do
+      let(:sorted_user_resource) do
+        Class.new(JsonApiKitSpec::UserResource) do
+          sort :last_seen_at
+          default_sort last_seen_at: :desc
+        end
+      end
+      let(:resource) do
+        target = sorted_user_resource
+
+        Class.new(JsonApiKit::Resource) do
+          model Topic
+          type :topics
+          attribute :title
+          has_one :user, resource: target
+        end
+      end
+
+      it "includes the related record" do
+        expect(one_document(topic.id).fetch(:included)).to contain_exactly(
+          a_hash_including(type: "users", id: author.id.to_s),
+        )
+      end
+    end
   end
 end

@@ -34,12 +34,6 @@ ja:
         description: "大規模言語モデルを使って投稿に優先順位を付けます"
         notify_author_pm:
           subject: "投稿はレビューのため、一時的に削除されました"
-          body: |
-            @%{username}、こんにちは。
-
-            「%{topic_title}」のあなたの投稿は一時的に削除され、モデレーターによるレビュー待ちとなっています。承認されると、自動的に復元されます。
-
-            参照: %{post_url}
       llm_report:
         title: AI を使った定期レポート
         description: "大規模言語モデルに基づく定期レポート"
@@ -117,6 +111,11 @@ ja:
     ai_translation_include_bot_content: "有効にすると、ボット (0 未満のユーザー ID) が書き込んだコンテンツも翻訳に送信されます。"
     ai_translation_backfill_hourly_rate: "バックフィル操作中に 1 時間あたりに翻訳する投稿とトピックの数。既存のコンテンツの翻訳の自動バックフィルを無効にする場合は 0 に設定します。"
     ai_usage_rollup_after_days: "日次集計にロールアップするまでに、リクエストごとの AI 使用統計を保持する日数。ロールアップを無効にする場合は 0 に設定します。"
+    keywords:
+      ai_default_llm_model: "デフォルトの言語モデル"
+      ai_discord_search_enabled: "discord 統合"
+      ai_summarization_enabled: "要約"
+      ai_summary_gists_enabled: "トピックリストの短い要約"
   reviewables:
     reasons:
       flagged_by_toxicity: AI プラグインは、これを毒コメントとして分類した後に通報しました。
@@ -199,6 +198,10 @@ ja:
     unknown_model: "不明な AI モデル"
     tools:
       custom_name: "%{name} (カスタム)"
+      catalog_names:
+        delete_category: "カテゴリを削除する"
+        list_categories: "カテゴリをリスト表示"
+        list_tags: "タグをリスト"
       presets:
         browse_web_jina:
           name: "ウェブを閲覧 (jina.ai)"
@@ -210,10 +213,6 @@ ja:
           name: "画像の生成..."
         image_generation_custom:
           name: "カスタム"
-        image_generation_openai:
-          name: "OpenAI"
-        image_generation_gemini:
-          name: "Nano Banana"
         image_generation_flux:
           name: "FLUX 1.1 Pro"
         image_generation_flux2:
@@ -238,8 +237,6 @@ ja:
         replace_dates: "スマート日付"
     share_ai:
       read_more: "トランスクリプト全文を読む"
-      onebox_title: "%{llm_name} で AI 会話"
-      formatted_excerpt: "%{llm_name} で AI 会話:\n %{excerpt}"
       title: "%{title} - AI 会話 - %{site_name}"
       errors:
         not_allowed: "このトピックを共有できません"
@@ -255,6 +252,9 @@ ja:
       configuration_missing: "AI 迷惑行為検出の構成が見つかりません。有効にする前に、「管理者」>「プラグイン」>「Discourse AI」>「迷惑行為」で構成を追加してください。"
       logging_subject: "迷惑行為の検出"
     ai_bot:
+      sources:
+        historical: "Discourse AI"
+        spam_detection: "迷惑行為の検出"
       navigation:
         settings:
           title: "サイトの設定"
@@ -302,7 +302,6 @@ ja:
         reject_label: "いいえ"
         empty_value: "空"
       agents:
-        cannot_have_duplicate_tools: "重複するツールは使用できません"
         github_helper:
           name: "GitHub ヘルパー"
           description: "GitHub 関連タスクと質問の支援を専門とする AI ボット"
@@ -461,6 +460,7 @@ ja:
         suspend_user: "ユーザーを凍結する"
         silence_user: "ユーザーを投稿禁止にする"
         edit_post: "投稿を編集する"
+        delete_category: "カテゴリを削除する"
         search: "検索"
         tags: "タグをリスト"
         time: "時刻"
@@ -579,6 +579,22 @@ ja:
       assign:
         errors:
           not_found: "トピックが見つかりませんでした."
+    appearance_authoring:
+      component_on: "オン"
+      component_off: "オフ"
+      default_theme: "デフォルトのテーマ"
+      colors:
+        light:
+          header_background: "ヘッダー"
+      fonts:
+        base_font: "本文のフォント"
+        heading_font: "見出しのフォント"
+    mcp_theme_access:
+      "on": "オン"
+      "off": "オフ"
+      none: "なし"
+    mcp_app_setup:
+      none: "なし"
     reviewables:
       ai_tool_action:
         title: "AI ツールアクション"
@@ -626,6 +642,7 @@ ja:
     embeddings:
       delete_failed: "このモデルは使用中です。先に `ai embeddings selected model` を更新してください。"
       cannot_edit_builtin: "組み込みのモデルを編集することはできません。"
+      missing_provider_param: "%{param} は空白にできません"
       configuration:
         disable_embeddings: "先に 'ai embeddings enabled' を無効にしてください。"
         choose_model: "先に 'ai embeddings selected model' を設定してください。"

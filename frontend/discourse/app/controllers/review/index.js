@@ -108,10 +108,13 @@ export default class ReviewIndexController extends Controller {
 
   @computed
   get statuses() {
+    const outcomes = this.siteSettings.review_queue_consistent_answers
+      ? ["problem_confirmed", "no_problem_found"]
+      : ["approved", "rejected"];
+
     return [
       "pending",
-      "approved",
-      "rejected",
+      ...outcomes,
       "deleted",
       "ignored",
       "reviewed",
@@ -157,7 +160,13 @@ export default class ReviewIndexController extends Controller {
   }
 
   @action
-  updateStatuses(updates) {
+  updateStatuses(updates, removedIds) {
+    const hiddenIds = removedIds?.filter(
+      (id) => this.status === "pending" || !updates[id]
+    );
+    if (hiddenIds?.length) {
+      this.remove(hiddenIds);
+    }
     this.reviewables.content.forEach((reviewable) => {
       const update = updates[reviewable.id];
 
@@ -202,6 +211,8 @@ export default class ReviewIndexController extends Controller {
 
     const createdAtStatuses = ["reviewed", "all"];
     const priorityStatuses = [
+      "problem_confirmed",
+      "no_problem_found",
       "approved",
       "rejected",
       "deleted",
@@ -262,21 +273,21 @@ export default class ReviewIndexController extends Controller {
 
   @action
   updateFilterReviewedBy(selected) {
-    this.set("filterReviewedBy", selected.firstObject);
+    this.set("filterReviewedBy", selected[0]);
   }
 
   @action
   updateFilterClaimedBy(selected) {
-    this.set("filterClaimedBy", selected.firstObject);
+    this.set("filterClaimedBy", selected[0]);
   }
 
   @action
   updateFilterFlaggedBy(selected) {
-    this.set("filterFlaggedBy", selected.firstObject);
+    this.set("filterFlaggedBy", selected[0]);
   }
 
   @action
   updateFilterUsername(selected) {
-    this.set("filterUsername", selected.firstObject);
+    this.set("filterUsername", selected[0]);
   }
 }

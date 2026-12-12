@@ -145,9 +145,8 @@ module Scheduler
     rescue => ex
       Discourse.handle_job_exception(ex, message: "Processing deferred code queue")
     ensure
-      if ActiveRecord::Base.connection&.verify!
-        ActiveRecord::Base.connection_handler.clear_active_connections!
-      end
+      ActiveRecord::Base.connection_pool.active_connection&.verify!
+      ActiveRecord::Base.connection_handler.clear_active_connections!
       if start
         @stats_mutex.synchronize do
           stats = @stats[desc]

@@ -6,6 +6,7 @@ class PostLocaleUpdater
     validate_locale!(locale)
 
     post.update!(locale:)
+    post.destroy_same_language_localizations
     post
   end
 

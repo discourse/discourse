@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -69,9 +67,10 @@ export default class FlagActionType extends Component {
   }
 
   get description() {
-    return this.site.mobileView
-      ? this.args.flag?.short_description
-      : this.args.flag?.description;
+    const flag = this.args.flag;
+    return this.site.mobileView && flag?.short_description
+      ? flag.short_description
+      : flag?.description;
   }
 
   get customMessageLengthClasses() {

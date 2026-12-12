@@ -335,6 +335,65 @@ RSpec.describe Admin::EmailController do
         expect(response.body).to eq("email has been received and is queued for processing")
       end
 
+      it "keeps cross-group email references from granting access to private conversations" do
+        SiteSetting.email_in = true
+        receiving_group =
+          Fabricate(
+            :group,
+            incoming_email: "inbox@example.com",
+            allow_unknown_sender_topic_replies: true,
+          )
+        victim_group = Fabricate(:group, allow_unknown_sender_topic_replies: false)
+        private_post = Fabricate(:private_message_post, raw: "Confidential victim conversation")
+        private_post.topic.allowed_groups << victim_group
+        message_id = "discourse/post/#{private_post.id}@#{Discourse.current_hostname}"
+        Fabricate(
+          :incoming_email,
+          post: private_post,
+          topic: private_post.topic,
+          message_id: message_id,
+          created_via: IncomingEmail.created_via_types[:group_smtp],
+        )
+
+        sign_in(user)
+        get "/t/#{private_post.topic_id}.json"
+        expect(response.status).to eq(404)
+        expect(response.body).not_to include(private_post.raw)
+
+        attacker_mail = <<~MAIL
+          From: #{user.email}
+          To: #{receiving_group.incoming_email}
+          Subject: Re: Support request
+          Date: #{Time.current.rfc2822}
+          Message-ID: <outsider-reply@example.com>
+          In-Reply-To: <#{message_id}>
+          Content-Type: text/plain; charset=UTF-8
+
+          Please add this reply to the conversation.
+        MAIL
+
+        sign_in(admin)
+        Jobs.run_immediately!
+        post "/admin/email/handle_mail.json",
+             params: {
+               email_encoded: Base64.strict_encode64(attacker_mail),
+             }
+        expect(response.status).to eq(200)
+        expect(response.body).to eq("email has been received and is queued for processing")
+
+        incoming = IncomingEmail.find_by!(message_id: "outsider-reply@example.com")
+        expect(incoming.rejection_message).to be_blank
+        expect(incoming.post_id).to be_present
+
+        sign_in(user)
+        get "/t/#{private_post.topic_id}.json"
+        expect(response.body).not_to include(private_post.raw)
+        expect(response.status).to eq(404)
+        expect(private_post.topic.topic_allowed_users.exists?(user_id: user.id)).to eq(false)
+        expect(private_post.topic.posts.count).to eq(1)
+        expect(Post.last.topic.allowed_groups).to contain_exactly(receiving_group)
+      end
+
       it "normalizes invalid UTF-8 bytes before enqueueing" do
         post "/admin/email/handle_mail.json",
              params: {
@@ -354,6 +413,114 @@ RSpec.describe Admin::EmailController do
                }
         end
         expect(response.status).to eq(200)
+      end
+
+      it "bounds the body of a message sent to a group inbox" do
+        Jobs.run_immediately!
+        SiteSetting.email_in = true
+        SiteSetting.max_post_length = 100
+        Fabricate(:group, incoming_email: "team@bar.com")
+
+        mail = <<~EMAIL
+          From: Someone <someone@example.com>
+          To: team@bar.com
+          Subject: A very long email
+          Date: #{Time.now.rfc2822}
+          Content-Type: text/plain; charset=UTF-8
+
+          #{"This body is long enough to exceed the maximum post length. " * 20}
+        EMAIL
+
+        expect {
+          post "/admin/email/handle_mail.json",
+               params: {
+                 email_encoded: Base64.strict_encode64(mail),
+               }
+        }.to change(Post, :count).by(1)
+
+        expect(response.status).to eq(200)
+        expect(Post.last.raw.length).to be <= SiteSetting.max_post_length
+      end
+
+      context "when a member forwards an email to a category they cannot create topics in" do
+        fab!(:member) { Fabricate(:user, email: "mallory@example.com", trust_level: TrustLevel[2]) }
+        fab!(:announcements) do
+          Fabricate(
+            :category,
+            name: "Announcements",
+            email_in: "announcements@example.com",
+            email_in_allow_strangers: false,
+          )
+        end
+
+        before do
+          SiteSetting.email_in = true
+          SiteSetting.forwarded_emails_behaviour = "create_replies"
+          announcements.set_permissions(everyone: :readonly, staff: :full)
+          announcements.save!
+          Group.refresh_automatic_groups_for_user!(member)
+          Jobs.run_immediately!
+        end
+
+        let(:forwarded_email) { <<~EMAIL }
+            From: Mallory <mallory@example.com>
+            To: announcements@example.com
+            Subject: Fwd: The office is closed next week
+            Date: Mon, 26 Oct 2026 09:00:00 +0000
+            Message-ID: <forwarded-to-category@example.com>
+            Content-Type: text/plain; charset=UTF-8
+
+            ---------- Forwarded message ---------
+            From: Head Office <head.office@made-up.example>
+            Date: Mon, 26 Oct 2026 08:00:00 +0000
+            Subject: The office is closed next week
+            To: mallory@example.com
+
+            Nobody needs to come in next week.
+          EMAIL
+
+        def deliver(raw_email)
+          post "/admin/email/handle_mail.json",
+               params: {
+                 email_encoded: Base64.strict_encode64(raw_email),
+               }
+          expect(response.status).to eq(200)
+        end
+
+        it "does not create the forwarded topic in the category" do
+          sign_in(member)
+          post "/posts.json",
+               params: {
+                 title: "The office is closed next week",
+                 raw: "Nobody needs to come in next week.",
+                 category: announcements.id,
+               }
+          expect(response.status).to eq(403)
+
+          sign_in(admin)
+
+          expect { deliver(forwarded_email) }.not_to change {
+            Topic.where(category_id: announcements.id).count
+          }
+          expect(IncomingEmail.last.error).to eq("Discourse::InvalidAccess")
+        end
+
+        it "creates the forwarded topic when the forwarder can create topics in the category" do
+          announcements.set_permissions(
+            Group[:everyone] => :readonly,
+            Group[:trust_level_2] => :full,
+            Group[:staff] => :full,
+          )
+          announcements.save!
+          sign_in(admin)
+
+          expect { deliver(forwarded_email) }.to change {
+            Topic.where(category_id: announcements.id).count
+          }.by(1)
+          expect(Topic.where(category_id: announcements.id).last.first_post.user.email).to eq(
+            "head.office@made-up.example",
+          )
+        end
       end
     end
 

@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import CodeLoginForm from "discourse/components/code-login-form";
 import FullnameInput from "discourse/components/fullname-input";
@@ -88,12 +87,11 @@ export default <template>
             {{/if}}
 
             {{#if @controller.discourseConnectEnabled}}
-              <a
-                class="btn btn-primary discourse-connect raw-link"
-                href={{@controller.ssoPath}}
-              >
-                {{i18n "continue"}}
-              </a>
+              <DButton
+                class="btn-primary discourse-connect"
+                @action={{@controller.continueWithDiscourseConnect}}
+                @label="continue"
+              />
             {{/if}}
 
             {{#if @controller.shouldDisplayForm}}

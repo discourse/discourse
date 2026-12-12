@@ -134,8 +134,8 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     ).to have_been_made.once
   end
 
-  %w[text/plain text/markdown].each do |content_type|
-    it "decodes binary #{content_type} responses as UTF-8 and replaces invalid bytes" do
+  shared_examples "decoding a binary text response" do |content_type:|
+    it "decodes UTF-8 and replaces incomplete bytes" do
       url = "https://example.com/docs"
       stub_request(:get, url).to_return(
         status: 200,
@@ -150,6 +150,14 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
       expect(result[:text].encoding).to eq(Encoding::UTF_8)
       expect(result[:text]).to eq("Knowledge — café\nTruncated: �")
     end
+  end
+
+  context "with the text/plain content type" do
+    include_examples "decoding a binary text response", content_type: "text/plain"
+  end
+
+  context "with the text/markdown content type" do
+    include_examples "decoding a binary text response", content_type: "text/markdown"
   end
 
   it "preserves UTF-8 characters split across binary response chunks" do
@@ -190,6 +198,19 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     expect(result).to include(url: redirected_url, text: "The guide")
     expect(a_request(:get, original_url)).to have_been_made.once
     expect(a_request(:get, redirected_url)).to have_been_made.once
+  end
+
+  it "rejects redirects to URLs FinalDestination rejects" do
+    original_url = "https://example.com/docs"
+    redirect_url = "https://example.com:8443/guide"
+    stub_request(:get, original_url).to_return(status: 302, headers: { "Location" => redirect_url })
+    redirect_request = stub_request(:get, redirect_url)
+
+    expect { described_class.fetch(url: original_url) }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page URL is invalid",
+    )
+    expect(redirect_request).not_to have_been_requested
   end
 
   it "normalizes transport timeouts into fetch errors" do

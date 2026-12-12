@@ -54,7 +54,8 @@
     appearance: none;
   }
 
-  input:not(:focus)::-webkit-calendar-picker-indicator {
+  // with :focus, tabbing to the picker button hides it and loses focus
+  input:not(:focus-within)::-webkit-calendar-picker-indicator {
     display: none;
   }
 

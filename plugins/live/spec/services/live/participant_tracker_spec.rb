@@ -54,10 +54,12 @@ RSpec.describe Live::ParticipantTracker do
 
   describe ".add_within_capacity" do
     it "admits users until the capacity is reached, then returns :full" do
+      user3 = Fabricate(:user)
+
       expect(described_class.add_within_capacity(room.id, user1.id, 2)).to eq(:added)
       expect(described_class.add_within_capacity(room.id, user2.id, 2)).to eq(:added)
 
-      expect(described_class.add_within_capacity(room.id, 999, 2)).to eq(:full)
+      expect(described_class.add_within_capacity(room.id, user3.id, 2)).to eq(:full)
       expect(described_class.user_ids(room.id)).to contain_exactly(user1.id, user2.id)
     end
 

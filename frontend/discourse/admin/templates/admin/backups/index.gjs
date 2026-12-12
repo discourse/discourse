@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import UppyBackupUploader from "discourse/admin/components/uppy-backup-uploader";
 import humanSize from "discourse/admin/helpers/human-size";
@@ -15,18 +14,10 @@ export default <template>
     <:actions as |actions|>
       <actions.Wrapped as |wrapped|>
         {{#if @controller.siteSettings.enable_backups}}
-          {{#if @controller.localBackupStorage}}
-            <UppyBackupUploader
-              class={{wrapped.buttonClass}}
-              @done={{routeAction "uploadSuccess"}}
-              @localBackupStorage={{@controller.localBackupStorage}}
-            />
-          {{else}}
-            <UppyBackupUploader
-              class={{wrapped.buttonClass}}
-              @done={{routeAction "remoteUploadSuccess"}}
-            />
-          {{/if}}
+          <UppyBackupUploader
+            class={{wrapped.buttonClass}}
+            @uppyUpload={{@controller.uppyUpload}}
+          />
         {{/if}}
       </actions.Wrapped>
     </:actions>

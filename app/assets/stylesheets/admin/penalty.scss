@@ -19,7 +19,8 @@
 
   .penalty-duration-controls,
   .penalty-reason-visibility,
-  .penalty-post-controls {
+  .penalty-post-controls,
+  .penalty-remove-profile-content {
     margin-bottom: 1em;
   }
 
@@ -33,10 +34,6 @@
         flex-direction: column;
         gap: var(--space-2);
         align-items: stretch;
-      }
-
-      input {
-        height: 34px;
       }
 
       .control-group {
@@ -59,7 +56,14 @@
       .future-date-input-time-picker {
         align-items: center;
         display: flex;
+        flex-shrink: 0;
         margin-left: 0.5em;
+      }
+
+      // Wide enough for a YYYY-MM-DD date, measured inside the padding.
+      .future-date-input-date-picker input {
+        box-sizing: content-box;
+        width: 10ch;
       }
     }
   }
@@ -79,9 +83,6 @@
   }
 
   .penalty-similar-users {
-    background-color: var(--primary-very-low);
-    padding: 0.5em;
-
     .alert {
       margin: 0 0 0.5em 0;
     }

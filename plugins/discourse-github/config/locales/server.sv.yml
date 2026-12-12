@@ -12,6 +12,8 @@ sv:
     github_linkback_access_token: 'En giltig åtkomsttoken för användaren som lägger upp återlänken samt för att räkna åtaganden/bidrag för att ge märken. Se <a href="https://meta.discourse.org/t/99895">här</a> för instruktioner om hur du skaffar en token.'
     github_linkback_maximum_links: "Maximalt antal återlänkar att skapa från ett enda inlägg. När ett inlägg innehåller fler länkar skapas inga."
     github_permalinks_enabled: "Aktivera överskrivning av GitHub-permalänk"
+    github_pr_status_enabled: "Visa status för GitHubs pull-förfrågningar i länkkorten (utkast, öppna, godkända, sammanslagna, stängda)"
+    github_webhook_secret: "Hemlig token för verifiering av GitHub-webhookens signatur. Ange det här värdet i GitHubs webhook-inställningar."
     github_permalinks_exclude: "Filnamn eller katalog som bör uteslutas från permalänksöverskrivningar. Ange endast filnamn eller fullständig sökväg: user/repository/optional-directory/filname"
     github_badges_enabled: "Aktivera GitHub-märken"
     github_badges_repos: "Webbadresser till GitHub-depåer för att söka efter bidrag och åtaganden"
@@ -19,6 +21,7 @@ sv:
     github_gold_badge_min_commits: "Minsta antal åtaganden för guldmärke"
     errors:
       invalid_badge_repo: "Du måste ange en GitHub-URL eller databasnamnet i formatet github_user/repository_name"
+      invalid_badge_repo_value: "'%{repo}' är inte en giltig GitHub-URL eller ett giltigt namn på ett kodförråd. Använd formatet github_user/repository_name."
   github_linkback:
     commit_template: |
       Detta åtagande har nämnts i **%{title}**. Det kan finnas relevanta detaljer där:
@@ -32,3 +35,8 @@ sv:
       Detta ärende har nämnts i **%{title}**. Det kan finnas relevanta detaljer där:
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "GitHub avvisade {{setting:github_linkback_access_token}}. Skapa en ny token och uppdatera inställningen."
+      github_badges_repo_not_found: "GitHub-kodförrådet <code>%{repo}</code> i {{setting:github_badges_repos}} finns inte, eller så saknar {{setting:github_linkback_access_token}} åtkomst till det. Därför räknas dess bidrag inte in när märken delas ut."
+      github_badges_repo_moved: "GitHub-kodförrådet <code>%{repo}</code> har flyttats till <code>%{new_name}</code>. Uppdatera {{setting:github_badges_repos}} med det nya namnet."

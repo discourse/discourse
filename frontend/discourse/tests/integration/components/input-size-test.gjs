@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ComboBox from "discourse/select-kit/components/combo-box";

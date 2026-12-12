@@ -1,10 +1,27 @@
+import { LinkTo } from "@ember/routing";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import ApiKeyItem from "discourse/admin/components/api-key-item";
+import DButton from "discourse/ui-kit/d-button";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const ApiKeysList = <template>
   <div class="container admin-api_keys">
-    {{#if @apiKeys}}
+    {{#if @username}}
+      <p class="admin-api_keys__filter">
+        {{i18n "admin.api_keys.filtered_by_username" username=@username}}
+        <LinkTo
+          class="btn btn-transparent btn-small"
+          @query={{hash username=null}}
+          @route="adminApiKeys.index"
+        >
+          {{dIcon "xmark"}}
+          {{i18n "admin.api_keys.show_all"}}
+        </LinkTo>
+      </p>
+    {{/if}}
+
+    {{#if @apiKeys.content.length}}
       <table class="d-table admin-api_keys__items">
         <thead class="d-table__header">
           <tr class="d-table__row">
@@ -13,18 +30,74 @@ const ApiKeysList = <template>
                 "admin.api.description"
               }}</th>
             <th class="d-table__header-cell">{{i18n "admin.api.user"}}</th>
-            <th class="d-table__header-cell">{{i18n "admin.api.created"}}</th>
+            <th
+              aria-sort={{if
+                (eq @order "created_at")
+                (if @asc "ascending" "descending")
+                "none"
+              }}
+              class="d-table__header-cell"
+            >
+              <button
+                class="admin-api_keys__sort-button"
+                type="button"
+                {{on "click" (fn @onSort "created_at")}}
+              >
+                {{i18n "admin.api.created"}}
+                {{dIcon
+                  (if
+                    (eq @order "created_at")
+                    (if @asc "chevron-up" "chevron-down")
+                    "chevron-down"
+                  )
+                  class=(if (eq @order "created_at") "" "is-hidden")
+                }}
+              </button>
+            </th>
             <th class="d-table__header-cell">{{i18n "admin.api.scope"}}</th>
-            <th class="d-table__header-cell">{{i18n "admin.api.last_used"}}</th>
+            <th
+              aria-sort={{if
+                (eq @order "last_used_at")
+                (if @asc "ascending" "descending")
+                "none"
+              }}
+              class="d-table__header-cell"
+            >
+              <button
+                class="admin-api_keys__sort-button"
+                type="button"
+                {{on "click" (fn @onSort "last_used_at")}}
+              >
+                {{i18n "admin.api.last_used"}}
+                {{dIcon
+                  (if
+                    (eq @order "last_used_at")
+                    (if @asc "chevron-up" "chevron-down")
+                    "chevron-down"
+                  )
+                  class=(if (eq @order "last_used_at") "" "is-hidden")
+                }}
+              </button>
+            </th>
             <th class="d-table__header-cell"></th>
           </tr>
         </thead>
         <tbody class="d-table__body">
-          {{#each @apiKeys as |apiKey|}}
+          {{#each @apiKeys.content as |apiKey|}}
             <ApiKeyItem @apiKey={{apiKey}} />
           {{/each}}
         </tbody>
       </table>
+      {{#if @apiKeys.loadMoreUrl}}
+        <DButton
+          class="btn-default admin-api_keys__load-more"
+          @action={{@loadMore}}
+          @isLoading={{@apiKeys.loadingMore}}
+          @label="admin.api_keys.load_more"
+        />
+      {{/if}}
+    {{else if @username}}
+      <AdminConfigAreaEmptyList @emptyLabel="admin.api_keys.no_keys_for_user" />
     {{else}}
       <AdminConfigAreaEmptyList
         @ctaClass="admin-api_keys__add-api_key"

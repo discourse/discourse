@@ -29,6 +29,21 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(notification.url).to eq("/review/#{reviewable.id}")
   end
 
+  describe "#actions_for" do
+    it "requires classification for restrictive chat actions" do
+      reviewable.update!(target_created_by: user)
+
+      actions = reviewable.actions_for(moderator.guardian).to_a
+
+      expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
+        "agree_and_delete",
+        "delete_and_agree",
+        "agree_and_suspend",
+        "agree_and_silence",
+      )
+    end
+  end
+
   describe "#perform" do
     it "suspends the author and deletes the flagged message" do
       reviewable.update!(target_created_by: user)
@@ -62,7 +77,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
       before do
         reviewable.update!(target_created_by: chat_message.user)
         freeze_time
-        SiteSetting.dsa_reporting_enabled = true
+        enable_dsa_reporting
       end
 
       it "creates no statement when unsilence_user handles the chat message reviewable" do
@@ -77,6 +92,30 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         expect {
           expect(reviewable.perform(moderator, :agree_and_keep_message)).to be_success
         }.not_to change(DsaStatementOfRecord, :count)
+      end
+
+      it "classifies the statement while deleting the flagged message" do
+        result =
+          reviewable.perform(
+            moderator,
+            :agree_and_delete,
+            dsa_classification: {
+              community_rule: {
+                "ground" => "Be respectful",
+                "explanation" => "Personal attacks are not allowed.",
+              },
+              category: "STATEMENT_CATEGORY_OTHER_VIOLATION_TC",
+            },
+          )
+
+        expect(result).to be_success
+        expect(chat_message.reload.deleted_at).to be_present
+        expect(reviewable.reload).to be_approved
+
+        statement = reviewable.dsa_statement_of_records.sole
+        expect(statement).to be_ready
+        expect(statement.classified_by_id).to eq(moderator.id)
+        expect(statement.payload).to include("incompatible_content_ground" => "Be respectful")
       end
 
       it "records a statement when agree_and_delete handles the chat message reviewable" do
@@ -125,29 +164,16 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the chat message reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         chat_message.trash!(moderator)
 
-        expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(moderator.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged chat message was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => chat_message.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the chat message reviewable" do
@@ -261,6 +287,24 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
 
     expect(reviewable).to be_approved
     expect(Chat::Message.with_deleted.find_by(id: chat_message_id).deleted_at).to be_present
+  end
+
+  it "agree_and_delete destroys the watched thread notifications of the thread the message started" do
+    thread = Fabricate(:chat_thread, channel: chat_channel, original_message: chat_message)
+    watcher = Fabricate(:user)
+    thread.add(watcher, notification_level: :watching)
+    notification =
+      Fabricate(
+        :notification,
+        user: watcher,
+        topic: nil,
+        notification_type: Notification.types[:chat_watched_thread],
+        data: { chat_thread_id: thread.id, description: chat_message.message }.to_json,
+      )
+
+    reviewable.perform(moderator, :agree_and_delete)
+
+    expect(Notification.exists?(notification.id)).to eq(false)
   end
 
   it "agree_and_restore agrees with the flag and restores the message" do

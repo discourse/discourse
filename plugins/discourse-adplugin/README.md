@@ -55,7 +55,7 @@ git pull
 ./launcher rebuild app
 ```
 
-### Step 2 - Configure Your Settings to Display Your Advertisments
+### Step 2 - Configure Your Settings to Display Your Advertisements
 
 There are 2 easy steps for configuring your Discourse settings to enable advertisements to display in your Discourse forum.
 
@@ -189,6 +189,10 @@ To give some users an ad-free experience, put the users in groups and add those 
 ### Categories
 
 To disable ads in certain categories, add them to the "no ads for categories" setting. Also consider using the "no ads for restricted categories" to disable ads in all categories that have read access restrictions.
+
+#### DFP / GAM per-category targeting
+
+For Google Ad Manager (DFP), you can serve a different ad unit, keywords, and GTM taxonomy per category — configured from **Admin → Plugins → Discourse Ad Plugin → DFP / GAM**. Categories left unconfigured fall back to the site-wide `dfp_*_code` ad unit. See [docs/README.md](docs/README.md) for setup and local testing.
 
 ### Tags
 

@@ -130,21 +130,13 @@ if defined?(DiscourseWorkflows)
           # Answer keys come from the configured questions, so the exact shape is
           # resolved from the configuration rather than declared as a contract.
           def self.output_schemas(configuration = {}, input_schemas: [])
-            rows =
-              DiscourseWorkflows::CollectionParameters.rows(
-                (configuration || {}).deep_stringify_keys,
-                "questions",
-              )
-
             answers =
-              rows
-                .grep(Hash)
-                .each_with_object({}) do |row, properties|
-                  key = row["name"].to_s.strip
-                  next if key.blank?
+              question_rows(configuration).each_with_object({}) do |row, properties|
+                key = row["name"].to_s.strip
+                next if key.blank?
 
-                  properties[key] = answer_schema(row["type"].to_s)
-                end
+                properties[key] = answer_schema(row["type"].to_s)
+              end
 
             schema =
               DiscourseWorkflows::Schema.document(
@@ -155,6 +147,42 @@ if defined?(DiscourseWorkflows)
               )
             input_schema = DiscourseWorkflows::Schema.union(*Array(input_schemas).compact)
             [DiscourseWorkflows::Schema.resolve(schema, mode: :merge, input_schema:)]
+          end
+
+          # Only the name format is checked: the editor autosaves while a question is
+          # being written, and every prefix of a valid name is itself valid. Blank or
+          # duplicate names are transient while typing and are rejected when it runs.
+          def self.validate_configuration(configuration, errors)
+            question_rows(configuration).each do |row|
+              name = row["name"].to_s.strip
+              next if name.blank? || expression_value?(name)
+              next if valid_question_name?(name)
+
+              errors.add(:base, invalid_question_name_error(name))
+            end
+          end
+
+          def self.valid_question_name?(name)
+            name.match?(DiscourseAi::Decisions::Question::NAME_FORMAT)
+          end
+
+          def self.invalid_question_name_error(name)
+            suggestion = name.parameterize(separator: "_").first(64)
+            key =
+              if valid_question_name?(suggestion)
+                "invalid_question_name_with_suggestion"
+              else
+                "invalid_question_name"
+              end
+
+            I18n.t("discourse_ai.discourse_workflows.classify.errors.#{key}", name:, suggestion:)
+          end
+
+          def self.question_rows(configuration)
+            DiscourseWorkflows::CollectionParameters.rows(
+              (configuration || {}).deep_stringify_keys,
+              "questions",
+            ).grep(Hash)
           end
 
           def self.answer_schema(type)

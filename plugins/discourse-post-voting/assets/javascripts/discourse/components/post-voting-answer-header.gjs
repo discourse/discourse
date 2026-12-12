@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -19,11 +18,12 @@ export default class PostVotingAnswerHeader extends Component {
     const positionInStream =
       repliesToPostNumber && parseInt(repliesToPostNumber, 10) !== 1 ? 2 : 1;
     const answersCount = post.topic.posts_count - 1;
+    const { isMegaTopic, posts, stream } = post.topic.postStream;
+    const answerId = isMegaTopic
+      ? posts[0]?.post_number === 1 && posts[positionInStream]?.id
+      : stream[positionInStream];
 
-    return (
-      answersCount > 0 &&
-      post.id === post.topic.postStream.stream[positionInStream]
-    );
+    return answersCount > 0 && post.id === answerId;
   }
 
   get post() {

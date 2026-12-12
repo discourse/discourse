@@ -23,6 +23,65 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
     end
   end
 
+  describe "when the commented post is moved to another topic" do
+    fab!(:source_category, :category)
+    fab!(:source_topic) do
+      Fabricate(:topic, category: source_category, subtype: Topic::POST_VOTING_SUBTYPE)
+    end
+    fab!(:destination_category, :category)
+    fab!(:destination_topic) { Fabricate(:topic, category: destination_category) }
+    fab!(:original_post) { Fabricate(:post, topic: source_topic) }
+    fab!(:answer) { Fabricate(:post, topic: source_topic) }
+    fab!(:answer_comment) { Fabricate(:post_voting_comment, post: answer) }
+
+    fab!(:moved_reviewable) do
+      PostVoting::CommentReviewQueue.new.flag_comment(
+        answer_comment,
+        flagger.guardian,
+        ReviewableScore.types[:spam],
+      )[
+        :reviewable
+      ]
+    end
+
+    it "updates the reviewable's topic and category to the post's new location" do
+      expect(moved_reviewable).to have_attributes(
+        topic_id: source_topic.id,
+        category_id: source_category.id,
+      )
+
+      PostMover.new(source_topic, admin, [answer.id]).to_topic(destination_topic.id)
+
+      expect(moved_reviewable.reload).to have_attributes(
+        topic_id: destination_topic.id,
+        category_id: destination_category.id,
+      )
+    end
+  end
+
+  describe "#build_actions" do
+    it "requests classification only for account penalties when the comment is deleted" do
+      comment.trash!
+      actions = reviewable.actions_for(moderator.guardian).to_a
+
+      expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
+        "agree_and_silence",
+        "agree_and_suspend",
+      )
+    end
+
+    it "requests classification for actions that restrict content or the author" do
+      actions = reviewable.actions_for(moderator.guardian).to_a
+
+      expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
+        "agree_and_silence",
+        "agree_and_suspend",
+        "agree_and_delete",
+        "delete_and_agree",
+      )
+    end
+  end
+
   describe "#perform" do
     it "suspends the author and deletes the flagged comment" do
       reviewable.update!(target_created_by: comment_poster)
@@ -56,7 +115,7 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
       before do
         reviewable.update!(target_created_by: comment.user)
         freeze_time
-        SiteSetting.dsa_reporting_enabled = true
+        enable_dsa_reporting
       end
 
       it "creates no statement when agree_and_keep_comment handles the post voting comment reviewable" do
@@ -111,29 +170,16 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the post voting comment reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         comment.trash!(moderator)
 
-        expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(moderator.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged voting comment was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => comment.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the post voting comment reviewable" do

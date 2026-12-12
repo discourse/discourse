@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import DirectoryTable from "discourse/components/directory-table";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -52,15 +50,15 @@ export default <template>
                 </div>
               {{/if}}
             </div>
+            <label class="total-rows">
+              {{#if @controller.model.totalRows}}
+                {{i18n
+                  "directory.total_rows"
+                  count=@controller.model.totalRows
+                }}
+              {{/if}}
+            </label>
             <div class="inline-form">
-              <label class="total-rows">
-                {{#if @controller.model.totalRows}}
-                  {{i18n
-                    "directory.total_rows"
-                    count=@controller.model.totalRows
-                  }}
-                {{/if}}
-              </label>
               <Input
                 class="filter-name no-blur"
                 placeholder={{i18n "directory.filter_name"}}

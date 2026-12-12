@@ -38,12 +38,6 @@ tr_TR:
         description: "Büyük bir dil modeli kullanarak gönderileri sınıflandırın"
         notify_author_pm:
           subject: "Gönderiniz inceleme için geçici olarak kaldırılmıştır."
-          body: |
-            Merhaba %{username},
-
-            "%{topic_title}" başlıklı gönderiniz geçici olarak kaldırılmış ve moderatörün incelemesi için inceleme kuyruğuna alınmıştır. Onaylanırsa, otomatik olarak geri yüklenecektir.
-
-            Referans: %{post_url}
       llm_report:
         title: YZ kullanarak periyodik raporla
         description: "Geniş bir dil modeline dayalı periyodik raporla"
@@ -102,7 +96,6 @@ tr_TR:
     ai_embeddings_semantic_related_age_time_scale: "Yaş cezası hesaplaması için gün cinsinden zaman ölçeği. Bu kadar gün boyunca etkin olmayan konular, ceza=1,0 ile ~%50 ceza alır. Yıllık ölçek için 365, üç aylık ölçek için 90 kullanın."
     ai_embeddings_per_post_enabled: Her gönderi için yerleştirmeler oluşturun
     ai_summarization_enabled: "Özetleme özelliğini etkinleştirin"
-    ai_summarization_agent: "Özetleme özelliği için kullanılacak aracı"
     ai_pm_summarization_allowed_groups: "Kişisel mesajlarda özet oluşturma ve görüntüleme yetkisi olan gruplar."
     ai_summary_gists_enabled: "Konulardaki son yanıtların kısa özetlerini otomatik olarak oluşturun"
     ai_bot_enabled: "YZ Bot modülünü etkinleştirin."
@@ -129,6 +122,12 @@ tr_TR:
     ai_translation_backfill_hourly_rate: "Doldurma işlemleri sırasında saat başına çevrilecek gönderi ve konu sayısı. Mevcut içeriklerin çevirilerinin otomatik olarak doldurulmasını devre dışı bırakmak için 0 olarak ayarlayın."
     ai_translation_backfill_parallel_jobs: "Her dolgu döngüsü başına çalıştırılacak paralel gönderi konumlandırma işlerinin sayısı. Daha yüksek değerler iş hacmini artırır ancak daha fazla kaynak tüketir."
     ai_usage_rollup_after_days: "Günlük toplamlara aktarılmadan önce istek başına AI kullanım istatistiklerinin saklanacağı gün sayısı. Toplamları devre dışı bırakmak için 0 olarak ayarlayın."
+    keywords:
+      ai_default_llm_model: "varsayılan dil modeli"
+      ai_discord_search_enabled: "discord entegrasyonu"
+      ai_helper_automatic_chat_thread_title: "sohbet başlıkları"
+      ai_summarization_enabled: "özetler"
+      ai_summary_gists_enabled: "konu listesinin kısa özetleri"
   reviewables:
     reasons:
       flagged_by_toxicity: YZ eklentisi, toksik olarak sınıflandırdıktan sonra buna bayrak ekledi.
@@ -212,6 +211,12 @@ tr_TR:
     unknown_model: "Bilinmeyen YZ modeli"
     tools:
       custom_name: "%{name} (özel)"
+      catalog_names:
+        create_category: "Kategori oluştur"
+        delete_category: "Kategoriyi sil"
+        edit_category: "Kategoriyi güncelle"
+        list_categories: "Kategorileri listele"
+        list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
           name: "Web'de gezinin (jina.ai)"
@@ -223,10 +228,6 @@ tr_TR:
           name: "Görüntü oluşturma..."
         image_generation_custom:
           name: "Özel"
-        image_generation_openai:
-          name: "OpenAI"
-        image_generation_gemini:
-          name: "Nano Banana"
         image_generation_flux:
           name: "FLUX 1.1 Pro"
         image_generation_flux2:
@@ -300,8 +301,6 @@ tr_TR:
         replace_dates: "Akıllı tarihler"
     share_ai:
       read_more: "Tam metni okuyun"
-      onebox_title: "%{llm_name} ile YZ Konuşması"
-      formatted_excerpt: "%{llm_name} ile YZ Konuşması:\n %{excerpt}"
       title: "%{title} - YZ Konuşması - %{site_name}"
       errors:
         not_allowed: "Bu konuyu paylaşmanıza izin verilmiyor"
@@ -318,6 +317,9 @@ tr_TR:
       configuration_missing: "YZ spam algılama yapılandırması eksik. Etkinleştirmeden önce \"Yönetici > Eklentiler > Discourse YZ > Spam\" bölümüne yapılandırmayı ekleyin."
       logging_subject: "Spam tespiti"
     ai_bot:
+      sources:
+        historical: "Discourse YZ"
+        spam_detection: "İstenmeyen içerik tespiti"
       navigation:
         settings:
           title: "Site ayarları"
@@ -369,7 +371,6 @@ tr_TR:
       agents:
         cannot_delete_system_agent: "Sistem aracıları silinemez; bunun yerine lütfen devre dışı bırakın"
         cannot_edit_system_agent: "Sistem öğelerinin yalnızca adı değiştirilebilir; araçları veya sistem komut satırını düzenleyemezsiniz; bunun yerine bunları devre dışı bırakıp bir kopyasını oluşturabilirsiniz"
-        cannot_have_duplicate_tools: "Eş kopya araçlara sahip olunamaz"
         github_helper:
           name: "GitHub Yardımcısı"
           description: "GitHub ile ilgili görevlere ve sorulara yardımcı olma konusunda uzmanlaşmış YZ Bot"
@@ -553,6 +554,7 @@ tr_TR:
         edit_tag: "Etiketi düzenle"
         create_category: "Kategori oluştur"
         edit_category: "Kategoriyi düzenle"
+        delete_category: "Kategoriyi sil"
         set_topic_timer: "Konu zamanlayıcısını ayarla"
         set_slow_mode: "Yavaş modu ayarla"
         move_posts: "Gönderileri taşı"
@@ -748,6 +750,15 @@ tr_TR:
       edit_category:
         errors:
           not_found: "Kategori bulunamadı."
+      get_category:
+        errors:
+          not_found: "Kategori bulunamadı."
+      set_category_permissions:
+        errors:
+          not_found: "Kategori bulunamadı."
+      delete_category:
+        errors:
+          not_found: "Kategori bulunamadı."
       change_topic_category:
         errors:
           not_found: "Konu bulunamadı."
@@ -824,6 +835,24 @@ tr_TR:
         errors:
           not_allowed: "İnceleme kuyruğuna erişiminiz yok"
           not_found: "İnceleme kuyruğundaki öğe bulunamadı"
+    appearance_authoring:
+      component_on: "Açık"
+      component_off: "Kapalı"
+      default_theme: "Varsayılan tema"
+      colors:
+        light:
+          header_background: "Üst bilgi"
+      fonts:
+        base_font: "Gövde yazı tipi"
+        heading_font: "Başlık yazı tipi"
+    mcp_theme_access:
+      "on": "Açık"
+      "off": "Kapalı"
+      none: "hiçbiri"
+      changes:
+        server: "MCP sunucusu"
+    mcp_app_setup:
+      none: "hiçbiri"
     reviewables:
       ai_tool_action:
         title: "Yapay Zeka aracı eylemi"
@@ -883,6 +912,7 @@ tr_TR:
       cannot_edit_builtin: "Yerleşik bir modeli düzenleyemezsiniz."
       secret_required: "Bir kimlik bilgisi seçilmelidir."
       secret_not_found: "Seçilen kimlik bilgisi mevcut değil"
+      missing_provider_param: "%{param} boş olamaz"
       configuration:
         disable_embeddings: "Önce \"yz yerleştirmeleri etkin\" seçeneğini devre dışı bırakmanız gerekiyor."
         choose_model: "Önce 'ai embeddings selected model'ı ayarlayın."

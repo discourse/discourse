@@ -125,6 +125,12 @@ module Chat
       if params[:thread_id].present?
         thread = channel.threads.find_by(id: params[:thread_id])
         raise Discourse::NotFound if !thread || (!channel.threading_enabled? && !thread.force)
+        # Retention can purge the original message while its replies survive.
+        original_message = thread.original_message
+        if !original_message ||
+             (original_message.trashed? && !guardian.can_moderate_chat?(channel.chatable))
+          raise Discourse::NotFound
+        end
       elsif params[:message_id].present?
         # Channel permalinks to thread replies (e.g. from transcripts) live on the thread page.
         message = channel.chat_messages.find_by(id: params[:message_id])
@@ -149,7 +155,9 @@ module Chat
       channels =
         Chat::CategoryChannel.joins(
           "INNER JOIN categories ON categories.id = chat_channels.chatable_id",
-        ).where(chatable_id: Category.secured(Guardian.new).select(:id))
+        ).where(
+          "chat_channels.id IN (#{Chat::ChannelFetcher.generate_allowed_channel_ids_sql(Guardian.new, exclude_dm_channels: true)})",
+        )
 
       page = [params[:page].to_s.to_i, 1].max
       total_pages = [(channels.count.to_f / DIRECTORY_PAGE_SIZE).ceil, 1].max

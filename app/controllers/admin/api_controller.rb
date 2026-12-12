@@ -5,24 +5,65 @@ class Admin::ApiController < Admin::AdminController
   # If we used "api_key", then our user provider would try to use the value for authentication
 
   INDEX_LIMIT = 50
+  SORTABLE_COLUMNS = %w[created_at last_used_at].freeze
+  ORDER_CLAUSES = {
+    ["created_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, created_at DESC, revoked_at DESC NULLS FIRST, id DESC",
+    ["created_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, created_at ASC, revoked_at DESC NULLS FIRST, id ASC",
+    ["last_used_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at DESC NULLS LAST, revoked_at DESC NULLS FIRST, id DESC",
+    ["last_used_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at ASC NULLS FIRST, revoked_at DESC NULLS FIRST, id ASC",
+  }.freeze
 
   def index
     offset = (params[:offset] || 0).to_i
     limit = fetch_limit_from_params(default: INDEX_LIMIT, max: INDEX_LIMIT)
 
-    keys =
-      ApiKey
-        .where(hidden: false)
-        .includes(:user)
-        .includes(:created_by)
-        .order("revoked_at DESC NULLS FIRST, created_at DESC")
+    order = params[:order].presence
+    raise Discourse::InvalidParameters.new(:order) if order && !SORTABLE_COLUMNS.include?(order)
+    asc = params[:asc].to_s == "true"
+
+    username = params[:username]
+    keys = ApiKey.where(hidden: false)
+    if params.key?(:username)
+      unless username.nil? || username.is_a?(String)
+        raise Discourse::InvalidParameters.new(:username)
+      end
+
+      username = username&.strip.presence
+      if username
+        keys = keys.where(user_id: User.where(username_lower: User.normalize_username(username)))
+      end
+    end
+
+    total = keys.count
+    page =
+      keys
+        .includes(:user, :created_by)
+        .order(Arel.sql(ORDER_CLAUSES.fetch([order || "created_at", asc])))
         .offset(offset)
         .limit(limit)
 
     render_json_dump(
-      keys: serialize_data(keys, BasicApiKeySerializer),
+      keys: serialize_data(page, BasicApiKeySerializer),
       offset: offset,
       limit: limit,
+      total_rows_keys: total,
+      load_more_keys:
+        if limit.positive? && offset + limit < total
+          admin_keys_path(
+            **{
+              username: username,
+              order: order,
+              asc: asc ? true : nil,
+              limit: limit,
+              offset: offset + limit,
+              format: :json,
+            }.compact,
+          )
+        end,
     )
   end
 
@@ -76,14 +117,21 @@ class Admin::ApiController < Admin::AdminController
     validate_read_only_scopes!
 
     api_key = ApiKey.new(api_key_params)
+    api_key.created_by = current_user
+    api_key.api_key_scopes =
+      ApiKeyScope.build_from_params(
+        params.require(:key)[:scopes].to_a.map { it.try(:to_unsafe_h) || it },
+      )
+    api_key.scope_mode = params.dig(:key, :scope_mode)
+    if username = params.require(:key).permit(:username)[:username].presence
+      api_key.user = User.find_by_username(username)
+      raise Discourse::NotFound unless api_key.user
+    end
+
+    # The admin UI does not request JSON explicitly, so render validation errors directly.
+    return render_json_error(api_key) if !api_key.valid?
+
     ApiKey.transaction do
-      api_key.created_by = current_user
-      api_key.api_key_scopes = build_scopes
-      api_key.scope_mode = params.dig(:key, :scope_mode)
-      if username = params.require(:key).permit(:username)[:username].presence
-        api_key.user = User.find_by_username(username)
-        raise Discourse::NotFound unless api_key.user
-      end
       api_key.save!
       log_api_key(api_key, UserHistory.actions[:api_key_create], changes: api_key.saved_changes)
     end
@@ -118,34 +166,6 @@ class Admin::ApiController < Admin::AdminController
     return if params.dig(:key, :scope_mode) != "read_only"
 
     raise Discourse::InvalidParameters if params.dig(:key, :scopes).blank?
-  end
-
-  def build_scopes
-    params.require(:key)[:scopes].to_a.map do |scope_params|
-      resource, action = scope_params[:scope_id].split(":")
-
-      mapping = ApiKeyScope.scope_mappings.dig(resource.to_sym, action.to_sym)
-      raise Discourse::InvalidParameters if mapping.nil? # invalid mapping
-
-      ApiKeyScope.new(
-        resource: resource,
-        action: action,
-        allowed_parameters:
-          build_params(scope_params, ApiKeyScope.restrictable_parameters(mapping)),
-      )
-    end
-  end
-
-  def build_params(scope_params, params)
-    return if params.nil?
-
-    scope_params
-      .slice(*params)
-      .tap do |allowed_params|
-        allowed_params.each do |k, v|
-          v.blank? ? allowed_params.delete(k) : allowed_params[k] = v.split(",")
-        end
-      end
   end
 
   def update_params

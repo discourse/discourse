@@ -118,7 +118,6 @@
 
     > .combo-box,
     > .d-native-select,
-    > .icon-picker,
     > .select-kit.combo-box.category-chooser,
     > .user-chooser,
     > .mini-tag-chooser,
@@ -293,6 +292,11 @@
 }
 
 .workflows-code-control {
+  width: 100%;
+}
+
+.workflows-liquid-control {
+  display: flex;
   width: 100%;
 }
 

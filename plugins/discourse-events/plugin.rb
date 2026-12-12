@@ -133,8 +133,6 @@ module ::DiscourseEvents
         reference_message_id: message.id,
       )
 
-      return if !SiteSetting.chat_pinned_messages
-
       Chat::PinMessage.call(
         guardian:,
         params: {
@@ -227,6 +225,7 @@ require_relative "lib/discourse_events/livestream/allowed_hosts"
 require_relative "lib/discourse_events/livestream/allowed_hosts_validator"
 require_relative "lib/discourse_events/livestream/topic_extension"
 require_relative "lib/discourse_events/livestream/chat_channel_extension"
+require_relative "lib/discourse_events/livestream/category_channel_extension"
 require_relative "lib/discourse_events/livestream/zoom_url_parser"
 Dir
   .glob(File.expand_path("../lib/discourse_events/configuration/*.rb", __FILE__))
@@ -319,7 +318,9 @@ after_initialize do
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"
   require_relative "lib/discourse_events/events/finder"
+  require_relative "lib/discourse_events/events/agenda"
   require_relative "lib/discourse_events/events/onebox_data"
+  require_relative "lib/discourse_events/events/onebox_occurrence"
   require_relative "lib/discourse_events/events/parser"
   require_relative "lib/discourse_events/events/validator"
   require_relative "lib/discourse_events/events/export_csv_controller_extension"
@@ -378,6 +379,7 @@ after_initialize do
     Topic.prepend(DiscourseEvents::Events::TopicExtension)
     Topic.prepend(DiscourseEvents::Livestream::TopicExtension)
     Chat::Channel.prepend(DiscourseEvents::Livestream::ChatChannelExtension)
+    Chat::CategoryChannel.prepend(DiscourseEvents::Livestream::CategoryChannelExtension)
   end
 
   add_to_serializer(:current_user, :can_create_discourse_post_event) do
@@ -421,7 +423,10 @@ after_initialize do
     :post,
     :event,
     include_condition: -> do
-      SiteSetting.discourse_post_event_enabled && !object.nil? && !object.deleted_at.present?
+      next false if !SiteSetting.discourse_post_event_enabled || !object || object.deleted_at
+
+      event = object.event
+      !scope.anonymous? || !event&.livestream? || scope.can_see_livestream_event?(event)
     end,
   ) { DiscourseEvents::Events::EventSerializer.new(object.event, scope: scope, root: false) }
 
@@ -457,6 +462,17 @@ after_initialize do
           {}
         end
       end
+  end
+
+  add_to_serializer(
+    :post,
+    :event_onebox_occurrences,
+    include_condition: -> do
+      SiteSetting.discourse_post_event_enabled && event_onebox_occurrences.present?
+    end,
+  ) do
+    @event_onebox_occurrences ||=
+      DiscourseEvents::Events::OneboxOccurrence.for_cooked(object.cooked)
   end
 
   sync_event_from_post = ->(post) do
@@ -834,6 +850,10 @@ after_initialize do
   on(:reduce_cooked) do |fragment, post|
     if SiteSetting.discourse_post_event_enabled
       fragment
+        .css(".discourse-event-onebox")
+        .each { |node| DiscourseEvents::Events::OneboxOccurrence.new(node).apply! }
+
+      fragment
         .css(".discourse-post-event")
         .each do |event_node|
           event_node.replace(DiscourseEvents::Events::EmailRenderer.render(event_node, post))
@@ -1000,8 +1020,15 @@ after_initialize do
     :chat_channel_id,
     include_condition: -> do
       event = object.topic.first_post&.event
-      event&.livestream? && object.topic.topic_chat_channel.present? &&
-        (scope.is_admin? || event.can_access_livestream_chat?(scope.user))
+      topic_chat_channel = object.topic.topic_chat_channel
+      next false if !event&.livestream? || !topic_chat_channel
+
+      if scope.anonymous?
+        event.can_access_livestream_chat?(nil) &&
+          scope.can_preview_anonymous_public_chat_channel?(topic_chat_channel.chat_channel)
+      else
+        event.can_access_livestream_chat?(scope.user)
+      end
     end,
   ) { object.topic.topic_chat_channel.chat_channel_id }
 
@@ -1048,6 +1075,16 @@ after_initialize do
     includes + [{ livestream_topic_chat_channel: { topic: { first_post: :event } } }]
   end
 
+  register_modifier(:chat_channel_fetcher_category_channels_query) do |relation, guardian|
+    relation.where.not(
+      DiscourseEvents::Livestream::TopicChatChannel
+        .inaccessible_to(guardian.user)
+        .where("livestream_topic_chat_channels.chat_channel_id = chat_channels.id")
+        .arel
+        .exists,
+    )
+  end
+
   register_modifier(:chat_channel_serializer_public_options) do |serializer_options, guardian|
     serializer_options.merge(
       livestream_context:
@@ -1065,6 +1102,7 @@ after_initialize do
       event = topic&.first_post&.event
 
       return false if !event
+      return false if scope.anonymous? && !scope.can_see_livestream_event?(event)
 
       event.livestream? &&
         event.can_access_livestream_chat?(scope.user, group_names: livestream_user_group_names)
@@ -1132,17 +1170,7 @@ after_initialize do
     title: "List events",
     description: "Lists upcoming events whose posts are visible to the authenticated user.",
     implementation: DiscourseEvents::McpTools::ListEvents,
-    input_schema: {
-      type: "object",
-      properties: {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-        },
-      },
-      additionalProperties: false,
-    },
+    input_schema: DiscourseEvents::McpTools::ListEvents::INPUT_SCHEMA,
     output_schema: DiscourseEvents::McpTools::ListEvents::OUTPUT_SCHEMA,
     required_scopes: DiscourseEvents::McpTools::ListEvents::REQUIRED_SCOPES,
     annotations: {
@@ -1152,5 +1180,6 @@ after_initialize do
     availability: -> do
       SiteSetting.discourse_events_enabled && SiteSetting.discourse_post_event_enabled
     end,
+    default_enabled: true,
   )
 end

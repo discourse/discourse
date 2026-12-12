@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -46,7 +44,16 @@ export default class LiveVideoTile extends Component {
   }
 
   get tileStyle() {
-    return trustHTML(`aspect-ratio: ${this.aspect ?? DEFAULT_TILE_ASPECT};`);
+    let style = `aspect-ratio: ${this.aspect ?? DEFAULT_TILE_ASPECT};`;
+
+    // View transition names must be unique on the page, so only the room
+    // page's tiles opt in.
+    if (this.args.animatesLayout) {
+      const name = CSS.escape(`live-tile-${this.participant.id}`);
+      style += ` view-transition-name: ${name};`;
+    }
+
+    return trustHTML(style);
   }
 
   get isPortrait() {
@@ -106,6 +113,19 @@ export default class LiveVideoTile extends Component {
     return prioritizeNameInUx(this.participant.name)
       ? this.participant.name
       : this.participant.username;
+  }
+
+  get stageRoleBadge() {
+    if (this.args.room?.room_type !== "stage") {
+      return null;
+    }
+    if (this.participant.role === "moderator") {
+      return i18n("live.stage.role_moderator");
+    }
+    if (this.participant.role === "speaker") {
+      return i18n("live.stage.role_speaker");
+    }
+    return null;
   }
 
   @action
@@ -187,6 +207,7 @@ export default class LiveVideoTile extends Component {
           {{didUpdate
             (fn this.liveWebrtc.attachVideoStream this.stream)
             this.stream
+            this.liveWebrtc.remoteStreamsRevision
           }}
           {{this.trackVideoAspect this.handleAspect}}
         ></video>
@@ -198,6 +219,11 @@ export default class LiveVideoTile extends Component {
 
       <div class="live-video-tile__info">
         <span class="live-video-tile__name">{{this.displayName}}</span>
+        {{#if this.stageRoleBadge}}
+          <span
+            class="live-video-tile__role --{{this.participant.role}}"
+          >{{this.stageRoleBadge}}</span>
+        {{/if}}
         {{#if this.participant.is_muted}}
           {{dIcon "microphone-slash"}}
         {{/if}}

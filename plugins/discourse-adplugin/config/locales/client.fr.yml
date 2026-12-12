@@ -77,3 +77,7 @@ fr:
           nested_roots_between:
             title: "Entre les racines imbriquées"
             description: "Publicités à afficher entre les réponses racines dans l'affichage des réponses imbriquées, après chaque groupe de N réponses racines."
+        dfp_settings:
+          category: "Catégorie"
+          not_set: "Non défini"
+          save: "Enregistrer"

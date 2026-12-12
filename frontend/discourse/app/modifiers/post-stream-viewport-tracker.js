@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { cancel, schedule } from "@ember/runloop";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
@@ -54,6 +55,20 @@ const UNCLOAKING_HYSTERESIS_RATIO = 0.05;
 // Set to true to visualize the eyeline position with a red line
 const DEBUG_EYELINE = false;
 
+const UNCLOAKED_DATA = Object.freeze({ active: false });
+
+/**
+ * Cloaking state of a single post. Each post row reads only its own instance,
+ * so a boundary change re-renders just the posts whose state flipped.
+ */
+class PostCloakingState {
+  @tracked data;
+
+  constructor(data) {
+    this.data = data;
+  }
+}
+
 // Global flag to enable/disable the cloaking mechanism
 let cloakingEnabled = true;
 
@@ -66,6 +81,15 @@ let cloakingEnabled = true;
  */
 export function disableCloaking() {
   cloakingEnabled = false;
+}
+
+/**
+ * Globally re-enables the cloaking mechanism for all posts
+ *
+ * @returns {void}
+ */
+export function enableCloaking() {
+  cloakingEnabled = true;
 }
 
 // Dictionary containing the set of post IDs that should never be cloaked.
@@ -107,6 +131,8 @@ const elementsToPost = new WeakMap();
  * a cloaking mechanism that replaces off-screen posts with placeholder elements.
  */
 export default class PostStreamViewportTracker {
+  scrollContainer = null;
+
   /**
    * Reference to the bottom boundary element used for eyeline calculations
    * @type {HTMLElement|null}
@@ -122,12 +148,40 @@ export default class PostStreamViewportTracker {
   #cloakOffset;
 
   /**
-   * Map of post IDs to their styles when cloaked
-   * Used to maintain correct scroll position when posts are cloaked
-   * @type {Object<number, {height: number, margin: string}>}
+   * The minimum post number to keep uncloaked
+   * @type {number}
    * @private
    */
-  #cloakedPostsStyle = {};
+  #cloakAbove = 0;
+
+  /**
+   * The maximum post number to keep uncloaked
+   * @type {number}
+   * @private
+   */
+  #cloakBelow = 0;
+
+  /**
+   * Map of post IDs to the data returned by `getCloakingData` while they are cloaked.
+   * The style preserves the measured size to maintain the scroll position.
+   * @type {Map<number, Readonly<{ active: true, style: import("@ember/template").TrustedHTML }>>}
+   * @private
+   */
+  #cloakedPostsData = new Map();
+
+  /**
+   * ID of the animation frame scheduled to update the cloaking states
+   * @type {number|null}
+   * @private
+   */
+  #cloakingFrame = null;
+
+  /**
+   * Tracked cloaking state of each post model read through `getCloakingData`
+   * @type {WeakMap<Object, PostCloakingState>}
+   * @private
+   */
+  #cloakingStates = new WeakMap();
 
   /**
    * IntersectionObserver that tracks which posts should be cloaked/uncloaked
@@ -157,6 +211,23 @@ export default class PostStreamViewportTracker {
    * @private
    */
   #eyeline = true;
+
+  /**
+   * Whether posts are ordered monotonically by post_number (true for flat topic streams).
+   * When false (e.g. nested replies sorted by top/hot/new), cloaking uses exact observer
+   * membership rather than a min..max post_number range.
+   * @type {boolean}
+   * @private
+   */
+  #monotonic = true;
+
+  /**
+   * Recorded pixel heights by post ID for cloaked/pre-cloaked posts, allowing
+   * cache snapshots to preserve exact root heights without forcing layout reads.
+   * @type {Map<number, number>}
+   * @private
+   */
+  #cloakedHeights = new Map();
 
   /**
    * Callback function to notify when the scroll position within the current post changes
@@ -217,13 +288,6 @@ export default class PostStreamViewportTracker {
    * @private
    */
   #screenTrackService;
-
-  /**
-   * Callback function to update the cloaking boundaries in the parent component
-   * @type {Function|null}
-   * @private
-   */
-  #setCloakingBoundaries;
 
   /**
    * Set of post numbers that are currently uncloaked (visible or near viewport)
@@ -307,8 +371,16 @@ export default class PostStreamViewportTracker {
         this.#trackOnlyElements.delete(element);
         if (!trackOnly) {
           this.#cloakingObserver?.unobserve(element);
+          if (!this.#monotonic && post) {
+            this.#uncloakedPostNumbers.delete(post.post_number);
+            this.#cloakingStates.delete(post);
+          }
         }
         this.#viewportObserver?.unobserve(element);
+      }
+
+      if (post && this.#postsOnScreen[post.post_number]?.element === element) {
+        delete this.#postsOnScreen[post.post_number];
       }
     };
   });
@@ -325,7 +397,6 @@ export default class PostStreamViewportTracker {
    * @param {Function} options.currentPostScrolled - Callback when scroll position within current post changes
    * @param {number} options.headerOffset - Offset from top of viewport for site header
    * @param {Object} options.screenTrack - Screen tracking service
-   * @param {Function} options.setCloakingBoundaries - Callback to update cloaking boundaries
    * @param {number} options.topicId - ID of the current topic
    * @param {Object} options.trackedArgs - Additional tracked arguments that trigger cleanup when changed
    * @returns {Function} Cleanup function that removes observers, event listeners and clears state
@@ -340,18 +411,39 @@ export default class PostStreamViewportTracker {
         currentPostScrolled,
         eyeline = true,
         headerOffset,
+        monotonic,
         screenTrack,
-        setCloakingBoundaries,
         topicId,
         ...trackedArgs
       }
     ) => {
       this.#wrapperElement = element;
+      const updateScrollContainer = () => {
+        this.scrollContainer = element.hasAttribute(
+          "data-post-stream-scroll-root"
+        )
+          ? element
+          : null;
+      };
+      updateScrollContainer();
+      const changeScrollRoot = () => {
+        updateScrollContainer();
+        this.#resetViewportObservers();
+        if (eyeline) {
+          this.onScroll();
+        }
+      };
+      element.addEventListener("post-stream:scroll-root", changeScrollRoot);
+      if (eyeline) {
+        element.addEventListener("scroll", this.onScroll, { passive: true });
+      }
       this.#eyeline = eyeline;
+      if (monotonic !== undefined) {
+        this.#monotonic = monotonic;
+      }
 
       this.#headerOffset = headerOffset;
       this.#screenTrackService = screenTrack;
-      this.#setCloakingBoundaries = setCloakingBoundaries;
 
       if (this.#eyeline) {
         this.#currentPostChanged = currentPostChanged;
@@ -384,9 +476,15 @@ export default class PostStreamViewportTracker {
 
       // cleanup
       return () => {
+        element.removeEventListener(
+          "post-stream:scroll-root",
+          changeScrollRoot
+        );
+        element.removeEventListener("scroll", this.onScroll);
         // clear observers
         this.#cloakingObserver?.disconnect();
         this.#viewportObserver?.disconnect();
+        this.#cancelCloakingFrame();
 
         if (this.#eyeline) {
           this.#setupEventListeners(false);
@@ -394,15 +492,21 @@ export default class PostStreamViewportTracker {
         }
 
         // clear collections
-        this.#cloakedPostsStyle = {};
+        this.#cloakedPostsData.clear();
+        this.#cloakedHeights.clear();
         this.#postsOnScreen = {};
         this.#uncloakedPostNumbers.clear();
 
+        this.scrollContainer = null;
         // clear instance properties
         this.#currentPostElement = null;
       };
     }
   );
+
+  constructor({ monotonic = true } = {}) {
+    this.#monotonic = monotonic;
+  }
 
   /**
    * Returns a map of post numbers to their post models and DOM elements that are currently on screen
@@ -504,6 +608,7 @@ export default class PostStreamViewportTracker {
     for (const timer of this.#scheduledTimers.values()) {
       cancel(timer);
     }
+    this.#cancelCloakingFrame();
 
     // disconnect the intersection observers
     this.#viewportObserver?.disconnect();
@@ -519,44 +624,100 @@ export default class PostStreamViewportTracker {
   }
 
   /**
-   * Determines if a post should be cloaked based on its position relative to the viewport boundaries
-   * Returns an object containing cloaking state and optional height style when cloaking is active
+   * Seeds a post's initial cloaked placeholder height before initial mount so
+   * off-screen subtrees do not have to mount, decorate, and immediately tear down.
+   * If the placeholder intersects the cloaking area, the IntersectionObserver
+   * uncloaks it on the first callback.
    *
-   * @param {import("discourse/models/post").default | null | undefined} post - The post model
-   * @param {Object} options - Cloaking boundary options
-   * @param {number} options.above - The minimum post number to keep visible
-   * @param {number} options.below - The maximum post number to keep visible
-   * @returns {{ active: boolean, style?: import("@ember/template").TrustedHTML }} Object with active boolean and optional style
+   * @param {import("discourse/models/post").default | null | undefined} post
+   * @param {number} estimatedHeightPx
+   * @returns {void}
    */
-  @bind
-  getCloakingData(post, { above, below }) {
+  precloakPost(post, estimatedHeightPx) {
     if (
       !cloakingEnabled ||
       !post ||
       cloakingPrevented.posts.has(post.id) ||
-      this.#postsOnScreen[post.post_number]
+      this.#cloakingStates.has(post) ||
+      this.#uncloakedPostNumbers.has(post.post_number) ||
+      this.#cloakedPostsData.has(post.id)
     ) {
-      return { active: false };
+      return;
     }
 
-    const style = this.#cloakedPostsStyle[post.id];
-    if (style && (post.post_number < above || post.post_number > below)) {
-      const { height, margin } = style;
+    const height = Math.max(
+      48,
+      Math.round(this.#cloakedHeights.get(post.id) ?? estimatedHeightPx)
+    );
+    const style =
+      `height:${height}px !important;` + "box-sizing: border-box !important;";
 
-      // we're using getBoundingClientRect().height to get the element height before cloaking.
-      // we need to ensure the box-model is border-box to ensure the height is matched with the original
-      // element height
-      return {
-        active: true,
-        style: trustHTML(
-          `height:${height}px !important;` +
-            `margin:${margin} !important;` +
-            "box-sizing: border-box !important;"
-        ),
-      };
+    this.#cloakedHeights.set(post.id, height);
+    this.#cloakedPostsData.set(
+      post.id,
+      Object.freeze({ active: true, style: trustHTML(style) })
+    );
+  }
+
+  /**
+   * Returns measured or cloaked pixel heights for observed cloakable posts.
+   *
+   * @returns {Record<number, number>}
+   */
+  captureCloakedAndMeasuredHeights() {
+    const heights = Object.create(null);
+
+    for (const [postId, height] of this.#cloakedHeights) {
+      if (height > 0) {
+        heights[postId] = Math.round(height);
+      }
     }
 
-    return { active: false };
+    for (const element of this.#observedPostElements) {
+      if (this.#trackOnlyElements.has(element)) {
+        continue;
+      }
+
+      const post = elementsToPost.get(element);
+      if (!post?.id) {
+        continue;
+      }
+
+      const state = this.#cloakingStates.get(post);
+      if (state?.data?.active && this.#cloakedHeights.has(post.id)) {
+        heights[post.id] = Math.round(this.#cloakedHeights.get(post.id));
+      } else {
+        const height = element.getBoundingClientRect().height;
+        if (height > 0) {
+          heights[post.id] = Math.round(height);
+        }
+      }
+    }
+
+    return heights;
+  }
+
+  /**
+   * Returns the cloaking state of a post, with the style that preserves its size when cloaked.
+   * The style is kept for one more frame after the post is uncloaked.
+   * The value is tracked per post: it only changes when that post is cloaked or uncloaked.
+   *
+   * @param {import("discourse/models/post").default | null | undefined} post - The post model
+   * @returns {{ active: boolean, style?: import("@ember/template").TrustedHTML }} Object with active boolean and optional style
+   */
+  @bind
+  getCloakingData(post) {
+    if (!cloakingEnabled || !post) {
+      return UNCLOAKED_DATA;
+    }
+
+    let state = this.#cloakingStates.get(post);
+    if (!state) {
+      state = new PostCloakingState(this.#computeCloakingData(post));
+      this.#cloakingStates.set(post, state);
+    }
+
+    return state.data;
   }
 
   /**
@@ -591,20 +752,46 @@ export default class PostStreamViewportTracker {
       ) {
         // entering the visibility area
         this.#uncloakedPostNumbers.add(postNumber);
-        delete this.#cloakedPostsStyle[post.id];
+        this.#cloakedPostsData.delete(post.id);
       }
     } else {
+      // If the post is already actively cloaked in the DOM, keep its stored placeholder
+      // height instead of re-measuring the placeholder box on observer resets.
+      const existingData = this.#cloakedPostsData.get(post.id);
+      const alreadyCloaked =
+        this.#cloakingStates.get(post)?.data?.active && existingData?.active;
+
+      if (!alreadyCloaked) {
+        // saves the current post height to prevent jumps while scrolling with existing cloaked posts
+        // we are using `getBoundingClientRect().height` because the element height is a floating number and
+        // `element.offsetHeight` returns an integer, which causes rounding error issues in the post tracking
+        // `getBoundingClientRect()` also ensures that the padding/border were considered.
+        // Since the measured height includes them, the box-model needs to be border-box.
+        const measuredHeight = target.getBoundingClientRect().height;
+        if (measuredHeight <= 0) {
+          // Element is hidden via CSS (e.g. inside a collapsed ancestor) or detached;
+          // avoid recording a 0px placeholder height or cloaking a hidden subtree.
+          return;
+        }
+
+        const style =
+          `height:${measuredHeight}px !important;` +
+          `margin:${getComputedStyle(target).margin} !important;` +
+          "box-sizing: border-box !important;";
+
+        this.#cloakedHeights.set(post.id, measuredHeight);
+
+        // keeping the same object while the size is unchanged prevents the post from being rerendered
+        if (existingData?.style.toString() !== style) {
+          this.#cloakedPostsData.set(
+            post.id,
+            Object.freeze({ active: true, style: trustHTML(style) })
+          );
+        }
+      }
+
       // entering the cloaking area
       this.#uncloakedPostNumbers.delete(postNumber);
-
-      // saves the current post height to prevent jumps while scrolling with existing cloaked posts
-      // we are using `getBoundingClientRect().height` because the element height is a floating number and
-      // `element.offsetHeight` returns an integer, which causes rounding error issues in the post tracking
-      // `getBoundingClientRect()` also ensures that the padding/border were considered
-      this.#cloakedPostsStyle[post.id] = {
-        height: target.getBoundingClientRect().height,
-        margin: getComputedStyle(target).margin,
-      };
     }
 
     // update the cloaking boundaries
@@ -699,6 +886,15 @@ export default class PostStreamViewportTracker {
    * @returns {number} The vertical offset of the eyeline in viewport coordinates
    */
   #calculateEyelineViewportOffset() {
+    const container = this.scrollContainer;
+    if (container) {
+      const { top, height } = container.getBoundingClientRect();
+      const range = container.scrollHeight - container.clientHeight;
+      const progress =
+        range > 0 ? Math.min(1, Math.max(0, container.scrollTop / range)) : 0;
+      return top + 1 + progress * Math.max(0, height - 2);
+    }
+
     // Get viewport and scroll data
     const viewportHeight = this.#viewportHeight;
     const scrollPosition = this.#scrollPosition;
@@ -728,6 +924,41 @@ export default class PostStreamViewportTracker {
 
     // Return interpolated position between boundaries based on progress
     return topBoundary + progress * (bottomBoundary - topBoundary);
+  }
+
+  /**
+   * Cancels the animation frame scheduled to update the cloaking states
+   *
+   * @private
+   * @returns {void}
+   */
+  #cancelCloakingFrame() {
+    if (this.#cloakingFrame !== null) {
+      cancelAnimationFrame(this.#cloakingFrame);
+      this.#cloakingFrame = null;
+    }
+  }
+
+  /**
+   * Determines if a post should be cloaked based on its position relative to the cloaking boundaries
+   *
+   * @private
+   * @param {import("discourse/models/post").default} post - The post model
+   * @returns {{ active: boolean, style?: import("@ember/template").TrustedHTML }} The cloaking data
+   */
+  #computeCloakingData(post) {
+    if (
+      cloakingPrevented.posts.has(post.id) ||
+      this.#postsOnScreen[post.post_number] ||
+      (this.#monotonic
+        ? post.post_number >= this.#cloakAbove &&
+          post.post_number <= this.#cloakBelow
+        : this.#uncloakedPostNumbers.has(post.post_number))
+    ) {
+      return UNCLOAKED_DATA;
+    }
+
+    return this.#cloakedPostsData.get(post.id) ?? UNCLOAKED_DATA;
   }
 
   /**
@@ -815,7 +1046,7 @@ export default class PostStreamViewportTracker {
       },
       // Explicitly specifying the root as `document` is important.
       // Otherwise, the root margin won't be respected correctly
-      { threshold, rootMargin, root: document }
+      { threshold, rootMargin, root: this.scrollContainer ?? document }
     );
   }
 
@@ -831,7 +1062,7 @@ export default class PostStreamViewportTracker {
     this.#cloakingObserver?.disconnect();
     this.#viewportObserver?.disconnect();
 
-    const headerMargin = this.#headerOffset * -1;
+    const headerMargin = this.scrollContainer ? 0 : this.#headerOffset * -1;
 
     this.#cloakingObserver = this.#initializeObserver(this.trackCloakedPosts, {
       rootMargin: `${this.#cloakOffset}px 0px`,
@@ -948,23 +1179,78 @@ export default class PostStreamViewportTracker {
   /**
    * Updates the cloaking boundaries based on which posts are currently uncloaked
    * Finds the minimum and maximum post numbers that should remain uncloaked
-   * and notifies the parent component
+   * and schedules an update of the cloaking state of the posts
    * @private
    * @returns {void}
    */
   #updateCloakBoundaries() {
-    const uncloakedPostNumbers = Array.from(this.#uncloakedPostNumbers);
+    if (this.#monotonic) {
+      const uncloakedPostNumbers = Array.from(this.#uncloakedPostNumbers);
 
-    let above = uncloakedPostNumbers[0] || 0;
-    let below = above;
+      let above = uncloakedPostNumbers[0] || 0;
+      let below = above;
 
-    for (let i = 1; i < uncloakedPostNumbers.length; i++) {
-      const postNumber = uncloakedPostNumbers[i];
-      above = Math.min(postNumber, above);
-      below = Math.max(postNumber, below);
+      for (let i = 1; i < uncloakedPostNumbers.length; i++) {
+        const postNumber = uncloakedPostNumbers[i];
+        above = Math.min(postNumber, above);
+        below = Math.max(postNumber, below);
+      }
+
+      this.#cloakAbove = above;
+      this.#cloakBelow = below;
     }
 
-    this.#setCloakingBoundaries(above, below);
+    // requesting an animation frame to update the cloaking states prevents Chrome from logging
+    // [Violation] 'setTimeout' handler took <N>ms when scrolling fast
+    this.#scheduleCloakingStatesUpdate();
+  }
+
+  /**
+   * Schedules an update of the cloaking states for the next animation frame
+   *
+   * @private
+   * @returns {void}
+   */
+  #scheduleCloakingStatesUpdate() {
+    this.#cloakingFrame ??= requestAnimationFrame(() => {
+      this.#cloakingFrame = null;
+      this.#updateCloakingStates();
+    });
+  }
+
+  /**
+   * Updates the tracked cloaking state of the posts whose state changed
+   *
+   * @private
+   * @returns {void}
+   */
+  #updateCloakingStates() {
+    for (const element of this.#observedPostElements) {
+      if (this.#trackOnlyElements.has(element)) {
+        continue;
+      }
+
+      const post = elementsToPost.get(element);
+      const state = post && this.#cloakingStates.get(post);
+
+      if (!state) {
+        continue;
+      }
+
+      const data = this.#computeCloakingData(post);
+      if (state.data === data) {
+        continue;
+      }
+
+      if (state.data.active && !data.active) {
+        // Safari can lay out the restored contents at a smaller size first, and its scroll anchoring
+        // then moves the page when they grow. Keeping the size until the next update hides that.
+        state.data = Object.freeze({ active: false, style: state.data.style });
+        this.#scheduleCloakingStatesUpdate();
+      } else {
+        state.data = data;
+      }
+    }
   }
 
   /**

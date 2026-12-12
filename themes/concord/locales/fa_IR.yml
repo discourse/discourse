@@ -1,0 +1,47 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fa_IR:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "نام"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "نوع"
+                  id:
+                    label: "شناسه"
+  create_channel:
+    types:
+      text:
+        title: "متن"
+      forum:
+        title: "انجمن"
+    name: "نام کانال"
+    container_name: "کانال‌های چت"
+  channel_menu:
+    name: "نام"
+    move_up: "انتقال به بالا"
+    move_down: "انتقال به پایین"
+    delete: "حذف"
+    notifications: "اعلان‌ها"
+    default: "پیش‌فرض"
+    mute: "خاموش"
+    copy_link: "رونوشت پیوند"
+    link_copied: "لینک کپی شد"
+    privacy: "حریم خصوصی"
+  channel_header:
+    back: "بازگشت به %{name}"
+    more: "بیشتر"
+  member_list:
+    title: "اعضاء"
+    online: "آنلاین"
+    offline: "آفلاین"

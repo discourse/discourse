@@ -1,7 +1,10 @@
+import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import Composer from "discourse/models/composer";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 module("Unit | Service | composer", function (hooks) {
@@ -27,6 +30,29 @@ module("Unit | Service | composer", function (hooks) {
     );
   }
 
+  test("importQuote quotes the first post of a mega topic", async function (assert) {
+    setComposerModel(this);
+    const topic = this.owner
+      .lookup("service:store")
+      .createRecord("topic", { id: 280 });
+    topic.postStream.isMegaTopic = true;
+    topic.postStream.stream = [9001];
+    this.composer.set("topic", topic);
+    pretender.get("/posts/by_number/280/1", () =>
+      response({ id: 398, post_number: 1, topic_id: 280 })
+    );
+    const toolbarEvent = { addText: sinon.spy() };
+
+    await this.composer.importQuote(toolbarEvent);
+    await settled();
+
+    assert.true(
+      toolbarEvent.addText.calledOnceWith(
+        sinon.match("Any plans to support localization")
+      )
+    );
+  });
+
   test("predicts the markdown preview before a composer model exists", function (assert) {
     assert.true(
       this.composer.allowPreview,
@@ -47,6 +73,59 @@ module("Unit | Service | composer", function (hooks) {
     assert.false(
       this.composer.isPreviewVisible,
       "the rich editor does not reserve preview space before it mounts"
+    );
+  });
+
+  test("mention warnings escape text values", async function (assert) {
+    setComposerModel(this);
+
+    const bodies = [];
+    this.owner
+      .lookup("service:app-events")
+      .on("composer-messages:create", (message) => {
+        bodies.push(message.body);
+      });
+
+    this.composer.cannotSeeMention({
+      name: "research & development",
+      reason: "category",
+    });
+    this.composer.cannotSeeMention({
+      name: "research & development",
+      reason: "not_mentionable",
+      isGroup: true,
+      notifiedCount: 1,
+    });
+    this.composer.cannotSeeMention({
+      name: "research",
+      reason: "category & topic",
+    });
+    this.composer.groupsMentioned({
+      name: "research & development",
+      userCount: 1,
+      maxMentions: 100,
+    });
+    await settled();
+
+    assert.true(
+      bodies[0].includes("research &amp; development"),
+      "escapes the username"
+    );
+    assert.true(
+      bodies[1].includes("research &amp; development"),
+      "escapes the group name"
+    );
+    assert.true(
+      bodies[2].includes("category &amp; topic"),
+      "escapes an unknown reason in the translation fallback"
+    );
+    assert.true(
+      bodies[3].includes("@research &amp; development"),
+      "escapes the mentioned group label"
+    );
+    assert.true(
+      bodies[3].includes("/g/research &amp; development/members"),
+      "escapes the mentioned group link"
     );
   });
 

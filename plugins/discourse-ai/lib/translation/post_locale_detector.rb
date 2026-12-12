@@ -18,6 +18,7 @@ module DiscourseAi
         end
 
         post.update_column(:locale, locale)
+        post.destroy_same_language_localizations
         locale
       end
     end

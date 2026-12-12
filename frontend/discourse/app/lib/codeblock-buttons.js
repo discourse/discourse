@@ -31,7 +31,30 @@ import { i18n } from "discourse-i18n";
 // Make sure to run .cleanup() on the instance once you are done to
 // remove click events.
 export default class CodeblockButtons {
+  static applyScrollbarOffsets(pendingOffsets, { skipZero = false } = {}) {
+    if (!pendingOffsets.length) {
+      return;
+    }
+
+    // Read every scrollbar gutter before writing any of them back so a single
+    // layout pass covers all code blocks across the entire render batch.
+    const gutters = pendingOffsets.map(([, codeBlock]) =>
+      codeBlock.isConnected ? codeBlock.offsetWidth - codeBlock.clientWidth : 0
+    );
+
+    pendingOffsets.forEach(([wrapperEl, codeBlock], index) => {
+      if (!codeBlock.isConnected) {
+        return;
+      }
+      if (skipZero && gutters[index] <= 0) {
+        return;
+      }
+      wrapperEl.style.insetInlineEnd = `${gutters[index]}px`;
+    });
+  }
+
   #site;
+  #cleanedUp = false;
 
   constructor(opts = {}) {
     this._codeblockButtonClickHandlers = {};
@@ -50,15 +73,23 @@ export default class CodeblockButtons {
     this.showCopy = opts.showCopy;
   }
 
-  attachToPost(post, postElement) {
+  get isCleanedUp() {
+    return this.#cleanedUp;
+  }
+
+  attachToPost(post, postElement, { deferOffsets = false } = {}) {
     let codeBlocks = this._getCodeBlocks(postElement);
     if (!codeBlocks.length || !post) {
-      return;
+      return [];
     }
 
-    this._createButtons(codeBlocks);
+    const pendingOffsets = this._insertButtons(codeBlocks);
+    if (!deferOffsets) {
+      CodeblockButtons.applyScrollbarOffsets(pendingOffsets);
+    }
     this._storeClickHandler(post.id, postElement);
     this._addClickEvent(postElement);
+    return pendingOffsets;
   }
 
   attachToGeneric(element) {
@@ -75,6 +106,8 @@ export default class CodeblockButtons {
 
   @bind
   cleanup() {
+    this.#cleanedUp = true;
+
     Object.values(this._codeblockButtonClickHandlers || {}).forEach((handler) =>
       handler.removeEventListener("click", this._handleClick)
     );
@@ -107,13 +140,20 @@ export default class CodeblockButtons {
   }
 
   _createButtons(codeBlocks) {
+    const pendingOffsets = this._insertButtons(codeBlocks);
+    CodeblockButtons.applyScrollbarOffsets(pendingOffsets);
+  }
+
+  _insertButtons(codeBlocks) {
     const pendingOffsets = [];
 
     codeBlocks.forEach((codeBlock) => {
+      const pre = codeBlock.parentElement;
+      const badge = pre.querySelector(":scope > .ai-badge");
       const wrapperEl = document.createElement("div");
       wrapperEl.classList.add("codeblock-button-wrapper");
 
-      codeBlock.parentElement.classList.add("codeblock-buttons");
+      pre.classList.add("codeblock-buttons");
       codeBlock.before(wrapperEl);
 
       if (this.showCopy) {
@@ -122,7 +162,6 @@ export default class CodeblockButtons {
         copyButton.ariaLabel = i18n("copy_codeblock.copy");
         copyButton.innerHTML = iconHTML("copy");
         wrapperEl.appendChild(copyButton);
-        pendingOffsets.push([wrapperEl, codeBlock]);
       }
 
       if (this.#site?.desktopView && this.showFullscreen) {
@@ -137,17 +176,17 @@ export default class CodeblockButtons {
         fullscreenButton.innerHTML = iconHTML("discourse-expand");
         wrapperEl.appendChild(fullscreenButton);
       }
+
+      if (badge) {
+        wrapperEl.appendChild(badge);
+      }
+
+      if (this.showCopy || badge) {
+        pendingOffsets.push([wrapperEl, codeBlock]);
+      }
     });
 
-    // read every scrollbar gutter before writing any of them back; interleaving
-    // the two forces a synchronous layout per code block
-    const gutters = pendingOffsets.map(
-      ([, codeBlock]) => codeBlock.offsetWidth - codeBlock.clientWidth
-    );
-
-    pendingOffsets.forEach(([wrapperEl], index) => {
-      wrapperEl.style.right = `${gutters[index]}px`;
-    });
+    return pendingOffsets;
   }
 
   _addClickEvent(element) {

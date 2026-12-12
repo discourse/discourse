@@ -48,9 +48,6 @@ ro:
         save: "Salvează canal"
         cancel: "Anulează"
         provider: "Furnizor"
-        channel_validation:
-          ok: "Corect"
-          fail: "Format incorect"
       edit_rule_modal:
         cancel: Anulează
         provider: Furnizor

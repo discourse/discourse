@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action, set } from "@ember/object";
 import { service } from "@ember/service";
 import ColorPalettes from "discourse/select-kit/components/color-palettes";
@@ -105,7 +104,7 @@ export default class Dropdown extends Component {
 
   @action
   onChangeValue(value) {
-    this.set("field.value", value);
+    set(this.args.field, "value", value);
   }
 
   <template>
@@ -115,6 +114,7 @@ export default class Dropdown extends Component {
       value=@field.value
       content=@field.choices
       nameProperty="label"
+      onChange=this.onChangeValue
       tabindex="9"
       options=(hash translatedNone=false)
     }}

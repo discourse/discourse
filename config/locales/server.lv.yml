@@ -19,7 +19,7 @@ lv:
     errors:
       topic_not_found: "Tēma nav atrasta "
     oauth:
-      deny: "Atteikt"
+      cancel: "Atcelt"
   llms_txt:
     sections:
       optional: "Pēc izvēles"
@@ -145,11 +145,6 @@ lv:
       admins: "Administratori"
       moderators: "Moderātori"
       staff: "Personāls"
-  education:
-    until_posts:
-      zero: "%{count} raksti"
-      one: "%{count} raksts"
-      other: "%{count} raksti"
   activerecord:
     attributes:
       category:
@@ -158,6 +153,8 @@ lv:
         title: "Virsraksts"
         category_id: "Sadaļa"
       post:
+        raw: "Saturs"
+      post_localization:
         raw: "Saturs"
       user_profile:
         bio_raw: "Par Mani"
@@ -241,6 +238,9 @@ lv:
     unknown: "Nezināms"
     traffic_types:
       anonymous: "Anonīmi"
+  activation:
+    admin_confirm:
+      cancel: "Atcelt"
   reviewable_score_types:
     needs_approval:
       title: "Nepieciešama apstiprināšana"
@@ -275,7 +275,6 @@ lv:
     otp_confirmation:
       confirm_title: Turpināt %{site_name}
       logging_in_as: Piesakoties kā %{username}
-      confirm_button: Pabeigt pieteikšanos
     device:
       code: "Kods"
       continue: "Turpināt"
@@ -505,6 +504,8 @@ lv:
     default_other_skip_new_user_tips: "Izlaist padomus un emblēmas par jaunu lietotāju iesaisti."
     errors:
       invalid_email: "Nepareiza e-pasta adrese."
+    keywords:
+      company_url: "vietne"
   search:
     within_post: "#%{post_number} - %{username}"
     types:
@@ -597,6 +598,17 @@ lv:
               private:
                 label: "Privāts"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Katru dienu"
+        weekdays:
+          sunday: "Svētdiena"
+          monday: "Pirmdiena"
+          tuesday: "Otrdiena"
+          wednesday: "Trešdiena"
+          thursday: "Ceturtdiena"
+          friday: "Piektdiena"
+          saturday: "Sestdiena"
     google_meet:
       meeting_code: "Kods:"
     github:
@@ -629,6 +641,10 @@ lv:
       medium: "Vidējs"
       high: "Augsta"
     actions:
+      answer_yes:
+        title: "Jā"
+      answer_no:
+        title: "Nē"
       agree:
         title: "Jā"
       delete:
@@ -646,6 +662,8 @@ lv:
         title: "Jā"
       approve_post:
         title: "Jā"
+      deny_and_delete_post:
+        complete: "Ieraksts dzēsts."
       approve_post_closed:
         title: "Jā"
       reject_post_bundle:

@@ -4,6 +4,10 @@ import DLoadMore from "discourse/ui-kit/d-load-more";
 import { i18n } from "discourse-i18n";
 import UserInfoList from "../../../components/user-info-list.gjs";
 
+function changeMonth(controller, month) {
+  controller.set("month", month);
+}
+
 export default <template>
   <DLoadMore @action={{@controller.loadMore}} @selector=".user-info">
     <div class="cakeday-months">
@@ -11,6 +15,7 @@ export default <template>
       <ComboBox
         @content={{@controller.months}}
         @none="cakeday.none"
+        @onChange={{fn changeMonth @controller}}
         @value={{@controller.month}}
         @valueAttribute="value"
       />

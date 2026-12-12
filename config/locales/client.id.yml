@@ -6,6 +6,14 @@
 
 id:
   js:
+    code_editor:
+      search:
+        close: "Tutup"
+      fold:
+        to: "kepada"
+      liquid:
+        sections:
+          tags: "label"
     user_api_key:
       authorize: "Izinkan"
       deny: "Batal"
@@ -25,6 +33,7 @@ id:
         access_permission_editor: "Editor"
         access_permission_owner: "Pemilik"
         access_permission_remove: "Hapus"
+        grantee_removed: "Dihapus %{name}"
     number:
       format:
         separator: ","
@@ -274,16 +283,12 @@ id:
       title: "Topik Baru & Belum Dibaca"
       pill: "Disarankan"
       pm_title: "Pesan Yang Disarankan"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Kembali"
     design_wizard:
       back: "Kembali"
-      sections:
-        theme: "Tema"
-        search: "Cari"
       theme:
         selected: "Dipilih"
+      fonts:
+        base_font: "Konten"
       homepage:
         topics: "Topik"
         categories: "Kategori"
@@ -437,30 +442,12 @@ id:
         placeholder: "ketikkan judul pesan, url atau id di sini"
     dsa_statements:
       category: "Kategori"
-      saving: "Menyimpan…"
     review:
       show_more: "Tampilkan lebih banyak"
       show_less: "Tampilkan lebih sedikit"
       order_by: "Urutkan berdasarkan"
       date_filter: "Diposting antara"
       in_reply_to: "sebagai balasan"
-      explain:
-        why: "jelaskan mengapa butir ini berada dalam antrian"
-        formula: "Rumus"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Skor Minimum untuk Ketertunjukan"
-        score_to_hide: "Skor untuk Sembunyikan Tulisan"
-        take_action_bonus:
-          name: "ambil tindakan"
-          title: "Ketika seorang staf mengambil tindakan, bendera diberikan diberikan bonus."
-        user_accuracy_bonus:
-          name: "akurasi pengguna"
-          title: "Pengguna yang sebelumnya telah disteujui untuk mendapatkan benderanya, diberikan bonus."
-        trust_level_bonus:
-          name: "tingkat kepercayaan"
-        type_bonus:
-          name: "jenis bonus"
       revise_and_reject_post:
         title: "Merevisi"
         reason: "Alasan"
@@ -504,15 +491,6 @@ id:
         scrubbed_reason: "Alasan"
         scrub_record:
           cancel_button: "Batal"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (dari %{count} bendera terakhir)"
-        agreed:
-          other: "%{count}% setuju"
-        disagreed:
-          other: "%{count}% tidak setuju"
-        ignored:
-          other: "%{count}% mengabaikan"
       topics:
         topic: "Topik"
         reviewable_count: "Menghitung"
@@ -591,6 +569,8 @@ id:
         delimiter: "atau"
         something_else_wrong: "Apakah ada yang salah dengan %{reviewable_type} ini?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Pos yang Dipanji"
           flagged_by: "Dipanji Oleh"
@@ -660,6 +640,8 @@ id:
       this_weekend: "Akhir pekan ini"
       start_of_next_business_week: "Senin"
       start_of_next_business_week_alt: "Senin Depan"
+      start_of_next_business_week_saturday: "Sabtu"
+      start_of_next_business_week_sunday: "Minggu"
       next_week: "Minggu depan"
       two_weeks: "Dua pekan"
       next_month: "Bulan depan"
@@ -998,6 +980,20 @@ id:
         rate_limit_error: "Arsip akun dapat diunduh sekali per hari, silakan coba lagi besok."
       new_private_message: "Pesan Baru"
       private_message: "pesan"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "mengunjungi"
+        visit_days:
+          other: "%{formatted_number} hari"
+        replies: "balasan"
+        more_groups: "+%{count} lainnya"
+        trust_level: "Trust level"
+        featured_topic_replies:
+          other: "%{formatted_number} balasan"
+        featured_topic_likes:
+          other: "%{formatted_number} suka"
       private_messages: "Messages"
       upcoming_changes:
         for_user:
@@ -1423,6 +1419,8 @@ id:
             edit: "Ubah"
         bulk_invite:
           error: "Maaf, file harus dalam format CSV"
+      confirm_access:
+        confirm_code: "Konfirmasi"
       password:
         title: "Kata sandi"
         common: "Password terlalu umum"
@@ -1675,6 +1673,9 @@ id:
     composer:
       emoji: "Emoji :)"
       options: "Pilihan"
+      ai_content:
+        code: "Kode"
+        details: "Detil"
       add_warning: "Ini adalah peringatan resmi."
       esc_label: "abaikan pesan"
       reference_topic_title: "RE: %{title}"
@@ -1974,12 +1975,16 @@ id:
       change_owner:
         placeholder: "username pemilik yang baru"
       multi_select:
+        select: "Pilih"
+        select_post:
+          label: "Pilih"
         selected_post:
           label: "dipilih"
         deselect_all: batalkan pilihan semua
     post_list:
       title: "Pos terbaru"
     post:
+      ai_generated: "AI"
       quote_edit: "Ubah"
       edit_reason: "Alasan:"
       collapse: "persempit"
@@ -2291,6 +2296,14 @@ id:
           new: "Anda tidak memiliki topik baru"
     footer_nav:
       dismiss: "Bubar"
+    mobile_tab_bar:
+      new_topic: "Topik Baru"
+      create: "Buat"
+      more: "Selengkapnya"
+      back: "Kembali"
+      topics: "Topik"
+      drafts:
+        other: "Rancangan (%{count})"
     trust_levels:
       names:
         newuser: "pengguna baru"
@@ -2445,9 +2458,9 @@ id:
           title: "Surel"
       upcoming_changes:
         name: "Nama"
-        enabled: "Diaktifkan"
-        enabled_for_options:
-          everyone: "Semua orang"
+        enabled: "Diaktifkan?"
+        feedback: "Umpan balik"
+        settings: "Pengaturan"
         impact_roles:
           moderators: "Moderator"
           staff: "Staf"
@@ -2460,6 +2473,9 @@ id:
           impact_type_other: "Lainnya"
           impact_role_moderators: "Moderator"
           impact_role_staff: "Staf"
+        sort:
+          status: "Status"
+          name: "Nama"
       config:
         mcp:
           tabs:
@@ -2586,17 +2602,9 @@ id:
         series:
           anonymous_human: "Anonim"
       dashboard:
-        please_update: "Harap perbarui!"
         version_check_pending: "Sepertinya Anda baru saja melakukan pembaruan. Fantastis!"
-        github: "GitHub"
         dismiss_notice: "Abaikan"
-        last_checked: "Terakhir dicek"
         refresh_problems: "Segarkan"
-        moderators: "Moderator:"
-        private_messages_title: "Pesan"
-        page_views: "Tampilan halaman"
-        page_views_short: "Tampilan halaman"
-        general_tab: "Umum"
         report_filter_any: "apa saja"
         disabled: Dinonaktifkan
         custom_date_range: Rentang tanggal tertentu
@@ -2631,9 +2639,6 @@ id:
           series:
             anonymous: "Anonim"
             crawlers: "Perayap"
-        period:
-          last_7_days: "7 hari terakhir"
-          last_30_days: "30 hari terakhir"
         reports:
           last_7_days: "7 terakhir"
           last_30_days: "30 terakhir"
@@ -2647,8 +2652,6 @@ id:
               other: "%{count} pengguna"
             posts_count:
               other: "%{count} post"
-          trending_search:
-            disabled: 'Laporan pencarian sedang tren dinonaktifkan. Aktifkan <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">kueri penelusuran log</a> untuk mengumpulkan data.'
           sort_button: "Urutkan berdasarkan %{column}"
           filters:
             category:
@@ -2681,7 +2684,6 @@ id:
         save: "Simpan"
         cancel: "Batal"
         continue: "Lanjutkan"
-        copy_key: "Salin"
         revoke: "Cabut"
       api:
         user: "Pengguna"
@@ -2854,7 +2856,6 @@ id:
           selected:
             other: "%{count} dipilih"
           cancel: "Batal"
-          collapse: Persempit
           upload: "Unggah"
           discard: "Batalkan"
           leave: "Keluar"
@@ -3019,6 +3020,10 @@ id:
           active: "Aktif"
           staff: "Staf"
         approved: "Disetujui?"
+        bots:
+          name: "Nama"
+          username: "Nama Pengguna"
+          trust_level: "Trust level"
         titles:
           active: "Pengguna Aktif"
           staff: "Staf"
@@ -3036,11 +3041,11 @@ id:
         penalty_post_none: "Tidak melakukan apapun"
         moderator: "Moderator?"
         admin: "Admin?"
-        show_admin_profile: "Admin"
         log_out: "Keluar"
         permissions: Izin
         activity: Aktifitas
         posts_read_count: Tulisan dilihat
+        post_count: Post dibuat
         topics_entered: Topik dilihat
         approve: "Terima"
         time_read: "Waktu Baca"
@@ -3060,6 +3065,7 @@ id:
         reset_bounce_score:
           label: "Reset"
         suspend_modal_title: "Tangguhkan Pengguna"
+        trust_level_automatic: "Otomatis"
         other_matches_list:
           username: "Nama Pengguna"
           trust_level: "Level Kepercayaan"
@@ -3097,6 +3103,8 @@ id:
           date: "Tanggal"
       site_text:
         search_label: "Cari"
+        preview:
+          default: "Asal"
         theme_disabled: "Dinonaktifkan"
         edit: "Ubah"
         show_outdated: "Hanya tampilkan yang usang/tidak valid"
@@ -3116,6 +3124,29 @@ id:
         cancel: "batal"
       site_settings:
         nav_title: "Pengaturan"
+        sections:
+          ungrouped: "Lainnya"
+        units:
+          days:
+            other: "hari"
+          hours:
+            other: "jam"
+          mentions:
+            other: "balasan-balasan"
+          minutes:
+            other: "menit"
+          months:
+            other: "bulan"
+          percent:
+            other: "persen"
+          posts:
+            other: "post"
+          tags:
+            other: "label"
+          topics:
+            other: "topik"
+          users:
+            other: "pengguna"
         more_site_setting_results:
           other: "Ada lebih dari %{count} hasil. Silakan persempit pencarian Anda atau pilih kategori."
         clear_filter: "Bersihkan"

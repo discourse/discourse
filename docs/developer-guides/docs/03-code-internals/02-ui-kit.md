@@ -76,18 +76,19 @@ The groups below are a map, not an exhaustive list. Run `ls frontend/discourse/a
 
 Form-level composition belongs to [FormKit](22-form-kit.md). These are the underlying controls, useful when a single control is needed outside a form.
 
-| Primitive                                                                                                                                                                      | Use it for                                  | Styleguide                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------- |
-| `DNativeSelect`                                                                                                                                                                | A native `<select>` with Discourse styling. | [Dropdowns](https://meta.discourse.org/styleguide/atoms/dropdowns)               |
-| `DMultiSelect`                                                                                                                                                                 | Choose several values with search.          | [Multi select](https://meta.discourse.org/styleguide/molecules/multi-select)     |
-| `DTextField`, `DTextarea`, `DExpandingTextArea`, `DPasswordField`, `DRadioButton`                                                                                              | Single controls.                            | [Forms](https://meta.discourse.org/styleguide/atoms/forms)                       |
-| `DDateInput`, `DDatePicker`, `DTimeInput`, `DDateTimeInput`, `DDateTimeInputRange`, `DFutureDateInput`, `DRelativeTimePicker`, `DTimeShortcutPicker`, `DCalendarDateTimeInput` | Dates, times, and ranges.                   | [Date/time inputs](https://meta.discourse.org/styleguide/atoms/date-time-inputs) |
-| `DOtp`, `DSecondFactorInput`                                                                                                                                                   | One-time codes.                             | [OTP](https://meta.discourse.org/styleguide/atoms/otp)                           |
-| `DFilterInput`, `DFilterControls`                                                                                                                                              | Filter a list.                              |                                                                                  |
-| `DIconGridPicker`, `DPickFilesButton`                                                                                                                                          | Specialised pickers.                        |                                                                                  |
-| `DCharCounter`, `DInputTip`, `DPopupInputTip`                                                                                                                                  | Feedback attached to an input.              | [Char counter](https://meta.discourse.org/styleguide/molecules/char-counter)     |
-| `DAccessControl`, `DAccessControlField`                                                                                                                                        | Edit access control lists.                  |                                                                                  |
-| `DEditor`                                                                                                                                                                      | The composer's markdown editor.             |                                                                                  |
+| Primitive                                                                                                                                                                      | Use it for                                                                                                                                            | Styleguide                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `DNativeSelect`                                                                                                                                                                | A native `<select>` with Discourse styling.                                                                                                           | [Dropdowns](https://meta.discourse.org/styleguide/atoms/dropdowns)               |
+| `DMultiSelect`                                                                                                                                                                 | Choose several values with search.                                                                                                                    | [Multi select](https://meta.discourse.org/styleguide/molecules/multi-select)     |
+| `DTextField`, `DTextarea`, `DExpandingTextArea`, `DPasswordField`, `DRadioButton`                                                                                              | Single controls.                                                                                                                                      | [Forms](https://meta.discourse.org/styleguide/atoms/forms)                       |
+| `DDateInput`, `DDatePicker`, `DTimeInput`, `DDateTimeInput`, `DDateTimeInputRange`, `DFutureDateInput`, `DRelativeTimePicker`, `DTimeShortcutPicker`, `DCalendarDateTimeInput` | Dates, times, and ranges.                                                                                                                             | [Date/time inputs](https://meta.discourse.org/styleguide/atoms/date-time-inputs) |
+| `DColorInput`                                                                                                                                                                  | A color typed as hex, or picked with the browser's color picker. Hex comes out in lowercase without `#`; storage and validation stay with the caller. |                                                                                  |
+| `DOtp`, `DSecondFactorInput`                                                                                                                                                   | One-time codes.                                                                                                                                       | [OTP](https://meta.discourse.org/styleguide/atoms/otp)                           |
+| `DFilterInput`, `DFilterControls`                                                                                                                                              | Filter a list.                                                                                                                                        |                                                                                  |
+| `DIconGridPicker`, `DPickFilesButton`                                                                                                                                          | Specialised pickers.                                                                                                                                  |                                                                                  |
+| `DCharCounter`, `DInputTip`, `DPopupInputTip`                                                                                                                                  | Feedback attached to an input.                                                                                                                        | [Char counter](https://meta.discourse.org/styleguide/molecules/char-counter)     |
+| `DAccessControl`, `DAccessControlField`                                                                                                                                        | Edit access control lists.                                                                                                                            |                                                                                  |
+| `DEditor`                                                                                                                                                                      | The composer's markdown editor.                                                                                                                       |                                                                                  |
 
 ## Page chrome and layout
 
@@ -106,6 +107,7 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DPostAccordion`, `DPostAccordionItem`                  | Collapsible sections.                                                                                                          |                                                                                        |
 | `DResizeHandles`, `DResizeSeparator`                    | User-resizable regions.                                                                                                        | [Drag and drop](https://meta.discourse.org/styleguide/molecules/drag-and-drop)         |
 | `DSaveControls`                                         | The save button and "saved" feedback of a settings form.                                                                       |                                                                                        |
+| `DFloatingControlBar`                                   | A bar pinned to the bottom of the page offering to save or discard unsaved changes.                                            |                                                                                        |
 
 ## Loading, empty, and feedback states
 
@@ -116,6 +118,7 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DAsyncContent`                                            | Render content that is loaded asynchronously. Give it a promise, a `TrackedAsyncData`, or a function that fetches the data via `@asyncData`, and fill the `loading`, `content`, `empty`, and `error` blocks; it reloads when `@context` changes, so there is no need to hand-roll loading flags and error handling. |
 | `DEmptyState`                                              | A titled, illustrated "nothing here" message with an optional call to action. See [Empty state](https://meta.discourse.org/styleguide/molecules/empty-state).                                                                                                                                                       |
 | `DFlashMessage`                                            | Inline success, error, and warning banners.                                                                                                                                                                                                                                                                         |
+| `DPill`                                                    | A short label on a tinted background beside other content, such as a relative day, a note on a category or a state. `@type` sets its colour and `@icon` adds an icon before the label. See [Pill](https://meta.discourse.org/styleguide/atoms/pill).                                                                |
 | `DLoadMore`                                                | Infinite scrolling.                                                                                                                                                                                                                                                                                                 |
 
 ## Content rendering
@@ -129,6 +132,7 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DInterpolatedTranslation`, `DCountI18n` | Translations whose placeholders are components or counts.                     |
 | `DRelativeDate`                          | A live-updating relative timestamp.                                           |
 | `DCdnImg`, `DLightDarkImg`               | Images that follow the CDN and the colour scheme.                             |
+| `DAnimatedEmoji`                         | An emoji animated where an animation exists, static otherwise.                |
 
 ## Users, avatars, and categories
 
@@ -141,6 +145,19 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 ## Helpers
 
 `d-icon`, `d-icon-or-image`, `d-emoji`, `d-replace-emoji`, `d-format-date`, `d-format-duration`, `d-number`, `d-age-with-tooltip`, `d-dasherize`, `d-dir-span`, `d-unique-id`, `d-base-path`, `d-loading-spinner`, `d-element` (a typed wrapper for a chosen tag, so attributes and modifiers are checked against the right element), and `d-concat-class` (join class names, dropping falsy ones).
+
+### Boolean ARIA attributes
+
+Use the built-in `if` to render boolean ARIA states as strings:
+
+```gjs
+<button aria-expanded={{if @expanded "true" "false"}} />
+<input aria-invalid={{if @invalid "true"}} />
+```
+
+The first form always emits a state, treating null and undefined as false. The second omits the attribute when false, null, or undefined. Preserve the distinction required by the attribute and its role: omission can mean something different from an explicit `"false"`.
+
+Avoid binding a boolean directly: Ember renders `true` as an empty attribute and removes `false`, which does not produce ARIA boolean strings. The legacy `discourse/helpers/boolean-string` helper is deprecated (`discourse.boolean-string-helper`) and remains available for compatibility; use `if` instead, without a helper import or an `omitFalse` option.
 
 ## Modifiers
 
@@ -229,6 +246,29 @@ For anything **new** (a feature, an argument, a component, a modifier), the bar 
 Every primitive is browsable at `/styleguide/<category>/<section>`, and the section is part of the deliverable, not an afterthought. Add or extend one under `plugins/styleguide/assets/javascripts/discourse/components/sections/` and register it in `plugins/styleguide/assets/javascripts/discourse/lib/styleguide.js`.
 
 A section should be designed, with multiple examples that each isolate one capability. `sections/molecules/drag-and-drop.gjs` is the model: it groups its examples with `StyleguideGroups`, and each `Example` carries a title, a `@kind`, a description of what the example demonstrates, a `@tryThis` prompt telling the reader what to do, an optional `@note` on the subtlety it exposes, and the source via `@code` so the reader can copy it. Aim for one example per argument or behaviour worth understanding (types, positions, disabled state, nesting, custom preview, and so on), rather than a single kitchen-sink demo.
+
+## DMultiSelect footer actions
+
+`DMultiSelect` accepts an optional `footer` block below the search results, including when
+there are no matching results. The block receives the menu API; await `menu.close()` before
+opening another dialog so focus moves to the new dialog. Without a footer block, no footer
+or divider is rendered. Set `@matchTriggerWidth={{true}}` when a caller needs the menu to
+match the trigger width; this is opt-in and independent of the footer.
+
+```hbs
+<DMultiSelect
+  @matchTriggerWidth={{true}}
+  @loadFn={{this.loadItems}}
+  @selection={{this.selection}}
+  @onChange={{this.selectItems}}
+>
+  <:selection as |item|>{{item.name}}</:selection>
+  <:result as |item|>{{item.name}}</:result>
+  <:footer as |menu|>
+    <DButton @action={{fn this.createItem menu}} @label="create" @icon="plus" />
+  </:footer>
+</DMultiSelect>
+```
 
 # Related guides
 

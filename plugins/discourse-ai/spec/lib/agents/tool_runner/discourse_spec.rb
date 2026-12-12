@@ -597,6 +597,40 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(reply.raw).to eq("Agent response")
         expect(reply.user).to eq(bot_user)
       end
+
+      it "filters the nested reply prompt by the context user's visibility" do
+        responder.ensure_user!
+        hidden_post =
+          Fabricate(:post, topic: topic, raw: "HIDDEN-NESTED-CANARY-8834 is the door code")
+        hidden_post.hide!(PostActionType.types[:inappropriate])
+        bot_source_post = Fabricate(:post, topic: topic, user: bot_user, raw: "bot approval card")
+        tool = create_tool(script: script)
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            post: bot_source_post,
+            user: user,
+            guardian: user.guardian,
+          )
+        runner = tool.runner({}, llm: nil, bot_user: bot_user, context: context)
+
+        expect(user.guardian.can_see?(hidden_post)).to eq(false)
+        expect(bot_user.guardian.can_see_all_hidden_posts?).to eq(true)
+
+        prompts = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          ["Agent response"],
+        ) do |_, _, captured|
+          runner.invoke
+          prompts = captured
+        end
+
+        prompt_text =
+          prompts
+            .flat_map { |prompt| prompt.messages.map { |message| message[:content].to_s } }
+            .join("\n")
+        expect(prompt_text).to include(post.raw)
+        expect(prompt_text).not_to include("HIDDEN-NESTED-CANARY-8834")
+      end
     end
 
     context "when creating staged users" do

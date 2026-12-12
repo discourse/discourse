@@ -11,10 +11,9 @@ const url = process.argv[2];
 console.log(`Starting Discourse Smoke Test for ${url}`);
 
 const browser = await chromium.launch({
-  channel: "chrome",
+  channel: "chromium",
   // when debugging locally setting the SHOW_BROWSER env variable can be very helpful
   headless: process.env.SHOW_BROWSER === undefined,
-  args: ["--no-sandbox"],
 });
 
 const contextOptions = {
@@ -126,8 +125,16 @@ await exec("go to categories page", () => {
   return page.goto(new URL("categories", url).href);
 });
 
+// Sites created before the default changed to boxes keep their old page
+// style, so accept whichever layout the site is configured with.
 await exec("can see categories on the page", () => {
-  return page.waitForSelector(".category-list");
+  return page.waitForSelector(
+    ".category-boxes, .category-boxes-with-topics, .category-list"
+  );
+});
+
+await exec("go to latest page", () => {
+  return page.goto(new URL("latest", url).href);
 });
 
 await exec("navigate to 1st topic", () => {

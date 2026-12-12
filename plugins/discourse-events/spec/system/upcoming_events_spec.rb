@@ -2,11 +2,9 @@
 
 describe "Upcoming Events" do
   fab!(:admin)
-  fab!(:user)
   fab!(:category)
 
-  let(:composer) { PageObjects::Components::Composer.new }
-  let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:post_event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
   let(:upcoming_events) { PageObjects::Pages::DiscourseEvents::UpcomingEvents.new }
 
   before do
@@ -21,7 +19,7 @@ describe "Upcoming Events" do
       post =
         create_post(
           user: admin,
-          category: Fabricate(:category),
+          category:,
           title: "A great event to join",
           raw: "[event  start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\n[/event]",
         )
@@ -35,7 +33,6 @@ describe "Upcoming Events" do
   describe "popup invitees on recurring events" do
     fab!(:going_recurring_user, :user)
     fab!(:going_once_user, :user)
-    let(:post_event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
     let(:invitees_modal) { PageObjects::Modals::DiscourseEvents::Invitees.new }
 
     it "filters non-recurring goings out of future occurrences",
@@ -114,24 +111,35 @@ describe "Upcoming Events" do
   end
 
   describe "event description in popup" do
-    let(:post_event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
-
-    it "shows clamped description with expand toggle", time: Time.utc(2025, 9, 10, 12, 0) do
+    it "lets readers expand long descriptions and shows short descriptions without a toggle",
+       time: Time.utc(2025, 9, 10, 12, 0) do
       long_description =
         "Join us for a <b>great</b> event :tada: with **bold text** and more details! " * 10
       create_post(
         user: admin,
-        category: Fabricate(:category),
+        category:,
         title: "Event with long description",
         raw:
           "[event start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\n#{long_description}\n[/event]",
+      )
+      create_post(
+        user: admin,
+        category:,
+        title: "Event with short description",
+        raw: "[event start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\nBrief sync.\n[/event]",
       )
 
       upcoming_events.visit
       upcoming_events.open_year_view
 
-      find("a", text: "Event with long description").click
+      upcoming_events.open_list_occurrence("Event with short description")
+      expect(post_event_page).to have_popup_title("Event with short description")
+      expect(post_event_page).to have_description("Brief sync.")
+      expect(post_event_page).to have_no_description_toggle
+      post_event_page.close_popup
 
+      upcoming_events.open_list_occurrence("Event with long description")
+      expect(post_event_page).to have_popup_title("Event with long description")
       expect(post_event_page).to have_description_clamped
       expect(post_event_page).to have_description("Join us for a great event")
       expect(post_event_page).to have_description("with bold text and more details!")
@@ -141,82 +149,46 @@ describe "Upcoming Events" do
 
       expect(post_event_page).to have_description_expanded
     end
-
-    it "shows description without toggle for short text", time: Time.utc(2025, 9, 10, 12, 0) do
-      create_post(
-        user: admin,
-        category: Fabricate(:category),
-        title: "Event with short description",
-        raw: "[event start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\nBrief sync.\n[/event]",
-      )
-
-      upcoming_events.visit
-      upcoming_events.open_year_view
-
-      find("a", text: "Event with short description").click
-
-      expect(post_event_page).to have_description("Brief sync.")
-      expect(post_event_page).to have_no_description_toggle
-    end
   end
 
   describe "event display and formatting" do
     before { admin.user_option.update!(timezone: "America/New_York") }
 
     describe "non-recurring events" do
-      describe "with local time enabled" do
-        it "displays event time in event timezone with (Local time) suffix",
-           timezone: "Australia/Brisbane",
-           time: Time.utc(2025, 9, 10, 12, 0) do
-          create_post(
-            user: admin,
-            category: Fabricate(:category),
-            title: "Local time event",
-            raw:
-              "[event showLocalTime=true timezone=CET start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\n[/event]",
-          )
+      it "shows local-time events in the event timezone and other events in the viewer's timezone",
+         timezone: "Australia/Brisbane",
+         time: Time.utc(2025, 9, 10, 12, 0) do
+        create_post(
+          user: admin,
+          category:,
+          title: "Local time event",
+          raw:
+            "[event showLocalTime=true timezone=CET start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\n[/event]",
+        )
+        create_post(
+          user: admin,
+          category:,
+          title: "Event with CET time",
+          raw: "[event timezone=CET start=\"2025-09-11 19:00\" end=\"2025-09-11 21:00\"]\n[/event]",
+        )
 
-          upcoming_events.visit
-          upcoming_events.open_year_view
+        upcoming_events.visit
+        upcoming_events.open_year_view
 
-          expect(upcoming_events).to have_event_with_time(
-            "Local time event (Local time)",
-            "8:05am - 10:05am",
-          )
+        expect(upcoming_events).to have_event_with_time(
+          "Local time event (Local time)",
+          "8:05am - 10:05am",
+        )
+        expect(upcoming_events).to have_event_with_time("Event with CET time", "1:00pm - 3:00pm")
 
-          find("a", text: "Local time event (Local time)").click
+        upcoming_events.open_list_occurrence("Local time event (Local time)")
+        expect(post_event_page).to have_popup_title("Local time event")
+        expect(post_event_page).to have_popup_dates("Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)")
+        post_event_page.close_popup
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)",
-          )
-        end
-      end
-
-      describe "without local time" do
-        it "displays event time converted to user timezone",
-           timezone: "Australia/Brisbane",
-           time: Time.utc(2025, 9, 10, 12, 0) do
-          create_post(
-            user: admin,
-            category: Fabricate(:category),
-            title: "Event with CET time",
-            raw:
-              "[event timezone=CET start=\"2025-09-11 19:00\" end=\"2025-09-11 21:00\"]\n[/event]",
-          )
-
-          upcoming_events.visit
-          upcoming_events.open_year_view
-
-          expect(upcoming_events).to have_event_with_time("Event with CET time", "1:00pm - 3:00pm")
-
-          find("a", text: "Event with CET time").click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Tomorrow 1:00 PM → 3:00 PM",
-          )
-        end
+        upcoming_events.open_list_occurrence("Event with CET time")
+        expect(post_event_page).to have_popup_title("Event with CET time")
+        expect(post_event_page).to have_popup_dates("Tomorrow 1:00 PM → 3:00 PM")
       end
 
       describe "with same timezone as user" do
@@ -224,7 +196,7 @@ describe "Upcoming Events" do
            time: Time.utc(2025, 9, 10, 12, 0) do
           create_post(
             user: admin,
-            category: Fabricate(:category),
+            category:,
             title: "Same timezone event",
             raw:
               "[event showLocalTime=true timezone=\"America/New_York\" start=\"2025-09-12 08:05\" end=\"2025-09-12 09:05\"]\n[/event]",
@@ -235,7 +207,7 @@ describe "Upcoming Events" do
 
           expect(upcoming_events).to have_event_with_time("Same timezone event", "8:05am - 9:05am")
 
-          find("a", text: "Same timezone event").click
+          upcoming_events.open_list_occurrence("Same timezone event")
 
           expect(page).to have_css(
             ".event__section.event-dates",
@@ -245,135 +217,66 @@ describe "Upcoming Events" do
       end
     end
 
-    describe "recurring events shown in local time" do
-      describe "with local time enabled" do
-        it "displays multiple occurrences with correct local time",
-           timezone: "Australia/Brisbane",
-           time: Time.utc(2025, 9, 10, 12, 0) do
-          create_post(
-            user: admin,
-            category: Fabricate(:category),
-            title: "Recurring local event",
-            raw:
-              "[event recurrence=every_week showLocalTime=true timezone=CET start=\"2025-09-11 08:05\" end=\"2025-09-11 10:05\"]\n[/event]",
-          )
-
-          upcoming_events.visit
-          upcoming_events.open_year_view
-
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(2) .fc-list-event-time",
-            text: "8:05am - 10:05am",
-          )
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(4) .fc-list-event-time",
-            text: "8:05am - 10:05am",
-          )
-
-          find("tr.fc-list-event:nth-child(2) .fc-list-event-title a").click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)",
-          )
-
-          page.send_keys(:escape)
-
-          find("tr.fc-list-event:nth-child(4) .fc-list-event-title a").click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 18 8:05 AM (CET) → 10:05 AM (CET)",
-          )
-        end
+    it "shows first and later recurring occurrences in the right timezone on the list and in popups",
+       timezone: "Australia/Brisbane",
+       time: Time.utc(2025, 9, 10, 12, 0) do
+      cases = [
+        {
+          title: "Recurring local event",
+          attributes:
+            'showLocalTime=true timezone=CET start="2025-09-11 08:05" end="2025-09-11 10:05"',
+          list_title: "Recurring local event (Local time)",
+          list_time: "8:05am - 10:05am",
+          popup_times: [
+            "Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)",
+            "Thu, Sep 18 8:05 AM (CET) → 10:05 AM (CET)",
+          ],
+        },
+        {
+          title: "Recurring CET event",
+          attributes: 'timezone=CET start="2025-09-11 19:00" end="2025-09-11 20:00"',
+          list_time: "1:00pm - 2:00pm",
+          popup_times: ["Tomorrow 1:00 PM → 2:00 PM (New York)", "Thu, Sep 18 1:00 PM → 2:00 PM"],
+        },
+        {
+          title: "Recurring same TZ event",
+          attributes:
+            'showLocalTime=true timezone="America/New_York" start="2025-09-12 08:05" end="2025-09-12 10:05"',
+          list_time: "8:05am - 10:05am",
+          popup_times: [
+            "Fri, Sep 12 8:05 AM → 10:05 AM (New York)",
+            "Fri, Sep 19 8:05 AM → 10:05 AM",
+          ],
+        },
+      ]
+      # Two dated occurrences per event are sufficient to exercise first/later formatting.
+      cases.each do |variant|
+        create_post(
+          user: admin,
+          category:,
+          title: variant[:title],
+          raw:
+            "[event recurrence=every_week recurrenceUntil=2025-09-21 #{variant[:attributes]}]\n[/event]",
+        )
       end
 
-      describe "without local time" do
-        it "displays multiple occurrences converted to user timezone",
-           timezone: "Australia/Brisbane",
-           time: Time.utc(2025, 9, 10, 12, 0) do
-          create_post(
-            user: admin,
-            category: Fabricate(:category),
-            title: "Recurring CET event",
-            raw:
-              "[event recurrence=every_week timezone=CET start=\"2025-09-11 19:00\" end=\"2025-09-11 20:00\"]\n[/event]",
-          )
-          upcoming_events.visit
-          upcoming_events.open_year_view
+      upcoming_events.visit
+      upcoming_events.open_year_view
 
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(2) .fc-list-event-time",
-            text: "1:00pm - 2:00pm",
-          )
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(4) .fc-list-event-time",
-            text: "1:00pm - 2:00pm",
-          )
-
-          find(
-            "tr.fc-list-event:nth-child(2) .fc-list-event-title a",
-            text: "Recurring CET event",
-          ).click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Tomorrow 1:00 PM → 2:00 PM (New York)",
-          )
-
-          page.send_keys(:escape)
-
-          find(
-            "tr.fc-list-event:nth-child(4) .fc-list-event-title a",
-            text: "Recurring CET event",
-          ).click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 18 1:00 PM → 2:00 PM",
-          )
-        end
+      cases.each do |variant|
+        expect(upcoming_events).to have_event_with_time(
+          variant.fetch(:list_title, variant[:title]),
+          variant[:list_time],
+          occurrences: 2,
+        )
       end
 
-      describe "with same timezone as user" do
-        it "displays multiple occurrences without timezone conversion issues",
-           timezone: "Australia/Brisbane",
-           time: Time.utc(2025, 9, 10, 12, 0) do
-          create_post(
-            user: admin,
-            category: Fabricate(:category),
-            title: "Recurring same TZ event",
-            raw:
-              "[event recurrence=every_week showLocalTime=true timezone=\"America/New_York\" start=\"2025-09-12 08:05\" end=\"2025-09-12 10:05\"]\n[/event]",
-          )
-
-          upcoming_events.visit
-          upcoming_events.open_year_view
-
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(2) .fc-list-event-time",
-            text: "8:05am - 10:05am",
-          )
-          expect(page).to have_css(
-            "tr.fc-list-event:nth-child(4) .fc-list-event-time",
-            text: "8:05am - 10:05am",
-          )
-
-          find("tr.fc-list-event:nth-child(2) .fc-list-event-title a").click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Fri, Sep 12 8:05 AM → 10:05 AM (New York)",
-          )
-
-          page.send_keys(:escape)
-
-          find("tr.fc-list-event:nth-child(4) .fc-list-event-title a").click
-
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Fri, Sep 19 8:05 AM → 10:05 AM",
-          )
+      cases.each do |variant|
+        variant[:popup_times].each_with_index do |text, index|
+          upcoming_events.open_list_occurrence(variant.fetch(:list_title, variant[:title]), index:)
+          expect(post_event_page).to have_popup_title(variant[:title])
+          expect(post_event_page).to have_popup_dates(text)
+          post_event_page.close_popup
         end
       end
     end
@@ -384,7 +287,7 @@ describe "Upcoming Events" do
         post =
           create_post(
             user: admin,
-            category: Fabricate(:category),
+            category:,
             title: "A recurring post event",
             raw:
               "[event recurrenceUntil=\"#{30.days.from_now.iso8601}\" timezone=\"Australia\/Brisbane\" recurrence=\"every_week\" status=\"public\" start=\"2025-06-11 08:05\"]\n[/event]",
@@ -405,7 +308,7 @@ describe "Upcoming Events" do
     it "loads the correct range of dates", time: Time.utc(2025, 9, 1, 12, 0) do
       create_post(
         user: admin,
-        category: Fabricate(:category),
+        category:,
         title: "going to the zoo",
         raw:
           "[event start=\"2025-09-07 18:30\" status=\"public\" timezone=\"Europe/Prague\" end=\"2025-09-07 21:00\"]\n[/event]",
@@ -421,13 +324,13 @@ describe "Upcoming Events" do
       attending_event =
         create_post(
           user: admin,
-          category: Fabricate(:category),
+          category:,
           title: "Attending post event",
           raw: "[event status=\"public\" start=\"2025-06-11 08:05\"]\n[/event]",
         )
       create_post(
         user: admin,
-        category: Fabricate(:category),
+        category:,
         title: "Non attending post event",
         raw: "[event start=\"2025-06-12 08:05\"]\n[/event]",
       )
@@ -471,23 +374,48 @@ describe "Upcoming Events" do
         end
       end
 
-      describe "next button" do
-        it "navigates to next month" do
+      describe "next and previous buttons" do
+        it "navigates to the next month and the previous month" do
           visit("/upcoming-events/month/2025/8/1")
 
           upcoming_events.next
 
           expect(page).to have_content("September 2025")
           upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/9/1")
+
+          upcoming_events.prev
+          expect(page).to have_content("August 2025")
+          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/8/1")
+
+          upcoming_events.prev
+          expect(page).to have_content("July 2025")
+          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
         end
 
-        it "navigates to next week" do
+        it "navigates to the next week and the previous week" do
           visit("/upcoming-events/week/2025/8/4")
 
           upcoming_events.next
 
           expect(page).to have_content("Aug 11 – 17, 2025")
           upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
+
+          upcoming_events.prev
+          expect(page).to have_content("Aug 4 – 10, 2025")
+          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
+
+          upcoming_events.prev
+          expect(page).to have_content("Jul 28 – Aug 3, 2025")
+          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
+        end
+
+        it "navigates to previous day" do
+          visit("/upcoming-events/day/2025/8/1")
+
+          upcoming_events.prev
+
+          expect(page).to have_content("July 31, 2025")
+          upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
         end
 
         context "in different timezone", timezone: "Europe/London" do
@@ -502,47 +430,22 @@ describe "Upcoming Events" do
             upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/8/5")
           end
 
-          it "navigates to next week" do
+          it "navigates to the next week and the previous week" do
             visit("/upcoming-events/week/2025/8/4")
 
             upcoming_events.next
 
             expect(page).to have_content("Aug 11 – 17, 2025")
             upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/11")
+
+            upcoming_events.prev
+            expect(page).to have_content("Aug 4 – 10, 2025")
+            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/8/4")
+
+            upcoming_events.prev
+            expect(page).to have_content("Jul 28 – Aug 3, 2025")
+            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
           end
-        end
-      end
-
-      describe "prev button" do
-        it "navigates to previous day" do
-          visit("/upcoming-events/day/2025/8/1")
-
-          upcoming_events.prev
-
-          expect(page).to have_content("July 31, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/day/2025/7/31")
-        end
-
-        it "navigates to previous month" do
-          visit("/upcoming-events/month/2025/8/1")
-
-          upcoming_events.prev
-
-          expect(page).to have_content("July 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
-        end
-
-        it "navigates to previous week" do
-          visit("/upcoming-events/week/2025/8/4")
-
-          upcoming_events.prev
-
-          expect(page).to have_content("Jul 28 – Aug 3, 2025")
-          upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
-        end
-
-        context "in different timezone", timezone: "Europe/London" do
-          fab!(:admin) { Fabricate(:admin, timezone: "Europe/London") }
 
           it "navigates to previous day" do
             visit("/upcoming-events/day/2025/8/1")
@@ -561,15 +464,6 @@ describe "Upcoming Events" do
             expect(page).to have_content("July 2025")
             upcoming_events.expect_to_be_on_path("/upcoming-events/month/2025/7/1")
           end
-
-          it "navigates to previous week" do
-            visit("/upcoming-events/week/2025/8/4")
-
-            upcoming_events.prev
-
-            expect(page).to have_content("Jul 28 – Aug 3, 2025")
-            upcoming_events.expect_to_be_on_path("/upcoming-events/week/2025/7/28")
-          end
         end
       end
 
@@ -579,7 +473,7 @@ describe "Upcoming Events" do
              time: Time.utc(2025, 6, 2, 19, 00) do
             create_post(
               user: admin,
-              category: Fabricate(:category),
+              category:,
               title: "This is a short meeting",
               raw:
                 "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
@@ -587,13 +481,12 @@ describe "Upcoming Events" do
 
             create_post(
               user: admin,
-              category: Fabricate(:category),
+              category:,
               title: "This is a long workshop",
               raw:
                 "[event recurrence=\"every_week\" start=\"2025-06-03 14:00\" end=\"2025-06-03 17:00\"]\n[/event]",
             )
 
-            upcoming_events.visit
             visit("/upcoming-events/week/2025/6/2")
 
             expect(upcoming_events).to have_event_height("This is a short meeting", 47)
@@ -606,19 +499,18 @@ describe "Upcoming Events" do
              time: Time.utc(2025, 6, 2, 19, 00) do
             create_post(
               user: admin,
-              category: Fabricate(:category),
+              category:,
               title: "This is a short meeting",
               raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
             )
 
             create_post(
               user: admin,
-              category: Fabricate(:category),
+              category:,
               title: "This is a long workshop",
               raw: "[event start=\"2025-06-03 14:00\" end=\"2025-06-03 17:00\"]\n[/event]",
             )
 
-            upcoming_events.visit
             visit("/upcoming-events/week/2025/6/2")
 
             expect(upcoming_events).to have_event_height("This is a short meeting", 47)
@@ -656,7 +548,7 @@ describe "Upcoming Events" do
     before do
       create_post(
         user: admin,
-        category: Fabricate(:category),
+        category:,
         title: "This is a short meeting",
         raw:
           "[event recurrence=\"every_week\" start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",
@@ -692,7 +584,7 @@ describe "Upcoming Events" do
 
       create_post(
         user: admin,
-        category: Fabricate(:category),
+        category:,
         topic: Fabricate(:topic, tags: [Fabricate(:tag, name: "awesome-tag")]),
         title: "This is a short meeting",
         raw: "[event start=\"2025-06-03 10:00\" end=\"2025-06-03 11:00\"]\n[/event]",

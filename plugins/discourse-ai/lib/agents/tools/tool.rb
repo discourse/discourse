@@ -28,11 +28,21 @@ module DiscourseAi
           end
 
           def option(name, type:, values: nil, default: nil)
-            Option.new(tool: self, name: name, type: type, values: values, default: default)
+            DiscourseAi::Agents::Tools::Option.new(
+              tool: self,
+              name: name,
+              type: type,
+              values: values,
+              default: default,
+            )
           end
 
           def help
-            I18n.t("discourse_ai.ai_bot.tool_help.#{signature[:name]}")
+            I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key || signature[:name]}")
+          end
+
+          def translation_key
+            nil
           end
 
           def custom_system_message
@@ -51,14 +61,17 @@ module DiscourseAi
             false
           end
 
+          # Tools that can take minutes, so conversations can tell the user it is still working.
+          def long_running?
+            false
+          end
+
           def available_for_context?(_context)
             true
           end
 
-          # When true, the replayed tool (after approval) is given the
-          # approving moderator as context.user, so guardian checks and
-          # downstream audit logs (StaffActionLogger, UserHistory) credit
-          # the real approver instead of the bot account.
+          # unused: approval replay always sets the approver as context.user
+          # for guardian checks (ReviewableAiToolAction#perform_approve)
           def attribute_to_approver?
             false
           end
@@ -107,11 +120,11 @@ module DiscourseAi
         end
 
         def summary
-          I18n.t("discourse_ai.ai_bot.tool_summary.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
 
         def details
-          I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
+          I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
         end
 
         def approval_title
@@ -140,8 +153,23 @@ module DiscourseAi
           details
         end
 
+        # Used instead of approval_details when they are longer than an approval
+        # surface allows, such as a chat message. Tools with large details can
+        # override this with a compact version of the same action.
+        def compact_approval_details(max_length:)
+          notice = I18n.t("discourse_ai.ai_bot.chat_tool_approval.details_shortened")
+          available = max_length - notice.length - 2
+          return notice.truncate(max_length) if available <= 0
+
+          "#{notice}\n\n#{approval_details.to_s.truncate(available)}"
+        end
+
         def approval_question
           I18n.t("discourse_ai.ai_bot.chat_tool_approval.question")
+        end
+
+        def parameters_for_approval
+          parameters
         end
 
         def approval_parameters
@@ -175,7 +203,7 @@ module DiscourseAi
         end
 
         def help
-          I18n.t("discourse_ai.ai_bot.tool_help.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key}")
         end
 
         def options
@@ -282,9 +310,12 @@ module DiscourseAi
                 validate_uri: true,
                 max_redirects: 5,
                 follow_canonical: true,
+                default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               )
 
             uri = fd.resolve
+          elsif !FinalDestination.new(url).validate_uri
+            return
           end
 
           return if uri.blank?
@@ -309,9 +340,11 @@ module DiscourseAi
           request["User-Agent"] = DiscourseAi::AiBot::USER_AGENT
           headers.each { |k, v| request[k] = v }
 
-          FinalDestination::HTTP.start(uri.hostname, uri.port, use_ssl: uri.port != 80) do |http|
-            http.request(request) { |response| yield response, uri }
-          end
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.scheme == "https",
+          ) { |http| http.request(request) { |response| yield response, uri } }
         end
 
         def self.read_response_body(response, max_length: nil)
@@ -349,20 +382,16 @@ module DiscourseAi
           llm.tokenizer.truncate(text, target, strict: SiteSetting.ai_strict_token_counting)
         end
 
-        def accepted_options
-          []
-        end
-
-        def option(name, type:)
-          Option.new(tool: self, name: name, type: type)
-        end
-
         def acting_user
           bot_user || Discourse.system_user
         end
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def translation_key
+          self.class.translation_key || name
         end
 
         def reason

@@ -1,10 +1,9 @@
-/* eslint-disable ember/no-classic-components */
-import Component, { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
+import { Input } from "@ember/component";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import BufferedProxy from "discourse/lib/buffered-proxy";
 import { AUTO_GROUPS } from "discourse/lib/constants";
@@ -16,7 +15,6 @@ import DRadioButton from "discourse/ui-kit/d-radio-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class TagGroupsForm extends Component {
   @service dialog;
   @service site;
@@ -26,16 +24,15 @@ export default class TagGroupsForm extends Component {
     ({ id }) => id !== AUTO_GROUPS.everyone.id
   );
 
-  @computed("model")
+  @cached
   get buffered() {
     return BufferedProxy.create({
-      content: this.model,
+      content: this.args.model,
     });
   }
 
-  @computed("buffered.permissions")
   get selectedGroupIds() {
-    const permissions = this.get("buffered.permissions"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    const permissions = this.buffered.permissions;
     if (!permissions) {
       return [];
     }
@@ -62,6 +59,16 @@ export default class TagGroupsForm extends Component {
     let permissions = {};
     groupIds.forEach((id) => (permissions[id] = PermissionType.FULL));
     this.buffered.set("permissions", permissions);
+  }
+
+  @action
+  setPermissionName(name) {
+    this.buffered.set("permissionName", name);
+  }
+
+  @action
+  updateTags(field, tags) {
+    this.buffered.set(field, tags);
   }
 
   @action
@@ -112,9 +119,9 @@ export default class TagGroupsForm extends Component {
       }
     }
 
-    this.model
+    this.args.model
       .save(attrs)
-      .then(() => this.onSave?.())
+      .then(() => this.args.onSave?.())
       .catch(popupAjaxError);
   }
 
@@ -123,7 +130,7 @@ export default class TagGroupsForm extends Component {
     return this.dialog.yesNoConfirm({
       message: i18n("tagging.groups.confirm_delete"),
       didConfirm: () =>
-        this.model.destroyRecord().then(() => this.onDestroy?.()),
+        this.args.model.destroyRecord().then(() => this.args.onDestroy?.()),
     });
   }
 
@@ -145,6 +152,7 @@ export default class TagGroupsForm extends Component {
       <TagChooser
         @everyTag={{true}}
         @excludeSynonyms={{true}}
+        @onChange={{fn this.updateTags "tags"}}
         @options={{hash
           allowAny=true
           filterPlaceholder="tagging.groups.tags_placeholder"
@@ -160,6 +168,7 @@ export default class TagGroupsForm extends Component {
         <TagChooser
           @everyTag={{true}}
           @excludeSynonyms={{true}}
+          @onChange={{fn this.updateTags "parent_tag"}}
           @options={{hash
             allowAny=true
             filterPlaceholder="tagging.groups.parent_tag_placeholder"
@@ -190,6 +199,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="public-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="public"
         />
@@ -203,6 +213,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="visible-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="visible"
         />
@@ -228,6 +239,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="private-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="private"
         />

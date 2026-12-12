@@ -14,13 +14,20 @@ sv:
     assign_self_regex: "Regex som måste godkännas för självtilldelning. T.ex. 'min lista'"
     assign_other_regex: "Regex som måste godkännas för att tilldela ämnen till andra via omnämnande. T.ex. 'din lista'."
     unassign_on_group_archive: "När ett meddelande arkiveras av en grupp tas meddelandets tilldelning bort (tilldela igen om det flyttas tillbaka till inkorgen)"
+    unassign_on_close: "Ta automatiskt bort tilldelningen av ämnet när det stängs. OBS: Inget spårningsinlägg skapas."
     reassign_on_open: "När ett ämne öppnas, återanvisa till tidigare tilldelade användare/grupper"
+    invite_on_assign: "När ett personligt meddelande tilldelas en användare eller grupp bjuds mottagaren in, om den inte redan deltar."
     assign_mailer: "När ett e-postmeddelande om tilldelningar ska skickas"
     remind_assigns: "Påminn användare om väntande tilldelningar."
     remind_assigns_frequency: "Hur ofta användare påminns om tilldelade ämnen."
+    pending_assign_reminder_threshold: "Antal väntande tilldelningar som utlöser en påminnelse."
     max_assigned_topics: "Maximalt antal ämnen som kan tilldelas en användare."
+    assign_allowed_on_groups: "Användare i dessa grupper får tilldela ämnen. Ytterligare grupper kan få tilldelningsbehörighet i kategorins inställningar."
     enable_assign_status: "Lägg till ett anpassningsbart statusfält för varje uppgift."
     assign_statuses: "Lista över statusar som är tillgängliga för varje uppgift. Den första är standardstatusen för varje ny uppgift."
+    ignore_solved_topics_in_assigned_reminder: "Förhindra att lösta ämnen tas med i påminnelser om tilldelningar. Gäller bara om insticksmodulen discourse-solved används."
+    assignment_status_on_solve: "När ett ämne markeras som löst ändras alla tilldelningar till den här statusen"
+    assignment_status_on_unsolve: "När ett ämne markeras som olöst ändras alla tilldelningar till den här statusen"
     errors:
       assign_statuses:
         too_few: "Det måste finnas minst två olika statusar tillgängliga."
@@ -29,10 +36,18 @@ sv:
   discourse_assign:
     assigned_to: "Ämne tilldelat @%{username}"
     unassigned: "Ämnets tilldelning togs bort"
+    filter:
+      description:
+        assigned: "Filtrera ämnen som tilldelats en viss användare eller grupp"
+        nobody: "Filtrera ämnen som inte har tilldelats någon"
+        anyone: "Filtrera ämnen som har tilldelats någon användare eller grupp"
     already_claimed: "Det har redan gjorts anspråk på det ämnet."
+    no_assignee: "Ingen ansvarig har valts."
     already_assigned: "Ämnet har redan tilldelats till @%{username}"
     too_many_assigns: "@%{username} har redan nått maximalt antal tilldelade ämnen (%{max})."
     too_many_assigns_for_topic: "Gränsen på %{limit} tilldelningar per ämne har nåtts."
+    assignment_note_too_long: "Anteckningen om tilldelningen får vara högst %{note_max} tecken."
+    forbidden_assigner_not_allowed: "Du kan bara tilldela ämnen i kategorier där dina grupper har behörighet."
     forbidden_assign_to: "@%{username} kan inte tilldelas eftersom hen inte tillhör någon tillåten grupp för tilldelning."
     forbidden_assignee_not_pm_participant: "@%{username} kan inte tilldelas eftersom hen inte har tillgång till detta PM. Du kan bevilja @%{username} åtkomst genom att bjuda in hen till detta PM."
     forbidden_assignee_cant_see_topic: "@%{username} kan inte tilldelas eftersom hen inte har tillgång till detta ämne."
@@ -43,15 +58,22 @@ sv:
     flag_assigned: "Tyvärr har den flaggans ämne tilldelats en annan användare"
     flag_unclaimed: "Du måste göra anspråk på det ämnet innan du gör något åt flaggan"
     topic_assigned_excerpt: "tilldelade ämnet '%{title}' till dig"
+    topic_group_assigned_excerpt: "tilldelade ämnet '%{title}' till @%{group}"
     reminders_frequency:
       never: "aldrig"
       daily: "varje dag"
       weekly: "varje vecka"
       monthly: "månadsvis"
       quarterly: "kvartalsvis"
+    discourse_workflows:
+      assign_topic:
+        error: "Det gick inte att tilldela: %{reason}"
+      check_assignment:
+        unknown_target_type: "Okänd typ av tilldelningsmål: %{target_type}"
   assign_mailer:
     title: "Tilldela e-postskrivare"
     subject_template: "[%{email_prefix}] %{assignee_name} tilldelade dig till '%{topic_title}'!"
+    subject_template_improved: "%{email_prefix}: %{assignee_name} tilldelade dig ämnet '%{topic_title}'!"
     text_body_template: |
       Hallå där, %{assignee_name} **tilldelade** dig till en diskussion
       > **%{topic_title}**

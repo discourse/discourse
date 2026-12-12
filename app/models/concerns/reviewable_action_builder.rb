@@ -7,6 +7,7 @@ module ReviewableActionBuilder
     def penalty_args(params)
       {
         reason: params[:reason],
+        reason_key: params[:reason_key],
         message: params[:message],
         suspend_until: params[:suspend_until],
         silenced_till: params[:silenced_till],
@@ -48,28 +49,35 @@ module ReviewableActionBuilder
     actions,
     id,
     icon: nil,
+    label: nil,
+    translation_prefix: nil,
     button_class: nil,
     bundle: nil,
     client_action: nil,
     confirm: false,
     require_reject_reason: false,
     secondary: false,
+    dsa_classification_required: false,
     source: nil
   )
-    actions.add(id, bundle:, secondary:) do |action|
+    actions.add(id, bundle:, secondary:, dsa_classification_required:) do |action|
       source ||= type_source
-      if source == "core"
+      prefix = translation_prefix
+      unless prefix
         prefix = "reviewables.actions.#{id}"
-      else
-        prefix = "#{source.underscore}.reviewables.actions.#{id}"
+        prefix = "#{source.underscore}.#{prefix}" unless source == "core"
       end
 
       action.icon = icon if icon
       action.button_class = button_class if button_class
-      action.label = "#{prefix}.title"
+      action.label = label || "#{prefix}.title"
       action.description = "#{prefix}.description"
       action.client_action = client_action if client_action
-      action.confirm_message = "#{prefix}.confirm" if confirm
+      if confirm
+        action.confirm_message = "#{prefix}.confirm"
+        action.confirm_title = "#{prefix}.confirm_title"
+        action.confirm_destructive = true if confirm == :destructive
+      end
       action.completed_message = "#{prefix}.complete"
       action.require_reject_reason = require_reject_reason
       action.penalty_effect = penalty_effect_for(id)
@@ -80,29 +88,52 @@ module ReviewableActionBuilder
     nil
   end
 
-  def build_penalty_actions(actions, bundle:, silence:, suspend:, user: target_user)
+  def build_penalty_actions(
+    actions,
+    bundle:,
+    silence:,
+    suspend:,
+    silence_options: {},
+    suspend_options: {},
+    user: target_user,
+    dsa_classification_required: false
+  )
     return if user.blank? || !guardian.can_suspend?(user)
 
     if !user.silenced?
-      build_action(actions, silence, icon: "microphone-slash", bundle:, client_action: "silence")
+      build_action(
+        actions,
+        silence,
+        icon: "microphone-slash",
+        bundle:,
+        client_action: "silence",
+        dsa_classification_required:,
+        **silence_options,
+      )
     end
 
     if !user.suspended?
-      build_action(actions, suspend, icon: "ban", bundle:, client_action: "suspend")
+      build_action(
+        actions,
+        suspend,
+        icon: "ban",
+        bundle:,
+        client_action: "suspend",
+        dsa_classification_required:,
+        **suspend_options,
+      )
     end
   end
 
   def perform_delete_user(performed_by, args, &)
-    delete_user(target_user, delete_opts, performed_by) if target_user
-    create_result(:success, :rejected, [], false, &)
+    delete_user(target_user, delete_opts, performed_by, args:, &)
   end
 
   def perform_delete_and_block_user(performed_by, args, &)
     delete_options = delete_opts
     delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
 
-    delete_user(target_user, delete_options, performed_by) if target_user
-    create_result(:success, :rejected, [], false, &)
+    delete_user(target_user, delete_options, performed_by, args:, &)
   end
 
   def perform_delete_post(performed_by, _args)
@@ -141,6 +172,44 @@ module ReviewableActionBuilder
 
   private
 
+  def moderation_action(performed_by:, args:)
+    ReviewableModerationActions.new(
+      post:,
+      reviewable_id: id,
+      performed_by:,
+      classification: args[:dsa_classification],
+    )
+  end
+
+  def account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
+    return if %i[suspend_user silence_user].exclude?(action_id)
+
+    user = target_user.reload
+    decision =
+      if action_id == :suspend_user
+        {
+          decision_facts: "The reviewed account was suspended.",
+          decision_account: "DECISION_ACCOUNT_SUSPENDED",
+          end_date_account_restriction:
+            (user.suspended_till.to_date.iso8601 unless user.suspended_forever?),
+        }
+      else
+        {
+          decision_facts: "The reviewed account had its ability to participate restricted.",
+          decision_provision: "DECISION_PROVISION_PARTIAL_SUSPENSION",
+          end_date_service_restriction:
+            (user.silenced_till.to_date.iso8601 unless user.silenced_forever?),
+        }
+      end
+    decision.compact.merge(
+      content_type: ["CONTENT_TYPE_OTHER"],
+      content_type_other: "User account",
+      content_date: user.created_at.to_date.iso8601,
+      automated_detection:,
+      automated_decision:,
+    )
+  end
+
   def perform_penalty(performed_by:, args:, penalty_type:)
     guardian = args[:guardian] || Guardian.new(performed_by)
     service = penalty_type == "suspend" ? User::Suspend : User::Silence
@@ -153,7 +222,16 @@ module ReviewableActionBuilder
         reviewable_id: id,
       )
 
-    service.call(guardian:, params: penalty_params, options: { raise_on_failure: true }) do
+    community_rule = Dsa::ModerationGuideline.selected_rule(args[:dsa_classification])
+
+    service.call(
+      guardian:,
+      params: penalty_params,
+      options: {
+        raise_on_failure: true,
+        community_rule:,
+      },
+    ) do
       on_success { result = create_result(:success) }
       on_failed_contract { |contract| result.errors = contract.errors }
       on_model_not_found(:user) { raise Discourse::NotFound }
@@ -176,13 +254,23 @@ module ReviewableActionBuilder
     }
   end
 
-  def delete_user(user, delete_options, performed_by)
-    email = user.email
+  def delete_user(user, delete_options, performed_by, args:)
+    create_result(:success, :rejected, [], false) do |result|
+      if user
+        email = user.email
+        community_rule = Dsa::ModerationGuideline.selected_rule(args[:dsa_classification])
+        destroyer = UserDestroyer.new(performed_by)
+        destroyer.destroy(user, delete_options.merge(reviewable_id: id))
+        mail_options = community_rule ? { community_rule: } : {}
+        message = UserNotifications.account_deleted(email, self, **mail_options)
+        Email::Sender.new(message, :account_deleted).send
 
-    UserDestroyer.new(performed_by).destroy(user, delete_options.merge(reviewable_id: id))
-
-    message = UserNotifications.account_deleted(email, self)
-    Email::Sender.new(message, :account_deleted).send
+        result.deleted_user = user
+        result.remove_reviewable_ids |= destroyer.removed_reviewable_ids
+        result.affected_reviewable_ids |= destroyer.removed_reviewable_ids - [id]
+      end
+      yield result if block_given?
+    end
   end
 
   def map_reviewable_status_to_flag_status(status)

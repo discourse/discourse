@@ -38,6 +38,12 @@ export default class RemoteStreamRegistry {
     return (this.#streams.get(roomId) || []).map((entry) => entry.stream);
   }
 
+  screenAudioStreamsFor(roomId) {
+    return (this.#streams.get(roomId) || [])
+      .map((entry) => entry.screenAudioStream)
+      .filter(Boolean);
+  }
+
   streamFor(roomId, userId) {
     return (this.#streams.get(roomId) || []).find(
       (entry) => Number(entry?.userId) === Number(userId)
@@ -54,7 +60,7 @@ export default class RemoteStreamRegistry {
     return this.#streamToParticipant.get(stream);
   }
 
-  register(roomId, userId, track, streams) {
+  register(roomId, userId, track, streams, receiver = null) {
     if (!roomId || !userId || !track) {
       return;
     }
@@ -106,7 +112,7 @@ export default class RemoteStreamRegistry {
     this.#onChange();
 
     if (track.kind === "audio" && !isScreenAudio) {
-      this.#onMicTrack(roomId, userId, entry.stream);
+      this.#onMicTrack(roomId, userId, entry.stream, receiver);
     }
   }
 

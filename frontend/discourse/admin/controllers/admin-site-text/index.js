@@ -44,6 +44,7 @@ export default class AdminSiteTextIndexController extends Controller {
 
   #page = 0;
   #results = trackedArray();
+  #searchRequestId = 0;
 
   get activeFilterCount() {
     return [
@@ -213,8 +214,9 @@ export default class AdminSiteTextIndexController extends Controller {
   }
 
   async _performSearch() {
+    const requestId = ++this.#searchRequestId;
     try {
-      this.model = await this.store.find("site-text", {
+      const model = await this.store.find("site-text", {
         q: this.q,
         theme_id: this.themeId,
         overridden: this.resolvedOverridden,
@@ -225,6 +227,11 @@ export default class AdminSiteTextIndexController extends Controller {
         page: this.#page,
       });
 
+      if (requestId !== this.#searchRequestId) {
+        return;
+      }
+
+      this.model = model;
       if (this.#page === 0) {
         this.#results.length = 0;
       }
@@ -232,7 +239,9 @@ export default class AdminSiteTextIndexController extends Controller {
       this.#results.push(this.model.content);
       this.canLoadMore = this.model.extras?.has_more ?? false;
     } finally {
-      this.searching = false;
+      if (requestId === this.#searchRequestId) {
+        this.searching = false;
+      }
     }
   }
 }

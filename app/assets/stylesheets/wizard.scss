@@ -66,25 +66,6 @@ body.wizard {
     }
   }
 
-  .discourse-logo {
-    z-index: z("header");
-
-    svg {
-      height: 40px;
-      width: auto;
-
-      @include viewport.until(sm) {
-        height: 40px;
-      }
-
-      @media screen and (height <= 900px) {
-        .desktop-view & {
-          display: none;
-        }
-      }
-    }
-  }
-
   &::before {
     content: "";
     display: block;

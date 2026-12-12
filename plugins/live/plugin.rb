@@ -71,6 +71,7 @@ register_svg_icon "xmark"
 register_svg_icon "up-right-from-square"
 register_svg_icon "person-chalkboard"
 register_svg_icon "table-cells"
+register_svg_icon "wand-magic-sparkles"
 register_svg_icon "circle-check"
 register_svg_icon "circle-xmark"
 register_svg_icon "triangle-exclamation"
@@ -88,6 +89,10 @@ register_svg_icon "copy"
 register_svg_icon "closed-captioning"
 register_svg_icon "stop"
 register_svg_icon "far-file-lines"
+register_svg_icon "stethoscope"
+register_svg_icon "network-wired"
+register_svg_icon "arrow-right-arrow-left"
+register_svg_icon "server"
 register_asset "stylesheets/common/live.scss"
 register_asset "stylesheets/common/live-room-page.scss"
 register_asset "stylesheets/common/live-chat.scss"
@@ -110,6 +115,13 @@ after_initialize do
   Guardian.prepend Live::GuardianExtension
 
   register_reviewable_type ReviewableLiveUser
+
+  register_notification_visibility_rule(types: [:live_invitation]) do |guardian|
+    room_id = Notification::Feed.data_id("room_id")
+    rooms = Live::Room.visible_to(guardian).unscope(where: :ephemeral)
+
+    Notification::Feed.exists(rooms.where("live_rooms.id = #{room_id}"))
+  end
 
   # Chat snapshots the hashtag orderings into Site.markdown_additional_options
   # at its own after_initialize, which runs before this one (plugins load
@@ -149,6 +161,14 @@ after_initialize do
     :live_can_call,
     include_condition: -> { scope.can_start_live_call? },
   ) { scope.can_call_live_user?(object) }
+
+  add_to_serializer(:current_user, :live_can_send_files) { scope.can_send_live_file? }
+
+  add_to_serializer(:site, :live_file_transfers_available) do
+    SiteSetting.live_enabled? && SiteSetting.live_file_transfer_allowed_groups_map.present?
+  end
+
+  add_to_serializer(:current_user, :live_can_record_locally) { scope.can_record_live_locally? }
 
   # Lets the client decide whether to render the rooms sidebar for anonymous
   # visitors without exposing the configured group ids.
@@ -223,6 +243,10 @@ after_initialize do
     end
 
     clear_all_live_statuses if name.to_sym == :live_auto_status_enabled && !new_value
+    Live::UserStatusManager.clear_owned_statuses if name.to_sym == :enable_user_status && new_value
+    if %i[live_allowed_groups login_required].include?(name.to_sym)
+      Live::UserStatusManager.refresh_active_room_statuses
+    end
 
     # Surface a bad URL or key pair on the admin status panel within seconds
     # of saving, not at the first user's failed join.

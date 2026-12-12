@@ -47,6 +47,8 @@ id:
       prompts:
         custom_prompt: "Perintah Khusus"
     ai_bot:
+      sources:
+        historical: "Discourse"
       navigation:
         users:
           title: "Pengguna"
@@ -109,6 +111,15 @@ id:
       edit_category:
         errors:
           not_found: "Kategori tidak ditemukan."
+      get_category:
+        errors:
+          not_found: "Kategori tidak ditemukan."
+      set_category_permissions:
+        errors:
+          not_found: "Kategori tidak ditemukan."
+      delete_category:
+        errors:
+          not_found: "Kategori tidak ditemukan."
       change_topic_category:
         errors:
           not_found: "Tidak ada topik."
@@ -125,6 +136,14 @@ id:
       assign:
         errors:
           not_found: "Tidak ada topik."
+    appearance_authoring:
+      colors:
+        light:
+          header_background: "Header"
+    mcp_theme_access:
+      none: "Tak ada"
+    mcp_app_setup:
+      none: "Tak ada"
     reviewables:
       ai_tool_action:
         approve:

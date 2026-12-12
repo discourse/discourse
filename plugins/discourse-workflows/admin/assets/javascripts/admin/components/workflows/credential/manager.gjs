@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";

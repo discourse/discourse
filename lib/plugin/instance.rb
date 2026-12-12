@@ -155,6 +155,16 @@ class Plugin::Instance
       end
   end
 
+  # NOTE (martin): This is only temporary for us to roll out this settings
+  # form one plugin at a time, we can remove it soonish
+  def use_horizontal_settings_form(enabled)
+    @use_horizontal_settings_form = enabled
+  end
+
+  def use_horizontal_settings_form?
+    @use_horizontal_settings_form == true
+  end
+
   def any_settings?
     configurable? && plugin_settings.values.length.positive?
   end
@@ -243,6 +253,18 @@ class Plugin::Instance
 
   def register_modifier(modifier_name, &blk)
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
+  end
+
+  # Adds per-request data to PreloadStore under "<plugin name>:<key>".
+  # The block receives the request's guardian and returns a JSON-serializable
+  # value, or nil to omit the entry. Disabled plugins are skipped.
+  def register_preloaded_data(key, &block)
+    raise ArgumentError, "register_preloaded_data requires a block" if !block
+
+    DiscoursePluginRegistry.register_preloaded_data_callback(
+      { key: "#{name}:#{key}", callback: block },
+      self,
+    )
   end
 
   # Register a handler for an action initiated by an anonymous user, to be
@@ -435,8 +457,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)
@@ -445,6 +467,14 @@ class Plugin::Instance
         plugin: plugin,
         callback: callback,
       }
+    end
+  end
+
+  # Accept a scalar bot[<param_name>] when admins create a bot. The callback receives the bot
+  # and the value inside the creation transaction; raising rolls the creation back.
+  def register_bot_creation_param(param_name, &callback)
+    reloadable_patch do |plugin|
+      DiscoursePluginRegistry.bot_creation_params[param_name] = { plugin:, callback: }
     end
   end
 
@@ -832,6 +862,26 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_svg_icon_source(block, self)
   end
 
+  # Registers a source of extra SVG symbols, such as icons stored in the
+  # database. Unlike the sprites in a plugin's `svg-icons` directory, a symbol
+  # is only added to the SVG sprite when one of the sprite's icons uses it.
+  #
+  # The source must respond to:
+  #
+  # - `symbols(icon_ids)`, returning a hash of the requested names it has to
+  #   their `<symbol>` markup.
+  # - `search_icon_ids(keyword, limit:)`, returning up to `limit` of its icon
+  #   names that contain `keyword`, ignoring case, sorted in byte order. The
+  #   keyword is blank when the icon picker lists every icon.
+  #
+  # Both are called while the sprite is built or searched, so they must not run
+  # at boot, and their results are scoped to the current site.
+  #
+  # Call `SvgSprite.expire_cache` when the underlying data changes.
+  def register_svg_symbol_source(source)
+    DiscoursePluginRegistry.register_svg_symbol_source(source, self)
+  end
+
   def extend_content_security_policy(extension)
     csp_extensions << extension
   end
@@ -895,6 +945,11 @@ class Plugin::Instance
 
   def register_seed_data(key, value)
     seed_data[key] = value
+  end
+
+  # The callback receives the first admin after moderation has been granted.
+  def register_first_admin_bootstrap(&block)
+    DiscoursePluginRegistry.register_first_admin_bootstrap(block, self)
   end
 
   def register_seed_path_builder(&block)
@@ -987,6 +1042,10 @@ class Plugin::Instance
   #
   # This is a very rough initial implementation
   def gem(name, version, opts = {})
+    if metadata.gemfile
+      raise "Plugin #{directory_name} declares its gems in a Gemfile, `gem` can't be mixed with that"
+    end
+
     PluginGem.load(path, name, version, opts)
   end
 
@@ -1113,6 +1172,10 @@ class Plugin::Instance
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
   #
+  # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
+  # users must then restrict those parameters, so they cannot reach other users' data by acting as
+  # an admin.
+  #
   # This scope lets you remove members from a group. Additionally, you can specify which group ids
   # are allowed. Registering an existing resource and action replaces conflicting mapping arrays.
   def add_api_key_scope(resource, action)
@@ -1149,7 +1212,8 @@ class Plugin::Instance
   end
 
   # Register a primitive exposed through Discourse's MCP server. Registered
-  # primitives remain disabled until an admin enables them.
+  # primitives remain disabled until an admin enables them, unless they pass
+  # `default_enabled: true`, which enables them on new sites.
   def register_mcp_tool(identifier, **attributes)
     register_mcp_primitive(:tool, identifier, **attributes)
   end
@@ -1446,9 +1510,8 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_stat(stat, self)
   end
 
-  # Registers a KPI tile in the admin dashboard "Highlights" section
-  # (gated by the dashboard_improvements upcoming change). The KPI is rendered
-  # as a tile linking to /admin/reports/:report.
+  # Registers a KPI tile in the admin dashboard "Highlights" section. The KPI
+  # is rendered as a tile linking to /admin/reports/:report.
   #
   # @param type [Symbol] unique identifier for the KPI. Used as the i18n key
   #   (admin.dashboard.highlights.kpi.<type>.label / .tooltip) and to
@@ -1463,9 +1526,9 @@ class Plugin::Instance
     )
   end
 
-  # Registers a whole section in the redesigned admin dashboard (gated by the
-  # dashboard_improvements upcoming change). The matching client-side section
-  # component must be registered via the JS `api.registerAdminDashboardSection`.
+  # Registers a whole section in the admin dashboard. The matching client-side
+  # section component must be registered via the JS
+  # `api.registerAdminDashboardSection`.
   #
   # @param id [String] unique section id. Matched against the persisted
   #   configuration and the client-side component registry.
@@ -1590,6 +1653,13 @@ class Plugin::Instance
   def register_bookmarkable(klass)
     return if Bookmark.registered_bookmarkable_from_type(klass.model.name).present?
     DiscoursePluginRegistry.register_bookmarkable(RegisteredBookmarkable.new(klass), self)
+  end
+
+  def register_notification_visibility_rule(types:, &rule)
+    raise ArgumentError, "types cannot be empty" if types.blank?
+
+    Notification.types.fetch_values(*types)
+    DiscoursePluginRegistry.notification_visibility_rules << { plugin: self, types:, rule: }
   end
 
   ##

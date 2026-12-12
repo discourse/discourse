@@ -26,6 +26,9 @@ bg:
             single: "Актуализация"
           created_at: Създадени
           cancel: прекрати
+      subscribe:
+        countries:
+          TR: "Турция"
       billing:
         email: Имейл
       admin:

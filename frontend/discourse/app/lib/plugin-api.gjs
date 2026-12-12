@@ -18,7 +18,6 @@ import { addGlobalNotice } from "discourse/components/global-notice";
 import { headerButtonsDAG } from "discourse/components/header";
 import { headerIconsDAG } from "discourse/components/header/icons";
 import { registeredTabs } from "discourse/components/more-topics";
-import { addPluginOutletDecorator } from "discourse/components/plugin-connector";
 import { STREAM_HTML_DECORATOR } from "discourse/components/post/cooked-html";
 import { addGroupPostSmallActionCode } from "discourse/components/post/small-action";
 import {
@@ -59,10 +58,16 @@ import { _registerOutlet } from "discourse/lib/blocks/-internals/registry/outlet
 import classPrepend, {
   withPrependsRolledBack,
 } from "discourse/lib/class-prepend";
+import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+} from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
 import { addImageWrapperButton } from "discourse/lib/composer/image-controls";
 import { registerRichEditorExtension } from "discourse/lib/composer/rich-editor-extensions";
+import { registerComposerPickerTab } from "discourse/lib/composer-picker";
 import {
   _INTERNAL_SOURCE_KEY,
   CORE_SOURCE,
@@ -76,6 +81,7 @@ import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifi
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { isDevelopment, isTesting } from "discourse/lib/environment";
+import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
 import { makeArray } from "discourse/lib/helpers";
@@ -84,6 +90,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
   defineModelMethod,
@@ -111,6 +118,7 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { addSectionLink as addCustomCommunitySectionLink } from "discourse/lib/sidebar/custom-community-section-links";
@@ -164,8 +172,6 @@ import {
   replaceCategoryLinkRenderer,
 } from "discourse/ui-kit/helpers/d-category-link";
 import { registerCustomAvatarHelper } from "discourse/ui-kit/helpers/d-user-avatar";
-
-const blockedModifications = ["component:topic-list"];
 
 const appliedModificationIds = new WeakMap();
 
@@ -368,6 +374,8 @@ class _PluginApi {
       }
     }
 
+    deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
+
     return klass;
   }
 
@@ -401,6 +409,12 @@ class _PluginApi {
         klass.class.reopenClass(changes);
       });
     }
+
+    deprecateRetiredSelectKitModifyClass(
+      klass,
+      resolverName,
+      "modifyClassStatic"
+    );
 
     return klass;
   }
@@ -694,6 +708,13 @@ class _PluginApi {
   }
 
   /**
+   * See KeyboardShortcuts.addShortcutHelp documentation.
+   **/
+  addKeyboardShortcutHelp(help) {
+    this.container.lookup("service:keyboard-shortcuts").addShortcutHelp(help);
+  }
+
+  /**
    * See KeyboardShortcuts.unbind documentation.
    **/
   removeKeyboardShortcut(shortcut, callback) {
@@ -821,6 +842,10 @@ class _PluginApi {
    * You'll need to do this if you've added properties to a Topic and need them to be
    * automatically updated in the UI when there are changes in the model.
    *
+   * To type the properties for TypeScript, augment `TopicFields` from
+   * `discourse/models/topic`, as described in the "JS type hinting &
+   * validation" developer guide.
+   *
    * @param {...string} names - The names of the properties to be tracked.
    */
   addTrackedTopicProperties(...names) {
@@ -832,6 +857,10 @@ class _PluginApi {
    * (e.g. one included in the server payload) is reactive in the UI.
    *
    * Must be called from a pre-initializer, before the model is first looked up.
+   *
+   * To type the field for TypeScript, augment the model's fields interface,
+   * such as `TopicFields` from `discourse/models/topic`, as described in the
+   * "JS type hinting & validation" developer guide.
    *
    * @param {string} modelName - The model's resolver name, e.g. "bookmark".
    * @param {string} name - The name of the field to add.
@@ -1174,18 +1203,6 @@ class _PluginApi {
     addPopupMenuOption(opts);
   }
 
-  addToolbarPopupMenuOptionsCallback(opts) {
-    deprecated(
-      "`addToolbarPopupMenuOptionsCallback` has been renamed to `addComposerToolbarPopupMenuOption`",
-      {
-        id: "discourse.add-toolbar-popup-menu-options-callback",
-        since: "3.2",
-      }
-    );
-
-    this.addComposerToolbarPopupMenuOption(opts);
-  }
-
   /**
    * Register a custom item in the composer-actions dropdown (the menu next
    * to the composer title that switches between Reply, Create Topic, etc.).
@@ -1483,6 +1500,28 @@ class _PluginApi {
   }
 
   /**
+   * Register a tab in the composer picker (the tabbed emoji/GIF popover used
+   * by the post and chat composers). Use this to add media tabs such as
+   * stickers or animated images alongside the built-in emoji and GIF tabs.
+   *
+   * ```javascript
+   * api.registerComposerPickerTab({
+   *   id: "stickers",
+   *   icon: "sticker",
+   *   title: "my_plugin.stickers.tab",
+   *   // Panel receives @onSelect, @close, @context, @term. Call @onSelect(value)
+   *   // when the user picks something; the host inserts/sends it like the GIF tab.
+   *   component: MyStickerPanel,
+   *   priority: 80,
+   *   enabled: ({ siteSettings }) => siteSettings.my_plugin_stickers_enabled,
+   * });
+   * ```
+   **/
+  registerComposerPickerTab(tab) {
+    registerComposerPickerTab(tab);
+  }
+
+  /**
    * Register a dropdown to display at the bottom of a topic, desktop only
    *
    * ```javascript
@@ -1585,28 +1624,6 @@ class _PluginApi {
   }
 
   /**
-   * Adds a glyph to the legacy user menu after bookmarks
-   * WARNING: there is limited space there
-   *
-   * example:
-   *
-   * api.addUserMenuGlyph({
-   *    title: 'awesome.label',
-   *    className: 'my-class',
-   *    icon: 'my-icon',
-   *    data: { url: `/some/path` },
-   * });
-   *
-   * To customize the new user menu, see api.registerUserMenuTab
-   */
-  addUserMenuGlyph() {
-    deprecated(
-      "addUserMenuGlyph has been removed. Use api.registerUserMenuTab instead.",
-      { id: "discourse.add-user-menu-glyph" }
-    );
-  }
-
-  /**
    * Adds a callback to be called before rendering any post that
    * that returns custom classes to add to the post
    *
@@ -1693,6 +1710,8 @@ class _PluginApi {
    *   before: "top",
    *   forceActive: (category, args, router) => router.currentURL === "/a/b/c/d",
    * })
+   *
+   * @param {import("discourse/models/nav-item").NavigationBarItem} item
    */
   addNavigationBarItem(item) {
     if (!item["name"]) {
@@ -2105,35 +2124,6 @@ class _PluginApi {
   }
 
   /**
-   *
-   * Used for decorating the rendered HTML content of a plugin-outlet after it's been rendered
-   *
-   * `callback` will be called when it is time to decorate it.
-   *
-   * For example, to add a yellow background to a connector:
-   *
-   * ```
-   * api.decoratePluginOutlet(
-   *   "discovery-list-container-top",
-   *   (elem, args) => {
-   *     if (elem.classList.contains("foo")) {
-   *       elem.style.backgroundColor = "yellow";
-   *     }
-   *   }
-   * );
-   * ```
-   *
-   * @deprecated because modifying an Ember-rendered DOM tree can lead to very unexpected errors. Use CSS or plugin outlet connectors instead
-   **/
-  decoratePluginOutlet(outletName, callback, opts) {
-    deprecated(
-      "decoratePluginOutlet is deprecated because modifying an Ember-rendered DOM tree can lead to very unexpected errors. Use CSS or plugin outlet connectors instead",
-      { id: "discourse.decorate-plugin-outlet" }
-    );
-    addPluginOutletDecorator(outletName, callback, opts || {});
-  }
-
-  /**
    * Used to set the min and max height for the topic timeline scroll area on desktop. Pass object with min/max key value pairs.
    * Example:
    * api.setDesktopTopicTimelineScrollAreaHeight({ min: 50, max: 100 });
@@ -2337,21 +2327,6 @@ class _PluginApi {
   }
 
   /**
-   * @deprecated Use `addSaveableUserOption` instead
-   */
-  addSaveableUserOptionField(fieldName, options = {}) {
-    deprecated(
-      "`addSaveableUserOptionField` has been renamed to `addSaveableUserOption`",
-      {
-        id: "discourse.add-saveable-user-option-field",
-        since: "2026.3",
-      }
-    );
-
-    this.addSaveableUserOption(fieldName, options);
-  }
-
-  /**
    * Ensures custom_fields are saved on a specific preferences page.
    * Custom fields are stored in the user_custom_fields table.
    *
@@ -2465,7 +2440,7 @@ class _PluginApi {
 
   /**
    * Register custom status names for a reviewable type, used in the
-   * review queue status badge (e.g. "Tool approved" instead of "Flag approved").
+   * review queue status badge (e.g. "Tool approved" instead of "No problem found").
    *
    * The names are i18n key suffixes looked up as `review.statuses.{name}.title`.
    *
@@ -2966,6 +2941,18 @@ class _PluginApi {
   }
 
   /**
+   * Declares an experimental mobile footer tab for the admin picker. Call
+   * before checking user permissions so admins can configure tabs they
+   * cannot personally access. The key must match the runtime sidebar panel.
+   *
+   * @param {{key: string, label: string, primary?: boolean}} tab The stable
+   * panel key, translation key, and whether it appears before other add-ons.
+   */
+  registerMobileFooterTab(tab) {
+    registerMobileFooterTab(tab);
+  }
+
+  /**
    * EXPERIMENTAL. Do not use.
    * Support for adding links to specific admin sidebar sections.
    *
@@ -3255,9 +3242,8 @@ class _PluginApi {
   }
 
   /**
-   * Registers a component to render a whole section in the redesigned admin
-   * dashboard (gated by the `dashboard_improvements` upcoming change). Pair it
-   * with the server-side `register_admin_dashboard_section`: the `id` here must
+   * Registers a component to render a whole section in the admin dashboard.
+   * Pair it with the server-side `register_admin_dashboard_section`: the `id` here must
    * match the one registered there, and the loader block registered there
    * produces the `@data` this component receives.
    *
@@ -3402,6 +3388,27 @@ class _PluginApi {
    */
   registerHashtagType(type, typeClassInstance) {
     registerHashtagType(type, typeClassInstance);
+  }
+
+  /**
+   * Registers a language shortcut for code editors, so a field can ask for it
+   * by name through the `language` argument.
+   *
+   * The loader is called the first time something asks for the language, and
+   * its module's default export receives the editor's modules and returns the
+   * extensions to apply.
+   *
+   * ```
+   * api.registerCodeEditorLanguage("toml", () =>
+   *   import("discourse/plugins/my-plugin/discourse/lib/toml-language")
+   * );
+   * ```
+   *
+   * @param {string} name - The name a field refers to the language by.
+   * @param {import("discourse/lib/code-editor-languages").CodeEditorLanguageLoader} loader - Returns a promise for the module.
+   */
+  registerCodeEditorLanguage(name, loader) {
+    registerCodeEditorLanguage(name, loader);
   }
 
   /**
@@ -3934,6 +3941,35 @@ class _PluginApi {
     _registerConditionType(ConditionClass, this.source);
   }
 
+  /**
+   * Register an async value suggester for a custom filter option type used on
+   * the `/filter` page.
+   *
+   * @param {string} type - Matches the `type` field on a filter option entry.
+   * @param {Function} callback - Async function returning `{ term, description?, quote? }[]`.
+   */
+  registerFilterTypeSuggester(type, callback) {
+    registerFilterTypeSuggester(type, callback);
+  }
+
+  /**
+   * Registers a provider that supplies items to the Command Center.
+   *
+   * @param {object} provider
+   */
+  registerCommandCenterProvider(provider) {
+    registerCommandCenterProvider(provider);
+  }
+
+  /**
+   * Registers a single command action for the Command Center.
+   *
+   * @param {object} action
+   */
+  registerCommandCenterAction(action) {
+    registerCommandCenterAction(action);
+  }
+
   // The module may not have been evaluated yet, and registers itself when it is.
   #deferModification(resolverName, retry) {
     deferClassModification(
@@ -3979,12 +4015,20 @@ class _PluginApi {
       return;
     }
 
-    let klass;
-    if (!blockedModifications.includes(normalized)) {
-      klass = this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
     }
 
-    return klass;
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

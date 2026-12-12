@@ -10,6 +10,19 @@ sk:
       choice_title: "Je to nezákonné"
       title: "Nahlásiť nezákonný obsah"
       email: "E-mailová adresa"
+    code_editor:
+      search:
+        replace: "Nahradiť"
+        next: "Ďalej"
+        previous: "Predchádzajúci"
+        close: "Zatvoriť"
+        go: "Choď"
+      fold:
+        to: "komu"
+      liquid:
+        sections:
+          tags: "značky"
+          filters: "Filtre"
     user_api_key:
       authorize: "Autorizovať"
       deny: "Zrušiť"
@@ -31,6 +44,7 @@ sk:
         access_permission_editor: "Editor"
         access_permission_owner: "Vlastník"
         access_permission_remove: "Odstrániť"
+        grantee_removed: "Odstránené %{name}"
     number:
       format:
         separator: ","
@@ -280,6 +294,7 @@ sk:
       removed: "Odstránené %{label}"
       move_up: "Posunúť sa nahor"
       move_down: "Posunúť sa nadol"
+      move_to: "presunúť do"
       position: "%{position} z %{total}"
     emails_are_disabled: "Odosielanie emailov bolo globálne vypnuté administrátorom. Žiadne emailové notifikácie nebudú odoslané."
     emails_are_disabled_non_staff: "Odchádzajúca pošta bola zakázaná pre používateľov, ktorí nie sú personál."
@@ -399,24 +414,20 @@ sk:
       title: "Nové a neprečítané témy"
       pill: "Odporúčané"
       pm_title: "Odporúčané správy"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Späť"
     design_wizard:
       back: "Späť"
       next: "Ďalej"
+      steps:
+        homepage:
+          title: "Vzhľad & pocit"
       sections:
-        theme: "Téma"
         fonts: "Fonty"
-        search: "Hľadať"
+        logo: "Logo"
       theme:
         selected: "Vybrané"
-      colors:
-        light: "Svetlá"
-        dark: "Tmavá"
       fonts:
-        base_font: "Základné písmo"
-        heading_font: "Písmo nadpisu"
+        base_font: "Telo"
+        heading_font: "Nadpisy"
       homepage:
         topics: "Témy"
         categories: "Kategórie"
@@ -698,7 +709,6 @@ sk:
     dsa_statements:
       category: "Kategória"
       category_prompt: "Vyberte kategóriu"
-      saving: "Ukladanie…"
     review:
       show_more: "Zobraziť viac"
       show_less: "Zobraziť menej"
@@ -712,23 +722,6 @@ sk:
         reviewable_known_source: "%{reviewableType} (z doplnku '%{pluginName}')"
         ignore_all: "Ignorovať všetko"
         enable_plugins: "Povoliť doplnky"
-      explain:
-        why: "vysvetlite, prečo sa táto položka skončila vo fronte"
-        formula: "Vzorec"
-        subtotal: "Medzisúčet"
-        total: "Celkovo"
-        min_score_visibility: "Minimálne skóre pre viditeľnosť"
-        score_to_hide: "Skóre na skrytie príspevku"
-        take_action_bonus:
-          name: "prijali opatrenia"
-          title: "Keď sa zamestnanec rozhodne konať, vlajka dostane bonus."
-        user_accuracy_bonus:
-          name: "presnosť používateľa"
-          title: "Používatelia, ktorých vlajky boli historicky dohodnuté, dostanú bonus."
-        trust_level_bonus:
-          name: "stupne dôvery"
-        type_bonus:
-          name: "typ bonusu"
       revise_and_reject_post:
         title: "Revízia"
         reason: "Dôvod"
@@ -787,27 +780,6 @@ sk:
           reason_placeholder: "Dôvod..."
           confirm_button: "Potvrďte odstránenie"
           cancel_button: "Zrušiť"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (z poslednej vlajky)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (posledných %{count} vlajok)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (posledných %{count} vlajok)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (posledné %{count} vlajky)"
-        agreed:
-          one: "%{count}% súhlasí"
-          few: "%{count}% súhlasí"
-          many: "%{count}% súhlasí"
-          other: "%{count}% súhlasí"
-        disagreed:
-          one: "%{count}% nesúhlasí"
-          few: "%{count}% nesúhlasí"
-          many: "%{count}% nesúhlasí"
-          other: "%{count}% nesúhlasí"
-        ignored:
-          one: "%{count}% ignoruje"
-          few: "%{count}% ignoruje"
-          many: "%{count}% ignoruje"
-          other: "%{count}% ignoruje"
       topics:
         topic: "Témy"
         reviewable_count: "Počet"
@@ -894,6 +866,8 @@ sk:
         delimiter: "alebo"
         something_else_wrong: "Je na tom niečo v neporiadku s %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Označený príspevok"
           flagged_by: "Označené"
@@ -1025,6 +999,8 @@ sk:
       this_weekend: "Tento víkend"
       start_of_next_business_week: "Pondelok"
       start_of_next_business_week_alt: "Budúci pondelok"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_sunday: "Nedeľa"
       next_week: "Budúci týždeň"
       two_weeks: "Dva týždne"
       next_month: "Budúci mesiac"
@@ -1445,6 +1421,29 @@ sk:
         rate_limit_error: "Archívy účtov je možné stiahnuť raz za deň, skúste to znova zajtra."
       new_private_message: "Nová správa"
       private_message: "Správa"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Návštev"
+        visit_days:
+          one: "%{formatted_number} deň"
+          few: "%{formatted_number} dni"
+          many: "%{formatted_number} dní"
+          other: "%{formatted_number} dní"
+        replies: "Odpovede"
+        more_groups: "+%{count} ďalší"
+        trust_level: "Úroveň dôvery"
+        featured_topic_replies:
+          one: "%{formatted_number} odpoveď"
+          few: "%{formatted_number} odpovede"
+          many: "%{formatted_number} odpovedí"
+          other: "%{formatted_number} odpovedí"
+        featured_topic_likes:
+          one: "%{formatted_number} lajk"
+          few: "%{formatted_number} lajkov"
+          many: "%{formatted_number} lajky"
+          other: "%{formatted_number} lajky"
       private_messages: "Správy"
       upcoming_changes:
         for_user:
@@ -1861,9 +1860,6 @@ sk:
         show_key_description: "Vložiť ručne"
         short_description: |
           Chráňte svoje konto pomocou jednorazových bezpečnostných kódov alebo fyzických bezpečnostných kľúčov.
-        extended_description: |
-          Dvojfaktorové overenie zvyšuje bezpečnosť vášho účtu tým, že okrem hesla vyžaduje aj jednorazový token. Tokeny je možné generovať na zariadeniach <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> a <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
-        oauth_enabled_warning: "Upozorňujeme, že prihlásenia do sociálnych sietí budú po povolení dvojfaktorovej autentifikácie vo vašom účte zakázané."
         use: "Použite aplikáciu Authenticator"
         enforced_with_oauth_notice: "Je potrebné povoliť dvojfaktorové overovanie. Výzva na jeho použitie sa zobrazí len pri prihlasovaní pomocou hesla, nie pri externom overovaní alebo pri prihlasovaní pomocou sociálnych sietí."
         enforced_notice: "Pred prístupom na túto stránku musíte povoliť dvojfaktorovú autentifikáciu."
@@ -1916,7 +1912,6 @@ sk:
         never_used: "Nikdy nepoužíté"
         not_allowed_error: "Proces registrácie prístupového kľúča buď vypršal, bol zrušený alebo nie je povolený."
         already_added_error: "Tento prístupový kľúč ste už zaregistrovali. Nemusíte ho registrovať znova."
-        confirm_button: "alebo použite prístupový kľúč"
       change_about:
         title: "Upraviť O mne"
         error: "Nastala chyba pri zmene tejto hodnoty."
@@ -2294,6 +2289,7 @@ sk:
         cannot_send_password_reset_email: "Nepodarilo sa odoslať e-mail na obnovenie hesla."
         instructions: "Na dokončenie tejto akcie potvrďte svoju totožnosť."
         fine_print: "Žiadame vás, aby ste potvrdili svoju identitu, pretože ide o citlivú akciu.O ďalšie opätovné overenie budete požiadaný až po niekoľkých hodinách nečinnosti."
+        confirm_code: "Potvrďte"
       password:
         title: "Heslo"
         too_short:
@@ -2729,7 +2725,6 @@ sk:
       not_allowed_from_ip_address: "Z tejto IP adresy sa nemôžete prihlásiť."
       admin_not_allowed_from_ip_address: "Nie je možné prihlásenie ako admin z tejto IP adresy."
       resend_activation_email: "Kliknite sem pre opätovné odoslanie aktivačného emailu."
-      omniauth_disallow_totp: "Vaše konto má povolené dvojfaktorové overovanie. Prihláste sa pomocou svojho hesla."
       activate_account: "Aktivovať účet"
       resend_title: "Znova poslať aktivačný email."
       change_email: "Zmeniť emailovú adresu"
@@ -2895,6 +2890,9 @@ sk:
         size_too_small: "%{provided_file_size} je menšia ako minimálna povolená hodnota %{min_file_size}"
     emoji_picker:
       filter_placeholder: Vyhľadávanie emoji
+      search_placeholder: "Hľadať podľa názvu emoji a aliasu..."
+      no_results: "Žiadne výsledky"
+      favorites: "Často používané"
       smileys_&_emotion: Smajlíky a emócie
       people_&_body: Ľudia a telo
       animals_&_nature: Zvieratá a príroda
@@ -2916,6 +2914,7 @@ sk:
       clear: "Vymazať filter"
     filter_controls:
       reset: "Resetovať"
+      sort_label: "Zoradiť podľa"
     shared_drafts:
       title: "Zdieľané návrhy"
       notice: "Táto téma je viditeľná len pre tých, ktorí môžu zverejňovať zdieľané návrhy."
@@ -2927,6 +2926,10 @@ sk:
       emoji: "Emoji :)"
       more_emoji: "viac…"
       options: "Možnosti"
+      ai_content:
+        code: "Kód"
+        quote: "Citácia"
+        details: "Detaily"
       whisper: "šepot"
       unlist: "nezaradený"
       add_warning: "Toto je oficiálne varovanie."
@@ -3574,8 +3577,6 @@ sk:
         actions: "Hromadné akcie"
         move_messages_to_inbox: "Presuň do prijatej pošty"
         archive_messages: "Presunúť do archívu"
-        change_notification_level: "Zmena úrovne oznámení"
-        choose_new_category: "Vyberte pre tému novú kategóriu:"
         selected_count:
           one: "%{count} vybrané"
           few: "%{count} vybrané"
@@ -3664,11 +3665,6 @@ sk:
       new_topic: "Nová téma"
       new_message: "Nová správa"
     topic:
-      filter_to:
-        one: "%{count} príspevok k téme"
-        few: "%{count} príspevky k téme"
-        many: "%{count} príspevkov k téme"
-        other: "%{count} príspevkov k téme"
       create: "Nová téma"
       create_long: "Vytvorte novú tému"
       open_draft: "Otvoriť koncept"
@@ -3816,7 +3812,7 @@ sk:
         back_description: "Vrátiť sa k poslednému neprečítanému príspevku"
         replies_short: "%{current} / %{total}"
       progress:
-        title: pozícia v téme
+        title: "pozícia v téme"
         jump_prompt: "choď na..."
         jump_prompt_of:
           one: "z %{count} príspevku"
@@ -4088,10 +4084,8 @@ sk:
           label: "vybraté"
           title: "Kliknutím odstránite príspevok z výberu"
         select_replies:
-          label: "označ +odpovede"
           title: "Pridať príspevok a všetky jeho odpovede do výberu"
         select_below:
-          label: "vyberte + nižšie"
           title: "Pridať príspevok a všetky po ňom do výberu"
         delete: zmaž označené
         cancel: zrušiť výber
@@ -4111,6 +4105,7 @@ sk:
         clear_all: "Vymazať všetko"
         actions: "Hromadné akcie"
     post:
+      ai_generated: "AI"
       confirm_delete: "Naozaj chcete odstrániť tento príspevok?"
       quote_reply: "Citácia"
       quote_reply_shortcut: "Citovať (alebo stlačte q)"
@@ -4372,6 +4367,9 @@ sk:
           many: "Ste si istý, že chcete zlúčiť týchto %{count} príspevkov?"
           other: "Ste si istý, že chcete zlúčiť tieto %{count} príspevky"
       revisions:
+        visibility:
+          hidden:
+            title: "Skryté"
         locale:
           no_locale_set: "Nie je nastavený žiadny jazyk"
           locale_removed: "Jazyk odstránený"
@@ -4380,9 +4378,6 @@ sk:
           previous: "Predchádzajúca revízia"
           next: "Ďalšia revízia"
           last: "Posledná revízia"
-          hide: "Skriť revíziu"
-          show: "Ukáza revíziu"
-          destroy: "Odstránenie revízií"
           destroy_confirm: "Ste si istí, že chcete odstrániť všetky revízie tohto príspevku? Táto akcia je trvalá."
           revert: "Vrátiť na revíziu %{revision}"
           edit_wiki: "Upraviť Wiki"
@@ -4449,7 +4444,7 @@ sk:
     category:
       none: "(Bez kategórie)"
       all: "Všetky kategórie"
-      choose: "Kategória&hellip;"
+      choose: "Kategória…"
       edit: "Upraviť"
       edit_title: "Upraviť túto kategóriu"
       edit_dialog_title: "Úprava: %{categoryName}"
@@ -4490,27 +4485,19 @@ sk:
       save_error: Nastala chyba počas ukladania kategórie
       validations:
         icon_required: "Vyberte ikonu."
+      icon_search_placeholder: "Hľadať…"
       description: "Popis"
       logo_description: "Odporúčaný pomer strán 1:1 s minimálnou veľkosťou 200px. Ak zostane prázdny, nezobrazí sa žiadny obrázok."
       style: "Štýl"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Farba"
       foreground_color: "Farba textu"
       color_validations:
         cant_be_empty: "nesmie byť prázdne"
       styles:
-        type: "Štýl"
         icon: "Ikona"
         emoji: "Emoji"
         square: "Štvorec"
-        options:
-          square: "Štvorec"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Používaná farba"
-      predefined_colors: "Preddefinované možnosti farieb"
-      color_placeholder: "Ľubovoľná farba stránky"
       delete_confirm: "Ste si istý že chcete zmazať túto kategóriu?"
       delete_error: "Nastala chyba počas mazania kategórie"
       list: "Zoznam kategórií"
@@ -4677,6 +4664,8 @@ sk:
           few: "%{count} zostávajú"
           many: "%{count} zostáva"
           other: "%{count} zostáva"
+    flagging_profile:
+      action: "Označenie"
     flagging_topic:
       title: "Ďakujeme, že udržiavate našu komunitu civilnou!"
       action: "Označ príspevok"
@@ -5185,9 +5174,19 @@ sk:
       forward: "Vpred"
       share: "Zdieľať"
       dismiss: "Zahodiť"
+    mobile_tab_bar:
+      new_topic: "Nová téma"
+      create: "Vytvoriť"
+      more: "Viac"
+      back: "Späť"
+      topics: "Témy"
+      drafts:
+        one: "Návrhy (%{count})"
+        few: "Návrhy (%{count})"
+        many: "Návrhy (%{count})"
+        other: "Návrhy (%{count})"
     safe_mode:
       enabled: "Núdzový režim je povolený, ak chcete ukončiť núdzový režim zatvorte toto okno prehliadača"
-    theme_preview_notice: "Momentálne zobrazujete ukážku motívu, zatvorte túto kartu alebo okno prehliadača, aby ste sa vrátili k normálnej konfigurácii stránky."
     image_removed: "(obrázok odstránený)"
     pause_notifications:
       title: "Pozastavenie oznámení pre…"
@@ -5597,11 +5596,11 @@ sk:
           title: "Pokročilé"
       upcoming_changes:
         name: "Meno"
-        enabled: "Povolené"
+        enabled: "Povolené?"
+        feedback: "Spätná väzba"
         select_groups: "Vyberte skupiny…"
+        settings: "Nastavení"
         preview: "Náhľad"
-        enabled_for_options:
-          everyone: "Každý"
         statuses:
           experimental: "Experimentálne"
         impact_roles:
@@ -5621,6 +5620,9 @@ sk:
           impact_role_admins: "Administrátori"
           impact_role_moderators: "Moderátori"
           impact_role_staff: "Personál"
+        sort:
+          status: "Stav"
+          name: "Meno"
       config:
         about:
           title: "O vašej stránke"
@@ -6086,33 +6088,16 @@ sk:
           anonymous_human: "Anonymný"
       dashboard:
         title: "Ovládací panel"
-        last_updated: "Informačný panel bol aktualizovaný:"
-        discourse_last_updated: "Discourse bol aktualizovaný:"
         version: "Verzia"
         up_to_date: "Máte nainštalovanú najnovšiu verziu!"
         updates_available: "Aktualizácie sú k dispozícii."
-        please_update: "Aktualizujte prosím!"
-        no_check_performed: "Neprebehlo zisťovanie aktualizácií. Uistite sa že je spustený sidekiq."
-        stale_data: "V poslednej dobe neprebehlo zisťovanie aktualizácií. Uistite sa že je spustený sidekiq."
         version_check_pending: "Vyzerá to, že ste nedávno aktualizovali. Fantastické!"
-        installed_version: "Nainštalované"
-        github: "GitHub"
-        problems_found: "Niekoľko rád na základe aktuálnych nastavení vášho webu"
         dismiss_notice: "Ignorovať"
         new_features:
           title: "Čo je nové?"
           subtitle: "Neustále vydávame nové funkcie a vylepšenia. Táto stránka obsahuje najdôležitejšie informácie, ale kliknutím na \"Ďalšie informácie\" si môžete pozrieť rozsiahle poznámky k vydaniu."
           learn_more: "Zistiť viac..."
-        last_checked: "Naposledy overené"
         refresh_problems: "Obnoviť"
-        no_problems: "Nenašli sa žiadne problémy."
-        moderators: "Moderátori:"
-        admins: "Administrátori:"
-        silenced: "Umlčané:"
-        suspended: "Odobraté:"
-        private_messages_short: "Správy"
-        private_messages_title: "Správy"
-        mobile_title: "Mobil"
         space_used: "%{usedSize} použité"
         space_used_and_free: "%{usedSize} (%{freeSize} voľné)"
         uploads: "Nahrávania"
@@ -6123,20 +6108,7 @@ sk:
           many: "%{count} zálohovaní na %{location}"
           other: "%{count} zálohovania na %{location}"
         lastest_backup: "Najnovšie: %{date}"
-        traffic_short: "Vyťaženie"
-        traffic: "Požiadavky webových aplikácií"
-        page_views: "Zobrazenia stránky"
-        page_views_short: "Zobrazenia stránky"
-        show_traffic_report: "Zobraziť detaily vyťaženia"
-        community_health: Zdravie komunity
-        moderators_activity: Aktivita moderátorov
         whats_new_in_discourse: Čo je nové v Discourse?
-        activity_metrics: Metriky aktivity
-        all_reports: "Všetky hlásenia"
-        general_tab: "Všeobecné"
-        moderation_tab: "Moderovanie"
-        security_tab: "Bezpečnosť"
-        reports_tab: "Hlásenia"
         report_filter_any: "hocijaký"
         disabled: Vypnuté
         timeout_error: Ľutujeme, dopyt trvá príliš dlho, vyberte kratší interval
@@ -6175,7 +6147,6 @@ sk:
             title: "Systém"
             status: "Stav"
             discourse_updated: "Discourse bol aktualizovaný"
-            dashboard_updated: "Informačný panel bol aktualizovaný"
         reports_section:
           header_action: "Spravovať"
           no_data: "Žiadne údaje na zobrazenie"
@@ -6190,11 +6161,6 @@ sk:
             anonymous: "Anonymný"
             crawlers: "Crawlery"
           crawler_learn_more: "Zistite viac"
-        period:
-          last_7_days: "Posledných 7 dní"
-          last_30_days: "Posledných 30 dní"
-          last_3_months: "Posledných 3 mesiacov"
-          custom: "Vlastné"
         reports:
           trend_title: "%{percent} zmena. V súčasnosti %{current}, v predchádzajúcom období bola %{prev} ."
           percent_change_tooltip: "%{percent} zmena."
@@ -6247,9 +6213,6 @@ sk:
               many: "%{count} príspevkov"
               other: "%{count} príspevkov"
             deselect: "Zrušiť výber %{name}"
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">V denníkoch vyhľadávania</a>'
-            disabled: 'Prehľad trendov vo vyhľadávaní je zakázaný. Povoľte <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">denníkové vyhľadávacie dopyty</a> na zhromažďovanie údajov.'
           sort_button: "Zoradiť podľa %{column}"
           sort_ascending: "vzostupne"
           sort_descending: "zostupne"
@@ -6360,7 +6323,6 @@ sk:
         save: "Uložiť"
         cancel: "Zrušiť"
         continue: "Pokračovať"
-        copy_key: "Kopírovať"
         back: "Späť na kľúče API"
         revoke: "Zrušiť"
         undo_revoke: "Zrušenie odvolania"
@@ -6396,7 +6358,6 @@ sk:
         user_placeholder: Zadajte používateľské meno
         description_placeholder: Na čo sa bude tento kľúč používať?
         save: Uložiť
-        new_key: Nový kľúč API
         revoked: Odvolané
         delete: Natrvalo odstrániť
         not_shown_again: Tento kľúč sa už nezobrazí. Pred pokračovaním sa uistite, že ste si urobili kópiu.
@@ -6435,7 +6396,6 @@ sk:
               list: Zoznam najnovších príspevkov a súkromných príspevkov. Podporované je aj RSS.
             revisions:
               read: "Získajte najnovšiu alebo konkrétnu revíziu."
-              modify: "Skryť, zobraziť alebo vrátiť revízie."
               permanently_delete: "Trvalé odstránenie revízie."
             tags:
               list: Zoznam značiek.
@@ -6723,20 +6683,9 @@ sk:
           site_contact_group_help: |
             Skupina, ktorá dostane pozvánku na všetky automaticky odoslané osobné správy.
           your_organization: "Vaša organizácia"
-          your_organization_description: "Tieto informácie použijeme v podmienkach používania služby a v oznámení o ochrane osobných údajov, aby sme uviedli, kto prevádzkuje stránku a pod akou jurisdikciou."
           company_name: "Meno"
-          company_name_warning: |
-            Ak zostane prázdne, nebudú poskytnuté žiadne všeobecné podmienky služby ani oznámenie o ochrane osobných údajov.
           company_url: "Webová stránka"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "Platné právo"
-          governing_law_placeholder: "Provincia, štát alebo krajina"
-          governing_law_help: |
-            Uveďte jurisdikciu pre právne podmienky stránky, zvyčajne tam, kde je spoločnosť registrovaná alebo kde pôsobí.
-          city_for_disputes: "Mesto pre spory"
-          city_for_disputes_placeholder: "Mesto"
-          city_for_disputes_help: |
-            Uveďte mesto na riešenie právnych sporov týkajúcich sa tohto fóra.
           extra_groups:
             heading: "Zoznam skupín"
             description: "Ďalšie skupiny, ktoré sa zobrazujú na stránke O nás."
@@ -6801,21 +6750,16 @@ sk:
             title: "Ďalšie možnosti"
         themes_and_components:
           breadcrumb_title: "Upraviť"
-          install: "Inštalácia"
           theme_site_settings:
             title: "Nastavenia témy webu"
           themes:
             title: "Témy"
             description: "Témy pre celú stránku, ktoré menia celkový vzhľad a dojem z vašej stránky pre všetkých používateľov."
-            themes_intro: "Na začiatok si nainštalujte novú tému alebo si vytvorte vlastnú od začiatku pomocou týchto zdrojov."
-            new_theme: "Nová téma"
             back: "Späť na témy"
             install: "Inštalácia"
           components:
             title: "Komponenty"
             description: "Prispôsobenia, ktoré menia povrchové prvky dizajnu vášho fóra alebo pridávajú ďalšie funkcie front-endu"
-            components_intro: "Na začiatok si nainštalujte nový komponent alebo si vytvorte vlastný od začiatku pomocou týchto zdrojov."
-            new_component: "Nový komponent"
             back: "Späť na komponenty"
             install: "Inštalácia"
             name: "Meno"
@@ -6941,7 +6885,6 @@ sk:
           uploading: "Nahráva sa…"
           uploading_progress: "Nahráva sa… %{progress}%"
           success: "'%{filename}' bol úspešne nahraný. Súbor sa teraz spracováva a jeho zobrazenie v zozname potrvá až minútu."
-          error: "Počas nahrávania '%{filename}' nastala chyba: %{message}"
         settings: "Nastavenia"
         operations:
           is_running: "Momentálne prebieha operácia…"
@@ -7006,7 +6949,6 @@ sk:
         install: "Inštalácia"
         delete: "Odstrániť"
         delete_confirm: 'Naozaj chcete odstrániť „%{theme_name}“?'
-        bulk_delete: "Ste si istý?"
         color: "Farba"
         opacity: "Nepriesvitnosť"
         copy: "Duplikát"
@@ -7041,9 +6983,6 @@ sk:
           themes_intro_new: "Na začiatok si nainštalujte novú tému alebo si vytvorte vlastnú od začiatku pomocou týchto zdrojov."
           components_intro_new: "Na začiatok si nainštalujte nový komponent alebo si vytvorte vlastný od začiatku pomocou týchto zdrojov."
           themes_intro_img_alt: "Nový zástupca témy"
-          beginners_guide_title: "Príručka pre začiatočníkov na používanie tém Discourse"
-          developers_guide_title: "Príručka pre vývojárov k témam Discourse"
-          browse_themes: "Prehľadávanie tém komunity"
           customize_desc: "Upraviť:"
           title: "Témy"
           description: "Témy sú rozsiahle úpravy, ktoré menia viaceré prvky štýlu dizajnu fóra a často obsahujú aj ďalšie funkcie predného konca."
@@ -7099,18 +7038,9 @@ sk:
             many: "%{count} vybrané"
             other: "%{count} vybrané"
           cancel: "Zrušiť"
-          broken_theme_tooltip: "Táto téma má chyby v CSS, HTML alebo YAML"
           broken_theme: "Zakázať nefunkčnú tému"
-          disabled_component_tooltip: "Tento komponent bol zakázaný"
-          default_theme_tooltip: "Táto téma je predvolená téma stránky"
           updates_available_tooltip: "Pre túto tému sú k dispozícii aktualizácie"
           update_available: "Vyžaduje sa aktualizácia"
-          and_x_more:
-            one: "a %{count} viac."
-            few: "a %{count} ďalších."
-            many: "a %{count} ďalších."
-            other: "a %{count} ďalšie."
-          collapse: Zbaliť
           uploads: "Nahrávanie"
           no_uploads: "Môžete nahrať prvky spojené s vašou témou, ako sú písma a obrázky"
           add_upload: "Pridať nahrávanie"
@@ -7851,6 +7781,11 @@ sk:
           all: "Všetci používatelia"
           activated: "Aktivované"
         approved: "Schválený?"
+        source: "Zdroj"
+        bots:
+          name: "Meno"
+          username: "Používateľské meno"
+          trust_level: "Úroveň dôvery"
         titles:
           active: "Aktívni používatelia"
           new: "Noví používatelia"
@@ -7877,6 +7812,7 @@ sk:
           title: "Odstráňte všetky priradené účty pre tohto používateľa"
           text: "Odstrániť priradené účty"
       user:
+        bot: "Bot"
         suspend_failed: "Niečo sa pokazilo pri odoberaní práv tomuto používateľovi %{error}"
         unsuspend_failed: "Niečo sa pokazilo pri obnovovaní práv tomuto používateľovi %{error}"
         suspend_duration: "Používateľa pozastaviť až do:"
@@ -7892,7 +7828,6 @@ sk:
           no_constructive_purpose: "Ich konanie nemá iný konštruktívny cieľ ako vyvolanie nesúhlasu v komunite"
           custom: "Vlastné…"
         suspend_message: "E-mailová správa"
-        suspend_message_placeholder: "Prípadne uveďte ďalšie informácie o pozastavení a používateľovi budú zaslané e-mailom."
         suspended_by: "Práva odobraté"
         silence_reason: "Dôvod"
         silenced_by: "Umlčané"
@@ -7900,8 +7835,6 @@ sk:
         silence_duration: "Na ako dlho bude používateľ umlčaný?"
         silence_reason_title: "Dôvod ticha"
         silence_reason_placeholder: "Dôvod ticha"
-        silence_message: "E-mailová správa"
-        silence_message_placeholder: "(pre odoslanie predvolenej správy nechajte prázdne)"
         suspended_until: "(do %{until})"
         suspend_forever: "Pozastaviť navždy"
         cant_suspend: "Tohto používateľa nemožno pozastaviť."
@@ -7935,7 +7868,6 @@ sk:
         admin: "Admin?"
         suspended: "Odobrate práva?"
         staged: "Dočasný?"
-        show_admin_profile: "Admin"
         manage_user: "Správa používateľa"
         show_public_profile: "Ukázať verejný profil"
         action_logs: "Denníky akcií"
@@ -8088,10 +8020,7 @@ sk:
         confirm_cancel_penalty: "Ste si istý, že chcete trest zrušiť?"
         trust_level_2_users: "Používatelia na stupni dôvery 2"
         trust_level_3_requirements: "Požiadavky pre 3 stupeň dôvery"
-        trust_level_locked_tip: "stupeň dôvery je zamknutý, systém používateľovi stupeň nezvýši ani nezníži "
-        trust_level_unlocked_tip: "úroveň dôvery je odomknutá, systém môže používateľa povýšiť alebo degradovať."
-        lock_trust_level: "Zamknúť stupeň dôvery"
-        unlock_trust_level: "Odomknúť stupeň dôvery"
+        trust_level_automatic: "Automaticky"
         silenced_count: "Umlčané"
         suspended_count: "Odobrate práva"
         last_six_months: "Posledných 6 mesiacov"
@@ -8206,6 +8135,8 @@ sk:
       site_text:
         description: "Môžete si prispôsobiť akýkoľvek text na fóre."
         search_label: "Hľadať"
+        preview:
+          default: "Predvolené"
         theme_disabled: "Vypnuté"
         filters: "Filtre"
         status:
@@ -8260,6 +8191,54 @@ sk:
             label: "Pridajte Emoji"
         nav_title: "Nastavenia"
         no_results: "Žiadne výsledky"
+        sections:
+          ungrouped: "Ostatné"
+        units:
+          days:
+            one: "deň"
+            few: "dní"
+            many: "dní"
+            other: "dní"
+          hours:
+            one: "hodina"
+            few: "hodín"
+            many: "hodiny"
+            other: "hodiny"
+          minutes:
+            one: "minúta"
+            few: "minúty"
+            many: "minút"
+            other: "minút"
+          months:
+            one: "mesiac"
+            few: "mesiacov"
+            many: "mesiace"
+            other: "mesiace"
+          percent:
+            one: "percentá"
+            few: "percentá"
+            many: "percentá"
+            other: "percentá"
+          posts:
+            one: "príspevok"
+            few: "príspevky"
+            many: "príspevky"
+            other: "príspevky"
+          tags:
+            one: "značka"
+            few: "značky"
+            many: "značky"
+            other: "značky"
+          topics:
+            one: "téma"
+            few: "témy"
+            many: "témy"
+            other: "témy"
+          users:
+            one: "používateľ"
+            few: "používateľov"
+            many: "používateľov"
+            other: "používateľov"
         more_site_setting_results:
           one: "Existuje viac ako %{count} výsledkov. Upresnite vyhľadávanie alebo vyberte kategóriu."
           few: "Je viac než %{count} výsledkov. Prosím, upresnite svoje vyhľadávanie alebo vyberte kategóriu."
@@ -8365,7 +8344,7 @@ sk:
           modal_title: Zoskupovanie odznakov
         granted_by: Udelené používateľom
         granted_at: Udelené dňa
-        reason_help: (Odkaze na príspevok, alebo tému)
+        reason_help: Odkaze na príspevok, alebo tému
         save: Uložiť
         delete: Odstrániť
         delete_confirm: Ste si istý, že chcete zmazať tento odznak?

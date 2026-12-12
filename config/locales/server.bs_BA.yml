@@ -19,7 +19,7 @@ bs_BA:
     errors:
       topic_not_found: "Tema nije pronađena"
     oauth:
-      deny: "odbiti"
+      cancel: "Odustani"
   llms_txt:
     sections:
       optional: "Opcionalno"
@@ -221,11 +221,6 @@ bs_BA:
       admins: "Admins"
       moderators: "Moderators"
       staff: "Staff"
-  education:
-    until_posts:
-      one: "%{count} objava"
-      few: "%{count} objave"
-      other: "%{count} objava"
   activerecord:
     attributes:
       category:
@@ -234,6 +229,8 @@ bs_BA:
         title: "Naslov"
         category_id: "Kategorija"
       post:
+        raw: "Tijelo"
+      post_localization:
         raw: "Tijelo"
       user_profile:
         bio_raw: "O Meni"
@@ -357,6 +354,8 @@ bs_BA:
   activation:
     already_done: "Link za konfirmaciju nije validan. Možda ste već aktivirani?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Odustani"
   reviewable_score_types:
     needs_approval:
       title: "Potrebno odobrenje"
@@ -429,7 +428,6 @@ bs_BA:
     otp_confirmation:
       confirm_title: Nastavi ka %{site_name}
       logging_in_as: Prijavite se kao %{username}
-      confirm_button: Završi prijavu
     device:
       code: "Šifra"
       continue: "Nastavi"
@@ -705,7 +703,6 @@ bs_BA:
     disabled: "deaktiviran"
     censored_words: "Words that will be automatically replaced with &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Auto-delete any hidden posts that stay hidden for more than 30 days."
-    allow_user_locale: "Allow users to choose their own language interface preference"
     max_post_length: "Maximum allowed post length in characters"
     min_topic_title_length: "Minimum allowed topic title length in characters"
     max_topic_title_length: "Maximum allowed topic title length in characters"
@@ -713,7 +710,6 @@ bs_BA:
     min_search_term_length: "Minimum valid search term length in characters"
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
     crawl_images: "Retrieve images from remote URLs to insert the correct width and height dimensions."
     download_remote_images_threshold: "Minimum disk space necessary to download remote images locally (in percent)"
     editing_grace_period: "For (n) seconds after posting, editing will not create a new version in the post history."
@@ -825,7 +821,6 @@ bs_BA:
     suppress_uncategorized_badge: "Don't show the badge for uncategorized topics in topic lists."
     enable_names: "Allow showing user full names. Disable to hide full names."
     display_name_on_posts: "Show a user's full name on their posts in addition to their @username."
-    short_progress_text_threshold: "After the number of posts in a topic goes above this number, the progress bar will only show the current post number. If you change the progress bar's width, you may need to change this value."
     embed_post_limit: "Maximum number of posts to embed."
     default_other_skip_new_user_tips: "Preskoči savjete i upute za novoregistrirane korisnike."
     errors:
@@ -838,6 +833,8 @@ bs_BA:
       regex_mismatch: "Value doesn't match the required format."
       invalid_string: "Invalid value."
       invalid_string_min_max: "Must be between %{min} and %{max} characters."
+    keywords:
+      company_url: "web stranica"
   search:
     within_post: "#%{post_number} od %{username}"
     types:
@@ -1107,6 +1104,13 @@ bs_BA:
               private:
                 label: "Privatno"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Svaki dan"
+        ordinals:
+          last: "posljednji"
+        weekdays:
+          monday: "Ponedjeljak"
     google_meet:
       meeting_code: "Šifra:"
     github:
@@ -1144,6 +1148,10 @@ bs_BA:
       medium: "Srednije"
       high: "Visoko"
     actions:
+      answer_yes:
+        title: "Da"
+      answer_no:
+        title: "Ne"
       agree:
         title: "Da"
       agree_and_suspend:
@@ -1167,6 +1175,8 @@ bs_BA:
         title: "Da"
       approve_post:
         title: "Da"
+      deny_and_delete_post:
+        complete: "Post izbrisan."
       approve_post_closed:
         title: "Da"
       reject_post_bundle:

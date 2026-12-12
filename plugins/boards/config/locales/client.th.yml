@@ -29,6 +29,7 @@ th:
           other: "เจ้าของ"
       manage:
         name: "ชื่อ"
+        board_description: "รายละเอียด"
         constraint_categories: "หมวดหมู่"
         constraint_tags: "ป้าย"
         columns:

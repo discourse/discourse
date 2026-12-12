@@ -722,7 +722,11 @@ module DiscourseTagging
 
     if opts[:with_context]
       context = {}
-      if required_category_tag_group
+      if required_category_tag_group &&
+           (
+             !filter_for_non_admin ||
+               TagGroup.visible(guardian).exists?(id: required_category_tag_group.tag_group_id)
+           )
         context[:required_tag_group] = {
           name: required_category_tag_group.tag_group.name,
           min_count: required_category_tag_group.min_count,
@@ -738,6 +742,13 @@ module DiscourseTagging
   def self.visible_tags(guardian)
     return Tag.all if guardian&.is_admin?
 
+    visible_tags_for_groups(
+      group_ids: permitted_group_ids_query(guardian),
+      category_ids: (guardian || Guardian.new).allowed_category_ids,
+    )
+  end
+
+  def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
       Tag
         .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
@@ -746,12 +757,12 @@ module DiscourseTagging
             id:
               TagGroupPermission
                 .joins(tag_group: :tag_group_memberships)
-                .where(group_id: permitted_group_ids_query(guardian))
+                .where(group_id: group_ids)
                 .select("tag_group_memberships.tag_id"),
           ),
         )
 
-    filter_visible_in_accessible_categories(permitted, guardian)
+    filter_visible_in_accessible_categories(permitted, category_ids:)
   end
 
   def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
@@ -775,11 +786,11 @@ module DiscourseTagging
     visible_tags(guardian).where(id: ids).pluck(:id).to_set
   end
 
-  def self.filter_visible_in_accessible_categories(query, guardian = nil)
+  def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
     guardian ||= Guardian.new
     return query if guardian.is_admin?
 
-    query.where(<<~SQL, ids: guardian.allowed_category_ids)
+    query.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
       tags.id NOT IN (
         SELECT tag_id FROM category_tags
         UNION
@@ -931,15 +942,17 @@ module DiscourseTagging
     if guardian.can_create_tag?
       tag_names += (tags_arg - tag_names).map { |t| clean_tag(t) }
       tag_names.delete_if { |t| t.blank? }
-      tag_names.uniq!
+      # cleaned input may match an existing tag case-insensitively; use its stored name
+      existing = Tag.where_name(tag_names).pluck(:name).index_by(&:downcase)
+      tag_names = tag_names.map { |t| existing[t.downcase] || t }.uniq
     end
 
     saving_tags = opts[:unlimited] ? tag_names : tag_names[0...SiteSetting.max_tags_per_topic]
     DiscoursePluginRegistry.apply_modifier(:tags_for_saving, saving_tags, tag_names, guardian, opts)
   end
 
-  def self.find_or_create_tags!(tag_names, guardian)
-    tag_names = tags_for_saving(tag_names, guardian) || []
+  def self.find_or_create_tags!(tag_names, guardian, **options)
+    tag_names = tags_for_saving(tag_names, guardian, options) || []
     return [] if tag_names.empty?
 
     existing_tag_names = Tag.where_name(tag_names).pluck(:name)
@@ -1061,6 +1074,8 @@ module DiscourseTagging
 
       UPDATE topic_tags SET tag_id = :target_id WHERE tag_id IN (:synonym_ids);
     SQL
+
+    SearchIndexer.queue_tags_posts_reindex([target_tag.id])
 
     Scheduler::Defer.later("Update tag topic counts") { Tag.ensure_consistency! }
     failed.presence || true

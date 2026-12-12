@@ -220,6 +220,10 @@ a.holiday {
         0px
       ) - var(--below-topic-margin)
   );
+
+  &:has(.upcoming-events-agenda) {
+    height: auto;
+  }
 }
 
 .discourse-calendar-wrap {
@@ -258,4 +262,8 @@ a.holiday {
   .mobile-view & {
     z-index: z("modal", "dropdown");
   }
+}
+
+.category-type-cards__card.--category-type-events {
+  --category-type-accent: var(--danger);
 }

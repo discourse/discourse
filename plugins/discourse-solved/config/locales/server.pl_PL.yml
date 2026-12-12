@@ -100,3 +100,7 @@ pl_PL:
       - Rozwiązanie nie działa
 
       Jeśli masz niezwiązany problem, proszę [rozpocznij nowy temat] (%{base_url}/new- topic) zamiast tego.
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Zaznacz i odznacz rozwiązania"

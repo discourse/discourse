@@ -33,6 +33,7 @@ class PostMover
     @guardian.ensure_can_move_posts!(original_topic)
     topic = Topic.find_by_id(id)
     @guardian.ensure_can_create_post_on_topic!(topic)
+    ensure_review_not_bypassed!(topic.category, %i[reply])
 
     @move_type = PostMover.move_types[:existing_topic]
     @creating_new_topic = false
@@ -52,6 +53,11 @@ class PostMover
   def to_new_topic(title, category_id = nil, tag_ids: nil, tags: nil)
     @guardian.ensure_can_move_posts!(original_topic)
     @guardian.ensure_can_create_topic_on_category!(category_id) if category_id.present?
+
+    if !@move_to_pm
+      category = Category.find_by(id: category_id || SiteSetting.uncategorized_category_id)
+      ensure_review_not_bypassed!(category, post_ids.one? ? %i[topic] : %i[topic reply])
+    end
 
     @move_type = PostMover.move_types[:new_topic]
     @creating_new_topic = true
@@ -87,6 +93,18 @@ class PostMover
   end
 
   private
+
+  def ensure_review_not_bypassed!(category, post_types)
+    return if @guardian.is_staff? || @guardian.is_category_group_moderator?(category)
+
+    if post_types.include?(:topic) && @guardian.topic_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+
+    if post_types.include?(:reply) && @guardian.reply_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+  end
 
   def update_topic_excerpt(topic)
     topic.update_excerpt(topic.first_post.excerpt_for_topic)
@@ -243,6 +261,11 @@ class PostMover
     # drops posts from destination_topic until it finds one that was created after posts.first
     min_created_at = posts.first.created_at
     moved_posts = destination_posts.drop_while { |post| post.created_at <= min_created_at }
+
+    # Inserting posts before existing destination posts renumbers them, which can
+    # displace the first post and change the topic owner. Reply rights on the
+    # destination do not cover that, so require move rights on it.
+    @guardian.ensure_can_move_posts!(destination_topic) if moved_posts.present?
 
     # if no post in destination_topic was created after posts.first it's equal to sequential
     if moved_posts.empty?
@@ -682,13 +705,6 @@ class PostMover
     move_type_str = PostMover.move_types[@move_type].to_s
     move_type_str.sub!("topic", "message") if @move_to_pm
 
-    topic_link =
-      if posts.first.is_first_post?
-        "[#{destination_topic.title}](#{destination_topic.relative_url})"
-      else
-        "[#{destination_topic.title}](#{posts.first.relative_url})"
-      end
-
     post_type = @move_to_pm ? Post.types[:whisper] : Post.types[:small_action]
 
     continue =
@@ -707,11 +723,22 @@ class PostMover
 
     message =
       I18n.with_locale(SiteSetting.default_locale) do
-        I18n.t(
-          "move_posts.#{move_type_str}_moderator_post",
-          count: posts.length,
-          topic_link: topic_link,
-        )
+        if original_topic_readers_can_see_destination?
+          topic_link =
+            if posts.first.is_first_post?
+              "[#{destination_topic.title}](#{destination_topic.relative_url})"
+            else
+              "[#{destination_topic.title}](#{posts.first.relative_url})"
+            end
+
+          I18n.t(
+            "move_posts.#{move_type_str}_moderator_post",
+            count: posts.length,
+            topic_link: topic_link,
+          )
+        else
+          I18n.t("move_posts.#{move_type_str}_moderator_post_no_link", count: posts.length)
+        end
       end
 
     original_topic.add_moderator_post(
@@ -721,6 +748,16 @@ class PostMover
       action_code: "split_topic",
       post_number: @first_post_number_moved,
     )
+  end
+
+  # Anyone able to read the original topic sees the move notice, so the
+  # destination is only named when all of those readers can also see it.
+  def original_topic_readers_can_see_destination?
+    return true if !destination_topic.read_restricted_category?
+    return false if !original_topic.read_restricted_category?
+    return true if original_topic.category_id == destination_topic.category_id
+
+    (original_topic.category.secure_group_ids - destination_topic.category.secure_group_ids).empty?
   end
 
   def posts

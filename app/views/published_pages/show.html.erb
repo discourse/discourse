@@ -18,9 +18,13 @@
       </div>
     </div>
   </div>
-  <%- if @topic.first_post.present? %>
+  <%- if (first_post = @topic.first_post).present? %>
     <div class="published-page-content-body">
-      <%= @topic.first_post.cooked.html_safe %>
+      <%- if first_post.hidden? && !guardian.can_see_hidden_post?(first_post) %>
+        <%= t("flagging.user_must_edit").html_safe %>
+      <%- else %>
+        <%= first_post.cooked.html_safe %>
+      <%- end %>
     </div>
   <%- end -%>
 </div>

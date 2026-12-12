@@ -42,6 +42,18 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
       backgroundColor: "rgb(204, 0, 0)",
       color: "rgb(255, 255, 255)",
     });
+
+    await renderComponent({ ...flairArgs, flair_url: "far fa-building" });
+    assert.dom("svg.d-icon-far-building").exists();
+
+    await renderComponent({
+      ...flairArgs,
+      flair_bg_color: "33669980",
+      flair_color: "abcd",
+    });
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute("style", /background-color: #33669980; color: #abcd/);
   });
 
   test("avatar flair with an image", async function (assert) {
@@ -61,5 +73,70 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
         "the title attribute is set correctly"
       );
     assert.dom("svg").doesNotExist("does not have an svg icon");
+  });
+
+  test("ignores unsafe flair styles", async function (assert) {
+    await renderComponent({
+      flair_url: "/images/avatar.png);position:fixed",
+      flair_bg_color: "fff;position:fixed",
+      flair_color: "fff;position:fixed",
+      flair_name: "unsafe-flair",
+    });
+
+    assert.dom(".avatar-flair").doesNotHaveAttribute("style");
+  });
+
+  test("does not add classes or image styles from invalid stored icons", async function (assert) {
+    for (const flairUrl of ["bars hidden", "fa- hidden", "bars:hidden"]) {
+      await renderComponent({
+        flair_url: flairUrl,
+        flair_name: "legacy-flair",
+      });
+
+      assert.dom(".avatar-flair svg").doesNotExist();
+      assert.dom(".avatar-flair").doesNotHaveAttribute("style");
+    }
+  });
+
+  test("forwards attributes while allowing the default tooltip to be overridden", async function (assert) {
+    await render(
+      <template>
+        <DAvatarFlair
+          aria-label="Custom description"
+          class="custom-flair"
+          role="img"
+          title="Custom tooltip"
+          @flairName="stable-name"
+          @flairUrl="robot"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".avatar-flair")
+      .hasClass(
+        "avatar-flair-stable-name",
+        "the flair name remains the CSS hook"
+      );
+    assert
+      .dom(".avatar-flair")
+      .hasClass("custom-flair", "caller classes are merged");
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute(
+        "title",
+        "Custom tooltip",
+        "the caller can override the default tooltip"
+      );
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute("role", "img", "semantic attributes are forwarded");
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute(
+        "aria-label",
+        "Custom description",
+        "accessible labels are forwarded"
+      );
   });
 });

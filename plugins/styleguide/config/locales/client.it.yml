@@ -50,6 +50,9 @@ it:
           title: "Sistema di caratteri"
         colors:
           title: "Colori"
+        design_variables:
+          type: "Tipo"
+          default: "Predefinito"
         icons:
           title: "Icone"
           full_list: "Vedi l'elenco completo delle icone Font Awesome"
@@ -131,6 +134,11 @@ it:
           title: "Icone Intestazione"
         spinners:
           title: "Icone di Caricamento"
+        pill:
+          neutral: "Domani"
+          success: "Consegnati"
+          locked: "Sola lettura"
+          category_name: "Staff"
         empty_state:
           title: "Stato Vuoto"
         tooltips:

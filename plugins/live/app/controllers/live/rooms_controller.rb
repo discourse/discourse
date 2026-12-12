@@ -10,12 +10,16 @@ module Live
     SIGNAL_REQUESTS_PER_USER = 30 # per 10 seconds
     SIGNAL_EVENTS_PER_USER_PER_MINUTE = 5_000
     SIGNAL_EVENTS_PER_ROOM_PER_MINUTE = 100_000
+    # Bounds what one member keeps in Redis to this budget times the signal
+    # backlog age. A many-address client joining a full mesh room stays well
+    # under it.
+    SIGNAL_BYTES_PER_USER_PER_MINUTE = 4.megabytes
 
     # Generous enough for a burst of applause, low enough that one user can't
     # flood every participant's MessageBus.
     REACTIONS_PER_USER = 15 # per 10 seconds
 
-    STATE_FIELDS = %i[muted deafened video screen watching transcribing]
+    STATE_FIELDS = %i[muted deafened video screen watching transcribing recording_locally]
 
     # Anonymous visitors may browse the directory; the guardian still limits the
     # listing to public rooms, and only when access is open to everyone.
@@ -44,6 +48,11 @@ module Live
                     stop_recording
                     request_to_speak
                     withdraw_request_to_speak
+                    invite_to_speak
+                    withdraw_speak_invitation
+                    accept_speak_invitation
+                    step_down
+                    mute_participant
                     reaction
                   ]
 
@@ -110,11 +119,14 @@ module Live
     def update
       guardian.ensure_can_manage_live_room!(@room)
 
-      name_changed = room_params[:name].present? && room_params[:name] != @room.name
-
       if @room.update(room_params)
+        Live::StageRoles.sync_room_type_change!(@room) if @room.saved_change_to_room_type?
         Live::DirectoryBroadcaster.broadcast(action: :updated, room: @room)
-        refresh_participant_statuses(@room) if name_changed
+        Live::ParticipantEvictor.evict_unauthorized!(@room)
+        if @room.saved_change_to_public? ||
+             (@room.saved_change_to_name? && @room.public? && !@room.ephemeral?)
+          Live::UserStatusManager.refresh_room_statuses(@room)
+        end
         render_serialized @room, Live::RoomSerializer, root: :room
       else
         render_json_error @room
@@ -159,6 +171,7 @@ module Live
         payload = {
           transport: transport,
           participant_session_id: params[:participant_session_id],
+          signal_message_bus_last_id: MessageBus.last_id(Live.room_signal_channel(@room.id)),
           ice: Live::IceConfig.payload(current_user),
           room:
             Live::RoomSerializer.new(
@@ -235,12 +248,16 @@ module Live
           end
         )
 
+      # Read before the session exists: peers can only signal a member who has
+      # one, so the client replays from here without missing the first offer.
+      signal_message_bus_last_id = MessageBus.last_id(Live.room_signal_channel(@room.id))
       participant_session_id =
         Live::ParticipantTracker.create_participant_session!(@room.id, current_user.id)
 
       membership = @room.room_memberships.find_by(user_id: current_user.id)
-      role = membership&.role_name || "participant"
+      role = Live::StageRoles.effective_role(@room, current_user, membership: membership)
       metadata = { role: role, last_heartbeat_at: Time.now.to_f }
+      metadata[:is_muted] = true if @room.stage? && !guardian.can_speak_in_live_room?(@room)
 
       if SiteSetting.live_analytics_enabled
         session = nil
@@ -290,6 +307,7 @@ module Live
       payload = {
         transport: transport,
         participant_session_id: participant_session_id,
+        signal_message_bus_last_id: signal_message_bus_last_id,
         ice: Live::IceConfig.payload(current_user),
         room:
           Live::RoomSerializer.new(
@@ -335,6 +353,9 @@ module Live
         Live::ParticipantTracker.create_participant_session!(@room.id, current_user.id)
       metadata = Live::ParticipantTracker.get_metadata(@room.id, current_user.id)
       metadata[:last_heartbeat_at] = Time.now.to_f
+      if admission == :added
+        Live::StageRoles.reconcile_resumed_metadata!(@room, current_user, metadata)
+      end
       Live::ParticipantTracker.update_metadata(@room.id, current_user.id, metadata)
       Live::ParticipantTracker.refresh_transport_pin(@room.id)
       Live::RoomBroadcaster.publish_participants_if_changed(@room)
@@ -377,10 +398,13 @@ module Live
         return head :no_content
       end
 
-      session = close_session_for(@room.id, current_user.id)
+      session = Live::ParticipantEvictor.close_session(@room.id, current_user.id)
       Live::ParticipantTracker.mark_left(@room.id, current_user.id)
       Live::ParticipantTracker.remove(@room.id, current_user.id)
-      Live::AgentManager.evict_agents_in_room!(@room) if Live::ParticipantTracker.vacant?(@room.id)
+      if Live::ParticipantTracker.vacant?(@room.id)
+        Live::StageRoles.clear_session_speakers!(@room)
+        Live::AgentManager.evict_agents_in_room!(@room)
+      end
       Live::UserStatusManager.clear_live_status(current_user)
       Live::RoomBroadcaster.publish_participants(@room)
       Live::BadgeGranterHooks.on_leave(current_user, session)
@@ -412,6 +436,11 @@ module Live
 
       metadata = Live::ParticipantTracker.get_metadata(@room.id, current_user.id)
       metadata[:last_heartbeat_at] = Time.now.to_f
+      if admission == :added
+        Live::StageRoles.reconcile_resumed_metadata!(@room, current_user, metadata)
+        # Still connected to the SFU with the permissions of the old role.
+        Live::Livekit::RoomServiceClient.update_participant(@room, current_user)
+      end
 
       if params.key?(:idle_state)
         idle_state = params[:idle_state].to_s
@@ -487,6 +516,11 @@ module Live
         end
       end
 
+      if params.key?(:recording_locally) && bool.cast(params[:recording_locally]) &&
+           !guardian.can_record_live_locally?
+        raise Discourse::InvalidAccess.new(I18n.t("live.errors.local_recording_not_allowed"))
+      end
+
       metadata = Live::ParticipantTracker.get_metadata(@room.id, current_user.id)
       previous_metadata = metadata.dup
       metadata[:is_muted] = bool.cast(params[:muted]) if params.key?(:muted)
@@ -495,6 +529,9 @@ module Live
       metadata[:is_screen_sharing] = bool.cast(params[:screen]) if params.key?(:screen)
       metadata[:watching_video] = bool.cast(params[:watching]) if params.key?(:watching)
       metadata[:is_transcribing] = bool.cast(params[:transcribing]) if params.key?(:transcribing)
+      if params.key?(:recording_locally)
+        metadata[:is_recording_locally] = bool.cast(params[:recording_locally])
+      end
 
       # A request that changes nothing must not become a full-roster
       # rebroadcast to every participant.
@@ -533,28 +570,7 @@ module Live
         raise Discourse::InvalidParameters.new(I18n.t("live.errors.cannot_kick_creator"))
       end
 
-      Live::AgentManager.evict!(room: @room, user_id: user_id) if user_id.negative?
-
-      session = close_session_for(@room.id, user_id)
-      Live::ParticipantTracker.mark_left(@room.id, user_id)
-      Live::ParticipantTracker.remove(@room.id, user_id)
-
-      kicked_user = User.find_by(id: user_id)
-      Live::UserStatusManager.clear_live_status(kicked_user) if kicked_user
-
-      Live::BadgeGranterHooks.on_leave(kicked_user, session) if kicked_user
-      Live::RoomBroadcaster.publish_kick(@room, user_id)
-      Live::RoomBroadcaster.publish_participants(@room)
-
-      # The client-side kicked handler already forces a clean leave; this
-      # additionally evicts the media session from the SFU.
-      Live::Livekit::RoomServiceClient.remove_participant(@room, user_id) unless user_id.negative?
-
-      if Live::ParticipantTracker.human_user_ids(@room.id).empty? &&
-           Live::AgentManager.provider_room?(@room.id)
-        Live::AgentManager.evict_agents_in_room!(@room)
-        Live::RoomBroadcaster.publish_participants(@room)
-      end
+      Live::ParticipantEvictor.evict!(@room, user_id)
 
       head :no_content
     end
@@ -598,6 +614,16 @@ module Live
       # user is actually in the call.
       ensure_participant_session!
 
+      remaining = Live::ParticipantTracker.hand_raise_cooldown_remaining(@room.id, current_user.id)
+      if remaining > 0
+        return(
+          render_json_error(
+            I18n.t("live.errors.speak_request_cooldown", count: remaining),
+            status: 429,
+          )
+        )
+      end
+
       if Live::ParticipantTracker.raise_hand(@room.id, current_user.id)
         raised_at =
           Live::ParticipantTracker.get_metadata(@room.id, current_user.id)[:hand_raised_at]
@@ -628,9 +654,113 @@ module Live
 
       if Live::ParticipantTracker.lower_hand(@room.id, target_id)
         reason = target_id == current_user.id ? "withdrawn" : "dismissed"
+        if reason == "dismissed"
+          Live::ParticipantTracker.set_hand_raise_cooldown(@room.id, target_id)
+        end
         Live::RoomBroadcaster.publish_hand_raise(@room, target_id, raised: false, reason: reason)
         Live::RoomBroadcaster.publish_participants(@room)
       end
+
+      head :no_content
+    end
+
+    def invite_to_speak
+      guardian.ensure_can_manage_live_room!(@room)
+      raise Discourse::InvalidParameters.new(:room_type) unless @room.stage?
+
+      target_user = User.find_by(id: params.require(:user_id).to_i)
+      raise Discourse::InvalidParameters.new(:user_id) if target_user.blank? || target_user.bot?
+
+      if Live::ParticipantTracker.user_ids(@room.id).exclude?(target_user.id)
+        raise Discourse::InvalidParameters.new(:user_id)
+      end
+
+      if target_user.guardian.can_speak_in_live_room?(@room)
+        return render_json_error(I18n.t("live.errors.already_speaker"), status: 422)
+      end
+
+      invitation =
+        Live::ParticipantTracker.set_speak_invitation(
+          @room.id,
+          target_user.id,
+          inviter: current_user,
+        )
+      Live::RoomBroadcaster.publish_speak_invitation(
+        @room,
+        target_user.id,
+        invited: true,
+        inviter: current_user,
+        invited_at: invitation[:invited_at],
+        reason: "invited",
+      )
+      Live::RoomBroadcaster.publish_participants(@room)
+
+      head :no_content
+    end
+
+    def withdraw_speak_invitation
+      target_id = params[:user_id].present? ? params[:user_id].to_i : current_user.id
+
+      if target_id == current_user.id
+        guardian.ensure_can_join_live_room!(@room)
+        ensure_participant_session!
+      else
+        guardian.ensure_can_manage_live_room!(@room)
+      end
+
+      if Live::ParticipantTracker.clear_speak_invitation(@room.id, target_id)
+        reason = target_id == current_user.id ? "declined" : "withdrawn"
+        Live::RoomBroadcaster.publish_speak_invitation(
+          @room,
+          target_id,
+          invited: false,
+          inviter: current_user,
+          reason: reason,
+        )
+        Live::RoomBroadcaster.publish_participants(@room)
+      end
+
+      head :no_content
+    end
+
+    def accept_speak_invitation
+      guardian.ensure_can_join_live_room!(@room)
+      ensure_participant_session!
+      raise Discourse::InvalidParameters.new(:room_type) unless @room.stage?
+
+      if Live::ParticipantTracker.user_ids(@room.id).exclude?(current_user.id) ||
+           Live::ParticipantTracker.speak_invitation(@room.id, current_user.id).blank?
+        raise Discourse::InvalidAccess.new(
+                :live_no_speak_invitation,
+                nil,
+                custom_message: "live.errors.no_speak_invitation",
+              )
+      end
+
+      Live::StageRoles.grant_session_speaker!(@room, current_user)
+
+      head :no_content
+    end
+
+    def step_down
+      guardian.ensure_can_step_down_in_live_room!(@room)
+      ensure_participant_session!
+
+      Live::StageRoles.step_down!(@room, current_user)
+
+      head :no_content
+    end
+
+    def mute_participant
+      guardian.ensure_can_manage_live_room!(@room)
+
+      target_id = params.require(:user_id).to_i
+      raise Discourse::InvalidParameters.new(:user_id) if target_id == current_user.id
+
+      target_user = User.find_by(id: target_id)
+      raise Discourse::InvalidParameters.new(:user_id) if target_user.blank? || target_user.bot?
+
+      Live::StageRoles.mute_participant!(@room, target_user, acting_user: current_user)
 
       head :no_content
     end
@@ -688,6 +818,12 @@ module Live
         period: 1.minute,
         weight: total_events,
       )
+      Live::ControlPlaneLimiter.perform!(
+        "signal-bytes:user:#{current_user.id}",
+        limit: SIGNAL_BYTES_PER_USER_PER_MINUTE,
+        period: 1.minute,
+        weight: messages.sum { |message| message[:events].to_json.bytesize },
+      )
 
       relay = Live::SignalRelay.new(@room)
       messages.each do |message|
@@ -724,12 +860,19 @@ module Live
     def chat_message
       ensure_chat_available!
 
-      text = params.require(:message).to_s
+      message_params = params.permit(:message, upload_ids: [])
+      text = message_params[:message].to_s
       # We post through Chat::CreateMessage directly, which bypasses the
       # per-user flood limit + auto-silence that chat enforces in its own
       # controller — apply it here so this endpoint isn't a way around it.
       ::Chat::MessageRateLimiter.run!(current_user)
-      render json: Live::ChatSession.post_message!(@room, current_user, text)
+      render json:
+               Live::ChatSession.post_message!(
+                 @room,
+                 current_user,
+                 text,
+                 upload_ids: message_params[:upload_ids] || [],
+               )
     rescue Live::ChatSession::Error => e
       # The chat plugin rejected the message for a reason worth showing (a
       # duplicate, a too-long message, threading disabled, …) — surface it
@@ -809,26 +952,6 @@ module Live
       end
     end
 
-    def refresh_participant_statuses(room)
-      Live::ParticipantTracker
-        .user_ids(room.id)
-        .each do |uid|
-          user = User.find_by(id: uid)
-          next unless user
-          next unless Live::UserStatusManager.live_status_active?(user)
-          Live::UserStatusManager.set_live_status(user, room)
-        end
-    end
-
-    def close_session_for(room_id, user_id)
-      metadata = Live::ParticipantTracker.get_metadata(room_id, user_id)
-      return unless metadata[:session_id]
-
-      session = Live::Session.find_by(id: metadata[:session_id])
-      session&.close!
-      session
-    end
-
     def video_publisher_count(room, exclude_user_id: nil)
       active_ids = Live::ParticipantTracker.user_ids(room.id)
       all_metadata = Live::ParticipantTracker.get_all_metadata(room.id)
@@ -849,6 +972,7 @@ module Live
           :public,
           :max_participants,
           :room_type,
+          :speak_requests_enabled,
           :video_enabled,
           :livekit_enabled,
           :chat_channel_id,

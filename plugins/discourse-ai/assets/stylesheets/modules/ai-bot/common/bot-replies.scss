@@ -48,6 +48,11 @@ article.streaming {
     .add-warning {
       display: none;
     }
+
+    // The recipients keep no room for the hidden warning.
+    .users-input.can-warn {
+      width: 100%;
+    }
   }
 }
 
@@ -113,25 +118,6 @@ article.streaming {
 .ai-chat-message__model {
   display: block;
   margin-top: 0.25em;
-}
-
-details.ai-quote {
-  > summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    span:first-child {
-      margin-right: auto;
-    }
-
-    span:nth-child(2) {
-      font-size: var(--font-down-2);
-      background: var(--primary-medium);
-      padding: 2px 6px 0;
-      color: var(--secondary);
-    }
-  }
 }
 
 .ai-share-modal {

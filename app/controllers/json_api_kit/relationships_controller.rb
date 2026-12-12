@@ -3,7 +3,8 @@
 module JsonApiKit
   class RelationshipsController < EndpointController
     include RelationshipReading
+    include RequestInput
 
-    def show = render_relationship(Document::Relationship)
+    def show = render_linkage
   end
 end
