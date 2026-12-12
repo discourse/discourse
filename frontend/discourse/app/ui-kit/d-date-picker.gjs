@@ -20,7 +20,7 @@ export default class DDatePicker extends Component {
   /** @type {Date | null | undefined} */
   maxDate = null;
 
-  /** @type {{ setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
+  /** @type {{ getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
   _picker = null;
 
   @computed("_placeholder")
@@ -35,6 +35,24 @@ export default class DDatePicker extends Component {
   @computed("site.mobileView")
   get inputType() {
     return this.site?.mobileView ? "date" : "text";
+  }
+
+  didUpdateAttrs() {
+    super.didUpdateAttrs(...arguments);
+
+    if (!this.containerId || !this._picker || !("setDate" in this._picker)) {
+      return;
+    }
+
+    const selected = this._picker.getDate();
+    if (this.value) {
+      const date = moment(this.value);
+      if (!date.isSame(selected, "day")) {
+        this._picker.setDate(date.toDate(), true);
+      }
+    } else if (selected) {
+      this._picker.setDate(null, true);
+    }
   }
 
   @on("didInsertElement")

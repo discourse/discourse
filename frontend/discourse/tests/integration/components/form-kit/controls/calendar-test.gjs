@@ -57,27 +57,34 @@ module(
       });
     });
 
-    test("setting the time without a date", async function (assert) {
-      let data = { foo: null };
-      const mutateData = (x) => (data = x);
+    test.each(
+      "setting the time without a date",
+      [null, undefined, ""],
+      async function (assert, value) {
+        let data = { foo: value };
+        const mutateData = (x) => (data = x);
 
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+              <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+                <field.Control />
+              </form.Field>
+            </Form>
+          </template>
+        );
 
-      await fillIn(".form-kit__control-time", "11:12");
-      await formKit().submit();
+        await fillIn(".form-kit__control-time", "11:12");
+        assert
+          .dom(".date-picker-container .is-today.is-selected")
+          .exists("selects today in the expanded calendar");
+        await formKit().submit();
 
-      const expected = new Date();
-      expected.setHours(11, 12, 0, 0);
-      assert.deepEqual(data, { foo: expected });
-    });
+        const expected = new Date();
+        expected.setHours(11, 12, 0, 0);
+        assert.deepEqual(data, { foo: expected }, "applies the time to today");
+      }
+    );
 
     test("clearing the time", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };

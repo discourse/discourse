@@ -1,5 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
@@ -48,7 +49,8 @@ export default class FKControlCalendar extends FKBaseControl {
     }
 
     const [hours, minutes] = value ? value.split(":").map(Number) : [0, 0];
-    const updatedDate = new Date(this.args.field.value ?? Date.now());
+    const date = this.args.field.value;
+    const updatedDate = isBlank(date) ? new Date() : new Date(date);
     updatedDate.setHours(hours, minutes, 0, 0);
     this.args.field.set(updatedDate);
   }
