@@ -40,6 +40,11 @@ class AiSummary < ActiveRecord::Base
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
 
+  # Match the lock order of an individual hide spanning multiple topics.
+  def self.lock_for_topics!(topic_ids)
+    where(target_type: "Topic", target_id: topic_ids).order(:id).lock.pluck(:id)
+  end
+
   def self.drop_for_moved_replies!(source_id, number, created_at)
     summaries_covering_post(source_id, number, created_at).delete_all
   end

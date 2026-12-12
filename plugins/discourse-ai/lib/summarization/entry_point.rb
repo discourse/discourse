@@ -138,8 +138,7 @@ module DiscourseAi
 
         # Stored summaries survive disabling the plugin.
         DiscourseEvent.on(:before_bulk_post_hidden) do |topic_ids| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          # Match the lock order of an individual hide spanning multiple topics.
-          AiSummary.where(target_type: "Topic", target_id: topic_ids).order(:id).lock.pluck(:id)
+          AiSummary.lock_for_topics!(topic_ids)
         end
 
         DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
@@ -169,6 +168,12 @@ module DiscourseAi
 
         # Wait until all replies have moved before locking summaries shared with hides.
         DiscourseEvent.on(:posts_moved) do |args| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+          backfill =
+            SiteSetting.discourse_ai_enabled && SiteSetting.ai_summarization_enabled &&
+              !SiteSetting.ai_summary_backfill_maximum_topics_per_hour.zero?
+          topic_ids = [args[:original_topic_id], args[:destination_topic_id]].compact.uniq
+          AiSummary.lock_for_topics!(backfill ? topic_ids : [args[:original_topic_id]])
+
           if args[:min_moved_reply_number]
             AiSummary.drop_for_moved_replies!(
               args[:original_topic_id],
@@ -177,10 +182,7 @@ module DiscourseAi
             )
           end
 
-          if SiteSetting.discourse_ai_enabled && SiteSetting.ai_summarization_enabled &&
-               !SiteSetting.ai_summary_backfill_maximum_topics_per_hour.zero?
-            topic_ids = [args[:original_topic_id], args[:destination_topic_id]].compact.uniq
-
+          if backfill
             # Mark existing summaries for regeneration by resetting highest_target_number
             AiSummary.where(target_type: "Topic", target_id: topic_ids).update_all(
               highest_target_number: 0,
