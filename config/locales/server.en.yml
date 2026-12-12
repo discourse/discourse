@@ -1129,6 +1129,7 @@ en:
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
+              not_allowed: "is not allowed in this category."
         user:
           attributes:
             password:

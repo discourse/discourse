@@ -3561,6 +3561,19 @@ RSpec.describe Topic do
       expect(topic.errors[:featured_link]).to be_present
     end
 
+    it "only reports the category error when the category is missing" do
+      SiteSetting.allow_uncategorized_topics = false
+      Category.find(SiteSetting.uncategorized_category_id).update!(
+        topic_featured_link_allowed: false,
+      )
+      topic.category = nil
+      topic.featured_link = "https://github.com/discourse/discourse"
+
+      expect(topic).not_to be_valid
+      expect(topic.errors[:category_id]).to be_present
+      expect(topic.errors[:featured_link]).to be_empty
+    end
+
     context "when category restricts present" do
       let!(:link_category) { Fabricate(:link_category) }
       let(:link_topic) { Fabricate(:topic, category: link_category) }
@@ -3575,6 +3588,9 @@ RSpec.describe Topic do
         topic.category = Fabricate(:category_with_definition, topic_featured_link_allowed: false)
         topic.featured_link = "https://github.com/discourse/discourse"
         expect(topic.save).to be_falsey
+        expect(topic.errors.full_messages).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
 
       it "if category changes to disallow it, topic remains valid" do
