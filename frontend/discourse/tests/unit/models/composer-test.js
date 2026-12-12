@@ -481,10 +481,23 @@ module("Unit | Model | composer", function (hooks) {
     );
 
     const composer = createComposer.call(this, {});
-    await composer.open({ action: EDIT, post, topic, draftKey: "topic_456" });
+    this.siteSettings.enable_form_templates = true;
+    const [category] = getOwner(this).lookup("service:site").categories;
+    category.set("form_template_ids", [3]);
+    await composer.open({
+      action: EDIT,
+      post,
+      topic,
+      draftKey: "topic_456",
+      formTemplateDraft: { id: 3, answers: { description: "Saved" } },
+    });
+    composer.set("categoryId", category.id);
 
     assert.strictEqual(composer.reply, "Edited in markdown.");
     assert.strictEqual(composer.formSubmission, null);
+    composer.set("reply", "New Markdown");
+    assert.strictEqual(composer.serializeDraftData().reply, "New Markdown");
+    category.set("form_template_ids", undefined);
   });
 
   test("initial category when uncategorized is allowed", function (assert) {

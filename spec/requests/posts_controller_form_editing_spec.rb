@@ -278,6 +278,18 @@ RSpec.describe PostsController do
       expect(form_post.reload.form_submission.answers).to eq(answers)
     end
 
+    it "preserves a Markdown rewrite when reverting an answer-only revision" do
+      changed = submission.with_answers(answers.merge("confirmed" => true))
+      PostRevisor.new(form_post).revise!(user, { form_data: changed.to_h }, force_new_version: true)
+      form_post.update_columns(raw: "A rewritten mention of @renamed.")
+
+      sign_in(Fabricate(:admin))
+      put "/posts/#{form_post.id}/revisions/2/revert.json"
+      expect(response.status).to eq(200)
+      expect(form_post.reload.raw).to eq("A rewritten mention of @renamed.")
+      expect(form_post.form_data).to eq(submission.to_h)
+    end
+
     it "re-renders the text when reverting an answer-only revision from the middle of the history" do
       confirmed = submission.with_answers(answers.merge("confirmed" => true))
       PostRevisor.new(form_post).revise!(

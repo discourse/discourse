@@ -350,17 +350,18 @@ export default class ComposerService extends Service {
     return NEW_PRIVATE_MESSAGE_KEY + "_" + new Date().getTime();
   }
 
-  @computed("model.category", "model.formSubmission", "model.skipFormTemplate")
+  @computed(
+    "model.category",
+    "model.formSubmission",
+    "model.skipFormTemplate",
+    "model.action"
+  )
   get formTemplateIds() {
     return this.model?.formTemplateIds;
   }
 
   get hasFormTemplate() {
-    return (
-      this.formTemplateIds?.length > 0 &&
-      !this.get("model.replyingToTopic") &&
-      (!this.get("model.editingPost") || !!this.model.formSubmission)
-    );
+    return this.formTemplateIds?.length > 0;
   }
 
   @dependentKeyCompat

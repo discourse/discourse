@@ -597,7 +597,12 @@ export default class Composer extends RestModel {
     if (this.formSubmission) {
       return [this.formSubmission.template_id];
     }
-    if (this.siteSettings.enable_form_templates && !this.skipFormTemplate) {
+    if (
+      !this.replyingToTopic &&
+      !this.editingPost &&
+      this.siteSettings.enable_form_templates &&
+      !this.skipFormTemplate
+    ) {
       return this.category?.form_template_ids;
     }
   }

@@ -674,8 +674,8 @@ class PostsController < ApplicationController
     form_change = post_revision.modifications["form_data"] if post.form_data
     if form_change && form_change.first != post.form_data
       changes[:form_data] = form_change.first
-      # An answer-only revision has no raw change, so raw comes from the restored form.
-      if post_revision.modifications["raw"].blank? &&
+      # Preserve independent Markdown rewrites when reverting an answer-only revision.
+      if post_revision.modifications["raw"].blank? && post.form_submission &&
            (raw = restored_form_raw(changes[:form_data])) && raw != post.raw
         changes[:raw] = raw
       end
