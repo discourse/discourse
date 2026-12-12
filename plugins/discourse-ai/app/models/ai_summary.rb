@@ -25,13 +25,8 @@ class AiSummary < ActiveRecord::Base
     attributes.merge!(new(attributes).cooked_attributes)
 
     strategy.target.with_lock do
-      reason = source_sha && outdated_reason(strategy, og_content, source_sha)
-      if reason
-        next(
-          new(attributes.merge(updated_at: Time.zone.now)).tap do |record|
-            record.mark_as_outdated(reason)
-          end
-        )
+      if source_sha && source_changed?(strategy, og_content, source_sha)
+        next new(attributes.merge(updated_at: Time.zone.now)).tap(&:mark_as_outdated)
       end
 
       stored_summary = upsert_summary!(attributes)
@@ -75,6 +70,8 @@ class AiSummary < ActiveRecord::Base
 
   def self.drop_for_hidden_post!(post)
     transaction do
+      # Serialize with summary writes without blocking unrelated changes such as likes.
+      DB.exec("SELECT pg_advisory_xact_lock(hashtext('ai_summary_post'), :id)", id: post.id)
       # Lock current and former summaries together so concurrent hides take them in ID order.
       current = summaries_covering_post(post.topic_id, post.post_number, post.created_at)
       moves = MovedPost.where(new_post_id: post.id, old_post_id: post.id)
@@ -112,21 +109,22 @@ class AiSummary < ActiveRecord::Base
     build_sha(strategy.as_llm_messages(content).to_json)
   end
 
-  def self.outdated_reason(strategy, og_content, source_sha)
+  def self.source_changed?(strategy, og_content, source_sha)
     summarized_ids = og_content.map { it[:id] }
-    if strategy.target.is_a?(Topic)
-      # Topic strategies identify posts by number. Keep them stable through the write,
-      # but never wait on a hide that may need the topic lock we already hold.
-      posts = Post.where(topic_id: strategy.target.id, post_number: summarized_ids, hidden: false)
-      if posts.lock("FOR SHARE SKIP LOCKED").pluck(:id).size != summarized_ids.size
-        return posts.count == summarized_ids.size ? :busy : :changed
-      end
+    if strategy.target.is_a?(Topic) && summarized_ids.any?
+      # Topic strategies identify posts by number. Never wait for a hide while holding the topic.
+      locks = DB.query_single(<<~SQL, topic_id: strategy.target.id, numbers: summarized_ids)
+        SELECT pg_try_advisory_xact_lock(hashtext('ai_summary_post'), id)
+        FROM posts
+        WHERE topic_id = :topic_id AND post_number IN (:numbers) AND NOT hidden AND deleted_at IS NULL
+      SQL
+      return true unless locks.size == summarized_ids.size && locks.all?
     end
 
     current_content = strategy.targets_data.filter { summarized_ids.include?(it[:id]) }
-    :changed if source_sha != build_source_sha(strategy, current_content)
+    source_sha != build_source_sha(strategy, current_content)
   end
-  private_class_method :outdated_reason
+  private_class_method :source_changed?
 
   def self.upsert_summary!(attributes)
     upsert_summary(attributes)
@@ -184,14 +182,12 @@ class AiSummary < ActiveRecord::Base
   end
   private_class_method :remove_superseded_summaries!
 
-  attr_reader :outdated_reason
-
-  def mark_as_outdated(reason = :changed)
-    @outdated_reason = reason
+  def mark_as_outdated
+    @outdated = true
   end
 
   def outdated
-    @outdated_reason.present?
+    @outdated || false
   end
 
   def cooked_attributes
