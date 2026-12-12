@@ -661,6 +661,29 @@ RSpec.describe Middleware::RequestTracker do
       expect(event.ip_address.to_s).to eq("1.2.3.4")
     end
 
+    it "does not log the pageview's URL, IP or session id when persisting it fails" do
+      fake_logger = FakeLogger.new
+      Rails.logger.broadcast_to(fake_logger)
+      BrowserPageviewEvent.stubs(:create_from_payload!).raises(StandardError, "boom")
+      middleware = Middleware::RequestTracker.new(lambda { |env| [200, {}, ["OK"]] })
+
+      middleware.call(
+        beacon_env(
+          { url: "https://test.com/t/topic/123", session_id: "abc123" },
+          same_origin.merge("action_dispatch.remote_ip" => "1.2.3.4"),
+        ),
+      )
+
+      warning =
+        fake_logger.warnings.find { |w| w.include?("Failed to create BrowserPageviewEvent") }
+      expect(warning).to include("boom")
+      expect(warning).not_to include("1.2.3.4")
+      expect(warning).not_to include("test.com/t/topic/123")
+      expect(warning).not_to include("abc123")
+    ensure
+      Rails.logger.stop_broadcasting_to(fake_logger)
+    end
+
     it "skips beacon page view when the remote IP resolves to a crawler ASN" do
       DiscourseIpInfo.stubs(:get).returns({ asn: SiteSetting.crawler_asns_map.first.to_i })
       middleware = Middleware::RequestTracker.new(lambda { |env| [200, {}, ["OK"]] })
