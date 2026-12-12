@@ -4275,7 +4275,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("reveal: a row below the viewport stops above the scroll padding, unless that would hide its start", async function (assert) {
+    test("reveal: a row stops at the scroll padding it moves toward, and one too tall for the space above the bottom padding shows from its start", async function (assert) {
+      // The top padding stands for a 40px pinned header and a 16px gap.
       await render(
         <template>
           <div
@@ -4288,7 +4289,7 @@ module(
             class="scroller"
             id="reveal-listbox"
             role="listbox"
-            style="position: relative; height: 100px; overflow-y: auto; scroll-padding: 10px 0"
+            style="position: relative; box-sizing: content-box; height: 200px; overflow-y: auto; border: 2px solid; scroll-padding: 56px 0 16px"
             {{dRovingFocus
               focusStrategy="active-descendant"
               entryFocus="none"
@@ -4300,43 +4301,64 @@ module(
             <div class="a" role="option" style="height: 40px">A</div>
             <div class="b" role="option" style="height: 40px">B</div>
             <div class="c" role="option" style="height: 40px">C</div>
-            <div class="d" role="option" style="height: 85px">D</div>
-            <div class="e" role="option" style="height: 160px">E</div>
+            <div class="d" role="option" style="height: 140px">D</div>
+            <div class="x" role="option" style="height: 40px">X</div>
+            <div class="e" role="option" style="height: 220px">E</div>
             <div class="f" role="option" style="height: 40px">F</div>
           </div>
         </template>
       );
       const scroller = find(".scroller");
       const top = (selector) => find(selector).offsetTop - scroller.scrollTop;
+      const press = (key) => triggerKeyEvent(".controller", "keydown", key);
 
       await focus(".controller");
-      for (let step = 0; step < 3; step++) {
-        await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      for (let step = 0; step < 4; step++) {
+        await press("ArrowDown");
       }
-
-      assert.dom(".c").hasClass("--active");
-      assert.strictEqual(
-        scroller.scrollTop,
-        30,
-        "a row that fits moves in only as far as the bottom padding"
-      );
-
-      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
 
       assert.dom(".d").hasClass("--active");
       assert.strictEqual(
-        top(".d") + 85,
-        90,
+        top(".d"),
+        44,
         "a row that fits above the bottom padding stops there, even into the top padding"
       );
 
-      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      await press("ArrowDown");
+
+      assert.strictEqual(
+        top(".x"),
+        144,
+        "the next row moves in only as far as the bottom padding"
+      );
+
+      await press("ArrowUp");
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(
+        top(".d"),
+        56,
+        "moving back up shows the row below the top padding"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowDown");
 
       assert.dom(".e").hasClass("--active");
       assert.strictEqual(
         top(".e"),
-        10,
-        "a row taller than that shows from its start"
+        56,
+        "a row too tall for the space above the bottom padding shows from its start"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowUp");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        56,
+        "moving back up to it shows it from its start again"
       );
     });
   }
