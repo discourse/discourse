@@ -907,23 +907,6 @@ class PostsController < ApplicationController
 
   private
 
-  def rate_limit_post_deletion(post)
-    unless guardian.can_moderate_topic?(post.topic)
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_min",
-        SiteSetting.max_post_deletions_per_minute,
-        1.minute,
-      ).performed!
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_day",
-        SiteSetting.max_post_deletions_per_day,
-        1.day,
-      ).performed!
-    end
-  end
-
   def raw_email_for_post
     params.require(:id)
     post = Post.unscoped.find(params[:id].to_i)

@@ -21,6 +21,54 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
   end
 
+  it "enforces the per-minute deletion limit during immediate topic withdrawal" do
+    SiteSetting.max_post_deletions_per_minute = 2
+    SiteSetting.max_post_deletions_per_day = 100
+
+    first_posts = Array.new(3) { create_post(user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    first_posts
+      .first(2)
+      .each do |first_post|
+        delete "/t/#{first_post.topic_id}.json"
+
+        expect(response.status).to eq(200)
+        expect(first_post.reload).to be_trashed
+      end
+
+    delete "/t/#{first_posts.last.topic_id}.json"
+
+    expect(response.status).to eq(429)
+    expect(first_posts.last.reload).not_to be_trashed
+  end
+
+  it "shares the daily deletion limit across topic, individual and bulk withdrawals" do
+    SiteSetting.max_post_deletions_per_minute = 10
+    SiteSetting.max_post_deletions_per_day = 2
+
+    first_post = create_post(user: author)
+    replies = Array.new(2) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/t/#{first_post.topic_id}.json"
+    expect(response.status).to eq(200)
+    expect(first_post.reload).to be_trashed
+
+    delete "/posts/#{replies.first.id}.json"
+    expect(response.status).to eq(200)
+    expect(replies.first.reload).to be_trashed
+
+    delete "/posts/destroy_many.json", params: { post_ids: [replies.last.id] }
+
+    expect(response.status).to eq(429)
+    expect(replies.last.reload).not_to be_trashed
+  end
+
   it "allows bulk author withdrawal within the deletion limits" do
     SiteSetting.max_post_deletions_per_minute = 2
     SiteSetting.max_post_deletions_per_day = 10
