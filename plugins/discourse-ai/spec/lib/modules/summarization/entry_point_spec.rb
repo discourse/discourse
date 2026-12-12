@@ -512,6 +512,30 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to contain_exactly(gist)
     end
 
+    it "invalidates a gist after a chronological move and a timestamp change" do
+      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
+      topic = Fabricate(:topic, created_at: 6.hours.ago)
+      Fabricate(:post, topic: topic, created_at: topic.created_at)
+      reply = Fabricate(:post, topic: topic, created_at: 4.hours.ago)
+      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: reply.post_number)
+      gist.update_columns(updated_at: 3.hours.ago)
+      source = Fabricate(:post, created_at: 7.hours.ago)
+      earlier = Fabricate(:post, topic: source.topic, created_at: 5.hours.ago)
+
+      PostMover.new(source.topic, Fabricate(:admin), [earlier.id]).to_topic(
+        topic.id,
+        chronological_order: true,
+      )
+      TopicTimestampChanger.new(topic: topic.reload, timestamp: 3.hours.ago.to_f).change!
+      expect(reply.reload.post_number).to be > gist.highest_target_number
+      expect(reply.created_at).to be > gist.updated_at
+      expect(AiSummary.exists?(gist.id)).to eq(true)
+
+      reply.hide!(PostActionType.types[:inappropriate])
+
+      expect(AiSummary.exists?(gist.id)).to eq(false)
+    end
+
     describe "post_destroyed event" do
       fab!(:admin)
       fab!(:topic)

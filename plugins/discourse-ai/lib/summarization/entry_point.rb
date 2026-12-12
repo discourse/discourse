@@ -138,11 +138,21 @@ module DiscourseAi
 
         # Stored summaries survive disabling the plugin.
         DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          # Timestamps can be edited, and moves reset the post number bound to zero.
+          # Chronological moves can renumber an existing reply even with backfill disabled.
           AiSummary.where(
-            "updated_at >= ? OR highest_target_number = 0 OR highest_target_number >= ?",
-            post.created_at,
-            post.post_number,
+            <<~SQL,
+              updated_at >= :created_at OR highest_target_number = 0
+                OR highest_target_number >= :post_number
+                OR EXISTS (
+                  SELECT 1 FROM moved_posts
+                  WHERE old_post_id = :post_id AND old_topic_id = :topic_id
+                    AND old_post_number <= ai_summaries.highest_target_number
+                )
+            SQL
+            created_at: post.created_at,
+            post_number: post.post_number,
+            post_id: post.id,
+            topic_id: post.topic_id,
           ).drop_since!(post.topic_id)
         end
 
