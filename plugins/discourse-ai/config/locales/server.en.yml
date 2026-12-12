@@ -442,6 +442,10 @@ en:
       presets:
         browse_web_jina:
           name: "Browse web (jina.ai)"
+        web_search_tinyfish:
+          name: "Web search (TinyFish)"
+        browse_web_tinyfish:
+          name: "Browse web (TinyFish)"
         exchange_rate:
           name: "Exchange rate"
         stock_quote:

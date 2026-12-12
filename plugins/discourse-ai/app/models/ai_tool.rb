@@ -307,6 +307,30 @@ class AiTool < ActiveRecord::Base
           script: "#{preamble}\n#{load_script("presets/browse_web_jina.js")}",
         },
         {
+          preset_id: "web_search_tinyfish",
+          name: "Web Search (TinyFish)",
+          tool_name: "web_search",
+          description: "Search the web and return the top results with titles, URLs and snippets",
+          parameters: [
+            { name: "query", type: "string", required: true, description: "The search query" },
+          ],
+          secret_contracts: [{ alias: "tinyfish_api_key" }],
+          script: "#{preamble}\n#{load_script("presets/web_search_tinyfish.js")}",
+          summary: "Search the web using the TinyFish Search API",
+        },
+        {
+          preset_id: "browse_web_tinyfish",
+          name: "Browse Web (TinyFish)",
+          tool_name: "browse_web",
+          description: "Read a web page as a markdown document, including pages rendered with JavaScript",
+          parameters: [
+            { name: "url", type: "string", required: true, description: "The URL to read" },
+          ],
+          secret_contracts: [{ alias: "tinyfish_api_key" }],
+          script: "#{preamble}\n#{load_script("presets/browse_web_tinyfish.js")}",
+          summary: "Read web pages as markdown using the TinyFish Fetch API",
+        },
+        {
           preset_id: "exchange_rate",
           name: "Exchange Rate",
           tool_name: "exchange_rate",
