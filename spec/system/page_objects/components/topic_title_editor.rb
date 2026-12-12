@@ -29,6 +29,22 @@ module PageObjects
           JS
       end
 
+      def has_featured_link?
+        has_css?(".edit-controls .remove-featured-link")
+      end
+
+      def has_title_direction?(direction)
+        has_css?(".edit-title__wrapper.--private-message") do |wrapper|
+          wrapper.evaluate_script(<<~JS) == [direction] * 3
+            [
+              getComputedStyle(this.querySelector("#edit-title")).direction,
+              getComputedStyle(this.querySelector(".private-message-glyph-wrapper")).direction,
+              getComputedStyle(this.querySelector(".expanding-text-area"), "::after").direction
+            ]
+          JS
+        end
+      end
+
       def has_visible_focus?
         has_css?("#edit-title:focus") { |title| title.evaluate_script(<<~JS) }
             (() => {

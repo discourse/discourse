@@ -297,6 +297,17 @@
     }
   }
 
+  // Keep the sizing copy and envelope aligned with the textarea's auto direction.
+  .edit-title__wrapper:has(#edit-title[dir="auto"]:dir(rtl)) {
+    /*! rtl:ignore */
+    direction: rtl;
+  }
+
+  .edit-title__wrapper:has(#edit-title[dir="auto"]:dir(ltr)) {
+    /*! rtl:ignore */
+    direction: ltr;
+  }
+
   #edit-title {
     display: block;
     width: 100%;
@@ -456,13 +467,19 @@
   .edit-controls {
     display: flex;
     flex: 0 0 auto;
+    max-width: 100%;
     align-self: flex-end;
     align-items: center;
     gap: var(--space-1);
     margin-inline-start: auto;
+
+    button {
+      flex-shrink: 0;
+    }
   }
 
   .remove-featured-link {
+    overflow-wrap: anywhere;
     order: -1;
     margin-inline-end: var(--space-2);
     font-size: var(--font-down-1);

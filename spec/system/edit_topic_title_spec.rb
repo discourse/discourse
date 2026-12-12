@@ -84,6 +84,36 @@ RSpec.describe "Edit topic title" do
     expect(topic_page).to have_topic_title(message.title)
   end
 
+  it "keeps the edit buttons on screen with a long featured link", mobile: true do
+    SiteSetting.topic_featured_link_enabled = true
+    topic.update!(
+      featured_link: "https://a-long-hyphenated-domain-for-community-feedback-and-support.com",
+    )
+    topic_page.visit_topic(topic)
+    topic_page.click_topic_edit_title
+    page.driver.with_browser_page { |browser| browser.set_viewport_size(width: 320, height: 664) }
+    expect(title_editor).to have_featured_link
+    screenshot_marker(label: "title-editor-featured-link", only: :mobile)
+    expect(title_editor).to have_controls_within_viewport
+  end
+
+  it "keeps the envelope at the start of a mixed-direction private message title" do
+    SiteSetting.support_mixed_text_direction = true
+    message =
+      Fabricate(
+        :private_message_topic,
+        user: admin,
+        title: "كيف يمكننا تحسين تجربة استخدام المنتدى لجميع أفراد المجتمع؟",
+      )
+    Fabricate(:post, topic: message, user: admin)
+    topic_page.visit_topic(message)
+    topic_page.click_topic_edit_title
+    expect(title_editor).to have_title_direction("rtl")
+    screenshot_marker(label: "title-editor-mixed-direction")
+    title_editor.fill_in_title("A new subject")
+    expect(title_editor).to have_title_direction("ltr")
+  end
+
   it "keeps the focused title visible in high contrast mode" do
     topic_page.visit_topic(topic)
     page.driver.with_browser_page do |browser|
