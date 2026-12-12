@@ -138,21 +138,20 @@ module DiscourseAi
 
         # Stored summaries survive disabling the plugin.
         DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          # A move or copy can renumber other replies in the topic.
+          # Staff can rewrite post timestamps, and moves can renumber replies.
           AiSummary.where(
             <<~SQL,
               updated_at >= :created_at OR highest_target_number = 0
                 OR highest_target_number >= :post_number
                 OR EXISTS (
-                  SELECT 1 FROM moved_posts
-                  WHERE old_topic_id = :topic_id
-                    AND moved_posts.created_at >= ai_summaries.updated_at
-                    AND old_post_number <= ai_summaries.highest_target_number
+                  SELECT 1 FROM user_histories
+                  WHERE topic_id = :topic_id AND action = :timestamp_change
                 )
             SQL
             created_at: post.created_at,
             post_number: post.post_number,
             topic_id: post.topic_id,
+            timestamp_change: UserHistory.actions[:topic_timestamps_changed],
           ).drop_since!(post.topic_id)
         end
 
