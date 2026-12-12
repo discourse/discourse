@@ -31,10 +31,11 @@ export default class ValidationParser {
   }
 
   parseDateString(input) {
-    let [year, month, day] = input.split("-").map(Number);
-    month -= 1;
-
-    return new Date(year, month, day);
+    const [year, month, day] = input.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    // The constructor maps years below 100 to 19xx
+    date.setFullYear(year);
+    return date;
   }
 
   requiredRule(args = "") {
