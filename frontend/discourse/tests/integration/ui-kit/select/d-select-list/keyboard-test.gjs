@@ -228,7 +228,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("pointer", function () {
-    test("DSelectList keeps focus in its search when a row is pressed", async function (assert) {
+    test("DSelectList keeps focus in its search when a row or its text is pressed", async function (assert) {
       const held = tracked([]);
       const load = fruitLoader();
       await renderList(held, { load });
@@ -249,6 +249,15 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         "the search kept focus"
       );
       assert.dom(input()).hasValue("Ch", "typing goes to the search");
+
+      await type("zzz");
+      const text = await dispatched("mousedown", () =>
+        triggerEvent(".d-select__empty", "mousedown")
+      );
+      assert.true(
+        text?.defaultPrevented,
+        "a press on the list's text does not move focus either"
+      );
     });
 
     test("DSelectList takes focus from a sibling when its row is pressed", async function (assert) {

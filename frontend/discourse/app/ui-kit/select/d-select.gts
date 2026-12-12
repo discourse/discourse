@@ -980,11 +980,15 @@ export default class DSelect extends Component<DSelectSignature> {
       </:trigger>
 
       <:content as |menuArgs|>
+        {{! A press on the panel's text keeps focus in the select; see preventPanelBlur. }}
+        {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
         <div
           class="d-select__panel"
           data-select-id={{this.listboxId}}
           {{easePanelHeight}}
           {{on "focusout" this.interaction.handlePanelFocusOut}}
+          {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
+          {{on "mousedown" this.interaction.preventPanelBlur}}
           {{this.watchSelectionStrip}}
           {{this.host.watchLoadContext}}
           {{this.popupWidth.registerPanel}}
