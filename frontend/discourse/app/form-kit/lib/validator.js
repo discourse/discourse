@@ -30,6 +30,10 @@ export default class Validator {
   }
 
   dateBeforeOrEqualValidator(value, rule) {
+    if (isBlank(value)) {
+      return;
+    }
+
     if (!moment(value).isSameOrBefore(rule.date, "day")) {
       return i18n("form_kit.errors.date_before_or_equal", {
         date: moment(rule.date).format("LL"),
@@ -38,6 +42,10 @@ export default class Validator {
   }
 
   dateAfterOrEqualValidator(value, rule) {
+    if (isBlank(value)) {
+      return;
+    }
+
     if (!moment(value).isSameOrAfter(rule.date, "day")) {
       return i18n("form_kit.errors.date_after_or_equal", {
         date: moment(rule.date).format("LL"),

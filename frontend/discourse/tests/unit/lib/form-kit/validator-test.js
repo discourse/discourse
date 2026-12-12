@@ -466,4 +466,15 @@ module("Unit | Lib | FormKit | Validator", function (hooks) {
     }).validate("xxx");
     assert.deepEqual(errors, [], "it returns no error when the value is 0");
   });
+
+  test("date ranges skip blank values", async function (assert) {
+    for (const value of [null, undefined, ""]) {
+      const errors = await new Validator(value, {
+        dateBeforeOrEqual: { date: new Date(2000, 0, 1) },
+        dateAfterOrEqual: { date: new Date(3000, 0, 1) },
+      }).validate();
+
+      assert.deepEqual(errors, [], `returns no error for ${value}`);
+    }
+  });
 });
