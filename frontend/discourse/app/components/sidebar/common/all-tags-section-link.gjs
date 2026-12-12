@@ -20,6 +20,7 @@ export default class SidebarCommonAllTagsSectionLink extends Component {
       @linkName="all-tags"
       @prefixType="icon"
       @prefixValue="list"
+      @role="treeitem"
       @route="tags.index"
       @scrollIntoView={{this.scrollIntoView}}
     />
