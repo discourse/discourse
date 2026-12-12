@@ -302,8 +302,8 @@ importers:
         specifier: ^4.68.8
         version: 4.68.8
       '@rollup/plugin-babel':
-        specifier: ^7.0.0
-        version: 7.1.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: ^7.2.0
+        version: 7.2.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       autoprefixer:
         specifier: ^10.7.0
         version: 10.7.0(postcss@8.5.33)
@@ -717,8 +717,8 @@ importers:
         specifier: 1.0.1
         version: 1.0.1
       '@rollup/plugin-babel':
-        specifier: ^7.1.0
-        version: 7.1.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: ^7.2.0
+        version: 7.2.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@tanstack/virtual-core':
         specifier: 3.19.13
         version: 3.19.13
@@ -2954,13 +2954,13 @@ packages:
   '@rollup/browser@4.68.8':
     resolution: {integrity: sha512-/sjQ1bh+ULdlW08c4/tYzt1Kma9sPTccBacAt/KPGsAB0Vpo/Bdt2vnvuAKbBsHKLGOb6z6dHPaJZzBVHvDNEA==}
 
-  '@rollup/plugin-babel@7.1.0':
-    resolution: {integrity: sha512-h9Y+xYha6p4wKO+FwdiPIkE+eIYCm8MzZPpX1iARIoFBnmKP9CnpT1p9dDf/DTFm6fyN8PmuLyRI5qZgchnitw==}
+  '@rollup/plugin-babel@7.2.0':
+    resolution: {integrity: sha512-phEbG5me6rvdajoAMOioEpBbFIWK2ch8vXrO+JcKKlD/2EV8i7esKlUm2fA3YuKg92D8tV1AxEFIa9iiIq/sXw==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       '@babel/core': ^7.0.0
       '@types/babel__core': ^7.1.9
-      rollup: ^2.0.0||^3.0.0||^4.0.0
+      rollup: ^2.78.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       '@types/babel__core':
         optional: true
@@ -10634,7 +10634,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.10
 
-  '@rollup/plugin-babel@7.1.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@rollup/plugin-babel@7.2.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@babel/helper-module-imports': 7.29.7(supports-color@10.2.2)
