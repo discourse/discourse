@@ -95,7 +95,7 @@ class ApplicationController < ActionController::Base
   helper_method :plain_url_serves_default_locale?
 
   def include_splash_screen?
-    !Rails.env.test?
+    DiscoursePluginRegistry.apply_modifier(:include_splash_screen, !Rails.env.test?, self)
   end
   helper_method :include_splash_screen?
 
