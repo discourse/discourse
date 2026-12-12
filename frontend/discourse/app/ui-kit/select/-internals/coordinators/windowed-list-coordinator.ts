@@ -288,9 +288,11 @@ export default class WindowedListCoordinator {
   /**
    * `dRovingFocus` hands `onActivate` the active option element; clicking it runs the
    * same handler as a pointer click, so keyboard and pointer share one selection path.
+   * The key stops here: page and modal shortcuts listen for Enter and ignore `preventDefault`.
    */
   @action
-  activateElement(element: HTMLElement): void {
+  activateElement(element: HTMLElement, event?: Event): void {
+    event?.stopPropagation();
     if (this.#engine.awaitingQueryResults) {
       this.#onStillLoading();
       return;

@@ -41,7 +41,8 @@ export const CLOSE_INITIATED_BY_SWIPE_DOWN = "initiatedBySwipeDown";
 
 /**
  * Controls that do something with Enter of their own: activate, insert a
- * newline, follow a link, open a disclosure or a file picker.
+ * newline, follow a link, open a disclosure or a file picker, or pick a
+ * focused listbox option.
  *
  * Membership is by evidence, not by looking interactive. A plain text input and
  * a `select` both do nothing with Enter outside a form, and a form is matched
@@ -60,6 +61,7 @@ const ENTER_HANDLING_CONTROLS = [
   'input[type="reset"]',
   'input[type="submit"]',
   '[role="button"]',
+  '[role="option"]',
   '[contenteditable]:not([contenteditable="false"])',
 ].join(", ");
 
