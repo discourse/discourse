@@ -1381,12 +1381,14 @@ module(
       );
     });
 
-    test("an array changed in place still reloads", async function (assert) {
+    test("an array changed in place reloads, and never changes a context already given to the loader", async function (assert) {
       const ids = [1, 2];
       const context = tracked({ ids });
+      const given = [];
       let loads = 0;
-      const load = () => {
+      const load = (filter, opts) => {
         loads++;
+        given.push(opts.context);
         return ITEMS;
       };
 
@@ -1406,6 +1408,12 @@ module(
         loads,
         initial + 1,
         "the next open notices an element changed under the same reference"
+      );
+      // A later page of the earlier query asks with that context, so it must keep its elements.
+      assert.deepEqual(
+        given[0].ids,
+        [1, 2],
+        "the earlier context keeps the elements it was loaded with"
       );
 
       press("Escape");

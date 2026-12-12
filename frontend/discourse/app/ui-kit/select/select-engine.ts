@@ -244,12 +244,6 @@ export default class SelectEngine {
   #requestContextQuery?: string;
   #requestLoadContext?: Readonly<Record<string, unknown>>;
 
-  /**
-   * Copies of the snapshot's array entries, so a later check can tell an equal array derived
-   * afresh from a changed one, even when the caller mutated the snapshotted array in place.
-   */
-  #requestContextArrays = new Map<PropertyKey, readonly unknown[]>();
-
   /** The query an immediate reload started, compared with the live {@link queryKey}. */
   #immediateQueryKey: string | null = null;
 
@@ -1856,14 +1850,14 @@ export default class SelectEngine {
     value: unknown,
     snapshot: Readonly<Record<string, unknown>>
   ): boolean {
-    const copy = this.#requestContextArrays.get(key);
-    if (!copy) {
-      return !Object.is(value, Reflect.get(snapshot, key));
+    const before: unknown = Reflect.get(snapshot, key);
+    if (!Array.isArray(before)) {
+      return !Object.is(value, before);
     }
     return (
       !Array.isArray(value) ||
-      value.length !== copy.length ||
-      value.some((element, index) => !Object.is(element, copy[index]))
+      value.length !== before.length ||
+      value.some((element, index) => !Object.is(element, before[index]))
     );
   }
 
@@ -1894,18 +1888,20 @@ export default class SelectEngine {
   /** Resolves the loader outside render when a query's first request starts. */
   #resolveLoad(filter: string): NonNullable<SelectEngineInit["load"]> {
     const context = this.#args.live.loadContext ?? {};
+    // Arrays are copied: a caller editing one in place must not change a request already made,
+    // and the copy is what a later check compares against.
     const snapshot: Readonly<Record<string, unknown>> = Object.freeze(
       Object.fromEntries(
-        Reflect.ownKeys(context).map((key) => [key, Reflect.get(context, key)])
+        Reflect.ownKeys(context).map((key) => {
+          const value: unknown = Reflect.get(context, key);
+          return [
+            key,
+            Array.isArray(value) ? Object.freeze([...value]) : value,
+          ];
+        })
       )
     );
     this.#requestLoadContext = snapshot;
-    this.#requestContextArrays = new Map(
-      Reflect.ownKeys(snapshot).flatMap((key) => {
-        const value: unknown = Reflect.get(snapshot, key);
-        return Array.isArray(value) ? [[key, [...value]] as const] : [];
-      })
-    );
     this.#requestContextQuery = this.queryKey;
     const load = this.#extensions.applyLoad(
       this.#args.fixed.load!,
