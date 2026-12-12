@@ -1493,7 +1493,8 @@ export default class SelectEngine {
 
   /**
    * Checks live loader inputs at event time; never call during render. A changed input reloads
-   * even when the query has changed since the last request, as a pick that clears it does.
+   * even when the query has changed since the last request, as a pick that clears it does. So
+   * does a raised `@maxLoaded` that would show rows the old cap dropped.
    */
   reloadIfContextChanged(): void {
     const snapshot = this.#requestLoadContext;
@@ -1511,6 +1512,8 @@ export default class SelectEngine {
       )
     ) {
       this.#reloadList({ contextChanged: true });
+    } else if (this.#paged?.capRaisedPastCut()) {
+      this.#reloadList();
     }
   }
 

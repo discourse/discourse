@@ -309,6 +309,18 @@ export class PagedSource {
     );
   }
 
+  /**
+   * Whether `@maxLoaded` rose above a page it cut short. The rows it dropped are fetched again
+   * only by a fresh query, since the next page starts after them.
+   */
+  capRaisedPastCut(): boolean {
+    const maxLoaded = this.#getMaxLoaded();
+    const query = this.#state.query;
+    return (
+      query.truncated && (maxLoaded == null || maxLoaded > query.options.length)
+    );
+  }
+
   /** Whether `@maxLoaded` stopped loading while the source still has more. */
   atCapWithMore(): boolean {
     const maxLoaded = this.#getMaxLoaded();
