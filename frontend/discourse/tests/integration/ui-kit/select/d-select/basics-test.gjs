@@ -235,6 +235,37 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       );
     });
 
+    test("a ceiling lowered while open keeps the panel and its rows inside the popup", async function (assert) {
+      await openAt("14em", [...SHORT, HUGE]);
+      assert.strictEqual(contentWidth(), 400, "precondition: at the ceiling");
+
+      // A narrower window, or a theme lowering the variable, moves the ceiling while open.
+      document.documentElement.style.setProperty(
+        "--d-select-menu-max-width",
+        "250px"
+      );
+      try {
+        await settledAfterFrame();
+        const content = find(".d-select__content");
+        const panel = find(".d-select__content .d-select__panel");
+        const row = find(`.d-select__content [data-value='${HUGE.id}']`);
+        assert.strictEqual(content.offsetWidth, 250, "the popup follows it");
+        assert.true(
+          panel.offsetWidth <= content.clientWidth,
+          `the panel fits inside it (${panel.offsetWidth}px in ${content.clientWidth}px)`
+        );
+        assert.true(
+          row.getBoundingClientRect().right <=
+            content.getBoundingClientRect().right,
+          "so does the widest row"
+        );
+      } finally {
+        document.documentElement.style.removeProperty(
+          "--d-select-menu-max-width"
+        );
+      }
+    });
+
     test("a row just past the ceiling never scrolls the popup sideways", async function (assert) {
       const sideways = () =>
         [find(".d-select__content"), ...findAll(".d-select__content *")].filter(

@@ -36,12 +36,23 @@ export default class PopupWidth {
     this.#apply();
     this.#limitPanel();
     this.#limitRows();
+    // A narrower window or a lowered ceiling shrinks the popup while it's open, so the limits
+    // are measured again.
+    const content = panel.closest<HTMLElement>(".d-select__content");
+    const ceilingObserver = new ResizeObserver(() => this.#relimit());
+    if (content) {
+      ceilingObserver.observe(content);
+    }
     return () => {
-      if (this.#frame) {
-        cancelAnimationFrame(this.#frame.handle);
-        WIDTH_WRITE_WAITER.endAsync(this.#frame.token);
-        this.#frame = null;
+      ceilingObserver.disconnect();
+      for (const frame of [this.#frame, this.#limitFrame]) {
+        if (frame) {
+          cancelAnimationFrame(frame.handle);
+          WIDTH_WRITE_WAITER.endAsync(frame.token);
+        }
       }
+      this.#frame = null;
+      this.#limitFrame = null;
       this.#observer?.disconnect();
       this.#observer = null;
       this.#panel = null;
@@ -69,12 +80,16 @@ export default class PopupWidth {
   #panel: HTMLElement | null = null;
   #rows: HTMLElement | null = null;
   #frame: { handle: number; token: unknown } | null = null;
+  #limitFrame: { handle: number; token: unknown } | null = null;
 
   /** The widest option row measured so far, in CSS pixels. */
   #rowWidth = 0;
 
   /** The widest the panel has been, kept as its floor for this open and the next ones. */
   #grown = 0;
+
+  /** The ceiling the limits were measured for, in pixels. */
+  #measuredCeiling: number | null = null;
 
   /** The panel's width at the ceiling, once measured. */
   #panelLimit: number | null = null;
@@ -104,6 +119,7 @@ export default class PopupWidth {
     if (!panel || !room || !content || ceiling == null) {
       return;
     }
+    this.#measuredCeiling = ceiling;
     // Read from the panel's container, which stays inside the popup even when the panel doesn't.
     this.#panelLimit = Math.floor(
       ceiling - (content.offsetWidth - room.clientWidth)
@@ -131,6 +147,25 @@ export default class PopupWidth {
     list.style.removeProperty("scrollbar-gutter");
     this.#rowLimit = Math.floor(ceiling - frame);
     panel.style.setProperty("--d-select-row-max-width", `${this.#rowLimit}px`);
+  }
+
+  /** Measures the limits again in the next frame, as `#measure` writes, to avoid a resize loop. */
+  #relimit(): void {
+    if (this.#limitFrame) {
+      return;
+    }
+    const token = WIDTH_WRITE_WAITER.beginAsync();
+    const handle = requestAnimationFrame(() => {
+      this.#limitFrame = null;
+      WIDTH_WRITE_WAITER.endAsync(token);
+      // The popup also resizes as it grows; only a moved ceiling changes the limits.
+      const content = this.#panel?.closest<HTMLElement>(".d-select__content");
+      if (content && this.#ceiling(content) !== this.#measuredCeiling) {
+        this.#limitPanel();
+        this.#limitRows();
+      }
+    });
+    this.#limitFrame = { handle, token };
   }
 
   #measure(entries: ResizeObserverEntry[]): void {
