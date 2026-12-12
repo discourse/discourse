@@ -13,7 +13,16 @@ class PrivateMessageActions
 
   Invitation = Data.define(:type, :recipient, :notifications_requested)
 
-  def self.create!(guardian:, title:, raw:, usernames: [], group_names: [], email_addresses: [])
+  def self.create!(
+    guardian:,
+    title:,
+    raw:,
+    usernames: [],
+    user_ids: [],
+    group_names: [],
+    group_ids: [],
+    email_addresses: []
+  )
     actor = guardian.user or raise Discourse::InvalidAccess
     recipients = [usernames, group_names, email_addresses]
     valid_recipients =
@@ -21,18 +30,30 @@ class PrivateMessageActions
         list.is_a?(Array) &&
           list.all? { |recipient| recipient.is_a?(String) && !recipient.include?(",") }
       end
-    raise Error.new("mcp.errors.private_message_invalid_recipient") unless valid_recipients
+    id_lists = [user_ids, group_ids]
+    valid_recipient_ids = id_lists.all? { |list| list.is_a?(Array) && list.all?(Integer) }
+    if !valid_recipients || !valid_recipient_ids || (user_ids.present? && usernames.present?) ||
+         (group_ids.present? && group_names.present?)
+      raise Error.new("mcp.errors.private_message_invalid_recipient")
+    end
 
-    raise Error.new("mcp.errors.private_message_recipient_required") if recipients.all?(&:empty?)
+    if recipients.all?(&:empty?) && id_lists.all?(&:empty?)
+      raise Error.new("mcp.errors.private_message_recipient_required")
+    end
 
     limit = SiteSetting.max_allowed_message_recipients
-    if !actor.staff? && recipients.sum { |list| list.uniq(&:downcase).length } > limit
+    recipient_count =
+      id_lists.sum { |list| list.uniq.length } +
+        recipients.sum { |list| list.uniq(&:downcase).length }
+    if !actor.staff? && recipient_count > limit
       raise Error.new("max_pm_recipients", recipients_limit: limit)
     end
 
     options = { title:, raw:, archetype: Archetype.private_message }
-    options[:target_usernames] = usernames.uniq.join(",") if usernames.present?
-    options[:target_group_names] = group_names.uniq.join(",") if group_names.present?
+    options[:target_usernames] = usernames.uniq(&:downcase).join(",") if usernames.present?
+    options[:target_user_ids] = user_ids.uniq if user_ids.present?
+    options[:target_group_names] = group_names.uniq(&:downcase).join(",") if group_names.present?
+    options[:target_group_ids] = group_ids.uniq if group_ids.present?
     options[:target_emails] = email_addresses.uniq.join(",") if email_addresses.present?
     PostCreator.create!(actor, options)
   end
@@ -40,31 +61,50 @@ class PrivateMessageActions
   def self.reply!(guardian:, topic:, raw:, reply_to_post_number: nil, requester_only: false)
     ensure_message_access!(guardian, topic, requester_only:)
 
-    PostCreator.create!(guardian.user, topic_id: topic.id, raw:, reply_to_post_number:)
+    PostCreator.create!(
+      guardian.user,
+      topic_id: topic.id,
+      raw:,
+      reply_to_post_number:,
+      skip_staff_author_pm_membership_sync: requester_only,
+    ) do
+      parent =
+        Post.lock.find_by(
+          topic_id: topic.id,
+          post_number: reply_to_post_number,
+        ) if reply_to_post_number
+      current_topic = Topic.lock.find_by(id: topic.id)
+      ensure_message_access!(guardian, current_topic, requester_only:)
+      guardian.ensure_can_create!(Post, current_topic)
+      yield parent, current_topic if block_given?
+    end
   end
 
   def self.invite!(
     guardian:,
     topic:,
     username: nil,
+    user_id: nil,
     group_name: nil,
+    group_id: nil,
     email_address: nil,
     notify_group_members: nil,
     custom_message: nil,
     requester_only: false
   )
     ensure_message_access!(guardian, topic, requester_only:)
-    if [username, group_name, email_address].compact_blank.length != 1
+    if [username, user_id, group_name, group_id, email_address].compact_blank.length != 1
       raise Error.new("mcp.errors.private_message_single_recipient")
     end
-    if !notify_group_members.nil? && group_name.blank?
+    group_selected = group_name.present? || group_id.present?
+    if !notify_group_members.nil? && !group_selected
       raise Error.new("mcp.errors.private_message_group_notification")
     end
     if custom_message.present? && email_address.blank?
       raise Error.new("mcp.errors.private_message_email_message")
     end
 
-    DistributedMutex.synchronize("private_message_invite_#{topic.id}") do
+    PostCreator.with_topic_lock(topic.id) do
       topic.reload
       ensure_message_access!(guardian, topic, requester_only:)
 
@@ -75,10 +115,12 @@ class PrivateMessageActions
               )
       end
 
-      if group_name.present?
-        invite_group!(topic, guardian, group_name, notify_group_members != false)
-      elsif username.present?
-        invite_user!(topic, guardian, username)
+      if group_selected
+        group = group_id ? Group.find_by(id: group_id) : Group.find_by(name: group_name)
+        invite_group!(topic, guardian, group, notify_group_members != false)
+      elsif username.present? || user_id
+        user = user_id ? User.find_by(id: user_id) : User.find_by_username(username)
+        invite_user!(topic, guardian, user)
       else
         invite_email!(topic, guardian, email_address, custom_message)
       end
@@ -97,8 +139,7 @@ class PrivateMessageActions
   end
   private_class_method :ensure_message_access!
 
-  def self.invite_group!(topic, guardian, group_name, notifications_requested)
-    group = Group.find_by(name: group_name)
+  def self.invite_group!(topic, guardian, group, notifications_requested)
     raise Error.new("mcp.errors.group_not_found") unless group && guardian.can_see_group?(group)
 
     guardian.ensure_can_invite_group_to_private_message!(group, topic)
@@ -111,12 +152,11 @@ class PrivateMessageActions
   end
   private_class_method :invite_group!
 
-  def self.invite_user!(topic, guardian, username)
-    user = User.find_by_username(username)
+  def self.invite_user!(topic, guardian, user)
     raise Error.new("mcp.errors.user_not_found") unless user
 
     guardian.ensure_can_invite_to!(topic)
-    unless topic.invite(guardian.user, user.username)
+    unless topic.invite(guardian.user, user)
       raise Error.new("mcp.errors.private_message_invite_failed")
     end
     Invitation.new(type: :user, recipient: user, notifications_requested: nil)

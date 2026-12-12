@@ -1322,12 +1322,12 @@ class Group < ActiveRecord::Base
   end
 
   def validate_grant_trust_level
-    unless TrustLevel.valid?(grant_trust_level)
-      errors.add(
-        :base,
-        I18n.t("groups.errors.grant_trust_level_not_valid", trust_level: grant_trust_level),
-      )
-    end
+    return if grant_trust_level.nil? || TrustLevel.valid?(grant_trust_level)
+
+    errors.add(
+      :base,
+      I18n.t("groups.errors.grant_trust_level_not_valid", trust_level: grant_trust_level),
+    )
   end
 
   def can_allow_membership_requests

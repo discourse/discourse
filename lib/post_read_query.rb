@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 class PostReadQuery
-  def self.by_id(post_id:, guardian:)
-    post = Post.with_deleted.includes(:user).find_by(id: post_id)
+  def self.by_id(post_id:, guardian:, include_deleted: true)
+    posts = include_deleted ? Post.with_deleted : Post.all
+    post = posts.includes(:user).find_by(id: post_id)
     return unless post
 
-    topic = Topic.with_deleted.find_by(id: post.topic_id)
+    topics = include_deleted ? Topic.with_deleted : Topic.all
+    topic = topics.find_by(id: post.topic_id)
     return unless topic && guardian.can_see?(topic)
 
     post.association(:topic).target = topic

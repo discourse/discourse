@@ -89,14 +89,18 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         limit = arguments.fetch("limit", 100)
-        results =
-          TagGroupSearch.search(
+        search =
+          TagGroupSearch.search_page(
             request_context.guardian,
             q: arguments["q"],
             names: arguments["names"],
             limit:,
           )
-        ToolHelpers.text_and_structured(results:, limit:, truncated: results.length == limit)
+        ToolHelpers.text_and_structured(
+          results: search.results,
+          limit:,
+          truncated: search.truncated,
+        )
       end
     end
 

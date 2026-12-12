@@ -84,6 +84,10 @@ class Jobs::NotifyReviewable < ::Jobs::Base
   end
 
   def notify_user(user, updates)
+    if updates.present?
+      visible_ids = Reviewable.viewable_by(user, preload: false).where(id: updates.keys).pluck(:id)
+      updates = updates.slice(*visible_ids)
+    end
     user.publish_reviewable_counts(updates.present? ? { updates: updates } : nil)
   end
 end

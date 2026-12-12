@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ForumReadTool < Tool
+        AuthenticationRequired = Class.new(Discourse::InvalidAccess)
+
         def self.accepted_options
           [option(:read_private, type: :boolean)]
         end
@@ -46,23 +48,34 @@ module DiscourseAi
           llm.tokenizer.size(result.to_json) > token_limit ? @result_if_truncated : result
         end
 
-        def read_guardian(require_private_conversation: false)
-          return Guardian.new unless options[:read_private] && context.user
-
-          guardian = context.guardian || context.user.guardian
-          return Guardian.new if guardian.user != context.user
-
-          return guardian unless require_private_conversation || private_conversation_source?
-
-          user = guardian.user
-          user && private_conversation_for?(user) ? guardian : Guardian.new
+        def read_guardian(require_private_conversation: false, enabled: options[:read_private])
+          guardian =
+            configured_read_guardian(require_private_conversation:, enabled:) || Guardian.new
+          ensure_forum_read_access!(guardian)
+          guardian
         end
 
-        def private_conversation_source?
-          context.private_message? ||
+        def ensure_forum_read_access!(guardian)
+          raise AuthenticationRequired if guardian.anonymous? && SiteSetting.login_required?
+        end
+
+        def configured_read_guardian(require_private_conversation:, enabled:)
+          return unless context.allow_private_forum_reads && enabled && context.user
+
+          guardian = context.guardian || context.user.guardian
+          return if guardian.user != context.user
+          if require_private_conversation || context.topic_id || context.channel_id
+            return unless private_conversation_for?(guardian.user)
+          end
+
+          guardian
+        end
+
+        def can_read_target_topic?(topic, guardian)
+          !topic.private_message? ||
             (
-              context.channel_id && defined?(::Chat::DirectMessageChannel) &&
-                ::Chat::DirectMessageChannel.exists?(id: context.channel_id)
+              guardian.authenticated? &&
+                Topic.private_messages_for_user(guardian.user).exists?(id: topic.id)
             )
         end
       end

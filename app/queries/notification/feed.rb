@@ -133,7 +133,7 @@ class Notification::Feed
       )
     page =
       page(limit:) do |list|
-        list = filter_reviewable_notifications(list, reviewables) if requester_only
+        list = filter_reviewable_notifications(list, reviewables)
         if chat_notifications == :none
           list =
             list.where.not(notification_type: Notification.types.values_at(*CHAT_TYPES).compact)
@@ -152,27 +152,9 @@ class Notification::Feed
 
         list
           .where.not(notification_type: Notification.types[:group_message_summary])
-          .left_joins(:topic)
-          .where("topics.id IS NULL OR topics.archetype <> ?", Archetype.private_message)
+          .where("NOT #{exists(private_message_topics)}")
       end
-    notifications = page.notifications
-    return Notification.populate_acting_user(notifications) if requester_only
-
-    reviewable_ids =
-      notifications
-        .filter_map do |notification|
-          notification.data_hash[:reviewable_id].to_i if notification.reviewable_mention?
-        end
-        .uniq
-    if reviewable_ids.present?
-      allowed = reviewables.where(id: reviewable_ids).pluck(:id).to_set
-      notifications =
-        notifications.reject do |notification|
-          notification.reviewable_mention? &&
-            !allowed.include?(notification.data_hash[:reviewable_id].to_i)
-        end
-    end
-    Notification.populate_acting_user(notifications)
+    Notification.populate_acting_user(page.notifications)
   end
 
   def counts
@@ -188,15 +170,13 @@ class Notification::Feed
   def filter_private_message_notifications(list)
     member_groups = GroupUser.where(user_id: @user.id).select(:group_id)
     member_topics = Topic.private_messages_for_user(@user).select(:id)
-    list
-      .where(
-        unless_type(:group_message_summary, "#{data_id("group_id")} IN (#{member_groups.to_sql})"),
-      )
-      .left_joins(:topic)
-      .where(
-        "topics.id IS NULL OR topics.archetype <> ? OR topics.id IN (#{member_topics.to_sql})",
-        Archetype.private_message,
-      )
+    list.where(
+      unless_type(:group_message_summary, "#{data_id("group_id")} IN (#{member_groups.to_sql})"),
+    ).where("NOT #{exists(private_message_topics.where.not(id: member_topics))}")
+  end
+
+  def private_message_topics
+    Topic.unscoped.private_messages.where("topics.id = notifications.topic_id")
   end
 
   def filter_reviewable_notifications(list, reviewables)
@@ -218,16 +198,18 @@ class Notification::Feed
     return Reviewable.none unless include_moderation
 
     reviewables = Reviewable.all
-    reviewables = reviewables.where.not(type: "ReviewableChatMessage") if chat_notifications ==
-      :none
+    if chat_notifications == :none
+      reviewables =
+        reviewables.where(
+          "reviewables.target_type IS DISTINCT FROM ?",
+          BookmarkQuery::CHAT_BOOKMARKABLE_TYPE,
+        )
+    elsif chat_notifications == :without_thread_content
+      reviewables = reviewables.excluding_private_chat_conversations
+    end
     return reviewables if include_private_messages && !requester_only
 
-    denied_topics = Topic.with_deleted.private_messages
-    if include_private_messages
-      member_topics = Topic.with_deleted.private_messages_for_user(@user).select(:id)
-      denied_topics = denied_topics.where.not(id: member_topics)
-    end
-    reviewables.where("topic_id IS NULL OR topic_id NOT IN (?)", denied_topics.select(:id))
+    reviewables.excluding_private_conversations(include_private_messages ? @user : nil)
   end
 
   delegate :exists, :data_id, to: :class, private: true

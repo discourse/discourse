@@ -44,7 +44,10 @@ class PostMover
       raise Discourse::InvalidParameters
     end
 
-    Topic.transaction { move_posts_to topic }
+    first_topic_id, second_topic_id = [original_topic.id, topic.id].sort
+    PostCreator.with_topic_lock(first_topic_id) do
+      PostCreator.with_topic_lock(second_topic_id) { Topic.transaction { move_posts_to topic } }
+    end
     add_allowed_users(participants) if participants.present? && @move_to_pm
     enqueue_jobs(topic)
     topic
@@ -67,25 +70,27 @@ class PostMover
     archetype = @move_to_pm ? Archetype.private_message : Archetype.default
 
     topic =
-      Topic.transaction do
-        new_topic =
-          Topic.create!(
-            user: post.user,
-            acting_user: user,
-            title: title,
-            category_id: category_id,
-            created_at: post.created_at,
-            archetype: archetype,
-          )
-        if tag_ids.present?
-          DiscourseTagging.tag_topic_by_ids(new_topic, Guardian.new(user), tag_ids)
-        elsif tags.present?
-          DiscourseTagging.tag_topic_by_names(new_topic, Guardian.new(user), tags)
+      PostCreator.with_topic_lock(original_topic.id) do
+        Topic.transaction do
+          new_topic =
+            Topic.create!(
+              user: post.user,
+              acting_user: user,
+              title: title,
+              category_id: category_id,
+              created_at: post.created_at,
+              archetype: archetype,
+            )
+          if tag_ids.present?
+            DiscourseTagging.tag_topic_by_ids(new_topic, Guardian.new(user), tag_ids)
+          elsif tags.present?
+            DiscourseTagging.tag_topic_by_names(new_topic, Guardian.new(user), tags)
+          end
+          move_posts_to new_topic
+          watch_new_topic
+          update_topic_excerpt new_topic
+          new_topic
         end
-        move_posts_to new_topic
-        watch_new_topic
-        update_topic_excerpt new_topic
-        new_topic
       end
     enqueue_jobs(topic)
     DiscourseEvent.trigger(:topic_created, topic, @options, user, continue_on_error: true)

@@ -36,7 +36,9 @@ module DiscourseAi
           topic_id = parameters[:topic_id]
           guardian = read_guardian(require_private_conversation: true)
           topic = TopicViewStatsQuery.find_topic(topic_id:, guardian:)
-          return { status: "not_found", topic_id: } unless topic
+          unless topic && can_read_target_topic?(topic, guardian)
+            return { status: "not_found", topic_id: }
+          end
 
           from = parse_date(parameters[:from])
           to = parse_date(parameters[:to])

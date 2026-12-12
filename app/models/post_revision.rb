@@ -50,7 +50,7 @@ class PostRevision < ActiveRecord::Base
     return unless post
 
     topic = Topic.with_deleted.find_by(id: post.topic_id)
-    return unless topic
+    return unless topic && guardian.can_see?(topic)
 
     post.association(:topic).target = topic
     return if (post.trashed? || topic.trashed?) && !guardian.can_moderate_topic?(topic)
@@ -59,6 +59,8 @@ class PostRevision < ActiveRecord::Base
   end
 
   def self.find_visible_for(post, guardian, number: nil)
+    return if post.hidden? && !guardian.can_view_hidden_post_revisions?
+
     revision =
       if number
         find_by(post_id: post.id, number:)

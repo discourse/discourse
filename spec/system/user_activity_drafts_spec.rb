@@ -6,6 +6,22 @@ describe "User activity drafts" do
 
   before { sign_in(user) }
 
+  it "lets the draft owner discard an older draft after its topic is deleted" do
+    topic = Fabricate(:topic)
+    draft_key = topic.draft_key
+    Draft.set(user, draft_key, 0, { reply: "An old draft reply", action: "reply" }.to_json)
+    topic.destroy!
+
+    drafts_page.visit(user)
+    expect(drafts_page).to have_drafts(count: 1)
+    drafts_page.select_draft(0)
+    drafts_page.click_bulk_delete
+    page.find(".dialog-footer .btn-danger").click
+
+    expect(drafts_page).to have_no_drafts
+    expect(Draft).not_to exist(user:, draft_key:)
+  end
+
   describe "bulk selection functionality" do
     before do
       # Create some drafts for testing

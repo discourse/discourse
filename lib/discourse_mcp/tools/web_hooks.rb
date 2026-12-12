@@ -398,15 +398,17 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
+          optional: %w[pending],
           webhook_id: SchemaDefinition.integer,
           event_id: SchemaDefinition.integer,
           attempted: SchemaDefinition::BOOLEAN,
           delivery_succeeded: SchemaDefinition::BOOLEAN,
+          pending: SchemaDefinition::BOOLEAN,
           event: WebHookSupport::EVENT_SCHEMA,
         )
 
       def self.call(arguments:, request_context:)
-        event =
+        redelivery =
           WebHookAdministration.redeliver(
             guardian: request_context.guardian,
             webhook_id: arguments.fetch("webhook_id"),
@@ -415,13 +417,16 @@ module DiscourseMcp
             expected_event_status: arguments.fetch("expected_event_status"),
             confirmations: arguments,
           )
-        ToolHelpers.text_and_structured(
+        event = redelivery.event
+        result = {
           webhook_id: event.web_hook_id,
           event_id: event.id,
-          attempted: true,
-          delivery_succeeded: event.status.between?(200, 299),
+          attempted: redelivery.attempted,
+          delivery_succeeded: redelivery.attempted && event.status.between?(200, 299),
           event: WebHookSupport.event_json(event, event.web_hook),
-        )
+        }
+        result[:pending] = true unless redelivery.attempted
+        ToolHelpers.text_and_structured(result)
       rescue WebHookAdministration::Failure => error
         raise ToolError, WebHookSupport.error_message(error)
       end

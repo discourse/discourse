@@ -13,11 +13,11 @@ module DiscourseAi
         end
 
         def self.name
-          "discourse_list_categories"
+          "categories"
         end
 
         def self.legacy_names
-          ["categories"]
+          ["discourse_list_categories"]
         end
 
         def self.translation_key

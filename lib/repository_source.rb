@@ -132,7 +132,7 @@ module RepositorySource
     nil
   end
 
-  def version(guardian:)
+  def version(guardian:, require_working_tree_status: true)
     guardian.ensure_is_admin!
 
     reported = Discourse.git_version
@@ -149,13 +149,19 @@ module RepositorySource
       source_revision: revision,
       revision_basis: revision == reported ? "server_reported_revision" : "checkout_head_fallback",
       checkout_revision: head,
-      working_tree_changed: git("status", "--porcelain", "--untracked-files=no").first.present?,
+      working_tree_changed: working_tree_changed(required: require_working_tree_status),
       public_repository: "https://github.com/discourse/discourse",
       public_permalink_verified: false,
       runtime_snapshot_verified: false,
       note:
         "Committed mode reads the reported revision, not latest main. Working-tree mode reads tracked files currently on disk, which may include unpublished edits. Neither verifies what every running process has loaded. Separately checked-out plugin repositories are not included. Links use the public core repository; unpublished local commits may not exist there.",
     }
+  end
+
+  def working_tree_changed(required:)
+    git("status", "--porcelain", "--untracked-files=no").first.present?
+  rescue Error
+    raise if required
   end
 
   def path(value)
@@ -174,14 +180,11 @@ module RepositorySource
   def read(path, mode, revision)
     if mode == "working_tree"
       git("ls-files", "--error-unmatch", "--", path)
-      file = Rails.root.join(path)
-      unless file.file? && !file.symlink? &&
-               file.realpath.to_s.start_with?(Rails.root.realpath.to_s + "/")
-        raise Error.new(:source_path_unavailable)
-      end
-      self.path(file.realpath.relative_path_from(Rails.root.realpath).to_s)
+      file = working_tree_file(path)
       raise Error.new(:source_too_large) if file.size > MAX_FILE_BYTES
       content = file.read(MAX_FILE_BYTES + 1)
+      return "" if content.nil?
+
       raise Error.new(:source_too_large) if content.bytesize > MAX_FILE_BYTES
       content.force_encoding(Encoding::UTF_8).scrub
     else
@@ -193,8 +196,22 @@ module RepositorySource
     raise Error.new(:source_path_unavailable)
   end
 
+  def working_tree_file(path)
+    file = Rails.root.join(path)
+    raise Error.new(:source_path_unavailable) unless file.file? && !file.symlink?
+
+    root = Rails.root.realpath
+    resolved = file.realpath
+    raise Error.new(:source_path_unavailable) unless resolved.to_s.start_with?(root.to_s + "/")
+    self.path(resolved.relative_path_from(root).to_s)
+    file
+  rescue Errno::ENOENT, Errno::EACCES, Errno::ELOOP
+    raise Error.new(:source_path_unavailable)
+  end
+
   def public_url(revision, path, line)
-    "https://github.com/discourse/discourse/blob/#{revision}/#{URI::DEFAULT_PARSER.escape(path)}#L#{line}"
+    encoded_path = path.split("/").map { |segment| URI.encode_uri_component(segment) }.join("/")
+    "https://github.com/discourse/discourse/blob/#{revision}/#{encoded_path}#L#{line}"
   end
 
   def read_page(guardian:, path:, mode: "committed", start_line: 1, max_lines: 150)
@@ -207,7 +224,7 @@ module RepositorySource
     end
 
     path = self.path(path)
-    source = version(guardian:)
+    source = version(guardian:, require_working_tree_status: false)
     lines = read(path, mode, source[:source_revision]).lines
     selected = start_line <= lines.size ? lines.slice(start_line - 1, max_lines) : []
     content = selected.join
@@ -234,34 +251,38 @@ module RepositorySource
       raise Discourse::InvalidParameters
     end
 
-    source = version(guardian:)
+    source = version(guardian:, require_working_tree_status: false)
     command = ["grep", "-n", "-I", "-F", "--no-color", "-e", query]
     command << source[:source_revision] if mode == "committed"
     output, truncated = git(*command, "--", *SEARCH_PATHS, truncate: true, literal_pathspecs: false)
+    lines = output.lines
+    lines.pop if truncated && !lines.last&.end_with?("\n")
     matches =
-      output.lines.filter_map do |line|
+      lines.filter_map do |line|
         line = line.delete_prefix("#{source[:source_revision]}:") if mode == "committed"
         path, number, content = line.split(":", 3)
         next unless number&.match?(/\A\d+\z/)
 
         self.path(path)
-        if mode == "working_tree"
-          file = Rails.root.join(path)
-          next if file.symlink? || !file.realpath.to_s.start_with?(Rails.root.realpath.to_s + "/")
-          self.path(file.realpath.relative_path_from(Rails.root.realpath).to_s)
-        end
+        working_tree_file(path) if mode == "working_tree"
         {
           path:,
           line: number.to_i,
           content: content.to_s.chomp.truncate(1000),
           public_url: (public_url(source[:source_revision], path, number) if mode == "committed"),
         }
-      rescue Error, Errno::ENOENT
+      rescue Error
         nil
       end
 
     { source:, mode:, matches: matches.first(limit), truncated: truncated || matches.size > limit }
   end
 
-  private_class_method :git, :kill, :path, :read, :public_url
+  private_class_method :git,
+                       :kill,
+                       :working_tree_changed,
+                       :path,
+                       :read,
+                       :working_tree_file,
+                       :public_url
 end

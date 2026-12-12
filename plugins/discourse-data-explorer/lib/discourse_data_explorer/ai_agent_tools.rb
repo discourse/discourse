@@ -21,13 +21,16 @@ module DiscourseDataExplorer
 
       def self.signature
         signature_from_schema(
-          description: "Read the definition of a saved Data Explorer query as an administrator.",
-          input_schema: McpTools::GetQuery::INPUT_SCHEMA,
+          description: "Read a saved or built-in Data Explorer query as an administrator.",
+          input_schema:
+            DiscourseMcp::SchemaDefinition.object(id: DiscourseMcp::SchemaDefinition.integer),
         )
       end
 
       def invoke
         read_as_admin do |guardian, args|
+          raise Discourse::InvalidAccess unless self.class.available?
+
           query = QueryOperations.find_visible!(args.fetch("id"), guardian:, admin: true)
           {
             id: query.id,
@@ -76,6 +79,8 @@ module DiscourseDataExplorer
 
       def invoke
         guardian = requester_guardian!
+        return error_response(I18n.t("invalid_access")) unless self.class.available?
+
         args = schema_arguments!
         result =
           QueryOperations.run(

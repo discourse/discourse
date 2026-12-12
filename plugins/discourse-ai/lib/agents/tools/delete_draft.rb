@@ -44,7 +44,7 @@ module DiscourseAi
         rescue Draft::PrivateMessageNotAllowed
           error_response(I18n.t("discourse_ai.ai_bot.forum_write.private_draft_disabled"))
         rescue Draft::TopicNotFound
-          error_response(I18n.t("mcp.errors.topic_not_found"))
+          error_response(I18n.t("discourse_ai.ai_bot.forum_write.draft_cleanup_from_activity"))
         rescue Draft::OutOfSequence
           error_response(I18n.t("mcp.errors.draft_sequence_conflict"))
         rescue Discourse::InvalidAccess

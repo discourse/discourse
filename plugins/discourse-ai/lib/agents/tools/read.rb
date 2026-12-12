@@ -76,11 +76,11 @@ module DiscourseAi
         end
 
         def self.name
-          "discourse_read_topic"
+          "read"
         end
 
         def self.legacy_names
-          ["read"]
+          ["discourse_read_topic"]
         end
 
         def self.translation_key
@@ -134,14 +134,17 @@ module DiscourseAi
             limit = TopicReadQuery::MAX_SELECTION_SIZE
           end
 
+          guardian = read_guardian(require_private_conversation: page_requested)
           page =
             TopicReadQuery.call(
               topic_id: query_topic_id,
-              guardian: read_guardian(require_private_conversation: page_requested),
+              guardian:,
               limit:,
               start_post_number:,
               post_numbers:,
-            )
+            ) do |topic|
+              return not_found if page_requested && !can_read_target_topic?(topic, guardian)
+            end
           return not_found unless page
 
           topic = page.topic
@@ -200,6 +203,8 @@ module DiscourseAi
           result = { topic_id: topic_id, content: truncated_content.squish }
           result[:post_numbers] = post_numbers if post_numbers.present?
           result
+        rescue AuthenticationRequired
+          error_response(I18n.t("invalid_access"))
         end
 
         protected
@@ -211,13 +216,14 @@ module DiscourseAi
         private
 
         def read_selection(arguments, not_found)
+          guardian = read_guardian(require_private_conversation: true)
           selection =
             TopicPostSelectionQuery.call(
               **arguments.except(:topic_id, :selection_mode),
               topic_id:,
-              guardian: read_guardian(require_private_conversation: true),
+              guardian:,
               selection_mode: arguments[:selection_mode],
-            )
+            ) { |topic| return not_found unless can_read_target_topic?(topic, guardian) }
           return not_found unless selection
 
           @title = selection.topic.title

@@ -3,7 +3,7 @@
 module DiscourseAi
   module Agents
     module Tools
-      class SilenceUser < Tool
+      class SilenceUser < UserRestrictionTool
         MAX_DURATION_DAYS = UserModerationActions::MAX_DURATION_DAYS
 
         def self.signature
@@ -71,7 +71,11 @@ module DiscourseAi
         # checked here — it is enforced against the approving moderator in
         # #invoke.
         def validation_error
-          if User.find_by_username(parameters[:username]).blank?
+          if (error = super)
+            return error
+          end
+
+          if target_user.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.silence_user.errors.not_found"))
           end
 
@@ -98,7 +102,7 @@ module DiscourseAi
         end
 
         def approval_title
-          user = User.find_by_username(parameters[:username])
+          user = target_user
           return super if user.blank?
 
           I18n.t("discourse_ai.ai_bot.chat_tool_approval.silence_title", username: user.username)
@@ -130,7 +134,7 @@ module DiscourseAi
         private
 
         def perform_silence
-          user = User.find_by_username(parameters[:username])
+          user = target_user
 
           result =
             UserModerationActions.change(

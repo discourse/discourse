@@ -28,25 +28,39 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          super
+        rescue Discourse::InvalidParameters
+          error_response(I18n.t("discourse_ai.ai_bot.forum_write.invalid_topic_pin"))
+        end
+
         def invoke
           guardian = requester_guardian!
           topic = Topic.find_by(id: integer_parameter!(:topic_id))
-          if !topic || !guardian.can_see?(topic)
-            return error_response(I18n.t("mcp.errors.topic_not_found"))
-          end
-          ensure_topic_write_access!(topic, guardian)
+          raise Discourse::NotFound unless topic
 
-          TopicStatusUpdater.set_pin(topic:, guardian:, mode: parameters[:mode])
+          TopicStatusUpdater.set_pin(topic:, guardian:, mode: parameters[:mode]) do |current|
+            ensure_topic_write_access!(current, guardian)
+          end
           {
             topic_id: topic.id,
             pinned: topic.pinned_at.present?,
             pinned_globally: topic.pinned_globally,
             pinned_until: topic.pinned_until&.iso8601,
           }
+        rescue Discourse::NotFound
+          error_response(I18n.t("mcp.errors.topic_not_found"))
         rescue Discourse::InvalidAccess
           error_response(I18n.t("invalid_access"))
         rescue Discourse::InvalidParameters
           error_response(I18n.t("discourse_ai.ai_bot.forum_write.invalid_topic_pin"))
+        end
+
+        private
+
+        def validate_approval_destinations!(guardian)
+          topic = super
+          TopicStatusUpdater.ensure_can_pin!(topic, guardian:, mode: parameters[:mode])
         end
       end
     end

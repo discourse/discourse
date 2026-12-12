@@ -25,6 +25,19 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          error = super
+          return error if error
+
+          args = schema_arguments!
+          setting = SiteSettingAdministration.writable_setting!(args.fetch("setting"))
+          value = args.fetch("operation") == "reset_to_default" ? setting[:default] : args["value"]
+          ensure_plugin_allows_change!(setting.fetch(:setting), value, requester_guardian!)
+          nil
+        rescue SiteSettingAdministration::Failure => error
+          setting_error(error)
+        end
+
         def invoke
           administer_site do |guardian, args|
             setting_name = args.fetch("setting")
@@ -36,7 +49,7 @@ module DiscourseAi
                 expected_current_value: args.fetch("expected_current_value"),
                 confirm_required_setting: args.fetch("confirm_required_setting", false),
                 **args.slice("value").symbolize_keys,
-              )
+              ) { |value| ensure_plugin_allows_change!(setting_name, value, guardian) }
             {
               updated: true,
               setting: setting_name,
@@ -46,6 +59,22 @@ module DiscourseAi
             }
           end
         rescue SiteSettingAdministration::Failure => error
+          setting_error(error)
+        end
+
+        private
+
+        def ensure_plugin_allows_change!(setting, value, guardian)
+          error =
+            ChangeSiteSetting.plugin_veto(
+              setting.to_sym,
+              SiteSettingAdministration.normalize(value).strip,
+              guardian,
+            )
+          raise SiteSettingAdministration::Failure.new(message: error) if error.present?
+        end
+
+        def setting_error(error)
           error_response(
             error.code ? I18n.t("mcp.errors.#{error.code}", **error.details) : error.message,
           )

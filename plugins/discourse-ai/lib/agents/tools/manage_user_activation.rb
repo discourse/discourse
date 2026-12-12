@@ -33,17 +33,33 @@ module DiscourseAi
             return error
           end
 
-          schema_arguments!
+          args = schema_arguments!
+          user = User.find_by_username(args.fetch("username"))
+          return error_response(I18n.t("mcp.errors.user_not_found")) unless user
+
+          @approval_user_id = user.id
           nil
         rescue Discourse::InvalidParameters
           error_response(I18n.t("discourse_ai.ai_bot.community_tools.invalid_user_arguments"))
         end
 
+        def parameters_for_approval
+          super.merge(approval_user_id: @approval_user_id)
+        end
+
         def invoke
           guardian = requester_guardian!
           guardian.ensure_is_staff!
-          args = schema_arguments!
-          user = User.find_by_username(args.fetch("username"))
+          args =
+            schema_arguments!(
+              context.reviewable_id ? parameters.except(:approval_user_id) : parameters,
+            )
+          user =
+            if context.reviewable_id
+              User.find_by(id: parameters[:approval_user_id])
+            else
+              User.find_by_username(args.fetch("username"))
+            end
           return error_response(I18n.t("mcp.errors.user_not_found")) unless user
 
           action = args.fetch("action")

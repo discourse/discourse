@@ -143,7 +143,7 @@ RSpec.describe DiscourseAi::Agents::Agent do
     tools = rendered.tools
 
     expect(tools.find { |t| t.name == "search" }).to be_present
-    expect(tools.find { |t| t.name == "discourse_list_tags" }).to be_present
+    expect(tools.find { |t| t.name == "tags" }).to be_present
 
     # needs to be configured so it is not available
     expect(tools.find { |t| t.name == "image" }).to be_nil
@@ -536,6 +536,24 @@ RSpec.describe DiscourseAi::Agents::Agent do
 
     def prompt_tool_names(prompt)
       prompt.tools.map(&:name)
+    end
+
+    it "keeps a saved custom tool when its name matches the MCP topic reader" do
+      custom_tool = Fabricate(:ai_tool, tool_name: "discourse_read_topic", enabled: true)
+      agent =
+        Fabricate(
+          :ai_agent,
+          tools: ["Read", ["custom-#{custom_tool.id}", {}, true]],
+        ).class_instance.new
+
+      expect(prompt_tool_names(agent.craft_prompt(with_cc))).to contain_exactly(
+        "read",
+        custom_tool.tool_name,
+      )
+      call = DiscourseAi::Completions::ToolCall.new(id: "custom", name: custom_tool.tool_name)
+      expect(
+        agent.find_tool(call, bot_user: Discourse.system_user, llm: nil, context: with_cc),
+      ).to be_a(DiscourseAi::Agents::Tools::Custom)
     end
 
     context "when a agent has no uploads" do

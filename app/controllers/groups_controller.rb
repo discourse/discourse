@@ -212,9 +212,7 @@ class GroupsController < ApplicationController
     guardian.ensure_can_see_group_members!(group)
 
     limit = fetch_limit_from_params(default: MEMBERS_DEFAULT_PAGE_SIZE, max: MEMBERS_MAX_PAGE_SIZE)
-    offset = params[:offset].to_i
-
-    raise Discourse::InvalidParameters.new(:offset) if offset < 0
+    offset = GroupDirectoryQuery.validate_offset!(params[:offset].to_i)
 
     dir = params[:asc].to_s == "true" ? "ASC" : "DESC"
     order = "NOT group_users.owner"

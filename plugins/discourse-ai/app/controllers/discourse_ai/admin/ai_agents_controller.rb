@@ -14,10 +14,13 @@ module DiscourseAi
         agents =
           AiAgent
             .ordered
-            .includes(:user, :uploads, :rag_document_sources, ai_agent_mcp_servers: :ai_mcp_server)
+            .includes(:user, :uploads, :rag_document_sources, :ai_agent_mcp_servers)
             .to_a
         external_setups = external_setups_for(agents)
-        ai_agents = agents.map { |agent| serialize_agent(agent, external_setups:) }
+        mcp_servers_by_id =
+          AiMcpServer.where(enabled: true).includes(:oauth_token).order(:name).index_by(&:id)
+        ai_agents =
+          agents.map { |agent| serialize_agent(agent, external_setups:, mcp_servers_by_id:) }
 
         tools =
           DiscourseAi::Agents::Agent.all_available_tools.map do |tool|
@@ -51,12 +54,7 @@ module DiscourseAi
         end
 
         llms = DiscourseAi::Configuration::LlmEnumerator.values_for_serialization
-        mcp_servers =
-          AiMcpServer
-            .where(enabled: true)
-            .includes(:oauth_token)
-            .order(:name)
-            .map { |server| serialize_mcp_server(server) }
+        mcp_servers = mcp_servers_by_id.values.map { |server| serialize_mcp_server(server) }
 
         sorted_tools = tools.sort_by { |t| t.try(:name) || t[:name] || "" }
 
@@ -726,11 +724,11 @@ module DiscourseAi
         render json: { ai_agent: serialize_agent(agent, external_setups:), **extra }, status:
       end
 
-      def serialize_agent(agent, external_setups:)
+      def serialize_agent(agent, external_setups:, mcp_servers_by_id: nil)
         if agent.external_bot?
           ExternalAiAgentSerializer.new(agent, root: false, setup: external_setups.fetch(agent.id))
         else
-          LocalizedAiAgentSerializer.new(agent, root: false)
+          LocalizedAiAgentSerializer.new(agent, root: false, mcp_servers_by_id:)
         end
       end
 

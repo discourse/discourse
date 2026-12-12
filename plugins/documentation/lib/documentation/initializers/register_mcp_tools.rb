@@ -71,14 +71,15 @@ module ::Documentation
 
         if defined?(DiscourseAi)
           require_relative "../ai_agent_tools"
-          DiscourseAi.register_tools(
-            [
-              Documentation::AiAgentTools::ReadDocumentationIndex,
-              Documentation::AiAgentTools::ListUnindexedDocumentationTopics,
-              Documentation::AiAgentTools::EditDocumentationIndex,
-            ],
-            plugin:,
-          )
+          index_tools = [
+            Documentation::AiAgentTools::ReadDocumentationIndex,
+            Documentation::AiAgentTools::ListUnindexedDocumentationTopics,
+            Documentation::AiAgentTools::EditDocumentationIndex,
+          ]
+          DiscourseAi.register_tools(index_tools, plugin:)
+          plugin.register_modifier(:ai_agent_available_tools) do |tools|
+            tools.reject { |tool| index_tools.include?(tool) && !tool.available? }
+          end
         end
       end
     end

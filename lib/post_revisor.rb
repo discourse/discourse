@@ -24,58 +24,86 @@ class PostRevisor
     edit_reason: nil,
     actor: guardian.user
   )
-    raise ContentEditNotAllowed unless guardian.can_edit_post?(post)
-    topic = post.topic
-    if title.present? && title != topic.title && !guardian.can_edit_topic?(topic)
-      raise TopicTitleChangeNotAllowed
+    topic_id = post.topic_id
+    PostCreator.with_topic_lock(topic_id) do
+      Post.transaction do
+        begin
+          post.lock!
+        rescue ActiveRecord::RecordNotFound
+          raise ContentEditNotAllowed
+        end
+        raise ContentEditNotAllowed if post.trashed? || post.topic_id != topic_id
+
+        topic = Topic.lock.find_by(id: topic_id)
+        raise ContentEditNotAllowed unless topic && guardian.can_see_topic?(topic)
+
+        post.topic = topic
+        raise ContentEditNotAllowed unless guardian.can_edit_post?(post)
+        if title.present? && title != topic.title && !guardian.can_edit_topic?(topic)
+          raise TopicTitleChangeNotAllowed
+        end
+
+        yield post if block_given?
+
+        updates = { raw:, title:, edit_reason: }.compact
+        new(post, topic).revise!(actor, updates, guardian:, defer_post_actions: true)
+      end
     end
-
-    yield post if block_given?
-
-    updates = { raw:, title:, edit_reason: }.compact
-    new(post, topic).revise!(actor, updates, guardian:)
   end
 
-  def self.update_topic_metadata!(topic:, guardian:, attributes:, original_values: {})
+  def self.update_topic_metadata!(
+    topic:,
+    guardian:,
+    attributes:,
+    original_values: {},
+    tag_guardian: guardian
+  )
     guardian.ensure_can_edit!(topic)
 
-    first_post = topic.first_post
-    raise TopicMetadataError.new(:not_found) unless first_post
+    PostCreator.with_topic_lock(topic.id) do
+      Topic.transaction do
+        first_post = Post.lock.find_by(topic_id: topic.id, post_number: 1)
+        raise TopicMetadataError.new(:not_found) unless first_post
 
-    Topic.transaction do
-      first_post.lock!
-      topic.lock!
-      guardian.ensure_can_edit!(topic)
-      yield topic if block_given?
+        begin
+          topic.lock!
+        rescue ActiveRecord::RecordNotFound
+          raise TopicMetadataError.new(:not_found)
+        end
+        raise TopicMetadataError.new(:not_found) if topic.trashed?
 
-      verify_original_topic_metadata!(topic, guardian, original_values)
-      attributes = topic_metadata_changes(topic, guardian, attributes)
-      shared_draft = topic.shared_draft
-      destination = attributes.delete(:category_id) if shared_draft
-      updated_fields = attributes.keys.map(&:to_s)
-      updated_fields << "category_id" if destination
-      raise TopicMetadataError.new(:nothing_to_update) if updated_fields.empty?
+        guardian.ensure_can_edit!(topic)
+        yield topic if block_given?
 
-      shared_draft.update!(category_id: destination) if destination
-      if attributes.present? &&
-           !new(first_post, topic).revise!(
-             guardian.user,
-             attributes,
-             validate_post: false,
-             guardian:,
-             defer_post_actions: true,
-           )
-        errors =
-          TopicCategoryChangeValidator.safe_revision_errors(
-            topic:,
-            guardian:,
-            category_changed: attributes.key?(:category_id),
-          )
-        raise TopicMetadataError.new(:revision_failed, errors.join(", "))
+        verify_original_topic_metadata!(topic, tag_guardian, original_values)
+        attributes = topic_metadata_changes(topic, guardian, attributes)
+        shared_draft = topic.shared_draft
+        destination = attributes.delete(:category_id) if shared_draft
+        updated_fields = attributes.keys.map(&:to_s)
+        updated_fields << "category_id" if destination
+        raise TopicMetadataError.new(:nothing_to_update) if updated_fields.empty?
+
+        shared_draft.update!(category_id: destination) if destination
+        if attributes.present? &&
+             !new(first_post, topic).revise!(
+               guardian.user,
+               attributes,
+               validate_post: false,
+               guardian:,
+               defer_post_actions: true,
+             )
+          errors =
+            TopicCategoryChangeValidator.safe_revision_errors(
+              topic:,
+              guardian:,
+              category_changed: attributes.key?(:category_id),
+            )
+          raise TopicMetadataError.new(:revision_failed, errors.join(", "))
+        end
+
+        topic.reload
+        updated_fields
       end
-
-      topic.reload
-      updated_fields
     end
   end
 
@@ -95,6 +123,9 @@ class PostRevisor
   def self.topic_metadata_changes(topic, guardian, attributes)
     changes = attributes.slice(:title, :category_id, :tags, :featured_link)
     changes.delete(:title) if changes[:title] == topic.title
+    if topic.shared_draft && changes[:category_id] == 0
+      changes[:category_id] = SiteSetting.uncategorized_category_id
+    end
     current_category_id = topic.shared_draft&.category_id || topic.category_id
     changes.delete(:category_id) if changes[:category_id].to_i == current_category_id.to_i
     changes.delete(:tags) if changes.key?(:tags) && tag_change_noop?(topic, changes[:tags])
@@ -287,12 +318,14 @@ class PostRevisor
 
       tc.record_change("category_id", current_category&.id, new_category&.id)
       tc.check_result(tc.topic.change_category_to_id(new_category_id, silent: tc.silent))
-      create_small_action_for_category_change(
-        topic: tc.topic,
-        user: tc.user,
-        old_category: current_category,
-        new_category: new_category,
-      )
+      DB.after_commit do
+        create_small_action_for_category_change(
+          topic: tc.topic,
+          user: tc.user,
+          old_category: current_category,
+          new_category: new_category,
+        )
+      end
     end
   end
 
@@ -575,32 +608,37 @@ class PostRevisor
 
     @should_bump_topic = false
 
-    Post.transaction do
-      if (expected_raw = @opts[:expected_raw])
-        locked_raw = Post.where(id: @post.id).lock("FOR UPDATE").pick(:raw)
-        if locked_raw != expected_raw
-          @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
-          @post_successfully_saved = false
-          raise ActiveRecord::Rollback
+    topic_id_for_unhide = @post.topic_id if editing_a_flagged_and_hidden_post? &&
+      !opts[:deleting_post] && !opts[:recovering_post]
+    PostCreator.with_topic_lock(topic_id_for_unhide) do
+      # deferred revisions need a rollback boundary inside the caller's transaction.
+      Post.transaction(requires_new: opts[:defer_post_actions]) do
+        if (expected_raw = @opts[:expected_raw])
+          locked_raw = Post.where(id: @post.id).lock("FOR UPDATE").pick(:raw)
+          if locked_raw != expected_raw
+            @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
+            @post_successfully_saved = false
+            raise ActiveRecord::Rollback
+          end
         end
+
+        revise_post
+
+        yield if block_given?
+        # TODO: these callbacks are being called in a transaction
+        # it is kind of odd, because the callback is called "before_edit"
+        # but the post is already edited at this point
+        # Trouble is that much of the logic of should I edit? is deeper
+        # down so yanking this in front of the transaction will lead to
+        # false positive.
+        plugin_callbacks
+
+        @should_bump_topic = @version_changed && successfully_saved_post_and_topic && should_bump?
+        revise_topic
+        advance_draft_sequence if !opts[:keep_existing_draft]
+
+        raise ActiveRecord::Rollback if !successfully_saved_post_and_topic
       end
-
-      revise_post
-
-      yield if block_given?
-      # TODO: these callbacks are being called in a transaction
-      # it is kind of odd, because the callback is called "before_edit"
-      # but the post is already edited at this point
-      # Trouble is that much of the logic of should I edit? is deeper
-      # down so yanking this in front of the transaction will lead to
-      # false positive.
-      plugin_callbacks
-
-      @should_bump_topic = @version_changed && successfully_saved_post_and_topic && should_bump?
-      revise_topic
-      advance_draft_sequence if !opts[:keep_existing_draft]
-
-      raise ActiveRecord::Rollback if !successfully_saved_post_and_topic
     end
 
     # bail out if the post or topic failed to save

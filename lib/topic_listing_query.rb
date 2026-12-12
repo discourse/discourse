@@ -33,7 +33,8 @@ class TopicListingQuery
     filter: nil,
     top_period: nil,
     page: 0,
-    per_page: DEFAULT_PER_PAGE
+    per_page: DEFAULT_PER_PAGE,
+    hot_as_daily_top: false
   )
     page = Discourse::Utils.exact_integer(page)
     per_page = Discourse::Utils.exact_integer(per_page)
@@ -48,24 +49,35 @@ class TopicListingQuery
     raise InvalidFilter.new(:filter_only_for_filtered_view) if view != "filtered" && filter.present?
     raise InvalidFilter.new(:top_period_only_for_top_view) if view != "top" && top_period
 
-    period = view == "hot" ? "daily" : (top_period || "weekly" if view == "top")
-    topics = topic_page(guardian, page:, per_page:, filter:, period:)
-    next_page = topic_page(guardian, page: (page + 1) * per_page, per_page: 1, filter:, period:)
-
-    Page.new(topics:, top_period: period, has_more: next_page.present?)
+    if view == "hot" && hot_as_daily_top
+      view = "top"
+      top_period = "daily"
+    end
+    period = top_period || "weekly" if view == "top"
+    topics = topic_page(guardian, view:, page:, per_page:, filter:, period:)
+    Page.new(topics: topics.first(per_page), top_period: period, has_more: topics.size > per_page)
   end
 
-  def self.topic_page(guardian, page:, per_page:, filter:, period:)
+  def self.topic_page(guardian, view:, page:, per_page:, filter:, period:)
     query =
       TopicQuery.new(
         guardian.user,
         guardian:,
         page:,
         per_page:,
+        lookahead: true,
         q: filter,
         include_filter_option_info: false,
       )
-    list = period ? query.list_top_for(period.to_sym) : query.list_filter
+    list =
+      case view
+      when "hot"
+        query.list_hot
+      when "top"
+        query.list_top_for(period.to_sym)
+      else
+        query.list_filter
+      end
     list.topics
   end
   private_class_method :topic_page

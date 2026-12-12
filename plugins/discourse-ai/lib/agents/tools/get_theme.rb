@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class GetTheme < SiteAdministrationReadTool
+        MAX_CODE_PAGE_BYTES = 64.kilobytes
+
         def self.name
           "discourse_get_theme"
         end
@@ -46,11 +48,22 @@ module DiscourseAi
 
         def invoke
           read_as_admin do |guardian, args|
-            theme = ThemeAdministration.get!(guardian, args.fetch("theme_id"))
-            fields = theme.theme_fields.sort_by(&:id)
+            theme = ThemeAdministration.get!(guardian, args.fetch("theme_id"), preload: false)
             offset = args.fetch("field_offset", 0)
             limit = args.fetch("field_limit", 20)
             include_code = options[:include_theme_code] && args.fetch("include_code", true)
+            fields =
+              theme
+                .theme_fields
+                .select(:id, :name, :target_id, :type_id, :upload_id)
+                .includes(:upload)
+                .order(:id)
+                .offset(offset)
+                .limit(limit + 1)
+                .to_a
+            page = fields.first(limit)
+            values = include_code ? bounded_field_values(theme, page) : {}
+            code_omitted = include_code && values.size != page.size
             {
               theme: {
                 id: theme.id,
@@ -62,21 +75,19 @@ module DiscourseAi
                 applies_to_default_theme: ThemeAdministration.applies_to_default_theme?(theme),
                 parent_theme_ids: theme.parent_theme_ids,
                 child_theme_ids: theme.child_theme_ids,
-                next_field_offset: (offset + limit if offset + limit < fields.size),
+                next_field_offset: (offset + limit if fields.size > limit),
+                **(code_omitted ? { code_omitted: true } : {}),
                 fields:
-                  fields
-                    .drop(offset)
-                    .first(limit)
-                    .map do |field|
-                      metadata = {
-                        name: field.name,
-                        target: Theme.lookup_target(field.target_id),
-                        file_path: field.file_path,
-                        upload_id: field.upload_id,
-                      }
-                      metadata[:value] = field.value if include_code
-                      metadata
-                    end,
+                  page.map do |field|
+                    metadata = {
+                      name: field.name,
+                      target: Theme.lookup_target(field.target_id),
+                      file_path: field.file_path,
+                      upload_id: field.upload_id,
+                    }
+                    metadata[:value] = values[field.id] if include_code && !code_omitted
+                    metadata
+                  end,
               },
             }
           end
@@ -85,6 +96,25 @@ module DiscourseAi
 
           key = error.code.is_a?(String) ? error.code : "mcp.errors.#{error.code}"
           error_response(I18n.t(key, **error.details))
+        end
+
+        private
+
+        def bounded_field_values(theme, page)
+          selected =
+            theme
+              .theme_fields
+              .where(id: page.map(&:id))
+              .select(
+                :id,
+                :value,
+                "COALESCE(SUM(OCTET_LENGTH(value)) OVER (), 0) AS page_code_bytes",
+              )
+          ThemeField
+            .from(selected, :theme_fields)
+            .where("page_code_bytes <= ?", MAX_CODE_PAGE_BYTES)
+            .pluck(:id, :value)
+            .to_h
         end
       end
     end

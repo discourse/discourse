@@ -37,6 +37,37 @@ RSpec.describe Chat::MessagesQuery do
   end
   fab!(:message_3) { Fabricate(:chat_message, chat_channel: channel, use_service: true) }
 
+  it "limits a page centered on a date or message to the requested total" do
+    around_message =
+      described_class.call(
+        guardian: current_user.guardian,
+        channel:,
+        centered_page_size: 1,
+        target_message_id: message_2.id,
+      )
+    expect(around_message).to eq(
+      past_messages: [],
+      future_messages: [],
+      target_message: message_2,
+      can_load_more_past: true,
+      can_load_more_future: true,
+    )
+
+    around_date =
+      described_class.call(
+        guardian: current_user.guardian,
+        channel:,
+        centered_page_size: 1,
+        target_date: 3.days.ago,
+      )
+    expect(around_date).to include(
+      past_messages: [],
+      future_messages: [message_1],
+      can_load_more_past: false,
+      can_load_more_future: true,
+    )
+  end
+
   context "when target_message_id provided" do
     let(:target_message) { message_2 }
     let(:target_message_id) { target_message.id }

@@ -744,7 +744,8 @@ module DiscourseMcp
         registry,
         "discourse_delete_draft",
         title: "Delete draft",
-        description: "Deletes one of the authenticated user's drafts at its current sequence.",
+        description:
+          "Deletes one of the authenticated user's drafts at its current sequence. If this tool cannot classify an older draft after its topic is deleted, the owner can discard it from Drafts on their Activity page.",
         implementation: Tools::DeleteDraft,
         annotations: DESTRUCTIVE,
         risk: :destructive,

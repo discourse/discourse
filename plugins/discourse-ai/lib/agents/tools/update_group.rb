@@ -4,6 +4,12 @@ module DiscourseAi
   module Agents
     module Tools
       class UpdateGroup < GroupAdministrationTool
+        APPROVAL_REQUIRED_FIELDS = %w[
+          automatic_membership_email_domains
+          grant_trust_level
+          public_admission
+        ].freeze
+
         def self.name
           "discourse_update_group"
         end
@@ -19,11 +25,22 @@ module DiscourseAi
           )
         end
 
+        def mandatory_approval?
+          super || APPROVAL_REQUIRED_FIELDS.any? { |field| parameters.key?(field.to_sym) }
+        end
+
         def invoke
           administer_groups do |guardian, args|
             group = visible_group!(guardian, args.fetch("group_id"))
             attributes = args.slice(*GroupUpdater.permitted_names(guardian, group:))
             return error_response(I18n.t("mcp.errors.group_update_required")) if attributes.empty?
+            if !context.reviewable_id && attributes.keys.intersect?(APPROVAL_REQUIRED_FIELDS)
+              return(
+                error_response(
+                  I18n.t("discourse_ai.ai_bot.community_tools.group_privilege_approval_required"),
+                )
+              )
+            end
 
             if !GroupUpdater.update(
                  guardian,

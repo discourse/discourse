@@ -83,10 +83,15 @@ module Chat
 
       def self.signature
         signature_with_schema(
-          description: "Read a page of messages in a visible chat channel.",
+          description:
+            "Read a page of messages in a visible chat channel. Deleted messages visible to moderators include a deletion time.",
           parameters: [
             { name: "channel_id", description: "Chat channel ID", type: "integer", required: true },
-            { name: "page_size", description: "Number of messages, from 1 to 50", type: "integer" },
+            {
+              name: "page_size",
+              description: "Number of messages, from 1 to 50. A centered page includes its target.",
+              type: "integer",
+            },
             { name: "target_message_id", description: "Optional message cursor", type: "integer" },
             {
               name: "direction",
@@ -134,6 +139,7 @@ module Chat
             },
             options: {
               track_view: false,
+              limit_centered_page: true,
             },
           )
         if result.failure?
@@ -142,7 +148,7 @@ module Chat
 
         rows =
           Array(result.messages).map do |message|
-            {
+            row = {
               id: message.id,
               channel_id: message.chat_channel_id,
               user_id: message.user_id,
@@ -153,6 +159,8 @@ module Chat
               thread_id: message.thread_id,
               in_reply_to_id: message.in_reply_to_id,
             }
+            row[:deleted_at] = message.deleted_at.iso8601 if message.deleted_at
+            row
           end
         metadata = result.metadata || {}
         bounded_read_result(
@@ -218,8 +226,41 @@ module Chat
         )
       end
 
+      def validation_error
+        error = super
+        return error if error
+
+        message_arguments!(requester_guardian!)
+        nil
+      rescue RequesterConversationRequired
+        private_write_error
+      rescue Discourse::InvalidAccess, Discourse::InvalidParameters
+        error_response(I18n.t("discourse_ai.ai_bot.bundled_tools.chat_write_failed"))
+      end
+
       def invoke
         guardian = requester_guardian!
+        arguments = message_arguments!(guardian)
+        MessageRateLimiter.run!(guardian.user)
+        result =
+          Chat::CreateMessage.call(guardian:, params: arguments, options: { preserve_drafts: true })
+        if result.failure?
+          return error_response(I18n.t("discourse_ai.ai_bot.bundled_tools.chat_write_failed"))
+        end
+
+        record = result.message_instance
+        { id: record.id, channel_id: record.chat_channel_id, created_at: record.created_at.iso8601 }
+      rescue RequesterConversationRequired
+        private_write_error
+      rescue Discourse::InvalidAccess, Discourse::InvalidParameters
+        error_response(I18n.t("discourse_ai.ai_bot.bundled_tools.chat_write_failed"))
+      rescue RateLimiter::LimitExceeded => error
+        error_response(error.message)
+      end
+
+      private
+
+      def message_arguments!(guardian)
         raise Discourse::InvalidAccess unless self.class.available?
 
         channel = Chat::Channel.find_by(id: integer_parameter!(:channel_id))
@@ -239,29 +280,7 @@ module Chat
         in_reply_to_id = integer_parameter!(:reply_to_message_id) if parameters[
           :reply_to_message_id
         ]
-        MessageRateLimiter.run!(guardian.user)
-        result =
-          Chat::CreateMessage.call(
-            guardian:,
-            params: {
-              chat_channel_id: channel.id,
-              message:,
-              thread_id:,
-              in_reply_to_id:,
-            },
-          )
-        if result.failure?
-          return error_response(I18n.t("discourse_ai.ai_bot.bundled_tools.chat_write_failed"))
-        end
-
-        record = result.message_instance
-        { id: record.id, channel_id: record.chat_channel_id, created_at: record.created_at.iso8601 }
-      rescue RequesterConversationRequired
-        private_write_error
-      rescue Discourse::InvalidAccess, Discourse::InvalidParameters
-        error_response(I18n.t("discourse_ai.ai_bot.bundled_tools.chat_write_failed"))
-      rescue RateLimiter::LimitExceeded => error
-        error_response(error.message)
+        { chat_channel_id: channel.id, message:, thread_id:, in_reply_to_id: }
       end
     end
   end

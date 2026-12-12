@@ -151,8 +151,7 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         before_post_id = arguments["before_post_id"]
         replies_only = arguments.fetch("replies_only", false)
-        page_size =
-          Discourse::Utils.exact_integer(arguments.fetch("limit", LatestPostsQuery::PAGE_SIZE))
+        page_size = arguments.fetch("limit", LatestPostsQuery::PAGE_SIZE)
         page =
           LatestPostsQuery.new(
             user: request_context.user,
@@ -170,11 +169,11 @@ module DiscourseMcp
             end,
           meta: {
             before_post_id:,
-            upstream_page_size: page_size,
+            upstream_page_size: page.page_size,
             upstream_returned: page.scanned_count,
             returned: page.posts.length,
             has_more: nil,
-            page_was_full: page.scanned_count == page_size,
+            page_was_full: page.full?,
             next_before_post_id: page.next_before_post_id,
             replies_only_projection: replies_only,
             anonymous_cache_seconds: 60,

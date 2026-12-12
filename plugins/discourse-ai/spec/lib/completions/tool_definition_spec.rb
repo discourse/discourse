@@ -58,7 +58,7 @@ RSpec.describe DiscourseAi::Completions::ToolDefinition do
         name: "calculator",
         description: "Performs math operations",
         parameters: [],
-        extra_key: "should not be here",
+        legacy_names: "calculator_alias",
       }
 
       expect { described_class.from_hash(hash) }.to raise_error(ArgumentError, /Unexpected keys/)
@@ -117,6 +117,36 @@ RSpec.describe DiscourseAi::Completions::ToolDefinition do
 
   # Test case 4: Coercing string parameters
   describe "#coerce_parameters" do
+    it "coerces XML list members according to their schema without truncating invalid integers" do
+      tool =
+        described_class.from_hash(
+          name: "schema_lists",
+          description: "Lists with typed items",
+          json_schema: {
+            type: "object",
+            properties: {
+              "ids" => {
+                type: "array",
+                items: {
+                  type: "integer",
+                },
+              },
+              "flags" => {
+                type: "array",
+                items: {
+                  type: "boolean",
+                },
+              },
+            },
+          },
+        )
+
+      expect(tool.coerce_parameters(ids: '["12",2.5,"bad"]', flags: '["true",false,"bad"]')).to eq(
+        ids: [12, 2.5, "bad"],
+        flags: [true, false, "bad"],
+      )
+    end
+
     context "with string parameters" do
       let(:tool) do
         param =

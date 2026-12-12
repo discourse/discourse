@@ -8,6 +8,7 @@ module DiscourseAi
       # 10 minutes is enough for vast majority of cases
       # there is a small chance that some reasoning models may take longer
       MAX_STREAM_DELAY_SECONDS = 600
+      HTTP_REPLY_FRAME_INTERVAL = 0.1
 
       attr_reader :bot
 
@@ -371,47 +372,81 @@ module DiscourseAi
         schedule_bot_reply(post, authorization_user: authorization_user) if can_attach?(post)
       end
 
-      def title_playground(post, user)
+      def title_playground(post, user, allow_reply: nil)
         ConversationTitler.call(
           post,
           llm_model: bot.model,
           bot_user: bot.bot_user,
           user:,
           vision: include_image_uploads?,
+          allow_reply:,
         )
       end
 
-      def reply_to_chat_message(message, channel, context_post_ids, **options)
+      def reply_to_chat_message(message, channel, context_post_ids, allow_reply: nil, **options)
         ReplyLock.synchronize(
           "discourse_ai:reply:chat:#{channel.id}:#{message.thread_id || "channel"}",
-        ) { reply_to_chat_message_unlocked(message, channel, context_post_ids, **options) }
+        ) do
+          return if allow_reply && !allow_reply.call
+
+          reply_to_chat_message_unlocked(
+            message,
+            channel,
+            context_post_ids,
+            allow_reply:,
+            **options,
+          )
+        end
       end
 
       # Posts the queued tool action as its own chat message carrying the
       # Approve/Reject blocks, in the same thread as the bot's reply so it sits
       # with the conversation. It must be a fresh message (not an edit of the
       # reply): the chat client only renders blocks present at message creation.
-      # Scoped to bot direct-message channels; elsewhere the reviewable is still
-      # created and remains actionable from /review.
+      # Only direct messages get inline actions. Restricted category channels
+      # can display a generic notice that links to the review queue.
       def post_chat_tool_approval(info, channel:, guardian:, thread_id:, fallback_in_reply_to_id:)
-        return if !channel.direct_message_channel?
+        direct_message = channel.direct_message_channel?
+        return if !direct_message && !(info[:queue_only_chat] && channel.read_restricted?)
 
-        ChatSDK::Message.create(
-          raw: info[:details],
-          channel_id: channel.id,
-          guardian: guardian,
-          thread_id: thread_id,
-          in_reply_to_id: thread_id ? nil : fallback_in_reply_to_id,
-          force_thread: thread_id.blank?,
-          enforce_membership: !channel.direct_message_channel?,
-          blocks:
-            DiscourseAi::AiBot::ChatToolApproval.pending_blocks(info[:reviewable_id], info: info),
-        )
+        message =
+          ChatSDK::Message.create(
+            raw: info[:details],
+            channel_id: channel.id,
+            guardian: guardian,
+            thread_id: thread_id,
+            in_reply_to_id: direct_message && !thread_id ? fallback_in_reply_to_id : nil,
+            force_thread: direct_message && thread_id.blank?,
+            enforce_membership: !direct_message,
+            blocks:
+              (
+                unless info[:queue_only_chat]
+                  DiscourseAi::AiBot::ChatToolApproval.pending_blocks(
+                    info[:reviewable_id],
+                    info: info,
+                  )
+                end
+              ),
+          )
+        if message && info[:queue_only_chat]
+          message.custom_fields[ChatToolApproval::QUEUE_NOTICE_FIELD] = info[:reviewable_id].to_s
+          message.save_custom_fields
+        end
+        # handle a review queue decision that raced with posting the card
+        if ReviewableAiToolAction.where(
+             id: info[:reviewable_id],
+             status: %i[approved rejected],
+           ).exists?
+          Jobs.enqueue(:resume_ai_tool_approval, reviewable_id: info[:reviewable_id])
+        end
+        message
       end
 
-      def reply_to(post, **options, &block)
+      def reply_to(post, allow_reply: nil, **options, &block)
         ReplyLock.synchronize("discourse_ai:reply:topic:#{post.topic_id}") do
-          reply_to_unlocked(post, **options, &block)
+          return if allow_reply && !allow_reply.call
+
+          reply_to_unlocked(post, allow_reply:, **options, &block)
         end
       end
 
@@ -449,6 +484,7 @@ module DiscourseAi
         message,
         channel,
         context_post_ids,
+        allow_reply: nil,
         custom_instructions: nil,
         additional_messages: []
       )
@@ -501,6 +537,12 @@ module DiscourseAi
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot
         context.messages.concat(additional_messages)
+        allow_reply ||=
+          private_reply_guard(
+            context,
+            reply_user_id: agent_user.id,
+          ) if channel.direct_message_channel?
+        context.allow_reply = allow_reply
 
         reply = nil
         guardian = agent_user.guardian
@@ -517,6 +559,7 @@ module DiscourseAi
             in_reply_to_id: in_reply_to_id,
             force_thread: force_thread,
             cancel_manager: context.cancel_manager,
+            allow_reply:,
           )
         streamer.track_tools(context)
 
@@ -534,6 +577,8 @@ module DiscourseAi
 
         reply = streamer.done(pending_approvals: pending_approvals.size)
         streamer = nil
+        return if allow_reply && !allow_reply.call
+
         if reply
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_NAME_FIELD] = bot.model.display_name
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_MODEL_ID_FIELD] = bot.model.id
@@ -546,6 +591,8 @@ module DiscourseAi
         end
 
         pending_approvals.each do |pending_approval|
+          break if allow_reply && !allow_reply.call
+
           post_chat_tool_approval(
             pending_approval,
             channel: channel,
@@ -562,6 +609,8 @@ module DiscourseAi
              error.reason == "cancelled"
           return
         end
+        return if allow_reply && !allow_reply.call
+
         partial_context = context&.partial_raw_context
         if streamer
           streamer.paragraph(error.message)
@@ -582,7 +631,9 @@ module DiscourseAi
                 partial_context.first[7],
               ]
             end
-            ChatMessageCustomPrompt.create!(message_id: reply.id, custom_prompt: preserved)
+            if !allow_reply || allow_reply.call
+              ChatMessageCustomPrompt.create!(message_id: reply.id, custom_prompt: preserved)
+            end
           end
         else
           ChatSDK::Message.create(
@@ -598,6 +649,7 @@ module DiscourseAi
         nil
       rescue LlmCreditAllocation::CreditLimitExceeded => e
         streamer&.stop_typing
+        return if allow_reply && !allow_reply.call
 
         reset_time = e.allocation&.formatted_reset_time || ""
         locale_key = message.user.admin? ? "limit_exceeded_admin" : "limit_exceeded_user"
@@ -625,7 +677,8 @@ module DiscourseAi
             )
           end
 
-        if context&.partial_raw_context.present?
+        if error_reply && context&.partial_raw_context.present? &&
+             (!allow_reply || allow_reply.call)
           entries = context.partial_raw_context
           entries << [error_message, agent_user.username, nil, nil, nil, nil, nil, entries.first[7]]
           ChatMessageCustomPrompt.create!(message_id: error_reply.id, custom_prompt: entries)
@@ -637,6 +690,7 @@ module DiscourseAi
 
       def reply_to_unlocked(
         post,
+        allow_reply: nil,
         custom_instructions: nil,
         additional_messages: [],
         whisper: nil,
@@ -653,6 +707,7 @@ module DiscourseAi
         feature_context: nil,
         authorization_user_id: nil,
         visibility_user: post.user,
+        conversation_modality: nil,
         &blk
       )
         # this is a multithreading issue
@@ -694,6 +749,8 @@ module DiscourseAi
             feature_name: feature_name.presence || "bot",
             allow_tool_discovery: feature_name.blank? || feature_name == "bot",
             feature_context: feature_context,
+            conversation_modality:,
+            authorization_user_id:,
             messages:
               DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(
                 post,
@@ -740,12 +797,20 @@ module DiscourseAi
 
         stream_reply = post.topic.private_message? if stream_reply.nil?
 
-        # we need to ensure agent user is allowed to reply to the pm
-        if post.topic.private_message? && add_user_to_pm
-          self.class.add_agent_to_private_message!(post.topic, reply_user)
+        if post.topic.private_message?
+          allow_reply ||=
+            private_reply_guard(
+              context,
+              reply_user_id: reply_user.id,
+              add_reply_user: add_user_to_pm,
+            )
+          self.class.add_agent_to_private_message!(post.topic, reply_user) if add_user_to_pm
         end
+        context.allow_reply = allow_reply
 
         if stream_reply
+          return if allow_reply && !allow_reply.call
+
           reply_post = existing_reply_post
 
           if !reply_post
@@ -760,11 +825,12 @@ module DiscourseAi
                 skip_guardian: true,
                 custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
               )
+            empty_reply_post = reply_post
           end
 
           save_ai_custom_fields(reply_post, authorization_user_id: authorization_user_id)
 
-          publish_update(reply_post, payload: { raw: reply.dup })
+          publish_update(reply_post, payload: { raw: reply.dup }, allow_reply:)
 
           redis_stream_key = "gpt_cancel:#{reply_post.id}"
           Discourse.redis.setex(redis_stream_key, MAX_STREAM_DELAY_SECONDS, 1)
@@ -778,13 +844,33 @@ module DiscourseAi
             end
 
           context.cancel_manager.add_callback(
-            lambda { reply_post.update!(raw: reply, cooked: PrettyText.cook(reply)) },
+            lambda do
+              if !allow_reply || allow_reply.call
+                reply_post.update!(raw: reply, cooked: PrettyText.cook(reply))
+              end
+            end,
           )
         end
 
         context.skip_show_thinking ||= !bot.agent.class.show_thinking
         post_streamer = PostStreamer.new(delay: Rails.env.test? ? 0 : 0.5) if stream_reply
         started_thinking = false
+
+        if blk && conversation_modality == :streaming
+          pending_http_text = +""
+          next_http_frame_at = nil
+          flush_http_text = ->(force: false) do
+            next if pending_http_text.empty?
+
+            now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            next if !force && next_http_frame_at && now < next_http_frame_at
+
+            block_text = pending_http_text
+            pending_http_text = +""
+            next_http_frame_at = now + HTTP_REPLY_FRAME_INTERVAL
+            blk.call(block_text) if !allow_reply || allow_reply.call
+          end
+        end
 
         new_custom_prompts =
           bot.reply(context) do |partial, placeholder, type|
@@ -813,18 +899,26 @@ module DiscourseAi
             raw << "\n\n" << placeholder if placeholder.present?
 
             if blk && type != :thinking && type != :partial_tool && type != :partial_invoke
-              blk.call(partial)
+              if flush_http_text && type.nil?
+                pending_http_text << partial
+                flush_http_text.call
+              else
+                flush_http_text&.call(force: true)
+                blk.call(partial) if !allow_reply || allow_reply.call
+              end
             end
 
             if post_streamer
               post_streamer.run_later do
                 Discourse.redis.expire(redis_stream_key, MAX_STREAM_DELAY_SECONDS)
-                publish_update(reply_post, payload: { raw: raw })
+                publish_update(reply_post, payload: { raw: raw }, allow_reply:)
               end
             end
           end
 
-        return if reply.blank? || silent_mode
+        flush_http_text&.call(force: true)
+
+        return if reply.blank? || silent_mode || (allow_reply && !allow_reply.call)
 
         if started_thinking
           reply << "\n\n</details>"
@@ -837,7 +931,8 @@ module DiscourseAi
 
           # land the final message prior to saving so we don't clash
           reply_post.cooked = PrettyText.cook(reply)
-          publish_final_update(reply_post)
+          publish_final_update(reply_post, allow_reply:)
+          return if allow_reply && !allow_reply.call
 
           reply_post.revise(
             bot.bot_user,
@@ -868,6 +963,8 @@ module DiscourseAi
             )
         end
 
+        return if allow_reply && !allow_reply.call
+
         # a bit messy internally, but this is how we tell
         is_thinking = new_custom_prompts.any? { |prompt| prompt[4].present? }
 
@@ -883,7 +980,7 @@ module DiscourseAi
         reply_completed = true
         reply_post
       rescue DiscourseAi::Completions::ContextPreparation::Error => error
-        return if silent_mode || error.reason == "cancelled"
+        return if silent_mode || error.reason == "cancelled" || (allow_reply && !allow_reply.call)
         failure_reply =
           "#{reply}#{started_thinking ? "\n\n</details>" : ""}\n\n#{error.message}".strip
         failure_reply = "#{original_reply_raw}\n\n#{error.message}" if existing_reply_post &&
@@ -907,11 +1004,17 @@ module DiscourseAi
               custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
             )
         end
-        persist_failure_evidence(reply_post, error.raw_context, previous_custom_prompts)
-        blk&.call(error.message)
+        persist_failure_evidence(
+          reply_post,
+          error.raw_context,
+          previous_custom_prompts,
+          allow_reply:,
+        )
+        flush_http_text&.call(force: true)
+        blk&.call(error.message) if !allow_reply || allow_reply.call
         nil
       rescue LlmCreditAllocation::CreditLimitExceeded => e
-        return if silent_mode
+        return if silent_mode || (allow_reply && !allow_reply.call)
 
         reset_time = e.allocation&.formatted_reset_time || ""
         locale_key = post.user.admin? ? "limit_exceeded_admin" : "limit_exceeded_user"
@@ -940,9 +1043,16 @@ module DiscourseAi
             )
         end
 
-        persist_failure_evidence(reply_post, context&.partial_raw_context, previous_custom_prompts)
+        persist_failure_evidence(
+          reply_post,
+          context&.partial_raw_context,
+          previous_custom_prompts,
+          allow_reply:,
+        )
         nil
       rescue => e
+        raise if allow_reply && !allow_reply.call
+
         if !reply_post && context&.partial_raw_context.present?
           details = e.message.to_s
           failure_reply =
@@ -970,27 +1080,116 @@ module DiscourseAi
             skip_revision: true,
           )
         end
-        persist_failure_evidence(reply_post, context&.partial_raw_context, previous_custom_prompts)
+        persist_failure_evidence(
+          reply_post,
+          context&.partial_raw_context,
+          previous_custom_prompts,
+          allow_reply:,
+        )
         raise e
       ensure
         context.cancel_manager.stop_monitor if context&.cancel_manager
 
-        # since we are skipping validations and jobs we
-        # may need to fix participant count
-        if reply_post && reply_post.topic && reply_post.topic.private_message? &&
-             reply_post.topic.participant_count < 2
-          reply_post.topic.update!(participant_count: 2)
-        end
         post_streamer&.finish(skip_callback: true)
-        publish_final_update(reply_post) if stream_reply
-        if reply_completed && reply_post && post.post_number == 1 && post.topic.private_message? &&
-             auto_set_title && !context.cancel_manager&.cancelled?
-          title_playground(reply_post, post.user)
+        publish_final_update(reply_post, allow_reply:) if stream_reply
+
+        if reply_post && allow_reply && !allow_reply.call
+          discard_empty_reply(empty_reply_post) if empty_reply_post
+        elsif reply_post
+          # since we are skipping validations and jobs we
+          # may need to fix participant count
+          if reply_post.topic&.private_message? && reply_post.topic.participant_count < 2
+            reply_post.topic.update!(participant_count: 2)
+          end
+          if reply_completed && post.post_number == 1 && post.topic.private_message? &&
+               auto_set_title && !context.cancel_manager&.cancelled?
+            title_playground(reply_post, post.user, allow_reply:)
+          end
         end
       end
 
-      def persist_failure_evidence(reply_post, entries, previous_custom_prompts = nil)
-        return if !reply_post || entries.blank?
+      def discard_empty_reply(post)
+        PostCreator.with_topic_lock(post.topic_id) do
+          Post.transaction do
+            placeholder =
+              Post.lock.find_by(
+                id: post.id,
+                topic_id: post.topic_id,
+                user_id: post.user_id,
+                raw: "",
+              )
+            next if !placeholder
+
+            PostDestroyer.new(
+              Discourse.system_user,
+              placeholder,
+              context: "Discarded empty AI reply",
+              skip_staff_log: true,
+            ).destroy
+          end
+        end
+      end
+
+      def private_reply_guard(context, reply_user_id:, add_reply_user: false)
+        return private_chat_reply_guard(context, reply_user_id) if context.channel_id
+
+        audience = ForumReplyAudience.find(context.topic_id, track_readers: true)
+        if audience && add_reply_user && audience.user_ids.exclude?(reply_user_id)
+          audience =
+            audience.with(
+              user_ids: audience.user_ids | [reply_user_id],
+              fingerprint: nil,
+              delivery_user_ids: audience.delivery_user_ids | [reply_user_id],
+            )
+        end
+        required_ids =
+          [context.user&.id, reply_user_id].select { |id| audience&.includes_reader?(id) }
+        lock = Mutex.new
+
+        lambda do |with_forum_audience: false|
+          lock.synchronize do
+            next false if !audience
+
+            current =
+              ForumReplyAudience.find(context.topic_id, track_readers: true, previous: audience)
+            # a reader who leaves cannot rejoin the same reply
+            if !current.equal?(audience)
+              audience =
+                if current && current.subset_of?(audience) &&
+                     required_ids.all? { |id| current.includes_reader?(id) }
+                  current
+                end
+            end
+            with_forum_audience ? audience : !!audience
+          end
+        end
+      end
+
+      def private_chat_reply_guard(context, reply_user_id)
+        tool = DiscourseAi::Agents::Tools::FindCategory
+        member_ids = tool.conversation_member_ids(context)&.to_set
+        required_ids = member_ids & [context.user&.id, reply_user_id] if member_ids
+        lock = Mutex.new
+
+        lambda do
+          lock.synchronize do
+            next false if !member_ids
+
+            current = ActiveRecord::Base.uncached { tool.conversation_member_ids(context)&.to_set }
+            member_ids =
+              (current if current && current.subset?(member_ids) && required_ids.subset?(current))
+            !!member_ids
+          end
+        end
+      end
+
+      def persist_failure_evidence(
+        reply_post,
+        entries,
+        previous_custom_prompts = nil,
+        allow_reply: nil
+      )
+        return if !reply_post || entries.blank? || (allow_reply && !allow_reply.call)
         preserved = (previous_custom_prompts || []).dup + entries
         if preserved.last && [nil, "model"].include?(preserved.last[2])
           preserved.last[0] = "#{preserved.last[0]}\n\n#{reply_post.raw}"
@@ -1051,17 +1250,15 @@ module DiscourseAi
         @available_bots ||= User.where(id: EntryPoint.historical_bot_user_ids)
       end
 
-      def publish_final_update(reply_post)
-        return if @published_final_update
-        if reply_post
-          publish_update(reply_post, payload: { cooked: reply_post.cooked, done: true })
-          # we subscribe at position -2 so we will always get this message
-          # moving all cooked on every page load is wasteful ... this means
-          # we have a benign message at the end, 2 is set to ensure last message
-          # is delivered
-          publish_update(reply_post, payload: { noop: true })
-          @published_final_update = true
-        end
+      def publish_final_update(reply_post, allow_reply: nil)
+        return if @published_final_update || !reply_post
+        audience = authorized_forum_audience(reply_post, allow_reply)
+        return if !audience
+
+        publish_forum_update(reply_post, { cooked: reply_post.cooked, done: true }, audience)
+        # clients subscribe at position -2 to receive the final message
+        publish_forum_update(reply_post, { noop: true }, audience)
+        @published_final_update = true
       end
 
       def can_attach?(post)
@@ -1096,23 +1293,28 @@ module DiscourseAi
         }
       end
 
-      def publish_update(bot_reply_post, payload:)
-        user_ids, group_ids =
-          Topic.uncached do
-            topic = Topic.find_by(id: bot_reply_post.topic_id)
-            [topic&.allowed_users&.pluck(:id), topic&.allowed_groups&.pluck(:id)]
+      def authorized_forum_audience(reply_post, allow_reply)
+        audience =
+          if allow_reply
+            allow_reply.call(with_forum_audience: true)
+          else
+            ForumReplyAudience.find(reply_post.topic_id, track_readers: true)
           end
-        return if user_ids.blank? && group_ids.blank?
+        audience if audience && audience.delivery_user_ids.present?
+      end
 
-        payload = { post_id: bot_reply_post.id, post_number: bot_reply_post.post_number }.merge(
-          payload,
-        )
+      def publish_update(reply_post, payload:, allow_reply: nil)
+        audience = authorized_forum_audience(reply_post, allow_reply)
+        publish_forum_update(reply_post, payload, audience) if audience
+      end
+
+      def publish_forum_update(reply_post, payload, audience)
+        payload = { post_id: reply_post.id, post_number: reply_post.post_number }.merge(payload)
 
         MessageBus.publish(
-          "discourse-ai/ai-bot/topic/#{bot_reply_post.topic_id}",
+          "discourse-ai/ai-bot/topic/#{reply_post.topic_id}",
           payload,
-          user_ids: user_ids.presence,
-          group_ids: group_ids.presence,
+          user_ids: audience.delivery_user_ids,
           max_backlog_size: 2,
           max_backlog_age: MAX_STREAM_DELAY_SECONDS,
         )

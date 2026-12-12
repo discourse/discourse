@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class GroupDirectoryQuery
+  MAX_OFFSET = 9_223_372_036_854_775_807
+
   TYPE_FILTERS = {
     my:
       Proc.new do |groups, user|
@@ -20,8 +22,15 @@ class GroupDirectoryQuery
 
   Result = Data.define(:groups, :total, :type_filters, :order, :memberships)
 
-  MemberPage = Data.define(:users, :memberships, :total)
+  Member = Data.define(:user, :owner, :added_at)
+  MemberPage = Data.define(:members, :total)
   RequestPage = Data.define(:requests, :total)
+
+  def self.validate_offset!(offset, parameter: :offset)
+    offset = Discourse::Utils.exact_integer(offset)
+    raise Discourse::InvalidParameters.new(parameter) unless offset&.between?(0, MAX_OFFSET)
+    offset
+  end
 
   def self.find_visible(guardian, id: nil, name: nil)
     name = name.to_s.strip.presence
@@ -43,12 +52,13 @@ class GroupDirectoryQuery
     ascending: true
   )
     guardian.ensure_can_see_group_members!(group)
+    offset = validate_offset!(offset)
     users = filter_users(group.listed_users.includes(:user_option, :user_stat), filter, guardian)
     direction = ascending ? "ASC" : "DESC"
     sort =
       case order
       when "last_posted_at", "last_seen_at"
-        "users.#{order} #{direction} NULLS LAST"
+        "(CASE WHEN #{guardian.can_see_profile_sql} THEN users.#{order} END) #{direction} NULLS LAST"
       when "added_at"
         "group_users.created_at #{direction}"
       else
@@ -56,13 +66,18 @@ class GroupDirectoryQuery
       end
     users = users.reorder(Arel.sql(sort), username_lower: direction.downcase.to_sym)
     total = users.count
-    users = users.offset(offset).limit(limit).to_a
-    memberships = group.group_users.where(user: users).index_by(&:user_id)
-    MemberPage.new(users:, memberships:, total:)
+    members =
+      users
+        .select("users.*, group_users.owner AS group_owner, group_users.created_at AS added_at")
+        .offset(offset)
+        .limit(limit)
+        .map { |user| Member.new(user:, owner: user[:group_owner], added_at: user[:added_at]) }
+    MemberPage.new(members:, total:)
   end
 
   def self.request_page(group, guardian:, offset:, limit:, filter: nil, ascending: true)
     guardian.ensure_can_edit!(group)
+    offset = validate_offset!(offset)
     requests = group.group_requests.includes(:user)
     if filter.present?
       matching_users = filter_users(group.requesters, filter, guardian)
@@ -95,6 +110,7 @@ class GroupDirectoryQuery
     unless SiteSetting.enable_group_directory? || user&.staff?
       raise Discourse::InvalidAccess.new(:enable_group_directory)
     end
+    offset = self.class.validate_offset!(page * limit, parameter: :page)
 
     groups = Group.visible_groups(user)
     type_filters = TYPE_FILTERS.keys
@@ -130,7 +146,7 @@ class GroupDirectoryQuery
     order = allowed_order(groups, order)
     groups = apply_order(groups, order, ascending)
     total = groups.count
-    groups = groups.offset(page * limit).limit(limit).to_a
+    groups = groups.offset(offset).limit(limit).to_a
     if Group.preloaded_custom_field_names.present?
       Group.preload_custom_fields(groups, Group.preloaded_custom_field_names)
     end

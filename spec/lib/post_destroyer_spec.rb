@@ -8,6 +8,48 @@ RSpec.describe PostDestroyer do
   fab!(:coding_horror) { Fabricate(:coding_horror, refresh_auto_groups: true) }
   let(:post) { create_post }
 
+  describe ".set_deleted_by_author" do
+    it "uses the same posting limit as the posts endpoint" do
+      SiteSetting.max_post_deletions_per_minute = 1
+      RateLimiter.enable
+      post = Fabricate(:post, topic: Fabricate(:post).topic)
+      guardian = post.user.guardian
+      expect(
+        described_class.set_deleted_by_author(post_id: post.id, guardian:, deleted: true),
+      ).to eq(post)
+
+      expect do
+        described_class.set_deleted_by_author(post_id: post.id, guardian:, deleted: false)
+      end.to raise_error(RateLimiter::LimitExceeded)
+      expect(post.reload).to be_user_deleted
+    ensure
+      RateLimiter.disable
+    end
+
+    it "does not delete a reply that moves while waiting to write" do
+      source = Fabricate(:post).topic
+      reply = Fabricate(:post, topic: source)
+      destination = Fabricate(:post).topic
+      moved = false
+      allow(PostCreator).to receive(:with_topic_lock).and_wrap_original do |lock, topic_id, &write|
+        if topic_id == source.id && !moved
+          moved = true
+          PostMover.new(source, admin, [reply.id]).to_topic(destination.id)
+        end
+        lock.call(topic_id, &write)
+      end
+
+      expect(
+        described_class.set_deleted_by_author(
+          post_id: reply.id,
+          guardian: reply.user.guardian,
+          deleted: true,
+        ),
+      ).to be_nil
+      expect(reply.reload).to have_attributes(topic_id: destination.id, user_deleted: false)
+    end
+  end
+
   describe "destroy_old_hidden_posts" do
     it "destroys posts that have been hidden for 30 days" do
       now = Time.now

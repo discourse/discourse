@@ -94,6 +94,7 @@ class TopicQuery
         %i[
           except_topic_ids
           limit
+          lookahead
           visible
           guardian
           no_definitions
@@ -386,6 +387,7 @@ class TopicQuery
   def list_hot
     create_list(:hot, unordered: true, prioritize_pinned: true) do |topics|
       topics = remove_muted(topics, user, options)
+      topics = apply_shared_drafts(topics, get_category_id(options[:category]), options)
       topics.joins("JOIN topic_hot_scores on topics.id = topic_hot_scores.topic_id").order(
         "topic_hot_scores.score DESC",
       )
@@ -396,6 +398,7 @@ class TopicQuery
     score_column = TopTopic.score_column_for_period(period)
     create_list(:top, unordered: true) do |topics|
       topics = remove_muted(topics, user, options)
+      topics = apply_shared_drafts(topics, get_category_id(options[:category]), options)
       topics = topics.joins(:top_topic).where("top_topics.#{score_column} > 0")
       if period == :yearly && user&.new_user?
         topics.order(<<~SQL)
@@ -568,6 +571,15 @@ class TopicQuery
     per_page = options[:per_page]&.to_i || per_page_setting
     limit = per_page unless options[:limit] == false
     page = options[:page].to_i
+
+    if options[:lookahead]
+      # global pins are only shown on the first page, even with a lookahead row.
+      pinned_topics = pinned_topics.limit(per_page)
+      if page == 0
+        pinned = pinned_topics.to_a
+        return pinned + unpinned_topics.limit(per_page + 1 - pinned.length).to_a
+      end
+    end
 
     if page == 0
       (pinned_topics + unpinned_topics)[0...limit] if limit
@@ -917,7 +929,11 @@ class TopicQuery
       result = result.where("COALESCE(categories.topic_id, 0) <> topics.id")
     end
 
-    result = result.limit(options[:per_page]&.to_i) unless options[:limit] == false
+    unless options[:limit] == false
+      limit = options[:per_page]&.to_i
+      limit += 1 if options[:lookahead]
+      result = result.limit(limit)
+    end
     result = result.visible if options[:visible]
     result =
       result.where.not(topics: { id: options[:except_topic_ids] }).references(:topics) if options[

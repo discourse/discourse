@@ -747,6 +747,18 @@ describe DiscourseMcp::Tools::ListLatestPosts do
     end
   end
 
+  it "excludes shared drafts before paginating recent posts for callers without draft access" do
+    draft_post = Fabricate(:post, topic: Fabricate(:topic, category: public_post.topic.category))
+    Fabricate(:shared_draft, topic: draft_post.topic)
+    request_context =
+      instance_double(DiscourseMcp::RequestContext, user: viewer, guardian: viewer.guardian)
+
+    result =
+      described_class.call(arguments: { "limit" => 1 }, request_context:).fetch(:structuredContent)
+
+    expect(result[:posts].pluck(:id)).to eq([public_post.id])
+  end
+
   it "uses a post ID cursor and applies replies-only after the fixed upstream page" do
     topic = Fabricate(:topic)
     first_post = Fabricate(:post, topic:)

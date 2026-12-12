@@ -19,12 +19,19 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          error = super
+          return error if error
+
+          validate_setting_name!(schema_arguments!.fetch("name"))
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("invalid_access"))
+        end
+
         def invoke
           administer_theme do |guardian, args|
             name = args.fetch("name")
-            if name.match?(SiteSettingAdministration::CREDENTIAL_NAME)
-              raise Discourse::InvalidAccess
-            end
+            validate_setting_name!(name)
 
             ThemeAdministration.update_setting!(
               guardian:,
@@ -34,6 +41,12 @@ module DiscourseAi
             )
             { name:, updated: true }
           end
+        end
+
+        private
+
+        def validate_setting_name!(name)
+          raise Discourse::InvalidAccess if name.match?(SiteSettingAdministration::CREDENTIAL_NAME)
         end
       end
     end

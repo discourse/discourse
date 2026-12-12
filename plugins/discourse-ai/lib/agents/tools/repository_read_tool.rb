@@ -9,7 +9,9 @@ module DiscourseAi
         private
 
         def repository_guardian
-          read_guardian(require_private_conversation: true)
+          guardian = read_guardian(require_private_conversation: true)
+          guardian.ensure_is_admin!
+          guardian
         end
 
         def repository_read_failure

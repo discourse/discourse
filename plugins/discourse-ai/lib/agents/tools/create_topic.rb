@@ -35,27 +35,43 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          super
+        rescue Discourse::InvalidParameters
+          error_response(I18n.t("discourse_ai.ai_bot.forum_write.invalid_topic"))
+        end
+
         def invoke
           guardian = requester_guardian!
           title = parameters[:title]
           raw = parameters[:raw]
-          tags = parameters.compact.fetch(:tags, [])
+          tags = topic_tags!
           unless title.is_a?(String) && title.length.between?(1, 300) && raw.is_a?(String) &&
-                   raw.length.between?(1, 30_000) && tags.is_a?(Array) && tags.length <= 10 &&
-                   tags.all? { |tag| tag.is_a?(String) }
+                   raw.length.between?(1, 30_000)
             raise Discourse::InvalidParameters
           end
           author = post_author_fields(guardian.user, parameters[:author_username])
+          ensure_tag_audience!(guardian, tags)
+          requested_category_id =
+            if parameters[:category_id].nil?
+              SiteSetting.uncategorized_category_id
+            else
+              integer_parameter!(:category_id)
+            end
           submission =
             NewPostManager.create_topic!(
               guardian:,
               title:,
               raw:,
-              category_id: (integer_parameter!(:category_id) unless parameters[:category_id].nil?),
+              category_id: requested_category_id,
               tags:,
-            ) do |category|
-              category ||= Category.find_by(id: SiteSetting.uncategorized_category_id)
-              ensure_private_write_context!(guardian) if category&.read_restricted?
+            ) do |category_id:, tag_names: nil, resolved_tags: []|
+              category = Category.secured(guardian).lock.find_by(id: category_id)
+              raise Discourse::InvalidAccess unless category
+
+              guardian.ensure_can_create_topic_on_category!(category)
+              ensure_private_write_context!(guardian) if category.read_restricted?
+              ensure_tag_audience!(guardian, tag_names, resolved_tags:)
             end
           post = submission.post
           {
@@ -84,7 +100,24 @@ module DiscourseAi
             else
               Discourse::Utils.exact_integer(parameters[:category_id])
             end
-          validate_approval_category!(category_id, guardian)
+          category = validate_approval_category!(category_id, guardian)
+          guardian.ensure_can_create_topic_on_category!(category)
+          ensure_tag_audience!(guardian, topic_tags!)
+        end
+
+        def topic_tags!
+          tags = parameters.compact.fetch(:tags, [])
+          unless tags.is_a?(Array) && tags.length <= 10 && tags.all?(String)
+            raise Discourse::InvalidParameters.new(:tags)
+          end
+          tags
+        end
+
+        def ensure_tag_audience!(guardian, tag_names, resolved_tags: [])
+          return if tag_names.blank? && resolved_tags.empty?
+          return if private_conversation_for?(guardian.user)
+
+          ensure_unrestricted_tags!(guardian, tag_names, existing_tags: resolved_tags)
         end
       end
     end

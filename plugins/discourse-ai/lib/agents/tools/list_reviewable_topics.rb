@@ -32,7 +32,7 @@ module DiscourseAi
           values = parameters.compact
           offset = Discourse::Utils.exact_integer(values.fetch(:offset, 0))
           limit = Discourse::Utils.exact_integer(values.fetch(:limit, 100))
-          if !offset || offset.negative? || !limit&.between?(1, 100)
+          if !offset&.between?(0, Reviewable::MAX_OFFSET) || !limit&.between?(1, 100)
             return error_response(I18n.t("discourse_ai.ai_bot.moderation_read.invalid_page"))
           end
 

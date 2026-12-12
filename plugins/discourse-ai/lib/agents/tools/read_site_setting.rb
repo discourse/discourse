@@ -68,7 +68,11 @@ module DiscourseAi
             )
           end
 
-          if SiteSetting.secret_settings.include?(setting_sym)
+          if SiteSetting.secret_settings.include?(setting_sym) ||
+               SiteSettingAdministration.credential_name?(
+                 setting_sym,
+                 type: SiteSetting.type_supervisor.get_type(setting_sym),
+               )
             return(
               error_response(
                 I18n.t(

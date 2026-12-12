@@ -107,9 +107,33 @@ RSpec.describe Draft do
       Archetype.private_message,
     )
 
-    topic.topic_allowed_users.where(user: requester).delete_all
+    allow(DraftSequence).to receive(
+      :with_locked_sequence,
+    ).and_wrap_original do |lock, *args, &block|
+      topic.topic_allowed_users.where(user: requester).delete_all
+      lock.call(*args, &block)
+    end
     expect { Draft.delete_for_user(**arguments, sequence:) }.to raise_error(Draft::TopicNotFound)
     expect(Draft.where(user: requester, draft_key: key)).to exist
+  end
+
+  it "preserves a replacement draft with the same sequence when deleting an earlier draft" do
+    key = Draft::NEW_TOPIC
+    sequence = Draft.set(user, key, 0, { reply: "First draft" }.to_json)
+    drafts = Draft.where(user:, draft_key: key)
+    replacement = nil
+    allow(DraftSequence).to receive(
+      :with_locked_sequence,
+    ).and_wrap_original do |lock, *args, &block|
+      drafts.destroy_all
+      replacement = drafts.create!(sequence:, data: { reply: "Replacement draft" }.to_json)
+      lock.call(*args, &block)
+    end
+
+    expect do Draft.delete_for_user(guardian: user.guardian, key:, sequence:) end.to raise_error(
+      Draft::OutOfSequence,
+    )
+    expect(drafts).to contain_exactly(replacement)
   end
 
   it "overwrites draft data correctly" do
@@ -377,4 +401,99 @@ RSpec.describe Draft do
   end
 
   it { is_expected.to validate_length_of(:draft_key).is_at_most(40) }
+end
+
+RSpec.describe Draft, ".set" do
+  self.use_transactional_tests = false
+
+  let!(:user) { Fabricate(:user) }
+  let(:key) { Draft::NEW_TOPIC }
+
+  after do
+    Draft.where(user:).destroy_all
+    DraftSequence.where(user_id: user.id).delete_all
+    user.destroy!
+  end
+
+  def save_concurrently(sequence, keys: [key, key], &writer)
+    ready = Queue.new
+    proceed = Queue.new
+    allow(Draft).to receive(:with_save_lock).and_wrap_original do |lock, *args, **kwargs, &save|
+      ready << true
+      raise "Timed out waiting to save a draft" unless proceed.pop(timeout: 10)
+      lock.call(*args, **kwargs, &save)
+    end
+
+    user_id = user.id
+    pool = Draft.connection_pool
+    pool.release_connection
+    threads =
+      keys
+        .zip(%w[first second])
+        .map do |draft_key, text|
+          Thread.new do
+            pool.with_connection do
+              data = { reply: text }.to_json
+              current_user = User.find(user_id)
+              saved_sequence =
+                if writer
+                  writer.call(current_user, draft_key, text)
+                else
+                  Draft.set(current_user, draft_key, sequence, data)
+                end
+              { sequence: saved_sequence, data: }
+            rescue Draft::OutOfSequence
+              { conflict: true }
+            rescue Draft::LimitExceeded
+              { limit_reached: true }
+            end
+          end
+        end
+
+    2.times { expect(ready.pop(timeout: 5)).to eq(true) }
+    2.times { proceed << true }
+    threads.map do |thread|
+      raise "Timed out saving a draft" unless thread.join(10)
+      thread.value
+    end
+  ensure
+    threads&.each(&:kill)
+    threads&.each(&:join)
+  end
+
+  it "accepts only one concurrent first save and preserves its sequence" do
+    results = save_concurrently(0)
+
+    expect(results).to contain_exactly({ conflict: true }, include(sequence: 0))
+    expect(Draft.get(user, key, 0)).to eq(results.find { |result| result.key?(:data) }.fetch(:data))
+  end
+
+  it "accepts only one concurrent edit of the same saved sequence" do
+    sequence = Draft.set(user, key, 0, { reply: "original" }.to_json)
+    results = save_concurrently(sequence)
+
+    expect(results).to contain_exactly({ conflict: true }, include(sequence: sequence + 1))
+    updated_sequence = DraftSequence.current(user, key)
+    expect(updated_sequence).to eq(sequence + 1)
+    expect(Draft.get(user, key, updated_sequence)).to eq(
+      results.find { |result| result.key?(:data) }.fetch(:data),
+    )
+  end
+
+  it "shares draft creation capacity between the composer and tools" do
+    SiteSetting.max_drafts_per_user = 1
+    composer_key = "composer_draft"
+    agent_key = "agent_draft"
+    results =
+      save_concurrently(0, keys: [composer_key, agent_key]) do |user, draft_key, text|
+        if draft_key == composer_key
+          Draft.set(user, draft_key, 0, { reply: text }.to_json)
+        else
+          Draft.write(guardian: user.guardian, key: draft_key, reply: text)
+        end
+      end
+
+    expect(results).to contain_exactly({ limit_reached: true }, include(sequence: 0))
+    expect(Draft.where(user:).count).to eq(1)
+  end
 end

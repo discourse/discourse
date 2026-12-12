@@ -126,6 +126,18 @@ after_initialize do
 
   register_reviewable_type Chat::ReviewableMessage
 
+  register_modifier(:reviewable_public_chat_sources) do |relation, participant|
+    Chat::ReviewableMessage.without_private_chat_sources(relation, participant)
+  end
+
+  register_modifier(:mcp_private_reviewable_scopes) do |scopes, reviewable, access|
+    if access == :read && reviewable.target_type == Chat::Message.polymorphic_name
+      scopes + ["chat:read"]
+    else
+      scopes
+    end
+  end
+
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
       [
@@ -797,7 +809,8 @@ after_initialize do
   register_mcp_tool(
     "discourse_get_chat_messages",
     title: "Get chat messages",
-    description: "Reads a bounded page of messages from a visible chat channel.",
+    description:
+      "Reads a bounded page of messages from a visible chat channel. A message-centered page includes the target in its page size.",
     implementation: Chat::McpTools::ListMessages,
     input_schema: Chat::McpTools::ListMessages::INPUT_SCHEMA,
     output_schema: Chat::McpTools::ListMessages::OUTPUT_SCHEMA,
@@ -812,7 +825,8 @@ after_initialize do
     "discourse_create_chat_message",
     legacy_identifier: "chat_message_create",
     title: "Create chat message",
-    description: "Creates a message in a chat channel as the authenticated user.",
+    description:
+      "Creates a message in a chat channel as the authenticated user and keeps their existing composer draft.",
     implementation: Chat::McpTools::CreateMessage,
     input_schema: Chat::McpTools::CreateMessage::INPUT_SCHEMA,
     output_schema: Chat::McpTools::CreateMessage::OUTPUT_SCHEMA,

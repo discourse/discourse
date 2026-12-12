@@ -18,28 +18,24 @@ class AiAgentMcpServer < ActiveRecord::Base
     self[:selected_tool_names].blank?
   end
 
-  def tools_for_serialization
-    return @tools_for_serialization if instance_variable_defined?(:@tools_for_serialization)
-
-    tools = ai_mcp_server&.tools_for_serialization || []
-    selected_names =
-      if all_tools_enabled?
-        DiscourseAi::Mcp::ToolRegistry
-          .canonical_tool_definitions(ai_mcp_server&.tool_definitions || [])
-          .pluck("name")
-          .to_set
-      else
-        selected_tool_names.to_set
-      end
-    @tools_for_serialization = tools.select { |tool| selected_names.include?(tool[:name]) }
+  def tools_for_serialization(server: ai_mcp_server)
+    @tools_for_serialization ||= {}.compare_by_identity
+    @tools_for_serialization[server] ||= if !server
+      []
+    elsif all_tools_enabled?
+      server.canonical_tools_for_serialization
+    else
+      selected_names = selected_tool_names.to_set
+      server.tools_for_serialization.select { |tool| selected_names.include?(tool[:name]) }
+    end
   end
 
-  def tool_count
-    tools_for_serialization.length
+  def tool_count(server: ai_mcp_server)
+    tools_for_serialization(server:).length
   end
 
-  def token_count
-    tools_for_serialization.sum { |tool| tool[:token_count].to_i }
+  def token_count(server: ai_mcp_server)
+    tools_for_serialization(server:).sum { |tool| tool[:token_count].to_i }
   end
 
   private

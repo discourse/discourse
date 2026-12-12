@@ -20,6 +20,12 @@ module DiscourseAi
         end
 
         def invoke
+          if parameters.present?
+            return(
+              error_response(I18n.t("discourse_ai.ai_bot.moderation_read.unexpected_arguments"))
+            )
+          end
+
           guardian = moderation_guardian!
           {
             count:

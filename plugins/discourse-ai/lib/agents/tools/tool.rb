@@ -149,6 +149,10 @@ module DiscourseAi
           self.class.name
         end
 
+        def mandatory_approval?
+          self.class.mandatory_approval?
+        end
+
         def summary
           I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
@@ -165,6 +169,10 @@ module DiscourseAi
         # renamed by the action itself. nil keeps the pending title.
         def approval_resolved_title
           nil
+        end
+
+        def execute_approval_in_background?
+          false
         end
 
         def approval_changes
@@ -202,8 +210,13 @@ module DiscourseAi
           parameters
         end
 
-        def approval_parameters
-          parameters.filter_map do |key, value|
+        def parameters_for_history
+          parameters
+        end
+
+        def approval_parameters(arguments = parameters)
+          public_parameters = AiToolAction.public_parameters(arguments)
+          public_parameters.filter_map do |key, value|
             next if key.to_s == "reason"
 
             parameter = {
@@ -222,11 +235,31 @@ module DiscourseAi
         def previewable?(target)
           case target
           when Topic
-            guardian.can_see_topic?(target)
+            guardian.can_see_topic?(target) &&
+              (
+                context.channel_id.blank? ||
+                  (
+                    !target.private_message? && !target.read_restricted_category? &&
+                      !target.shared_draft
+                  ) || private_conversation_for?(context.user)
+              )
           when Post
-            target.topic.present? && guardian.can_see_post?(target)
+            topic = target.topic
+            return false if !topic || !guardian.can_see_post?(target)
+            return true if context.channel_id.blank?
+            if !topic.private_message? && !topic.read_restricted_category? && !topic.shared_draft &&
+                 !target.whisper?
+              return true
+            end
+
+            private_conversation_for?(context.user)
           when Category
-            guardian.can_see_category?(target)
+            guardian.can_see_category?(target) &&
+              (
+                !target.read_restricted? ||
+                  (context.channel_id.blank? && context.topic_id.blank?) ||
+                  private_conversation_for?(context.user)
+              )
           else
             false
           end
@@ -424,8 +457,8 @@ module DiscourseAi
           Guardian.new(context.user || acting_user)
         end
 
-        def schema_arguments!
-          arguments = parameters.deep_stringify_keys
+        def schema_arguments!(arguments = parameters)
+          arguments = arguments.deep_stringify_keys
           schema = self.class.argument_schema
           raise Discourse::InvalidParameters unless JSONSchemer.schema(schema).valid?(arguments)
 

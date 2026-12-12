@@ -75,7 +75,8 @@ class RemoteTheme < ActiveRecord::Base
     update_components: nil,
     run_migrations: true,
     skip_component_failures: false,
-    guardian: nil
+    guardian: nil,
+    before_replace: nil
   )
     update_theme(
       ThemeStore::ZipImporter.new(filename, original_filename),
@@ -85,6 +86,7 @@ class RemoteTheme < ActiveRecord::Base
       run_migrations:,
       skip_component_failures:,
       guardian:,
+      before_replace:,
     )
   end
 
@@ -164,41 +166,49 @@ class RemoteTheme < ActiveRecord::Base
     allow_out_of_sequence_migration: false,
     before_save: nil,
     skip_component_failures: false,
-    guardian: nil
+    guardian: nil,
+    before_replace: nil
   )
     importer.import!
 
     theme_info = RemoteTheme.extract_theme_info(importer)
-    theme = Theme.find_by(id: theme_id) if theme_id # New theme CLI method
+    theme = nil
+    update_children = false
 
-    existing = true
-    if theme.blank?
-      theme =
-        Theme.new(
-          id: theme_id,
-          user_id: user&.id || -1,
-          name: theme_info["name"],
-          auto_update: false,
-        )
-      existing = false
-    end
+    Theme.transaction do
+      if theme_id
+        themes = before_replace ? Theme.lock : Theme.all
+        theme = themes.find_by(id: theme_id)
+      end
+      before_replace&.call(theme)
 
-    theme.component = theme_info["component"].to_s == "true"
-    ensure_can_change_type!(guardian, theme)
-    theme.child_components = theme_info["components"].presence || []
-    # partial imports run after commit so a failed child does not roll back the parent
-    theme.skip_child_components_update = true if update_components == "none" ||
-      skip_component_failures
-    update_children =
-      (existing || skip_component_failures) && update_components.present? &&
-        update_components != "none"
-    ensure_can_change_components!(guardian, theme, theme.child_components, update_components:)
+      existing = true
+      if theme.blank?
+        theme =
+          Theme.new(
+            id: theme_id,
+            user_id: user&.id || -1,
+            name: theme_info["name"],
+            auto_update: false,
+          )
+        existing = false
+      end
 
-    remote_theme = new
-    remote_theme.theme = theme
-    remote_theme.remote_url = ""
+      theme.component = theme_info["component"].to_s == "true"
+      ensure_can_change_type!(guardian, theme)
+      theme.child_components = theme_info["components"].presence || []
+      # partial imports run after commit so a failed child does not roll back the parent
+      theme.skip_child_components_update = true if update_components == "none" ||
+        skip_component_failures
+      update_children =
+        (existing || skip_component_failures) && update_components.present? &&
+          update_components != "none"
+      ensure_can_change_components!(guardian, theme, theme.child_components, update_components:)
 
-    theme.transaction do
+      remote_theme = new
+      remote_theme.theme = theme
+      remote_theme.remote_url = ""
+
       remote_theme.update_from_remote(
         importer,
         skip_update: true,

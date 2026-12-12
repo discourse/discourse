@@ -107,7 +107,7 @@ class UserUpdater
     user.with_lock do
       upload = own_avatar_upload(upload_id, user, guardian)
       raise OwnProfileUpdateFailed.new(:user_update_required) if attributes.empty? && upload.blank?
-      ensure_owned_backgrounds!(attributes, user)
+      ensure_owned_backgrounds!(attributes, user, guardian)
 
       unless new(guardian.user, user).update(attributes)
         raise OwnProfileUpdateFailed.new(message: user.errors.full_messages.join(", "))
@@ -125,24 +125,34 @@ class UserUpdater
     return if upload_id.blank?
 
     guardian.ensure_can_pick_avatar_source!(user, "custom")
-    upload = Upload.find_by(id: upload_id, user_id: user.id)
-    raise OwnProfileUpdateFailed.new(:upload_not_found) unless upload
-
-    upload
+    owned_profile_upload!(Upload.find_by(id: upload_id), user)
   end
   private_class_method :own_avatar_upload
 
-  def self.ensure_owned_backgrounds!(attributes, user)
-    %i[profile_background_upload_url card_background_upload_url].each do |field|
-      next if !attributes.key?(field) || attributes[field].blank?
-
-      upload = Upload.get_from_url(attributes[field])
-      if upload.blank? || upload.user_id != user.id
-        raise OwnProfileUpdateFailed.new(:upload_not_found)
-      end
+  def self.ensure_owned_backgrounds!(attributes, user, guardian)
+    if attributes.key?(:profile_background_upload_url) &&
+         attributes[:profile_background_upload_url] != ""
+      guardian.ensure_can_upload_profile_header!(user)
+      owned_profile_upload!(Upload.get_from_url(attributes[:profile_background_upload_url]), user)
+    end
+    if attributes.key?(:card_background_upload_url) && attributes[:card_background_upload_url] != ""
+      guardian.ensure_can_upload_user_card_background!(user)
+      owned_profile_upload!(Upload.get_from_url(attributes[:card_background_upload_url]), user)
     end
   end
   private_class_method :ensure_owned_backgrounds!
+
+  def self.owned_profile_upload!(upload, user)
+    owned =
+      upload &&
+        (
+          upload.user_id == user.id ||
+            (!upload.secure? && upload.user_uploads.exists?(user_id: user.id))
+        )
+    raise OwnProfileUpdateFailed.new(:upload_not_found) unless owned
+    upload
+  end
+  private_class_method :owned_profile_upload!
 
   def initialize(actor, user)
     @user = user

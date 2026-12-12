@@ -153,6 +153,9 @@ describe "MCP and AI Agent readers" do
       locale: "en",
       cooked: "<p>Translated feed reply</p>",
     )
+    draft = Fabricate(:topic, category: topic.category)
+    Fabricate(:post, topic: draft)
+    Fabricate(:shared_draft, topic: draft)
     outside = Fabricate(:private_message_post, recipient: user)
     arguments = { before_post_id: outside.id + 1, replies_only: true, limit: 2.0 }
 
@@ -545,6 +548,37 @@ describe "MCP and AI Agent readers" do
     )
   end
 
+  it "includes the requester's visible chat bookmarks only with the chat read scope" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    bookmarkables =
+      Bookmark.registered_bookmarkables | [RegisteredBookmarkable.new(Chat::MessageBookmarkable)]
+    Bookmark.stubs(:registered_bookmarkables).returns(bookmarkables)
+    McpGroupScope.create!(group:, scope: "chat:read")
+    channel = Fabricate(:category_channel)
+    channel.add(user)
+    message = Fabricate(:chat_message, chat_channel: channel)
+    chat_bookmark = Fabricate(:bookmark, user:, bookmarkable: message)
+    forum_bookmark = Fabricate(:bookmark, user:)
+    name = "discourse_list_bookmarks"
+    policy_identifier = "discourse_bookmark_list"
+
+    expect(call_mcp_tool(name, {}, policy_identifier:).fetch("bookmarks").pluck("id")).to eq(
+      [forum_bookmark.id],
+    )
+    result =
+      call_mcp_tool(
+        name,
+        {},
+        policy_identifier:,
+        scopes: [DiscourseMcp::INITIAL_SCOPE, "mcp:content:read", "chat:read"],
+      )
+    expect(result.fetch("bookmarks").pluck("id")).to contain_exactly(
+      forum_bookmark.id,
+      chat_bookmark.id,
+    )
+  end
+
   it "pages the same public activity through both tools even when newer activity is private" do
     ai_agent.update!(tools: [["ListUserActions", { "read_private" => true }]])
     conversation = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
@@ -616,6 +650,122 @@ describe "MCP and AI Agent readers" do
     ).to include(status: "error")
   end
 
+  it "hides post revisions in categories suppressed for administrators" do
+    staff = Fabricate(:admin)
+    category = Fabricate(:private_category, group:)
+    hidden_post = Fabricate(:post, topic: Fabricate(:topic, category:))
+    hidden_post.revise(
+      Discourse.system_user,
+      { raw: "Revised content for moderation" },
+      force_new_version: true,
+    )
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: ["GetPostRevision"])
+    arguments = { post_id: hidden_post.id }
+
+    expect(call_agent_tool("discourse_get_post_revision", arguments, context:)).to include(
+      post_id: hidden_post.id,
+    )
+
+    SiteSetting.suppress_secured_categories_from_admin = true
+    expect(call_agent_tool("discourse_get_post_revision", arguments, context:)).to include(
+      error: I18n.t("mcp.errors.post_not_found"),
+    )
+  end
+
+  it "rejects review queue topic offsets outside the database range" do
+    staff = Fabricate(:admin)
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: ["ListReviewableTopics"])
+
+    expect(
+      call_agent_tool("discourse_list_reviewable_topics", { offset: 2**63 }, context:),
+    ).to include(error: I18n.t("discourse_ai.ai_bot.moderation_read.invalid_page"))
+  end
+
+  it "lets an administrator read built-in Data Explorer queries through the Agent" do
+    SiteSetting.data_explorer_enabled = true
+    staff = Fabricate(:admin)
+    group.add(staff)
+    scope = DiscourseDataExplorer::McpTools::READ_SCOPE
+    McpGroupScope.find_or_create_by!(group:, scope:)
+    query = DiscourseDataExplorer::Query.unpersisted_defaults.find { |item| !item.hidden }
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: [["GetQuery", { "read_private" => true }]])
+
+    expect(call_agent_tool("discourse_get_query", { id: query.id }, context:)).to include(
+      id: query.id,
+      name: query.name,
+    )
+
+    call_mcp_tool(
+      "discourse_get_query",
+      { id: query.id },
+      actor: staff,
+      scopes: [DiscourseMcp::INITIAL_SCOPE, scope],
+      expected_status: 400,
+    )
+    expect(response.parsed_body.dig("error", "code")).to eq(-32_602)
+  end
+
+  it "keeps private signup fields out of an Agent moderation result" do
+    staff = Fabricate(:admin)
+    applicant = Fabricate(:user)
+    field = Fabricate(:user_field)
+    private_signup_value = "Applicant-only signup detail"
+    applicant.custom_fields["user_field_#{field.id}"] = private_signup_value
+    applicant.save_custom_fields
+    reviewable =
+      Fabricate(
+        :reviewable_user,
+        created_by: staff,
+        target: applicant,
+        payload: {
+          username: applicant.username,
+          email: applicant.email,
+        },
+      )
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: ["GetReviewable"])
+
+    result = call_agent_tool("discourse_get_reviewable", { reviewable_id: reviewable.id }, context:)
+
+    expect(result[:reviewable]).to include(id: reviewable.id, username: applicant.username)
+    expect(result.to_json).not_to include(applicant.email, private_signup_value)
+  end
+
+  it "returns queued post content without the original email in Agent moderation results" do
+    staff = Fabricate(:admin, refresh_auto_groups: true)
+    SiteSetting.view_raw_email_allowed_groups = Group::AUTO_GROUPS[:admins]
+    raw_email =
+      "From: sender@example.com
+
+This is the original email."
+    reviewable =
+      Fabricate(
+        :reviewable_queued_post,
+        payload: {
+          raw: "The processed reply",
+          raw_email:,
+          via_email: true,
+        },
+      )
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: ["GetReviewable"])
+
+    expect(staff.guardian.can_view_raw_emails?).to eq(true)
+    result = call_agent_tool("discourse_get_reviewable", { reviewable_id: reviewable.id }, context:)
+
+    expect(result[:reviewable]).to include(id: reviewable.id)
+    expect(result[:reviewable][:payload]).to include("raw" => reviewable.payload["raw"])
+    expect(result[:reviewable][:payload]).not_to have_key("raw_email")
+  end
+
   it "excludes flagged chat direct messages when private message inclusion is disabled" do
     SiteSetting.chat_enabled = true
     SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
@@ -634,6 +784,159 @@ describe "MCP and AI Agent readers" do
     ai_agent.update!(tools: [["GetReviewable", { "include_private_messages" => true }]])
     result = call_agent_tool("discourse_get_reviewable", { reviewable_id: reviewable.id }, context:)
     expect(result[:reviewable]).to include(id: reviewable.id)
+  end
+
+  it "filters flagged direct-message review mentions from Agent notifications when PMs are disabled" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    staff = Fabricate(:admin)
+    channel = Fabricate(:direct_message_channel, users: [staff, user])
+    message = Fabricate(:chat_message, chat_channel: channel, user:)
+    reviewable = Fabricate(:chat_reviewable_message, target: message, created_by: staff)
+    ReviewableNote.create!(reviewable:, user:, content: "@#{staff.username} please review")
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    options = { "read_private" => true, "include_chat" => true, "include_moderation" => true }
+    ai_agent.update!(tools: [["ListNotifications", options]])
+    result = call_agent_tool("discourse_list_notifications", {}, context:)
+    expect(result[:notifications]).to be_empty
+
+    ai_agent.update!(
+      tools: [["ListNotifications", options.merge("include_private_messages" => true)]],
+    )
+    result = call_agent_tool("discourse_list_notifications", {}, context:)
+    expect(result[:notifications].sole.dig(:data, :reviewable_id)).to eq(reviewable.id)
+  end
+
+  it "keeps Chat DM approvals out of the MCP queue without the Chat scope" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    staff = Fabricate(:admin)
+    group.add(staff)
+    scopes = %w[mcp:profile:read mcp:moderation:read mcp:private-messages:read]
+    (scopes + ["chat:read"]).each { |scope| McpGroupScope.find_or_create_by!(group:, scope:) }
+    channel = Fabricate(:direct_message_channel, users: [staff, user])
+    message = Fabricate(:chat_message, chat_channel: channel, user:)
+    action =
+      AiToolAction.create!(
+        tool_name: "create_post",
+        bot_user_id: Discourse.system_user.id,
+        ai_agent:,
+        tool_parameters: {
+          raw: "A proposed reply for review",
+        },
+      )
+    approval =
+      ReviewableAiToolAction.needs_review!(
+        target: action,
+        created_by: Discourse.system_user,
+        reviewable_by_moderator: true,
+        payload: {
+          chat_message_id: message.id,
+        },
+      )
+    approval.add_score(
+      Discourse.system_user,
+      ReviewableScore.types[:needs_approval],
+      force_review: true,
+    )
+
+    list = call_mcp_tool("discourse_list_reviewables", {}, actor: staff, scopes:)
+    expect(list.fetch("reviewables").pluck("id")).not_to include(approval.id)
+
+    approved_result =
+      call_mcp_tool(
+        "discourse_get_reviewable",
+        { reviewable_id: approval.id },
+        actor: staff,
+        scopes: scopes + ["chat:read"],
+      )
+    expect(approved_result.dig("reviewable", "id")).to eq(approval.id)
+  end
+
+  it "requires the Chat scope for both listing and reading an approval from a public channel" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    staff = Fabricate(:admin)
+    group.add(staff)
+    scopes = %w[mcp:profile:read mcp:moderation:read mcp:private-messages:read]
+    (scopes + ["chat:read"]).each { |scope| McpGroupScope.find_or_create_by!(group:, scope:) }
+    source = Fabricate(:chat_message, chat_channel: Fabricate(:category_channel), user: staff)
+    action =
+      AiToolAction.create!(
+        tool_name: "create_post",
+        bot_user_id: Discourse.system_user.id,
+        ai_agent:,
+        tool_parameters: {
+          raw: "A proposed reply for review",
+        },
+      )
+    approval =
+      ReviewableAiToolAction.needs_review!(
+        target: action,
+        created_by: Discourse.system_user,
+        reviewable_by_moderator: true,
+        payload: {
+          chat_message_id: source.id,
+        },
+      )
+    approval.add_score(
+      Discourse.system_user,
+      ReviewableScore.types[:needs_approval],
+      force_review: true,
+    )
+
+    list = call_mcp_tool("discourse_list_reviewables", {}, actor: staff, scopes:)
+    expect(list.fetch("reviewables").pluck("id")).not_to include(approval.id)
+
+    lookup = { reviewable_id: approval.id }
+    call_mcp_tool("discourse_get_reviewable", lookup, actor: staff, scopes:, expected_status: 403)
+    expect(response.parsed_body.dig("error", "data", "required_scopes")).to eq(["chat:read"])
+
+    scopes += ["chat:read"]
+    list = call_mcp_tool("discourse_list_reviewables", {}, actor: staff, scopes:)
+    expect(list.fetch("reviewables").pluck("id")).to include(approval.id)
+    detail = call_mcp_tool("discourse_get_reviewable", lookup, actor: staff, scopes:)
+    expect(detail.dig("reviewable", "id")).to eq(approval.id)
+  end
+
+  it "hides historical Chat reviewables from both moderation tools when Chat is disabled" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    staff = Fabricate(:admin)
+    group.add(staff)
+    scopes = %w[mcp:profile:read mcp:moderation:read mcp:private-messages:read chat:read]
+    scopes.each { |scope| McpGroupScope.find_or_create_by!(group:, scope:) }
+    channel = Fabricate(:direct_message_channel, users: [staff, user])
+    message = Fabricate(:chat_message, chat_channel: channel, user:)
+    reviewable =
+      ReviewableAiChatMessage.needs_review!(
+        target: message,
+        created_by: staff,
+        reviewable_by_moderator: true,
+        payload: {
+          message_cooked: message.cooked,
+        },
+      )
+    reviewable.add_score(staff, ReviewableScore.types[:needs_approval], force_review: true)
+    conversation = Fabricate(:private_message_topic, user: staff, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: staff)
+    ai_agent.update!(tools: [["GetReviewable", { "include_private_messages" => true }]])
+
+    list = call_mcp_tool("discourse_list_reviewables", {}, actor: staff, scopes:)
+    expect(list.fetch("reviewables").pluck("id")).to include(reviewable.id)
+    lookup = { reviewable_id: reviewable.id }
+    expect(
+      call_agent_tool("discourse_get_reviewable", lookup, context:).dig(:reviewable, :id),
+    ).to eq(reviewable.id)
+
+    SiteSetting.chat_enabled = false
+
+    list = call_mcp_tool("discourse_list_reviewables", {}, actor: staff, scopes:)
+    expect(list.fetch("reviewables").pluck("id")).not_to include(reviewable.id)
+    expect(call_agent_tool("discourse_get_reviewable", lookup, context:)).to include(
+      status: "error",
+    )
   end
 
   it "requires an Agent to opt into each direct message capability" do
@@ -681,11 +984,71 @@ describe "MCP and AI Agent readers" do
     expect(call_agent_tool("discourse_create_chat_message", write_arguments, context:)).to include(
       status: "error",
     )
+    draft = Fabricate(:chat_draft, user:, chat_channel: channel)
     ai_agent.update!(tools: [["CreateChatMessage", { "include_direct_messages" => true }]])
     written = call_agent_tool("discourse_create_chat_message", write_arguments, context:)
     expect(channel.chat_messages.find(written.fetch(:id))).to have_attributes(
       user_id: user.id,
       message: write_arguments[:message],
+    )
+    expect(Chat::Draft.exists?(draft.id)).to eq(true)
+
+    McpGroupScope.create!(group:, scope: "chat:write")
+    mcp_message = "A separate MCP reply"
+    mcp =
+      call_mcp_tool(
+        "discourse_create_chat_message",
+        write_arguments.merge(message: mcp_message),
+        policy_identifier: "chat_message_create",
+        scopes: [DiscourseMcp::INITIAL_SCOPE, "chat:write"],
+      )
+    expect(channel.chat_messages.find(mcp.fetch("id")).message).to eq(mcp_message)
+    expect(Chat::Draft.exists?(draft.id)).to eq(true)
+  end
+
+  it "fills a centered Chat page when its locator is a thread-only message" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    McpGroupScope.find_or_create_by!(group:, scope: "chat:read")
+    channel = Fabricate(:category_channel, threading_enabled: true)
+    anchor = Fabricate(:chat_message, chat_channel: channel, created_at: 3.minutes.ago)
+    thread = Fabricate(:chat_thread, channel:, original_message: anchor)
+    locator = Fabricate(:chat_message, chat_channel: channel, thread:, created_at: 2.minutes.ago)
+    Fabricate(:chat_message, chat_channel: channel, created_at: 1.minute.ago)
+    pm = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: pm, user:)
+    ai_agent.update!(tools: [["GetChatMessages", { "read_private" => true }]])
+    arguments = { channel_id: channel.id, target_message_id: locator.id, page_size: 1 }
+
+    agent = call_agent_tool("discourse_get_chat_messages", arguments, context:)
+    mcp =
+      call_mcp_tool(
+        "discourse_get_chat_messages",
+        arguments,
+        scopes: [DiscourseMcp::INITIAL_SCOPE, "chat:read"],
+      )
+
+    expect(agent.fetch(:messages).pluck(:id)).to eq([anchor.id])
+    expect(mcp.fetch("messages").pluck("id")).to eq([anchor.id])
+  end
+
+  it "marks deleted chat messages in moderator Agent reads" do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    moderator = Fabricate(:moderator)
+    channel = Fabricate(:category_channel)
+    message = Fabricate(:chat_message, chat_channel: channel)
+    message.trash!
+    conversation =
+      Fabricate(:private_message_topic, user: moderator, recipient: Discourse.system_user)
+    context = DiscourseAi::Agents::BotContext.new(topic: conversation, user: moderator)
+    ai_agent.update!(tools: [["GetChatMessages", { "read_private" => true }]])
+
+    result = call_agent_tool("discourse_get_chat_messages", { channel_id: channel.id }, context:)
+
+    expect(result.fetch(:messages).sole).to include(
+      id: message.id,
+      deleted_at: message.deleted_at.iso8601,
     )
   end
 
@@ -694,7 +1057,8 @@ describe "MCP and AI Agent readers" do
     arguments,
     policy_identifier: name,
     actor: user,
-    scopes: %w[mcp:profile:read mcp:content:read]
+    scopes: %w[mcp:profile:read mcp:content:read],
+    expected_status: 200
   )
     McpPrimitive.find_or_create_by!(kind: "tool", identifier: policy_identifier).update!(
       enabled: true,
@@ -732,8 +1096,8 @@ describe "MCP and AI Agent readers" do
            "HTTP_MCP_PROTOCOL_VERSION" => DiscourseMcp::LEGACY_PROTOCOL_VERSION,
          }
 
-    expect(response.status).to eq(200)
-    response.parsed_body.fetch("result").fetch("structuredContent")
+    expect(response.status).to eq(expected_status), response.body
+    response.parsed_body.fetch("result").fetch("structuredContent") if expected_status == 200
   end
 
   def call_agent_tool(name, arguments, context: nil)

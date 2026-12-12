@@ -113,14 +113,17 @@ class PrivateMessageReadQuery
     end
     raise SentGroupMailbox if mailbox == "sent"
 
-    group = Group.find_by("LOWER(name) = ?", group_name.downcase)
+    group = Group.find_by("LOWER(groups.name) = ?", group_name.downcase)
     raise GroupNotFound unless group
-    allowed = @guardian.can_see_group_messages?(group)
-    if @requester_only && (!allowed || !group.users.exists?(id: @guardian.user.id))
+    if @guardian.can_see_group_messages?(group)
+      raise GroupNotFound if @requester_only && !group.users.exists?(id: @guardian.user.id)
+
+      return group
+    end
+    if @requester_only || !Group.visible_groups(@guardian.user).exists?(id: group.id)
       raise GroupNotFound
     end
-    raise MailboxAccessDenied unless allowed
-    group
+    raise MailboxAccessDenied
   end
 
   def message_list(target, mailbox, group, page, per_page)

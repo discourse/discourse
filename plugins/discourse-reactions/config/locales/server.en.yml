@@ -1,5 +1,12 @@
 en:
   discourse_reactions:
+    ai_agent:
+      approval_operation: "Reaction action"
+      operations:
+        add: "Add reaction"
+        remove: "Remove reaction"
+        replace: "Replace reaction"
+      reapproval_required: "The saved reaction state is unavailable or has changed. Ask the Agent for a new proposal."
     errors:
       reaction_unavailable: "Reaction is not available"
     discourse_workflows:

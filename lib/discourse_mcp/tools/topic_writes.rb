@@ -19,16 +19,22 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         topic = Topic.find_by(id: arguments.fetch("topic_id"))
         guardian = request_context.guardian
-        unless topic && guardian.can_see?(topic)
-          raise ToolError, I18n.t("mcp.errors.topic_not_found")
+        raise Discourse::NotFound unless topic
+
+        TopicStatusUpdater.set_closed(
+          topic:,
+          guardian:,
+          closed: arguments.fetch("closed"),
+        ) do |current|
+          ToolHelpers.ensure_private_message_scope!(current, request_context, access: :write)
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        TopicStatusUpdater.set_closed(topic:, guardian:, closed: arguments.fetch("closed"))
         ToolHelpers.text_and_structured(
           topic_id: topic.id,
           closed: topic.closed,
           archived: topic.archived,
         )
+      rescue Discourse::NotFound
+        raise ToolError, I18n.t("mcp.errors.topic_not_found")
       end
     end
 
@@ -50,17 +56,19 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         topic = Topic.find_by(id: arguments.fetch("topic_id"))
         guardian = request_context.guardian
-        unless topic && guardian.can_see?(topic)
-          raise ToolError, I18n.t("mcp.errors.topic_not_found")
+        raise Discourse::NotFound unless topic
+
+        TopicStatusUpdater.set_pin(topic:, guardian:, mode: arguments.fetch("mode")) do |current|
+          ToolHelpers.ensure_private_message_scope!(current, request_context, access: :write)
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        TopicStatusUpdater.set_pin(topic:, guardian:, mode: arguments.fetch("mode"))
         ToolHelpers.text_and_structured(
           topic_id: topic.id,
           pinned: topic.pinned_at.present?,
           pinned_globally: topic.pinned_globally,
           pinned_until: topic.pinned_until&.iso8601,
         )
+      rescue Discourse::NotFound
+        raise ToolError, I18n.t("mcp.errors.topic_not_found")
       end
     end
 
@@ -147,6 +155,8 @@ module DiscourseMcp
         if topic.blank? || !request_context.guardian.can_see?(topic)
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
+        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
+
         submission =
           NewPostManager.create_reply!(
             guardian: request_context.guardian,
@@ -213,7 +223,6 @@ module DiscourseMcp
             )
           end
         raise ToolError, post.errors.full_messages.join(", ") if !success
-        post.reload
         ToolHelpers.text_and_structured(
           id: post.id,
           topic_id: post.topic_id,

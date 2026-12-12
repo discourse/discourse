@@ -27,7 +27,7 @@ module DiscourseAi
           administer_groups do |guardian, args|
             group = visible_group!(guardian, args.fetch("group_id"))
             action = args.fetch("action")
-            selectors = selectors!(args)
+            selectors = approved_selectors!(args, guardian:)
             result =
               if action == "add"
                 GroupOwnerManager.add(

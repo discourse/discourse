@@ -293,6 +293,7 @@ class ReviewablesController < ApplicationController
           reviewable.type == reviewable_param[:type].to_s.classify
         end
       args.merge!(params.slice(*plugin_params.map { |pp| pp[:param] }).permit!)
+      args[:guardian] = guardian if reviewable.requires_human_approval?
 
       result = reviewable.perform(current_user, params[:action_id].to_sym, args)
     rescue Reviewable::InvalidAction => e

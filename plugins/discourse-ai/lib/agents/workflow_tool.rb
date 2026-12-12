@@ -31,11 +31,7 @@ module DiscourseAi
 
       def self.options
         built_ins.map do |tool|
-          {
-            id: "builtin:#{tool.legacy_names.first || tool.name}",
-            name: AiToolSerializer.new(tool).name,
-            custom: false,
-          }
+          { id: "builtin:#{tool.name}", name: AiToolSerializer.new(tool).name, custom: false }
         end +
           custom_tools.map do |tool|
             {

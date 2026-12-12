@@ -58,8 +58,8 @@ module Chat
       Chat::MessageInteraction.create(user: guardian.user, message:, action:)
     end
 
-    def trigger_interaction(interaction:)
-      DiscourseEvent.trigger(:chat_message_interaction, interaction)
+    def trigger_interaction(interaction:, guardian:)
+      DiscourseEvent.trigger(:chat_message_interaction, interaction, guardian)
     end
   end
 end

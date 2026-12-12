@@ -61,6 +61,16 @@ module DiscourseAi
           true
         end
 
+        def self.plugin_veto(setting, value, guardian)
+          DiscoursePluginRegistry.apply_modifier(
+            :ai_bot_site_setting_change_error,
+            nil,
+            setting,
+            value,
+            guardian,
+          )
+        end
+
         def invoke
           if (error = validation_error)
             return error
@@ -118,7 +128,7 @@ module DiscourseAi
             )
           end
 
-          if SiteSetting.secret_settings.include?(setting_sym)
+          if credential_setting?
             return(
               error_response(
                 I18n.t(
@@ -184,15 +194,9 @@ module DiscourseAi
             )
           end
 
-          error =
-            DiscoursePluginRegistry.apply_modifier(
-              :ai_bot_site_setting_change_error,
-              nil,
-              setting_sym,
-              new_value,
-              guardian,
-            )
-          return error_response(error) if error.present?
+          if (error = self.class.plugin_veto(setting_sym, new_value, guardian)).present?
+            return error_response(error)
+          end
 
           nil
         end
@@ -209,10 +213,7 @@ module DiscourseAi
         end
 
         def approval_changes
-          if !SiteSetting.has_setting?(setting_name) ||
-               SiteSetting.secret_settings.include?(setting_sym)
-            return []
-          end
+          return [] if !SiteSetting.has_setting?(setting_name) || credential_setting?
 
           empty = I18n.t("discourse_ai.ai_bot.chat_tool_approval.empty_value")
           [
@@ -236,6 +237,11 @@ module DiscourseAi
 
         def setting_sym
           setting_name.to_sym
+        end
+
+        def credential_setting?
+          SiteSetting.secret_settings.include?(setting_sym) ||
+            SiteSettingAdministration.credential_name?(setting_sym, type: setting_type)
         end
 
         def new_value

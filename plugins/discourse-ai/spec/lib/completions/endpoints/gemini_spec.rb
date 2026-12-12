@@ -1171,6 +1171,26 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Gemini do
     expect(parsed[:tool_config]).to eq({ function_calling_config: { mode: "AUTO" } })
   end
 
+  it "uses Gemini's JSON Schema field in native tool requests" do
+    definition = DiscourseAi::Agents::Tools::UpdateSiteSetting.signature
+    prompt = DiscourseAi::Completions::Prompt.new("Hello", tools: [definition])
+    body = nil
+    url = "#{model.url}:generateContent?key=123"
+    stub_request(:post, url).with(body: ->(raw) { (body = JSON.parse(raw)).present? }).to_return(
+      status: 200,
+      body: gemini_mock.response("World").to_json,
+    )
+
+    DiscourseAi::Completions::Llm.proxy(model).generate(prompt, user:)
+
+    declaration = body.fetch("tools").sole.fetch("function_declarations").sole
+    expect(declaration).to include(
+      "name" => definition.fetch(:name),
+      "parametersJsonSchema" => definition.fetch(:json_schema),
+    )
+    expect(declaration).not_to have_key("parameters")
+  end
+
   it "sends google_search grounding without a function_calling_config when only native tools are present" do
     prompt = DiscourseAi::Completions::Prompt.new("Hello")
     prompt.native_tools = ["web_search"]

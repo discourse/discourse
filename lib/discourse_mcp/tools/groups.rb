@@ -247,14 +247,14 @@ module DiscourseMcp
 
         ToolHelpers.text_and_structured(
           members:
-            result.users.map do |member|
-              membership = result.memberships.fetch(member.id)
+            result.members.map do |membership|
+              member = membership.user
               member_json = {
                 id: member.id,
                 username: member.username,
                 name: SiteSetting.enable_names? ? member.name : nil,
                 owner: membership.owner,
-                added_at: membership.created_at.iso8601,
+                added_at: membership.added_at.iso8601,
               }
               if guardian.can_see_profile?(member)
                 member_json[:last_posted_at] = member.last_posted_at&.iso8601

@@ -42,7 +42,7 @@ module DiscourseAi
         end
 
         def invoke
-          if !guardian.can_see_review_queue?
+          if !context.allow_private_forum_reads || !guardian.can_see_review_queue?
             return(
               error_response(
                 I18n.t("discourse_ai.ai_bot.perform_reviewable_action.errors.not_allowed"),
@@ -59,11 +59,13 @@ module DiscourseAi
           end
 
           # AI tool approvals require a person's decision, not another agent tool call.
-          reviewable =
-            Reviewable
-              .viewable_by(guardian.user)
-              .where.not(type: ReviewableAiToolAction.sti_name)
-              .find_by(id: parameters[:reviewable_id])
+          scope =
+            Reviewable.viewable_by(guardian.user).where.not(type: ReviewableAiToolAction.sti_name)
+          if decision_automation != :full && (context.topic_id || context.channel_id)
+            participant = guardian.user if private_conversation_for?(guardian.user)
+            scope = scope.excluding_private_conversations(participant)
+          end
+          reviewable = scope.find_by(id: parameters[:reviewable_id])
           if !reviewable
             return(
               error_response(
@@ -152,7 +154,7 @@ module DiscourseAi
         def decision_automation
           return :partial if context.reviewable_id
           if context.feature_context.key?(:automation_id) ||
-               %w[llm_triage llm_tagger ai_report ai_tool_action].include?(context.feature_name)
+               %w[llm_triage llm_tagger ai_tool_action].include?(context.feature_name)
             return :full
           end
           :partial if context.feature_name == "bot" && (context.post_id || context.message_id)

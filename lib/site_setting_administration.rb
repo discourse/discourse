@@ -3,6 +3,27 @@
 module SiteSettingAdministration
   CREDENTIAL_NAME =
     /(?:\A|_)(?:secret|token|password|passphrase|private_key|pem|access_keys?|api_keys?|credentials?)(?:\z|_)/i
+  POLICY_VALUE_TYPES = %w[
+    bool
+    integer
+    float
+    time
+    date
+    datetime
+    enum
+    locale_enum
+    group
+    group_list
+    category
+    category_list
+    topic
+    file_size_restriction
+  ].freeze
+  PUBLIC_SCOPE_SETTINGS = %w[
+    allow_user_api_key_scopes
+    allow_user_api_key_client_scopes
+    openid_connect_token_scope
+  ].freeze
   UNSUPPORTED_TYPES = %w[upload uploaded_image_list uploaded-image-list objects].freeze
   UPDATE_POLICIES = %i[
     settings_are_not_deprecated
@@ -36,6 +57,11 @@ module SiteSettingAdministration
     limit: 100
   )
     guardian.ensure_is_admin!
+    offset = Discourse::Utils.exact_integer(offset)
+    unless offset&.between?(0, 9_223_372_036_854_775_807)
+      raise Discourse::InvalidParameters.new(:offset)
+    end
+
     requested_names = Array(names).to_set
     rows =
       definitions(categories:, plugin:, names:).select do |setting|
@@ -47,7 +73,15 @@ module SiteSettingAdministration
   end
 
   def blocked?(setting)
-    setting[:secret] || setting[:setting].to_s.match?(CREDENTIAL_NAME)
+    setting[:secret] || credential_name?(setting[:setting], type: setting[:type])
+  end
+
+  def credential_name?(name, type:)
+    name = name.to_s
+    return true if name == "invite_code"
+    return false if POLICY_VALUE_TYPES.include?(type.to_s) || PUBLIC_SCOPE_SETTINGS.include?(name)
+
+    name.match?(CREDENTIAL_NAME)
   end
 
   def unsupported_type?(setting)
@@ -67,10 +101,7 @@ module SiteSettingAdministration
     confirm_required_setting: false
   )
     guardian.ensure_is_admin!
-    setting = exact_setting(setting_name)
-    raise Failure.new(:site_setting_not_found) if setting.blank?
-    raise Failure.new(:site_setting_sensitive) if blocked?(setting)
-    raise Failure.new(:site_setting_type_unsupported) if unsupported_type?(setting)
+    setting = writable_setting!(setting_name)
 
     expected_values = check_dependencies!(setting)
     if normalize(expected_current_value) != normalize(setting[:value])
@@ -91,6 +122,7 @@ module SiteSettingAdministration
     end
     raise Failure.new(:site_setting_no_change) if normalize(value) == normalize(setting[:value])
 
+    yield value if block_given?
     update!(
       guardian,
       setting_name,
@@ -104,6 +136,15 @@ module SiteSettingAdministration
     end
 
     Change.new(before: setting, after:)
+  end
+
+  def writable_setting!(name)
+    setting = exact_setting(name)
+    raise Failure.new(:site_setting_not_found) if setting.blank?
+    raise Failure.new(:site_setting_sensitive) if blocked?(setting)
+    raise Failure.new(:site_setting_type_unsupported) if unsupported_type?(setting)
+
+    setting
   end
 
   def definitions(categories: nil, plugin: nil, names: nil, include_hidden: false)

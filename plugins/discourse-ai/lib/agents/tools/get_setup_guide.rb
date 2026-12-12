@@ -46,7 +46,7 @@ module DiscourseAi
             retry_message: I18n.t("discourse_ai.ai_bot.forum_read.setup_guide_too_large"),
           )
         rescue Discourse::InvalidAccess
-          error_response(I18n.t("discourse_ai.ai_bot.forum_read.repository_access_required"))
+          error_response(I18n.t("invalid_access"))
         end
       end
     end

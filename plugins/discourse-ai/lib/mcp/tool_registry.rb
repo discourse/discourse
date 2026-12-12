@@ -25,7 +25,7 @@ module DiscourseAi
             Jobs.enqueue(:refresh_ai_mcp_server_tools, ai_mcp_server_id: server.id)
           end
 
-          Array(payload["definitions"])
+          normalize_tool_definitions(payload["definitions"])
         rescue ArgumentError
           refresh!(server, raise_on_error: false)
         end
@@ -33,7 +33,8 @@ module DiscourseAi
         def refresh!(server, raise_on_error: false)
           client = DiscourseAi::Mcp::Client.new(server)
           initialized = client.initialize_session
-          definitions = client.list_tools(session_id: initialized[:session_id])
+          definitions =
+            normalize_tool_definitions(client.list_tools(session_id: initialized[:session_id]))
           write_cache(server.id, definitions)
 
           server.update_columns(
@@ -54,7 +55,9 @@ module DiscourseAi
           )
 
           cached = Rails.cache.read(cache_key(server.id))
-          return Array(cached&.dig("definitions")) if cached.present? && !raise_on_error
+          if cached.present? && !raise_on_error
+            return normalize_tool_definitions(cached["definitions"])
+          end
 
           raise if raise_on_error
 
@@ -122,6 +125,14 @@ module DiscourseAi
         end
 
         private
+
+        def normalize_tool_definitions(definitions)
+          Array(definitions).select do |definition|
+            definition.is_a?(Hash) && definition["name"].is_a?(String) &&
+              definition["name"].present? &&
+              (definition["annotations"].nil? || definition["annotations"].is_a?(Hash))
+          end
+        end
 
         def canonical_tool_name(definition)
           metadata = definition["_meta"]

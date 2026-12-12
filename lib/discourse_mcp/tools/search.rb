@@ -74,6 +74,7 @@ module DiscourseMcp
             view:,
             filter: arguments["filter"],
             top_period: arguments["top_period"],
+            hot_as_daily_top: true,
             page:,
             per_page:,
           )

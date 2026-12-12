@@ -45,16 +45,65 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          error = super
+          return error if error
+
+          with_requester do |guardian|
+            topic = private_message!(guardian)
+            unless parameters[:username].nil?
+              guardian.ensure_can_invite_to!(topic)
+              user = User.find_by_username(required_text!(:username, 60))
+              return error_response(I18n.t("mcp.errors.user_not_found")) unless user
+              @approval_recipient_user_id = user.id
+            end
+
+            unless parameters[:group_name].nil?
+              group = Group.find_by(name: required_text!(:group_name, 100))
+              unless group && guardian.can_see_group?(group) &&
+                       guardian.can_invite_group_to_private_message?(group, topic)
+                return error_response(I18n.t("mcp.errors.group_not_found"))
+              end
+              @approval_recipient_group_id = group.id
+            end
+
+            nil
+          end
+        end
+
+        def parameters_for_approval
+          super.merge(
+            approval_recipient_user_id: @approval_recipient_user_id,
+            approval_recipient_group_id: @approval_recipient_group_id,
+          )
+        end
+
         def invoke
           with_requester do |guardian|
             topic = private_message!(guardian)
+            username = required_text!(:username, 60) unless parameters[:username].nil?
+            user_id = nil
+            if context.reviewable_id && username
+              user_id = parameters[:approval_recipient_user_id]
+              return error_response(I18n.t("mcp.errors.user_not_found")) unless user_id
+              username = nil
+            end
+            group_name = required_text!(:group_name, 100) unless parameters[:group_name].nil?
+            group_id = nil
+            if context.reviewable_id && group_name
+              group_id = parameters[:approval_recipient_group_id]
+              return error_response(I18n.t("mcp.errors.group_not_found")) unless group_id
+              group_name = nil
+            end
             result =
               PrivateMessageActions.invite!(
                 guardian:,
                 topic:,
                 requester_only: true,
-                username: (required_text!(:username, 60) unless parameters[:username].nil?),
-                group_name: (required_text!(:group_name, 100) unless parameters[:group_name].nil?),
+                username:,
+                user_id:,
+                group_name:,
+                group_id:,
                 email_address: email_address,
                 notify_group_members: notify_group_members,
                 custom_message:

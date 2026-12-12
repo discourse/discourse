@@ -1,15 +1,25 @@
 # frozen_string_literal: true
 
 class AdminUserIndexQuery
+  MAX_OFFSET = 9_223_372_036_854_775_807
+
   Page = Data.define(:users, :has_more)
 
   def self.page_for_staff(guardian:, params:, page:, limit:, include_emails: false)
     guardian.ensure_is_staff!
-    include_emails &&= guardian.can_check_emails?(nil)
+    can_check_emails = guardian.can_check_emails?(nil)
+    include_emails &&= can_check_emails
+    offset = offset_for_page!(page, limit)
     query =
-      new(params.merge(show_emails: include_emails ? "true" : nil), guardian:).find_users_query
+      new(
+        params.merge(
+          show_emails: include_emails ? "true" : nil,
+          exclude_email_matches: !can_check_emails,
+        ),
+        guardian:,
+      ).find_users_query
     query = query.preload(:primary_email) if include_emails
-    users = query.offset(page * limit).limit(limit + 1).to_a
+    users = query.offset(offset).limit(limit + 1).to_a
     Page.new(users: users.first(limit), has_more: users.length > limit)
   end
 
@@ -49,10 +59,16 @@ class AdminUserIndexQuery
   FILTER_SPLIT_REGEX = /[,\s]+/
   MAX_FILTER_TERMS = 100
 
+  def self.offset_for_page!(page, limit)
+    offset = page * limit
+    raise Discourse::InvalidParameters.new(:page) unless offset.between?(0, MAX_OFFSET)
+    offset
+  end
+
   def find_users(limit = 100)
     page = params[:page].to_i - 1
     page = 0 if page < 0
-    find_users_query.limit(limit).offset(page * limit)
+    find_users_query.limit(limit).offset(self.class.offset_for_page!(page, limit))
   end
 
   def count_users
@@ -139,6 +155,8 @@ class AdminUserIndexQuery
 
   def filter_by_search
     if params[:email].present?
+      return @query.none if params[:exclude_email_matches]
+
       return @query.joins(:primary_email).where("user_emails.email = ?", params[:email].downcase)
     end
 
@@ -157,9 +175,13 @@ class AdminUserIndexQuery
         return @query.none unless can_see_ip?
 
         @query.where("ip_address <<= :ip OR registration_ip_address <<= :ip", ip: ip.to_cidr_s)
+      elsif params[:exclude_email_matches]
+        @query.filter_by_username(term)
       else
         @query.filter_by_username_or_email(term)
       end
+    elsif params[:exclude_email_matches]
+      @query.filter_by_username(terms)
     else
       filter_by_multiple_terms(terms.map(&:downcase))
     end

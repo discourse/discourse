@@ -22,13 +22,19 @@ module ThemeAdministration
 
   module_function
 
-  def get!(guardian, id)
+  def get!(guardian, id, preload: true)
     guardian.ensure_is_admin!
-    ::Theme.include_relations.find_by(id:) || raise(Failure.new(:theme_not_found))
+    scope = preload ? ::Theme.include_relations : ::Theme
+    scope.find_by(id:) || raise(Failure.new(:theme_not_found))
   end
 
   def list(guardian:, offset: 0, limit: 30)
     guardian.ensure_is_admin!
+    offset = Discourse::Utils.exact_integer(offset)
+    unless offset&.between?(0, 9_223_372_036_854_775_807)
+      raise Discourse::InvalidParameters.new(:offset)
+    end
+
     themes = ::Theme.order(:name, :id).limit(limit + 1).offset(offset).to_a
     Page.new(themes: themes.first(limit), has_more: themes.size > limit)
   end
@@ -137,7 +143,10 @@ module ThemeAdministration
 
     Theme.transaction do
       theme.lock!
-      raise Failure.new(:theme_code_stale) unless expected_code_revision == code_revision(theme)
+      unless expected_code_revision == code_revision(theme) ||
+               expected_code_revision == legacy_code_revision(theme)
+        raise Failure.new(:theme_code_stale)
+      end
       fields = []
       if provided.include?("css")
         fields << { "target" => "common", "name" => "scss", "value" => code["css"] }
@@ -183,14 +192,32 @@ module ThemeAdministration
     raise Failure.new(:theme_delete_failed)
   end
 
-  def install!(guardian:, source_options:)
+  def inspect_archive!(encoded, filename)
+    with_file(encoded) do |file|
+      importer = ThemeStore::ZipImporter.new(file.path, filename)
+      begin
+        importer.import!
+        names = []
+        Dir.glob("**/*", base: importer.temp_folder, sort: false) do |name|
+          next unless File.file?(File.join(importer.temp_folder, name))
+          names << name.scrub.gsub(/[[:cntrl:]]/, "").truncate(120)
+          break if names.size == 20
+        end
+        { sha256: Digest::SHA256.file(file.path).hexdigest, files: names }
+      ensure
+        importer.cleanup!
+      end
+    end
+  rescue RemoteTheme::ImportError => error
+    raise Failure.new(message: error.message)
+  end
+
+  def install!(guardian:, source_options:, expected_archive_sha256: nil)
     guardian.ensure_can_create_theme!
     confirm!(source_options["confirm_external_code"])
-    if %w[remote_url archive_data].count { |key| source_options.key?(key) } != 1 ||
-         [source_options["remote_url"], source_options["archive_data"]].none?(&:present?)
-      raise Failure.new(:theme_install_source_required)
-    end
-    if source_options["remote_url"].present?
+    original_json = nil
+    logger = StaffActionLogger.new(guardian.user)
+    if install_source!(source_options) == "remote_url"
       if (
            source_options.keys &
              %w[filename replace_theme_id expected_name confirm_replace components]
@@ -223,6 +250,14 @@ module ThemeAdministration
         raise Discourse::InvalidAccess if existing.system?
         confirm!(source_options["confirm_replace"])
         check_name!(existing, source_options["expected_name"])
+        before_replace = ->(locked_theme) do
+          raise Failure.new(:theme_not_found) unless locked_theme
+
+          guardian.ensure_can_edit_theme!(locked_theme)
+          raise Discourse::InvalidAccess if locked_theme.system?
+          check_name!(locked_theme, source_options["expected_name"])
+          original_json = logger.theme_json(locked_theme)
+        end
       end
       run_migrations = source_options.fetch("run_migrations", false)
       components = source_options.fetch("components", "none")
@@ -232,6 +267,10 @@ module ThemeAdministration
       confirm!(source_options["confirm_run_migrations"]) if run_migrations
       theme =
         with_file(source_options.fetch("archive_data")) do |file|
+          if expected_archive_sha256 &&
+               Digest::SHA256.file(file.path).hexdigest != expected_archive_sha256
+            raise Failure.new(:theme_archive_changed)
+          end
           RemoteTheme.update_zipped_theme(
             file.path,
             filename,
@@ -241,24 +280,40 @@ module ThemeAdministration
             run_migrations:,
             skip_component_failures: true,
             guardian:,
+            before_replace:,
           )
         end
     end
-    StaffActionLogger.new(guardian.user).log_theme_change(nil, theme)
+    logger.log_theme_change(original_json, theme)
     theme
   rescue RemoteTheme::ImportError, ::Theme::SettingsMigrationError => error
     raise Failure.new(message: error.message)
   end
 
-  def synchronize_remote!(guardian:, theme_id:, options:, public_repository_only: false)
-    theme = find!(guardian, theme_id)
-    remote = theme.remote_theme
-    raise Failure.new(:theme_not_remote) unless remote&.is_git?
-    if public_repository_only
-      raise Discourse::InvalidAccess if remote.private_key.present?
-      ensure_public_repository!(remote.remote_url)
+  def install_source!(options)
+    sources = %w[remote_url archive_data].select { |key| options.key?(key) }
+    unless sources.one? && options[sources.first].present?
+      raise Failure.new(:theme_install_source_required)
     end
-    guardian.ensure_allowed_theme_repo_import!(remote.remote_url)
+    sources.first
+  end
+
+  def approved_remote_source!(guardian:, theme_id:)
+    _, remote = remote_for_sync!(guardian, theme_id, public_repository_only: true)
+    remote_source(remote)
+  end
+
+  def synchronize_remote!(
+    guardian:,
+    theme_id:,
+    options:,
+    public_repository_only: false,
+    expected_source: nil
+  )
+    theme, remote = remote_for_sync!(guardian, theme_id, public_repository_only:)
+    if expected_source && expected_source != remote_source(remote)
+      raise Failure.new(:theme_source_changed)
+    end
     if options.key?("expected_remote_url") && options["expected_remote_url"] != remote.remote_url
       raise Failure.new(:theme_remote_mismatch)
     end
@@ -277,9 +332,27 @@ module ThemeAdministration
     raise Failure.new(message: error.message)
   end
 
+  def remote_for_sync!(guardian, theme_id, public_repository_only:)
+    theme = find!(guardian, theme_id)
+    remote = theme.remote_theme
+    raise Failure.new(:theme_not_remote) unless remote&.is_git?
+    if public_repository_only
+      raise Discourse::InvalidAccess if remote.private_key.present?
+      ensure_public_repository!(remote.remote_url)
+    end
+    guardian.ensure_allowed_theme_repo_import!(remote.remote_url)
+    [theme, remote]
+  end
+  private_class_method :remote_for_sync!
+
+  def remote_source(remote)
+    { "remote_url" => remote.remote_url, "branch" => remote.branch, "remote_theme_id" => remote.id }
+  end
+  private_class_method :remote_source
+
   def ensure_public_repository!(url)
     uri = URI.parse(url.strip)
-    unless uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank? && uri.query.blank?
+    unless uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.blank? && uri.query.blank?
       raise Discourse::InvalidParameters
     end
   rescue URI::Error
@@ -446,7 +519,7 @@ module ThemeAdministration
       if normalized["upload_id"].present?
         raise Failure.new(:theme_field_source_conflict) if normalized["value"].present?
         raise Failure.new(:theme_inline_field_upload, name: normalized["name"]) unless upload_field
-        unless Upload.exists?(id: normalized["upload_id"])
+        unless Upload.exists?(id: normalized["upload_id"], secure: false)
           raise Failure.new(:theme_field_upload_not_found)
         end
       elsif !normalized.key?("value")
@@ -492,6 +565,19 @@ module ThemeAdministration
   end
 
   def code_revision(theme)
+    DB.query_single(<<~SQL, theme_id: theme.id).sole
+      SELECT encode(sha256(convert_to(COALESCE(json_agg(
+        json_build_array(
+          target_id, name, type_id, encode(sha256(convert_to(value, 'UTF8')), 'hex'), upload_id
+        ) ORDER BY id
+      )::text, '[]'), 'UTF8')), 'hex')
+      FROM theme_fields
+      WHERE theme_id = :theme_id
+    SQL
+  end
+
+  # Old approvals may still have the revision calculated over the full field bodies.
+  def legacy_code_revision(theme)
     Digest::SHA256.hexdigest(
       theme
         .theme_fields
@@ -500,6 +586,8 @@ module ThemeAdministration
         .to_json,
     )
   end
+
+  private_class_method :legacy_code_revision
 
   def raise_create_failure!(result)
     if result["result.policy.ensure_remote_themes_are_not_allowlisted"]&.failure?

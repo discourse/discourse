@@ -184,7 +184,10 @@ describe DiscourseDataExplorer::McpTools do
       "discourse_run_query" => [DiscourseDataExplorer::McpTools::READ_SCOPE],
     )
     expect(tools.transform_values(&:output_schema).values).to all(be_present)
-    expect(tools["discourse_get_query"].input_schema.dig("properties", "id", "minimum")).to eq(1)
+    expect(tools["discourse_get_query"].input_schema.dig("properties", "id")).to eq(
+      "type" => "integer",
+      "minimum" => 1,
+    )
     expect(tools["discourse_run_query"].input_schema.dig("properties", "id")).to eq(
       "type" => "integer",
     )

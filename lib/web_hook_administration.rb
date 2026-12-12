@@ -24,6 +24,7 @@ module WebHookAdministration
   }.freeze
 
   Page = Data.define(:entries, :has_more)
+  Redelivery = Data.define(:event, :attempted)
   class Failure < StandardError
     attr_reader :code, :details
 
@@ -166,37 +167,122 @@ module WebHookAdministration
     event = hook.web_hook_events.find_by(id: event_id)
     raise Failure.new(:webhook_event_not_found) unless event
 
-    headers, claim = claim_event!(event, expected_event_status)
+    approval =
+      if DB.transaction_open?
+        {
+          "user_id" => guardian.user.id,
+          "webhook_id" => hook.id,
+          "fingerprint" => fingerprint,
+          "configuration_fingerprint" => redelivery_configuration_fingerprint(hook),
+          "expected_event_status" => expected_event_status,
+          "started" => false,
+        }
+      end
+    headers, claim = claim_event!(event, expected_event_status, approved_redelivery: approval)
+    return Redelivery.new(event:, attempted: false) if approval
+
     begin
-      hook.web_hook_event_types.load unless hook.wildcard_web_hook
-      event.web_hook = hook
-      log(guardian, hook, :web_hook_redeliver, event_id: event.id)
-      WebHookEmitter.new(hook, event).emit!(headers:, body: event.payload)
+      hook = find!(guardian, webhook_id)
+      check_identity!(hook, fingerprint)
+      event =
+        hook.web_hook_events.find_by(id: event_id) || raise(Failure.new(:webhook_event_not_found))
+      raise Failure.new(:webhook_changed) if event.status != expected_event_status
+
+      deliver_event!(guardian, hook, event, headers)
+      Redelivery.new(event:, attempted: true)
     ensure
-      RedeliveringWebhookEvent.where(id: claim.id).delete_all
+      claim.delete
       event.association(:redelivering_webhook_event).reset
     end
-    event
   rescue JSON::ParserError
     raise Failure.new(:webhook_event_not_deliverable)
   end
 
-  def claim_event!(event, expected_status)
-    event.with_lock do
-      headers = JSON.parse(event.headers.presence || "{}")
-      if event.status != expected_status ||
-           RedeliveringWebhookEvent.exists?(web_hook_event_id: event.id)
-        raise Failure.new(:webhook_changed)
-      end
-      if event.status == 0 || !headers.is_a?(Hash) ||
-           headers.any? { |name, value| name.casecmp?("x-discourse-event-type") && value == "ping" }
-        raise Failure.new(:webhook_event_not_deliverable)
-      end
+  class RedeliveryOutcomeUnknown < StandardError
+  end
 
-      [headers, RedeliveringWebhookEvent.create!(web_hook_event_id: event.id, processing: true)]
+  def reserve_admin_redeliveries(guardian:, events:)
+    guardian.ensure_is_admin!
+
+    result = { event_ids: [], in_progress_event_ids: [], uncertain_event_ids: [] }
+    events.each do |event|
+      classify_existing = ->(existing) do
+        key = existing.outcome_unknown? ? :uncertain_event_ids : :in_progress_event_ids
+        result[key] << event.id
+      end
+      if RedeliveringWebhookEvent.reserve(event, if_reserved: classify_existing)
+        result[:event_ids] << event.id
+      end
     end
+    result
+  end
+
+  def redeliver_from_admin(guardian:, event:)
+    guardian.ensure_is_admin!
+    check_existing = ->(existing) { raise RedeliveryOutcomeUnknown if existing.outcome_unknown? }
+    claim = RedeliveringWebhookEvent.reserve(event, processing: true, if_reserved: check_existing)
+    return unless claim
+
+    begin
+      deliver_event!(guardian, event.web_hook, event, MultiJson.load(event.headers))
+      event
+    ensure
+      claim.delete
+      event.association(:redelivering_webhook_event).reset
+    end
+  end
+
+  def deliver_approved_redelivery!(approval, hook, event)
+    user = User.find_by(id: approval.fetch("user_id"))
+    raise Discourse::InvalidAccess if !user&.admin? || !user.active? || user.suspended?
+
+    if hook.id != approval.fetch("webhook_id") ||
+         redelivery_configuration_fingerprint(hook) != approval.fetch("configuration_fingerprint")
+      raise Failure.new(:webhook_changed)
+    end
+    check_identity!(hook, approval.fetch("fingerprint"))
+    headers = redelivery_headers!(event, approval.fetch("expected_event_status"))
+    deliver_event!(user.guardian, hook, event, headers)
+  end
+
+  def deliver_event!(guardian, hook, event, headers)
+    hook.web_hook_event_types.load unless hook.wildcard_web_hook
+    event.web_hook = hook
+    log(guardian, hook, :web_hook_redeliver, event_id: event.id)
+    WebHookEmitter.new(hook, event).emit!(headers:, body: event.payload)
+  end
+
+  def redelivery_configuration_fingerprint(hook)
+    key =
+      Rails.application.key_generator.generate_key(
+        "webhook redelivery configuration/#{RailsMultisite::ConnectionManagement.current_db}",
+      )
+    OpenSSL::HMAC.hexdigest("SHA256", key, [hook.secret, hook.verify_certificate].to_json)
+  end
+
+  def claim_event!(event, expected_status, approved_redelivery:)
+    headers = nil
+    # older scheduler processes must leave approved redeliveries for the new dispatcher
+    claim =
+      RedeliveringWebhookEvent.reserve(event, processing: true, approved_redelivery:) do
+        headers = redelivery_headers!(event, expected_status)
+      end
+    raise Failure.new(:webhook_changed) unless claim
+
+    [headers, claim]
   rescue ActiveRecord::RecordNotFound
     raise Failure.new(:webhook_event_not_found)
+  end
+
+  def redelivery_headers!(event, expected_status)
+    raise Failure.new(:webhook_changed) if event.status != expected_status
+
+    headers = JSON.parse(event.headers.presence || "{}")
+    if event.status == 0 || !headers.is_a?(Hash) ||
+         headers.any? { |name, value| name.casecmp?("x-discourse-event-type") && value == "ping" }
+      raise Failure.new(:webhook_event_not_deliverable)
+    end
+    headers
   end
 
   def confirmed!(confirmations, field)
@@ -279,10 +365,11 @@ module WebHookAdministration
     result
   end
 
-  def validate_destination!(value)
+  def validate_destination!(value, allow_query: true)
     uri = URI.parse(value.strip)
+    valid_query = allow_query || uri.query.blank?
     unless uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank? && uri.fragment.nil? &&
-             uri.port.between?(1, 65_535)
+             uri.port.between?(1, 65_535) && valid_query
       raise Failure.new(:webhook_invalid_destination)
     end
     uri.to_s

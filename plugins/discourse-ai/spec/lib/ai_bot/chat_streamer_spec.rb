@@ -16,7 +16,7 @@ RSpec.describe DiscourseAi::AiBot::ChatStreamer do
     SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
   end
 
-  def build_streamer
+  def build_streamer(**options)
     described_class.new(
       message: dm_message,
       channel: dm_channel,
@@ -25,6 +25,7 @@ RSpec.describe DiscourseAi::AiBot::ChatStreamer do
       in_reply_to_id: nil,
       force_thread: false,
       cancel_manager:,
+      **options,
     )
   end
 
@@ -64,6 +65,20 @@ RSpec.describe DiscourseAi::AiBot::ChatStreamer do
 
       expect(presence.user_ids).to be_empty
     end
+  end
+
+  it "checks permission to publish buffered chunks when they leave the queue" do
+    main_thread = Thread.current
+    publish_allowed = -> { Thread.current == main_thread }
+    streamer = build_streamer(allow_reply: publish_allowed)
+    streamer << "First part."
+    reply = streamer.reply
+    streamer << " Buffered part."
+
+    expect(streamer.done).to be_nil
+    expect(reply.reload.message).to eq("First part.")
+    expect(reply).to be_trashed
+    expect(cancel_manager).to be_cancelled
   end
 
   describe "#tool_started" do

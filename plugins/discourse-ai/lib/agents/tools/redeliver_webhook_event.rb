@@ -22,7 +22,7 @@ module DiscourseAi
 
         def invoke
           administer_webhook do |guardian, args|
-            event =
+            redelivery =
               WebHookAdministration.redeliver(
                 guardian:,
                 webhook_id: args.fetch("webhook_id"),
@@ -31,11 +31,13 @@ module DiscourseAi
                 expected_event_status: args.fetch("expected_event_status"),
                 confirmations: args,
               )
+            event = redelivery.event
             {
               webhook_id: event.web_hook_id,
               event_id: event.id,
-              attempted: true,
-              delivery_succeeded: event.status.between?(200, 299),
+              attempted: redelivery.attempted,
+              scheduled: !redelivery.attempted,
+              delivery_succeeded: (event.status.between?(200, 299) if redelivery.attempted),
               event: WebHookEventSummarySerializer.new(event, root: false).as_json,
             }
           end

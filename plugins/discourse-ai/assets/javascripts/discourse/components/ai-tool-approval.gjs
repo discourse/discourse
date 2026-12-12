@@ -10,6 +10,7 @@ import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import AiToolExecution from "./ai-tool-execution.gjs";
 
 const STATUSES = { pending: 0, approved: 1, rejected: 2 };
 
@@ -131,6 +132,9 @@ export default class AiToolApproval extends Component {
         status: actionId === "approve" ? STATUSES.approved : STATUSES.rejected,
       };
       this.a11y.announce(this.statusLabel, "polite");
+      if (this.isApproved) {
+        await this.loadReviewable();
+      }
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -182,6 +186,12 @@ export default class AiToolApproval extends Component {
               @username={{this.targetUsername}}
             />
           </details>
+          {{#if this.reviewable.execution}}
+            <AiToolExecution
+              @execution={{this.reviewable.execution}}
+              @refresh={{this.loadReviewable}}
+            />
+          {{/if}}
         {{else if this.isPending}}
           <div
             class="ai-tool-approval__title --pending"

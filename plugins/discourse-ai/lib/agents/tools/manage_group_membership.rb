@@ -19,7 +19,28 @@ module DiscourseAi
           )
         end
 
+        def validation_error
+          missing_reason_error || super
+        end
+
+        def approval_parameters
+          return super unless parameters[:action] == "request"
+
+          super +
+            [
+              {
+                label:
+                  I18n.t("discourse_ai.ai_bot.chat_tool_approval.group_membership_request_message"),
+                value: reason,
+              },
+            ]
+        end
+
         def invoke
+          if (error = missing_reason_error)
+            return error
+          end
+
           administer_groups do |guardian, args|
             group = visible_group!(guardian, args.fetch("group_id"))
             action = args.fetch("action")
@@ -31,11 +52,6 @@ module DiscourseAi
               when "leave"
                 GroupSelfMembership.leave(guardian, group)
               else
-                reason = args["reason"].to_s.strip
-                if reason.blank?
-                  return error_response(I18n.t("mcp.errors.group_request_reason_required"))
-                end
-
                 topic_id = GroupMembershipRequester.request(guardian, group, reason).topic_id
                 true
               end
@@ -52,6 +68,14 @@ module DiscourseAi
           error_response(error.message)
         rescue ActiveRecord::RecordInvalid
           error_response(I18n.t("discourse_ai.ai_bot.community_tools.invalid_group_arguments"))
+        end
+
+        private
+
+        def missing_reason_error
+          if parameters[:action] == "request" && reason.blank?
+            error_response(I18n.t("mcp.errors.group_request_reason_required"))
+          end
         end
       end
     end

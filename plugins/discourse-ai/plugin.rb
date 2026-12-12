@@ -233,6 +233,38 @@ after_initialize do
 
   reloadable_patch { Reviewable.has_one :ai_reviewable_suggestion }
 
+  register_modifier(:reviewable_source_visibility) do |relation, user|
+    unless Discourse.plugins_by_name["chat"]&.enabled?
+      relation = relation.where.not(type: ReviewableAiChatMessage.sti_name)
+    end
+    ReviewableAiToolAction.with_visible_source(relation, user:)
+  end
+
+  register_modifier(:reviewable_public_conversations) do |relation|
+    ReviewableAiToolAction.with_visible_forum_source(relation)
+  end
+
+  register_modifier(:reviewable_public_chat_sources) do |relation, participant|
+    ReviewableAiToolAction.with_visible_chat_source(relation, user: participant)
+  end
+
+  register_modifier(:mcp_visible_reviewables) do |relation, request_context|
+    if request_context.has_scopes?("chat:read")
+      relation
+    else
+      ReviewableAiToolAction.without_chat_source(relation)
+    end
+  end
+
+  register_modifier(:mcp_reviewable_read_scopes) do |scopes, reviewable|
+    if reviewable.is_a?(ReviewableAiToolAction) &&
+         reviewable.payload&.fetch("chat_message_id", nil).present?
+      scopes + ["chat:read"]
+    else
+      scopes
+    end
+  end
+
   register_modifier(:reviewable_preload_relation) do |relation, user|
     if user.staff? && SiteSetting.ai_reviewable_action_suggestions_enabled
       relation.preload(:ai_reviewable_suggestion)

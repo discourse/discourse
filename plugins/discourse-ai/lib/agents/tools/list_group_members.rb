@@ -36,13 +36,13 @@ module DiscourseAi
               )
             {
               members:
-                result.users.map do |user|
-                  member = result.memberships.fetch(user.id)
+                result.members.map do |member|
+                  user = member.user
                   {
                     id: user.id,
                     username: user.username,
                     owner: member.owner,
-                    added_at: member.created_at.iso8601,
+                    added_at: member.added_at.iso8601,
                   }
                 end,
               meta: {

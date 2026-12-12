@@ -19,11 +19,17 @@ module DiscourseAi
           )
         end
 
+        def mandatory_approval?
+          super || adding_member_requires_approval?("add")
+        end
+
         def invoke
           administer_groups do |guardian, args|
             group = visible_group!(guardian, args.fetch("group_id"))
             action = args.fetch("action")
-            selectors = selectors!(args)
+            guardian.ensure_can_edit!(group)
+            ensure_group_addition_approved!(group) if action == "add"
+            selectors = approved_selectors!(args, guardian:)
             result =
               if action == "add"
                 GroupMemberAdder.add(

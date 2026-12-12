@@ -221,9 +221,7 @@ describe DiscourseMcp::Tools do
         )
       hidden_bookmark = Fabricate(:bookmark, user:, bookmarkable: private_post)
       context = request_context(user)
-      allow(context).to receive(:has_scopes?).with(
-        DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ,
-      ).and_return(false)
+      allow(context).to receive(:has_scopes?).and_return(false)
 
       result =
         described_class.call(arguments: {}, request_context: context).fetch(:structuredContent)

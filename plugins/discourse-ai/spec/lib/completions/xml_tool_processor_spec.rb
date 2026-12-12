@@ -132,6 +132,98 @@ RSpec.describe DiscourseAi::Completions::XmlToolProcessor do
     expect(processor.should_cancel?).to eq(false)
   end
 
+  it "advertises and decodes schema-backed topic and post read parameters" do
+    agent = Fabricate(:ai_agent, tools: %w[Read ReadPost]).class_instance.new
+    context = DiscourseAi::Agents::BotContext.new
+    definitions = agent.craft_prompt(context).tools
+
+    tools = DiscourseAi::Completions::Dialects::XmlTools.new(definitions)
+    processor = described_class.new(tool_definitions: definitions)
+
+    processor << <<~XML
+      <function_calls>
+      <invoke>
+      <tool_name>discourse_read_topic</tool_name>
+      <parameters>
+      <topic_id>123</topic_id>
+      <post_numbers>[2,4]</post_numbers>
+      </parameters>
+      </invoke>
+      <invoke>
+      <tool_name>discourse_read_post</tool_name>
+      <parameters>
+      <post_id>456</post_id>
+      </parameters>
+      </invoke>
+      </function_calls>
+    XML
+
+    expect(tools.instructions).to include(
+      "<tool_name>read</tool_name>",
+      "<tool_name>read_post</tool_name>",
+      "<name>post_numbers</name>",
+      "<array_item_type>integer</array_item_type>",
+      "<name>post_id</name>",
+    )
+    expect(processor.finish.map(&:parameters)).to eq(
+      [{ topic_id: 123, post_numbers: [2, 4] }, { post_id: 456 }],
+    )
+  end
+
+  it "preserves typed settings and structured arguments through XML tool history" do
+    signatures = [
+      DiscourseAi::Agents::Tools::UpdateSiteSetting.signature,
+      DiscourseAi::Agents::Tools::UpdateThemeSetting.signature,
+      DiscourseAi::Agents::Tools::UpdateThemeTranslations.signature,
+    ]
+    definitions =
+      signatures.map { |signature| DiscourseAi::Completions::ToolDefinition.from_hash(signature) }
+    tools = DiscourseAi::Completions::Dialects::XmlTools.new(definitions)
+    processor = described_class.new(tool_definitions: definitions)
+    tool_calls = [
+      { confirm_required_setting: true },
+      { value: false },
+      { value: "false" },
+      { value: [{ "name" => "example" }] },
+      { translations: { "example" => "text </translations>" } },
+    ]
+    names = definitions.values_at(0, 1, 1, 1, 2).map(&:name)
+
+    names
+      .zip(tool_calls)
+      .each do |name, arguments|
+        processor << tools.from_raw_tool_call(name:, content: { arguments: }.to_json)
+      end
+
+    expect(processor.finish.map(&:parameters)).to eq(tool_calls)
+  end
+
+  it "preserves explicit null group fields through XML tool history" do
+    definition =
+      DiscourseAi::Completions::ToolDefinition.from_hash(
+        DiscourseAi::Agents::Tools::UpdateGroup.signature,
+      )
+    tools = DiscourseAi::Completions::Dialects::XmlTools.new([definition])
+    processor = described_class.new(tool_definitions: [definition])
+    arguments = { group_id: 123, full_name: nil, grant_trust_level: nil }
+
+    processor << tools.from_raw_tool_call(name: definition.name, content: { arguments: }.to_json)
+    expect(processor.finish.sole.parameters).to eq(arguments)
+  end
+
+  it "describes nested selector keys for models that receive simple tool definitions" do
+    definition =
+      DiscourseAi::Completions::ToolDefinition.from_hash(
+        DiscourseAi::Agents::Tools::UpdateTagGroup.signature,
+      )
+    shape = "[({id: integer} or {name: string})]"
+    xml = DiscourseAi::Completions::Dialects::XmlTools.new([definition]).translated_tools
+    cohere = DiscourseAi::Completions::Dialects::CohereTools.new([definition]).translated_tools
+
+    expect(xml).to include(shape)
+    expect(cohere.sole.dig(:parameter_definitions, "tags", :description)).to include(shape)
+  end
+
   it "handles multiple tool calls in sequence" do
     xml = <<~XML.strip
       start

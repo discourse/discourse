@@ -10,32 +10,58 @@ TopicStatusUpdater =
       message: nil,
       audit_and_archive: true
     )
-      guardian.ensure_can_close_topic!(topic)
       raise Discourse::InvalidParameters.new(:closed) if [true, false].exclude?(closed)
 
-      if audit_and_archive
-        topic.update_status("closed", closed, actor, message:) if topic.closed != closed
-      else
-        new(topic, actor).update!("closed", closed, message:)
+      with_current_topic(topic, guardian) do
+        yield topic if block_given?
+        guardian.ensure_can_close_topic!(topic)
+        if audit_and_archive
+          topic.update_status("closed", closed, actor, message:) if topic.closed != closed
+        else
+          new(topic, actor).update!("closed", closed, message:)
+        end
       end
-      topic.reload
     end
 
     def self.set_pin(topic:, guardian:, mode:)
+      with_current_topic(topic, guardian) do
+        yield topic if block_given?
+        ensure_can_pin!(topic, guardian:, mode:)
+
+        topic.update_status(
+          mode == "global" ? "pinned_globally" : "pinned",
+          mode != "unpin",
+          guardian.user,
+        )
+      end
+    end
+
+    def self.ensure_can_pin!(topic, guardian:, mode:)
       raise Discourse::InvalidParameters.new(:mode) if %w[category global unpin].exclude?(mode)
+
       if mode == "global"
         guardian.ensure_can_moderate!(topic)
       else
         guardian.ensure_can_pin_unpin_topic!(topic)
       end
-
-      topic.update_status(
-        mode == "global" ? "pinned_globally" : "pinned",
-        mode != "unpin",
-        guardian.user,
-      )
-      topic.reload
     end
+
+    def self.with_current_topic(topic, guardian)
+      PostCreator.with_topic_lock(topic.id) do
+        Topic.transaction(requires_new: true) do
+          begin
+            topic.lock!
+          rescue ActiveRecord::RecordNotFound
+            raise Discourse::NotFound
+          end
+          raise Discourse::NotFound if topic.trashed? || !guardian.can_see?(topic)
+
+          yield
+          topic.reload
+        end
+      end
+    end
+    private_class_method :with_current_topic
 
     def update!(status, enabled, opts = {})
       status = Status.new(status, enabled)
@@ -44,27 +70,29 @@ TopicStatusUpdater =
 
       @topic_timer = topic.public_topic_timer
 
-      Topic.transaction(requires_new: true) do
-        updated = change(status, opts)
-        create_moderator_post_for(status, opts) if updated
+      PostCreator.with_topic_lock(topic.id) do
+        Topic.transaction(requires_new: true) do
+          updated = change(status, opts)
+          create_moderator_post_for(status, opts) if updated
 
-        changed = previous_pin ? previous_pin != topic.slice(*previous_pin.keys) : updated
-        event_status = status.name
-        if previous_pin && status.disabled?
-          event_status = previous_pin["pinned_globally"] ? "pinned_globally" : "pinned"
+          changed = previous_pin ? previous_pin != topic.slice(*previous_pin.keys) : updated
+          event_status = status.name
+          if previous_pin && status.disabled?
+            event_status = previous_pin["pinned_globally"] ? "pinned_globally" : "pinned"
+          end
+
+          if changed
+            DiscourseEvent.trigger(
+              :topic_status_updated,
+              topic,
+              event_status,
+              status.enabled?,
+              acting_user: user,
+            )
+          end
+
+          updated
         end
-
-        if changed
-          DiscourseEvent.trigger(
-            :topic_status_updated,
-            topic,
-            event_status,
-            status.enabled?,
-            acting_user: user,
-          )
-        end
-
-        updated
       end
     end
 

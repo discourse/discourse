@@ -69,6 +69,8 @@ class ReviewableSerializer < ApplicationSerializer
   end
 
   def bundled_actions
+    return [] if @options[:suppress_actions]
+
     @bundled_actions ||=
       begin
         args = {}

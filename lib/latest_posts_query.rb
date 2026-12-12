@@ -3,7 +3,12 @@
 class LatestPostsQuery
   PAGE_SIZE = 50
 
-  Page = Data.define(:posts, :scanned_count, :next_before_post_id)
+  Page =
+    Data.define(:posts, :scanned_count, :next_before_post_id, :page_size) do
+      def full?
+        scanned_count == page_size
+      end
+    end
 
   def initialize(user:, guardian:)
     @user = user
@@ -22,6 +27,8 @@ class LatestPostsQuery
         .includes(user: %i[primary_group flair_group])
         .includes(:reply_to_user)
         .limit(PAGE_SIZE)
+    posts =
+      posts.where.not(topic_id: SharedDraft.select(:topic_id)) unless guardian.can_see_shared_draft?
     before_post_id ? posts.where("posts.id < ?", before_post_id) : posts
   end
 
@@ -37,7 +44,12 @@ class LatestPostsQuery
     posts = posts.includes(:localizations) if SiteSetting.content_localization_enabled
     posts = posts.to_a
     rows = replies_only ? posts.select { |post| post.post_number > 1 } : posts
-    Page.new(posts: rows, scanned_count: posts.length, next_before_post_id: posts.last&.id)
+    Page.new(
+      posts: rows,
+      scanned_count: posts.length,
+      next_before_post_id: posts.last&.id,
+      page_size:,
+    )
   end
 
   def private_posts(before_post_id: nil)

@@ -6,6 +6,69 @@ RSpec.describe NewPostManager do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:topic) { Fabricate(:topic, user: user) }
 
+  describe ".create_reply!" do
+    it "validates the current topic record at the reply boundary" do
+      title = "The title was changed after the topic was loaded"
+      Topic.find(topic.id).update!(title:)
+
+      expect do |validate|
+        described_class.create_reply!(
+          guardian: user.guardian,
+          topic:,
+          raw: "A reply that needs the current topic record.",
+          &validate
+        )
+      end.to yield_with_args(have_attributes(id: topic.id, title:), nil)
+    end
+
+    it "does not send a whisper reply to the ordinary review queue" do
+      members = Fabricate(:group)
+      members.add(user)
+      SiteSetting.whispers_allowed_groups = members.id.to_s
+      SiteSetting.approve_unless_allowed_groups = Group::AUTO_GROUPS[:staff]
+      parent = Fabricate(:post, topic:, post_type: Post.types[:whisper])
+
+      expect(user.whisperer?).to eq(true)
+      expect do
+        expect do
+          described_class.create_reply!(
+            guardian: user.guardian,
+            topic:,
+            reply_to_post_number: parent.post_number,
+            raw: "This reply should stay in the whisper conversation.",
+          )
+        end.to raise_error(
+          NewPostManager::SubmissionFailed,
+          I18n.t("mcp.errors.protected_reply_requires_review"),
+        )
+      end.not_to change(ReviewableQueuedPost, :count)
+    end
+  end
+
+  describe ".create_topic!" do
+    it "validates the persisted category and tags before recording a topic for review" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.approve_new_topics_unless_allowed_groups = Group::AUTO_GROUPS[:staff]
+      category = Fabricate(:category)
+      tag = Fabricate(:tag)
+
+      expect do
+        described_class.create_topic!(
+          guardian: user.guardian,
+          title: "A new topic that requires approval",
+          raw: "The proposed topic describes its category and tags.",
+          category_id: category.id,
+          tags: [tag.name],
+        ) do |category_id:, tag_names:|
+          expect(category_id).to eq(category.id)
+          expect(tag_names).to eq([tag.name])
+          raise Discourse::InvalidParameters.new(:tags)
+        end
+      end.to raise_error(Discourse::InvalidParameters)
+      expect(ReviewableQueuedPost.where(target_created_by: user)).not_to exist
+    end
+  end
+
   describe "default action for regular posts" do
     it "creates the post by default" do
       manager = NewPostManager.new(user, raw: "this is a new post", topic_id: topic.id)

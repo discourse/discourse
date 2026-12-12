@@ -94,6 +94,30 @@ RSpec.describe DiscourseAi::Mcp::ToolRegistry do
       end
     end
 
+    it "ignores malformed entries while preserving valid tools" do
+      server = Fabricate(:ai_mcp_server, url: "https://mcp.example.com")
+      AiMcpServer.stubs(:validate_hostname_public!).returns(true)
+      stub_request(:post, server.url).to_return do |request|
+        result =
+          if JSON.parse(request.body)["method"] == "server/discover"
+            { supportedVersions: ["2026-07-28"], capabilities: { tools: {} } }
+          else
+            {
+              tools: [
+                { name: "malformed", annotations: [], inputSchema: { type: "object" } },
+                { name: "search", inputSchema: { type: "object" } },
+              ],
+            }
+          end
+        { status: 200, body: { jsonrpc: "2.0", result: result }.to_json }
+      end
+
+      expect(described_class.refresh!(server)).to eq(
+        [{ "name" => "search", "inputSchema" => { "type" => "object" } }],
+      )
+      expect(server.canonical_tools_for_serialization.pluck(:name)).to eq(["search"])
+    end
+
     it "discovers and caches tools from a modern-only server" do
       server = Fabricate(:ai_mcp_server, url: "https://mcp.example.com")
       AiMcpServer.stubs(:validate_hostname_public!).returns(true)

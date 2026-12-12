@@ -114,6 +114,17 @@ RSpec.describe DiscourseMcp::Tools do
       expect(result[:content]).to include("LOCAL_EDIT")
     end
 
+    it "reads and searches the committed revision when working-tree status fails" do
+      @root.join(".git/index").write("broken index")
+
+      page = RepositorySource.read_page(guardian: admin.guardian, path: "app/example.rb")
+      search = RepositorySource.search(guardian: admin.guardian, query: "ORIGINAL")
+
+      expect(page).to include(content: include("ORIGINAL"))
+      expect(page[:source]).to include(source_revision: @revision, working_tree_changed: nil)
+      expect(search[:matches]).to contain_exactly(include(path: "app/example.rb", line: 2))
+    end
+
     it "searches literal text in the selected revision with bounded line references" do
       @root.join("app/example.rb").write("LOCAL_EDIT\nLOCAL_EDIT\n")
       committed =
@@ -230,6 +241,23 @@ RSpec.describe DiscourseMcp::Tools do
           request_context: request_context,
         )
       end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.source_too_large"))
+    end
+
+    it "returns an empty page from an empty tracked working-tree file" do
+      @root.join("app/example.rb").write("")
+
+      result =
+        DiscourseMcp::Tools::ReadSource.call(
+          arguments: {
+            "path" => "app/example.rb",
+            "mode" => "working_tree",
+          },
+          request_context:,
+        )[
+          :structuredContent
+        ]
+
+      expect(result).to include(content: "", total_lines: 0, next_line: nil)
     end
 
     it "rejects untracked filenames containing pathspec wildcards" do
@@ -359,6 +387,44 @@ RSpec.describe DiscourseMcp::Tools do
         ]
       expect(result[:matches].size).to eq(5)
       expect(result[:truncated]).to eq(true)
+    end
+
+    it "discards a partial search line and encodes committed file links" do
+      path = "app/build?mode.rb"
+      @root.join(path).write("REPORT_MATCH\n" + "\n" * 10 + "REPORT_MATCH\n")
+      git("add", ".")
+      commit
+      revision = git("rev-parse", "HEAD").strip
+      Discourse.stubs(:git_version).returns(revision)
+      cutoff = "#{revision}:#{path}:1:REPORT_MATCH\n#{revision}:#{path}:1".bytesize
+      stub_const(RepositorySource, :MAX_BYTES, cutoff) do
+        result = RepositorySource.search(guardian: admin.guardian, query: "REPORT_MATCH")
+
+        expect(result[:truncated]).to eq(true)
+        expect(result[:matches]).to contain_exactly(
+          include(path:, line: 1, public_url: end_with("/app/build%3Fmode.rb#L1")),
+        )
+      end
+    end
+
+    it "keeps other working-tree matches when a matching file can no longer resolve" do
+      unavailable_file = @root.join("app/example.rb")
+      unavailable_file.write("REPORT_MATCH\n")
+      available_file = @root.join("app/second.rb")
+      available_file.write("REPORT_MATCH\n")
+      git("add", ".")
+      @root.stubs(:join).with("app/example.rb").returns(unavailable_file)
+      @root.stubs(:join).with("app/second.rb").returns(available_file)
+      unavailable_file.stubs(:realpath).raises(Errno::EACCES)
+
+      result =
+        RepositorySource.search(
+          guardian: admin.guardian,
+          mode: "working_tree",
+          query: "REPORT_MATCH",
+        )
+
+      expect(result[:matches]).to contain_exactly(include(path: "app/second.rb", line: 1))
     end
 
     it "rejects multi-line source queries" do

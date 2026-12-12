@@ -58,6 +58,10 @@ module DiscourseAi
         @eager + @loaded
       end
 
+      def canonical_name?(name)
+        @catalog.key?(name.to_s.downcase)
+      end
+
       def prompt_catalog
         names =
           @catalog.filter_map do |name, entry|

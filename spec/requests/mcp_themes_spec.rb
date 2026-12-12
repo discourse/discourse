@@ -534,7 +534,7 @@ describe "MCP theme administration" do
     expect(theme.reload.cached_settings[:links]).to eq([{ "name" => "Home" }])
   end
 
-  it "creates an unattached theme asset through the upload validation path" do
+  it "attaches public theme assets while protecting secure uploads" do
     authorize
     data = File.binread(file_from_fixtures("fake.woff2", "woff2"))
     call_tool(
@@ -544,7 +544,24 @@ describe "MCP theme administration" do
     expect(response.status).to eq(200)
     result = response.parsed_body.dig("result", "structuredContent")
     expect(result["attached"]).to eq(false)
-    expect(Upload.find(result["upload_id"]).original_filename).to eq("fake.woff2")
+    public_upload = Upload.find(result["upload_id"])
+    expect(public_upload.original_filename).to eq("fake.woff2")
+
+    field = { target: "common", name: "font", type: "theme_upload_var" }
+    call_tool(
+      "discourse_update_theme",
+      { theme_id: theme.id, theme_fields: [field.merge(upload_id: public_upload.id)] },
+    )
+    expect(response.parsed_body.dig("result", "isError")).to eq(false)
+    expect(theme.theme_fields.find_by!(name: "font").upload_id).to eq(public_upload.id)
+
+    secure_upload = Fabricate(:upload, secure: true)
+    call_tool(
+      "discourse_update_theme",
+      { theme_id: theme.id, theme_fields: [field.merge(upload_id: secure_upload.id)] },
+    )
+    expect(response.parsed_body.dig("result", "isError")).to eq(true)
+    expect(theme.theme_fields.find_by!(name: "font").upload_id).to eq(public_upload.id)
   end
 
   it "rejects filenames containing null bytes before processing uploads" do
@@ -593,6 +610,34 @@ describe "MCP theme administration" do
     expect(response.parsed_body.dig("result", "isError")).to eq(true)
   end
 
+  it "rejects a replacement when the theme name changes during archive import" do
+    authorize
+    theme = Fabricate(:theme, name: "Original theme")
+    data = archive_data("about.json" => { name: "Archive theme" }.to_json)
+    RemoteTheme
+      .stubs(:extract_theme_info)
+      .with do
+        theme.update!(name: "Renamed theme") if theme.name == "Original theme"
+        true
+      end
+      .returns({ "name" => "Archive theme" })
+
+    call_tool(
+      "discourse_install_theme",
+      {
+        archive_data: data,
+        filename: "theme.zip",
+        confirm_external_code: true,
+        replace_theme_id: theme.id,
+        expected_name: "Original theme",
+        confirm_replace: true,
+      },
+    )
+
+    expect(response.parsed_body.dig("result", "isError")).to eq(true)
+    expect(theme.reload.name).to eq("Renamed theme")
+  end
+
   it "only runs archive migrations when explicitly confirmed" do
     authorize
     data =
@@ -607,6 +652,8 @@ describe "MCP theme administration" do
     expect(response.status).to eq(200)
     installed = Theme.find(response.parsed_body.dig("result", "structuredContent", "theme", "id"))
     expect(installed.cached_settings[:heading]).to eq("Welcome")
+    history = UserHistory.where(action: UserHistory.actions[:change_theme], acting_user: admin)
+    expect(history.last.previous_value).to be_nil
 
     arguments.merge!(
       replace_theme_id: installed.id,
@@ -621,6 +668,10 @@ describe "MCP theme administration" do
     call_tool("discourse_install_theme", arguments.merge(confirm_run_migrations: true))
     expect(response.parsed_body.dig("result", "isError")).not_to eq(true)
     expect(installed.reload.cached_settings[:heading]).to eq("Migrated")
+    expect(JSON.parse(history.last.previous_value)).to include(
+      "id" => installed.id,
+      "name" => installed.name,
+    )
   end
 
   context "with a repository" do

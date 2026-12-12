@@ -69,7 +69,7 @@ module DiscourseAi
               end,
             meta: {
               returned: page.posts.length,
-              page_was_full: page.scanned_count == page_size,
+              page_was_full: page.full?,
               next_before_post_id: page.next_before_post_id,
               scanned: page.scanned_count,
             }.compact,

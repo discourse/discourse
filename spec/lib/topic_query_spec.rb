@@ -2171,6 +2171,19 @@ RSpec.describe TopicQuery do
       end
     end
 
+    it "does not rank a shared draft above published topics" do
+      group.add(user)
+      public_topic = Fabricate(:topic, category:)
+      TopTopic.create!(topic: public_topic, daily_score: 1)
+      TopTopic.create!(topic:, daily_score: 2)
+      TopicHotScore.create!(topic: public_topic, score: 1)
+      TopicHotScore.create!(topic:, score: 2)
+      query = TopicQuery.new(user, per_page: 1)
+
+      expect(query.list_hot.topics).to eq([public_topic])
+      expect(query.list_top_for(:daily).topics).to eq([public_topic])
+    end
+
     context "with unread" do
       let!(:partially_read) do
         topic = Fabricate(:topic, category: shared_drafts_category)

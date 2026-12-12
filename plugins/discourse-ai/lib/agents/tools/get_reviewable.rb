@@ -41,24 +41,26 @@ module DiscourseAi
             end
           return error_response(I18n.t("mcp.errors.reviewable_not_found")) unless reviewable
 
+          serializer =
+            reviewable.is_a?(ReviewableUser) ? BasicReviewableUserSerializer : reviewable.serializer
           result =
             Reviewable.with_deleted_content do
-              reviewable
-                .serializer
-                .new(
-                  reviewable,
-                  root: false,
-                  scope: guardian,
-                  include_private_conversations: false,
-                  claimed_topics: ReviewableClaimedTopic.claimed_hash([reviewable.topic_id]),
-                )
-                .as_json
+              serializer.new(
+                reviewable,
+                root: false,
+                scope: guardian,
+                include_private_conversations: false,
+                include_raw_email: false,
+                suppress_actions: reviewable.requires_human_approval?,
+                claimed_topics: ReviewableClaimedTopic.claimed_hash([reviewable.topic_id]),
+              ).as_json
             end
-          output = {
-            reviewable: result,
-            available_actions:
-              reviewable.actions_for(guardian).bundles.flat_map(&:actions).map(&:server_action),
-          }
+          actions = []
+          if !reviewable.requires_human_approval?
+            actions =
+              reviewable.actions_for(guardian).bundles.flat_map(&:actions).map(&:server_action)
+          end
+          output = { reviewable: result, available_actions: actions }
           output[:explanation] = reviewable.explain_score if parameters[:include_explanation] ==
             true
           bounded_read_result(

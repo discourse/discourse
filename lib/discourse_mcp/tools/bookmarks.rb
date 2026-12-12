@@ -21,6 +21,7 @@ module DiscourseMcp
             limit: arguments.fetch("limit", 50),
             personal_messages:
               request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ) ? :visible : :none,
+            include_chat: request_context.has_scopes?("chat:read"),
           )
         values =
           bookmarks.map do |bookmark|

@@ -888,6 +888,14 @@ en:
         failed: "Could not complete the action: %{error}"
         unexpected_error: "an unexpected error occurred"
         details_shortened: "These details were shortened to fit in chat."
+        full_review_notice: "[Open the full proposal to approve it](%{review_url})."
+        full_review_required: "Open the full proposal in the review queue to approve it."
+        archive_digest: "Archive SHA-256"
+        archive_files: "Archive files"
+        notice_approved: "Proposal approved."
+        notice_rejected: "Proposal rejected."
+        public_reason: "Public reason"
+        group_membership_request_message: "Message to group owners"
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
         interactive_bot_required: "Choose an active interactive bot without staff permissions"
@@ -1165,11 +1173,11 @@ en:
         read:
           read_private:
             name: "Read Private"
-            description: "Allow access to all topics user has access to (by default only public topics are included)"
+            description: "Use the requester’s access in a private conversation with the agent. Topic pages and post selections in personal messages require current membership. Unpaged reads keep the site’s administrator visibility rules."
         read_post:
           read_private:
             name: "Read private"
-            description: "Allow access to posts the requesting user can see (by default only public posts are included)"
+            description: "Use the requester’s access in a private conversation with the agent. Reading a personal message by post ID requires current membership. Reading by topic ID and post number keeps the site’s administrator visibility rules."
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
@@ -1990,6 +1998,8 @@ en:
 
       community_tools:
         invalid_group_arguments: "The group details are invalid."
+        group_privilege_approval_required: "Changing group admission or trust level requires approval."
+        group_member_approval_required: "Adding members to a group that grants privileges requires approval."
         invalid_group_members: "One or more selected accounts could not be found."
         invalid_tag_group_arguments: "The tag group details are invalid."
         invalid_user_arguments: "The account details are invalid."
@@ -2002,6 +2012,7 @@ en:
         vote_failed: "Unable to change this topic vote."
 
       moderation_read:
+        unexpected_arguments: "The review queue count does not accept arguments."
         not_allowed: "This moderation tool requires review queue access and a private requester conversation."
         result_too_large: "This moderation result is too large to return."
         invalid_page: "Enter a valid offset and a limit from 1 to 100."
@@ -2011,7 +2022,9 @@ en:
         requester_conversation_required: "Use this tool in a conversation between the requester and the agent."
         requester_approval_required: "Only a staff requester can approve this change."
         private_message_not_allowed: "You are not allowed to make this change to a personal message."
+        private_message_audience_changed: "The recipients of this personal message changed. Request a new approval before replying."
         private_draft_disabled: "Turn on Include personal messages to change this draft."
+        draft_cleanup_from_activity: "The draft's topic is unavailable. To discard your own draft, open Drafts on your Activity page."
         invalid_draft: "Provide valid draft content, key, and sequence."
         invalid_profile_update: "Provide valid profile fields and upload ID."
         invalid_user_status: "Provide status text and an emoji, or clear the current status."
@@ -2119,6 +2132,7 @@ en:
           nothing_to_edit: "At least one of name, description, color, or text_color must be provided."
           no_reason: "A reason is required to edit a category."
         success: "Category '%{name}' updated successfully."
+        success_without_name: "Category updated successfully."
 
       find_category:
         no_results: "No category you can manage matches '%{query}'."
@@ -2152,6 +2166,7 @@ en:
           not_allowed: "You are not allowed to delete this category."
           private_conversation_required: "Categories can only be deleted in a private conversation with the assistant."
           no_reason: "A reason is required to delete a category."
+          reapproval_required: "This approval did not record the category name. Request the deletion again."
           uncategorized: "The uncategorized category cannot be deleted."
           has_subcategories: "'%{name}' has subcategories, so it cannot be deleted. Delete or move its subcategories first, then delete it from its settings: %{url}"
           has_topics:
@@ -2447,13 +2462,25 @@ en:
           title: "Approve"
         reject:
           title: "Reject"
+          unbound_target: "Reject outdated proposal"
+        restriction_changed: "The restriction changed or was not recorded. Ask the Agent for a new proposal."
         target_missing: "The tool action target no longer exists."
+        user_target_reapproval_required: "This approval did not record the account. Ask the Agent for a new proposal."
+        tool_configuration_changed: "This Agent's tool configuration changed. Ask the Agent for a new proposal."
+        theme_source_changed: "The theme repository or branch changed or was not recorded. Ask the Agent for a new proposal."
+        mutable_repository_approval: "Approve the code and migrations served by %{repository} (%{ref}) when the action runs. The repository can change after this proposal."
+        repository_approval_label: "Repository approval"
+        repository_default_branch: "default branch"
+        mutable_repository_reapproval_required: "The repository can change before this action runs. Ask the Agent for a new proposal to approve its code and migrations."
+        archive_changed: "The archive differs from the proposed file or its digest was not recorded. Ask the Agent for a new proposal."
         tool_not_found: "Tool '%{tool_name}' is no longer available."
         bot_user_missing: "The bot user no longer exists."
         performer_not_human: "This action must be approved or rejected by a real person, not a bot."
         post_mismatch: "This approval card does not belong to this post."
         execution_error: "Tool execution failed: %{error}"
         execution_error_unknown: "an unexpected error occurred"
+        background_execution_failed: "The approved action could not run."
+        background_execution_interrupted: "The approved action was interrupted. Check whether the change was applied before requesting it again."
 
     summarization:
       published_summary_heading: "AI-generated summary"

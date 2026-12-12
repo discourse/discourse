@@ -13,6 +13,14 @@ RSpec.describe Group do
     it { is_expected.to validate_length_of(:full_name).is_at_most(100) }
 
     describe "#grant_trust_level" do
+      it "clears an existing grant when the value is nil" do
+        group.update!(grant_trust_level: 2)
+
+        expect { group.update!(grant_trust_level: nil) }.to change {
+          group.reload.grant_trust_level
+        }.from(2).to(nil)
+      end
+
       describe "when trust level is not valid" do
         it "is invalid" do
           group.grant_trust_level = 123_456

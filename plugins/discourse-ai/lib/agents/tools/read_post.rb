@@ -53,11 +53,11 @@ module DiscourseAi
           end
 
           def name
-            "discourse_read_post"
+            "read_post"
           end
 
           def legacy_names
-            ["read_post"]
+            ["discourse_read_post"]
           end
 
           def translation_key
@@ -85,12 +85,11 @@ module DiscourseAi
                  !parameters[:post_number].nil?
               return error_response(I18n.t("discourse_ai.ai_bot.forum_read.invalid_post_selector"))
             end
-            post =
-              PostReadQuery.by_id(
-                post_id: exact_post_id,
-                guardian: read_guardian(require_private_conversation: true),
-              )
-            return { status: "not_found", post_id: exact_post_id } unless post
+            guardian = read_guardian(require_private_conversation: true)
+            post = PostReadQuery.by_id(post_id: exact_post_id, guardian:, include_deleted: false)
+            unless post && can_read_target_topic?(post.topic, guardian)
+              return { status: "not_found", post_id: exact_post_id }
+            end
           else
             if !topic_id&.positive? || !post_number&.positive?
               return error_response(I18n.t("discourse_ai.ai_bot.forum_read.invalid_post_selector"))
@@ -137,6 +136,8 @@ module DiscourseAi
           end
 
           result
+        rescue AuthenticationRequired
+          error_response(I18n.t("invalid_access"))
         end
 
         protected

@@ -84,6 +84,26 @@ RSpec.describe Chat::ListChannelMessages do
       it { is_expected.to fail_to_find_a_model(:channel) }
     end
 
+    it "returns the future anchor when the centered date page has one slot" do
+      Fabricate(:chat_message, chat_channel: channel, created_at: 3.days.ago)
+      anchor = Fabricate(:chat_message, chat_channel: channel, created_at: 1.day.ago)
+      centered =
+        described_class.call(
+          params: {
+            channel_id:,
+            target_date: 2.days.ago,
+            page_size: 1,
+          },
+          guardian:,
+          options: {
+            limit_centered_page: true,
+          },
+        )
+
+      expect(centered.messages).to eq([anchor])
+      expect(centered.metadata).to include(target_message_id: anchor.id, can_load_more_past: true)
+    end
+
     context "when user cannot view the channel" do
       let(:private_channel) { Fabricate(:private_category_channel) }
       let(:channel_id) { private_channel.id }

@@ -12,11 +12,11 @@ module DiscourseAi
         end
 
         def self.name
-          "discourse_list_tags"
+          "tags"
         end
 
         def self.legacy_names
-          ["tags"]
+          ["discourse_list_tags"]
         end
 
         def self.translation_key

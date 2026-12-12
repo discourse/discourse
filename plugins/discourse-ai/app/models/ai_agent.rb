@@ -270,7 +270,7 @@ class AiAgent < ActiveRecord::Base
 
     seen_tools = Set.new
     custom_tool_ids = Set.new
-    builtin_tool_ids_by_name = {}
+    builtin_tool_ids = []
 
     tools.each do |tool|
       tool_id = tool.is_a?(Array) ? tool.first : tool
@@ -291,16 +291,25 @@ class AiAgent < ActiveRecord::Base
       if custom_id
         custom_tool_ids.add(custom_id)
       else
-        builtin_tool_ids_by_name[tool_id.downcase] = tool_id
+        builtin_tool_ids << tool_id
       end
     end
 
-    return if errors.any? || builtin_tool_ids_by_name.empty? || custom_tool_ids.empty?
+    return if errors.any? || builtin_tool_ids.empty? || custom_tool_ids.empty?
+
+    builtin_tool_ids_by_name =
+      builtin_tool_ids.each_with_object({}) do |tool_id, names|
+        tool_class =
+          DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_id) ||
+            DiscourseAi::Agents::Agent.external_tool_by_name(tool_id)
+        names[tool_class.signature[:name].to_s.downcase] = tool_id if tool_class
+      end
 
     AiTool
       .where(id: custom_tool_ids)
       .pluck(:name, :tool_name)
       .each do |name, tool_name|
+        tool_name = tool_name.presence || name
         builtin_tool_id = builtin_tool_ids_by_name[tool_name.downcase]
         next if !builtin_tool_id
 
@@ -413,10 +422,7 @@ class AiAgent < ActiveRecord::Base
         klass
       end
 
-    reserved_names =
-      tools
-        .flat_map { |tool| [tool.signature[:name], *tool.legacy_names] }
-        .filter_map { |name| name.to_s.downcase.presence }
+    reserved_names = tools.filter_map { |tool| tool.signature[:name].to_s.downcase.presence }
     reserved_names << DiscourseAi::Agents::Tools::SpawnAgent.name if subagent_ids.present?
     ActiveRecord::Associations::Preloader.new(
       records: [self],

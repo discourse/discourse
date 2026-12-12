@@ -14,6 +14,19 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     SiteSetting.ai_embeddings_enabled = true
   end
 
+  it "fetches a failed MCP tool catalog only once for the Agent index" do
+    server = Fabricate(:ai_mcp_server, url: "https://mcp.example.com")
+    ai_agent.ai_mcp_servers << server
+    AiMcpServer.stubs(:validate_hostname_public!).returns(true)
+    request = stub_request(:post, server.url).to_raise(Timeout::Error)
+
+    get "/admin/plugins/discourse-ai/ai-agents.json"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig("meta", "mcp_servers").sole.fetch("tools")).to eq([])
+    expect(request).to have_been_requested.once
+  end
+
   describe "external bots" do
     it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
       bot = Fabricate(:bot, interactive_bot: true)

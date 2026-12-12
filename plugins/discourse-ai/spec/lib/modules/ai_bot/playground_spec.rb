@@ -163,7 +163,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(options.map { |option| option[:feature_name] }).to eq(
           %w[context_compression bot bot],
         )
-        expect(prompts[1].tool_choice).to eq("discourse_list_categories")
+        expect(prompts[1].tool_choice).to eq("categories")
         expect(prompts.last.tool_choice).to be_nil
         expect(prompts.first.messages.last[:content]).to include(first_post.raw, large_result)
         expect(prompts.last.messages.map { |message| message[:content] }).to include(
@@ -685,6 +685,45 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         agent.update!(allow_chat_channel_mentions: true, default_llm_id: opus_model.id)
       end
 
+      it "resolves the generic approval notice in a restricted category without a follow-up" do
+        group = Fabricate(:group)
+        group.add(admin)
+        group.add(agent.user)
+        private_channel = Fabricate(:private_category_channel, group:)
+        private_channel.add(admin)
+        agent.update!(tools: ["CreateCategory"], require_approval: true)
+        call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "discourse_create_category",
+            id: "create-category",
+            parameters: {
+              name: "Project notes",
+              reason: "Organize the project",
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([call, "Waiting for approval."]) do
+          ChatSDK::Message.create(
+            channel_id: private_channel.id,
+            raw: "Hello @#{agent.user.username}, please organize the project.",
+            guardian: admin.guardian,
+          )
+        end
+
+        reviewable = ReviewableAiToolAction.sole
+        details = DiscourseAi::AiBot::ChatToolApproval.full_review_notice(reviewable.id)
+        notice = private_channel.chat_messages.find_by!(message: details)
+        expect(notice.blocks).to be_blank
+
+        Jobs.run_later!
+        expect(reviewable.perform(admin, :reject)).to be_success
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Noted."]) do |canned|
+          Jobs::ResumeAiToolApproval.new.execute(reviewable_id: reviewable.id)
+          expect(canned.completions).to eq(0)
+        end
+        expect(notice.reload.message).to eq("Proposal rejected.")
+      end
+
       it "creates the reply correctly when threading is enabled" do
         channel.update!(threading_enabled: true)
 
@@ -917,6 +956,30 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       end
 
       let(:guardian) { Guardian.new(user) }
+
+      it "stops publishing a direct chat reply when a new reader joins during generation" do
+        message = Fabricate(:chat_message_without_service, user:, chat_channel: dm_channel)
+        direct_message = dm_channel.direct_message
+        new_reader = Fabricate(:user)
+        response = +"The project uses blue labels."
+        response.define_singleton_method(:to_s) do
+          direct_message.direct_message_users.find_or_create_by!(user: new_reader)
+          super()
+        end
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([response]) do
+          expect do
+            Jobs::CreateAiChatReply.new.execute(
+              channel_id: dm_channel.id,
+              message_id: message.id,
+              agent_id: agent.id,
+              llm_model_id: opus_model.id,
+            )
+          end.not_to change { dm_channel.chat_messages.where(user_id: agent.user_id).count }
+        end
+
+        expect(direct_message.users.reload).to include(new_reader)
+      end
 
       it "restores a compacted tool-heavy chat turn on the next follow-up" do
         opus_model.update!(max_prompt_tokens: 16_000)
@@ -1185,6 +1248,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       end
 
       it "posts an approval message for every tool awaiting approval" do
+        user.update!(moderator: true)
         first_target = Fabricate(:user)
         second_target = Fabricate(:user)
         agent.update!(tools: ["SuspendUser"], require_approval: true)
@@ -1249,7 +1313,60 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         )
       end
 
+      it "opens full review for theme code that does not fit on a chat approval card" do
+        agent.update!(tools: ["SetThemeCode"])
+        channel = Fabricate(:direct_message_channel, users: [admin, agent.user])
+        theme = Fabricate(:theme)
+        css = ".example { color: black; }\n" * 250
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "discourse_set_theme_code",
+            id: "set-theme-code",
+            parameters: {
+              theme_id: theme.id,
+              expected_code_revision: ThemeAdministration.code_revision(theme),
+              css:,
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "Awaiting approval."]) do
+          ChatSDK::Message.create(
+            channel_id: channel.id,
+            raw: "Review these styles",
+            guardian: admin.guardian,
+          )
+        end
+
+        reviewable = ReviewableAiToolAction.sole
+        notice = DiscourseAi::AiBot::ChatToolApproval.full_review_notice(reviewable.id)
+        approval_message = Chat::Message.find_by!(chat_channel: channel, message: notice)
+        expect(approval_message.cooked).to include(
+          %(href="#{Discourse.base_path}/review/#{reviewable.id}"),
+        )
+        expect(approval_message.blocks).to be_blank
+        expect(reviewable.target.tool_parameters.fetch("css")).to eq(css)
+
+        approval_message.update!(
+          blocks: DiscourseAi::AiBot::ChatToolApproval.pending_blocks(reviewable.id),
+        )
+        expect do
+          reviewable.perform(admin, :approve, chat_message_id: approval_message.id)
+        end.to raise_error(Discourse::InvalidAccess)
+        expect(reviewable.reload).to be_pending
+
+        Jobs.run_later!
+        expect(reviewable.perform(admin, :reject)).to be_success
+        expect(reviewable.reload.payload).to include(
+          "continuation" => include("chat_message_id" => reviewable.payload["chat_message_id"]),
+        )
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Noted."]) do
+          Jobs::ResumeAiToolApproval.new.execute(reviewable_id: reviewable.id)
+        end
+        expect(approval_message.reload.message).to eq("Proposal rejected.")
+      end
+
       it "shortens approval details that do not fit in a chat message" do
+        user.update!(moderator: true)
         target = Fabricate(:user)
         agent.update!(tools: ["SuspendUser"], require_approval: true)
         DiscourseAi::Agents::Agent
@@ -2114,6 +2231,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       end
     end
 
+    it "rolls back an automatic PM title if authorization is lost during the revision" do
+      original_title = pm.title
+      suggested_title = "Project notes"
+      allow_reply = ->(**) { Topic.where(id: pm.id, title: original_title).exists? }
+
+      updates =
+        MessageBus.track_publish do
+          DiscourseAi::Completions::Llm.with_prepared_responses([suggested_title]) do
+            playground.title_playground(third_post, user, allow_reply:)
+          end
+        end
+
+      expect(pm.reload.title).to eq(original_title)
+      expect(updates.filter_map { |message| message.data[:title] }).not_to include(suggested_title)
+    end
+
     it "only streams the reply to the PM's participants" do
       messages =
         DiscourseAi::Completions::Llm.with_prepared_responses(["the secret bot reply"]) do
@@ -2129,6 +2262,8 @@ RSpec.describe DiscourseAi::AiBot::Playground do
 
     it "streams the reply to a participant authorized through an allowed group" do
       group = Fabricate(:group)
+      group_reader = Fabricate(:user)
+      group.add(group_reader)
       group_pm =
         Fabricate(
           :private_message_topic,
@@ -2156,9 +2291,12 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           end
         end
 
-      message = messages.first
-      expect(message.user_ids).to contain_exactly(user.id, bot_user.id)
-      expect(message.group_ids).to contain_exactly(group.id)
+      group.add(Fabricate(:user))
+      expect(messages).to be_present
+      messages.each do |message|
+        expect(message.user_ids).to contain_exactly(user.id, bot_user.id, group_reader.id)
+        expect(message.group_ids).to be_nil
+      end
     end
 
     it "stops streaming to participants removed while generating" do
@@ -2181,6 +2319,44 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       expect(messages.first.user_ids).to include(removed.id)
       expect(messages.last.data[:noop]).to eq(true)
       expect(messages.last.user_ids).not_to include(removed.id)
+    ensure
+      DiscourseAi::AiBot::PostStreamer.on_callback = nil
+    end
+
+    it "batches HTTP output and rechecks the PM audience for each emitted batch" do
+      group = Fabricate(:group)
+      group.add(Fabricate(:user))
+      pm.allowed_groups << group
+      response = "The project uses blue labels. " * 30
+      chunks = []
+      queries =
+        track_sql_queries do
+          DiscourseAi::Completions::Llm.with_prepared_responses([response]) do
+            playground.reply_to(
+              third_post,
+              conversation_modality: :streaming,
+              stream_reply: false,
+            ) { |chunk| chunks << chunk }
+          end
+        end
+
+      expect(chunks.join).to eq(response)
+      expect(chunks.size).to be_between(2, 20)
+      audience_lookups = queries.count { |sql| sql.include?(" AS group_member_ids") }
+      expect(audience_lookups).to be <= chunks.size + 12
+    end
+
+    it "bounds database work for each private stream update" do
+      frame_queries = []
+      DiscourseAi::AiBot::PostStreamer.on_callback =
+        lambda { |callback| frame_queries << track_sql_queries(&callback).size }
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([%w[the private reply]]) do
+        playground.reply_to(third_post)
+      end
+
+      expect(frame_queries.size).to be > 1
+      expect(frame_queries).to all(be <= 2)
     ensure
       DiscourseAi::AiBot::PostStreamer.on_callback = nil
     end

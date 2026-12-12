@@ -66,7 +66,7 @@ module DiscourseAi
             category_id: parameters[:category_id],
             category_name:
               (
-                if category
+                if previewable?(category)
                   DiscourseAi::AiBot::ChatToolApproval.format_category(category)
                 else
                   parameters[:category_id]
@@ -161,10 +161,13 @@ module DiscourseAi
 
         def perform_edit
           if CategoryUpdater.update(guardian, category, changes)
-            {
-              status: "success",
-              message: I18n.t("discourse_ai.ai_bot.edit_category.success", name: category.name),
-            }
+            message =
+              if previewable?(category)
+                I18n.t("discourse_ai.ai_bot.edit_category.success", name: category.name)
+              else
+                I18n.t("discourse_ai.ai_bot.edit_category.success_without_name")
+              end
+            { status: "success", message: }
           else
             error_response(category.errors.full_messages.to_sentence)
           end

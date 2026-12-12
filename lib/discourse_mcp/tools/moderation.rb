@@ -26,14 +26,32 @@ module DiscourseMcp
       end
 
       def without_private_messages(scope, request_context)
-        return scope if request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
-
-        scope.excluding_private_conversations
+        if !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+          scope = scope.excluding_private_conversations
+        elsif !request_context.has_scopes?("chat:read")
+          scope = scope.excluding_private_chat_conversations
+        end
+        DiscoursePluginRegistry.apply_modifier(:mcp_visible_reviewables, scope, request_context)
       end
 
       def ensure_private_message_scope!(reviewable, request_context, access:)
-        if reviewable.reviewer_user_id || reviewable.queued_private_message?
+        if reviewable.reviewer_user_id || reviewable.queued_private_message? ||
+             reviewable.private_source_conversation?
           request_context.ensure_scopes!("mcp:private-messages:#{access}")
+          extra_scopes =
+            DiscoursePluginRegistry.apply_modifier(
+              :mcp_private_reviewable_scopes,
+              [],
+              reviewable,
+              access,
+            )
+          request_context.ensure_scopes!(extra_scopes)
+        end
+
+        if access == :read
+          extra_scopes =
+            DiscoursePluginRegistry.apply_modifier(:mcp_reviewable_read_scopes, [], reviewable)
+          request_context.ensure_scopes!(extra_scopes)
         end
 
         topic = reviewable.topic || Topic.unscoped.find_by(id: reviewable.topic_id)
@@ -94,6 +112,7 @@ module DiscourseMcp
                 hash: side_loads,
                 scope: guardian,
                 claimed_topics:,
+                suppress_actions: reviewable.requires_human_approval?,
                 include_private_conversations:
                   request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
               )
@@ -133,6 +152,8 @@ module DiscourseMcp
       end
 
       def available_actions(reviewable, guardian)
+        return [] if reviewable.requires_human_approval?
+
         reviewable.actions_for(guardian).bundles.flat_map(&:actions).uniq
       end
 
@@ -224,7 +245,10 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         ModerationSupport.ensure_queue_access!(guardian)
-        offset = arguments.fetch("offset", 0)
+        offset = Discourse::Utils.exact_integer(arguments.fetch("offset", 0))
+        unless offset&.between?(0, Reviewable::MAX_OFFSET)
+          raise Discourse::InvalidParameters.new(:offset)
+        end
         filters = ModerationSupport.list_filters(arguments)
 
         ModerationSupport.with_deleted_content(guardian) do
@@ -257,7 +281,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          offset:
+            SchemaDefinition.integer(minimum: 0, maximum: 9_223_372_036_854_775_807, default: 0),
           limit: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 100),
         )
       OUTPUT_SCHEMA =
@@ -269,7 +294,10 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
         ModerationSupport.ensure_queue_access!(guardian)
-        offset = arguments.fetch("offset", 0)
+        offset = Discourse::Utils.exact_integer(arguments.fetch("offset", 0))
+        unless offset&.between?(0, Reviewable::MAX_OFFSET)
+          raise Discourse::InvalidParameters.new(:offset)
+        end
         limit = arguments.fetch("limit", 100)
         result =
           Reviewable.pending_topic_page(request_context.user, offset:, limit:) do |scope|
@@ -413,7 +441,6 @@ module DiscourseMcp
               oneOf: [
                 SchemaDefinition.string(max_length: 2_000),
                 SchemaDefinition::BOOLEAN,
-                SchemaDefinition.integer,
                 { type: "number" },
               ],
             },

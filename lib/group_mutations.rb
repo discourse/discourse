@@ -19,6 +19,27 @@ module GroupMutations
 
   module_function
 
+  def grants_privileges?(group)
+    group.grant_trust_level.to_i.positive? || group.category_groups.exists? ||
+      McpGroupScope.exists?(group_id: group.id) || grants_tag_permissions?(group)
+  end
+
+  def grants_tag_permissions?(group)
+    TagGroupPermission
+      .where(group_id: group.id)
+      .where(<<~SQL, everyone: Group::AUTO_GROUPS[:everyone])
+        NOT EXISTS (
+          SELECT 1
+          FROM tag_group_permissions public_permission
+          WHERE public_permission.tag_group_id = tag_group_permissions.tag_group_id
+            AND public_permission.group_id = :everyone
+            AND public_permission.permission_type <= tag_group_permissions.permission_type
+        )
+      SQL
+      .exists?
+  end
+  private_class_method :grants_tag_permissions?
+
   def require_tool_selectors!(usernames:, user_ids:, user_emails:, limit:)
     selectors = { usernames:, user_ids:, user_emails: }.compact_blank
     if selectors.size != 1

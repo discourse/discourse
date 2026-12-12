@@ -13,6 +13,8 @@ class UserModerationActions
   class RestrictionNotApplied < StandardError
   end
 
+  RestrictionChanged = Class.new(StandardError)
+
   def self.change(
     guardian:,
     user:,
@@ -30,6 +32,7 @@ class UserModerationActions
     user.with_lock(requires_new: true) do
       raise Discourse::InvalidAccess unless guardian.public_send(PERMISSIONS.fetch(operation), user)
 
+      yield user if block_given?
       before = state(user)
       service_result =
         case operation
@@ -76,6 +79,17 @@ class UserModerationActions
       change = Change.new(before:, after:, service_result:)
     end
     change
+  end
+
+  def self.restriction_snapshot(user, operation)
+    started_at, ends_at =
+      case operation
+      when :unsuspend
+        [user.suspended_at, user.suspended_till]
+      when :unsilence
+        [user.silenced_at, user.silenced_till]
+      end
+    { "started_at" => started_at&.utc&.iso8601(6), "ends_at" => ends_at&.utc&.iso8601(6) }
   end
 
   def self.state(user)

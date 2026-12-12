@@ -3,7 +3,7 @@
 module DiscourseAi
   module Agents
     module Tools
-      class ClearUserRestrictionTool < Tool
+      class ClearUserRestrictionTool < UserRestrictionTool
         def self.signature
           signature_with_schema(
             description: description,
@@ -26,7 +26,19 @@ module DiscourseAi
         end
 
         def validation_error
+          if (error = super)
+            return error
+          end
+
           error_response(I18n.t("mcp.errors.moderation_user_not_found")) unless target_user
+        end
+
+        def parameters_for_approval
+          user = target_user
+          super.merge(
+            approval_restriction:
+              (UserModerationActions.restriction_snapshot(user, self.class.operation) if user),
+          )
         end
 
         def invoke
@@ -39,7 +51,13 @@ module DiscourseAi
               user:,
               operation: self.class.operation,
               reviewable_id: context.reviewable_id,
-            )
+            ) do |locked_user|
+              if context.reviewable_id &&
+                   parameters[:approval_restriction] !=
+                     UserModerationActions.restriction_snapshot(locked_user, self.class.operation)
+                raise UserModerationActions::RestrictionChanged
+              end
+            end
           {
             status: "success",
             username: user.username,
@@ -49,21 +67,14 @@ module DiscourseAi
           }
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.moderation_read.restriction_not_allowed"))
+        rescue UserModerationActions::RestrictionChanged
+          error_response(I18n.t("discourse_ai.reviewables.ai_tool_action.restriction_changed"))
         rescue UserModerationActions::RestrictionNotApplied
           error_response(I18n.t("mcp.errors.moderation_operation_failed"))
         end
 
         def description_args
           { username: parameters[:username] }
-        end
-
-        private
-
-        def target_user
-          username = parameters[:username]
-          if username.is_a?(String) && username.length.between?(1, 255)
-            User.find_by_username(username)
-          end
         end
       end
     end

@@ -1,9 +1,34 @@
 # frozen_string_literal: true
 
 class AiToolAction < ActiveRecord::Base
+  PRIVATE_TOOL_PARAMETER_KEYS = %w[
+    approval_archive_data
+    archive_data
+    approval_audience_group_ids
+    approval_audience_user_ids
+    approval_previous_reaction
+    approval_group_request_id
+    approval_group_user_ids
+    approval_recipient_group_id
+    approval_recipient_group_ids
+    approval_recipient_user_id
+    approval_recipient_user_ids
+    approval_reply_parent
+    approval_restriction
+    approval_user_id
+  ].freeze
+
   belongs_to :ai_agent
   validates :tool_name, presence: true
   validates :bot_user_id, presence: true
+
+  def self.public_parameters(parameters)
+    parameters.reject { |key, _| PRIVATE_TOOL_PARAMETER_KEYS.include?(key.to_s) }
+  end
+
+  def public_tool_parameters
+    self.class.public_parameters(tool_parameters)
+  end
 
   def tool_class
     tools = DiscourseAi::Agents::Agent.all_available_tools

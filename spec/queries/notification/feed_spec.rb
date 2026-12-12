@@ -27,8 +27,9 @@ RSpec.describe Notification::Feed do
   it "limits requester-only personal message notifications to conversations the admin belongs to" do
     member_topic = Fabricate(:private_message_topic, user: admin)
     other_topic = Fabricate(:private_message_topic)
+    trashed_topic = Fabricate(:private_message_topic, user: admin)
     notifications =
-      [member_topic, other_topic].map do |topic|
+      [member_topic, other_topic, trashed_topic].map do |topic|
         Fabricate(
           :notification,
           user: admin,
@@ -36,12 +37,40 @@ RSpec.describe Notification::Feed do
           notification_type: Notification.types[:edited],
         )
       end
+    trashed_topic.trash!
     feed = described_class.new(admin)
 
-    expect(feed.recent(limit: 1, include_private_messages: true)).to eq([notifications.last])
+    expect(feed.recent).to be_empty
+    expect(feed.recent(limit: 1, include_private_messages: true)).to eq([notifications[1]])
     expect(feed.recent(limit: 1, include_private_messages: true, requester_only: true)).to eq(
       [notifications.first],
     )
+  end
+
+  it "hides mentions on queued personal messages when personal messages are disabled" do
+    subject = "A personal message awaiting review"
+    queued_message =
+      Fabricate(
+        :reviewable_queued_post,
+        topic: nil,
+        payload: {
+          title: subject,
+          raw: "Message body",
+          archetype: Archetype.private_message,
+        },
+      )
+    forum_reviewable = Fabricate(:reviewable_flagged_post)
+    [forum_reviewable, queued_message].each do |reviewable|
+      ReviewableNote.create!(reviewable:, user:, content: "@#{admin.username} please review")
+    end
+    feed = described_class.new(admin)
+
+    expect(
+      feed.recent(include_moderation: true, include_private_messages: true).first.data_hash,
+    ).to include(topic_title: subject)
+    expect(
+      feed.recent(include_moderation: true, requester_only: true).map(&:data_hash),
+    ).to contain_exactly(include(reviewable_id: forum_reviewable.id))
   end
 
   describe "#types" do
@@ -106,10 +135,15 @@ RSpec.describe Notification::Feed do
         Fabricate(:notification, user: moderator, notification_type: Notification.types[:mentioned])
 
       expect(described_class.new(moderator).notifications).to contain_exactly(mention, regular)
+      expect(described_class.new(moderator).recent(include_moderation: true)).to contain_exactly(
+        mention,
+        regular,
+      )
 
       reviewable.update!(reviewable_by_moderator: false)
 
       expect(described_class.new(moderator.reload).notifications).to contain_exactly(regular)
+      expect(described_class.new(moderator).recent(include_moderation: true)).to eq([regular])
 
       reviewable.destroy!
 

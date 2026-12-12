@@ -569,7 +569,7 @@ module DiscourseAi
 
         context.runtime_tools = tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
-        prompt.tools = tools.map(&:signature)
+        prompt.tools = prompt_tool_definitions(tools, tool_discovery: context.tool_discovery)
       end
 
       # Explanations for features this agent can't offer in the context.
@@ -628,7 +628,10 @@ module DiscourseAi
           )
 
         prompt.max_pixels = self.class.vision_max_pixels if self.class.vision_enabled
-        prompt.tools = available_tools.map(&:signature) if available_tools
+        if available_tools
+          prompt.tools =
+            prompt_tool_definitions(available_tools, tool_discovery: context.tool_discovery)
+        end
         prompt.native_tools = native_tools if native_tools.present?
         available_tools.each do |tool|
           tool.inject_prompt(prompt: prompt, context: context, agent: self)
@@ -652,6 +655,14 @@ module DiscourseAi
       end
 
       protected
+
+      def prompt_tool_definitions(tools, tool_discovery:)
+        tools.map do |tool|
+          names = tool.legacy_names
+          names = names.reject { |name| tool_discovery.canonical_name?(name) } if tool_discovery
+          Completions::ToolDefinition.from_hash(tool.signature, names)
+        end
+      end
 
       def delegated_vision_messages(context, llm)
         return context.messages if !automatic_vision_tool_enabled?(context)
@@ -782,9 +793,10 @@ module DiscourseAi
                   tool_name.to_s.casecmp(Tools::SpawnAgent.name).zero?
             end
           end
-        tool_klass =
-          exposed_tools.find { |tool| tool.signature.dig(:name) == function_name } ||
-            exposed_tools.find { |tool| tool.legacy_names.include?(function_name) }
+        tool_klass = exposed_tools.find { |tool| tool.signature[:name] == function_name }
+        if !tool_klass && !context&.tool_discovery&.canonical_name?(function_name)
+          tool_klass = exposed_tools.find { |tool| tool.legacy_names.include?(function_name) }
+        end
         return nil if tool_klass.nil?
 
         arguments =

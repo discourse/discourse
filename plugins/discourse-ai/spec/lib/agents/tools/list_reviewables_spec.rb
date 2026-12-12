@@ -6,12 +6,15 @@ RSpec.describe DiscourseAi::Agents::Tools::ListReviewables do
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
   fab!(:admin)
+  fab!(:conversation) do
+    Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+  end
 
   include_context "with AI bot enabled"
 
-  def tool(params = nil, user: admin, **kwargs)
+  def tool(params = nil, user: admin, topic: conversation, **kwargs)
     params ||= kwargs
-    ctx = DiscourseAi::Agents::BotContext.new(user: user)
+    ctx = DiscourseAi::Agents::BotContext.new(user:, topic:)
     described_class.new(params, bot_user: bot_user, llm: llm, context: ctx)
   end
 
@@ -51,6 +54,41 @@ RSpec.describe DiscourseAi::Agents::Tools::ListReviewables do
       expect(item[:type]).to eq("ReviewableFlaggedPost")
       expect(item[:status]).to eq("pending")
       expect(item[:post_id]).to eq(post.id)
+    end
+
+    it "restricts moderation notes to private conversations or explicit automation" do
+      note = flagged_reviewable.reviewable_notes.create!(user: admin, content: "Earlier judgment")
+
+      expect(tool({}, topic: post.topic).invoke).to include(status: "error")
+      expect(tool({}).invoke.dig(:reviewables, 0, :notes, 0, :id)).to eq(note.id)
+
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: admin,
+          post: post,
+          feature_name: "automation - Queue triage",
+          feature_context: {
+            automation_id: 1,
+          },
+        )
+      result = described_class.new({}, bot_user: bot_user, llm: llm, context:).invoke
+      expect(result.dig(:reviewables, 0, :notes, 0, :id)).to eq(note.id)
+    end
+
+    it "keeps moderation items out of reports with public visibility" do
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: Discourse.system_user,
+          feature_name: "ai_report",
+          allow_private_forum_reads: false,
+        )
+
+      result = described_class.new({}, bot_user:, llm:, context:).invoke
+
+      expect(result).to eq(
+        status: "error",
+        error: I18n.t("discourse_ai.ai_bot.list_reviewables.errors.not_allowed"),
+      )
     end
 
     it "includes the content and title of deleted posts and topics" do

@@ -46,14 +46,12 @@ module DiscourseAi
         end
 
         def invoke
-          topic = Topic.find_by(id: parameters[:topic_id])
-          if !topic
-            return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_found"))
-          end
-
           if reason.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.no_reason"))
           end
+
+          topic = Topic.find_by(id: parameters[:topic_id])
+          raise Discourse::NotFound unless topic
 
           closed = !!parameters[:closed]
 
@@ -67,6 +65,8 @@ module DiscourseAi
           )
 
           { status: "success", message: I18n.t("discourse_ai.ai_bot.close_topic.success") }
+        rescue Discourse::NotFound
+          error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_found"))
         rescue Discourse::InvalidAccess
           error_response(I18n.t("discourse_ai.ai_bot.close_topic.errors.not_allowed"))
         end

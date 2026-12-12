@@ -76,15 +76,38 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       expect(tool.invoke).to include(status: "error")
     end
 
+    it "requires membership in the target PM for a post ID read" do
+      admin = Fabricate(:admin)
+      private_post = Fabricate(:private_message_post)
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      tool = build_tool(read_private: true, user: admin, context_topic: conversation)
+      tool.parameters = { post_id: private_post.id }
+
+      expect(tool.invoke).to eq(status: "not_found", post_id: private_post.id)
+    end
+
+    it "applies the login requirement when using anonymous visibility" do
+      SiteSetting.login_required = true
+
+      expect(build_tool.invoke).to eq(status: "error", error: I18n.t("invalid_access"))
+    end
+
     it "treats a live reply in a deleted topic as not found for an admin" do
       admin = Fabricate(:admin)
       topic.trash!(admin)
 
-      expect(build_tool(read_private: true, user: admin).invoke).to eq(
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      tool = build_tool(read_private: true, user: admin, context_topic: conversation)
+      expect(tool.invoke).to eq(
         status: "not_found",
         topic_id: topic.id,
         post_number: post.post_number,
       )
+
+      tool.parameters = { post_id: post.id }
+      expect(tool.invoke).to eq(status: "not_found", post_id: post.id)
     end
 
     it "returns the same not-found result for missing and inaccessible posts" do
@@ -305,7 +328,8 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
     excerpt_query: nil,
     max_content_tokens: nil,
     read_private: false,
-    user: nil
+    user: nil,
+    context_topic: nil
   )
     parameters = { topic_id: topic_id, post_number: post_number }
     parameters[:excerpt_query] = excerpt_query if excerpt_query
@@ -318,7 +342,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       agent_options: {
         "read_private" => read_private,
       },
-      context: DiscourseAi::Agents::BotContext.new(user: user),
+      context: DiscourseAi::Agents::BotContext.new(user:, topic: context_topic),
     )
   end
 end

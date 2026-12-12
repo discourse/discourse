@@ -4,7 +4,7 @@ module Documentation
   module AiAgentTools
     class ReadDocumentationIndex < DiscourseAi::Agents::Tools::ForumReadTool
       def self.available?
-        UpcomingChanges.enabled?(:documentation_index_editor)
+        SiteSetting.documentation_enabled && UpcomingChanges.enabled?(:documentation_index_editor)
       end
 
       def self.name
@@ -31,7 +31,7 @@ module Documentation
         sections = Index.sections_for(category, guardian:)
         entries = Index.flatten_sidebar_sections(sections)
         offset = args.fetch("offset", 0)
-        rows = entries.slice(offset, Index::ENTRY_PAGE_SIZE) || []
+        rows = offset < entries.size ? entries.slice(offset, Index::ENTRY_PAGE_SIZE) : []
         loop do
           next_offset = offset + rows.length
           result =

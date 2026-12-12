@@ -37,6 +37,34 @@ RSpec.describe Jobs::NotifyReviewable do
       expect(messages.map(&:user_ids)).to eq([[moderator.id]])
     end
 
+    it "omits assigned reviewable updates after the reviewer loses category access" do
+      group.add(moderator)
+      category = Fabricate(:private_category, group:)
+      reviewable =
+        Fabricate(
+          :reviewable,
+          category:,
+          reviewable_by_moderator: true,
+          payload: {
+            reviewer_user_id: moderator.id,
+          },
+        )
+      expect(Reviewable.viewable_by(moderator, preload: false)).to exist(reviewable.id)
+      group.remove(moderator)
+      reviewable.update!(status: :approved)
+
+      messages =
+        MessageBus.track_publish("/reviewable_counts/#{moderator.id}") do
+          described_class.new.execute(
+            reviewable_id: reviewable.id,
+            performing_username: moderator.username,
+            updated_reviewable_ids: [reviewable.id],
+          )
+        end
+
+      expect(messages.sole.data).not_to have_key(:updates)
+    end
+
     it "notifies users of new reviewable content for the user menu" do
       SiteSetting.navigation_menu = "sidebar"
       SiteSetting.enable_category_group_moderation = true

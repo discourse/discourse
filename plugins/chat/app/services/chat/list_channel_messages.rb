@@ -19,6 +19,7 @@ module Chat
     options do
       attribute :max_page_size, :integer, default: Chat::MessagesQuery::MAX_PAGE_SIZE
       attribute :track_view, :boolean, default: true
+      attribute :limit_centered_page, :boolean, default: false
     end
 
     params do
@@ -88,12 +89,13 @@ module Chat
       membership&.last_read_message_id
     end
 
-    def fetch_metadata(channel:, guardian:, target_message_id:, params:)
+    def fetch_metadata(channel:, guardian:, target_message_id:, params:, options:)
       ::Chat::MessagesQuery.call(
         channel:,
         guardian:,
         target_message_id:,
         include_thread_messages: !channel.threading_enabled?,
+        centered_page_size: (params.page_size if options.limit_centered_page),
         **params.slice(:page_size, :direction, :target_date),
       )
     end

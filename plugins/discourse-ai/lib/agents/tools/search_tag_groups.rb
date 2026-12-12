@@ -24,12 +24,14 @@ module DiscourseAi
         end
 
         def invoke
+          raise Discourse::InvalidAccess unless self.class.available?
+
           guardian = read_guardian(require_private_conversation: true)
           args = schema_arguments!
           limit = args.fetch("limit", 100)
-          results = TagGroupSearch.search(guardian, q: args["q"], names: args["names"], limit:)
+          search = TagGroupSearch.search_page(guardian, q: args["q"], names: args["names"], limit:)
           bounded_read_result(
-            { results:, limit:, truncated: results.length == limit },
+            { results: search.results, limit:, truncated: search.truncated },
             retry_message: I18n.t("discourse_ai.ai_bot.forum_read.reduce_limit"),
           )
         rescue Discourse::InvalidAccess

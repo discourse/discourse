@@ -121,11 +121,11 @@ class UserCreator
       end
       if attributes.fetch(:active, true) && guardian.can_activate?(user)
         activate(user)
-        if @send_password_instructions
-          Jobs.enqueue(:invite_password_instructions_email, user_id: user.id)
-        end
-      else
+      elsif !@send_password_instructions
         send_activation_email(user)
+      end
+      if @send_password_instructions
+        Jobs.enqueue(:invite_password_instructions_email, user_id: user.id)
       end
       update_avatar(user, upload) if upload
       log_creation(user)

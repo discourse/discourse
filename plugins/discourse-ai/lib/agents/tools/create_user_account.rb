@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class CreateUserAccount < RequesterOwnedWriteTool
+        DEFAULT_ACCOUNT_STATE = { "active" => true, "approved" => true }.freeze
+
         def self.name
           "discourse_create_user_account"
         end
@@ -20,7 +22,7 @@ module DiscourseAi
           schema = DiscourseMcp::Tools::CreateUser::INPUT_SCHEMA
           signature_from_schema(
             description:
-              "Create an account after approval. Active accounts receive password setup instructions. Inactive accounts receive an activation link.",
+              "Create an account after approval and email password setup instructions. An inactive account activates when the recipient completes password setup.",
             input_schema:
               schema.merge(
                 properties: schema.fetch(:properties).except(:password, :invite_code),
@@ -42,9 +44,17 @@ module DiscourseAi
           error_response(I18n.t("discourse_ai.ai_bot.community_tools.invalid_user_arguments"))
         end
 
+        def approval_parameters
+          super(parameters_for_approval)
+        end
+
+        def parameters_for_approval
+          DEFAULT_ACCOUNT_STATE.merge(parameters.stringify_keys)
+        end
+
         def invoke
           guardian = requester_guardian!
-          args = { "active" => true }.merge(schema_arguments!)
+          args = DEFAULT_ACCOUNT_STATE.merge(schema_arguments!)
           user = UserCreator.create_with_generated_password(guardian, args)
           if !user.persisted? || user.errors.present?
             return(
