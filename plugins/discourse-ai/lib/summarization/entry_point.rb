@@ -138,7 +138,7 @@ module DiscourseAi
 
         # Stored summaries survive disabling the plugin.
         DiscourseEvent.on(:post_hidden) do |post| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          AiSummary.drop_since!(post.topic_id)
+          AiSummary.drop_since!(post.topic_id, post.created_at)
         end
 
         plugin.on(:post_revision_hidden) do |post_revision|

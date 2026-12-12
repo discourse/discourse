@@ -2,12 +2,16 @@
 
 class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
   def up
-    # Reason 3 is new_user_spam_threshold_reached.
+    # A bulk hide can preserve the reason from an earlier moderation action.
     execute <<~SQL
       DELETE FROM ai_summaries
-      WHERE target_type = 'Topic' AND target_id IN (
-        SELECT topic_id FROM posts WHERE hidden AND hidden_reason_id = 3
-      )
+      WHERE target_type = 'Topic'
+        AND EXISTS (
+          SELECT 1 FROM posts
+          WHERE posts.topic_id = ai_summaries.target_id
+            AND posts.hidden
+            AND posts.created_at <= ai_summaries.updated_at
+        )
     SQL
   end
 

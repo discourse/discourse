@@ -496,6 +496,19 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "keeps summaries that predate an auto-silenced user's reply" do
+      first_post = Fabricate(:post, created_at: 2.hours.ago)
+      gist = Fabricate(:topic_ai_gist, target: first_post.topic)
+      gist.update_columns(created_at: 1.hour.ago, updated_at: 1.hour.ago)
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      reply = Fabricate(:post, topic: first_post.topic, user: user)
+      Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
+
+      UserSilencer.auto_silence(user, Discourse.system_user)
+
+      expect(AiSummary.where(target: reply.topic)).to contain_exactly(gist)
+    end
+
     describe "post_destroyed event" do
       fab!(:admin)
       fab!(:topic)
