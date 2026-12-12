@@ -4,6 +4,12 @@ import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
+function requiresNativePicker(bound) {
+  // The expanded picker uses new Date(year, month, day), mapping these years to 19xx.
+  const year = bound?.getFullYear();
+  return year >= 1 && year < 100;
+}
+
 export default class FKControlCalendar extends FKBaseControl {
   static controlType = "calendar";
 
@@ -37,7 +43,10 @@ export default class FKControlCalendar extends FKBaseControl {
 
   get expandedDatePicker() {
     return (
-      (this.args.expandedDatePickerOnDesktop ?? true) && this.site.desktopView
+      (this.args.expandedDatePickerOnDesktop ?? true) &&
+      this.site.desktopView &&
+      !requiresNativePicker(this.minDate) &&
+      !requiresNativePicker(this.maxDate)
     );
   }
 
@@ -49,8 +58,7 @@ export default class FKControlCalendar extends FKBaseControl {
     }
 
     const [hours, minutes] = value ? value.split(":").map(Number) : [0, 0];
-    const date = this.args.field.value;
-    const updatedDate = isBlank(date) ? new Date() : new Date(date);
+    const updatedDate = this.#dateForUpdate();
     updatedDate.setHours(hours, minutes, 0, 0);
     this.args.field.set(updatedDate);
   }
@@ -99,7 +107,7 @@ export default class FKControlCalendar extends FKBaseControl {
     }
 
     const [year, month, day] = date.split("-").map(Number);
-    const updatedDate = new Date(this.args.field.value ?? Date.now());
+    const updatedDate = this.#dateForUpdate();
     // Unlike `new Date(y, m, d)`, keeps years below 100 that occur while typing
     updatedDate.setFullYear(year, month - 1, day);
     updatedDate.setSeconds(0, 0);
@@ -110,6 +118,11 @@ export default class FKControlCalendar extends FKBaseControl {
   @action
   formatForInput(date) {
     return date ? moment(date).format("YYYY-MM-DD") : null;
+  }
+
+  #dateForUpdate() {
+    const date = this.args.field.value;
+    return isBlank(date) ? new Date() : new Date(date);
   }
 
   <template>

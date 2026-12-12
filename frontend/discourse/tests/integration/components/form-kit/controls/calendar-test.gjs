@@ -27,7 +27,7 @@ module(
 
     let clock = null;
     hooks.beforeEach(() => {
-      clock = fakeTime("2025-05-03T08:00:00", "America/Chicago", true);
+      clock = fakeTime("2025-05-03T08:17:00", "America/Chicago", true);
     });
 
     hooks.afterEach(() => {
@@ -55,6 +55,27 @@ module(
       assert.deepEqual(data, {
         foo: new Date(`${moment().format("YYYY-MM")}-22T11:12:00`),
       });
+    });
+
+    test("picking a day from an empty string uses the current local time", async function (assert) {
+      let data = { foo: "" };
+      const onSubmit = (values) => (data = values);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await formKit().field("foo").setDay(22);
+      await formKit().submit();
+
+      const expected = moment().date(22).startOf("minute").toDate();
+      assert.deepEqual(data.foo, expected, "keeps the local hour and minute");
     });
 
     test.each(
@@ -259,6 +280,36 @@ module(
       assert.dom(".form-kit__control-date").hasValue("0002-05-22");
     });
 
+    test("desktop uses the native picker for a range in year 2", async function (assert) {
+      let submitted;
+      const onSubmit = (values) => (submitted = values);
+
+      await render(
+        <template>
+          <Form @onSubmit={{onSubmit}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation="dateAfterOrEqual:0002-01-01|dateBeforeOrEqual:0002-12-31"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await fillIn(".form-kit__control-date", "0002-05-22");
+      await formKit().submit();
+
+      assert.strictEqual(
+        moment(submitted.foo).format("YYYY-MM-DD"),
+        "0002-05-22",
+        "submits the selected day in year 2"
+      );
+    });
+
     test("dateBeforeOrEqual validation", async function (assert) {
       let data = { foo: moment().toDate() };
       const mutateData = (x) => (data = x);
@@ -281,6 +332,12 @@ module(
         </template>
       );
 
+      assert
+        .dom(".date-picker-container .pika-single")
+        .exists("keeps ordinary desktop ranges expanded");
+      assert
+        .dom(".date-picker-container .is-selected")
+        .doesNotExist("does not highlight the maximum for a later date");
       await formKit().submit();
 
       assert
@@ -293,15 +350,13 @@ module(
         );
     });
 
-    test("dateAfterOrEqual validation", async function (assert) {
-      let data = { foo: moment().toDate() };
-      const mutateData = (x) => (data = x);
-      const date = moment().add(2, "days");
+    test("dateAfterOrEqual validation when entering a time without a date", async function (assert) {
+      const date = moment().add(1, "day");
       const validation = `dateAfterOrEqual:${date.format("YYYY-MM-DD")}`;
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+          <Form as |form|>
             <form.Field
               @name="foo"
               @title="Foo"
@@ -315,6 +370,10 @@ module(
         </template>
       );
 
+      await fillIn(".form-kit__control-time", "11:12");
+      assert
+        .dom(".date-picker-container .is-selected")
+        .doesNotExist("does not highlight tomorrow for today's draft");
       await formKit().submit();
 
       assert

@@ -37,6 +37,24 @@ export default class DDatePicker extends Component {
     return this.site?.mobileView ? "date" : "text";
   }
 
+  get #pickerDate() {
+    if (!this.value) {
+      return null;
+    }
+
+    const date = moment(this.value);
+    // The expanded picker would highlight the nearest bound while the draft remains out of range.
+    if (
+      this.containerId &&
+      ((this.minDate && date.isBefore(this.minDate, "day")) ||
+        (this.maxDate && date.isAfter(this.maxDate, "day")))
+    ) {
+      return null;
+    }
+
+    return date;
+  }
+
   didUpdateAttrs() {
     super.didUpdateAttrs(...arguments);
 
@@ -45,8 +63,8 @@ export default class DDatePicker extends Component {
     }
 
     const selected = this._picker.getDate();
-    if (this.value) {
-      const date = moment(this.value);
+    const date = this.#pickerDate;
+    if (date) {
       if (!date.isSame(selected, "day")) {
         this._picker.setDate(date.toDate(), true);
       }
@@ -89,11 +107,7 @@ export default class DDatePicker extends Component {
 
       this._picker = new Pikaday(Object.assign(options, this._opts()));
 
-      if (this.value) {
-        this._picker.setDate(moment(this.value).toDate(), true);
-      } else {
-        this._picker.setDate(null);
-      }
+      this._picker.setDate(this.#pickerDate?.toDate() ?? null, true);
     });
   }
 
