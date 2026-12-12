@@ -149,7 +149,15 @@ const TextField = Component.extend({
   },
 
   _elementValueDidChange() {
-    set(this, "value", this.element.value);
+    const { value } = this.element;
+
+    // Skip the no-op write of "" over an unset value: focus can leave mid-render, where a write
+    // throws.
+    if (value === String(this.value ?? "")) {
+      return;
+    }
+
+    set(this, "value", value);
   },
 
   change(event) {

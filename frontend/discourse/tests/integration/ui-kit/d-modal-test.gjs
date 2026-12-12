@@ -21,9 +21,55 @@ import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
+import DTextField from "discourse/ui-kit/d-text-field";
+import DTextarea from "discourse/ui-kit/d-textarea";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
+
+const FRUITS = [
+  { id: 1, name: "Apple" },
+  { id: 2, name: "Banana" },
+];
 
 module("Integration | ui-kit | DModal", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("opening a second select keeps focus on it", async function (assert) {
+    const onChange = () => {};
+    await render(
+      <template>
+        <DModal @inline={{true}} @title="Manage">
+          <:body>
+            <DSelect
+              class="first-select"
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{FRUITS}}
+              @value={{(array)}}
+            />
+            <DSelect
+              class="second-select"
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{FRUITS}}
+              @value={{(array)}}
+            />
+          </:body>
+        </DModal>
+      </template>
+    );
+
+    await click(".second-select .d-select__input");
+
+    assert.strictEqual(
+      document.activeElement,
+      find(".second-select .d-select__input"),
+      "focus stays on the select that was opened"
+    );
+    assert
+      .dom(".second-select")
+      .hasAttribute("aria-expanded", "true", "the second select opened");
+  });
 
   test("title and subtitle", async function (assert) {
     await render(
@@ -927,6 +973,196 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
+  module("enter on a DSelect", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.actionCalled = false;
+      this.selected = [];
+      this.someAction = () => (this.actionCalled = true);
+      this.onChange = (value) => this.selected.push(value);
+    });
+
+    test("an open typeahead selects the option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await fillIn("[role='combobox']", "app");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+
+      assert.deepEqual(
+        this.selected,
+        [1],
+        "Enter picks the highlighted option"
+      );
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
+    test("Enter on a focused option picks it instead of submitting the modal", async function (assert) {
+      // The narrow layout opens a static select's list in a sheet and moves focus onto the options.
+      forceMobile();
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+      assert.dom(document.activeElement).hasAttribute("role", "option");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [2], "Enter picks the focused option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
+    test("a closed typeahead still submits the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus("[role='combobox']");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+
+      // A closed typeahead is a text field with no use for Enter, so the modal keeps
+      // the key, as it does for any text field.
+      assert.true(this.actionCalled, "the modal submits");
+      assert.deepEqual(this.selected, [], "nothing is selected");
+    });
+
+    test("a closed static select opens instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+      assert
+        .dom(".d-select__trigger")
+        .hasAttribute("aria-expanded", "true", "Enter opens the list");
+      assert.false(this.actionCalled, "the modal does not submit");
+    });
+
+    test("an open static select selects the active option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [1], "Enter picks the active option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
+    test("the button variant's filter selects the option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="button"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "app");
+      await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__filter", "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [1], "Enter picks the option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+  });
+
   module("Escape in the modal's own list search", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.closed = 0;
@@ -1035,6 +1271,166 @@ module("Integration | ui-kit | DModal", function (hooks) {
       );
     });
   });
+
+  module("escape in a DSelectList", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.closed = 0;
+      this.closeModal = () => this.closed++;
+      this.onChange = () => {};
+    });
+
+    test("an empty search with nothing listed still keeps Enter from the modal", async function (assert) {
+      let submitted = false;
+      const submit = () => (submitted = true);
+      const load = () => FRUITS;
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList
+                @load={{load}}
+                @minChars={{3}}
+                @onChange={{this.onChange}}
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{submit}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      const search = ".d-select.--list input[type='search']";
+
+      await focus(search);
+      await triggerKeyEvent(search, "keydown", "Enter");
+
+      assert.false(submitted, "Enter does not submit the modal");
+    });
+
+    test("a query, even one matching nothing, keeps Enter and Escape from the modal", async function (assert) {
+      let submitted = false;
+      const submit = () => (submitted = true);
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{submit}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      const search = ".d-select.--list input[type='search']";
+
+      await fillIn(search, "zzz");
+      await triggerKeyEvent(search, "keydown", "Enter");
+      assert.false(submitted, "Enter with no results does not submit");
+
+      await triggerKeyEvent(search, "keydown", "Escape");
+      assert.dom(search).hasValue("", "Escape clears a query with no results");
+      assert.strictEqual(this.closed, 0, "and the modal stays open");
+
+      await fillIn(search, "app");
+      await triggerKeyEvent(search, "keydown", "Escape");
+
+      assert.dom(search).hasValue("", "the query is cleared");
+      assert.strictEqual(this.closed, 0, "the modal stays open");
+
+      await triggerKeyEvent(search, "keydown", "Escape");
+
+      assert.strictEqual(
+        this.closed,
+        1,
+        "an empty query leaves Escape to the modal"
+      );
+    });
+
+    test("a list that is the modal's first field takes focus as the modal opens", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert
+        .dom(".d-select.--list input[type='search']")
+        .isFocused("the search field holds focus");
+    });
+  });
+
+  for (const [name, phone, variant] of [
+    ["static select", false, "static"],
+    ["phone select", true, undefined],
+  ]) {
+    test(`a ${name} that is the modal's first field takes focus as the modal opens`, async function (assert) {
+      if (phone) {
+        forceMobile();
+      }
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <DSelect
+                @clearMode="never"
+                @onChange={{onChange}}
+                @options={{FRUITS}}
+                @value={{1}}
+                @variant={{variant}}
+              />
+              <input type="text" />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert.dom(".d-select").isFocused();
+    });
+  }
+
+  for (const [name, Field, held] of [
+    ["text area", DTextarea, undefined],
+    ["text field", DTextField, undefined],
+    ["text area holding a number", DTextarea, 5],
+    ["text field holding a number", DTextField, 5],
+  ]) {
+    test(`a phone select opens from an untouched ${name}`, async function (assert) {
+      forceMobile();
+      const note = tracked(held);
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <Field class="note" @value={{note.value}} />
+              <DSelect @onChange={{onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await focus(".note");
+      await click(".d-select");
+
+      assert.dom("[role='option']").exists({ count: 2 });
+      assert.strictEqual(note.value, held, "leaving it writes nothing");
+    });
+  }
 
   test("does not swallow keystrokes aimed at a modal stacked above it", async function (assert) {
     await render(

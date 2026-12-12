@@ -3624,6 +3624,86 @@ en:
       selected_icon: "Selected icon: %{iconName}"
       clear: "Clear icon"
 
+    d_select:
+      create_option: "Add “%{label}”"
+      type_to_add: "Type to add a new one"
+      search_or_add: "Search or add a new one"
+      placeholder: "Select…"
+      add_placeholder: "Add…"
+      search_placeholder: "Search…"
+      no_results: "No results found"
+      no_results_for: "No results for “%{query}”"
+      aria_label: "Options"
+      label_with_value: "%{label}, %{value}"
+      label_with_count:
+        one: "%{label}, %{count} selected"
+        other: "%{label}, %{count} selected"
+      footer_label: "Actions"
+      clear: "Clear selection"
+      selection_cleared: "Selection cleared"
+      clear_all: "Clear all"
+      min_chars:
+        one: "Keep typing %{count} more character…"
+        other: "Keep typing %{count} more characters…"
+      maximum:
+        one: "You can only select %{count} item. Remove one to add another."
+        other: "You can only select %{count} items. Remove one to add another."
+      minimum:
+        one: "Select at least %{count} item."
+        other: "Select at least %{count} items."
+      remove_hint: "Press Backspace or Delete to remove"
+      locked_hint: "Can't be removed"
+      chips_label: "Selected items"
+      strip_label: "Selected items"
+      remove_selected: "Remove %{item}"
+      chips_hint: "Press Left arrow to reach selected items."
+      chips_hint_rtl: "Press Right arrow to reach selected items."
+      selected_options_hint: "Selected items are listed when you open the list."
+      selected_count:
+        one: "%{count} selected"
+        other: "%{count} selected"
+      updating_selection: "Updating selection…"
+      option_selected: "Selected %{item}"
+      option_added: "Added %{item}"
+      options_added:
+        one: "%{count} added"
+        other: "%{count} added"
+      options_not_added_held:
+        one: "%{count} not added: already selected"
+        other: "%{count} not added: already selected"
+      options_not_added_limit:
+        one: "%{count} not added: over the limit"
+        other: "%{count} not added: over the limit"
+      bulk_add_summary: "%{added}, %{not_added}"
+      all_already_selected: "All already selected"
+      option_removed: "Removed %{item}"
+      options_removed:
+        one: "%{count} removed"
+        other: "%{count} removed"
+      load_error: "Couldn't load results."
+      retry: "Retry"
+      unresolved_value: "Unknown item (%{value})"
+      results_count:
+        one: "%{count} result"
+        other: "%{count} results"
+      results_loaded:
+        one: "%{count} result loaded"
+        other: "%{count} results loaded"
+      filtered_results: "%{results} for “%{query}”, %{selected}"
+      filtered_results_all: "%{results}, %{selected}"
+      selected_of_results:
+        one: "%{count} of them selected"
+        other: "%{count} of them selected"
+      none_of_results_selected: "none of them selected"
+      max_loaded: "Showing the first results only. Keep typing to narrow them down."
+      still_loading: "Still loading…"
+      loading_more: "Loading more results…"
+      loading_complete: "More results loaded"
+      compact_count: "%{count}"
+      more_chips: "+%{count}"
+      none_label: "None"
+      loading_label: "Loading…"
+
     shared_drafts:
       title: "Shared Drafts"
       notice: "This topic is only visible to those who can publish shared drafts."
