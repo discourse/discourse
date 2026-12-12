@@ -3,8 +3,6 @@
 module DiscourseAi
   module Completions
     class ToolDefinition
-      DEFAULT_ARRAY_ITEM_TYPE = :string
-
       class ParameterDefinition
         ALLOWED_TYPES = %i[string boolean integer array number].freeze
         ALLOWED_KEYS = %i[name description type required enum item_type].freeze
@@ -109,9 +107,7 @@ module DiscourseAi
           name = param.name
           required << name if param.required
           properties[name] = { type: param.type, description: param.description }
-          if param.type == :array
-            properties[name][:items] = { type: param.item_type || DEFAULT_ARRAY_ITEM_TYPE }
-          end
+          properties[name][:items] = { type: param.item_type || :string } if param.type == :array
           properties[name][:enum] = param.enum if param.enum
         end
 
@@ -219,8 +215,8 @@ module DiscourseAi
         if !value.is_a?(Array)
           if value.is_a?(String)
             begin
-              value = JSON.parse(value)
-              return nil if !value.is_a?(Array)
+              parsed = JSON.parse(value)
+              value = parsed.is_a?(Array) ? parsed : nil
             rescue JSON::ParserError
               return nil
             end
@@ -256,8 +252,6 @@ module DiscourseAi
           elsif value.is_a?(String) && value.match?(/\A-?\d+(\.\d+)?\z/)
             result = value.to_f
           end
-        when :array
-          result = coerce_array_value(value, nil)
         when :boolean
           if value == true || value == false
             result = value

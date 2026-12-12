@@ -8,11 +8,19 @@ describe "AI Tool Management" do
     sign_in(admin)
   end
 
-  it "tests and saves a new AI tool from a preset" do
+  it "saves and tests a new AI tool from a preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     find(".ai-tool-list-editor__new-button").click
     tool_presets = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
     tool_presets.option(".btn[data-option='exchange_rate']").click
+
+    click_button "Test script"
+    expect(page).to have_content("Save to test your changes.")
+    click_button "Setup"
+    click_button "Save"
+    expect(page).to have_content("Tool saved")
+    tool = AiTool.find_by!(tool_name: "exchange_rate")
+    visit "/admin/plugins/discourse-ai/ai-tools/#{tool.id}/edit"
 
     click_button "Test script"
     within ".ai-tool-editor__test" do
@@ -29,14 +37,9 @@ describe "AI Tool Management" do
       )
       click_button "Run test"
       expect(page).to have_content("exchange_rate: 0.85")
-
-      click_button "Save"
     end
 
-    expect(page).to have_content("Tool saved")
-    tool = AiTool.find_by!(tool_name: "exchange_rate")
-    visit "/admin/plugins/discourse-ai/ai-tools/#{tool.id}/edit"
-
+    click_button "Setup"
     click_button "Manage parameters"
     form = PageObjects::Components::FormKit.new(".ai-tool-parameters-modal")
     expect(form.collection_field("parameters", 0, "required")).to be_checked

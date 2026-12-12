@@ -37,7 +37,6 @@ module DiscourseAi
                 I18n.t("discourse_ai.errors.agent_already_exists", name: existing_agent.name)
         end
 
-        AiAgent.lock_tool_configuration if @data["custom_tools"].present?
         tool_name_to_id = import_custom_tools(@data["custom_tools"] || [], overwrite: overwrite)
         attrs = {
           description: agent_data["description"],
@@ -59,12 +58,16 @@ module DiscourseAi
           attrs[:subagent_ids] = resolve_subagent_ids(agent_data["subagents"])
         end
 
-        agent = existing_agent if overwrite
-        agent ||= AiAgent.new(name: agent_data["name"])
-        agent.assign_attributes(attrs)
-        agent.save_for_import!
-        sync_mcp_server_assignments(agent, mcp_server_assignments)
-        agent
+        if existing_agent && overwrite
+          existing_agent.update!(**attrs)
+          sync_mcp_server_assignments(existing_agent, mcp_server_assignments)
+          existing_agent
+        else
+          attrs[:name] = agent_data["name"]
+          AiAgent
+            .create!(**attrs)
+            .tap { |agent| sync_mcp_server_assignments(agent, mcp_server_assignments) }
+        end
       end
     end
 
@@ -172,7 +175,7 @@ module DiscourseAi
           t.script = tool_data["script"]
           t.summary = tool_data["summary"]
           t.created_by ||= Discourse.system_user
-          t.save!(context: [t.new_record? ? :create : :update, :import])
+          t.save!
           t.prune_orphan_bindings! if overwrite
         end
 

@@ -236,13 +236,6 @@
     }
   }
 
-  &__test-hint {
-    margin: 0;
-    color: var(--primary-medium);
-    font-size: var(--font-down-1);
-  }
-
-  &__test-error,
   &__test-result {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

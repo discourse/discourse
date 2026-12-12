@@ -21,23 +21,9 @@ RSpec.describe DiscourseAi::AgentImporter do
         )
       end
 
-      it "creates the agent and restores its custom tool with workflow array item types" do
-        legacy_parameters = [
-          {
-            "name" => "groups",
-            "description" => "Search groups",
-            "type" => "array",
-            "item_type" => "array",
-          },
-          {
-            "name" => "topics",
-            "description" => "Topic records to process",
-            "type" => "array",
-            "item_type" => "object",
-          },
-        ]
-        ai_tool.update_column(:parameters, legacy_parameters)
-        export_json = DiscourseAi::AgentExporter.new(agent: ai_agent).export
+      let!(:export_json) { DiscourseAi::AgentExporter.new(agent: ai_agent).export }
+
+      it "creates the agent and its custom tool" do
         ai_agent.destroy
         ai_tool.destroy
 
@@ -54,125 +40,7 @@ RSpec.describe DiscourseAi::AgentImporter do
         expect(imported_tool.tool_name).to eq("giphy_search")
         expect(imported_tool.name).to eq("Giphy Searcher")
         expect(imported_tool.secret_contracts).to eq([{ "alias" => "giphy_api_key" }])
-        expect(imported_tool.parameters).to eq(legacy_parameters)
       end
-    end
-
-    it "restores an exact legacy vision tool selection while keeping it out of runtime tools" do
-      tool = Fabricate(:ai_tool, tool_name: "view_image", parameters: [])
-      agent = Fabricate(:ai_agent)
-      agent.update_column(:tools, [["custom-#{tool.id}", nil, true]])
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-      tool.destroy!
-
-      imported = described_class.new(json: export_json).import!
-      restored_tool = AiTool.find_by!(tool_name: "view_image")
-
-      expect(imported.tools).to eq([["custom-#{restored_tool.id}", nil, true]])
-      expect(imported.class_instance.new.force_tool_use).to be_empty
-      expect(
-        imported.class_instance.new.runtime_tools.map { |t| t.signature[:name] },
-      ).not_to include("view_image")
-    end
-
-    it "restores a legacy vision tool alias for an agent with vision disabled" do
-      tool = Fabricate(:ai_tool, name: "Legacy vision", tool_name: "legacy_vision", parameters: [])
-      agent =
-        Fabricate(:ai_agent, vision_enabled: false, tools: [["custom-#{tool.id}", nil, false]])
-      tool.update_column(:tool_name, "VIEW_IMAGE")
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-      tool.destroy!
-
-      imported = described_class.new(json: export_json).import!
-
-      expect(imported.vision_enabled).to eq(false)
-      runtime_tools = imported.class_instance.new.runtime_tools
-      expect(runtime_tools.map { |runtime_tool| runtime_tool.signature[:name] }).to include(
-        "VIEW_IMAGE",
-      )
-
-      expect(imported.update(vision_enabled: true)).to eq(false)
-      expect(imported.errors.of_kind?(:tools, :reserved_tool_name)).to eq(true)
-
-      imported.update!(tools: [], vision_enabled: true)
-      expect { described_class.new(json: export_json).import!(overwrite: true) }.to raise_error(
-        ActiveRecord::RecordInvalid,
-        /reserved name VIEW_IMAGE/,
-      )
-    end
-
-    it "restores legacy tools with distinct names that differ only in case" do
-      first = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
-      second = Fabricate(:ai_tool, name: "Topic lookup", tool_name: "FIND_TOPICS")
-      agent = Fabricate(:ai_agent)
-      agent.update_column(
-        :tools,
-        [["custom-#{first.id}", nil, false], ["custom-#{second.id}", nil, false]],
-      )
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-      first.destroy!
-      second.destroy!
-
-      imported = described_class.new(json: export_json).import!
-      restored_names =
-        imported.tools.map do |tool_id, _options, _chain|
-          AiTool.find(tool_id.delete_prefix("custom-")).tool_name
-        end
-
-      expect(restored_names).to eq(%w[find_topics FIND_TOPICS])
-    end
-
-    it "rejects identical tool names when a legacy export refers to both tools by ID" do
-      first = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
-      second = Fabricate(:ai_tool, name: "Topic lookup", tool_name: "find_topics")
-      agent = Fabricate(:ai_agent)
-      agent.update_column(:tools, ["custom-#{first.id}", "custom-#{second.id}"])
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-
-      expect { described_class.new(json: export_json).import! }.to raise_error(
-        ActiveRecord::RecordInvalid,
-      ) do |error|
-        expect(error.record.errors.of_kind?(:tools, :conflicting_custom_tool_names)).to eq(true)
-      end
-    end
-
-    it "restores a legacy selection of a built-in tool and custom tool sharing the callable name" do
-      tool =
-        Fabricate(
-          :ai_tool,
-          name: "Search uploaded documents",
-          tool_name: "search_uploaded_documents",
-        )
-      agent = Fabricate(:ai_agent)
-      agent.update_column(:tools, ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]])
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-      tool.destroy!
-
-      imported = described_class.new(json: export_json).import!
-      restored_tool = AiTool.find_by!(tool_name: "search_uploaded_documents")
-      expect(imported.tools).to eq(
-        ["SearchUploadedDocuments", ["custom-#{restored_tool.id}", nil, false]],
-      )
-    end
-
-    it "restores a custom tool matching a built-in configuration ID when the callable names differ" do
-      tool = Fabricate(:ai_tool, name: "Find documents", tool_name: "searchuploadeddocuments")
-      agent =
-        Fabricate(:ai_agent, tools: ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]])
-      export_json = DiscourseAi::AgentExporter.new(agent:).export
-      agent.destroy!
-      tool.destroy!
-
-      imported = described_class.new(json: export_json).import!
-      restored_tool = AiTool.find_by!(tool_name: "searchuploadeddocuments")
-      expect(imported.tools).to eq(
-        ["SearchUploadedDocuments", ["custom-#{restored_tool.id}", nil, false]],
-      )
     end
 
     context "when conflicts exist" do
@@ -262,10 +130,7 @@ RSpec.describe DiscourseAi::AgentImporter do
 
       before { export_agent.destroy }
 
-      it "overwrites an existing agent without revalidating its unchanged RAG sources" do
-        source = RagDocumentSource.create!(target: existing_agent, url: "https://example.com/guide")
-        legacy_url = "http://example.com:9000/guide"
-        source.update_column(:url, legacy_url)
+      it "overwrites existing agent" do
         importer = described_class.new(json: export_json)
         agent = importer.import!(overwrite: true)
 
@@ -274,7 +139,6 @@ RSpec.describe DiscourseAi::AgentImporter do
         expect(agent.system_prompt).to eq("New prompt")
         expect(agent.allowed_group_ids).to eq([Group::AUTO_GROUPS[:staff]])
         expect(agent.tools.length).to eq(2)
-        expect(source.reload.url).to eq(legacy_url)
       end
 
       it "overwrites existing custom tools" do

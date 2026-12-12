@@ -46,32 +46,6 @@ RSpec.describe AiTool do
     expect(runner.invoke).to eq("query" => "test")
   end
 
-  it "rejects renaming an assigned tool to the callable name of another selected tool" do
-    tool = Fabricate(:ai_tool, tool_name: "find_topics")
-    agent = Fabricate(:ai_agent, tools: ["ListTags", ["custom-0#{tool.id}", nil, false]])
-
-    expect(tool.update(tool_name: "tags")).to eq(false)
-    expect(tool.errors.full_messages).to include(match(/#{Regexp.escape(agent.name)}/))
-    expect(tool.reload.tool_name).to eq("find_topics")
-  end
-
-  it "preserves existing workflow array item types while rejecting new ones" do
-    tool = create_tool
-    parameters = [
-      { "name" => "groups", "type" => "array", "item_type" => "array" },
-      { "name" => "topics", "type" => "array", "item_type" => "object" },
-    ]
-
-    tool.parameters = parameters
-    expect(tool).not_to be_valid
-    expect(tool.errors[:parameters].length).to eq(2)
-
-    tool.update_columns(parameters:)
-    tool.reload
-    expect(tool.update(script: "function invoke(params) { return params.topics; }")).to eq(true)
-    expect(tool.reload.parameters).to eq(parameters)
-  end
-
   it "validates secret contracts" do
     tool =
       create_tool(

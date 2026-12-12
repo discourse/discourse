@@ -132,32 +132,6 @@ RSpec.describe DiscourseAi::Completions::XmlToolProcessor do
     expect(processor.should_cancel?).to eq(false)
   end
 
-  it "preserves nested array items in tool call arguments" do
-    definition =
-      DiscourseAi::Completions::ToolDefinition.from_hash(
-        name: "group_numbers",
-        description: "Group numbers",
-        parameters: [
-          { name: "groups", type: "array", item_type: "array", description: "Groups of numbers" },
-        ],
-      )
-    processor = described_class.new(tool_definitions: [definition])
-    xml = <<~XML
-      <function_calls>
-      <invoke>
-      <tool_name>group_numbers</tool_name>
-      <parameters><groups>[[1,2],[3]]</groups></parameters>
-      </invoke>
-      </function_calls>
-    XML
-
-    calls = (processor << xml) + processor.finish
-
-    expect(calls.grep(DiscourseAi::Completions::ToolCall).sole.parameters).to eq(
-      groups: [[1, 2], [3]],
-    )
-  end
-
   it "handles multiple tool calls in sequence" do
     xml = <<~XML.strip
       start

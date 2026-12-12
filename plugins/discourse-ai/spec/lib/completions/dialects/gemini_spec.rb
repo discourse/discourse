@@ -312,54 +312,6 @@ RSpec.describe DiscourseAi::Completions::Dialects::Gemini do
   end
 
   describe "#tools" do
-    it "sends non-string choices using the JSON Schema declaration" do
-      array_choices = [[1, 2], [3]]
-      boolean_choices = [true, false]
-      integer_choices = [1, 2]
-      prompt =
-        DiscourseAi::Completions::Prompt.new(
-          nil,
-          tools: [
-            {
-              name: "get_values",
-              description: "Get sample values",
-              parameters: [
-                {
-                  name: "values",
-                  description: "Values to get",
-                  type: "array",
-                  item_type: "integer",
-                  enum: array_choices,
-                },
-              ],
-            },
-            {
-              name: "get_options",
-              description: "Get sample options",
-              parameters: [
-                { name: "enabled", description: "Enabled", type: "boolean", enum: boolean_choices },
-                { name: "count", description: "Count", type: "integer", enum: integer_choices },
-              ],
-            },
-          ],
-        )
-
-      array_tool, scalar_tool =
-        described_class.new(prompt, model).tools.sole[:function_declarations]
-
-      expect(array_tool).not_to have_key(:parameters)
-      expect(array_tool.dig(:parametersJsonSchema, :properties, "values", :enum)).to eq(
-        array_choices,
-      )
-      expect(scalar_tool).not_to have_key(:parameters)
-      expect(scalar_tool.dig(:parametersJsonSchema, :properties, "enabled", :enum)).to eq(
-        boolean_choices,
-      )
-      expect(scalar_tool.dig(:parametersJsonSchema, :properties, "count", :enum)).to eq(
-        integer_choices,
-      )
-    end
-
     it "returns a list of available tools" do
       gemini_tools = {
         function_declarations: [

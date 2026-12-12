@@ -16,74 +16,6 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
-  it "does not let two custom tools with the same function name run in one agent" do
-    first_tool = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
-    second_tool = Fabricate(:ai_tool, name: "Find-topics", tool_name: "FIND_TOPICS")
-    basic_agent.tools = ["custom-#{first_tool.id}", ["custom-#{second_tool.id}", nil, false]]
-
-    expect(basic_agent.save).to eq(false)
-    expect(basic_agent.errors.of_kind?(:tools, :conflicting_custom_tool_names)).to eq(true)
-
-    basic_agent.tools = ["custom-#{first_tool.id}"]
-    basic_agent.save!
-    basic_agent.update_column(:tools, ["custom-0#{first_tool.id}", "custom-#{second_tool.id}"])
-    basic_agent.reload
-
-    expect(
-      basic_agent.update(
-        description: "Updated description",
-        tools: [["custom-#{first_tool.id}", {}, false], ["custom-#{second_tool.id}", {}, false]],
-      ),
-    ).to eq(true)
-  end
-
-  it "rejects new selections with the same callable name as a built-in tool" do
-    tool =
-      Fabricate(:ai_tool, name: "Search uploaded documents", tool_name: "search_uploaded_documents")
-    tools = ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]]
-    basic_agent.tools = tools
-
-    expect(basic_agent.save).to eq(false)
-    expect(basic_agent.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
-
-    basic_agent.update!(tools: ["SearchUploadedDocuments"])
-    basic_agent.update_column(:tools, tools)
-
-    expect(basic_agent.reload.update(description: "Updated description")).to eq(true)
-  end
-
-  it "keeps a new custom tool from replacing automatic document search" do
-    SiteSetting.ai_embeddings_selected_model = Fabricate(:embedding_definition).id
-    SiteSetting.ai_embeddings_enabled = true
-    tool =
-      Fabricate(:ai_tool, name: "Search uploaded documents", tool_name: "search_uploaded_documents")
-    basic_agent.save!
-    tools = [["custom-#{tool.id}", nil, false]]
-
-    UploadReference.ensure_exist!(target: basic_agent, upload_ids: [Fabricate(:upload).id])
-
-    expect(basic_agent.update(tools:)).to eq(false)
-    expect(basic_agent.errors[:tools].first).to include("Search uploaded documents")
-    expect(basic_agent.reload.tools).to be_empty
-  end
-
-  it "checks the callable name of a built-in tool even while its site setting is disabled" do
-    SiteSetting.tagging_enabled = false
-    tool = Fabricate(:ai_tool, name: "Custom tags", tool_name: "tags")
-    basic_agent.tools = ["ListTags", ["custom-#{tool.id}", nil, false]]
-
-    expect(basic_agent.save).to eq(false)
-    expect(basic_agent.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
-  end
-
-  it "rejects a custom tool that uses the reserved vision tool name" do
-    tool = Fabricate(:ai_tool, name: "View image", tool_name: "view_image")
-    basic_agent.tools = ["custom-#{tool.id}"]
-
-    expect(basic_agent.save).to eq(false)
-    expect(basic_agent.errors.of_kind?(:tools, :reserved_tool_name)).to eq(true)
-  end
-
   it "locks the agent before destroying its RAG sources" do
     agent = Fabricate(:ai_agent)
     source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")
@@ -589,13 +521,10 @@ RSpec.describe AiAgent do
         subagent_ids: [child.id],
       )
 
-    message = I18n.t("discourse_ai.ai_bot.agents.subagent_tool_collision")
     expect(agent).not_to be_valid
-    expect(agent.errors[:tools]).to include(message)
-
-    agent.tools = ["SpawnAgent"]
-    expect(agent).not_to be_valid
-    expect(agent.errors[:tools]).to include(message)
+    expect(agent.errors[:tools]).to include(
+      I18n.t("discourse_ai.ai_bot.agents.subagent_tool_collision"),
+    )
   end
 
   it "exposes system agent thinking effort on class instances" do
@@ -727,21 +656,6 @@ RSpec.describe AiAgent do
     fab!(:gemini_model)
     fab!(:openai_chat_model) do
       Fabricate(:llm_model, url: "https://api.openai.com/v1/chat/completions")
-    end
-
-    it "rejects switching to a model where a native tool shares a configured name" do
-      claude_model = Fabricate(:llm_model, provider: "anthropic", name: "claude-test")
-      custom_tool = Fabricate(:ai_tool, tool_name: "web_search")
-      basic_agent.update!(
-        default_llm: gemini_model,
-        force_default_llm: true,
-        tools: ["native-web_search"],
-      )
-      model_editor = AiAgent.find(basic_agent.id)
-      basic_agent.update!(tools: ["native-web_search", ["custom-#{custom_tool.id}", nil, false]])
-
-      expect(model_editor.update(default_llm: claude_model)).to eq(false)
-      expect(model_editor.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
     end
 
     it "requires a forced default LLM that supports the native tool" do
@@ -1128,17 +1042,6 @@ RSpec.describe AiAgent do
       expect(agent).to be_valid,
       "expected #{modality} to be valid without a per-agent language model"
     end
-  end
-
-  it "checks the persisted default LLM when another request has cleared it" do
-    agent = Fabricate(:ai_agent, default_llm: llm_model, force_default_llm: false)
-    stale_agent = AiAgent.find(agent.id)
-    agent.update!(default_llm: nil)
-
-    expect(stale_agent.update(force_default_llm: true)).to eq(false)
-    expect(stale_agent.errors[:base]).to include(
-      I18n.t("discourse_ai.ai_bot.agents.forced_default_llm_required"),
-    )
   end
 
   it "requires a per-agent default LLM when it is forced" do

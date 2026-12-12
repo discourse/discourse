@@ -4,7 +4,6 @@ class AiTool < ActiveRecord::Base
   CUSTOM_CONTEXT_HOOK = "customContext"
   CUSTOM_SYSTEM_MESSAGE_HOOK = "customSystemMessage"
   SECRET_ALIAS_PATTERN = /\A[a-zA-Z0-9_]+\z/
-  LEGACY_ARRAY_ITEM_TYPES = %w[array null object].freeze
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: true
   validates :tool_name, presence: true, length: { maximum: 100 }
@@ -35,9 +34,48 @@ class AiTool < ActiveRecord::Base
             }
 
   validate :validate_parameters_enum
-  validate :validate_parameter_item_types
   validate :validate_secret_contracts
-  validate :validate_assigned_function_name, on: :update
+
+  def self.reserved_tool_names
+    agent = DiscourseAi::Agents::Agent
+    tools = DiscourseAi::Agents::Tools
+    native_tools = DiscourseAi::Completions::NativeTools
+    classes =
+      agent.all_available_tools +
+        [
+          tools::ViewImage,
+          tools::SpawnAgent,
+          tools::CreateArtifact,
+          tools::UpdateArtifact,
+          tools::ReadArtifact,
+          tools::GithubSearchCode,
+          tools::ListTags,
+          tools::CreateTag,
+          tools::EditTag,
+          tools::ChangeTopicTags,
+          tools::Image,
+          tools::CreateImage,
+          tools::EditImage,
+          tools::Google,
+        ]
+    classes.uniq.map { |tool| tool.signature[:name].to_s.downcase } | native_tools.all.map(&:id)
+  end
+
+  def validate_editor_tool_name!
+    return if tool_name.blank? || tool_name == (tool_name_in_database.presence || name_in_database)
+
+    normalized = tool_name.downcase
+    DB.exec("SELECT pg_advisory_xact_lock(hashtext(?))", "discourse-ai-tool-name:#{normalized}")
+    if self.class.reserved_tool_names.include?(normalized)
+      errors.add(:tool_name, :reserved)
+    elsif self
+          .class
+          .where.not(id: id)
+          .exists?(["LOWER(COALESCE(NULLIF(tool_name, ''), name)) = ?", normalized])
+      errors.add(:tool_name, :taken)
+    end
+    raise ActiveRecord::RecordInvalid.new(self) if errors[:tool_name].any?
+  end
 
   def signature
     {
@@ -208,26 +246,6 @@ class AiTool < ActiveRecord::Base
       has_prompt_parameter && has_upload_create && has_chain_set_custom_raw
   end
 
-  def validate_assigned_function_name
-    return if !will_save_change_to_tool_name? && !will_save_change_to_name?
-
-    AiAgent.lock_tool_configuration
-    old_display_name, old_tool_name = self.class.where(id:).pick(:name, :tool_name)
-    old_name = old_tool_name.presence || old_display_name
-    new_tool_name = will_save_change_to_tool_name? ? tool_name : old_tool_name
-    new_display_name = will_save_change_to_name? ? name : old_display_name
-    new_name = new_tool_name.presence || new_display_name
-    return if new_name.blank? || new_name == old_name
-    if new_name.casecmp?(old_name) &&
-         new_name.downcase != DiscourseAi::Agents::Tools::ViewImage.name
-      return
-    end
-
-    if (agent = AiAgent.agent_with_tool_name_conflict(id, new_name))
-      errors.add(:tool_name, :conflicts_with_agent, agent: agent.name)
-    end
-  end
-
   def validate_parameters_enum
     return unless parameters.is_a?(Array)
 
@@ -249,42 +267,6 @@ class AiTool < ActiveRecord::Base
           "Parameter '#{param["name"]}' at index #{index}: enum values must be unique",
         )
       end
-    end
-  end
-
-  def validate_parameter_item_types
-    return unless parameters.is_a?(Array)
-
-    importing = Array(validation_context).include?(:import)
-    saved_parameters = Array(parameters_in_database).dup
-    supported_types = DiscourseAi::Completions::ToolDefinition::ParameterDefinition::ALLOWED_TYPES
-
-    parameters.each do |param|
-      next if !param.is_a?(Hash) || param["item_type"].nil?
-      if param["type"] == "array"
-        item_type = param["item_type"]
-        if LEGACY_ARRAY_ITEM_TYPES.include?(item_type)
-          next if importing
-
-          saved_index =
-            saved_parameters.index do |saved|
-              saved.is_a?(Hash) &&
-                saved.values_at("name", "type", "item_type") ==
-                  param.values_at("name", "type", "item_type")
-            end
-          if saved_index
-            saved_parameters.delete_at(saved_index)
-            next
-          end
-        elsif supported_types.any? { |type| type.to_s == item_type }
-          next
-        end
-      end
-
-      errors.add(
-        :parameters,
-        I18n.t("discourse_ai.tools.invalid_parameter_item_type", name: param["name"]),
-      )
     end
   end
 

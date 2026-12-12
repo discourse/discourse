@@ -5,18 +5,17 @@ import Form from "discourse/components/form";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
-import {
-  formatParameterChoice,
-  parseParameterValue,
-} from "../../lib/ai-tool-parameters.js";
 import { toPlainObject } from "../../lib/utilities.js";
 
-const DEFAULT_ARRAY_ITEM_TYPE = "string";
-const ARRAY_ITEM_TYPES = ["string", "number", "integer", "boolean"];
-const PARAMETER_TYPES = [...ARRAY_ITEM_TYPES, "array"];
+const ARRAY_ITEM_TYPES = ["string", "number", "boolean"];
+const PARAMETER_TYPES = [...ARRAY_ITEM_TYPES, "integer", "array"];
+
+function containsArrayChoice(choices) {
+  return choices?.some(Array.isArray);
+}
 
 function isLegacyArrayItemType(itemType) {
-  return ["array", "null", "object"].includes(itemType);
+  return itemType && !ARRAY_ITEM_TYPES.includes(itemType);
 }
 
 const EMPTY_PARAMETER = {
@@ -30,10 +29,7 @@ const EMPTY_PARAMETER = {
 export default class AiToolParametersModal extends Component {
   data = {
     parameters: this.args.model.parameters.length
-      ? toPlainObject(this.args.model.parameters).map((parameter) => ({
-          ...parameter,
-          enum: parameter.enum?.map(formatParameterChoice),
-        }))
+      ? toPlainObject(this.args.model.parameters)
       : [{ ...EMPTY_PARAMETER }],
   };
 
@@ -43,67 +39,8 @@ export default class AiToolParametersModal extends Component {
 
   @action
   async apply({ parameters }) {
-    const updated = toPlainObject(parameters);
-    const savedParameters = toPlainObject(this.args.model.parameters);
-    let invalid = false;
-    updated.forEach((parameter, index) => {
-      if (!parameter.isEnum) {
-        return;
-      }
-
-      if (parameter.type === "array") {
-        const savedIndex = savedParameters.findIndex(
-          (saved) =>
-            ["name", "type", "item_type"].every(
-              (field) => (saved[field] ?? null) === (parameter[field] ?? null)
-            ) &&
-            JSON.stringify(saved.enum?.map(formatParameterChoice)) ===
-              JSON.stringify(parameter.enum)
-        );
-        if (savedIndex !== -1) {
-          const [saved] = savedParameters.splice(savedIndex, 1);
-          parameter.enum = saved.enum;
-          return;
-        }
-      }
-
-      const seen = new Set();
-      parameter.enum = parameter.enum.map((value, valueIndex) => {
-        const field = `parameters.${index}.enum.${valueIndex}`;
-        try {
-          const typed = parseParameterValue(
-            value,
-            parameter.type,
-            parameter.item_type ?? DEFAULT_ARRAY_ITEM_TYPE
-          );
-          if (
-            parameter.type === "array" &&
-            typed
-              .flat(Infinity)
-              .some((item) => item !== null && typeof item === "object")
-          ) {
-            throw new Error(
-              i18n("discourse_ai.tools.invalid_array_enum_object")
-            );
-          }
-          const key = JSON.stringify(typed);
-          if (seen.has(key)) {
-            throw new Error(i18n("discourse_ai.tools.duplicate_enum_values"));
-          }
-          seen.add(key);
-          return typed;
-        } catch (error) {
-          invalid = true;
-          this.#form.addError(field, { message: error.message });
-          return value;
-        }
-      });
-    });
-
-    if (!invalid) {
-      await this.args.model.onApply(updated);
-      this.args.closeModal();
-    }
+    await this.args.model.onApply(toPlainObject(parameters));
+    this.args.closeModal();
   }
 
   @action
@@ -114,14 +51,6 @@ export default class AiToolParametersModal extends Component {
   @action
   registerForm(api) {
     this.#form = api;
-  }
-
-  @action
-  async changeType(parameter, value, { name, parentName, set }) {
-    if (value === "array" && !parameter.item_type) {
-      await set(`${parentName}.item_type`, DEFAULT_ARRAY_ITEM_TYPE);
-    }
-    await set(name, value);
   }
 
   @action
@@ -152,6 +81,7 @@ export default class AiToolParametersModal extends Component {
               <form.Row as |row|>
                 <row.Col @size={{6}}>
                   <collection.Field
+                    @disabled={{containsArrayChoice collectionData.enum}}
                     @format="full"
                     @name="name"
                     @title={{i18n "discourse_ai.tools.parameter_name"}}
@@ -165,9 +95,9 @@ export default class AiToolParametersModal extends Component {
 
                 <row.Col @size={{6}}>
                   <collection.Field
+                    @disabled={{containsArrayChoice collectionData.enum}}
                     @format="full"
                     @name="type"
-                    @onSet={{fn this.changeType collectionData}}
                     @title={{i18n "discourse_ai.tools.parameter_type"}}
                     @type="select"
                     @validation="required"
@@ -184,6 +114,7 @@ export default class AiToolParametersModal extends Component {
                 {{#if (eq collectionData.type "array")}}
                   <row.Col @size={{6}}>
                     <collection.Field
+                      @disabled={{containsArrayChoice collectionData.enum}}
                       @format="full"
                       @name="item_type"
                       @title={{i18n "discourse_ai.tools.parameter_item_type"}}
@@ -253,23 +184,20 @@ export default class AiToolParametersModal extends Component {
                   </collection.Field>
                 </row.Col>
 
-                {{#if collectionData.isEnum}}
+                {{#if
+                  (and
+                    collectionData.isEnum
+                    (containsArrayChoice collectionData.enum)
+                  )
+                }}
+                  <row.Col>
+                    {{i18n "discourse_ai.tools.saved_array_choices"}}
+                  </row.Col>
+                {{else if collectionData.isEnum}}
                   <row.Col @size={{8}}>
                     <collection.Collection @name="enum" as |child childIndex|>
                       <form.Container class="ai-tool-parameter__enum-values">
                         <child.Field
-                          @description={{if
-                            (and
-                              (eq collectionData.type "array") (eq childIndex 0)
-                            )
-                            (i18n
-                              (if
-                                collectionData.item_type
-                                "discourse_ai.tools.array_enum_help"
-                                "discourse_ai.tools.untyped_array_enum_help"
-                              )
-                            )
-                          }}
                           @title={{i18n "discourse_ai.tools.enum_value"}}
                           @type="input"
                           @validation="required"

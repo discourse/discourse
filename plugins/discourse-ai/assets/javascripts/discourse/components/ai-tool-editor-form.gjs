@@ -25,10 +25,6 @@ function generatedName(name) {
   return identifier.slice(0, 64);
 }
 
-function needsManualName(name) {
-  return !!name?.trim() && !generatedName(name);
-}
-
 function parameterType(parameter) {
   if (parameter.type === "array" && parameter.item_type) {
     return i18n("discourse_ai.tools.array_item_type", {
@@ -47,14 +43,13 @@ export default class AiToolEditorForm extends Component {
 
   @tracked isSaving = false;
   @tracked testing = false;
-  @tracked testData;
-  @tracked testParameters;
+  @tracked canTest = false;
   @tracked editingCredentialIndex = null;
 
   formData = this.#buildFormData();
 
-  #explicitNameGeneration = false;
   #form;
+  #savedParameters = JSON.stringify(this.formData.parameters);
 
   get #savedToolName() {
     const { name, tool_name: toolName } = this.args.editingModel;
@@ -68,33 +63,14 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
-  async changeName(data, value, { name, set }) {
-    await set(name, value);
-    if (data.generate_tool_name) {
-      const savedToolName = this.#savedToolName;
-      const keepSavedToolName =
-        !this.args.isNew &&
-        !this.#explicitNameGeneration &&
-        savedToolName &&
-        generatedName(value) !== savedToolName;
-
-      if (keepSavedToolName && !data.tool_name) {
-        await set("tool_name", savedToolName);
-      }
-      if (keepSavedToolName || needsManualName(value)) {
-        await set("generate_tool_name", false);
+  async suggestToolName(data, set) {
+    if (this.args.isNew && !data.tool_name) {
+      const suggestion = generatedName(data.name);
+      if (suggestion) {
+        await set("tool_name", suggestion);
+        this.warnToolName();
       }
     }
-  }
-
-  @action
-  async toggleGeneratedName(data, checked, { name, set }) {
-    const generated = generatedName(data.name);
-    if (!checked && !data.tool_name) {
-      await set("tool_name", generated);
-    }
-    this.#explicitNameGeneration = checked && !needsManualName(data.name);
-    await set(name, this.#explicitNameGeneration);
   }
 
   @action
@@ -143,29 +119,24 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
-  showTest(data) {
-    const tool = this.#saveData(data);
-    if (JSON.stringify(tool) !== JSON.stringify(this.testData)) {
-      this.testData = tool;
-    }
-    if (
-      JSON.stringify(tool.parameters) !== JSON.stringify(this.testParameters)
-    ) {
-      this.testParameters = tool.parameters;
-    }
+  showTest() {
+    this.canTest = !this.args.isNew && !this.#form.isDirty;
     this.testing = true;
   }
 
   @action
+  warnToolName() {
+    this.validateToolName(
+      { tool_name: this.#form.get("tool_name") },
+      this.#form
+    );
+  }
+
+  @action
   validateToolName(data, { addError, removeError }) {
-    const name = generatedName(data.name);
-    const savedToolName = this.#savedToolName;
-    if (
-      !data.generate_tool_name ||
-      !name ||
-      (!this.args.isNew && name === savedToolName)
-    ) {
-      removeError("generate_tool_name");
+    const name = data.tool_name?.toLowerCase();
+    if (!name || (!this.args.isNew && data.tool_name === this.#savedToolName)) {
+      removeError("tool_name");
       return;
     }
 
@@ -173,29 +144,21 @@ export default class AiToolEditorForm extends Component {
     const isTaken = this.args.tools.content.some(
       (tool) =>
         tool.id !== this.args.model.id &&
-        (tool.tool_name?.trim() ? tool.tool_name : tool.name)?.toLowerCase() ===
-          name
+        (tool.tool_name || tool.name)?.toLowerCase() === name
     );
-
     if (isReserved || isTaken) {
-      addError("generate_tool_name", {
-        title: i18n("discourse_ai.tools.generate_tool_name"),
+      addError("tool_name", {
+        title: i18n("discourse_ai.tools.tool_name"),
         message: i18n(
           isReserved
-            ? "discourse_ai.tools.generated_tool_name_reserved"
-            : "discourse_ai.tools.generated_tool_name_taken",
+            ? "discourse_ai.tools.tool_name_reserved"
+            : "discourse_ai.tools.tool_name_taken",
           { name }
         ),
       });
     } else {
-      removeError("generate_tool_name");
+      removeError("tool_name");
     }
-  }
-
-  @action
-  saveFromTest() {
-    this.showSetup();
-    return this.#form.submit();
   }
 
   @action
@@ -214,7 +177,13 @@ export default class AiToolEditorForm extends Component {
 
     this.isSaving = true;
     try {
-      await this.args.model.save(this.#saveData(data));
+      const changes = this.#saveData(data);
+      const parameters = JSON.stringify(data.parameters);
+      if (!this.args.isNew && parameters === this.#savedParameters) {
+        delete changes.parameters;
+      }
+      await this.args.model.save(changes);
+      this.#savedParameters = parameters;
       for (const [name, value] of Object.entries(data)) {
         if (JSON.stringify(this.#form.get(name)) === JSON.stringify(value)) {
           this.#form.commitField(name);
@@ -299,14 +268,11 @@ export default class AiToolEditorForm extends Component {
     const toolName = this.#savedToolName;
     const description = tool.description ?? "";
     const summary = tool.summary ?? description;
-    const generated = generatedName(name);
 
     return {
       id: tool.id,
       name,
-      tool_name: toolName === generated ? "" : toolName,
-      generate_tool_name:
-        !needsManualName(name) && (!toolName || toolName === generated),
+      tool_name: toolName || (this.args.isNew ? generatedName(name) : ""),
       description: summary === description ? "" : description,
       summary,
       use_shared_description: summary === description,
@@ -321,15 +287,8 @@ export default class AiToolEditorForm extends Component {
   }
 
   #saveData(data) {
-    const {
-      generate_tool_name: generateToolName,
-      use_shared_description: useSharedDescription,
-      ...tool
-    } = toPlainObject(data);
-
-    if (generateToolName) {
-      tool.tool_name = generatedName(tool.name);
-    }
+    const { use_shared_description: useSharedDescription, ...tool } =
+      toPlainObject(data);
     if (useSharedDescription) {
       tool.description = tool.summary;
     }
@@ -380,7 +339,7 @@ export default class AiToolEditorForm extends Component {
         <DButton
           aria-pressed={{if this.testing "true" "false"}}
           class="btn-flat"
-          @action={{fn this.showTest data}}
+          @action={{this.showTest}}
           @label="discourse_ai.tools.test_script"
         />
       </nav>
@@ -390,13 +349,14 @@ export default class AiToolEditorForm extends Component {
           @description={{i18n "discourse_ai.tools.name_help"}}
           @format="large"
           @name="name"
-          @onSet={{fn this.changeName data}}
           @title={{i18n "discourse_ai.tools.name"}}
           @type="input"
           @validation="required|length:1,100"
           as |field|
         >
-          <field.Control />
+          <field.Control
+            {{on "blur" (fn this.suggestToolName data form.set)}}
+          />
         </form.Field>
 
         <form.Field
@@ -412,40 +372,17 @@ export default class AiToolEditorForm extends Component {
         </form.Field>
 
         <div class="ai-tool-editor__agent-options">
-          <div class="ai-tool-editor__agent-option">
-            <form.Field
-              @disabled={{needsManualName data.name}}
-              @helpText={{if
-                (and data.generate_tool_name (generatedName data.name))
-                (i18n
-                  "discourse_ai.tools.generated_tool_name"
-                  name=(generatedName data.name)
-                )
-              }}
-              @name="generate_tool_name"
-              @onSet={{fn this.toggleGeneratedName data}}
-              @title={{i18n "discourse_ai.tools.generate_tool_name"}}
-              @type="checkbox"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-
-            {{#unless data.generate_tool_name}}
-              <form.Field
-                class="ai-tool-editor__agent-value"
-                @description={{i18n "discourse_ai.tools.tool_name_help"}}
-                @format="large"
-                @name="tool_name"
-                @title={{i18n "discourse_ai.tools.tool_name"}}
-                @type="input"
-                @validation="required|length:1,100"
-                as |field|
-              >
-                <field.Control />
-              </form.Field>
-            {{/unless}}
-          </div>
+          <form.Field
+            @description={{i18n "discourse_ai.tools.tool_name_help"}}
+            @format="large"
+            @name="tool_name"
+            @title={{i18n "discourse_ai.tools.tool_name"}}
+            @type="input"
+            @validation="required|length:1,100"
+            as |field|
+          >
+            <field.Control {{on "blur" this.warnToolName}} />
+          </form.Field>
 
           <div class="ai-tool-editor__agent-option">
             <form.Field
@@ -582,22 +519,12 @@ export default class AiToolEditorForm extends Component {
       </div>
     </Form>
 
-    {{#if this.testData}}
-      {{#each (array this.testParameters) as |parameters|}}
-        <AiToolTest
-          hidden={{not this.testing}}
-          @isSaving={{this.isSaving}}
-          @onCredential={{this.editCredential}}
-          @onSave={{this.saveFromTest}}
-          @parameters={{parameters}}
-          @showReferenceFilesNote={{or
-            this.formData.rag_uploads.length
-            this.testData.rag_uploads.length
-          }}
-          @toolData={{this.testData}}
-          @toolId={{@editingModel.id}}
-        />
-      {{/each}}
+    {{#if this.testing}}
+      {{#if this.canTest}}
+        <AiToolTest @tool={{@model}} />
+      {{else}}
+        <p>{{i18n "discourse_ai.tools.test_modal.save_to_test"}}</p>
+      {{/if}}
     {{/if}}
   </template>
 }

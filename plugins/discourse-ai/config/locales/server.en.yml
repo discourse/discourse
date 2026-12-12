@@ -9,14 +9,12 @@ en:
         ai_tool:
           attributes:
             tool_name:
-              conflicts_with_agent: "is already in use in the agent %{agent}. Choose a different name."
+              reserved: "is reserved for a built-in tool. Enter a different tool name."
         ai_agent:
           attributes:
             tools:
               duplicate_tool: "include %{tool} more than once. Select it only once."
               conflicting_tool_names: "include %{builtin_tool} and %{custom_tool}. Both use the tool name %{tool_name}. Select one."
-              conflicting_custom_tool_names: "include %{first} and %{second}. Both use the tool name %{tool_name}. Select one."
-              reserved_tool_name: "include %{tool}, which uses the reserved name %{tool_name}. Select a different tool."
   dashboard:
     problem:
       ai_spam_scan_errors: "AI spam detection could not scan posts because its AI model failed to respond. Check for model configuration, provider availability, or credit issues. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Review spam detection settings</a>."
@@ -430,7 +428,6 @@ en:
         skipped: "Upload %{upload_id} (%{filename}) was not sent: %{message}"
 
     tools:
-      invalid_parameter_item_type: "Parameter %{name} must use a supported array item type."
       custom_name: "%{name} (custom)"
       api_run_failed: "The custom AI tool could not complete."
       catalog_names:

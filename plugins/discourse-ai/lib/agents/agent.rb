@@ -127,7 +127,7 @@ module DiscourseAi
           I18n.t("discourse_ai.ai_bot.agents.#{to_s.demodulize.underscore}.description")
         end
 
-        def all_available_tools(include_unavailable: false)
+        def all_available_tools
           tools = [
             Tools::ListCategories,
             Tools::FindCategory,
@@ -187,17 +187,15 @@ module DiscourseAi
             Tools::Researcher,
           ]
 
-          if include_unavailable || SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
+          if SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
             tools << Tools::CreateArtifact
             tools << Tools::UpdateArtifact
             tools << Tools::ReadArtifact
           end
 
-          if include_unavailable || SiteSetting.ai_bot_github_access_token.present?
-            tools << Tools::GithubSearchCode
-          end
+          tools << Tools::GithubSearchCode if SiteSetting.ai_bot_github_access_token.present?
 
-          if include_unavailable || SiteSetting.tagging_enabled
+          if SiteSetting.tagging_enabled
             tools << Tools::ListTags
             tools << Tools::CreateTag
             tools << Tools::EditTag
@@ -205,17 +203,14 @@ module DiscourseAi
           end
 
           # Image generation tools - use custom UI-configured tools
-          if include_unavailable || Tools::Tool.available_custom_image_tools.present?
+          if Tools::Tool.available_custom_image_tools.present?
             tools << Tools::Image
             tools << Tools::CreateImage
             tools << Tools::EditImage
           end
 
-          if include_unavailable ||
-               (
-                 SiteSetting.ai_google_custom_search_api_key.present? &&
-                   SiteSetting.ai_google_custom_search_cx.present?
-               )
+          if SiteSetting.ai_google_custom_search_api_key.present? &&
+               SiteSetting.ai_google_custom_search_cx.present?
             tools << Tools::Google
           end
 
@@ -223,10 +218,7 @@ module DiscourseAi
           tools << Tools::MarkAsSolved if defined?(::DiscourseSolved)
           tools.concat(external_tools)
 
-          tools_for_modifier = include_unavailable ? tools.dup : tools
-          available_tools =
-            DiscoursePluginRegistry.apply_modifier(:ai_agent_available_tools, tools_for_modifier)
-          include_unavailable ? tools | available_tools : available_tools.uniq
+          DiscoursePluginRegistry.apply_modifier(:ai_agent_available_tools, tools).uniq
         end
 
         def external_agent_id(agent_klass)
@@ -406,7 +398,7 @@ module DiscourseAi
           .filter { |tool| tools.include?(tool) }
           .concat(tools.filter(&:custom?))
           .tap do |available_tools|
-            next if !AiAgent.document_search_available?(id)
+            next if !rag_tool_available?
             if available_tools.any? { |tool|
                  tool.signature[:name] == Tools::SearchUploadedDocuments.name
                }
@@ -728,6 +720,13 @@ module DiscourseAi
         end
       end
 
+      def rag_tool_available?
+        return false if !DiscourseAi::Embeddings.enabled?
+        return false if id.blank?
+
+        UploadReference.where(target_id: id, target_type: "AiAgent").exists?
+      end
+
       def coerce_tool_arguments(param_defs, tool_call)
         arguments = {}
         param_defs.each do |param|
@@ -751,10 +750,9 @@ module DiscourseAi
             value = strip_quotes(value).to_i
           end
 
-          next if value.nil? || (value == false && param[:type].to_s != "boolean")
-          next if param[:enum] && !param[:enum].include?(value)
+          value = nil if param[:enum] && value && !param[:enum].include?(value)
 
-          arguments[name.to_sym] = value
+          arguments[name.to_sym] = value if value
         end
         arguments
       end

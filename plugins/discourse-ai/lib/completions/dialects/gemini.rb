@@ -63,12 +63,7 @@ module DiscourseAi
             translated_tools =
               prompt.tools.map do |t|
                 tool = { name: t.name, description: t.description }
-                if t.parameters.any? { |param| param.enum&.any? { |choice| !choice.is_a?(String) } }
-                  # the OpenAPI schema field only accepts string enum values
-                  tool[:parametersJsonSchema] = t.parameters_json_schema
-                else
-                  tool[:parameters] = t.parameters_json_schema
-                end
+                tool[:parameters] = t.parameters_json_schema if t.parameters
                 tool
               end
 

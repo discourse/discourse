@@ -69,12 +69,6 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "returns 404 for a blank tool id" do
-      get "/admin/plugins/discourse-ai/ai-tools/%20/export.json"
-
-      expect(response).to have_http_status(:not_found)
-    end
-
     it "does not include secret bindings in export payload" do
       ai_tool.update!(secret_contracts: [{ alias: "external_api_key" }])
       AiToolSecretBinding.create!(
@@ -97,9 +91,7 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
         name: "Imported Tool",
         tool_name: "imported_tool",
         description: "An imported test tool",
-        parameters: [
-          { name: "groups", type: "array", item_type: "array", description: "Search groups" },
-        ],
+        parameters: [{ name: "query", type: "string", description: "perform a search" }],
         script: "function invoke(params) { return params; }",
         summary: "Imported tool summary",
       }
@@ -117,39 +109,6 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Imported Tool")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("imported_tool")
-      expect(response.parsed_body["ai_tool"]["parameters"]).to eq(
-        import_attributes[:parameters].as_json,
-      )
-    end
-
-    it "restores legacy array choices with untyped values and workflow item types" do
-      parameters = [
-        { name: "categories", description: "Categories", type: "array", enum: [[42, nil]] },
-        {
-          name: "tags",
-          description: "Tags",
-          type: "array",
-          item_type: "string",
-          enum: %w[help docs],
-        },
-        {
-          name: "topics",
-          description: "Topics",
-          type: "array",
-          item_type: "object",
-          enum: [[{ topic_id: 42 }]],
-        },
-      ]
-
-      post "/admin/plugins/discourse-ai/ai-tools/import.json",
-           params: {
-             ai_tool: import_attributes.merge(parameters:),
-           },
-           as: :json
-
-      expect(response).to have_http_status(:created)
-      tool = AiTool.find_by!(tool_name: "imported_tool")
-      expect(tool.parameters).to eq(parameters.as_json)
     end
 
     it "returns conflict error when tool with same tool_name exists without force" do
@@ -203,7 +162,6 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       existing_tool.reload
       expect(existing_tool.name).to eq("Imported Tool")
       expect(existing_tool.description).to eq("An imported test tool")
-      expect(existing_tool.parameters).to eq(import_attributes[:parameters].as_json)
     end
 
     it "prunes orphan bindings when force import changes contracts" do
@@ -260,6 +218,19 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Test Tool 1")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("test_tool_1")
+    end
+
+    it "rejects a conflicting tool name submitted directly" do
+      Fabricate(:ai_tool, tool_name: "test_tool_1")
+
+      post "/admin/plugins/discourse-ai/ai-tools.json",
+           params: {
+             ai_tool: valid_attributes.merge(tool_name: "TEST_TOOL_1"),
+           },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to include("Tool name has already been taken")
     end
 
     it "creates a new AiTool with secret bindings" do
@@ -375,6 +346,29 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(ai_tool.reload.name).to eq("Updated Tool")
     end
 
+    it "keeps existing array choices and item types when updating another parameter" do
+      parameter = {
+        "name" => "topics",
+        "type" => "array",
+        "item_type" => "object",
+        "description" => "Topic records",
+        "enum" => [[{ "id" => 42 }]],
+      }
+      ai_tool.update!(parameters: [parameter])
+      added = { name: "label", type: "string", description: "Label" }
+
+      put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
+          params: {
+            ai_tool: {
+              parameters: [parameter, added],
+            },
+          },
+          as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_tool.reload.parameters).to eq([parameter, added.stringify_keys])
+    end
+
     it "logs the update with StaffActionLogger" do
       expect {
         put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
@@ -437,120 +431,6 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
         expect(ai_tool.reload.parameters.dig(0, "enum")).to contain_exactly("g", "d")
       end
     end
-
-    it "persists array-valued choices and returns them in the updated tool" do
-      parameter = {
-        name: "categories",
-        type: "array",
-        item_type: "string",
-        description: "Categories to search",
-        enum: [%w[help docs], ["feedback"]],
-      }
-
-      put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
-          params: {
-            ai_tool: {
-              parameters: [parameter],
-            },
-          },
-          as: :json
-
-      expect(response).to be_successful
-      expect(response.parsed_body.dig("ai_tool", "parameters", 0, "enum")).to eq(parameter[:enum])
-      expect(ai_tool.reload.parameters.dig(0, "enum")).to eq(parameter[:enum])
-    end
-
-    it "tests and saves script edits with an unchanged legacy array choice" do
-      choice = [42, nil, { "topic_id" => 42 }]
-      parameter = {
-        "name" => "categories",
-        "type" => "array",
-        "description" => "Categories",
-        "enum" => [choice],
-      }
-      objects = [{ "topic_id" => 84 }]
-      object_parameter = {
-        "name" => "topics",
-        "type" => "array",
-        "item_type" => "object",
-        "description" => "Topic records",
-        "enum" => [objects],
-      }
-      nested_parameter = {
-        "name" => "groups",
-        "type" => "array",
-        "item_type" => "array",
-        "description" => "Topic groups",
-        "enum" => [[[42]]],
-      }
-      flat_parameter = {
-        "name" => "tags",
-        "type" => "array",
-        "item_type" => "string",
-        "description" => "Tags",
-        "enum" => %w[help docs],
-      }
-      declarations = [parameter, object_parameter, nested_parameter, flat_parameter]
-      ai_tool.update_column(:parameters, declarations)
-      url = "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}"
-      edits = { script: "function invoke(params) { return params; }", parameters: declarations }
-
-      post "#{url}/test.json",
-           params: {
-             ai_tool: edits,
-             parameters: {
-               categories: choice,
-               topics: objects,
-             },
-           },
-           as: :json
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["output"]).to eq("categories" => choice, "topics" => objects)
-
-      put "#{url}.json", params: { ai_tool: edits }, as: :json
-      expect(response).to have_http_status(:ok)
-      expect(ai_tool.reload).to have_attributes(script: edits[:script], parameters: declarations)
-
-      updated_object_parameter = object_parameter.merge("description" => "Related topic records")
-      declarations = [parameter, updated_object_parameter, nested_parameter, flat_parameter]
-      put "#{url}.json", params: { ai_tool: { parameters: declarations } }, as: :json
-      expect(response).to have_http_status(:ok)
-      expect(ai_tool.reload.parameters).to eq(declarations)
-
-      [
-        declarations + [parameter],
-        [parameter, object_parameter.merge("enum" => ["bad"]), nested_parameter],
-        [parameter, updated_object_parameter, nested_parameter.merge("enum" => [[objects]])],
-      ].each do |invalid_parameters|
-        put "#{url}.json", params: { ai_tool: { parameters: invalid_parameters } }, as: :json
-        expect(response).to have_http_status(:bad_request)
-        expect(ai_tool.reload.parameters).to eq(declarations)
-      end
-    end
-
-    it "rejects numeric array choices when the item type is string or unset" do
-      [nil, "string"].each do |item_type|
-        parameter = {
-          name: "categories",
-          type: "array",
-          item_type:,
-          description: "Categories to search",
-          enum: [[42]],
-        }.compact
-
-        expect {
-          put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
-              params: {
-                ai_tool: {
-                  parameters: [parameter],
-                },
-              },
-              as: :json
-        }.not_to change { ai_tool.reload.parameters }
-
-        expect(response).to have_http_status(:bad_request)
-      end
-    end
   end
 
   describe "DELETE #destroy" do
@@ -584,30 +464,6 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
   end
 
   describe "#test" do
-    it "runs a new tool with typed inputs without saving it" do
-      expect {
-        post "/admin/plugins/discourse-ai/ai-tools/test.json",
-             params: {
-               ai_tool: {
-                 script: "function invoke(params) { return params; }",
-               },
-               parameters: {
-                 limit: 3,
-                 include_closed: false,
-                 tags: %w[help docs],
-               },
-             },
-             as: :json
-      }.not_to change(AiTool, :count)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["output"]).to eq(
-        "limit" => 3,
-        "include_closed" => false,
-        "tags" => %w[help docs],
-      )
-    end
-
     it "runs an existing tool and returns the result" do
       post "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}/test.json",
            params: {

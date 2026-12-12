@@ -97,9 +97,7 @@ describe "AI Tool List Editor Dropdown" do
       %r{/admin/plugins/discourse-ai/ai-tools/new\?presetId=exchange_rate},
     )
 
-    expect(page).to have_content(
-      I18n.t("js.discourse_ai.tools.generated_tool_name", name: "exchange_rate"),
-    )
+    expect(page).to have_field("tool_name", with: "exchange_rate")
     expect(page).to have_field("name", with: "Exchange Rate")
   end
 

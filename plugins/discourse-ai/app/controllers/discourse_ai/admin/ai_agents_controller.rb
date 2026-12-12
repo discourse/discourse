@@ -132,25 +132,15 @@ module DiscourseAi
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
-        upload_ids = requested_rag_upload_ids(params)
         ai_agent = AiAgent.new(params.except(:rag_uploads))
-        saved =
-          ai_agent.with_requested_rag_upload_ids(upload_ids) do
-            next false if !ai_agent.save
 
-            ai_agent.with_lock do
-              RagDocumentFragment.link_target_and_uploads(
-                ai_agent,
-                attached_upload_ids(ai_agent, upload_ids),
-              )
-            end
-            true
-          end
-
-        if saved
+        if ai_agent.save
           ensure_ai_agent_user(ai_agent)
           if mcp_server_ids
             sync_mcp_server_assignments(ai_agent, mcp_server_ids, mcp_server_tool_names)
+          end
+          ai_agent.with_lock do
+            RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
           end
           log_ai_agent_creation(ai_agent)
 
@@ -178,29 +168,21 @@ module DiscourseAi
         initial_attributes = @ai_agent.attributes.dup
         initial_spam_settings = AiModerationSetting.spam if params.key?(:default_llm_id)
 
-        upload_ids = requested_rag_upload_ids(params)
-        saved =
-          @ai_agent.with_requested_rag_upload_ids(upload_ids) do
-            next false if !@ai_agent.update(params.except(:rag_uploads))
-
-            if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
-                 params.key?(:rag_chunk_overlap_tokens)
-              queued_upload_ids = @ai_agent.pending_rag_upload_ids_queued_on_save
-              @ai_agent.with_lock do
-                RagDocumentFragment.update_target_uploads(
-                  @ai_agent,
-                  attached_upload_ids(@ai_agent, upload_ids),
-                  already_queued: queued_upload_ids,
-                )
-              end
-            end
-            true
-          end
-
-        if saved
+        if @ai_agent.update(params.except(:rag_uploads))
+          queued_upload_ids = @ai_agent.pending_rag_upload_ids_queued_on_save
           ensure_ai_agent_user(@ai_agent)
           if mcp_server_ids
             sync_mcp_server_assignments(@ai_agent, mcp_server_ids, mcp_server_tool_names)
+          end
+          if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
+               params.key?(:rag_chunk_overlap_tokens)
+            @ai_agent.with_lock do
+              RagDocumentFragment.update_target_uploads(
+                @ai_agent,
+                attached_upload_ids(@ai_agent),
+                already_queued: queued_upload_ids,
+              )
+            end
           end
           log_ai_agent_update(@ai_agent, initial_attributes)
           log_ai_spam_model_update(initial_spam_settings)
@@ -639,17 +621,13 @@ module DiscourseAi
         @ai_agent = AiAgent.find(params[:id])
       end
 
-      def requested_rag_upload_ids(agent_params)
-        return if !agent_params.key?(:rag_uploads)
+      def attached_upload_ids(agent)
+        return agent.uploads.pluck(:id) unless ai_agent_params.key?(:rag_uploads)
 
-        agent_params[:rag_uploads].to_a.filter_map { |upload| upload[:id].presence }
-      end
-
-      def attached_upload_ids(agent, manual_upload_ids)
-        return agent.uploads.pluck(:id) if manual_upload_ids.nil?
-
+        manual_upload_ids = ai_agent_params[:rag_uploads].to_a.map { |upload| upload[:id] }
         source_upload_ids = agent.rag_document_sources.where.not(upload_id: nil).pluck(:upload_id)
-        (manual_upload_ids + source_upload_ids).uniq
+
+        manual_upload_ids.concat(source_upload_ids).uniq
       end
 
       def ensure_ai_agent_user(agent)

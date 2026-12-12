@@ -112,42 +112,6 @@ RSpec.describe DiscourseAi::Completions::Dialects::Ollama do
     end
 
     context "when native tools are disabled" do
-      it "preserves array choices in the XML instructions" do
-        model.update!(provider_params: { enable_native_tool: false })
-        choices = [%w[help docs], ["feedback"]]
-        prompt =
-          DiscourseAi::Completions::Prompt.new(
-            "Pick categories",
-            tools: [
-              {
-                name: "choose_categories",
-                description: "Choose categories",
-                parameters: [
-                  { name: "names", type: "array", description: "Category names", enum: choices },
-                ],
-              },
-            ],
-          )
-        prompt.push(type: :user, content: "Pick a list")
-
-        prompt.push(
-          type: :tool_call,
-          id: "categories-tool",
-          name: "choose_categories",
-          content: { arguments: { names: choices.first } }.to_json,
-        )
-        prompt.push(type: :tool, id: "categories-tool", name: "choose_categories", content: "[]")
-
-        translated = dialect_class.new(prompt, model).translate
-        instructions = translated.first.fetch(:content)
-        options = instructions[%r{<options>(.*?)</options>}m, 1]
-
-        expect(JSON.parse(options)).to eq(choices)
-        expect(instructions).to include('<$PARAMETER_NAME>["one","two","three"]</$PARAMETER_NAME>')
-        call = translated.find { |message| message[:role] == "assistant" }.fetch(:content)
-        expect(call).to include("<names>#{choices.first.to_json}</names>")
-      end
-
       it "returns the translated tools from the XmlTools class" do
         model.update!(provider_params: { enable_native_tool: false })
 
