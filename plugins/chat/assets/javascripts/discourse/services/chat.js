@@ -108,6 +108,7 @@ export default class Chat extends Service {
   get anonymousUserCanViewPublicChat() {
     return (
       !this.currentUser &&
+      !this.siteSettings.login_required &&
       this.siteSettings.enable_public_channels &&
       (this.siteSettings.chat_allowed_groups || "")
         .toString()
@@ -206,7 +207,10 @@ export default class Chat extends Service {
     }
   }
 
-  async loadChannels({ subscribe = Boolean(this.currentUser) } = {}) {
+  async loadChannels({
+    subscribe = Boolean(this.currentUser),
+    silent = false,
+  } = {}) {
     // We want to be able to call this method multiple times, but only
     // actually load the channels once. This is because we might call
     // this method before the chat is fully initialized, and we don't
@@ -217,17 +221,22 @@ export default class Chat extends Service {
       }
 
       if (!this.loadingChannels) {
-        this.loadingChannels = new Promise((resolve) => {
-          this.chatApi.listCurrentUserChannels().then((result) => {
+        this.loadingChannels = this.chatApi
+          .listCurrentUserChannels()
+          .then((result) => {
             this.setupWithPreloadedChannels(result, { subscribe });
             this.chatStateManager.hasPreloadedChannels = true;
-            resolve();
+          })
+          .finally(() => {
+            this.loadingChannels = null;
           });
-        });
       }
 
-      return this.loadingChannels;
+      return await this.loadingChannels;
     } catch (e) {
+      if (silent) {
+        throw e;
+      }
       popupAjaxError(e);
     }
   }

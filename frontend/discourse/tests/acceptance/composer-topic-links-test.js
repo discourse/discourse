@@ -57,6 +57,57 @@ acceptance("Composer topic featured links", function (needs) {
     );
   });
 
+  test("clears the featured link when the body is emptied", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    await selectKit(".category-chooser").expand();
+    await selectKit(".category-chooser").selectRowByValue(2);
+    await fillIn("#reply-title", "http://www.example.com/has-title.html");
+    await fillIn(".d-editor-input", " ");
+    await fillIn(".d-editor-input", "");
+
+    const composer = this.owner.lookup("service:composer");
+    assert.strictEqual(composer.model.featuredLink, null);
+  });
+
+  test("requires a body again once the pasted link is deleted", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    await selectKit(".category-chooser").expand();
+    await selectKit(".category-chooser").selectRowByValue(2);
+    await fillIn("#reply-title", "http://www.example.com/has-title.html");
+    await fillIn(".d-editor-input", "");
+    await click("#reply-control button.create");
+
+    assert
+      .dom(".d-editor-textarea-wrapper .popup-tip.bad")
+      .exists("shows the empty body error");
+  });
+
+  test("clears the featured link when the body is back to the topic template", async function (assert) {
+    const link = "http://www.example.com/has-title.html";
+    await visit("/");
+    await click("#create-topic");
+    await selectKit(".category-chooser").expand();
+    await selectKit(".category-chooser").selectRowByValue(3);
+    await fillIn("#reply-title", link);
+
+    const composer = this.owner.lookup("service:composer");
+    await fillIn(".d-editor-input", "my topic template and more");
+    assert.strictEqual(
+      composer.model.featuredLink,
+      link,
+      "keeps the featured link for an edited body"
+    );
+
+    await fillIn(".d-editor-input", "my topic template");
+    assert.strictEqual(
+      composer.model.featuredLink,
+      null,
+      "clears the featured link"
+    );
+  });
+
   test("onebox result doesn't include a title", async function (assert) {
     await visit("/");
     await click("#create-topic");
@@ -164,6 +215,33 @@ acceptance("Composer topic featured links", function (needs) {
     assert.dom(".title-input input").hasNoValue("title is blank");
   });
 });
+
+acceptance(
+  "Composer topic featured links in some categories",
+  function (needs) {
+    needs.user();
+    needs.settings({
+      topic_featured_link_enabled: true,
+      max_topic_title_length: 80,
+      enable_markdown_linkify: true,
+      allow_uncategorized_topics: true,
+    });
+    needs.site({ topic_featured_link_allowed_category_ids: [2] });
+
+    test("oneboxes the title once the category allows featured links", async function (assert) {
+      await visit("/");
+      await click("#create-topic");
+      await fillIn("#reply-title", "http://www.example.com/has-title.html");
+      assert.dom(".d-editor-input").hasNoValue("doesn't onebox the title yet");
+
+      await selectKit(".category-chooser").expand();
+      await selectKit(".category-chooser").selectRowByValue(2);
+      assert
+        .dom(".title-input input")
+        .hasValue("An interesting article", "oneboxes the title");
+    });
+  }
+);
 
 acceptance(
   "Composer topic featured links when uncategorized is not allowed",

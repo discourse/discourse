@@ -96,6 +96,7 @@ if system_specs_requested
 end
 
 require_relative "helpers/redis_snapshot_helper"
+require_relative "helpers/example_count_announcer"
 
 # Require plugin helpers at plugin/[plugin]/spec/plugin_helper.rb (includes symlinked plugins).
 if ENV["LOAD_PLUGINS"] == "1"
@@ -121,6 +122,7 @@ RSpec.configure do |config|
 
   config.fail_fast = ENV["RSPEC_FAIL_FAST"] == "1"
   config.silence_filter_announcements = ENV["RSPEC_SILENCE_FILTER_ANNOUNCEMENTS"] == "1"
+  ExampleCountAnnouncer.install(config)
   config.extend RedisSnapshotHelper
   config.include Helpers
   config.include MessageBus

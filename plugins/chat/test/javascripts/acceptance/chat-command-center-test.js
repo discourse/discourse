@@ -1,0 +1,684 @@
+import { getOwner } from "@ember/owner";
+import {
+  click,
+  currentURL,
+  fillIn,
+  find,
+  findAll,
+  settled,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
+import { test } from "qunit";
+import searchFixtures from "discourse/tests/fixtures/search-fixtures";
+import {
+  acceptance,
+  metaModifier,
+} from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
+
+const EMPTY_SEARCH = {
+  posts: [],
+  topics: [],
+  users: [],
+  categories: [],
+  tags: [],
+};
+
+const EMPTY_CHATABLES = {
+  users: [],
+  groups: [],
+  direct_message_channels: [],
+  category_channels: [],
+};
+
+function buildPublicChannel(id, title, slug, chatable, extra = {}) {
+  return {
+    id,
+    title,
+    slug,
+    chatable_type: "Category",
+    chatable_id: chatable.id,
+    meta: { message_bus_last_ids: {} },
+    current_user_membership: { following: true },
+    chatable,
+    ...extra,
+  };
+}
+
+function buildDmChannel(id, title, chatable, extra = {}) {
+  return {
+    id,
+    title,
+    chatable_type: "DirectMessage",
+    chatable_id: chatable.chatable_id ?? 2,
+    meta: { message_bus_last_ids: {} },
+    current_user_membership: { following: true },
+    chatable,
+    ...extra,
+  };
+}
+
+function buildChannelsResponse({
+  publicChannels = [],
+  directMessageChannels = [],
+} = {}) {
+  const channelTracking = Object.fromEntries(
+    [...publicChannels, ...directMessageChannels].map((channel) => [
+      channel.id,
+      { unread_count: 0, mention_count: 0 },
+    ])
+  );
+
+  return {
+    direct_message_channels: directMessageChannels,
+    public_channels: publicChannels,
+    meta: { message_bus_last_ids: {} },
+    tracking: {
+      channel_tracking: channelTracking,
+      thread_tracking: {},
+    },
+  };
+}
+
+acceptance("Chat | Command center", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({
+    chat_enabled: true,
+    enable_command_center: true,
+    enable_emoji: true,
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+    server.get("/search/query", () => helper.response(EMPTY_SEARCH));
+
+    const devChannel = buildPublicChannel(11, "Dev Chat", "dev-chat", {
+      id: 7,
+      color: "0088CC",
+      name: "dev",
+      read_restricted: true,
+    });
+    const partyChannel = buildPublicChannel(
+      12,
+      "Party Channel",
+      "party-channel",
+      { id: 1, color: "0088CC", name: "General" },
+      { emoji: "tada" }
+    );
+    const aliceDm = buildDmChannel(
+      75,
+      "@alice",
+      {
+        users: [
+          {
+            id: 2,
+            username: "alice",
+            name: "Alice Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+          },
+        ],
+        group: false,
+      },
+      { last_message: { id: 101, created_at: "2026-01-01T00:00:00Z" } }
+    );
+    const groupDm = buildDmChannel(
+      76,
+      "Team Room",
+      {
+        chatable_id: 3,
+        users: [
+          {
+            id: 2,
+            username: "alice",
+            name: "Alice Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+          },
+          {
+            id: 3,
+            username: "bob",
+            name: "Bob Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/b/8c91f0/{size}.png",
+          },
+        ],
+        group: true,
+      },
+      {
+        memberships_count: 3,
+        last_message: { id: 102, created_at: "2026-01-02T00:00:00Z" },
+      }
+    );
+
+    server.get("/chat/api/me/channels", () =>
+      helper.response(
+        buildChannelsResponse({
+          publicChannels: [devChannel, partyChannel],
+          directMessageChannels: [aliceDm, groupDm],
+        })
+      )
+    );
+
+    server.get("/chat/api/chatables", () =>
+      helper.response({
+        ...EMPTY_CHATABLES,
+        category_channels: [
+          {
+            identifier: "c-22",
+            type: "channel",
+            model: {
+              id: 22,
+              title: "Support Chat",
+              slug: "support-chat",
+              chatable_type: "Category",
+              chatable_id: 6,
+              chatable: { id: 6, color: "b99", name: "support" },
+            },
+          },
+        ],
+      })
+    );
+
+    server.get("/chat/api/channels/11/messages", () =>
+      helper.response({ messages: [], meta: { can_delete_self: true } })
+    );
+    server.post("/chat/api/channels/11/drafts", () => helper.response({}));
+  });
+
+  test("matches joined, DM, and searchable public channels and renders sidebar-matching prefixes", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "dev");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:11"]')
+      .exists("surfaces joined public channel under Chat group");
+    assert
+      .dom('[data-group="navigation"] a[href="/chat/c/dev-chat/11"]')
+      .doesNotExist("does not duplicate chat channel in Navigation group");
+    assert
+      .dom('[data-command-id="chat:channel:11"] .d-icon-d-chat')
+      .exists("renders d-chat icon for public category channel");
+    assert
+      .dom(
+        '[data-command-id="chat:channel:11"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders lock badge for restricted category channel");
+    assert.strictEqual(
+      getComputedStyle(
+        find('[data-command-id="chat:channel:11"] .command-center__item-icon')
+      ).color,
+      "rgb(0, 136, 204)",
+      "applies category color to public channel icon"
+    );
+
+    await fillIn(".command-center__input", "party");
+    assert
+      .dom(
+        '[data-command-id="chat:channel:12"] .command-center__item-emoji .emoji[title="tada"]'
+      )
+      .exists("renders channel emoji when present and emoji is enabled");
+
+    await fillIn(".command-center__input", "alice");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:75"]')
+      .exists("matches direct message channel under Chat group");
+    assert
+      .dom('[data-command-id="chat:channel:75"] img.command-center__item-image')
+      .exists("renders user avatar image for 1:1 DM channel");
+
+    await fillIn(".command-center__input", "team room");
+    assert
+      .dom('[data-command-id="chat:channel:76"] .command-center__item-text')
+      .hasText("3", "renders member count badge for group DM channel");
+
+    await fillIn(".command-center__input", "support chat");
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:22"]')
+      .exists("matches searchable unjoined channel via chatables API");
+
+    await fillIn(".command-center__input", "toggle chat");
+    assert
+      .dom('[data-command-id="chat:toggle-drawer"] .d-icon-d-chat')
+      .exists("renders d-chat icon for toggle drawer action");
+  });
+
+  test("prioritizes chat channels only in full-page chat or expanded chat drawer", async function (assert) {
+    const groupOrder = () =>
+      findAll("[data-group]").map((el) => el.dataset.group);
+    const commandCenter = getOwner(this).lookup("service:command-center");
+    const chatStateManager = getOwner(this).lookup(
+      "service:chat-state-manager"
+    );
+
+    await visit("/chat/c/dev-chat/11");
+    assert.true(
+      chatStateManager.isFullPageActive,
+      "activates full-page chat state on chat route"
+    );
+
+    assert.dom(".chat-composer__input").exists("renders chat composer input");
+    await triggerKeyEvent(
+      ".chat-composer__input",
+      "keydown",
+      "K",
+      metaModifier
+    );
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center from focused chat composer on mod+K");
+    assert.strictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "places Chat group first on empty query in full-page chat"
+    );
+    assert.true(
+      find(
+        '[data-group="chat"] .command-center__item'
+      )?.dataset.commandId?.startsWith("chat:channel:"),
+      "places chat channels ahead of chat actions in full-page chat"
+    );
+
+    await fillIn(".command-center__input", "dev");
+    const fullPageDevGroups = groupOrder();
+    assert.strictEqual(fullPageDevGroups[0], "chat");
+    assert.true(
+      fullPageDevGroups.indexOf("chat") <
+        fullPageDevGroups.indexOf("categories"),
+      "places Chat ahead of Categories for matching query in full-page chat"
+    );
+
+    await fillIn(".command-center__input", "support");
+    const fullPageSupportGroups = groupOrder();
+    assert.true(
+      fullPageSupportGroups.indexOf("chat") <
+        fullPageSupportGroups.indexOf("categories"),
+      "places async searchable chat channel ahead of Categories in full-page chat"
+    );
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:22"]')
+      .exists("surfaces matching async channel in prioritized Chat group");
+
+    await commandCenter.close();
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.notStrictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "does not place Chat group first on empty query outside chat"
+    );
+    await fillIn(".command-center__input", "dev");
+    const closedGroups = groupOrder();
+    assert.true(
+      closedGroups.indexOf("categories") < closedGroups.indexOf("chat"),
+      "keeps Categories ahead of Chat outside chat when drawer is closed"
+    );
+
+    await commandCenter.close();
+    chatStateManager.isDrawerActive = true;
+    chatStateManager.isDrawerExpanded = true;
+    await settled();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.strictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "places Chat group first on empty query when chat drawer is expanded"
+    );
+    await fillIn(".command-center__input", "dev");
+    const expandedGroups = groupOrder();
+    assert.true(
+      expandedGroups.indexOf("chat") < expandedGroups.indexOf("categories"),
+      "places Chat ahead of Categories when chat drawer is expanded"
+    );
+
+    await commandCenter.close();
+    chatStateManager.isDrawerExpanded = false;
+    await settled();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.notStrictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "does not place Chat group first when chat drawer is collapsed"
+    );
+    await fillIn(".command-center__input", "dev");
+    const collapsedGroups = groupOrder();
+    assert.true(
+      collapsedGroups.indexOf("chat") > collapsedGroups.indexOf("categories"),
+      "keeps Categories ahead of Chat when chat drawer is collapsed"
+    );
+  });
+});
+
+acceptance(
+  "Chat | Command center preload failure and capabilities",
+  function (needs) {
+    needs.user({
+      has_chat_enabled: true,
+      staff: false,
+      admin: false,
+      moderator: false,
+      can_direct_message: false,
+    });
+    needs.settings({
+      chat_enabled: true,
+      enable_public_channels: false,
+      enable_command_center: true,
+    });
+
+    let channelsRequests = 0;
+
+    needs.pretender((server, helper) => {
+      server.get("/u/search/users", () =>
+        helper.response({ users: [], groups: [] })
+      );
+      server.get("/search/query", () =>
+        helper.response(searchFixtures["search/query"])
+      );
+      server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+      server.get("/chat/api/me/channels", () => {
+        channelsRequests++;
+        if (channelsRequests === 1) {
+          return helper.response(500, {});
+        }
+        return helper.response(
+          buildChannelsResponse({
+            publicChannels: [
+              buildPublicChannel(33, "Recovered Channel", "recovered-channel", {
+                id: 1,
+                color: "0088CC",
+                name: "General",
+              }),
+            ],
+          })
+        );
+      });
+    });
+
+    test("does not stall core results when channel preload fails and hides new-message when disallowed", async function (assert) {
+      channelsRequests = 0;
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+        .doesNotExist(
+          "hides new-message command when public channels and direct messages are both unavailable"
+        );
+
+      await fillIn(".command-center__input", "vagrant");
+      assert
+        .dom('[data-group="topics"] .command-center__item')
+        .exists(
+          "still surfaces core search results even when chat preload fails"
+        );
+
+      await fillIn(".command-center__input", "recovered");
+      assert
+        .dom('[data-group="chat"] [data-command-id="chat:channel:33"]')
+        .exists(
+          "retries chat channel preload on subsequent search after failure"
+        );
+    });
+  }
+);
+
+acceptance("Chat | Command center entity quick actions", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({ chat_enabled: true, enable_command_center: true });
+
+  let dmPayload = null;
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({
+        users: [
+          {
+            id: 42,
+            username: "alice",
+            name: "Alice Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+          },
+          {
+            id: 43,
+            username: "bob",
+            name: "Bob Disabled",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/b/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 10,
+            name: "designers",
+            full_name: "Designers",
+            messageable: true,
+          },
+          {
+            id: 11,
+            name: "silent-team",
+            full_name: "Silent Team",
+            messageable: true,
+          },
+          {
+            id: 12,
+            name: "huge-team",
+            full_name: "Huge Team",
+            messageable: true,
+          },
+        ],
+      })
+    );
+    server.get("/search/query", () =>
+      helper.response(searchFixtures["search/query"])
+    );
+    server.get("/chat/api/me/channels", () =>
+      helper.response(buildChannelsResponse())
+    );
+
+    server.get("/chat/api/chatables", (request) => {
+      const term = (request.queryParams.term || "").toLowerCase();
+      const allUsers = [
+        {
+          identifier: "u-42",
+          type: "user",
+          model: {
+            id: 42,
+            username: "alice",
+            name: "Alice Example",
+            can_chat: true,
+            has_chat_enabled: true,
+          },
+        },
+        {
+          identifier: "u-43",
+          type: "user",
+          model: {
+            id: 43,
+            username: "bob",
+            name: "Bob Disabled",
+            can_chat: true,
+            has_chat_enabled: false,
+          },
+        },
+      ];
+      const allGroups = [
+        {
+          identifier: "g-10",
+          type: "group",
+          model: {
+            id: 10,
+            name: "designers",
+            full_name: "Designers",
+            chat_enabled: true,
+            chat_enabled_user_count: 2,
+            can_chat: true,
+          },
+        },
+        {
+          identifier: "g-11",
+          type: "group",
+          model: {
+            id: 11,
+            name: "silent-team",
+            full_name: "Silent Team",
+            chat_enabled: true,
+            chat_enabled_user_count: 0,
+            can_chat: true,
+          },
+        },
+        {
+          identifier: "g-12",
+          type: "group",
+          model: {
+            id: 12,
+            name: "huge-team",
+            full_name: "Huge Team",
+            chat_enabled: true,
+            chat_enabled_user_count: 100,
+            can_chat: false,
+          },
+        },
+      ];
+
+      return helper.response({
+        ...EMPTY_CHATABLES,
+        users:
+          request.queryParams.include_users === "true"
+            ? allUsers.filter((entry) =>
+                entry.model.username.toLowerCase().includes(term)
+              )
+            : [],
+        groups:
+          request.queryParams.include_groups === "true"
+            ? allGroups.filter((entry) =>
+                entry.model.name.toLowerCase().includes(term)
+              )
+            : [],
+      });
+    });
+
+    const dmChannelResponse = {
+      channel: buildDmChannel(
+        99,
+        "@alice",
+        {
+          users: [{ id: 42, username: "alice", name: "Alice Example" }],
+          group: false,
+        },
+        {
+          slug: "alice",
+          chatable_id: 99,
+          last_message: { id: 1, created_at: "2026-12-01T00:00:00Z" },
+        }
+      ),
+    };
+
+    server.post("/chat/api/direct-message-channels.json", (request) => {
+      dmPayload = request.requestBody;
+      return helper.response(dmChannelResponse);
+    });
+    server.get("/chat/api/channels/99", () =>
+      helper.response(dmChannelResponse)
+    );
+    server.get("/chat/api/channels/99/messages", () =>
+      helper.response({ messages: [], meta: {} })
+    );
+    server.post("/chat/api/channels/99/drafts", () => helper.response({}));
+  });
+
+  test("adds Chat DM quick action to user and group sub-menus", async function (assert) {
+    dmPayload = null;
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "designers");
+    await click('[data-command-id="group:designers"]');
+    assert.deepEqual(
+      findAll('[data-group="actions"] .command-center__item')
+        .slice(0, 2)
+        .map((element) => element.dataset.commandId),
+      ["group:view:designers", "chat:dm:group:designers"],
+      "places Chat with Designers right after Go to group"
+    );
+
+    await click('[data-command-id="chat:dm:group:designers"]');
+    assert.true(
+      decodeURIComponent(dmPayload).includes("target_groups[]=designers"),
+      "creates group DM channel when selecting Chat DM action"
+    );
+
+    dmPayload = null;
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "alice");
+    await click('[data-command-id="user:alice"]');
+    assert.deepEqual(
+      findAll('[data-group="actions"] .command-center__item')
+        .slice(0, 2)
+        .map((element) => element.dataset.commandId),
+      ["user:profile:alice", "chat:dm:user:alice"],
+      "places Chat with @alice right after Go to profile"
+    );
+
+    await click('[data-command-id="chat:dm:user:alice"]');
+    assert.true(
+      decodeURIComponent(dmPayload).includes("target_usernames[]=alice"),
+      "creates user DM channel when selecting Chat DM action"
+    );
+  });
+
+  test("does not create a self-DM when selecting Chat with a disabled user or ineligible group", async function (assert) {
+    dmPayload = null;
+    await visit("/latest");
+
+    for (const [query, entityId, chatActionId, expectedDialogText] of [
+      [
+        "bob",
+        "user:bob",
+        "chat:dm:user:bob",
+        i18n("chat.command_center.user_cannot_chat", { username: "bob" }),
+      ],
+      [
+        "silent-team",
+        "group:silent-team",
+        "chat:dm:group:silent-team",
+        i18n("chat.command_center.group_cannot_chat", {
+          group: "Silent Team",
+        }),
+      ],
+      [
+        "huge-team",
+        "group:huge-team",
+        "chat:dm:group:huge-team",
+        i18n("chat.command_center.group_cannot_chat", { group: "Huge Team" }),
+      ],
+    ]) {
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+      await fillIn(".command-center__input", query);
+      await click(`[data-command-id="${entityId}"]`);
+      await click(`[data-command-id="${chatActionId}"]`);
+
+      assert.strictEqual(
+        dmPayload,
+        null,
+        `does not call DM endpoint for ${entityId}`
+      );
+      assert.strictEqual(
+        currentURL(),
+        "/latest",
+        `does not navigate to self-DM for ${entityId}`
+      );
+      assert.dom(".dialog-body").hasText(expectedDialogText);
+      await click(".dialog-footer .btn-primary");
+    }
+  });
+});

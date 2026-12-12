@@ -6,6 +6,8 @@ en:
           descriptions:
             ai:
               search: "Allows AI search"
+              list_custom_tools: "Allows listing the custom AI tools this key can run. Also requires the Run custom tool scope."
+              run_custom_tool: "Allows running saved custom AI tools. Restrict this scope to specific tool IDs."
               stream_completion: "Allows streaming AI agent completions"
               check_access: "Allows an external bot to check whether a user can use its agent"
               update_agents: "Allows updating AI agents"
@@ -2014,6 +2016,13 @@ en:
         saved: "LLM model saved"
         back: "Back to LLMs"
         confirm_delete: Are you sure you want to delete this model?
+        delete_model_title: 'Delete "%{model}"?'
+        confirm_clear_default: "This will also clear your site’s default model."
+        clear_default_and_delete: "Clear default and delete"
+        reassign_agents:
+          one: "This agent will use the site default model when one is set."
+          other: "These agents will use the site default model when one is set."
+        delete_and_reassign: "Switch and delete"
         delete: Delete
         quotas:
           title: "Usage quotas"

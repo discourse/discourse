@@ -52,7 +52,9 @@ module Live
       if params[:user_id]
         User.find(params[:user_id])
       elsif params[:username]
-        User.find_by_username_or_email(params[:username])
+        # Resolving an email would reveal which account owns it to
+        # non-staff room managers.
+        User.find_by_username(params[:username]) || raise(Discourse::NotFound)
       else
         raise Discourse::InvalidParameters
       end

@@ -742,6 +742,115 @@ function buildLinks(builder, owner) {
     .map((link) => new UserNavSectionLink(link));
 }
 
+export function getUserNavLinksForUser(owner, user = null) {
+  const currentUser = owner.lookup("service:current-user");
+  const targetUser = user || currentUser;
+
+  if (!targetUser?.username) {
+    return [];
+  }
+
+  const router = owner.lookup("service:router");
+  const site = owner.lookup("service:site");
+  const siteSettings = owner.lookup("service:site-settings");
+  const pmTopicTrackingState = owner.lookup("service:pm-topic-tracking-state");
+  const liveController = owner.lookup("controller:user");
+  const viewingSelf = currentUser?.id === targetUser.id;
+
+  const controller =
+    liveController?.model?.username === targetUser.username
+      ? liveController
+      : {
+          viewingSelf,
+          showBookmarks: viewingSelf || currentUser?.admin,
+          showDrafts: viewingSelf,
+          showRead: viewingSelf,
+          showPrivateMessages:
+            currentUser?.can_send_private_messages &&
+            (viewingSelf || currentUser?.admin),
+          showActivityTab:
+            viewingSelf ||
+            currentUser?.admin ||
+            !siteSettings?.hide_user_activity_tab,
+          showNotificationsTab: viewingSelf || currentUser?.admin,
+          showBadges: siteSettings?.enable_badges,
+          canInviteToForum:
+            currentUser?.can_invite_to_forum && !targetUser.profile_hidden,
+        };
+
+  const context = {
+    owner,
+    controller,
+    user: targetUser,
+    currentUser,
+    pmTopicTrackingState,
+    router,
+    site,
+    siteSettings,
+  };
+
+  const links = [];
+
+  for (const section of NAV_SECTIONS) {
+    const sectionVisible =
+      section.name === "preferences"
+        ? (targetUser?.can_edit ?? (viewingSelf || !!currentUser?.staff))
+        : !section.displayed || section.displayed(context);
+
+    if (!sectionVisible) {
+      continue;
+    }
+
+    const sectionTitle = section.title ? i18n(section.title) : null;
+    const rawLinks = [
+      ...section.links(context),
+      ...(additionalLinks[section.name] ?? []),
+    ];
+
+    for (const rawLink of rawLinks) {
+      if (rawLink.displayed && !rawLink.displayed(context)) {
+        continue;
+      }
+
+      const resolved = resolveLink(rawLink, context);
+      let url = resolved.href ? getURL(resolved.href) : null;
+
+      if (!url && resolved.route) {
+        try {
+          url = router.urlFor(resolved.route, ...(resolved.models || []));
+        } catch {
+          continue;
+        }
+      }
+
+      if (!url) {
+        continue;
+      }
+
+      const label = sectionTitle
+        ? `${sectionTitle} › ${resolved.text}`
+        : resolved.text;
+
+      links.push({
+        id: `user-nav:${section.name}:${resolved.name}`,
+        label,
+        sectionTitle,
+        icon: resolved.icon,
+        url,
+        keywords: [
+          resolved.text,
+          sectionTitle,
+          resolved.name?.replaceAll("-", " "),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
+    }
+  }
+
+  return links;
+}
+
 export default class UserNavSidebarPanel extends BaseCustomSidebarPanel {
   key = USER_NAV_PANEL;
   // A hidden panel never renders a switch button and is skipped in combined

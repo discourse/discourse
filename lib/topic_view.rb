@@ -746,6 +746,17 @@ class TopicView
     PostAction.ignored_user_like_counts_for(@posts, @user)
   end
 
+  def post_ids_replying_to_non_visible_post_types
+    @post_ids_replying_to_non_visible_post_types ||=
+      begin
+        post_numbers_on_page = @posts.map(&:post_number).to_set
+        replies_to_other_pages =
+          @posts.reject { |post| post_numbers_on_page.include?(post.reply_to_post_number) }
+
+        @guardian.post_ids_replying_to_non_visible_post_types(replies_to_other_pages)
+      end
+  end
+
   def reviewable_counts
     @reviewable_counts ||=
       begin

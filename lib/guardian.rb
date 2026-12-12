@@ -597,8 +597,7 @@ class Guardian
   end
 
   def can_mute_users?
-    return false if anonymous?
-    @user.staff? || @user.trust_level >= TrustLevel.levels[:basic]
+    authenticated?
   end
 
   def can_ignore_user?(target_user)

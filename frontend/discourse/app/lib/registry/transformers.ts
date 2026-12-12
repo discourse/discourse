@@ -66,6 +66,8 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "category-visibility-private-locked",
   "code-login-auto-create-account",
   "code-login-user-field-values",
+  "command-center-allow-in-editable",
+  "command-center-entity-actions",
   "composer-actions-content",
   "composer-editing-post",
   "composer-editor-quoted-post-avatar-template",

@@ -47,6 +47,39 @@ const EDGE_HYSTERESIS = 4;
  */
 const SCROLL_EPSILON = 1.5;
 
+/**
+ * The custom property a consumer sets for the gap before the first row and after
+ * the last.
+ */
+const PADDING_TOKEN = "--d-virtual-list-padding-block";
+
+let paddingTokenRegistered = false;
+
+/**
+ * Registers the token as a `<length>`, so computed style returns it in pixels
+ * whatever unit a consumer sets it in. A second registration of the same name
+ * throws, so it runs once per document.
+ */
+function registerPaddingToken() {
+  if (paddingTokenRegistered) {
+    return;
+  }
+  paddingTokenRegistered = true;
+  try {
+    CSS.registerProperty({
+      name: PADDING_TOKEN,
+      syntax: "<length>",
+      inherits: true,
+      initialValue: "0px",
+    });
+  } catch (e) {
+    // Something else on the page registered the name first.
+    if (!(e instanceof DOMException && e.name === "InvalidModificationError")) {
+      throw e;
+    }
+  }
+}
+
 type KeepMounted = (
   indices: readonly number[],
   range: VirtualRange
@@ -68,6 +101,8 @@ interface PublishedState {
   virtualItems: readonly VirtualItem[];
   totalSize: number;
   range: VisibleRange | null;
+  /** The gap before the first row, in pixels. Every row's `start` includes it. */
+  paddingStart: number;
 }
 
 interface StateSignature {
@@ -200,6 +235,33 @@ export default class DVirtualizer<T> extends Modifier<
   #lastSignature: StateSignature | null = null;
   #lastEmittedRange: VisibleRange | null = null;
   #named: DVirtualizerSignature<T>["Args"]["Named"] | null = null;
+  #padding = 0;
+
+  /**
+   * Rows handed to `measureElement`, measured by the next flush. A row inserted in the render
+   * that changes `@items` arrives before this modifier hands the engine the new list, so
+   * measuring it at once would file its size under the key the previous list had at its index.
+   */
+  #pendingMeasure = new Set<HTMLElement>();
+
+  /**
+   * Set when the gap changed while the list rested at its end. A scroll command
+   * issued before the next flush replaces it.
+   */
+  #returnToEnd = false;
+
+  /**
+   * Set while the viewport's measurement applies a new gap, so the change the engine
+   * reports right after it waits for the next frame too.
+   */
+  #gapChanging = false;
+
+  /**
+   * The row a `scrollToIndex` without an alignment is revealing. Only that reveal
+   * shows a row that doesn't fit from its start.
+   */
+  #revealIndex: number | null = null;
+
   #stickyHeight = 0;
   #virtualizer: VirtualizerApi | null = null;
   #warnedZeroHeight = false;
@@ -283,6 +345,10 @@ export default class DVirtualizer<T> extends Modifier<
       ? Math.max(0, Math.floor(threshold!))
       : DEFAULT_EDGE_THRESHOLD;
 
+    if (!this.#virtualizer) {
+      this.#installPadding(element);
+    }
+
     const options = this.#buildOptions(named);
 
     if (!this.#virtualizer) {
@@ -318,6 +384,127 @@ export default class DVirtualizer<T> extends Modifier<
     this.#scheduleFlush();
   }
 
+  /**
+   * Locks the scroller's block padding at zero and reads the token that replaces
+   * it.
+   *
+   * Stylesheet padding here would throw off the scroll height and leave a band
+   * above pinned rows. Only an inline `!important` outranks a theme's own
+   * `!important`.
+   *
+   * @param element - The scroll viewport.
+   */
+  #installPadding(element: HTMLDivElement) {
+    registerPaddingToken();
+    element.style.setProperty("padding-block", "0", "important");
+    this.#padding = this.#readPadding(element);
+    this.#writeScrollPaddingEnd(element);
+  }
+
+  /**
+   * Reads the token. This costs a style read, so call it only on install and when
+   * the viewport is measured, never per scroll step.
+   *
+   * It reads the sizer, where the stylesheet applies the token without
+   * windowing. The sizer carries the consumer's `class` and `style` and inherits
+   * from the viewport and its ancestors, so both modes see the same value.
+   *
+   * @param element - The scroll viewport.
+   * @returns The gap in pixels. A negative length reads as 0.
+   */
+  #readPadding(element: HTMLDivElement): number {
+    const value = parseFloat(
+      getComputedStyle(this.#sizer() ?? element).getPropertyValue(PADDING_TOKEN)
+    );
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+  }
+
+  /**
+   * Re-reads the token when the viewport is measured. A media or container query
+   * can change it along with the viewport's size.
+   */
+  #syncPadding() {
+    const element = this.#element;
+    const virtualizer = this.#virtualizer;
+    // Skips the measurement taken while mounting, which `#installPadding` covers.
+    if (!element || !virtualizer || !this.#named || isDestroying(this)) {
+      return;
+    }
+    const padding = this.#readPadding(element);
+    if (padding === this.#padding) {
+      return;
+    }
+    // The new gap changes the total but not `scrollTop`, which would leave a list
+    // resting at its end short of it, and a bottom-anchored one no longer
+    // following appends. The flush returns it once the sizer has the new height.
+    this.#returnToEnd ||= this.#restsAtEnd(virtualizer, element);
+    this.#padding = padding;
+    this.#writeScrollPaddingEnd(element);
+    updateElementVirtualizer(virtualizer, this.#buildOptions(this.#named));
+    // This runs inside the viewport's ResizeObserver delivery. Resizing the sizer
+    // there can resize the viewport too, such as by adding a scrollbar, which the
+    // browser cannot deliver in the same frame.
+    this.#scheduleFrameFlush();
+    this.#gapChanging = true;
+    queueMicrotask(() => (this.#gapChanging = false));
+  }
+
+  /**
+   * Whether the list rests at its end, judged before a new gap applies.
+   *
+   * @param virtualizer - The engine, which has not yet seen the new viewport size.
+   * @param element - The scroll viewport.
+   * @returns True for a list that should return to its end.
+   */
+  #restsAtEnd(virtualizer: VirtualizerApi, element: HTMLDivElement): boolean {
+    const viewport = virtualizer.scrollRect?.height ?? element.clientHeight;
+    const total = virtualizer.getTotalSize();
+    // A list that fits rests at both ends, and only a bottom-anchored one belongs
+    // at the end.
+    if (total <= viewport) {
+      return this.#named?.anchor === "bottom";
+    }
+    // The live DOM already shows the resize: a grown viewport has clamped
+    // `scrollTop` and can hold the whole old sizer. The engine still holds the
+    // viewport size and offset the reader saw, since it hears of the new size only
+    // after this runs, and of a clamped scroll only at the next scroll event.
+    const offset = virtualizer.scrollOffset ?? element.scrollTop;
+    return total - viewport - offset <= virtualizer.options.scrollEndThreshold;
+  }
+
+  /**
+   * Whether the row being revealed shows from its start. Aligning a row taller than
+   * the viewport less the gap below it by its end would hide its start, so it goes
+   * one gap below any pinned rows instead, as the keyboard cursor's reveal does.
+   *
+   * @param index - The row the engine would align by its end.
+   * @param size - The row's latest measured height.
+   * @returns True to align the row by its start.
+   */
+  #alignToStart(index: number, size: number): boolean {
+    if (index !== this.#revealIndex) {
+      return false;
+    }
+    const viewport =
+      this.#virtualizer?.scrollRect?.height ?? this.#element?.clientHeight ?? 0;
+    return size > viewport - this.#padding;
+  }
+
+  /**
+   * The keyboard cursor's reveal reads the scroller's CSS scroll padding, so this
+   * keeps the gap below a revealed row. It is written only for a nonzero gap, so a
+   * list without the token keeps a consumer's own value.
+   *
+   * @param element - The scroll viewport.
+   */
+  #writeScrollPaddingEnd(element: HTMLDivElement) {
+    if (this.#padding) {
+      element.style.scrollPaddingBottom = `${this.#padding}px`;
+    } else {
+      element.style.removeProperty("scroll-padding-bottom");
+    }
+  }
+
   /** The element whose height stands in for the whole list. */
   #sizer() {
     return (
@@ -341,25 +528,38 @@ export default class DVirtualizer<T> extends Modifier<
    * An empty list gets no height at all: the `empty` block renders inside this
    * element, and a self-centering empty state would collapse into a zero-height box.
    *
+   * It also writes the gap as padding, a zero gap included, so the box follows the
+   * gap the engine was last given rather than the stylesheet's live token.
+   * Absolutely placed rows ignore the padding, since their offset includes the
+   * gap. Pinned rows stay in normal flow, so the start padding moves them below
+   * it. The end padding stays 0: the height already holds that gap, and padding
+   * there would end the box pinned rows stick within before the list ends.
+   *
    * @param options - `grow` raises the height but never lowers it.
+   * @returns Whether the height went up.
    */
-  #applySizerHeight({ grow = false } = {}) {
+  #applySizerHeight({ grow = false } = {}): boolean {
     const sizer = this.#sizer();
     if (!sizer || !this.#virtualizer) {
-      return;
+      return false;
     }
 
     if (!(this.#named?.items.length ?? 0)) {
       sizer.style.removeProperty("height");
-      return;
+      sizer.style.removeProperty("padding-block");
+      return false;
     }
+
+    sizer.style.paddingBlock = `${this.#padding}px 0`;
 
     const total = this.#virtualizer.getTotalSize();
     if (grow && total <= sizer.offsetHeight) {
-      return;
+      return false;
     }
 
+    const previous = parseFloat(sizer.style.height) || 0;
     sizer.style.height = `${total}px`;
+    return total > previous;
   }
 
   /**
@@ -454,32 +654,32 @@ export default class DVirtualizer<T> extends Modifier<
     const isScrolling = () => this.#virtualizer?.isScrolling ?? false;
 
     return {
-      scrollToIndex: (index, options) => {
-        const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToIndex(
-          index,
-          this.#respectMotionPreference(options)
-        );
-        this.#syncScrollOffset(before);
-      },
-      scrollToOffset: (offset, options) => {
-        const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToOffset(
-          offset,
-          this.#respectMotionPreference(options)
-        );
-        this.#syncScrollOffset(before);
-      },
+      scrollToIndex: (index, options) =>
+        this.#scroll(
+          (virtualizer) =>
+            virtualizer.scrollToIndex(
+              index,
+              this.#respectMotionPreference(options)
+            ),
+          (options?.align ?? "auto") === "auto" ? index : null
+        ),
+      scrollToOffset: (offset, options) =>
+        this.#scroll((virtualizer) =>
+          virtualizer.scrollToOffset(
+            offset,
+            this.#respectMotionPreference(options)
+          )
+        ),
       scrollToEdge: (edge) => {
         const count = this.#named?.items.length ?? 0;
         if (!count) {
           return;
         }
-        const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToIndex(edge === "end" ? count - 1 : 0, {
-          align: edge === "end" ? "end" : "start",
-        });
-        this.#syncScrollOffset(before);
+        this.#scroll((virtualizer) =>
+          edge === "end"
+            ? virtualizer.scrollToIndex(count - 1, { align: "end" })
+            : virtualizer.scrollToOffset(0)
+        );
       },
       armEdge: (edge) => {
         if (!this.#virtualizer || this.#inEdgeCallback || isDestroying(this)) {
@@ -502,29 +702,10 @@ export default class DVirtualizer<T> extends Modifier<
         }
       },
       measureElement: (element) => {
-        // The engine resolves the row from the `data-index` that `place` stamps. Given
-        // anything it cannot resolve it warns, then observes the element under a key no
-        // row has, for the life of the list. Refuse it here rather than poison the cache.
-        // Checked against the item count rather than just parsed, because an index past
-        // the end resolves to no row just as surely as a missing one.
-        if (!(element instanceof HTMLElement)) {
-          return;
+        if (element instanceof HTMLElement) {
+          this.#pendingMeasure.add(element);
+          this.#scheduleFlush();
         }
-        // Read the raw attribute first: `Number("")` is 0, so an empty `data-index`
-        // would otherwise pass as a valid index into the first row.
-        const raw = element.dataset.index;
-        if (raw === undefined || raw.trim() === "") {
-          return;
-        }
-        const index = Number(raw);
-        if (
-          !Number.isInteger(index) ||
-          index < 0 ||
-          index >= (this.#named?.items.length ?? 0)
-        ) {
-          return;
-        }
-        this.#virtualizer?.measureElement(element);
       },
       visibleRange: () =>
         this.#freezeRange(this.#virtualizer?.range ?? null) ?? undefined,
@@ -532,6 +713,26 @@ export default class DVirtualizer<T> extends Modifier<
         return isScrolling();
       },
     };
+  }
+
+  /**
+   * Runs a programmatic scroll and pushes its offset into the engine at once.
+   *
+   * @param scroll - Scrolls the engine.
+   * @param revealIndex - The row a `scrollToIndex` without an alignment reveals.
+   */
+  #scroll(
+    scroll: (virtualizer: VirtualizerApi) => void,
+    revealIndex: number | null = null
+  ) {
+    this.#revealIndex = revealIndex;
+    this.#returnToEnd = false;
+    const virtualizer = this.#virtualizer;
+    if (virtualizer) {
+      const before = this.#element?.scrollTop;
+      scroll(virtualizer);
+      this.#syncScrollOffset(before);
+    }
   }
 
   /**
@@ -623,7 +824,7 @@ export default class DVirtualizer<T> extends Modifier<
       // A size the browser reported is applied in the next frame (see #scheduleFrameFlush);
       // scrolling, jumps and mount measurement keep the same-render flush they rely on.
       onChange: () =>
-        isDeliveringResize(this.#virtualizer)
+        isDeliveringResize(this.#virtualizer) || this.#gapChanging
           ? this.#scheduleFrameFlush()
           : this.#scheduleFlush(),
       // Only a bottom-anchored list tracks the live edge. The engine gates this
@@ -631,7 +832,14 @@ export default class DVirtualizer<T> extends Modifier<
       // the append, so a reader who has scrolled up to read history is never
       // yanked down by arriving rows.
       followOnAppend: named.anchor === "bottom",
-      scrollPaddingStart: this.#stickyHeight,
+      paddingStart: this.#padding,
+      paddingEnd: this.#padding,
+      // A revealed row stops the gap away from the edge it scrolls to, and below
+      // any pinned rows at the top, so the first and last rows show the gap.
+      scrollPaddingStart: this.#stickyHeight + this.#padding,
+      scrollPaddingEnd: this.#padding,
+      onViewportMeasure: () => this.#syncPadding(),
+      alignToStart: (index, size) => this.#alignToStart(index, size),
     };
 
     // Left unset the engine keeps its own 1px default. `setOptions` skips
@@ -655,10 +863,13 @@ export default class DVirtualizer<T> extends Modifier<
   }
 
   #flush() {
-    this.#flushScheduled = false;
     if (!this.#virtualizer || isDestroying(this)) {
+      this.#flushScheduled = false;
       return;
     }
+    // Still flagged as scheduled, so the size changes this reports join this flush.
+    this.#measurePending();
+    this.#flushScheduled = false;
 
     const count = this.#named?.items.length ?? 0;
     if (
@@ -683,15 +894,33 @@ export default class DVirtualizer<T> extends Modifier<
     // Settle a shrink before reading the window. Reading `scrollTop` during the
     // resync forces the browser to apply the height clamp, and pushes that
     // position into the engine before anything can be published.
-    this.#applySizerHeight();
+    const grew = this.#applySizerHeight();
     this.#resyncScrollOffset();
 
+    const returnToEnd = this.#returnToEnd;
+    this.#returnToEnd = false;
+    if (returnToEnd && count) {
+      this.#scroll((virtualizer) =>
+        virtualizer.scrollToIndex(count - 1, { align: "end" })
+      );
+    } else if (grew) {
+      // The browser clamps a scroll the engine wrote against the old height, such
+      // as keeping a growing last row at the end. A row growing into the gap
+      // after it doesn't raise the scroll height, so only the new height lets
+      // `_willUpdate` retry it.
+      const before = this.#element?.scrollTop;
+      this.#virtualizer._willUpdate();
+      this.#syncScrollOffset(before);
+    }
+
     const virtualItems = this.#virtualizer.getVirtualItems();
-    const stickyHeight =
-      virtualItems.find(
-        (item) =>
-          item.index === Math.min(this.#named?.stickyCount ?? 0, count) - 1
-      )?.end ?? 0;
+    const lastPinned = virtualItems.find(
+      (item) =>
+        item.index === Math.min(this.#named?.stickyCount ?? 0, count) - 1
+    );
+    // Row offsets include the gap before the list, but pinned rows stick at the
+    // edge.
+    const stickyHeight = lastPinned ? lastPinned.end - this.#padding : 0;
     if (stickyHeight !== this.#stickyHeight) {
       this.#stickyHeight = stickyHeight;
       // Measurement follows option construction, so publish the measured zone again.
@@ -701,7 +930,7 @@ export default class DVirtualizer<T> extends Modifier<
       );
     }
     if (this.#element) {
-      this.#element.style.scrollPaddingTop = `${stickyHeight}px`;
+      this.#element.style.scrollPaddingTop = `${stickyHeight + this.#padding}px`;
     }
     const totalSize = this.#virtualizer.getTotalSize();
     const range = this.#virtualizer.range;
@@ -729,6 +958,7 @@ export default class DVirtualizer<T> extends Modifier<
           virtualItems: publishedItems,
           totalSize,
           range: publishedRange,
+          paddingStart: this.#padding,
         })
       );
 
@@ -956,6 +1186,26 @@ export default class DVirtualizer<T> extends Modifier<
       : null;
   }
 
+  /** Measures the rows queued by `measureElement`, against the list the engine now holds. */
+  #measurePending() {
+    const count = this.#named?.items.length ?? 0;
+    for (const element of this.#pendingMeasure) {
+      // The engine observes a row it cannot resolve under a key no row has, so refuse it.
+      // `Number("")` is 0, so an empty `data-index` is refused before it is parsed.
+      const raw = element.dataset.index;
+      const index = raw?.trim() ? Number(raw) : NaN;
+      if (
+        element.isConnected &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < count
+      ) {
+        this.#virtualizer?.measureElement(element);
+      }
+    }
+    this.#pendingMeasure.clear();
+  }
+
   #scheduleFlush() {
     if (this.#flushScheduled || isDestroying(this)) {
       return;
@@ -1043,6 +1293,7 @@ export default class DVirtualizer<T> extends Modifier<
     this.#cleanup?.();
     this.#cleanup = null;
     this.#virtualizer = null;
+    this.#pendingMeasure.clear();
     // Drop the publish and edge bookkeeping with the engine that produced it.
     // This path is not only destruction: the disabled-virtualization branch tears
     // down a live modifier, and a later re-enable builds a FRESH engine that must

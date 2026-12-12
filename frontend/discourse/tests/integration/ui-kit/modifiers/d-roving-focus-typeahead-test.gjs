@@ -173,7 +173,7 @@ module(
       assert.false(event.defaultPrevented, "and it is not consumed");
     });
 
-    test("an unmatched character leaves the cursor and native key behavior alone", async function (assert) {
+    test("an unmatched character leaves the cursor but is still consumed", async function (assert) {
       await render(
         <template>
           <div
@@ -197,9 +197,9 @@ module(
       assert
         .dom(".a")
         .isFocused("a query with no match leaves the reader's cursor in place");
-      assert.false(
+      assert.true(
         event.defaultPrevented,
-        "a failed match leaves the character available to native behavior"
+        "a letter the list claimed must not also reach the page's keyboard shortcuts"
       );
     });
 
@@ -761,9 +761,14 @@ module(
       };
 
       outcome = "resolve";
-      typeAhead.handle(
-        new KeyboardEvent("keydown", { key: "b", cancelable: true }),
-        context
+      const event = new KeyboardEvent("keydown", {
+        key: "b",
+        cancelable: true,
+      });
+      typeAhead.handle(event, context);
+      assert.true(
+        event.defaultPrevented,
+        "a letter typed before the names load is consumed too"
       );
       assert.strictEqual(
         loads.length,

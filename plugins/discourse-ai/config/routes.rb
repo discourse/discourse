@@ -191,6 +191,18 @@ Discourse::Application.routes.draw do
       controller: "discourse_ai/admin/ai_tools",
     )
 
+    get "/ai-tools/runnable" => "discourse_ai/admin/ai_tools#runnable",
+        :defaults => {
+          format: :json,
+        }
+    post "/ai-tools/:tool_id/run",
+         to: "discourse_ai/admin/ai_tools#run",
+         defaults: {
+           format: :json,
+         },
+         constraints: {
+           tool_id: /[1-9]\d*/,
+         }
     post "/ai-tools/:id/test", to: "discourse_ai/admin/ai_tools#test"
     get "/ai-tools/:id/export", to: "discourse_ai/admin/ai_tools#export", format: :json
     post "/ai-tools/import", to: "discourse_ai/admin/ai_tools#import"
@@ -238,6 +250,7 @@ Discourse::Application.routes.draw do
               path: "ai-llms",
               controller: "discourse_ai/admin/ai_llms" do
       collection { post :test }
+      member { get :deletion }
     end
 
     resources :ai_decision_models,

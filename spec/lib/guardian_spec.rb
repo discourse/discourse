@@ -2942,26 +2942,16 @@ RSpec.describe Guardian do
       end
     end
 
-    context "when muter's trust level is below tl1" do
+    context "when muter is a new user" do
       let(:guardian) { Guardian.new(trust_level_0) }
-
-      fab!(:trust_level_0)
-
-      it "does not allow muting user" do
-        expect(guardian.can_mute_user?(another_user)).to eq(false)
-      end
-    end
-
-    context "when muter is staff" do
-      let(:guardian) { Guardian.new(admin) }
 
       it "allows muting user" do
         expect(guardian.can_mute_user?(another_user)).to eq(true)
       end
     end
 
-    context "when muters's trust level is tl1" do
-      let(:guardian) { Guardian.new(trust_level_1) }
+    context "when muter is staff" do
+      let(:guardian) { Guardian.new(admin) }
 
       it "allows muting user" do
         expect(guardian.can_mute_user?(another_user)).to eq(true)

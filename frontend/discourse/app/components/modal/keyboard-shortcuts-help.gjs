@@ -87,6 +87,7 @@ function buildShortcut(
 
 export default class KeyboardShortcutsHelp extends Component {
   @service currentUser;
+  @service siteSettings;
 
   @tracked searchTerm = "";
 
@@ -113,6 +114,15 @@ export default class KeyboardShortcutsHelp extends Component {
           filter_sidebar: buildShortcut("application.filter_sidebar", {
             keys1: [META, "/"],
           }),
+          ...(this.currentUser && this.siteSettings.enable_command_center
+            ? {
+                command_center: buildShortcut("application.command_center", {
+                  keys1: [META, "k"],
+                  keys2: [META, ALT, "k"],
+                  shortcutsDelimiter: "or",
+                }),
+              }
+            : {}),
           help: buildShortcut("application.help", { keys1: ["?"] }),
           bulk_select: buildShortcut("application.toggle_bulk_select", {
             keys1: [SHIFT, "b"],

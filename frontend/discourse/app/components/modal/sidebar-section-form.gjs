@@ -1,11 +1,10 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import Component, { Input } from "@ember/component";
+import { Input } from "@ember/component";
 import { uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
 import SectionFormLinks from "discourse/components/sidebar/section-form-links";
 import SectionFormLinksReorderable from "discourse/components/sidebar/section-form-links-reorderable";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -343,8 +342,8 @@ const TranslationRow = <template>
   {{/let}}
 </template>;
 
-@tagName("")
 export default class SidebarSectionForm extends Component {
+  @service currentUser;
   @service dialog;
   @service languageNameLookup;
   @service router;
@@ -360,7 +359,7 @@ export default class SidebarSectionForm extends Component {
 
   @cached
   get transformedModel() {
-    const section = this.model?.section;
+    const section = this.args.model?.section;
 
     if (section) {
       const sectionLocale = section.locale || this.siteSettings.default_locale;
@@ -384,7 +383,7 @@ export default class SidebarSectionForm extends Component {
           return acc;
         }, []),
         id: section.id,
-        hideTitleInput: this.model.hideSectionHeader,
+        hideTitleInput: this.args.model.hideSectionHeader,
         localizations: this.initLocalizations(
           section.localizations,
           SectionLocalization
@@ -393,7 +392,7 @@ export default class SidebarSectionForm extends Component {
       });
     } else {
       const locale = this.siteSettings.default_locale;
-      const link = this.model?.link;
+      const link = this.args.model?.link;
 
       return new Section({
         links: [
@@ -429,12 +428,12 @@ export default class SidebarSectionForm extends Component {
   }
 
   get initialFocusLinkObjectId() {
-    const index = this.model?.focusLinkIndex;
+    const index = this.args.model?.focusLinkIndex;
     return index === undefined ? undefined : this.activeLinks[index]?.objectId;
   }
 
   get modalAutofocus() {
-    return this.model?.focusLinkIndex === undefined;
+    return this.args.model?.focusLinkIndex === undefined;
   }
 
   get activeSecondaryLinks() {
@@ -650,7 +649,7 @@ export default class SidebarSectionForm extends Component {
   }
 
   get wasPublic() {
-    return this.model?.section?.public;
+    return this.args.model?.section?.public;
   }
 
   get canDelete() {
@@ -705,7 +704,7 @@ export default class SidebarSectionForm extends Component {
           "sidebar_sections",
           this.currentUser.sidebar_sections.concat(data.sidebar_section)
         );
-        this.closeModal({ createdSection: data.sidebar_section });
+        this.args.closeModal({ createdSection: data.sidebar_section });
       })
       .catch((e) => {
         this.flash = sanitize(extractError(e));
@@ -896,7 +895,7 @@ export default class SidebarSectionForm extends Component {
           .then((data) => {
             this.currentUser.sidebar_sections.shift();
             this.currentUser.sidebar_sections.unshift(data["sidebar_section"]);
-            this.closeModal();
+            this.args.closeModal();
           })
           .catch((e) => {
             this.flash = sanitize(extractError(e));
@@ -904,7 +903,7 @@ export default class SidebarSectionForm extends Component {
           });
       },
       didCancel: () => {
-        this.closeModal();
+        this.args.closeModal();
       },
     });
   }
@@ -922,7 +921,7 @@ export default class SidebarSectionForm extends Component {
   @action
   delete() {
     return this.dialog.deleteConfirm({
-      title: this.model.section.public
+      title: this.args.model.section.public
         ? i18n("sidebar.sections.custom.delete_public_confirm")
         : i18n("sidebar.sections.custom.delete_confirm"),
       didConfirm: () => {
@@ -937,7 +936,7 @@ export default class SidebarSectionForm extends Component {
             );
 
             this.currentUser.set("sidebar_sections", newSidebarSections);
-            this.closeModal();
+            this.args.closeModal();
           })
           .catch((e) => {
             this.flash = sanitize(extractError(e));
@@ -1006,7 +1005,7 @@ export default class SidebarSectionForm extends Component {
           }
         );
         this.currentUser.set("sidebar_sections", newSidebarSections);
-        this.closeModal();
+        this.args.closeModal();
       })
       .catch((e) => {
         this.flash = sanitize(extractError(e));

@@ -116,7 +116,10 @@ export function decorateHashtags(element, site) {
           : "square",
       };
 
-      if (opts.style_type === "icon") {
+      if (
+        opts.style_type === "icon" &&
+        !/\s/.test(hashtagEl.dataset.icon ?? "")
+      ) {
         opts.icon = hashtagEl.dataset.icon;
       }
       if (opts.style_type === "emoji") {

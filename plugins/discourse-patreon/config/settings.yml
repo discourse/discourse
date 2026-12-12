@@ -7,7 +7,7 @@ discourse_patreon:
     client: true
     validator: 'AuthProviderCredentialsValidator'
   patreon_api_version:
-    default: "1"
+    default: "2"
     type: enum
     choices:
       - "1"
