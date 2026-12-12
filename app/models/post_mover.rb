@@ -153,7 +153,12 @@ class PostMover
       end
     end
 
-    moved_replies = @options[:freeze_original] ? [] : posts.reject(&:is_first_post?)
+    moved_replies =
+      if @options[:freeze_original]
+        []
+      else
+        posts.select { |post| !post.is_first_post? && post.post_type == Post.types[:regular] }
+      end
     min_post_number = moved_replies.map(&:post_number).min
     earliest_created_at = moved_replies.first&.created_at
 
@@ -178,8 +183,8 @@ class PostMover
       :posts_moved,
       destination_topic_id: destination_topic.id,
       original_topic_id: original_topic.id,
-      min_moved_reply_number: min_post_number,
-      earliest_moved_reply_at: earliest_created_at,
+      min_moved_regular_reply_number: min_post_number,
+      earliest_moved_regular_reply_at: earliest_created_at,
     )
     destination_topic
   end

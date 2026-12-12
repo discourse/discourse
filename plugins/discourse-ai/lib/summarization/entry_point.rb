@@ -174,11 +174,11 @@ module DiscourseAi
           topic_ids = [args[:original_topic_id], args[:destination_topic_id]].compact.uniq
           AiSummary.lock_for_topics!(backfill ? topic_ids : [args[:original_topic_id]])
 
-          if args[:min_moved_reply_number]
+          if args[:min_moved_regular_reply_number]
             AiSummary.drop_for_moved_replies!(
               args[:original_topic_id],
-              args[:min_moved_reply_number],
-              args[:earliest_moved_reply_at],
+              args[:min_moved_regular_reply_number],
+              args[:earliest_moved_regular_reply_at],
             )
           end
 

@@ -534,6 +534,18 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.exists?(gist.id)).to eq(false)
     end
 
+    it "keeps the source gist when only a whisper moves" do
+      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
+      topic = Fabricate(:post).topic
+      admin = Fabricate(:admin)
+      whisper = Fabricate(:post, topic:, user: admin, post_type: Post.types[:whisper])
+      gist = Fabricate(:topic_ai_gist, target: topic)
+      PostMover.new(topic, admin, [whisper.id]).to_topic(Fabricate(:post).topic.id)
+
+      expect(whisper.reload.topic_id).not_to eq(topic.id)
+      expect(AiSummary.exists?(gist.id)).to eq(true)
+    end
+
     it "clears the source gist on a move even when backfill is disabled" do
       SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
       first = Fabricate(:post)
