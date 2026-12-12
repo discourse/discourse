@@ -119,6 +119,68 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     expect(replies.drop(1).none? { |reply| reply.reload.trashed? }).to eq(true)
   end
 
+  it "preserves reply notifications across immediate author withdrawal and recovery" do
+    notification = Fabricate(:replied_notification, user: ordinary_user, post: reply)
+
+    sign_in(ordinary_user)
+
+    [true, nil].each do |recent|
+      get "/notifications.json", params: { recent: recent }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["notifications"].map { |n| n["id"] }).to include(notification.id)
+    end
+
+    PostDestroyer.new(author, reply.reload).destroy
+
+    expect(reply.reload).to be_trashed
+    expect(Notification.exists?(notification.id)).to eq(true)
+
+    [true, nil].each do |recent|
+      get "/notifications.json", params: { recent: recent }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["notifications"].map { |n| n["id"] }).not_to include(
+        notification.id,
+      )
+    end
+
+    PostDestroyer.new(author, reply.reload).recover
+
+    expect(reply.reload).not_to be_trashed
+
+    [true, nil].each do |recent|
+      get "/notifications.json", params: { recent: recent }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["notifications"].map { |n| n["id"] }).to include(notification.id)
+    end
+  end
+
+  it "preserves high-priority notifications during withdrawal and consistency cleanup" do
+    notification =
+      Fabricate(:replied_notification, user: ordinary_user, post: reply, high_priority: true)
+
+    PostDestroyer.new(author, reply.reload).destroy
+
+    Notification.ensure_consistency!
+
+    expect(Notification.exists?(notification.id)).to eq(true)
+
+    PostDestroyer.new(author, reply.reload).recover
+
+    expect(Notification.exists?(notification.id)).to eq(true)
+  end
+
+  it "continues to remove reply notifications during moderator deletion" do
+    notification = Fabricate(:replied_notification, user: ordinary_user, post: reply)
+
+    PostDestroyer.new(moderator, reply.reload).destroy
+
+    expect(reply.reload).to be_trashed
+    expect(Notification.exists?(notification.id)).to eq(false)
+  end
+
   it "allows an author to retrieve their personally deleted reply" do
     PostDestroyer.new(author, reply).destroy
 

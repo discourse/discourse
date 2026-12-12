@@ -249,7 +249,7 @@ class PostDestroyer
       trash_revisions
       trash_user_actions
       remove_associated_replies
-      remove_associated_notifications
+      remove_associated_notifications unless immediately_withdrawn
 
       if @user.id != @post.user_id && !@opts[:skip_staff_log]
         logger = StaffActionLogger.new(@user)
