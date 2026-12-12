@@ -78,14 +78,14 @@ export default class NestedController extends Controller {
   // initial render in the route.
   @tracked collapseReplies = false;
 
+  // Cache of dynamically loaded children: postNumber → { childNodes, page, hasMore, fetchedFromServer }
+  // Populated by NestedPostChildren on every mutation, read on restoration.
+  @tracked fetchedChildrenCache = new Map();
+
   // Externalized expansion state: postNumber → { expanded, collapsed }
   // Components read on construction, write on toggle.
   // Persisted across back/forward navigations via NestedViewCache.
   expansionState = new Map();
-
-  // Cache of dynamically loaded children: postNumber → { childNodes, page, hasMore, fetchedFromServer }
-  // Populated by NestedPostChildren on every mutation, read on restoration.
-  fetchedChildrenCache = new Map();
 
   // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */

@@ -18,9 +18,15 @@ export function processNestedRootResponse({
   const topic = buildNestedTopic(store, data);
   const assignTopic = (postData) => buildPost(store, topic, postData);
   const opPost = data.op_post ? assignTopic(data.op_post) : null;
-  const rootNodes = (data.roots || []).map((root) =>
-    processNode(store, topic, root)
-  );
+  const rootNodes = (data.roots || []).map((root) => {
+    const node = processNode(store, topic, root);
+
+    // An authoritative tree response may contain different descendants
+    // even when the root post remains unchanged. Rebuild mounted subtrees.
+    node._renderKey = crypto.randomUUID();
+
+    return node;
+  });
 
   return {
     topic,

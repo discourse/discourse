@@ -33,6 +33,8 @@ export default class NestedPostChildren extends Component {
   /** @type {string | null} */
   _activeCacheKey = null;
 
+  _activeCache = null;
+
   constructor() {
     super(...arguments);
     this.appEvents.on(
@@ -207,6 +209,7 @@ export default class NestedPostChildren extends Component {
 
     this._identityKey = this.identityKey;
     this._activeCacheKey = this._cacheKeyFor();
+    this._activeCache = this.args.fetchedChildrenCache;
     this.childNodes = [];
     this.loading = false;
     this.page = 0;
@@ -215,7 +218,7 @@ export default class NestedPostChildren extends Component {
     this.loaded = false;
     this._fetchedFromServer = false;
 
-    const cached = this.args.fetchedChildrenCache?.get(this._activeCacheKey);
+    const cached = this._activeCache?.get(this._activeCacheKey);
     if (cached) {
       this.childNodes = cached.childNodes;
       this.page = cached.page;
@@ -243,10 +246,10 @@ export default class NestedPostChildren extends Component {
   }
 
   _reportToCache(cacheKey = this._activeCacheKey) {
-    if (!this.loaded || !cacheKey || !this.args.fetchedChildrenCache) {
+    if (!this.loaded || !cacheKey || !this._activeCache) {
       return;
     }
-    this.args.fetchedChildrenCache.set(cacheKey, {
+    this._activeCache.set(cacheKey, {
       childNodes: this.childNodes,
       page: this.page,
       hasMore: this.hasMore,

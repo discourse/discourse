@@ -63,6 +63,121 @@ RSpec.describe "Nested view real-time updates" do
     end
   end
 
+  describe "immediate withdrawal of a nested child" do
+    fab!(:withdrawal_group, :group)
+
+    fab!(:child_reply) do
+      Fabricate(
+        :post,
+        topic: topic,
+        user: other_user,
+        reply_to_post_number: root_reply.post_number,
+        raw: "Child reply to withdraw",
+      )
+    end
+
+    fab!(:grandchild_reply) do
+      Fabricate(
+        :post,
+        topic: topic,
+        user: user,
+        reply_to_post_number: child_reply.post_number,
+        raw: "Surviving grandchild reply",
+      )
+    end
+
+    before do
+      withdrawal_group.add(other_user)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = withdrawal_group.id.to_s
+      SiteSetting.delete_removed_posts_after = 24
+    end
+
+    it "updates mounted descendants after withdrawal and recovery without reloading" do
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_post(root_reply)
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_post(grandchild_reply)
+      expect(page).to have_css(
+        ".nested-post.--depth-2 > .nested-post__main > [data-post-number='#{grandchild_reply.post_number}']",
+      )
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      expect(nested_view).to have_no_post(child_reply)
+      expect(nested_view).to have_post(root_reply)
+      expect(nested_view).to have_post(grandchild_reply)
+      expect(page).to have_css(
+        ".nested-post.--depth-1 > .nested-post__main > [data-post-number='#{grandchild_reply.post_number}']",
+      )
+
+      withdrawn = Post.with_deleted.find(child_reply.id)
+      PostDestroyer.new(other_user, withdrawn).recover
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_no_deleted_placeholder_for(child_reply)
+      expect(nested_view).to have_post(grandchild_reply)
+      expect(page).to have_css(
+        ".nested-post.--depth-2 > .nested-post__main > [data-post-number='#{grandchild_reply.post_number}']",
+      )
+      expect(page).to have_content("Child reply to withdraw")
+    end
+
+    it "does not reuse stale fetched children after withdrawal and recovery" do
+      siblings =
+        3.times.map do |index|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: user,
+            reply_to_post_number: root_reply.post_number,
+            raw: "Additional surviving sibling #{index}",
+          )
+        end
+
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_load_more_children_for(root_reply)
+      nested_view.click_load_more_children(root_reply)
+
+      siblings.each { |sibling| expect(nested_view).to have_post(sibling) }
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_post(grandchild_reply)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      expect(nested_view).to have_no_post(child_reply)
+
+      if nested_view.has_load_more_children_for?(root_reply)
+        nested_view.click_load_more_children(root_reply)
+      end
+
+      siblings.each { |sibling| expect(nested_view).to have_post(sibling) }
+      expect(nested_view).to have_post(grandchild_reply)
+
+      withdrawn = Post.with_deleted.find(child_reply.id)
+      PostDestroyer.new(other_user, withdrawn).recover
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_no_deleted_placeholder_for(child_reply)
+      expect(nested_view).to have_post(grandchild_reply)
+    end
+  end
+
   describe "stale events from another topic" do
     fab!(:other_topic) { Fabricate(:topic, user: other_user, title: "Topic with stale replies") }
     fab!(:other_op) { Fabricate(:post, topic: other_topic, user: other_user, post_number: 1) }
