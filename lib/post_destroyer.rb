@@ -375,8 +375,13 @@ class PostDestroyer
   end
 
   def can_immediately_delete_own_content?
-    @user.id == @post.user_id && guardian.in_own_content_deletion_group? &&
-      guardian.can_delete_post_or_topic?(@post)
+    return false unless @user.id == @post.user_id && guardian.in_own_content_deletion_group?
+    return false unless guardian.can_delete_post_or_topic?(@post)
+
+    # Preserve the published page and its URL during reversible author deletion.
+    return false if @post.is_first_post? && @topic&.published_page
+
+    true
   end
 
   def can_moderate_this_topic?
