@@ -359,8 +359,8 @@ module Boards
         return {} if topic_ids.empty?
 
         Assignment
-          .where(topic_id: topic_ids, active: true, assigned_to_type: "User")
-          .includes(:assigned_to)
+          .where(topic_id: topic_ids, active: true)
+          .includes(:assigned_to, :target)
           .group_by(&:topic_id)
       end
 

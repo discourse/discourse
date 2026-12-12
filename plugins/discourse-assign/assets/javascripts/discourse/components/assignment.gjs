@@ -94,7 +94,7 @@ export default class Assignment extends Component {
         @id="assignee-chooser"
         @onChange={{this.setAssignee}}
         @options={{hash
-          mobilePlacementStrategy="absolute"
+          mobilePlacementStrategy="fixed"
           searchUrl=this.searchUrl
           customSearchOptions=(hash defaultSearchResults=this.suggestions)
           maximum=1

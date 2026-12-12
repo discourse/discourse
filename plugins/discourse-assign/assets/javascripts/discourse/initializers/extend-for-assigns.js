@@ -11,7 +11,7 @@ import AssignButton from "../components/assign-button.gjs";
 import BulkActionsAssignUser from "../components/bulk-actions/bulk-assign-user.gjs";
 import EditTopicAssignments from "../components/modal/edit-topic-assignments.gjs";
 import PostAssignmentsDisplay from "../components/post-assignments-display.gjs";
-import TopicLevelAssignMenu from "../components/topic-level-assign-menu.js";
+import TopicLevelAssignMenu from "../components/topic-level-assign-menu.gjs";
 import {
   assignedToGroupPath,
   assignedToPostPath,
@@ -20,6 +20,7 @@ import {
 import { extendTopicModel } from "../models/topic.js";
 
 const DEPENDENT_KEYS = [
+  "topic.topic_assignments",
   "topic.assigned_to_user",
   "topic.assigned_to_group",
   "topic.can_assign",
@@ -135,7 +136,15 @@ function registerTopicFooterButtons(api) {
     dependentKeys: DEPENDENT_KEYS,
     displayed() {
       // only display the button in the mobile view
-      return canAssignTopic(this) && this.site.mobileView;
+      return (
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !(
+          this.siteSettings.assign_allow_multiple_topic_assignees ||
+          this.topic.topic_assignments?.length > 1
+        ) &&
+        this.topic.isAssigned()
+      );
     },
   });
 
@@ -176,7 +185,13 @@ function registerTopicFooterButtons(api) {
     displayed() {
       // only display the button in the mobile view
       return (
-        canAssignTopic(this) && this.site.mobileView && this.topic.isAssigned()
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !(
+          this.siteSettings.assign_allow_multiple_topic_assignees ||
+          this.topic.topic_assignments?.length > 1
+        ) &&
+        this.topic.isAssigned()
       );
     },
   });
@@ -264,7 +279,15 @@ function registerTopicFooterButtons(api) {
     dependentKeys: DEPENDENT_KEYS,
     displayed() {
       // only display the button in the mobile view
-      return canAssignTopic(this) && this.site.mobileView;
+      return (
+        canAssignTopic(this) &&
+        this.site.mobileView &&
+        !(
+          this.siteSettings.assign_allow_multiple_topic_assignees ||
+          this.topic.topic_assignments?.length > 1
+        ) &&
+        this.topic.isAssigned()
+      );
     },
   });
 }
@@ -320,6 +343,7 @@ function initialize(api) {
       : {}
   );
 
+  api.addModelField("bookmark", "topic_assignments");
   api.addModelGetter("bookmark", "assignedToUserPath", function () {
     return assignedToUserPath(this.assigned_to_user);
   });
@@ -357,10 +381,13 @@ function initialize(api) {
       )
     );
 
-    const topicAssignee = {
-      assignee: assignedToUser || assignedToGroup,
-      note: topicNote,
-    };
+    const topicAssignees =
+      topic.topic_assignments !== undefined
+        ? topic.topic_assignments.map((assignment) => ({
+            assignee: assignment.assigned_to,
+            note: assignment.note,
+          }))
+        : [{ assignee: assignedToUser || assignedToGroup, note: topicNote }];
 
     let assignedToIndirectly;
     if (topic.indirectly_assigned_to) {
@@ -375,7 +402,7 @@ function initialize(api) {
     }
     const assignedTo = []
       .concat(
-        topicAssignee,
+        topicAssignees,
         assignedToIndirectly.map((assigned) => ({
           assignee: assigned.assigned_to,
           note: assigned.assignment_note,
@@ -426,11 +453,21 @@ function initialize(api) {
         subscribe() {
           super.subscribe(...arguments);
 
-          this.messageBus.subscribe("/staff/topic-assignment", (data) => {
+          this.messageBus.subscribe("/staff/topic-assignment", async (data) => {
             const topic = this.model;
             const topicId = topic.id;
 
             if (data.topic_id === topicId) {
+              if (
+                data.type === "changed" ||
+                (!data.post_id && topic.topic_assignments !== undefined)
+              ) {
+                await getOwner(this)
+                  .lookup("service:task-actions")
+                  .refreshTopicAssignments(topic);
+                this.appEvents.trigger("header:update-topic", topic);
+                return;
+              }
               let post;
               if (data.post_id) {
                 post = topic.postStream.posts.find(
@@ -524,9 +561,21 @@ function customizePost(api, siteSettings) {
   api.addPostSmallActionClassesCallback((post) => {
     const actionCode = post.action_code;
 
-    if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
-      return ["private-assign"];
+    if (isAssignSmallAction(actionCode)) {
+      const classes = [`assign__${actionCode.replaceAll("_", "-")}`];
+
+      if (actionCode.includes("reassigned")) {
+        classes.push("reassigned");
+      }
+
+      if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
+        classes.push("private-assign");
+      }
+
+      return classes;
     }
+
+    return [];
   });
 
   api.addPostSmallActionIcon("assigned", "user-plus");
