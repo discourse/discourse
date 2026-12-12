@@ -265,6 +265,44 @@ module(
       );
     });
 
+    test("a blank expanded picker opens at the nearest allowed month", async function (assert) {
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form @data={{hash foo=null}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(
+          'td:not(.is-disabled) > [data-pika-year="1900"][data-pika-month="11"]'
+        )
+        .exists("opens with selectable days in December 1900");
+      assert
+        .dom(".date-picker-container .is-selected")
+        .doesNotExist("leaves all days unselected");
+      await formKit().submit();
+      assert.strictEqual(submitted, null, "submits the blank draft");
+
+      await click(".date-picker-container .pika-prev");
+      await formKit().field("foo").setTime("10:30");
+      assert
+        .dom(".date-picker-container .pika-select-month")
+        .hasValue("10", "keeps the browsed month after setting the time");
+    });
+
     test("expanded picker opens at the latest allowed month for a later draft", async function (assert) {
       const data = { foo: new Date(2026, 0, 1, 11, 12) };
       let submitted;

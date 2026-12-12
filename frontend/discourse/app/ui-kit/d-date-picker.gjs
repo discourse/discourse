@@ -50,7 +50,7 @@ export default class DDatePicker extends Component {
   }
 
   #outOfRangeBound(date) {
-    if (this.containerId && date) {
+    if (this.containerId) {
       if (this.minDate && date.isBefore(this.minDate, "day")) {
         return this.minDate;
       }
@@ -63,7 +63,7 @@ export default class DDatePicker extends Component {
 
   #syncPickerDate(picker, initialize = false) {
     const date = this.value ? moment(this.value) : null;
-    const bound = this.#outOfRangeBound(date);
+    const bound = this.#outOfRangeBound(date ?? moment());
     const selection = bound ? null : date;
     const selected = picker.getDate();
     if (
@@ -73,9 +73,13 @@ export default class DDatePicker extends Component {
       picker.setDate(selection?.toDate() ?? null, true);
     }
 
-    // Keep the user's view if the draft is still outside the same bound.
+    // Keep the browsed month while the same bound applies.
     const boundTime = bound?.getTime() ?? null;
-    if (bound && this.#lastOutOfRangeBoundTime !== boundTime) {
+    if (
+      bound &&
+      (initialize || date) &&
+      this.#lastOutOfRangeBoundTime !== boundTime
+    ) {
       picker.gotoDate(bound);
     }
     this.#lastOutOfRangeBoundTime = boundTime;
