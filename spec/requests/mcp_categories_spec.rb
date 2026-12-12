@@ -410,9 +410,10 @@ describe "MCP category tools" do
     expect(Category.exists?(category.id)).to eq(false)
   end
 
-  it "does not delete a category that contains topics" do
+  it "does not delete a category with live topics and a stale topic count" do
     category = Fabricate(:category)
-    category.update!(topic_count: 1)
+    topic = Fabricate(:topic, category:)
+    category.update!(topic_count: 0)
     authorize(DiscourseMcp::Scopes::CATEGORIES_WRITE, auth_user: admin)
 
     call_tool(
@@ -424,5 +425,6 @@ describe "MCP category tools" do
 
     expect(response.status).to eq(403)
     expect(Category.exists?(category.id)).to eq(true)
+    expect(topic.reload.category_id).to eq(category.id)
   end
 end

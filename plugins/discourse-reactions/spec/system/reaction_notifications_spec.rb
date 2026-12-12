@@ -41,27 +41,37 @@ describe "Reactions | Notifications" do
 
     user_menu.open
 
-    expect(page).to have_css(
-      "#quick-access-all-notifications .notification.reaction .item-label",
-      count: 3,
-    )
-
-    labels = page.all("#quick-access-all-notifications .notification.reaction .item-label")
-    expect(labels[0]).to have_text(
+    expected_labels = [
       I18n.t(
         "js.notifications.reaction_multiple_users",
         username: acting_user_2.username,
         count: 2,
       ),
-    )
-    expect(labels[1]).to have_text(
       I18n.t(
         "js.notifications.reaction_2_users",
         username: acting_user_2.username,
         username2: acting_user_1.username,
       ),
-    )
-    expect(labels[2]).to have_text(acting_user_1.username)
+      acting_user_1.username,
+    ]
+
+    # The menu can replace its rows when the notifications refresh. Check count and order
+    # together by reading the current labels in a single DOM snapshot.
+    actual_labels = []
+    labels_match =
+      have_css("#quick-access-all-notifications") do |panel|
+        actual_labels = panel.evaluate_script(<<~JS)
+          Array.from(this.querySelectorAll(".notification.reaction .item-label"))
+            .filter(label => label.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map(label => label.innerText.trim())
+        JS
+        actual_labels == expected_labels
+      end
+
+    failure_message = -> do
+      "Expected ordered reaction labels #{expected_labels.inspect}, got #{actual_labels.inspect}"
+    end
+    expect(page).to labels_match, failure_message
   end
 
   context "when prioritize full names in ux site setting is on" do
@@ -82,23 +92,40 @@ describe "Reactions | Notifications" do
       visit("/")
       user_menu.open
 
-      labels = page.all("#quick-access-all-notifications .notification.reaction .item-label")
+      reaction = "#quick-access-all-notifications .notification.reaction"
 
-      expect(labels[1]).to have_text(
-        I18n.t("js.notifications.reaction_multiple_users", username: acting_user_2.name, count: 2),
+      expect(page).to have_css(
+        "#{reaction}:nth-child(2 of .notification.reaction) .item-label",
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_multiple_users",
+            username: acting_user_2.name,
+            count: 2,
+          ),
       )
 
-      expect(labels[2]).to have_text(
-        I18n.t(
-          "js.notifications.reaction_2_users",
-          username: acting_user_2.name,
-          username2: acting_user_1.name,
-        ),
+      third_label = "#{reaction}:nth-child(3 of .notification.reaction) .item-label"
+      expect(page).to have_css(
+        third_label,
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_2_users",
+            username: acting_user_2.name,
+            username2: acting_user_1.name,
+          ),
       )
 
-      expect(labels[2]).to have_text(acting_user_1.name)
+      expect(page).to have_css(third_label, text: acting_user_1.name)
 
-      expect(labels[0]).to have_text(acting_user_3.username)
+      expect(page).to have_css(
+        "#{reaction}:nth-child(1 of .notification.reaction) .item-label",
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_2_users",
+            username: acting_user_2.name,
+            username2: acting_user_3.username,
+          ),
+      )
     end
   end
 end

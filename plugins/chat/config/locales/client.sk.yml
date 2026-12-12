@@ -10,6 +10,21 @@ sk:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Všeobecné"
+        units:
+          messages:
+            one: "správa"
+            few: "správy"
+            many: "správy"
+            other: "správy"
+        chat_preferred_index:
+          channels: "Kanály"
+          my_threads: "Moje vlákna"
+        chat_archive_destination_topic_status:
+          archived: "Archivované"
+          open: "Zahájiť"
+          closed: "Hlasovanie ukončené"
   js:
     admin:
       site_settings:
@@ -305,6 +320,7 @@ sk:
         none: "Žiadny"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatovať s %{username}"
       upload: "Priložiť súbor"
       upload_to_channel: "Nahrať do %{title}"
       upload_to_thread: "Nahrať do vlákna"
@@ -497,6 +513,7 @@ sk:
           other: "<span>%{commaSeparatedUsernames} a %{count} ďalší reagovali s </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Prepínanie panela nástrojov"
+        rich_text: "Formátovaný text"
         italic_text: "zdôraznený text"
         bold_text: "výrazný text"
         code_text: "text kódu"

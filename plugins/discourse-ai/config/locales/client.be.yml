@@ -165,10 +165,20 @@ be:
       ai_agent:
         external:
           replies: "Адказы:"
-          read: "Прачытана:"
-          reply: "Адказваць:"
           access: "Доступ"
           status: "Статус"
+          no_groups: "Няма"
+          list_status:
+            disabled: "Адключаныя"
+            active: "Актыўныя"
+        tool_groups:
+          moderation: "Мадэрацыя"
+          users: "карыстальнікаў"
+        tools_modal:
+          description: "Апісанне"
+          group: "Група"
+          all_groups: "Усе групы"
+          mcp_server_assigned: "Прызначаны"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
@@ -226,6 +236,14 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        hierarchy:
+          topics_count:
+            one: "%{count} тэма"
+            few: "%{count} тэмы"
+            many: "%{count} тэм"
+            other: "%{count} тэма"
+          columns:
+            level: "ўзровень"
       decision_models:
         no_preset: "Няма"
         display_name: "Імя"

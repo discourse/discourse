@@ -379,7 +379,7 @@ module DiscourseAi
 
       def normalize_users(messages)
         messages.each_with_object([]) do |message, result|
-          if result.last&.dig(:type) == :user && message[:type] == :user
+          if result.last && Prompt.user_request?(result.last) && Prompt.user_request?(message)
             previous = result.pop
             result << previous.merge(
               content: [*Array(previous[:content]), "\n", *Array(message[:content])],

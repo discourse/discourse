@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { Textarea } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";

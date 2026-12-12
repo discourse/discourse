@@ -10,6 +10,10 @@ module Live
     SIGNAL_REQUESTS_PER_USER = 30 # per 10 seconds
     SIGNAL_EVENTS_PER_USER_PER_MINUTE = 5_000
     SIGNAL_EVENTS_PER_ROOM_PER_MINUTE = 100_000
+    # Bounds what one member keeps in Redis to this budget times the signal
+    # backlog age. A many-address client joining a full mesh room stays well
+    # under it.
+    SIGNAL_BYTES_PER_USER_PER_MINUTE = 4.megabytes
 
     # Generous enough for a burst of applause, low enough that one user can't
     # flood every participant's MessageBus.
@@ -167,6 +171,7 @@ module Live
         payload = {
           transport: transport,
           participant_session_id: params[:participant_session_id],
+          signal_message_bus_last_id: MessageBus.last_id(Live.room_signal_channel(@room.id)),
           ice: Live::IceConfig.payload(current_user),
           room:
             Live::RoomSerializer.new(
@@ -243,6 +248,9 @@ module Live
           end
         )
 
+      # Read before the session exists: peers can only signal a member who has
+      # one, so the client replays from here without missing the first offer.
+      signal_message_bus_last_id = MessageBus.last_id(Live.room_signal_channel(@room.id))
       participant_session_id =
         Live::ParticipantTracker.create_participant_session!(@room.id, current_user.id)
 
@@ -299,6 +307,7 @@ module Live
       payload = {
         transport: transport,
         participant_session_id: participant_session_id,
+        signal_message_bus_last_id: signal_message_bus_last_id,
         ice: Live::IceConfig.payload(current_user),
         room:
           Live::RoomSerializer.new(
@@ -808,6 +817,12 @@ module Live
         limit: SIGNAL_EVENTS_PER_ROOM_PER_MINUTE,
         period: 1.minute,
         weight: total_events,
+      )
+      Live::ControlPlaneLimiter.perform!(
+        "signal-bytes:user:#{current_user.id}",
+        limit: SIGNAL_BYTES_PER_USER_PER_MINUTE,
+        period: 1.minute,
+        weight: messages.sum { |message| message[:events].to_json.bytesize },
       )
 
       relay = Live::SignalRelay.new(@room)

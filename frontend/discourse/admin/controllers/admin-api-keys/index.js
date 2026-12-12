@@ -1,23 +1,47 @@
+import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 export default class AdminApiKeysIndexController extends Controller {
+  @tracked asc = null;
+  @tracked order = null;
+  @tracked username = null;
+
+  queryParams = ["username", "order", "asc"];
+
+  get activeOrder() {
+    return this.order === "created_at" || this.order === "last_used_at"
+      ? this.order
+      : "created_at";
+  }
+
+  get filteredUsername() {
+    return this.username?.trim() || null;
+  }
+
+  get isAscending() {
+    return this.asc === true || this.asc === "true";
+  }
+
   @action
-  async revokeKey(key) {
+  async loadMore() {
     try {
-      await key.revoke();
+      await this.model.loadMore();
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
   @action
-  async undoRevokeKey(key) {
-    try {
-      await key.undoRevoke();
-    } catch (error) {
-      popupAjaxError(error);
+  updateSort(column) {
+    if (this.activeOrder === column) {
+      const nextAsc = !this.isAscending;
+      this.order = column === "created_at" && !nextAsc ? null : column;
+      this.asc = nextAsc ? "true" : null;
+    } else {
+      this.order = column === "created_at" ? null : column;
+      this.asc = null;
     }
   }
 }

@@ -277,10 +277,6 @@ et:
       admins: "Adminnid"
       moderators: "Moderaatorid"
       staff: "Meeskond"
-  education:
-    until_posts:
-      one: "%{count} postitus"
-      other: "%{count} postitust"
   activerecord:
     attributes:
       category:
@@ -290,6 +286,8 @@ et:
         featured_link: "Põhiloo viide"
         category_id: "Foorum"
       post:
+        raw: "Sisu"
+      post_localization:
         raw: "Sisu"
       user_profile:
         bio_raw: "Minust"

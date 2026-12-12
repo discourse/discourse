@@ -134,6 +134,11 @@ fi:
           title: "Yläpalkin kuvakkeet"
         spinners:
           title: "Latausnäkymät"
+        pill:
+          neutral: "Huomenna"
+          success: "Toimitettu"
+          locked: "Vain luku"
+          category_name: "Henkilökunta"
         empty_state:
           title: "Tyhjä tila"
         tooltips:

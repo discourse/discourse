@@ -12,6 +12,11 @@ hu:
       title: "😐 Semleges"
   discourse_ai:
     tools:
+      catalog_names:
+        create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
+        list_categories: "Kategóriák felsorolása"
+        list_tags: "Címkék felsorolása"
       presets:
         image_generation_custom:
           name: "Egyéni"

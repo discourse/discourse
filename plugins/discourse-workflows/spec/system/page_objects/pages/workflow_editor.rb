@@ -309,7 +309,7 @@ module PageObjects
           "action:topic" => {
             "create" => "Create topic",
             "get" => "Get topic",
-            "list" => "List topics",
+            "list" => "Get topic list",
           },
           "action:post" => {
             "create" => "Create post",

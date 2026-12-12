@@ -10,6 +10,7 @@ nl:
       title: "Beleid"
       accepted_tooltip: "Gebruikers die dit beleid hebben geaccepteerd"
       not_accepted_tooltip: "Gebruikers die dit beleid niet hebben geaccepteerd"
+      accepted_count: "Geaccepteerd: %{count}"
       accept_policy: "Beleid accepteren"
       revoke_policy: "Beleid intrekken"
       edit_reason: "Beleidsinstellingen zijn gewijzigd"

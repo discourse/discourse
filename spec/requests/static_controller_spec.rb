@@ -490,14 +490,17 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/")
+        [
+          "//foo",
+          "foo",
+          "http://foo",
+          "www.foo.bar",
+          "////foo",
+          "#{Discourse.base_url}//foo",
+        ].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/")
+        end
       end
 
       context "when setting the destination_url cookie" do
@@ -509,6 +512,18 @@ RSpec.describe StaticController do
         it "respects the redirect parameter including the query params" do
           get "/login", params: { redirect: "/foo?filter=test" }
           expect(response.cookies["destination_url"]).to eq("/foo?filter=test")
+        end
+
+        it "does not plant a destination for post-login redirects to follow off-site" do
+          get "/login?redirect=////2130706433:8081/landed"
+          expect(response.cookies["destination_url"]).to be_blank
+
+          get "/login", params: { redirect: "#{Discourse.base_url}//evil%2Ecom" }
+          expect(response.cookies["destination_url"]).to be_blank
+
+          sign_in(Fabricate(:user))
+          get "/u/account-created"
+          expect(response).to redirect_to("/")
         end
       end
     end
@@ -524,14 +539,10 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/sub_test/")
+        %w[//foo foo http://foo www.foo.bar ////foo].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/sub_test/")
+        end
       end
 
       context "when sets the destination_url cookie" do
@@ -587,6 +598,13 @@ RSpec.describe StaticController do
     context "with a full url to an external host" do
       it "redirects to the root path" do
         post "/login.json", params: { redirect: "http://eviltrout.com/foo" }
+        expect(response).to redirect_to("/")
+      end
+    end
+
+    context "with a scheme-relative path" do
+      it "redirects to the root path" do
+        post "/login.json", params: { redirect: "////eviltrout%2Ecom/foo" }
         expect(response).to redirect_to("/")
       end
     end

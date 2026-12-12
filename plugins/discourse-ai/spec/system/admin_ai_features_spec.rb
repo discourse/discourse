@@ -45,6 +45,39 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(".form-kit__field")
   end
 
+  it "opens the Bot section from external bot setup and toggles an external agent without scrolling" do
+    SiteSetting.ai_bot_enabled = false
+    agent = Fabricate(:ai_agent, external_bot: true, user: Fabricate(:bot, interactive_bot: true))
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external"
+    click_link "Review in Features"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features?expand=bot")
+    expect(page).to have_css(
+      "[data-module-name='bot'] .ai-features-module-row__expand[aria-expanded='true']",
+    )
+
+    page.refresh
+    toggle = ai_features_page.chatbot_toggle(agent)
+    expect(toggle).to be_checked
+    page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", toggle.label_component)
+    scroll_position = page.evaluate_script("window.scrollY")
+
+    toggle.toggle
+    expect(toggle).to be_unchecked
+    expect(agent.reload).not_to be_enabled
+    expect(page.evaluate_script("window.scrollY")).to be_within(1).of(scroll_position)
+
+    toggle.toggle
+    expect(toggle).to be_checked
+    expect(agent.reload).to be_enabled
+    expect(page.evaluate_script("window.scrollY")).to be_within(1).of(scroll_position)
+    expect(SiteSetting.ai_bot_enabled).to eq(false)
+
+    find("[data-module-name='bot'] .ai-features-module-row__expand").click
+    expect(page).to have_no_css(".ai-features-chatbot-agents")
+  end
+
   it "lists Discover and Ask AI as separate search features" do
     ask_ai_agent = Fabricate(:ai_agent)
     query_rewriter = Fabricate(:ai_agent)

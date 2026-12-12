@@ -5,6 +5,18 @@
 # https://translate.discourse.org/
 
 gl:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Xeral"
+        units:
+          messages:
+            one: "mensaxe"
+            other: "mensaxes"
+        chat_archive_destination_topic_status:
+          open: "Abrir"
+          closed: "Pechado"
   js:
     admin:
       site_settings:

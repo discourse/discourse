@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import AiExternalAgentEditor from "../../../../components/ai-external-agent-editor.gjs";
 
 export default <template>

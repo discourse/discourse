@@ -12,6 +12,9 @@ be:
         close: "Закрыць"
       fold:
         to: "каму"
+      liquid:
+        sections:
+          tags: "Цэтлікі"
     user_api_key:
       authorize: "Аўтарызаваць"
       deny: "Скасаваць"
@@ -281,7 +284,7 @@ be:
       pt:
         name: Партугальская
       pt_BR:
-        name: Партугальская
+        name: Бразільская партугальская
       ro:
         name: Румынская
       ru:
@@ -657,10 +660,6 @@ be:
       in_reply_to: "у адказ на"
       unknown:
         ignore_all: "Ігнараваць усе"
-      explain:
-        formula: "Формула"
-        subtotal: "Прамежкавы вынік"
-        total: "Усяго"
       revise_and_reject_post:
         reason: "Прычына"
         other_reason: "Іншае..."
@@ -941,6 +940,19 @@ be:
       edit: "Рэдагаваць налады"
       new_private_message: "Новае паведамленне"
       private_message: "Паведамленне"
+      profile_page:
+        visits: "наведванне"
+        visit_days:
+          one: "%{formatted_number} дзень"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} дзён"
+          other: "%{formatted_number} дзён"
+        replies: "Адказы"
+        featured_topic_likes:
+          one: "%{formatted_number} падабайка"
+          few: "%{formatted_number} падабайкі"
+          many: "%{formatted_number} падабаек"
+          other: "%{formatted_number} падабаек"
       private_messages: "Паведамленні"
       user_notifications:
         filters:
@@ -1712,6 +1724,7 @@ be:
     category:
       none: "(без катэгорыі)"
       all: "Усе катэгорыі"
+      choose: "Катэгорыя…"
       edit: "Рэдагаваць"
       view: "Прагляд тэм у катэгорыі"
       general: "Агульныя"
@@ -2398,7 +2411,6 @@ be:
         save: "Захаваць"
         cancel: "Скасаваць"
         continue: "Працягнуць"
-        copy_key: "Капіраваць"
         revoke: "Адклікаць"
       api:
         generate_master: "Згенерыраваць галоўны ключ API"
@@ -2857,7 +2869,6 @@ be:
         moderator: "Мадэратар?"
         admin: "Адміністратар?"
         suspended: "Прыпынены?"
-        show_admin_profile: "Адміністратар"
         show_public_profile: "Паказаць публічны профіль"
         ip_lookup: "Пошук IP-адраса"
         log_out: "Выйсці"
@@ -2975,6 +2986,34 @@ be:
       site_settings:
         nav_title: "Налады"
         no_results: "Няма вынікаў."
+        sections:
+          ungrouped: "Іншае"
+        units:
+          days:
+            one: "дзень"
+            few: "сут."
+            many: "сут."
+            other: "сут."
+          percent:
+            one: "адсоткаў"
+            few: "адсоткаў"
+            many: "адсоткаў"
+            other: "адсоткаў"
+          posts:
+            one: "пост"
+            few: "паведамленняў"
+            many: "паведамленняў"
+            other: "паведамленняў"
+          topics:
+            one: "тэма"
+            few: "тэмы"
+            many: "тэмы"
+            other: "тэмы"
+          users:
+            one: "карыстальнік"
+            few: "карыстальніка"
+            many: "карыстальніка"
+            other: "карыстальніка"
         clear_filter: "ачысціць"
         add_url: "дадаць URL"
         add_host: "дадаць хост"

@@ -1,6 +1,4 @@
 /* eslint-disable ember/no-observers */
-import { array, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import EmberObject, { action, computed, set } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -26,6 +24,7 @@ import { getURLWithCDN } from "discourse/lib/get-url";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import { prioritizeNameInUx } from "discourse/lib/settings";
 import { emojiUnescape } from "discourse/lib/text";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import User from "discourse/models/user";
 import DButton from "discourse/ui-kit/d-button";
@@ -180,6 +179,19 @@ export default class UserCardContents extends CardContentsBase {
     return this.user.path;
   }
 
+  get avatarLink() {
+    return applyValueTransformer(
+      "user-card-avatar-link",
+      { href: this.avatarUrl },
+      {
+        user: this.user,
+        currentUser: this.currentUser,
+        topic: this.viewingTopic ? this.topic : null,
+        post: this.post,
+      }
+    );
+  }
+
   @computed("model.id", "currentUser.id")
   get canCheckEmails() {
     return new CanCheckEmailsHelper(
@@ -232,9 +244,24 @@ export default class UserCardContents extends CardContentsBase {
     return this.username ? `user-card-${this.username}` : "";
   }
 
-  @computed("topicPostCount")
+  @computed("topicPostCount", "user.username")
   get filterPostsLabel() {
-    return i18n("topic.filter_to", { count: this.topicPostCount });
+    return i18n("user.filter_posts_in_topic", {
+      count: this.topicPostCount,
+      username: this.user?.username,
+    });
+  }
+
+  @computed("user.username")
+  get messageUserLabel() {
+    return i18n("user.private_message_user", {
+      username: this.user?.username,
+    });
+  }
+
+  @computed("user.username")
+  get deleteUserLabel() {
+    return i18n("user.delete_user", { username: this.user?.username });
   }
 
   @computed("user.user_fields.@each.value")
@@ -489,21 +516,25 @@ export default class UserCardContents extends CardContentsBase {
                       class="card-huge-avatar"
                     >{{dBoundAvatar this.user "huge"}}</span>
                   {{else}}
-                    <a
-                      aria-hidden="true"
-                      class="card-huge-avatar"
-                      href={{this.avatarUrl}}
-                      tabindex="-1"
-                    >
-                      {{dBoundAvatar this.user "huge"}}
-                      {{#if this.isOwnCard}}
-                        <span class="own-avatar-pencil">
-                          <span class="own-avatar-pencil--icon">
-                            {{dIcon "pencil"}}
+                    {{#let this.avatarLink as |avatarLink|}}
+                      <a
+                        aria-hidden={{unless avatarLink.label "true"}}
+                        aria-label={{avatarLink.label}}
+                        class="card-huge-avatar"
+                        href={{avatarLink.href}}
+                        tabindex={{unless avatarLink.label "-1"}}
+                        title={{avatarLink.label}}
+                      >
+                        {{dBoundAvatar this.user "huge"}}
+                        {{#if this.isOwnCard}}
+                          <span class="own-avatar-pencil">
+                            <span class="own-avatar-pencil--icon">
+                              {{dIcon "pencil"}}
+                            </span>
                           </span>
-                        </span>
-                      {{/if}}
-                    </a>
+                        {{/if}}
+                      </a>
+                    {{/let}}
                   {{/if}}
 
                   <DUserAvatarFlair @user={{this.user}} />
@@ -623,7 +654,7 @@ export default class UserCardContents extends CardContentsBase {
                       "user.staged"
                     }}</div>
                 {{/if}}
-                <div>
+                <div class="names__post-names">
                   <PluginOutlet
                     @connectorTagName="div"
                     @name="user-card-post-names"
@@ -636,10 +667,11 @@ export default class UserCardContents extends CardContentsBase {
               {{#if this.user.can_send_private_message_to_user}}
                 <li class="compose-pm">
                   <DButton
-                    class="btn-primary"
+                    class="btn-default"
                     @action={{fn this.composePM this.user this.post}}
                     @icon="envelope"
-                    @label="user.private_message"
+                    @translatedAriaLabel={{this.messageUserLabel}}
+                    @translatedTitle={{this.messageUserLabel}}
                   />
                 </li>
               {{/if}}
@@ -654,16 +686,19 @@ export default class UserCardContents extends CardContentsBase {
                     class="btn-default"
                     @action={{fn this.handleFilterPosts this.user}}
                     @icon="filter"
-                    @translatedLabel={{this.filterPostsLabel}}
+                    @translatedAriaLabel={{this.filterPostsLabel}}
+                    @translatedTitle={{this.filterPostsLabel}}
                   />
                 </li>
               {{/if}}
               {{#if this.hasUserFilters}}
                 <li>
                   <DButton
+                    class="btn-default --active"
                     @action={{this.cancelFilter}}
-                    @icon="xmark"
-                    @label="topic.filters.cancel"
+                    @ariaLabel="topic.filters.cancel"
+                    @icon="filter-circle-xmark"
+                    @title="topic.filters.cancel"
                   />
                 </li>
               {{/if}}
@@ -673,7 +708,8 @@ export default class UserCardContents extends CardContentsBase {
                     class="btn-danger"
                     @action={{fn this.deleteUser this.user}}
                     @icon="triangle-exclamation"
-                    @label="admin.user.delete"
+                    @translatedAriaLabel={{this.deleteUserLabel}}
+                    @translatedTitle={{this.deleteUserLabel}}
                   />
                 </li>
               {{/if}}

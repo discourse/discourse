@@ -34,6 +34,7 @@ vi:
           other: "Chủ sở hữu"
       manage:
         name: "Tên"
+        board_description: "Mô tả"
         slug: "tên đường dẫn"
         constraint_categories: "Danh mục"
         constraint_tags: "Thẻ"

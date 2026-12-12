@@ -46,6 +46,7 @@ cs:
           other: "Vlastníci"
       manage:
         name: "Jméno"
+        board_description: "Popis"
         slug: "URL"
         constraint_categories: "Kategorie"
         constraint_tags: "Tagy"

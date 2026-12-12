@@ -100,6 +100,9 @@ pl_PL:
         blog_category_description: Każdy opublikowany artykuł ma tutaj temat do dyskusji.
         blog_category_locked: Na tym blogu opublikowano artykuły, więc nie można zmienić kategorii dyskusji.
         posts_per_page: Artykuły na stronę
+        show_discussion: Pokaż dyskusję na temat artykułów
+        show_discussion_description: Czytelnicy mogą czytać i komentować każdy artykuł za pośrednictwem swojego konta społecznościowego. Po wyłączeniu tej opcji artykuły nie mają sekcji dyskusji.
+        show_discussion_needs_full_app: Artykuły linkują do dyskusji zamiast ją wyświetlać, ponieważ pełne osadzanie aplikacji jest wyłączone. Włącz je w <a href="%{url}">ustawieniach osadzania</a>. Dotyczy to każdego hosta osadzania na tej stronie.
         settings_tab: Ustawienia
         settings_tab_description: Wybierz miejsce, w którym będzie się znajdował ten blog i sposób adresowania jego artykułów
         theme_tab: Motyw

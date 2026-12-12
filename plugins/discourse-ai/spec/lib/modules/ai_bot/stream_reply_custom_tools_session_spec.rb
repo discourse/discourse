@@ -590,6 +590,52 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       expect(described_class.resume_state_exists?(token)).to eq(false)
     end
 
+    it "retains caller results privately when a removed admin can still see the PM" do
+      call =
+        DiscourseAi::Completions::ToolCall.new(
+          name: "client_tool",
+          parameters: {
+            input: "read",
+          },
+          id: "removed-admin-read",
+        )
+      token = nil
+      DiscourseAi::Completions::Llm.with_prepared_responses([call]) do
+        events = collect_events(build_session)
+        token = events.find { |type, _| type == :tool_calls }[1][:resume_token]
+      end
+      key = described_class.redis_key(token)
+      topic = Topic.find(JSON.parse(Discourse.redis.get(key))["topic_id"])
+      topic.topic_allowed_users.where(user_id: admin.id).delete_all
+      results = [{ tool_call_id: call.id, content: "Completed before removal" }]
+
+      expect {
+        collect_events(build_session(resume_token: token, tool_results: results))
+      }.to raise_error(DiscourseAi::Completions::ContextPreparation::Error, /history_changed/)
+      expect(topic.posts.count).to eq(1)
+      expect(JSON.parse(Discourse.redis.get(key))["failed_tool_results"]).to eq(
+        JSON.parse(results.to_json),
+      )
+    end
+
+    it "does not persist a reply when the bot is removed while the model is responding" do
+      topic = nil
+      DiscourseAi::Completions::Llm.with_prepared_responses([["Final ", "answer"]]) do
+        expect {
+          build_session.run do |type, data|
+            topic = Topic.find(data[:topic_id]) if type == :context
+            if type == :partial
+              topic.topic_allowed_users.where(user_id: ai_agent.user_id).delete_all
+            end
+          end
+        }.to raise_error(
+          described_class::ProtocolError,
+          I18n.t("discourse_ai.errors.user_not_allowed"),
+        )
+      end
+      expect(topic.posts.pluck(:user_id)).to eq([admin.id])
+    end
+
     it "retains completed caller results privately when the suspended source is deleted" do
       call =
         DiscourseAi::Completions::ToolCall.new(
@@ -1364,10 +1410,12 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
         expect(options.map { |option| option[:feature_name] }.first(4)).to eq(
           %w[bot context_compression context_compression bot],
         )
-        protected_request = prompts[3].messages.select { |message| message[:type] == :user }.last
-        expect(Array(protected_request[:content])).to include(
-          "Remember QUARTZ-OTTER-731 and read",
-          DiscourseAi::Agents::Bot::TOKEN_BUDGET_FINAL_ANSWER_HINT,
+        final_user_messages = prompts[3].messages.select { |message| message[:type] == :user }
+        expect(final_user_messages.last(2)).to match(
+          [
+            a_hash_including(content: "Remember QUARTZ-OTTER-731 and read"),
+            a_hash_including(content: DiscourseAi::Agents::Bot::TOKEN_BUDGET_FINAL_ANSWER_HINT),
+          ],
         )
         reply = Post.where(user_id: ai_agent.user_id).order(:id).last
         checkpoint = reply.post_custom_prompt.custom_prompt.first

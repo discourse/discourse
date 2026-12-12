@@ -15,6 +15,10 @@ pt:
         close: "Fechar"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -35,6 +39,7 @@ pt:
         access_permission_editor: "Editor"
         access_permission_owner: "Dono(a)"
         access_permission_remove: "Remover"
+        grantee_removed: "Removeu %{name}"
     number:
       format:
         separator: "."
@@ -328,6 +333,7 @@ pt:
       removed: "Removeu %{label}"
       move_up: "Mover para cima"
       move_down: "Mover para baixo"
+      move_to: "mover para"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todas as mensagens a enviar foram globalmente desativadas por um administrador. Não será enviada nenhuma mensagem de notificações."
     emails_are_disabled_non_staff: "Mensagem a enviar foi desativado para os utilizadores que não são funcionários."
@@ -706,23 +712,6 @@ pt:
         reviewable_known_source: "%{reviewableType} (do plugin '%{pluginName}')"
         ignore_all: "Ignora tudo"
         enable_plugins: "Ativar os plugins"
-      explain:
-        why: "explique por que este item acabou na fila"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Pontuação Mínima para Visibilidade"
-        score_to_hide: "Pontuação para Ocultar Post"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Quando um membro da equipa decide atuar, a sinalização recebe um bónus."
-        user_accuracy_bonus:
-          name: "precisão do utilizador"
-          title: "Os utilizadores com um histórico de sinalizações concordantes obtêm um bónus."
-        trust_level_bonus:
-          name: "nível de confiança"
-        type_bonus:
-          name: "tipo de bónus"
       revise_and_reject_post:
         title: "Rever"
         reason: "Motivo"
@@ -776,19 +765,6 @@ pt:
           reason_placeholder: "Motivo..."
           confirm_button: "Confirmar a remoção"
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (da última sinalização)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (das últimas %{count} sinalizações)"
-        agreed:
-          one: "%{count}% concorda"
-          other: "%{count}% concordam"
-        disagreed:
-          one: "%{count}% discorda"
-          other: "%{count}% discordam"
-        ignored:
-          one: "%{count}% ignora"
-          other: "%{count}% ignoram"
       topics:
         topic: "Tópico"
         reviewable_count: "Contagem"
@@ -989,6 +965,8 @@ pt:
       this_weekend: "Este fim de semana"
       start_of_next_business_week: "Segunda-feira"
       start_of_next_business_week_alt: "Próxima Segunda-feira"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "Próxima semana"
       two_weeks: "Duas semanas"
       next_month: "Próximo mês"
@@ -1385,6 +1363,22 @@ pt:
         rate_limit_error: "Os arquivos da conta podem ser transferidos uma vez por dia, por favor, tente novamente amanhã."
       new_private_message: "Nova Mensagem"
       private_message: "Mensagem"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dias"
+        replies: "Respostas"
+        more_groups: "+%{count} mais"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gosto"
+          other: "%{formatted_number} gostos"
       private_messages: "Mensagens"
       upcoming_changes:
         for_user:
@@ -3258,8 +3252,6 @@ pt:
         toggle: "ativar seleção em massa de tópicos"
         actions: "Ações em Massa"
         move_messages_to_inbox: "Mover para a Caixa de Entrada"
-        change_notification_level: "Alterar Nível de Notificação"
-        choose_new_category: "Escolha a nova categoria para os tópicos:"
         progress:
           one: "Progresso: <strong>%{count}</strong> tópico"
           other: "Progresso: <strong>%{count}</strong> tópicos"
@@ -3316,9 +3308,6 @@ pt:
       new_topic: "Novo tópico"
       new_message: "Nova mensagem"
     topic:
-      filter_to:
-        one: "%{count} publicação no tópico"
-        other: "%{count} publicações no tópico"
       create: "Novo Tópico"
       create_long: "Criar um novo tópico"
       open_draft: "Abrir Rascunho"
@@ -3948,6 +3937,7 @@ pt:
     category:
       none: "(sem categoria)"
       all: "Todas as categorias"
+      choose: "Categoria…"
       edit: "Editar"
       edit_title: "Editar esta categoria"
       edit_dialog_title: "Editar: %{categoryName}"
@@ -5089,7 +5079,6 @@ pt:
         save: "Guardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogado"
       api:
@@ -5112,7 +5101,6 @@ pt:
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
         save: Guardar
-        new_key: Nova Chave de API
         revoked: Revogado
         not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
@@ -5265,7 +5253,6 @@ pt:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -5414,9 +5401,6 @@ pt:
           theme_name: "Nome do tema"
           component_name: "Nome do componente"
           themes_intro: "Selecione um tema existente ou instale um novo para começar"
-          beginners_guide_title: "Guia para iniciantes ao uso de Temas do Discourse"
-          developers_guide_title: "Guia para desenvolvedores de Temas do Discourse"
-          browse_themes: "Navegue pelos temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Criar"
@@ -5451,7 +5435,6 @@ pt:
           convert_theme_alert: "Tem certeza de que deseja converter este tema em componente? Ele será removido como superior de %{relatives}."
           convert_theme_alert_generic: "Tem certeza de que deseja converter este tema em componente?"
           cancel: "Cancelar"
-          collapse: Colapsar
           uploads: "Uploads"
           upload: "Carregar"
           discard: "Descartar"
@@ -5850,7 +5833,6 @@ pt:
         admin: "Administração?"
         suspended: "Suspendido?"
         staged: "Temporário?"
-        show_admin_profile: "Administração"
         show_public_profile: "Mostrar Perfil Público"
         ip_lookup: "Pesquisa de IP"
         log_out: "Sair"
@@ -5937,9 +5919,7 @@ pt:
         suspend_modal_title: "Utilizador Suspenso"
         trust_level_2_users: "Utilizadores no Nível de Confiança 2"
         trust_level_3_requirements: "Requisitos do Nível de Confiança 3"
-        trust_level_locked_tip: "o Nível de Confiança está bloqueado, o sistema não irá promover ou despromover o utilizador"
-        lock_trust_level: "Bloquear Nível de Confiança"
-        unlock_trust_level: "Desbloquear Nível de Confiança"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspenso"
         other_matches_list:
@@ -6034,6 +6014,33 @@ pt:
       site_settings:
         nav_title: "Configurações"
         no_results: "Não foi encontrado nenhum resultado."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "dia"
+            other: "dias"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mês"
+            other: "meses"
+          posts:
+            one: "publicação"
+            other: "mensagens"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tópico"
+            other: "tópicos"
+          users:
+            one: "utilizador"
+            other: "utilizadores"
         clear_filter: "Remover"
         add_url: "adicionar URL"
         add_host: "adicionar host"

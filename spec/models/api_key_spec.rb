@@ -30,6 +30,46 @@ RSpec.describe ApiKey do
     expect(api_key).to be_valid
   end
 
+  describe "scopes on keys for all users" do
+    def private_messages_scope(allowed_parameters = {})
+      ApiKeyScope.new(resource: "private_messages", action: "list", allowed_parameters:)
+    end
+
+    it "requires private message lists to be restricted to usernames" do
+      api_key = ApiKey.new(scope_mode: "granular", api_key_scopes: [private_messages_scope])
+
+      expect(api_key).not_to be_valid
+      expect(api_key.errors.full_messages).to contain_exactly(
+        I18n.t(
+          "activerecord.errors.models.api_key.base.all_users_scope_requires_parameters",
+          scope_name: "private_messages:list",
+          parameters: "username",
+        ),
+      )
+
+      api_key.api_key_scopes = [private_messages_scope("username" => [""])]
+      expect(api_key).not_to be_valid
+
+      api_key.api_key_scopes = [private_messages_scope("username" => ["bob"])]
+      expect(api_key).to be_valid
+    end
+
+    it "does not require a username restriction for single-user keys" do
+      api_key = ApiKey.new(user:, scope_mode: "granular", api_key_scopes: [private_messages_scope])
+
+      expect(api_key).to be_valid
+    end
+
+    it "still allows existing unrestricted keys to be updated and revoked" do
+      api_key = ApiKey.new(scope_mode: "granular", api_key_scopes: [private_messages_scope])
+      api_key.save!(validate: false)
+
+      expect {
+        api_key.update!(description: "Legacy", revoked_at: Time.zone.now)
+      }.not_to raise_error
+    end
+  end
+
   it "generates a key when saving" do
     api_key = ApiKey.new
     api_key.save!

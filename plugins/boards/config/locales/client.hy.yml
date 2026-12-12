@@ -34,6 +34,7 @@ hy:
           other: "Սեփականատերեր"
       manage:
         name: "Անուն"
+        board_description: "Նկարագրություն"
         constraint_categories: "Կատեգորիաներ"
         constraint_tags: "Պիտակներ"
         columns:

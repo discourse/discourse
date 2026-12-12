@@ -5,16 +5,10 @@ class User::UpdateBotInteractivity
 
   params do
     attribute :user_id, :integer
-    attribute :interactive_bot, :boolean
+    attribute :interactive_bot, :boolean, strict: true
 
     validates :user_id, presence: true
-
-    validate do
-      value = raw_attributes["interactive_bot"]
-      unless [true, false, 1, 0, *%w[1 0 true false on off]].any? { |allowed| allowed.eql?(value) }
-        errors.add(:interactive_bot, :inclusion)
-      end
-    end
+    validates :interactive_bot, inclusion: [true, false]
   end
 
   model :user

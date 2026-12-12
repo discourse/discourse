@@ -239,10 +239,30 @@ ro:
       ai_agent:
         external:
           replies: "Răspunsuri:"
-          read: "Citit:"
-          reply: "Răspunde:"
           access: "Acces"
           status: "Stare"
+          no_groups: "Nimic"
+          list_status:
+            disabled: "Dezactivate"
+            active: "Activă"
+          notice:
+            no_one: "nimeni"
+        tool_groups:
+          content: "Conținut"
+          categories_tags: "Categorii și etichete"
+          moderation: "Moderare"
+          site_settings: "Setări site"
+          appearance: "Aspect"
+          users: "Utilizatori"
+        tool_summary:
+          more: "+încă %{count}"
+        tools_modal:
+          description: "Descriere"
+          group: "Grup"
+          selected: "selectate (%{count})"
+          all_groups: "Toate grupurile"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "selectat"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"
@@ -251,9 +271,6 @@ ro:
         user: Utilizator
         save: "Salvează"
         enabled: "Activată?"
-        mcp_tools_modal:
-          select_all: "Selectează tot"
-          clear_all: "Șterge tot"
         duplicate: "Fă duplicat"
         delete: "Șterge"
         thinking_effort_options:
@@ -315,6 +332,13 @@ ro:
         topic_columns:
           topic: "Subiect"
           relevance: "Relevanță"
+        hierarchy:
+          topics_count:
+            one: "Un subiect"
+            few: "%{count} subiecte"
+            other: "%{count} de subiecte"
+          tree:
+            preset_label: "Arată"
       decision_models:
         no_preset: "Nimic"
         display_name: "Nume"

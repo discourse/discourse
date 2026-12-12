@@ -248,7 +248,10 @@ module(
         assert
           .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
           .doesNotExist("the menu closes");
-        if (mode === "new-group") {
+        if (mode === "search") {
+          assert.dom(".chat-message-creator__search-input__input").isFocused();
+        } else {
+          assert.dom(".chat-message-creator__members-input").isFocused();
           await click(".chat-message-creator__add-members__close-btn");
 
           assert
@@ -340,9 +343,7 @@ module(
 
       await click('[data-menu-option-id="createChannel"]');
 
-      assert
-        .dom(".chat-modal-create-channel")
-        .exists("the create channel modal opens");
+      assert.dom('.chat-modal-create-channel input[name="name"]').isFocused();
       assert
         .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
         .doesNotExist("the menu closes");

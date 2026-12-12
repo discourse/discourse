@@ -20,11 +20,18 @@ export default class GeneratedApiKey extends Component {
 
   @action
   async copyApiKey() {
-    await clipboardCopy(this.args.apiKey);
-    this.toasts.success({
-      data: { message: i18n("admin.api_keys.key_copied_to_clipboard") },
-      duration: "short",
-    });
+    try {
+      await clipboardCopy(this.args.apiKey);
+      this.toasts.success({
+        data: { message: i18n("admin.api_keys.key_copied_to_clipboard") },
+        duration: "short",
+      });
+    } catch {
+      this.toasts.error({
+        data: { message: i18n("admin.api_keys.key_copy_failed") },
+        duration: "short",
+      });
+    }
   }
 
   <template>
@@ -81,6 +88,7 @@ export default class GeneratedApiKey extends Component {
           class="btn-default generated-api-key__copy-btn"
           @action={{this.copyApiKey}}
           @icon="copy"
+          @immediate={{true}}
           @label="admin.api_keys.copy_key"
         />
       </div>

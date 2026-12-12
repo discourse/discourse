@@ -10,6 +10,17 @@ et:
       site_settings:
         categories:
           chat: Vestlus
+        sections:
+          chat_general: "Üldine"
+        units:
+          messages:
+            one: "sõnum"
+            other: "sõnumid"
+        chat_preferred_index:
+          channels: "Kanalid"
+        chat_archive_destination_topic_status:
+          open: "Ava"
+          closed: "Suletud"
   js:
     admin:
       site_settings:

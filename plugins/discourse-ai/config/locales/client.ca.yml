@@ -190,10 +190,28 @@ ca:
       ai_agent:
         external:
           replies: "Respostes:"
-          read: "Llegit:"
-          reply: "Respon:"
           access: "Accés"
           status: "Estat"
+          no_groups: "Cap"
+          list_status:
+            disabled: "Desactivat"
+            active: "Actiu"
+        tool_groups:
+          moderation: "Moderació"
+          appearance: "Aparença"
+          users: "Usuaris"
+        tool_summary:
+          more: "+%{count} més"
+          fewer: "Mostra'n menys"
+        tools_modal:
+          description: "Descripció"
+          group: "Grup"
+          selected: "seleccionat (%{count})"
+          all_groups: "Tots els grups"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionat"
+          mcp_server_assigned: "Assignat"
+          mcp_server_unassigned: "No assignat"
         name: "Nom"
         edit: "Edita"
         export: "Exporta"
@@ -261,6 +279,14 @@ ca:
         topic_columns:
           topic: "Tema"
           relevance: "Importància"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temes"
+          columns:
+            level: "Nivell"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Cap"
         display_name: "Nom"

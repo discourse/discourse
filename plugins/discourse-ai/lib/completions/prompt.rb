@@ -44,7 +44,7 @@ module DiscourseAi
       end
 
       def self.transient_user?(message)
-        synthetic_user?(message) || PromptHints.budget_hint?(message)
+        synthetic_user?(message) || PromptHints.transient_hint?(message)
       end
 
       def self.user_request?(message)

@@ -85,6 +85,7 @@ fi:
   redirect_warning: "Emme pystyneet varmistamaan, että klikkaamasi linkki on oikeasti lähetetty foorumille. Jos haluat silti jatkaa, klikkaa alla olevaa linkkiä."
   on_another_topic: "Toisessa ketjussa"
   topic_category_changed: "Alueelta %{from} alueelle %{to}"
+  topic_category_changed_from: "Käyttäjältä %{from}"
   topic_tag_changed:
     added_and_removed: "Lisättiin %{added} ja poistettiin %{removed}"
     added: "Lisättiin %{added}"
@@ -655,21 +656,6 @@ fi:
       body: |
         Pyyntösi ryhmään @%{group_name} liittymiseksi on hyväksytty, ja olet nyt jäsen.
   education:
-    until_posts:
-      one: "ensimmäisen %{count} viestin"
-      other: "ensimmäisen %{count} viestin"
-    "new-topic": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Ennen kuin lähetät viestin, valitse kategoria tai tunniste ryhmitelläksesi tämän aiheen siihen liittyvien keskustelujen kanssa, jotta muiden on helppo löytää se.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
-    "new-reply": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Muista, että olemme kaikki oikeita ihmisiä. Ole ystävällinen muille yhteisön jäsenille.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
     dominating_topic: Olet kirjoittanut paljon tähän aiheeseen! Voisit antaa muillekin mahdollisuuden osallistua.
     get_a_room:
       one: Olet vastannut käyttäjälle @%{reply_username} kerran, tiesitkö, että voit lähettää hänelle henkilökohtaisen viestin?
@@ -686,6 +672,8 @@ fi:
         featured_link: "Ketjulinkki"
         category_id: "Alue"
       post:
+        raw: "Leipäteksti"
+      post_localization:
         raw: "Leipäteksti"
       user_profile:
         bio_raw: "Tietoa minusta"
@@ -1654,7 +1642,6 @@ fi:
       queue_size: "Jonossa olevien tehtävien määrä on %{queue_size}, joka on korkea. Tämä voi olla merkki ongelmista Sidekiq-prosesseissa, tai sinun voi täytyä lisätä Sidekiqin workerien määrää."
       ram: "Palvelimella on alle 1 Gt muistia. Vähintään 1 Gt muistia on suositeltavaa."
       s3_cdn: 'Palvelin on määritetty siirtämään ladatut tiedostot S3:een, mutta S3:n CDN-asetuksia ei ole määritelty. Tämä voi johtaa kalliisiin S3-kustannuksiin ja hitaampaan sivuston suorituskykyyn. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Lue lisätietoja objektitallennustilan käytöstä tiedostojen lataamisessa palvelimeen</a>.'
-      image_magick: 'Palvelin on määritetty luomaan esikatselukuvia suurista kuvista, mutta ImageMagickia ei ole asennettu. Asenna ImageMagick paketinhallinnasta tai <a href="https://www.imagemagick.org/script/download.php" target="_blank">lataa uusin versio</a>.'
       failing_emails: '%{num_failed_jobs} sähköpostitehtävää on epäonnistunut. Tarkista app.yml ja varmista, että sähköpostipalvelimen asetukset ovat kunnossa. <a href="%{base_path}/sidekiq/retries" target="_blank">Katsele epäonnistuneita tehtäviä Sidekiqissa</a>.'
       subfolder_ends_in_slash: "Alihakemiston asetuksesi ei kelpaa; DISCOURSE_RELATIVE_URL_ROOT päättyy vinoviivaan."
       translation_overrides: "Jotkin käännösohituksistasi ovat vanhentuneet. Tarkista <a href='%{base_path}/admin/customize/site_texts?outdated=true'>tekstimukautuksesi</a>."
@@ -1714,7 +1701,6 @@ fi:
     allow_uncategorized_topics: "Salli ketjujen aloittaminen valitsematta aluetta. VAROITUS: alueettomat ketjut täytyy siirtää jollekin alueelle ennen kuin poistat asetuksen käytöstä."
     allow_duplicate_topic_titles: "Salli ketjun aloittaminen identtisellä otsikolla."
     unique_posts_mins: "Kuinka monen minuutin kuluttua käyttäjä voi lähettää uudestaan samansisältöisen viestin"
-    educate_until_posts: "Näytä uuden käyttäjän ohje, kun käyttäjä alkaa kirjoittamaan ensimmäistä (n) viestiään viestikenttään."
     site_description: "Kuvaile tätä sivustoa yhdellä lauseella. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     short_site_description: "Lyhyt muutaman sanan kuvaus. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     contact_email: "Sivustosta vastaavan henkilön sähköpostiosoite. Siihen lähetetään kriittiset ilmoitukset, ja se näkyy myös <a href='%{base_path}/about' target='_blank'>/about</a>-sivulla. Näkyy anonyymeille käyttäjille julkisilla sivustoilla."
@@ -2369,7 +2355,6 @@ fi:
     share_quote_visibility: "Milloin lainauksen jakamispainikkeet näytetään: ei koskaan, vain anonyymeille käyttäjille tai kaikille käyttäjille. "
     allow_changing_staged_user_tracking: "Salli ylläpitäjäkäyttäjän muuttaa esikäyttäjän alue- ja tunnisteilmoitusasetuksia."
     use_email_for_username_and_name_suggestions: "Käytä sähköpostiosoitteiden alkuosaa käyttäjätunnus- ja nimiehdotuksia varten. Varoitus: Tämä voi helpottaa pahantekijöitä saamaan selville jäsentesi sähköpostiosoitteet (koska monet ihmiset käyttävät yleisiä sähköpostipalveluntarjoajia, kuten gmail.comia)."
-    suggest_weekends_in_date_pickers: "Sisällytä viikonloput (lauantai ja sunnuntai) päivämäärävalitsimen ehdotuksiin (poista tämä käytöstä, jos käytät Discoursea vain arkipäivisin maanantaista perjantaihin)."
     show_bottom_topic_map: "Näyttää ketjukartan ketjun alaosassa, kun siinä on vähintään 10 vastausta."
     show_topic_map_in_topics_without_replies: "Näyttää ketjukartan, vaikka ketjussa ei olisi vastauksia."
     enable_welcome_banner: "Näytä banneri pääketjuluettelosivuillasi toivottaaksesi jäsenet tervetulleiksi ja salliaksesi heidän etsiä sivuston sisältöä"
@@ -4008,7 +3993,6 @@ fi:
     file_missing: "Sinun täytyy valita ladattava tiedosto."
     empty: "Tiedostosi on tyhjä."
     failed: "Lataus epäonnistui. Yritä uudelleen."
-    png_to_jpg_conversion_failure_message: "PNG:n muuttamisessa JPG:ksi tapahtui virhe."
     optimize_failure_message: "Ladatun kuvan optimoinnissa tapahtui virhe."
     download_failure: "Tiedoston lataaminen ulkoiselta palveluntarjoajalta epäonnistui."
     size_mismatch_failure: "S3:een ladatun tiedoston koko ei vastannut ulkoisen latauksen tarkoitettua kokoa. %{additional_detail}"

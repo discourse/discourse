@@ -186,9 +186,27 @@ te:
           save: "సేవ్ చేయండి"
       ai_agent:
         external:
-          read: "చదివిన:"
           access: "యాక్సెస్"
           status: "స్థితి"
+          no_groups: "ఏదీ లేదు"
+          list_status:
+            disabled: "నిలిపివేయబడింది"
+            active: "క్రియాశీల"
+        tool_groups:
+          moderation: "మోడరేషన్"
+          appearance: "స్వరూపం"
+          users: "సభ్యులు"
+        tool_summary:
+          more: "+%{count} మరిన్ని"
+          fewer: "తక్కువ చూపించండి"
+        tools_modal:
+          description: "వివరణ"
+          group: "సమూహం"
+          selected: "ఎంచుకున్నవి (%{count})"
+          all_groups: "అన్ని సమూహాలు"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "ఎంపిక చేయబడినవి"
+          mcp_server_assigned: "కేటాయించబడింది"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"
@@ -258,6 +276,14 @@ te:
         primary_badge: "ప్రాథమిక"
         promote_to_tag:
           tag_name: "ట్యాగ్ పేరు"
+        hierarchy:
+          topics_count:
+            one: "%{count} విషయం"
+            other: "%{count} విషయాలు"
+          columns:
+            level: "స్థాయి"
+          tree:
+            preset_label: "చూపండి"
       decision_models:
         no_preset: "ఏదీ లేదు"
         display_name: "పేరు"

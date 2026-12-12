@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
@@ -31,7 +30,6 @@ import { i18n } from "discourse-i18n";
 export default class AdminConfigAreasApiKeysNew extends Component {
   @service store;
 
-  @tracked username;
   @tracked loadingScopes = false;
 
   /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
@@ -61,7 +59,8 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   @cached
   get formData() {
     return {
-      user_mode: "all",
+      user_mode: this.args.username ? "single" : "all",
+      user: this.args.user?.username,
       scope_mode: "global",
       scopes: buildScopesFormData(this.scopes),
     };
@@ -69,8 +68,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
 
   @action
   updateUsername(field, selected) {
-    this.username = selected[0];
-    field.set(this.username);
+    field.set(selected[0]);
   }
 
   @action
@@ -121,7 +119,11 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   }
 
   <template>
-    <BackButton @label="admin.api_keys.back" @route="adminApiKeys.index" />
+    <BackButton
+      @label="admin.api_keys.back"
+      @query={{hash username=@username}}
+      @route="adminApiKeys.index"
+    />
 
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content">
@@ -135,6 +137,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                 class="continue btn-default"
                 @label="admin.api_keys.continue"
                 @route="adminApiKeys.index"
+                @routeModels={{hash queryParams=(hash username=@username)}}
               />
             </GeneratedApiKey>
           {{else}}
@@ -189,7 +192,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                           maximum=1
                           filterPlaceholder="admin.api.user_placeholder"
                         }}
-                        @value={{this.username}}
+                        @value={{field.value}}
                       />
                     </field.Control>
                   </form.Field>
@@ -206,6 +209,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                     class="btn-default"
                     @label="admin.api_keys.cancel"
                     @route="adminApiKeys.index"
+                    @routeModels={{hash queryParams=(hash username=@username)}}
                   />
                 </form.Actions>
               </Form>

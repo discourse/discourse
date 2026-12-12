@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import AccessNotice from "discourse/components/access-notice";
 import AuthTokenDropdown from "discourse/components/auth-token-dropdown";

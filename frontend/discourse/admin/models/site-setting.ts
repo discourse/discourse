@@ -77,6 +77,7 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   themeable?: boolean | null;
   depends_on?: string[];
   depends_on_humanized_names?: string[];
+  depends_on_upcoming_change_values?: Record<string, boolean>;
   depends_behavior?: string | null;
   depends_on_values?: Record<string, SettingValue[]>;
   dependent_setting_display?: string;
@@ -87,6 +88,10 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
     change_setting_name: string;
   };
   plugin?: string;
+  has_history?: boolean;
+  section?: string;
+  unit?: string;
+  field_format?: string;
   upload?: {
     original_filename: string;
     human_filesize: string;
@@ -327,6 +332,8 @@ export default class SiteSetting extends EmberObject {
       mandatory_values: this.mandatory_values,
       disallowed_groups: this.disallowed_groups,
       currentSavedValue: this.value,
+      unit: this.unit,
+      format: this.field_format,
     };
   }
 
@@ -370,6 +377,9 @@ export default class SiteSetting extends EmberObject {
   }
 
   commit() {
+    if (this.has_history === false && this.hasPendingChanges) {
+      set(this, "has_history", true);
+    }
     this.validationMessage = null;
     this.buffered.applyChanges();
   }

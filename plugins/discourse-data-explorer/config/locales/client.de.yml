@@ -7,6 +7,12 @@
 de:
   admin_js:
     admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Daten-Explorer-Abfrage erstellen"
+            data_explorer_query_updated: "Daten-Explorer-Abfrage aktualisieren"
+            data_explorer_query_deleted: "Daten-Explorer-Abfrage löschen"
       site_settings:
         categories:
           discourse_data_explorer: "Discourse Daten-Explorer"
@@ -28,9 +34,12 @@ de:
         title: "Erstelle eine Daten-Explorer-Abfrage"
         description: "Schreibe eine benutzerdefinierte SQL-Abfrage, um etwas Spezifisches für deine Community zu finden."
     explorer:
+      resize_editor: "Größe des Abfrage-Editors ändern"
       default_query_notice: "Dies ist eine Standardabfrage, deren SQL-Code nicht bearbeitet werden kann. Erstelle eine neue Abfrage, um den SQL-Code zu bearbeiten."
       view_query: "Ansehen"
       queries: "Anfragen"
+      back_to_queries: "Zurück zu den Abfragen"
+      query_details: "Abfragedetails"
       query_created: "Anfrage erstellt!"
       mode:
         label: "Abfragemodus"
@@ -38,8 +47,11 @@ de:
         ai: "Mit KI generieren"
       or: "oder"
       admins_only: "Der Daten-Explorer ist nur für Administratoren verfügbar."
+      hidden_relation: "Du hast keinen Zugriff auf diesen Inhalt."
       allow_groups: "Gruppen erlauben, auf diese Anfrage zuzugreifen"
       title: "Daten-Explorer"
+      create: "Abfrage erstellen"
+      new_query: "Neue Abfrage"
       create_placeholder: "Name der Anfrage …"
       description_placeholder: "Hier bitte eine Beschreibung eingeben"
       ai:
@@ -48,7 +60,9 @@ de:
         description_placeholder: "z. B. Zeig mir die Registrierungen im Zeitverlauf"
         regenerate_placeholder: "z. B. Passe die Abfrage so an, dass nur 50 Ergebnisse angezeigt werden"
         prompt_label: "Aufforderung"
+        workflow_title: "KI-Abfrageassistent"
         generate: "Erzeugen"
+        regenerate: "Abfrage generieren"
         generating: "Abfrage wird mit KI generiert …"
         generation_timeout: "Eine Zeitüberschreitung ist bei der Generierung der KI-Abfrage aufgetreten. Du kannst die SQL-Abfrage manuell eingeben."
         generation_error: "Beim Erstellen der Abfrage ist etwas schiefgelaufen."
@@ -56,11 +70,13 @@ de:
         write_manually: "SQL manuell eingeben"
         sql_label: "SQL"
       import:
+        label: "Abfrage importieren"
         unparseable_json: "JSON-Datei kann nicht verarbeitet werden."
         wrong_json: "Falsche JSON-Datei. Eine JSON-Datei sollte ein „query“-Objekt enthalten, das zumindest eine „sql“-Eigenschaft haben sollte."
       help:
         label: "Hilfe"
         modal_title: "Daten-Explorer-Hilfe"
+        auto_resolution: "<h2>Automatische Auflösung von Entitäten</h2> <p>Wenn deine Abfrage eine Entitäts-ID zurückgibt, kann der Daten-Explorer diese automatisch durch den Entitätsnamen und andere nützliche Informationen in den Abfrageergebnissen ersetzen. Die automatische Auflösung ist verfügbar für <i><b>user_id</b></i>, <i><b>group_id</b></i>, <i><b>topic_id</b></i>, <i><b>category_id</b></i>, <i><b>badge_id</b></i> und <i><b>reviewable_id</b></i>. Um dies auszuprobieren, führe diese Abfrage aus:</p> <pre><code>SELECT user_id\nFROM posts</code></pre>"
         custom_params: "<h2>Benutzerdefinierte Parameter erstellen</h2> <p>Um benutzerdefinierte Parameter für deine Anfragen zu erstellen, füge Folgendes am Anfang deiner Anfrage ein und befolge das Format:</p> <pre><code>-- [params]\n-- int :num = 1\n\nSELECT :num</code></pre> <p><i>Hinweis: Die erste Zeile mit [params] ist erforderlich, zusammen mit zwei Bindestrichen davor und jedem benutzerdefinierten Parameter, den du deklarieren möchtest.</i></p>"
         default_values: "<h3>Standardwerte</h3> <p>Du kannst Parameter mit oder ohne Standardwerte deklarieren. Die Standardwerte werden in einem Textfeld unter dem Anfrage-Editor angezeigt, das du beliebig bearbeiten kannst. Bei Parametern, die ohne Standardwerte angegeben werden, erscheint zwar immer noch ein Textfeld, aber es ist leer und rot markiert.</p> <pre><code>-- [params]\n-- text :username = my_username\n-- int :age</code></pre>"
         data_types: "<h3>Datentypen</h3> <p>Hier sind gängige Datentypen, die du verwenden kannst:</p> <ul> <li><b>Ganzzahl</b> - vorzeichenbehaftete Vier-Byte-Ganzzahl</li> <li><b>Text</b> - Zeichenkette mit variabler Länge</li> <li><b>Boolean</b> – wahr/falsch</li> <li><b>Datum</b> - Kalenderdatum (Jahr, Monat, Tag)</li> <li><b>current_user_id</b> - ID des anfragenden Benutzers (automatisch eingefügt, nützlich bei mit Gruppen geteilten Berichten)</li> </ul> <p>Weitere Informationen über Datentypen findest du auf <a href='http://www.postgresql.org/docs/9.3/static/datatype.html#DATATYPE-TABLE' target='_blank'>dieser Website</a>.</p>"
@@ -82,7 +98,15 @@ de:
       run: "Ausführen"
       undo: "Änderungen verwerfen"
       delete: "Löschen"
+      delete_confirm: "Bist du sicher, dass du diese Abfrage löschen willst?"
+      delete_success: "Abfrage gelöscht"
       recover: "Anfrage wiederherstellen"
+      dashboard:
+        add: "Zum Dashboard hinzufügen"
+        remove: "Aus Dashboard entfernen"
+        added: "Abfrage zum Dashboard hinzugefügt"
+        removed: "Abfrage aus Dashboard entfernt"
+        unmountable: "Abfragen mit erforderlichen Parametern ohne Standardwert können nicht im Dashboard angezeigt werden"
       sql_label: "SQL"
       run_with_explain: "Mit Abfrageplan ausführen"
       run_options: "Weitere Ausführungsoptionen"
@@ -120,6 +144,7 @@ de:
       name: "Name"
       query_groups: "Gruppen"
       query_tags: "Schlagwörter"
+      automatic_tag_mandatory: "Dieses Schlagwort wird automatisch hinzugefügt und kann nicht entfernt werden."
       link: "Link für"
       report_name: "Bericht"
       query_description: "Beschreibung"
@@ -128,6 +153,9 @@ de:
       column: "Spalte %{number}"
       save_params: "Standards festlegen"
       reset_params: "Zurücksetzen"
+      search_placeholder: "Abfragen durchsuchen…"
+      filter_by_tag: "Nach Schlagwort filtern"
+      filter_by_this_tag: "Liste nach diesem Schlagwort filtern"
       no_search_results: "Leider konnten wir keine Ergebnisse finden, die deinem Text entsprechen."
       form:
         errors:
@@ -154,6 +182,8 @@ de:
       sql:
         operation: "Aktion"
         operation_description: "So führst du die Abfrage aus"
+        operation_queries: "Vordefinierte Abfragen"
+        operation_raw: "Rohe SQL-Abfrage"
         query_id: "Anfrage"
         query_id_description: "Wähle eine gespeicherte Abfrage aus, um sie auszuführen"
         query_params: "Abfrageparameter"

@@ -57,20 +57,26 @@ module DiscourseAi
         # A private message or chat direct message between the user and bots
         # only. Other members would see results only the user is allowed to see.
         def self.private_conversation?(context)
-          member_ids =
-            if context.channel_id.present?
-              return false if !defined?(Chat::Channel)
-              channel = Chat::Channel.find_by(id: context.channel_id)
-              return false if !channel&.direct_message_channel?
-              channel.allowed_user_ids
-            elsif context.private_message? && (topic = Topic.find_by(id: context.topic_id))
-              return false if topic.topic_allowed_groups.exists?
-              topic.topic_allowed_users.pluck(:user_id)
-            else
-              return false
-            end
+          member_ids = conversation_member_ids(context)
+          return false if member_ids.nil?
 
           member_ids.all? { |id| id == context.user.id || !User.human_user_id?(id) }
+        end
+
+        # Who can read the conversation: the members of a private message or chat
+        # direct message, or nil when it's open to more people than that.
+        def self.conversation_member_ids(context)
+          if context.channel_id.present?
+            return if !defined?(Chat::Channel)
+            channel = Chat::Channel.find_by(id: context.channel_id)
+            return if !channel&.direct_message_channel?
+            channel.allowed_user_ids
+          elsif context.private_message? && (topic = Topic.find_by(id: context.topic_id))
+            return if topic.topic_allowed_groups.exists?
+            # moderators can read these too, see Topic#all_allowed_users
+            return if topic.has_flags? || topic.is_official_warning?
+            topic.topic_allowed_users.pluck(:user_id)
+          end
         end
 
         def invoke

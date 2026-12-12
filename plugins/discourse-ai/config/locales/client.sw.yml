@@ -174,9 +174,20 @@ sw:
       ai_agent:
         external:
           replies: "Majibu:"
-          read: "Soma:"
-          reply: "Jibu:"
           access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          description: "Maelezo"
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -236,6 +247,12 @@ sw:
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"

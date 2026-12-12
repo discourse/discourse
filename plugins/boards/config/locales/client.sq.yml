@@ -31,6 +31,7 @@ sq:
           other: "Pronarët"
       manage:
         name: "Emri"
+        board_description: "Përshkrimi"
         constraint_categories: "Categories"
         constraint_tags: "Etiketat"
         columns:

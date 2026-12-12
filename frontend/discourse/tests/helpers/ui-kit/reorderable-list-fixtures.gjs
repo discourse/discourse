@@ -47,6 +47,7 @@ export const List = <template>
     @items={{@items}}
     @key="id"
     @label={{label}}
+    @menuOnly={{@menuOnly}}
     @onMove={{@onMove}}
   >
     <:row as |item|>

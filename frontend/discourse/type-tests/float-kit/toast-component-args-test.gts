@@ -1,7 +1,3 @@
-// Positive type assertions for the arguments a toast component receives: every
-// invocation below must compile. Keep this file free of Glint error directives,
-// because one would suppress reporting for the rest of the file. Negatives live
-// in toast-component-args-errors-test.gts.
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 
 declare function register(element: HTMLElement): void;

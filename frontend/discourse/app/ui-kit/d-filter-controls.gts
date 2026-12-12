@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import type { TOC } from "@ember/component/template-only";
-import { concat, fn, get, hash } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import type Owner from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";

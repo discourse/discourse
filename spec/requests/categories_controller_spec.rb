@@ -2441,6 +2441,55 @@ RSpec.describe CategoriesController do
         expect(response.parsed_body["categories"].map { |c| c["name"] }).to include("Editions")
       end
 
+      it "matches an underscore literally" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a_b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a percent sign literally" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100%" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth percent sign literally after normalizing it" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100％" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth underscore literally after normalizing it" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a＿b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a backslash literally" do
+        Fabricate(:category, name: "a\\b")
+        Fabricate(:category, name: "ab")
+
+        post "/categories/search.json", params: { term: "a\\b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a\\b")
+      end
+
       it "limits the number of term words used in SQL filters" do
         long_term = 50.times.map { |index| "word#{index}" }.join(" ")
 
@@ -2551,6 +2600,18 @@ RSpec.describe CategoriesController do
           "Notfoo",
         )
       end
+    end
+
+    it "rejects more category ids than the limit, counting nested ids" do
+      stub_const(CategoriesController, "MAX_CATEGORY_SEARCH_IDS", 2) do
+        post "/categories/search.json",
+             params: {
+               reject_category_ids: [[category.id, category2.id, subcategory.id]],
+             },
+             as: :json
+      end
+
+      expect(response.status).to eq(400)
     end
 
     context "with include_subcategories" do

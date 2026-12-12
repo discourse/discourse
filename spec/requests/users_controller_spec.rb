@@ -1787,6 +1787,128 @@ RSpec.describe UsersController do
           expect(response.status).to eq(200)
           expect(server_session["user_created_message"]).to be_present
         end
+
+        it "returns an activation email message without stale controls on OAuth signup when hide_email_address_taken is enabled" do
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          post "/u.json",
+               params: {
+                 name: "Prior User",
+                 username: "prioruser",
+                 password: "strongpassword",
+                 email: "prior@example.com",
+               }
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_present
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.activate_email", email: dupe_email))
+          expect(server_session["user_created_message"]).to eq(
+            I18n.t("login.activate_email", email: dupe_email),
+          )
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+
+          get "/u/account-created"
+          expect(response.status).to eq(200)
+          expect(response.body).to have_tag("script#data-preloaded") do |element|
+            preloaded = JSON.parse(element.current_scope.text)
+            account_created = JSON.parse(preloaded["accountCreated"])
+            expect(account_created["message"]).to eq(
+              I18n.t("login.activate_email", email: dupe_email),
+            )
+            expect(account_created["show_controls"]).to eq(false)
+            expect(account_created).not_to have_key("username")
+            expect(account_created).not_to have_key("email")
+          end
+        end
+
+        it "returns an approval message on OAuth signup when must_approve_users and hide_email_address_taken are enabled" do
+          SiteSetting.must_approve_users = true
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.wait_approval"))
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+        end
+
+        it "returns an alias error when hide_email_address_taken is disabled" do
+          SiteSetting.hide_email_address_taken = false
+
+          expect do
+            post "/u.json",
+                 params: {
+                   name: "Jane Doe",
+                   username: "janedoe9999",
+                   password: "strongpassword",
+                   email: dupe_email,
+                 }
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(false)
+          expect(json["message"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+          )
+          expect(json.dig("errors", "email")).to eq([I18n.t("user.email.alias_taken")])
+        end
       end
 
       context "when users already exists with given email" do
@@ -3569,6 +3691,27 @@ RSpec.describe UsersController do
 
     it "return success if user email is taken by staged user" do
       get "/u/check_email.json", params: { email: Fabricate(:staged).email }
+      expect(response.parsed_body["success"]).to be_present
+    end
+
+    it "returns failure with alias error when email is a normalized alias and normalize_emails is enabled" do
+      SiteSetting.normalize_emails = true
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
+      expect(response.parsed_body["failed"]).to be_present
+      expect(response.parsed_body["errors"]).to eq(
+        [User.new.errors.full_message(:email, I18n.t("user.email.alias_taken"))],
+      )
+    end
+
+    it "returns success when email is a normalized alias and normalize_emails is disabled" do
+      SiteSetting.normalize_emails = false
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
       expect(response.parsed_body["success"]).to be_present
     end
 
@@ -6569,8 +6712,8 @@ RSpec.describe UsersController do
           Fabricate(
             :group,
             name: "Groupie",
-            flair_bg_color: "#111111",
-            flair_color: "#999999",
+            flair_bg_color: "111111",
+            flair_color: "999999",
             flair_icon: "icon",
           )
         liker = Fabricate(:user, flair_group: group, refresh_auto_groups: true)
@@ -6581,13 +6724,13 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq("icon")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("#999999")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("999999")
       end
 
       it "returns data for flair when an image is used" do
         upload = Fabricate(:upload)
-        group = Fabricate(:group, name: "Groupie", flair_bg_color: "#111111", flair_upload: upload)
+        group = Fabricate(:group, name: "Groupie", flair_bg_color: "111111", flair_upload: upload)
         liker = Fabricate(:user, flair_group: group)
         create_and_like_post(user_deferred, liker)
 
@@ -6596,7 +6739,7 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq(upload.url)
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
       end
 
       def create_and_like_post(likee, liker)
@@ -6604,6 +6747,30 @@ RSpec.describe UsersController do
         post = create_post(user: likee)
         PostActionCreator.like(liker, post)
       end
+    end
+
+    it "returns localized category names in summary for the reader's locale" do
+      SiteSetting.content_localization_enabled = true
+      owner = Fabricate(:user, locale: "en")
+      japanese_reader = Fabricate(:user, locale: "ja")
+      english_reader = Fabricate(:user, locale: "en")
+      category = Fabricate(:category, locale: "en")
+      localization = CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+      topic = Fabricate(:topic, category:, user: owner)
+      Fabricate(:post, topic:, user: owner)
+      owner.user_stat.update!(post_count: 1)
+
+      sign_in(japanese_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(
+        localization.name,
+      )
+
+      sign_in(english_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(category.name)
     end
 
     context "when content localization enabled" do
@@ -7538,7 +7705,8 @@ RSpec.describe UsersController do
         get "/u/#{user1.username}.json"
 
         expect(response.status).to eq(200)
-        serialized_token = response.parsed_body.dig("user", "user_auth_tokens", 0)
+        auth_tokens = response.parsed_body.dig("user", "user_auth_tokens")
+        serialized_token = auth_tokens.find { |auth_token| auth_token["id"] == token.id }
         expect(serialized_token["client_ip"]).to eq(token.client_ip.to_s)
       end
     end
@@ -7952,6 +8120,22 @@ RSpec.describe UsersController do
           )
         end
       end
+
+      it "does not show controls or expose user details when the session user is already active" do
+        created_user = create_user
+        created_user.update!(active: true)
+
+        get "/u/account-created"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          account_created = JSON.parse(preloaded["accountCreated"])
+          expect(account_created["show_controls"]).to eq(false)
+          expect(account_created).not_to have_key("username")
+          expect(account_created).not_to have_key("email")
+        end
+      end
     end
   end
 
@@ -8062,6 +8246,17 @@ RSpec.describe UsersController do
         expect(json["users"].map { |u| u["username"] }).to contain_exactly(users.first.username)
         expect(json["groups"].map { |u| u["name"] }).to contain_exactly(group.name)
       end
+
+      it "finds groups whose names have capitals" do
+        group = Fabricate(:group, name: "Support_Team")
+
+        sign_in(user)
+
+        get "/u/search/users.json", params: { usernames: "Support_Team", include_groups: true }
+        expect(response.status).to eq(200)
+
+        expect(response.parsed_body["groups"].map { |g| g["name"] }).to contain_exactly(group.name)
+      end
     end
 
     it "searches when provided the topic only" do
@@ -8144,6 +8339,7 @@ RSpec.describe UsersController do
     end
 
     it "filters last-seen suggestions by category member visibility only for allowed-user searches" do
+      SiteSetting.hide_new_user_profiles = false
       searching_user = Fabricate(:user, last_seen_at: 1.day.ago)
       hidden_member = Fabricate(:user, last_seen_at: 1.minute.from_now)
       large_group_member = Fabricate(:user, last_seen_at: 2.minutes.from_now)
@@ -8518,6 +8714,30 @@ RSpec.describe UsersController do
             messageable_group.name,
             Group.find(Group::AUTO_GROUPS[:moderators]).name,
           )
+        end
+
+        it "includes per-group messageable flag when both include_groups and include_messageable_groups are true" do
+          admin_only_group =
+            Fabricate(
+              :group,
+              visibility_level: Group.visibility_levels[:public],
+              messageable_level: Group::ALIAS_LEVELS[:only_admins],
+              name: "admins1only",
+            )
+
+          get "/u/search/users.json",
+              params: {
+                include_groups: "true",
+                include_messageable_groups: "true",
+                term: "a",
+              }
+
+          expect(response.status).to eq(200)
+          groups_by_name = response.parsed_body["groups"].index_by { |g| g["name"] }
+
+          expect(groups_by_name[messageable_group.name]["messageable"]).to eq(true)
+          expect(groups_by_name[admin_only_group.name]["messageable"]).to eq(false)
+          expect(groups_by_name[mentionable_group.name]["messageable"]).to eq(false)
         end
 
         it "searches for mentionable groups" do
@@ -11513,7 +11733,7 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
 
         notifications = response.parsed_body["notifications"]
-        expect(notifications.size).to eq(0)
+        expect(notifications.size).to eq(1)
 
         bookmarks = response.parsed_body["bookmarks"]
         expect(bookmarks.map { |bookmark| bookmark["id"] }).to contain_exactly(
@@ -11683,6 +11903,7 @@ RSpec.describe UsersController do
         read: false,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 2.minutes.ago,
       )
     end
@@ -11693,6 +11914,7 @@ RSpec.describe UsersController do
         read: true,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 1.minute.ago,
       )
     end
@@ -11826,6 +12048,7 @@ RSpec.describe UsersController do
             read: true,
             user: user,
             notification_type: Notification.types[:group_message_summary],
+            data: { group_id: group1.id }.to_json,
             created_at: 5.minutes.ago,
           )
         get "/u/#{user.username}/user-menu-private-messages"
@@ -11868,7 +12091,7 @@ RSpec.describe UsersController do
       it "includes the last poster of each message without loading posts" do
         queries = track_sql_queries { get "/u/#{user.username}/user-menu-private-messages" }
         expect(response.status).to eq(200)
-        expect(queries.grep(/FROM "posts"/)).to be_empty
+        expect(queries.grep(/SELECT "posts"\./)).to be_empty
 
         topic =
           response.parsed_body["topics"].find { |t| t["id"] == message_without_notification.id }

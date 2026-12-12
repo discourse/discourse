@@ -13,6 +13,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import DiscourseURL from "discourse/lib/url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -49,6 +50,8 @@ import ChatMessagesScroller from "./chat-messages-scroller.gjs";
 import ChatNotices from "./chat-notices.gjs";
 import ChatSkeleton from "./chat-skeleton.gjs";
 import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
+
+const ACTIVE_CHANNEL_MESSAGE_OWNERS = new WeakMap();
 
 export default class ChatChannel extends Component {
   @service capabilities;
@@ -130,6 +133,7 @@ export default class ChatChannel extends Component {
   };
   #userScrollEvents = ["wheel", "touchmove", "pointerdown"];
   #entryLastReadMessageId = null;
+  #fillPaneAfterRenderTimer = null;
   _mentionWarningsSeen = {};
   _unreachableGroupMentions = [];
   _overMembersLimitGroupMentions = [];
@@ -177,6 +181,7 @@ export default class ChatChannel extends Component {
 
   @action
   teardown() {
+    this.messagesLoader.cancel();
     document.removeEventListener("keydown", this._captureKeystroke);
     this.#userScrollEvents.forEach((event) =>
       this.scroller?.removeEventListener(event, this.#markUserScroll)
@@ -193,10 +198,24 @@ export default class ChatChannel extends Component {
     cancel(this, this._performSearch);
     this.searchRequest?.abort?.();
     this.searchRequest = null;
+
+    if (
+      this.messagesManager &&
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action
   didResizePane() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.debounceFillPaneAttempt();
     this.maybeDebouncedUpdateLastReadMessage();
     DatesSeparatorsPositioner.apply(this.scroller);
@@ -216,7 +235,10 @@ export default class ChatChannel extends Component {
       document.addEventListener("keydown", this._captureKeystroke);
     }
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
 
     this.#entryLastReadMessageId =
       this.currentUserMembership?.lastReadMessageId ?? null;
@@ -325,6 +347,10 @@ export default class ChatChannel extends Component {
     this.messagesManager.clear();
 
     const result = await this.messagesLoader.load(findArgs);
+    if (!result || !this.#canApplyMessages()) {
+      return;
+    }
+
     this.messagesManager.messages = this.processMessages(
       this.args.channel,
       result
@@ -360,7 +386,7 @@ export default class ChatChannel extends Component {
     }
 
     const result = await this.messagesLoader.loadMore({ direction });
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
     }
 
@@ -398,8 +424,15 @@ export default class ChatChannel extends Component {
 
   @action
   async scrollToBottom() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToBottom(this.scroller);
+    if (this.isDestroying) {
+      return;
+    }
     if (this.paneState.shouldMarkRead()) {
       this.debouncedUpdateLastReadMessage();
     }
@@ -407,13 +440,19 @@ export default class ChatChannel extends Component {
   }
 
   scrollToMessageId(messageId, options = {}) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     const message = this.messagesManager.findMessage(messageId);
     scrollListToMessage(this.scroller, message, options);
   }
 
   debounceFillPaneAttempt() {
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500
@@ -438,6 +477,10 @@ export default class ChatChannel extends Component {
   }
 
   async fillPaneAttempt() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (!this.messagesLoader.fetchedOnce) {
       return;
     }
@@ -451,7 +494,13 @@ export default class ChatChannel extends Component {
       return;
     }
 
-    schedule("afterRender", () => {
+    cancel(this.#fillPaneAfterRenderTimer);
+    this.#fillPaneAfterRenderTimer = schedule("afterRender", () => {
+      this.#fillPaneAfterRenderTimer = null;
+      if (!this.#isActive()) {
+        return;
+      }
+
       const firstMessageId = this.messagesManager.messages[0]?.id;
       const messageContainer = this.scroller.querySelector(
         `.chat-message-container[data-id="${firstMessageId}"]`
@@ -589,6 +638,10 @@ export default class ChatChannel extends Component {
   }
 
   updateLastReadMessage() {
+    if (!this.scroller) {
+      return;
+    }
+
     if (!this.paneState.shouldMarkRead()) {
       return;
     }
@@ -636,6 +689,10 @@ export default class ChatChannel extends Component {
 
   @action
   async scrollToLatestMessage() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (this.messagesLoader.canLoadMoreFuture) {
       await this.fetchMessages();
     } else if (this.messagesManager.messages.length > 0) {
@@ -646,6 +703,10 @@ export default class ChatChannel extends Component {
   @action
   onScroll(state) {
     next(() => {
+      if (!this.#isActive()) {
+        return;
+      }
+
       if (this.#flushIgnoreNextScroll()) {
         return;
       }
@@ -684,6 +745,10 @@ export default class ChatChannel extends Component {
 
   @action
   onScrollEnd(state) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.isScrolling = false;
     this.atBottom = state.atBottom;
     this.lastVisibleMessageId =
@@ -826,6 +891,8 @@ export default class ChatChannel extends Component {
     cancel(this._debouncedHighlightOrFetchMessageHandler);
     cancel(this._debouncedUpdateLastReadMessageHandler);
     cancel(this._debouncedFillPaneAttemptHandler);
+    cancel(this.#fillPaneAfterRenderTimer);
+    this.#fillPaneAfterRenderTimer = null;
   }
 
   #preloadThreadTrackingState(thread, threadTracking) {
@@ -843,6 +910,17 @@ export default class ChatChannel extends Component {
     const prev = this._ignoreNextScroll;
     this._ignoreNextScroll = false;
     return prev;
+  }
+
+  #canApplyMessages() {
+    return (
+      this.#isActive() &&
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.get(this.messagesManager) === this
+    );
+  }
+
+  #isActive() {
+    return !this.isDestroying && !!this.scroller;
   }
 
   _onSendError(id, error) {

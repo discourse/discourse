@@ -24,6 +24,7 @@ be:
         tags: "Цэтлікі"
       manage:
         name: "Імя"
+        board_description: "Апісанне"
         constraint_categories: "катэгорыі"
         constraint_tags: "Цэтлікі"
         columns:

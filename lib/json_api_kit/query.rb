@@ -11,7 +11,14 @@ module JsonApiKit
       @records ||=
         Records.new(
           rows.map do |row|
-            Record.new(row, fields, type:, namespace:, relationships: sideloads.linkage_for(row))
+            Record.new(
+              row,
+              fields,
+              type:,
+              namespace:,
+              addressable: addressable?,
+              relationships: sideloads.linkage_for(row),
+            )
           end,
         )
     end
@@ -25,7 +32,7 @@ module JsonApiKit
     attr_reader :resource, :request
 
     delegate :guardian, to: :request, private: true
-    delegate :type, :namespace, to: :resource, private: true
+    delegate :type, :namespace, :addressable?, to: :resource, private: true
 
     def fields = @fields ||= resource.fields(request.fields[type], guardian:)
 

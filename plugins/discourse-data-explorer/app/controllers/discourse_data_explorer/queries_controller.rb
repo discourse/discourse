@@ -7,6 +7,7 @@ module DiscourseDataExplorer
     before_action :ensure_admin
 
     resource :queries
+    transition_action :restore
 
     def create
       CreateQuery.call(service_params) do |result|
@@ -32,6 +33,24 @@ module DiscourseDataExplorer
         on_exceptions(ActiveRecord::RecordInvalid) do |error|
           render_validation_errors(error.record.errors)
         end
+        on_failure { render_service_failure(result) }
+      end
+    end
+
+    def destroy
+      DestroyQuery.call(service_params) do |result|
+        on_success { head :no_content }
+        on_failed_policy(:can_destroy_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
+        on_failure { render_service_failure(result) }
+      end
+    end
+
+    def restore
+      RestoreQuery.call(service_params) do |result|
+        on_success { |query:| render_document(query) }
+        on_failed_policy(:can_restore_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
         on_failure { render_service_failure(result) }
       end
     end

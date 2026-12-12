@@ -59,8 +59,8 @@ RSpec.describe "Chat composer draft" do
         channel_page.composer.message_details.cancel_edit
 
         expect(channel_page.composer).to be_blank
-        expect(channel_page.composer).to have_unsaved_draft
         expect(channel_page.composer).to have_saved_draft
+        expect(Chat::Draft.exists?(user: current_user, chat_channel: channel_1)).to eq(false)
       end
     end
 
@@ -154,8 +154,10 @@ RSpec.describe "Chat composer draft" do
         thread_page.composer.message_details.cancel_edit
 
         expect(thread_page.composer).to be_blank
-        expect(thread_page.composer).to have_unsaved_draft
         expect(thread_page.composer).to have_saved_draft
+        expect(
+          Chat::Draft.exists?(user: current_user, chat_channel: channel_1, thread_id: thread_1.id),
+        ).to eq(false)
       end
     end
 

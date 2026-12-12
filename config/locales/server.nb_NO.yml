@@ -329,10 +329,6 @@ nb_NO:
       staff: "Stab"
     request_membership_pm:
       title: "Ønske om medlemskap i gruppen @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} innlegg"
-      other: "%{count} innlegg"
   activerecord:
     attributes:
       category:
@@ -342,6 +338,8 @@ nb_NO:
         featured_link: "Framhevet lenke"
         category_id: "Kategori"
       post:
+        raw: "Body"
+      post_localization:
         raw: "Body"
       user_profile:
         bio_raw: "Om meg"
@@ -1020,7 +1018,6 @@ nb_NO:
     allow_uncategorized_topics: "Tillat opprettelse av ukategoriserte emner. ADVARSEL: Hvis det finnes ukategoriserte emner, må du sette en kategori på dem før du skrur denne instillingen av."
     allow_duplicate_topic_titles: "Tillat flere emner med identisk tittel."
     unique_posts_mins: "Hvor mange minutter før en bruker kan lage et innlegg med det samme innholdet igjen"
-    educate_until_posts: "Når brukeren begynner å skrive sine første (n) innlegg, vis pop-up med opplæringspanelet for nye brukere i redigeringspanelet."
     crawl_images: "Hent bilder fra ekstern URL for å sette inn korrekt høyde og bredde."
     download_remote_images_threshold: "Minimum ledig diskplass for å kunne laste ned eksterne bilder (i prosent)"
     editing_grace_period: "(n) sekunder etter publisering vil redigering ikke opprette en ny versjon i redigeringsloggen."

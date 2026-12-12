@@ -182,7 +182,7 @@ function imagesExtensions(staff, siteSettings) {
   return exts;
 }
 
-function isAuthorizedFile(fileName, staff, siteSettings) {
+export function isAuthorizedFile(fileName, staff, siteSettings) {
   if (
     staff &&
     new RegExp(

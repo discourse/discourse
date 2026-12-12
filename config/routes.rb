@@ -529,7 +529,6 @@ Discourse::Application.routes.draw do
         get "security" => "site_settings#index"
         get "site-admin" => "site_settings#index"
         get "spam" => "site_settings#index"
-        get "user-api" => "site_settings#index"
         get "user-defaults" => "site_settings#index"
         get "experimental" => "site_settings#index"
         get "trust-levels" => "site_settings#index"
@@ -632,6 +631,10 @@ Discourse::Application.routes.draw do
 
       collection { post "forgot_password" }
     end
+
+    get "session-become-admin",
+        to: "session#become_admin",
+        constraints: -> { Rails.env.development? }
 
     get "review" => "reviewables#index" # For ember app
     get "review/:reviewable_id" => "reviewables#show", :constraints => { reviewable_id: /\d+/ }
@@ -1771,6 +1774,7 @@ Discourse::Application.routes.draw do
     get "/posts/:id/expand-embed" => "posts#expand_embed"
     get "/posts/:id/raw" => "posts#markdown_id"
     get "/posts/:id/raw-email" => "posts#raw_email"
+    get "/posts/:id/raw-email/preview" => "posts#raw_email_preview"
     get "raw/:topic_id(/:post_number)" => "posts#markdown_num"
 
     resources :invites, only: %i[create update destroy]
@@ -2124,6 +2128,7 @@ Discourse::Application.routes.draw do
     put "/sidebar_sections/:id/reorder" => "sidebar_sections#reorder"
     put "/sidebar_sections/:id/move_link" => "sidebar_sections#move_link"
 
+    post "/form-templates/render" => "form_templates#render_output"
     get "/form-templates/:id" => "form_templates#show"
     get "/form-templates" => "form_templates#index"
 

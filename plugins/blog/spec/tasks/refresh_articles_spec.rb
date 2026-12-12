@@ -27,4 +27,14 @@ RSpec.describe "blog:refresh_articles" do
     )
     expect(draft.reload.cooked).to be_nil
   end
+
+  it "copies a discussion post whose text was rewritten, as a hostname remap does" do
+    publication.discussion_topic.first_post.update_columns(
+      raw: "Read https://new.example.com/guide today.",
+      cooked: "<p>Read https://new.example.com/guide today.</p>",
+    )
+
+    expect { invoke_rake_task("blog:refresh_articles") }.to output.to_stdout
+    expect(publication.reload.cooked).to eq("<p>Read https://new.example.com/guide today.</p>")
+  end
 end

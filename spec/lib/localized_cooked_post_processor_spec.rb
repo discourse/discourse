@@ -122,6 +122,30 @@ RSpec.describe LocalizedCookedPostProcessor do
       end
     end
 
+    it "keeps a link resolving to media when the localizer can't embed media" do
+      url = "https://image.com/picture"
+      Oneboxer
+        .stubs(:onebox)
+        .with(url, anything)
+        .returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+      SiteSetting.embedded_media_post_allowed_groups = Fabricate(:group, users: [post.user]).id.to_s
+      localizer = Fabricate(:user, refresh_auto_groups: true)
+      media_localization =
+        Fabricate(
+          :post_localization,
+          post:,
+          raw: url,
+          cooked: PrettyText.cook(url),
+          localizer_user_id: localizer.id,
+        )
+
+      processor = LocalizedCookedPostProcessor.new(media_localization, post)
+      stub_image_size(width: 100, height: 200)
+      processor.post_process_oneboxes
+
+      expect(Nokogiri::HTML5.fragment(processor.html).css("img")).to be_empty
+    end
+
     context "when secure uploads is enabled" do
       before do
         setup_s3

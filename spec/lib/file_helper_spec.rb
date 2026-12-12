@@ -174,6 +174,28 @@ RSpec.describe FileHelper do
     end
   end
 
+  describe ".contained_path_without_symlinks" do
+    it "allows a symlinked root but rejects symlinked files and directories beneath it" do
+      Dir.mktmpdir do |directory|
+        target = File.join(directory, "storage")
+        root = File.join(directory, "uploads")
+        FileUtils.mkdir_p(File.join(target, "original"))
+        File.symlink(target, root)
+        File.symlink(File.join(target, "original"), File.join(target, "alias"))
+        File.symlink(File.join(target, "original/file.png"), File.join(target, "alias.png"))
+
+        path = File.join(root, "original/file.png")
+        expect(FileHelper.contained_path_without_symlinks(path, root)).to eq(path)
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias/file.png"), root),
+        ).to be_nil
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias.png"), root),
+        ).to be_nil
+      end
+    end
+  end
+
   describe ".optimize_image!" do
     def with_optimizer_input(fixture)
       Tempfile.create(["optimizer-spec-", File.extname(fixture)]) do |file|

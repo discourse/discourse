@@ -201,10 +201,26 @@ sl:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Prebrano:"
-          reply: "Odgovori:"
           access: "Dostopnost"
           status: "Status"
+          no_groups: "Brez"
+          list_status:
+            disabled: "Onemogočeno"
+            active: "Aktivni"
+        tool_groups:
+          moderation: "Moderiranje"
+          appearance: "Videz"
+          users: "Uporabniki"
+        tool_summary:
+          more: "+%{count} več"
+          fewer: "Prikaži manj"
+        tools_modal:
+          description: "Opis"
+          group: "Skupina"
+          selected: "izbrani (%{count})"
+          all_groups: "Vse skupine"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "izbran"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"
@@ -274,6 +290,14 @@ sl:
           primary: "Primarna"
           relevance: "Pomembnosti"
         primary_badge: "Primarna"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            two: "%{count} temi"
+            few: "%{count} teme"
+            other: "%{count} tem"
+          tree:
+            preset_label: "Prikaži"
       decision_models:
         no_preset: "Brez"
         display_name: "Ime"

@@ -164,29 +164,16 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the chat message reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         chat_message.trash!(moderator)
 
-        expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(moderator.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged chat message was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => chat_message.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the chat message reviewable" do
@@ -300,6 +287,24 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
 
     expect(reviewable).to be_approved
     expect(Chat::Message.with_deleted.find_by(id: chat_message_id).deleted_at).to be_present
+  end
+
+  it "agree_and_delete destroys the watched thread notifications of the thread the message started" do
+    thread = Fabricate(:chat_thread, channel: chat_channel, original_message: chat_message)
+    watcher = Fabricate(:user)
+    thread.add(watcher, notification_level: :watching)
+    notification =
+      Fabricate(
+        :notification,
+        user: watcher,
+        topic: nil,
+        notification_type: Notification.types[:chat_watched_thread],
+        data: { chat_thread_id: thread.id, description: chat_message.message }.to_json,
+      )
+
+    reviewable.perform(moderator, :agree_and_delete)
+
+    expect(Notification.exists?(notification.id)).to eq(false)
   end
 
   it "agree_and_restore agrees with the flag and restores the message" do

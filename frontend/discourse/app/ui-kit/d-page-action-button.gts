@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { hash } from "@ember/helper";
 import type { ComponentLike } from "@glint/template";
 import DButton, { type DButtonSignature } from "discourse/ui-kit/d-button";
 

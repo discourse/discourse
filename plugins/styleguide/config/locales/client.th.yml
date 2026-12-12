@@ -41,6 +41,9 @@ th:
             weekly: "รายสัปดาห์"
             monthly: "รายเดือน"
             never: "ไม่เคย"
+        pill:
+          neutral: "พรุ่งนี้"
+          category_name: "ทีมงาน"
         tooltips:
           description: "รายละเอียด"
           header: "Header"

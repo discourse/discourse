@@ -23,3 +23,8 @@ sv:
       verification_failed: "CAPTCHA-verifieringen misslyckades. Försök igen."
       placeholder: platshållare
       contact_system_administrator: "Det uppstod ett problem med CAPTCHA-leverantören. Kontakta systemadministratören om problemet kvarstår"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_captcha: "Discourse CAPTCHA"

@@ -4,6 +4,20 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
+  it "filters plugin credentials from single and bulk setting parameters" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    credentials = {
+      "apple_pem" => "example-signing-key",
+      "chat_integration_groupme_bot_ids" => "example-bot-id",
+    }
+    filtered = credentials.transform_values { "[FILTERED]" }
+
+    expect(filter.filter(credentials)).to eq(filtered)
+    bulk_parameters =
+      credentials.transform_values { |value| { "value" => value, "backfill" => false } }
+    expect(filter.filter("settings" => bulk_parameters)).to eq("settings" => filtered)
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -26,6 +40,30 @@ RSpec.describe Admin::SiteSettingsController do
         expect(
           response.parsed_body["site_settings"].find { |s| s["setting"] == "max_category_nesting" },
         ).to be_nil
+      end
+
+      it "returns the mobile footer tabs setting with its experimental dependency" do
+        setting_name = "mobile_footer_navigation_tabs"
+        SiteSetting.mobile_footer_navigation = true
+        group = Fabricate(:group)
+        Fabricate(:site_setting_group, name: "mobile_footer_navigation", group_ids: group.id.to_s)
+        expect(UpcomingChanges.enabled_for_user?(:mobile_footer_navigation, admin)).to eq(false)
+
+        get "/admin/site_settings.json"
+        setting =
+          response.parsed_body["site_settings"].find { |row| row["setting"] == setting_name }
+        expect(setting).to include(
+          "list_type" => "mobile_footer_tabs",
+          "primary_area" => "navigation",
+          "depends_on" => ["mobile_footer_navigation"],
+          "depends_on_values" => {
+            "mobile_footer_navigation" => ["true"],
+          },
+          "depends_behavior" => "hidden",
+          "depends_on_upcoming_change_values" => {
+            "mobile_footer_navigation" => true,
+          },
+        )
       end
 
       it "does not return settings from non-configurable plugins" do

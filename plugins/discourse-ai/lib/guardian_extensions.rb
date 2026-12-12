@@ -131,5 +131,31 @@ module DiscourseAi
 
       conversation.user_id == user.id || is_admin?
     end
+
+    def can_author_ai_artifacts?
+      return false if anonymous?
+      return false if !AiArtifact.enabled?
+      return false if user.silenced? || user.suspended?
+
+      is_admin? || in_any_groups?(SiteSetting.ai_artifact_authoring_allowed_groups_map)
+    end
+
+    def can_create_ai_artifact_on?(post)
+      return false if !can_author_ai_artifacts?
+      return false if post.blank? || post.user_id != user.id
+      return false if post.deleted_at || post.user_deleted
+
+      topic = post.topic
+      return false if topic.blank? || topic.deleted_at || topic.archived?
+
+      can_see_post?(post) && can_edit_post?(post)
+    end
+
+    # Direct authoring is owner-only; the agent update tool supports collaboration.
+    def can_edit_ai_artifact?(artifact)
+      return false if anonymous? || !artifact
+
+      artifact.user_id == user.id && can_create_ai_artifact_on?(artifact.post)
+    end
   end
 end

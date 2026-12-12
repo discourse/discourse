@@ -112,6 +112,9 @@ pt:
           title: "Ícones de Cabeçalho"
         spinners:
           title: "Spinners"
+        pill:
+          neutral: "Amanhã"
+          category_name: "Pessoal"
         empty_state:
           title: "Estado vazio"
         tooltips:

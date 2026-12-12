@@ -437,6 +437,76 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
     )
   end
 
+  describe "explaining unavailable workflow creation" do
+    def system_prompt
+      DiscourseAi::Agents::AdminAssistant.new.craft_prompt(context).system_message_text
+    end
+
+    before { DiscourseWorkflows::AdminAssistant::Capability.unstub(:status) }
+
+    it "tells the model when a site policy denies workflow creation" do
+      DiscourseAi::Agents::AdminAssistantAccess.stubs(:check).returns(
+        DiscourseAi::Agents::AdminAssistantAccess::Result.new(
+          allowed: false,
+          message: "Upgrade to Business to create workflows.",
+        ),
+      )
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "Upgrade to Business to create workflows.",
+      )
+    end
+
+    it "names the setting when workflow authoring is turned off" do
+      SiteSetting.discourse_workflows_ai_authoring_enabled = false
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "discourse_workflows_ai_authoring_enabled",
+      )
+    end
+
+    it "explains when the Workflows plugin itself is disabled" do
+      SiteSetting.enable_discourse_workflows = false
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "upcoming changes are turned off: `enable_discourse_workflows`",
+        "Upcoming Changes page",
+      )
+    end
+
+    it "says nothing to users who cannot manage workflows" do
+      SiteSetting.discourse_workflows_ai_authoring_enabled = false
+      prompt =
+        DiscourseAi::Agents::AdminAssistant.new.craft_prompt(
+          DiscourseAi::Agents::BotContext.new(user:, messages: []),
+        )
+
+      expect(prompt.system_message_text).not_to include("Workflow creation is not available")
+    end
+
+    it "asks the site policy only once" do
+      DiscourseAi::Agents::AdminAssistantAccess
+        .expects(:check)
+        .once
+        .returns(
+          DiscourseAi::Agents::AdminAssistantAccess::Result.new(allowed: false, message: "No"),
+        )
+
+      expect(
+        DiscourseWorkflows::AdminAssistant::Capability.unavailable_explanation(admin),
+      ).to include("No")
+    end
+
+    it "says nothing when workflow creation is available" do
+      DiscourseWorkflows::AdminAssistant::Capability.stubs(:public_status).returns(:available)
+
+      expect(system_prompt).not_to include("Workflow creation is not available")
+    end
+  end
+
   it "registers both workflow tools for the admin assistant and pending replay" do
     tools = DiscourseAi::Agents::AdminAssistant.new.tools
     expect(tools).to include(DiscourseWorkflows::AdminAssistant::GenerateWorkflow, described_class)

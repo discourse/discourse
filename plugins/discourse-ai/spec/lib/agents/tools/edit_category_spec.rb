@@ -142,6 +142,24 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     expect(category.reload.color).not_to eq("not-a-color")
   end
 
+  it "rejects a description above the category update limit before requesting approval" do
+    edit =
+      tool(
+        category_id: category.id,
+        description: "a" * (CategoryUpdater::MAX_DESCRIPTION_LENGTH + 1),
+        reason: "Add details",
+      )
+
+    expect(edit.validation_error).to include(
+      status: "error",
+      error:
+        I18n.t(
+          "category.errors.description_too_long",
+          count: CategoryUpdater::MAX_DESCRIPTION_LENGTH,
+        ),
+    )
+  end
+
   it "logs a staff action attributed to the context user" do
     expect {
       tool(category_id: category.id, name: "Audited name", reason: "Audit trail").invoke
@@ -165,10 +183,17 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     }.by(1)
   end
 
-  it "returns an error when the category is not found" do
-    result = tool(category_id: -1, name: "New name", reason: "Test").invoke
+  it "does not prepare an update for a category the requester cannot see" do
+    SiteSetting.suppress_secured_categories_from_admin = true
+    private_category = Fabricate(:private_category, group: Fabricate(:group))
 
-    expect(result[:status]).to eq("error")
+    missing = tool(category_id: -1, name: "New name", reason: "Test").validation_error
+    expect(missing).to include(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.edit_category.errors.not_found"),
+    )
+    proposal = tool(category_id: private_category.id, name: "New name", reason: "Test")
+    expect(proposal.validation_error).to eq(missing)
   end
 
   it "returns an error when no editable field is provided" do
@@ -231,7 +256,7 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     expect(category.reload.color).not_to eq("not-a-color")
   end
 
-  it "returns an error when context user lacks permission" do
+  it "accepts a proposal from a user who cannot edit a category directly" do
     regular_user = Fabricate(:user, trust_level: TrustLevel[0])
     ctx = DiscourseAi::Agents::BotContext.new(user: regular_user)
     t =
@@ -241,10 +266,8 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
         llm: llm,
         context: ctx,
       )
-    result = t.invoke
-
-    expect(result[:status]).to eq("error")
-    expect(result[:error]).to include("not allowed")
+    expect(t.validation_error).to be_nil
+    expect(t.invoke).to include(status: "error", error: a_string_including("not allowed"))
     expect(category.reload.name).not_to eq("Nope")
   end
 end

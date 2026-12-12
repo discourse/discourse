@@ -256,6 +256,19 @@ RSpec.describe SessionController do
         expect(response.parsed_body["failed"]).to eq("FAILED")
       end
 
+      it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+        Fabricate(:passkey_with_random_credential, user: user)
+
+        post "/session/email-login/#{email_token.token}.json",
+             params: {
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["success"]).to eq("OK")
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "fails when local logins via email is disabled" do
         SiteSetting.enable_local_logins_via_email = false
 
@@ -730,6 +743,29 @@ RSpec.describe SessionController do
 
       expect(response.status).to eq(200)
       expect(response.body).to eq(existing_email_body)
+    end
+
+    context "when signing up with an email from a disallowed domain" do
+      before do
+        user
+        SiteSetting.allowed_email_domains = "allowed.com"
+      end
+
+      it "returns the not allowed error without sending a code for any email" do
+        expect_not_enqueued_with(job: :send_email_login_code) do
+          post "/session/login-code.json", params: honeypot_magic(email: user.email, signup: true)
+          existing_email_response = response.parsed_body
+
+          post "/session/login-code.json",
+               params: honeypot_magic(email: "unknown@example.com", signup: true)
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(existing_email_response)
+          expect(response.parsed_body["error"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+          )
+        end
+      end
     end
 
     context "when the signup IP has reached the account limit" do
@@ -2307,6 +2343,46 @@ RSpec.describe SessionController do
 
         expect(response).to be_redirect
       end
+    end
+  end
+
+  describe "#become_admin" do
+    it "signs in as the first admin through the become endpoint" do
+      Rails.env.stubs(:development?).returns(true)
+      Fabricate(:admin)
+
+      get "/session-become-admin/"
+
+      expect(response).to redirect_to("/session/#{admin.username}/become")
+      follow_redirect!
+      expect(session[:current_user_id]).to eq(admin.id)
+    end
+
+    it "returns 404 outside development" do
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "returns 403 with setup instructions when impersonation is disabled" do
+      original_value = ENV.delete("DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE")
+      Rails.env.stubs(:development?).returns(true)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(403)
+      expect(response.body).to include("export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1")
+    ensure
+      ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] = original_value
+    end
+
+    it "returns 404 when there are no admins" do
+      Rails.env.stubs(:development?).returns(true)
+      admin.update!(admin: false)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
     end
   end
 
@@ -4139,6 +4215,21 @@ RSpec.describe SessionController do
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+          Fabricate(:passkey_with_random_credential, user: user)
+
+          post "/session.json",
+               params: {
+                 login: user.username,
+                 password: "myawesomepassword",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["error"]).not_to be_present
+          expect(session[:current_user_id]).to eq(user.id)
         end
 
         context "when timezone param is provided" do
@@ -6137,6 +6228,41 @@ RSpec.describe SessionController do
 
           expect(response.status).to eq(400)
           expect(response.parsed_body["error"]).to eq(I18n.t("webauthn.validation.not_found_error"))
+        end
+
+        it "satisfies 2fa for a passkey-only user when the passkey method is submitted" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+          simulate_localhost_passkey_challenge
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce,
+                 second_factor_method: UserSecondFactor.methods[:passkey],
+                 second_factor_token: valid_passkey_auth_data,
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["ok"]).to eq(true)
+        end
+
+        it "rejects non-passkey methods for a passkey-only user" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          [
+            UserSecondFactor.methods[:security_key],
+            UserSecondFactor.methods[:totp],
+          ].each do |method|
+            post "/session/2fa.json", params: { nonce: nonce, second_factor_method: method }
+            expect(response.status).to eq(403)
+          end
         end
       end
     end

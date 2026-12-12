@@ -24,6 +24,11 @@ lt:
       uploads_cannot_be_shared: "Šis artefaktas nurodo įkėlimus, kurie gali būti privatūs. Prieš publikuodami atskirą nuorodą, pašalinkite įkėlimo nuorodas."
     multiple_models: "Keli modeliai"
     tools:
+      catalog_names:
+        create_category: "Sukurti kategoriją"
+        delete_category: "Ištrinti kategoriją"
+        edit_category: "Atnaujinti kategoriją"
+        list_categories: "Kategorijų sąrašas"
       presets:
         image_generation_custom:
           name: "Išskirtinės"
@@ -209,6 +214,9 @@ lt:
       edit_category:
         errors:
           not_found: "Kategorijos nėra."
+      get_category:
+        errors:
+          not_found: "Kategorija nerasta."
       set_category_permissions:
         errors:
           not_found: "Kategorija nerasta."

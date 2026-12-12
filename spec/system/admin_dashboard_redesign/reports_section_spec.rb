@@ -114,7 +114,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       dashboard.open_manage_reports_via_cog
       expect(modal).to have_open
       modal.toggle("core_report:admin_logins")
-      modal.reorderable("core_report:topics").move(:top)
+      modal.reorderable("core_report:topics").move(:up)
       modal.apply
       expect(modal).to have_closed
 

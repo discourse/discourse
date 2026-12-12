@@ -36,19 +36,12 @@ RSpec.describe Jobs::GroupSmtpEmail do
     TopicAllowedUser.create(user: normal_user, topic: topic)
   end
 
-  it "sends an email using the GroupSmtpMailer and Email::Sender" do
-    message = Mail::Message.new(body: "hello", to: "myemail@example.invalid")
-    GroupSmtpMailer
-      .expects(:send_mail)
-      .with(
-        group,
-        "test@test.com",
-        post,
-        cc_addresses: %w[otherguy@test.com cormac@lit.com],
-        bcc_addresses: [],
-      )
-      .returns(message)
-    job.execute(args)
+  it "keeps the registered recipient in To when there are no other recipients" do
+    job.execute(args.merge(cc_emails: []))
+
+    sent_mail = ActionMailer::Base.deliveries.last
+    expect(sent_mail.to).to eq([recipient_user.email])
+    expect(sent_mail.smtp_envelope_to).to eq([recipient_user.email])
   end
 
   it "includes a 'reply above this line' message" do
@@ -211,11 +204,11 @@ RSpec.describe Jobs::GroupSmtpEmail do
       sent_mail = ActionMailer::Base.deliveries.last
       expect(sent_mail.subject).to eq("Re: Help I need support")
       expect(sent_mail.cc).to eq(["otherguy@test.com"])
-      expect(sent_mail.bcc).to eq(["cormac@lit.com"])
+      expect(sent_mail.bcc).to contain_exactly("cormac@lit.com", recipient_user.email)
       email_log =
         EmailLog.find_by(post_id: post.id, topic_id: post.topic_id, user_id: recipient_user.id)
       expect(email_log.cc_addresses).to eq("otherguy@test.com")
-      expect(email_log.bcc_addresses).to eq("cormac@lit.com")
+      expect(email_log.bcc_addresses).to eq("cormac@lit.com;#{recipient_user.email}")
       expect(email_log.cc_user_ids).to match_array([staged1.id])
     end
   end
@@ -309,10 +302,11 @@ RSpec.describe Jobs::GroupSmtpEmail do
       .expects(:send_mail)
       .with(
         group,
-        "test@test.com",
+        group.smtp_from_address,
         post,
         cc_addresses: %w[otherguy@test.com cormac@lit.com],
-        bcc_addresses: [],
+        bcc_addresses: [recipient_user.email],
+        recipient_user: recipient_user,
       )
       .returns(message)
     EmailLog.expects(:exists?).with(message_id: message.message_id).returns(true)

@@ -228,10 +228,6 @@ sq:
       admins: "Administratorët"
       moderators: "Moderatorë"
       staff: "Stafi"
-  education:
-    until_posts:
-      one: "%{count} postim"
-      other: "%{count} postime"
   activerecord:
     attributes:
       category:
@@ -240,6 +236,8 @@ sq:
         title: "Titulli"
         category_id: "Kategori"
       post:
+        raw: "Trupi"
+      post_localization:
         raw: "Trupi"
       user_profile:
         bio_raw: "Rreth Meje"
@@ -749,7 +747,6 @@ sq:
     allow_uncategorized_topics: "Allow topics to be created without a category. WARNING: If there are any uncategorized topics, you must recategorize them before turning this off."
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
     crawl_images: "Retrieve images from remote URLs to insert the correct width and height dimensions."
     download_remote_images_threshold: "Minimum disk space necessary to download remote images locally (in percent)"
     editing_grace_period: "For (n) seconds after posting, editing will not create a new version in the post history."

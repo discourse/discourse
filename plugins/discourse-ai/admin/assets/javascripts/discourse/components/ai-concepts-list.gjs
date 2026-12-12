@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { LinkTo } from "@ember/routing";
@@ -384,8 +384,8 @@ export default class AiConceptsList extends Component {
   }
 
   @action
-  openMergeModal(concept, closeMenu) {
-    closeMenu?.();
+  async openMergeModal(concept, closeMenu) {
+    await closeMenu?.();
 
     this.modal.show(AiConceptMergeModal, {
       model: {
@@ -396,8 +396,8 @@ export default class AiConceptsList extends Component {
   }
 
   @action
-  deleteConcept(concept, closeMenu) {
-    closeMenu?.();
+  async deleteConcept(concept, closeMenu) {
+    await closeMenu?.();
 
     return this.dialog.deleteConfirm({
       message: i18n("discourse_ai.concepts.confirm_delete", {

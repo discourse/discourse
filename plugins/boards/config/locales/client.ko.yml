@@ -36,6 +36,7 @@ ko:
           other: "소유자"
       manage:
         name: "그룹명"
+        board_description: "내용"
         slug: "강타"
         constraint_categories: "카테고리"
         constraint_tags: "태그"

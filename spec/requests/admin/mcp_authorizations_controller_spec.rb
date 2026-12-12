@@ -15,15 +15,28 @@ describe Admin::McpAuthorizationsController do
     it "returns the effective authorization status" do
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
       client = create_client(client_id: "admin-authorizations-spec-client")
-      DiscourseMcp::OAuth::AuthorizationGrant.create!(
-        user: user,
-        client: client,
-        redirect_uri: client.redirect_uris.first,
-        requested_scopes: ["mcp:profile:read"],
-      )
+      authorization =
+        DiscourseMcp::OAuth::AuthorizationGrant.create!(
+          user: user,
+          client: client,
+          redirect_uri: client.redirect_uris.first,
+          requested_scopes: ["mcp:profile:read"],
+        )
+      McpOauthAccessToken.issue!(authorization: authorization)
       SiteSetting.mcp_server_enabled = false
 
-      get "/admin/mcp/authorizations.json"
+      instantiated_tokens = 0
+      subscriber = ->(*args) do
+        payload = args.last
+        instantiated_tokens += payload[:record_count] if payload[:class_name] ==
+          "McpOauthAccessToken"
+      end
+      ActiveSupport::Notifications.subscribed(subscriber, "instantiation.active_record") do
+        get "/admin/mcp/authorizations.json"
+      end
+      expect(instantiated_tokens).to eq(0)
+      expect(response.parsed_body.dig("authorizations", 0, "token_count")).to eq(1)
+      expect(response.parsed_body.dig("authorizations", 0, "last_used_at")).to be_nil
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("authorizations", 0, "status")).to eq("server_disabled")
@@ -37,6 +50,8 @@ describe Admin::McpAuthorizationsController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["authorizations"].pluck("id")).to eq([newer_authorization.id])
+      expect(response.parsed_body.dig("authorizations", 0, "token_count")).to eq(0)
+      expect(response.parsed_body.dig("authorizations", 0, "last_used_at")).to be_nil
 
       get "/admin/mcp/authorizations.json",
           params: {

@@ -492,9 +492,33 @@ a.ai-concept-pill {
     }
   }
 
+  &__cell.--roomy {
+    overflow: visible;
+  }
+
+  &__cell-label {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+
+    // keeps the name of a tall cell in view while its branch scrolls past
+    .--roomy & {
+      position: sticky;
+      top: 2em;
+    }
+  }
+
   &__cell-name,
   &__cell-meta {
     @include ellipsis;
+  }
+
+  &__cell-name {
+    .--roomy & {
+      @include line-clamp(3);
+      white-space: normal;
+    }
   }
 
   &__cell-meta {
@@ -588,7 +612,18 @@ a.ai-concept-pill {
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  &__list-link {
+    min-width: 0;
     overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+  }
+
+  &__list-value {
+    flex: none;
+    white-space: nowrap;
   }
 }
 

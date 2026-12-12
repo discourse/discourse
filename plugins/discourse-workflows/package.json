@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "dependencies": {
+    "discourse": "workspace:@discourse/types@*"
+  },
+  "devDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@ember/test-waiters": "^4.1.2",
+    "@lezer/common": "^1.5.7",
+    "@lezer/lr": "^1.4.13"
+  }
+}

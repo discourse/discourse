@@ -15,7 +15,7 @@ describe "Uploading files in the composer" do
     expect(composer).to be_opened
 
     huge_image = file_from_fixtures("huge.jpg", "images").path
-    cdp.with_slow_upload do
+    cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
       attach_file("file-uploader", huge_image, make_visible: true)
       expect(composer).to have_in_progress_uploads
       find("#cancel-file-upload").click

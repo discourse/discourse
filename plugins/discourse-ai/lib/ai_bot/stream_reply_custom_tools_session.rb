@@ -130,7 +130,9 @@ module DiscourseAi
         resumable_failure = resuming? && @resume_claim
         if (@source_post || resumable_failure) && @prompt && !cancelled && preserve_failure &&
              (!resuming? || resumable_failure)
-          if !@source_post || !@user.guardian.can_see?(@topic)
+          # Visibility is not enough: an admin removed from the PM can still see it, but the
+          # fallback reply may only be written while both participants remain in the PM.
+          if !@source_post || !participants_current?
             preserve_failed_resume! if resumable_failure
             raise
           end
@@ -156,6 +158,14 @@ module DiscourseAi
         }
 
         if @topic
+          # The request may have waited in the thread pool since the controller checked this.
+          @bot_membership_id =
+            StreamReplyParticipation.bot_membership_id(
+              @topic.id,
+              user_id: @user.id,
+              bot_user_id: @agent.user_id,
+            )
+          raise_not_allowed! if !@bot_membership_id
           post_params[:topic_id] = @topic.id
         else
           post_params[:title] = I18n.t("discourse_ai.ai_bot.default_pm_prefix")
@@ -172,6 +182,12 @@ module DiscourseAi
         @source_post = PostCreator.create!(@user, post_params)
         @topic = @source_post.topic
         @source_post_number = @source_post.post_number
+        @bot_membership_id ||=
+          StreamReplyParticipation.bot_membership_id(
+            @topic.id,
+            user_id: @user.id,
+            bot_user_id: @agent.user_id,
+          )
 
         agent_class = DiscourseAi::Agents::Agent.find_by(id: @agent.id, user: @current_user)
         raise ProtocolError, I18n.t("discourse_ai.errors.agent_not_found") if agent_class.nil?
@@ -225,6 +241,12 @@ module DiscourseAi
         end
 
         load_resume_state!(payload)
+        # Checked before any round is accepted. A removed user is handled later by
+        # resume_history_error, which keeps submitted results as evidence.
+        if !bot_membership_current?
+          update_resume_state(raw)
+          raise_invalid_resume_token!
+        end
         result_costs = preflight_tool_results!
         history_error = resume_history_error(payload)
 
@@ -276,6 +298,7 @@ module DiscourseAi
         @agent = route.agent_record
         @llm_model = route.model
         @reply_user = route.speaker
+        @bot_membership_id = payload["bot_membership_id"]
         @source_post_number = payload["source_post_number"]
         @temperature = payload["temperature"]
         @top_p = payload["top_p"]
@@ -757,6 +780,8 @@ module DiscourseAi
                 )
         end
 
+        raise_not_allowed! if !bot_membership_current?
+
         # A delayed delivery must not match a later round even if the model reuses its call IDs.
         token = SecureRandom.hex(32)
         payload = {
@@ -773,6 +798,8 @@ module DiscourseAi
           user_id: @user.id,
           topic_id: @topic.id,
           reply_user_id: @reply_user.id,
+          # Re-inviting a removed bot creates a new row, so it cannot revive this token.
+          bot_membership_id: @bot_membership_id,
           llm_model_id: @llm_model_id,
           source_post_number: @source_post_number,
           prompt: {
@@ -852,6 +879,22 @@ module DiscourseAi
         raise ResumeTokenNotFound, I18n.t("discourse_ai.errors.invalid_stream_resume_token")
       end
 
+      def raise_not_allowed!
+        raise ProtocolError, I18n.t("discourse_ai.errors.user_not_allowed")
+      end
+
+      def bot_membership_current?
+        StreamReplyParticipation.bot_membership_current?(
+          @topic.id,
+          bot_user_id: @reply_user.id,
+          membership_id: @bot_membership_id,
+        )
+      end
+
+      def participants_current?
+        @topic.topic_allowed_users.exists?(user_id: @user.id) && bot_membership_current?
+      end
+
       def parse_resume_payload(raw)
         payload = JSON.parse(raw)
         payload if payload.is_a?(Hash)
@@ -915,6 +958,7 @@ module DiscourseAi
 
       def persist_reply_post!(preparation_failed: false)
         @history_snapshot.verify! if !preparation_failed
+        raise_not_allowed! if !bot_membership_current?
         has_checkpoint =
           DiscourseAi::Completions::PromptMessagesBuilder.compression_checkpoint_index(
             @prompt.messages,

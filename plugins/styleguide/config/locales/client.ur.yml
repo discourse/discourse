@@ -155,6 +155,12 @@ ur:
           title: "اسپنرز"
         otp:
           title: "یک بارگی توثیقی کوڈ"
+        pill:
+          neutral: "کَل"
+          success: "پہنچی"
+          danger: "دستیاب نہیں"
+          locked: "صرف پڑھنے کیلے"
+          category_name: "عملہ"
         empty_state:
           title: "خالی حالت"
         tooltips:

@@ -36,22 +36,42 @@ de:
       livestream:
         zoom:
           join: "Zoom beitreten"
+          frame_title: "Zoom-Webinar"
           open_in_zoom: "In Zoom öffnen"
+          pause_notifications:
+            paused: "Benachrichtigungen sind pausiert, bis du das Webinar verlässt."
+            resume: "Benachrichtigungen fortsetzen"
           load_error: "Du hast das Webinar verlassen oder wir können Zoom auf dieser Seite nicht laden."
           too_early: "Du kannst dem Webinar kurz vor Beginn des Ereignisses beitreten"
           view_topic: "Thema des Ereignisses anzeigen"
           guest_prompt:
+            title: "Dem Webinar beitreten"
+            message: "Du musst dich auf dieser Website registrieren, um am Livestream-Chat teilnehmen zu können. Möchtest du dich registrieren oder überspringen?"
             register: "Registrieren"
+            skip: "Überspringen"
         chat:
+          sign_up_to_chat: "Registriere dich, um am Chat teilzunehmen"
           rsvp_to_event: "Melde dich für das Ereignis an, um mit dem Chatten zu beginnen"
           rsvp_to_event_with_link: "Melde dich bei <a href='%{url}'>dem Ereignis</a> an, um mit dem Chatten zu beginnen"
           rsvp_body: "Tausch dich vor, während und nach dem Ereignis mit anderen Teilnehmern aus."
+      calendar_prompt:
+        title: "Dieses Ereignis zu deinem Kalender hinzufügen?"
+        subscribed: 'Dieses Ereignis wird zu deinem <a href="%{calendarUrl}">abonnierten Kalender</a> hinzugefügt.'
+        dismiss: "Kalenderhinweis verwerfen"
+        subscribe: "Deine Ereignisse abonnieren"
+        subscribe_with_preferences: "Ereignisse abonnieren oder Benachrichtigungseinstellungen ändern"
       preferences:
         reminders:
+          title: "Ereigniserinnerungen"
+          description: "Für Ereignisse, an denen du teilnimmst oder an denen du interessiert bist. Der Organisator legt fest, wann Erinnerungen gesendet werden."
+          preference: "Ereigniserinnerungen senden per"
           preferences:
+            personal_message: "Persönliche Nachricht senden"
             notification: "Benachrichtigung"
             none: "Keine Erfassung"
+        all_events: "Discourse Events – Alle Ereignisse"
         all_events_description: "Alle Forum-Ereignisse"
+        my_events: "Discourse Events – Meine Ereignisse"
         my_events_description: "Ereignisse, die du besuchst oder an denen du interessiert bist"
       on_holiday: "Im Urlaub"
       disable_holiday: "Deaktivieren"
@@ -349,12 +369,22 @@ de:
       search: "Suche …"
       group_availability: "%{group} Verfügbarkeit"
     discourse_workflows:
+      node_unavailable:
+        requires_post_event: "Erfordert, dass Ereignisse aktiviert sind"
+      nodes:
+        "trigger:event_ended": "Ereignis beendet"
+        "trigger:event_participation_changed": "Ereignisteilnahme geändert"
+      node_descriptions:
+        "trigger:event_ended": "Wird ausgelöst, wenn ein Ereignistermin seine Endzeit erreicht"
+        "trigger:event_participation_changed": "Wird ausgelöst, wenn ein Benutzer seine Zu- oder Absage hinzufügt, ändert oder zurückzieht"
       post_event:
         topic_id: "Themen-ID"
+        topic_id_description: "Nur für Ereignisse in diesem Thema auslösen. Leer lassen, um alle Ereignisse abzudecken."
     discourse_post_event:
       new_event: "Neues Ereignis"
       onebox:
         all_day: "Ganztägig"
+        all_day_range: "Ganztägig · %{start} → %{end}"
       notifications:
         before_event_reminder: "Ein Ereignis beginnt in Kürze"
         after_event_reminder: "Ein Ereignis wurde beendet"
@@ -384,9 +414,15 @@ de:
       edit_event: "Ereignis bearbeiten"
       export_event: "Ereignis exportieren"
       created_by: "Erstellt von"
+      created_and_hosted_by: "Erstellt und veranstaltet von"
+      hosted_by: "Veranstaltet von"
+      co_hosted_by: "Mitveranstaltet von"
       other_hosts:
         one: "und %{count} andere Person"
         other: "und %{count} andere"
+      all_hosts:
+        one: "%{count} Host"
+        other: "%{count} Hosts"
       bulk_invite: "Masseneinladung"
       close_event: "Ereignis beenden"
       open_event: "Ereignis öffnen"
@@ -398,6 +434,7 @@ de:
         remove_invitee: "Eingeladene Person aus der Liste entfernen"
         add_invitee: "Eingeladene Person zur Liste hinzufügen"
         this_event: "Dieser Termin"
+        first_event_only: "Nur erster Termin"
       bulk_invite_modal:
         confirm: "bestätigen"
         text: "CSV-Datei hochladen"
@@ -409,12 +446,25 @@ de:
         description_private: "Private Ereignisse akzeptieren nur Gruppennamen für Masseneinladungen."
         download_sample_csv: "Eine Beispiel-CSV-Datei herunterladen"
         send_bulk_invites: "Einladungen versenden"
+        add_attendee: "Teilnehmer hinzufügen"
         group_selector_placeholder: "Gruppe auswählen …"
         user_selector_placeholder: "Benutzer auswählen …"
         attendance_label: "Teilnahme"
+        recurring: "Teilnahme auf diesen Termin und alle folgenden Termine anwenden"
         inline_title: "Inline-Masseneinladung"
         csv_title: "CSV-Masseneinladung"
       upcoming_events:
+        agenda:
+          show_earlier: "Frühere anzeigen"
+          show_later: "Spätere anzeigen"
+          loaded_earlier:
+            one: "%{count} früheres Ereignis geladen."
+            other: "%{count} frühere Ereignisse geladen."
+          loaded_later:
+            one: "%{count} späteres Ereignis geladen."
+            other: "%{count} spätere Ereignisse geladen."
+          no_more_earlier: "Keine früheren Ereignisse mehr."
+          no_more_later: "Keine späteren Ereignisse mehr."
         title: "Anstehende Ereignisse"
         creator: "Ersteller"
         status: "Status"
@@ -458,6 +508,7 @@ de:
               one: "%{count} Benutzer eingeladen"
               other: "%{count} Benutzer eingeladen"
         event:
+          expired: "Beendet"
           closed: "Geschlossen"
           full: "Voll"
           status:
@@ -470,13 +521,25 @@ de:
             private:
               title: "Privat"
               description: "An einem privaten Ereignis können nur eingeladene Benutzer teilnehmen."
+      allow_anonymous_livestream: "Nicht angemeldeten Besuchern erlauben, diesen Livestream anzusehen"
+      recording:
+        watch: "Aufzeichnung ansehen"
+        add: "Link zur Aufzeichnung hinzufügen"
       recording_modal:
+        add_title: "Aufzeichnung hinzufügen"
+        edit_title: "Aufzeichnung bearbeiten"
+        label: "Link zur Aufzeichnung"
         save: "Speichern"
+        remove: "Aufzeichnung entfernen"
+        edit_reason: "Link zur Aufzeichnung aktualisiert"
+        no_event: "Die Veranstaltung wurde in ihrem Beitrag nicht gefunden."
       composer:
         name_placeholder: "Name des Ereignisses"
         end_date_placeholder: "Enddatum"
         location_or_url_placeholder: "Ort oder URL hinzufügen"
+        location_placeholder: "Ort hinzufügen"
         url_placeholder: "URL hinzufügen"
+        recording_placeholder: "Link zur Aufzeichnung hinzufügen"
         max_attendees_placeholder: "Unbegrenzte Teilnehmerzahl"
         max_attendees_display:
           one: "Max. %{count} Teilnehmer"
@@ -587,6 +650,9 @@ de:
         livestream:
           label: "Livestream"
           checkbox_label: "URL als Video einbetten und Livestream-Chat für Teilnehmer öffnen"
+        recording:
+          label: "Aufzeichnung"
+          placeholder: "Link zur Aufzeichnung hinzufügen"
         location:
           label: "Ort"
           label_or_url: "Ort oder URL"
@@ -605,6 +671,7 @@ de:
           label: "Eingeladene Gruppen"
         hosts:
           label: "Hosts"
+          description: "Hosts werden zusammen mit der Person, die die Veranstaltung erstellt hat, auf der Veranstaltung angezeigt."
         event_type:
           label: "Art der Teilnahme"
           public:
