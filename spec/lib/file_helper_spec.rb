@@ -162,6 +162,31 @@ RSpec.describe FileHelper do
     end
   end
 
+  describe ".max_attachment_size_kb" do
+    before do
+      SiteSetting.max_attachment_size_kb = 1024
+      SiteSetting.video_max_size_kb = 204_800
+    end
+
+    it "is the limit for videos, for a video uploaded while the video platform is on" do
+      SiteSetting.video_platform_enabled = true
+
+      expect(described_class.max_attachment_size_kb("clip.mp4")).to eq(204_800)
+      expect(described_class.max_attachment_size_kb("notes.pdf")).to eq(1024)
+    end
+
+    it "is the limit for any file while the video platform is off" do
+      expect(described_class.max_attachment_size_kb("clip.mp4")).to eq(1024)
+    end
+
+    it "is the limit for any file when videos have no limit of their own" do
+      SiteSetting.video_platform_enabled = true
+      SiteSetting.video_max_size_kb = 0
+
+      expect(described_class.max_attachment_size_kb("clip.mp4")).to eq(1024)
+    end
+  end
+
   describe ".contained_path" do
     it "returns the expanded path when it is inside one of the directories" do
       expect(FileHelper.contained_path("/a/b/../c/d", "/x", "/a/c")).to eq("/a/c/d")

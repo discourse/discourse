@@ -37,6 +37,7 @@ class SiteSetting < ActiveRecord::Base
     stats_and_thresholds
     trust_levels
     users
+    video
   ]
 
   DEFAULT_USER_PREFERENCES = %w[

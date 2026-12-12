@@ -168,6 +168,21 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect(result).to eq(GlobalPath.full_cdn_url(upload.url))
       end
 
+      it "returns null for an upload that has no file" do
+        upload = Fabricate(:upload, url: "")
+
+        script = <<~JS
+        function invoke(params) {
+          return upload.getUrl(params.short_url);
+        }
+      JS
+
+        tool = create_tool(script: script)
+        runner = tool.runner({ "short_url" => upload.short_url }, llm: nil, bot_user: nil)
+
+        expect(runner.invoke).to be_nil
+      end
+
       it "returns null for invalid upload short URLs" do
         script = <<~JS
         function invoke(params) {

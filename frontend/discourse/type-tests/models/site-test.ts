@@ -237,6 +237,16 @@ interface ExpectedSiteFields {
     banned_acl: Record<string, ExpectedAclEntry[]>;
   };
   category_types?: ExpectedCategoryType[];
+  video_platform?: {
+    enabled: boolean;
+    direct_upload_enabled: boolean;
+    default_provider_storage_mode:
+      | "discourse_store"
+      | "provider_managed"
+      | null;
+    max_duration_seconds: number;
+    allow_original_download: boolean;
+  };
   archetypes?: Archetype[];
   user_fields: (EmberObject & ExpectedUserField)[];
   auth_providers: ExpectedAuthProvider[];

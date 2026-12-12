@@ -338,7 +338,7 @@ module Oneboxer
     html =
       case route[:controller]
       when "uploads"
-        local_upload_html(url)
+        local_upload_html(url) if !hosted_video?(route)
       when "topics"
         local_topic_html(url, route, opts)
       when "users"
@@ -354,6 +354,15 @@ module Oneboxer
     normalized_url = ::Onebox::Helpers.normalize_url_for_output(URI(url).to_s)
     html = html.presence || "<a href='#{normalized_url}'>#{normalized_url}</a>"
     { onebox: html, preview: html }
+  end
+
+  # A video hosted by its provider has no file to play. Its address is kept as a link, which
+  # leads to a post that plays it.
+  def self.hosted_video?(route)
+    return false if route[:action] != "show_short"
+
+    sha1 = Upload.sha1_from_base62_encoded(route[:base62].to_s)
+    sha1.present? && Upload.where(sha1:, url: "").exists?
   end
 
   def self.local_upload_html(url)

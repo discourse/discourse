@@ -17,6 +17,7 @@ class TopicView
   memoize_for_posts :read_posts_set
   memoize_for_posts :primary_group_names, :@group_names
   memoize_for_posts :post_user_badges
+  memoize_for_posts :post_video_assets
   memoize_for_posts :last_post
   memoize_for_posts :preloaded_post_data_store
 
@@ -298,6 +299,41 @@ class TopicView
     return [] unless @post_user_badges
 
     @post_user_badges
+  end
+
+  def post_video_assets
+    @post_video_assets ||=
+      begin
+        post_ids =
+          @posts
+            .to_a
+            .select { |post| post.cooked&.include?("video-placeholder-container") }
+            .map(&:id)
+        refs =
+          if post_ids.empty?
+            []
+          else
+            VideoAsset
+              .active
+              .joins("JOIN upload_references ur ON ur.upload_id = video_assets.upload_id")
+              .where(ur: { target_type: "Post", target_id: post_ids })
+              .pluck("ur.target_id", "video_assets.id")
+          end
+
+        if refs.empty?
+          {}
+        else
+          assets_by_id =
+            VideoAsset
+              .where(id: refs.map(&:last).uniq)
+              .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+              .index_by(&:id)
+
+          refs.each_with_object({}) do |(post_id, asset_id), acc|
+            (acc[post_id] ||= []) << assets_by_id[asset_id]
+          end
+        end
+      end
   end
 
   def show_read_indicator?

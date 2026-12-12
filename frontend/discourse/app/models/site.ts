@@ -192,6 +192,16 @@ export type SiteUserFieldValues = Record<
   string | string[] | number | boolean | null | undefined
 >;
 
+/** What the composer and the video player need to know about video processing. */
+export interface SiteVideoPlatform {
+  enabled: boolean;
+  /** Whether videos are uploaded straight to the provider that hosts them. */
+  direct_upload_enabled: boolean;
+  default_provider_storage_mode: "discourse_store" | "provider_managed" | null;
+  max_duration_seconds: number;
+  allow_original_download: boolean;
+}
+
 /**
  * Data fields on the site, as `SiteSerializer` sends them and as `create`
  * and core code reshape them.
@@ -266,6 +276,7 @@ export interface SiteFields {
     banned_acl: Record<string, SiteAclEntry[]>;
   };
   category_types?: SiteCategoryType[];
+  video_platform?: SiteVideoPlatform;
   archetypes?: Archetype[];
   user_fields: (EmberObject & SiteUserField)[];
   auth_providers: SiteAuthProvider[];

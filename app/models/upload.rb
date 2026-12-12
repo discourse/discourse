@@ -27,6 +27,7 @@ class Upload < ActiveRecord::Base
   has_many :optimized_images, dependent: :destroy
   has_many :optimized_videos, dependent: :destroy
   has_many :optimized_video_uploads, through: :optimized_videos, source: :optimized_upload
+  has_one :video_asset, dependent: :destroy
   has_many :user_uploads, dependent: :destroy
   has_many :upload_references, dependent: :destroy
   has_many :posts, through: :upload_references, source: :target, source_type: "Post"
@@ -61,6 +62,11 @@ class Upload < ActiveRecord::Base
 
   scope :by_users, -> { where("uploads.id > ?", SEEDED_ID_THRESHOLD) }
 
+  # A video sent straight to the provider that hosts it has an upload, to be referenced by,
+  # that never had a file in the store, and so has no URL.
+  scope :stored, -> { where.not(url: "") }
+  scope :failed, -> { where(url: "").where.not(id: VideoAsset.select(:upload_id)) }
+
   scope :without_s3_file_missing_confirmed_verification_status,
         -> do
           where.not(verification_status: Upload.verification_statuses[:s3_file_missing_confirmed])
@@ -68,6 +74,10 @@ class Upload < ActiveRecord::Base
 
   scope :with_invalid_etag_verification_status,
         -> { where(verification_status: Upload.verification_statuses[:invalid_etag]) }
+
+  def stored?
+    url.present?
+  end
 
   def self.verification_statuses
     @verification_statuses ||=
@@ -479,9 +489,12 @@ class Upload < ActiveRecord::Base
     secure_status_did_change = secure? != mark_secure
     update(secure_params(mark_secure, reason, source))
 
-    if secure_status_did_change && Discourse.store.external?
-      Discourse.store.update_upload_access_control(self)
-      sync_optimized_videos_secure_status(mark_secure)
+    if secure_status_did_change
+      if Discourse.store.external?
+        Discourse.store.update_upload_access_control(self)
+        sync_optimized_videos_secure_status(mark_secure)
+      end
+      video_asset&.sync_security!(mark_secure)
     end
 
     secure_status_did_change
@@ -655,13 +668,27 @@ class Upload < ActiveRecord::Base
   end
 
   def should_convert_video?
-    !skip_video_conversion && SiteSetting.video_conversion_enabled &&
-      SiteSetting.Upload.enable_s3_uploads && FileHelper.is_supported_video?(original_filename) &&
+    return false if skip_video_conversion || !FileHelper.is_supported_video?(original_filename)
+
+    provider = VideoProvider.active_for_ingest
+    return !VideoAsset.exists?(upload_id: id) if provider&.storage_mode_discourse_store?
+
+    SiteSetting.video_conversion_enabled && SiteSetting.Upload.enable_s3_uploads &&
       !OptimizedVideo.exists?(upload_id: id)
   end
 
   def enqueue_video_conversion_job
-    Jobs.enqueue(:convert_video, upload_id: id)
+    provider = VideoProvider.active_for_ingest
+    if provider&.storage_mode_discourse_store?
+      asset =
+        VideoAsset.find_or_create_by!(upload_id: id) do |record|
+          record.video_provider = provider
+          record.state = :queued
+        end
+      Jobs.enqueue(:process_video_asset, video_asset_id: asset.id)
+    else
+      Jobs.enqueue(:convert_video, upload_id: id)
+    end
   end
 end
 

@@ -105,7 +105,8 @@ class PostSerializer < BasicPostSerializer
              :is_localized,
              :language,
              :localization_outdated,
-             :localized_oneboxes
+             :localized_oneboxes,
+             :video_assets
 
   def initialize(object, opts)
     super(object, opts)
@@ -296,6 +297,47 @@ class PostSerializer < BasicPostSerializer
     SiteSetting.content_localization_enabled && @topic_view.present? &&
       ContentLocalization.automatically_translate?(scope) &&
       @topic_view.localized_oneboxes[object.id].present?
+  end
+
+  def video_assets
+    @serialized_video_assets ||=
+      post_video_assets_records.map do |asset|
+        VideoAssetSerializer.new(asset, scope: scope, root: false).as_json
+      end
+  end
+
+  def include_video_assets?
+    post_video_assets_records.present?
+  end
+
+  def post_video_assets_records
+    return @post_video_assets_records if defined?(@post_video_assets_records)
+
+    assets =
+      if @topic_view.present?
+        @topic_view.post_video_assets[object.id] || []
+      elsif object.cooked&.include?("video-placeholder-container")
+        upload_ids =
+          UploadReference.where(target_type: "Post", target_id: object.id).pluck(:upload_id)
+        if upload_ids.empty?
+          []
+        else
+          VideoAsset
+            .active
+            .where(upload_id: upload_ids)
+            .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+            .to_a
+        end
+      else
+        []
+      end
+
+    # A post can refer to a video kept for another post, one its reader may not see.
+    @post_video_assets_records =
+      assets.select do |asset|
+        post_id = asset.upload.access_control_post_id
+        post_id.blank? || post_id == object.id || scope.can_see_upload?(asset.upload)
+      end
   end
 
   def read

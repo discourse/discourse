@@ -1,6 +1,7 @@
 import { Promise } from "rsvp";
 import type { ajax as discourseAjax } from "discourse/lib/ajax";
 import discourseDebounce from "discourse/lib/debounce";
+import type { PostVideoAsset } from "discourse/models/post";
 import { i18n } from "discourse-i18n";
 
 /** The full url and short path of an upload, by its short url. */
@@ -9,6 +10,8 @@ export interface UploadUrls {
   url?: string;
   /** The short path, or `MISSING` when the upload wasn't found. */
   short_path?: string;
+  /** How a video that is transcoded or hosted by a provider plays. */
+  video_asset?: PostVideoAsset;
 }
 
 /** An upload the server found for a short url. */
@@ -16,6 +19,8 @@ export interface UploadLookup {
   short_url: string;
   url: string;
   short_path: string;
+  /** Sent for a video that is transcoded or hosted by a provider. */
+  video_asset?: PostVideoAsset;
 }
 
 /**
@@ -99,15 +104,18 @@ export function lookupUncachedUploadUrls(
       cacheShortUploadUrl(upload.short_url, {
         url: upload.url,
         short_path: upload.short_path,
+        ...(upload.video_asset && { video_asset: upload.video_asset }),
       });
     });
 
-    shortUrls.forEach((url) =>
+    shortUrls.forEach((url) => {
+      const cached = lookupCachedUploadUrl(url);
       cacheShortUploadUrl(url, {
-        url: lookupCachedUploadUrl(url).url || MISSING,
-        short_path: lookupCachedUploadUrl(url).short_path || MISSING,
-      })
-    );
+        ...cached,
+        url: cached.url || MISSING,
+        short_path: cached.short_path || MISSING,
+      });
+    });
 
     return uploads;
   });

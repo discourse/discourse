@@ -170,6 +170,30 @@ RSpec.describe "tasks/uploads" do
           end
         end
 
+        it "secures the poster and captions of a video it secures" do
+          post_3.topic.update(archetype: "private_message", category: nil)
+          poster = Fabricate(:upload_s3)
+          captions = Fabricate(:upload_s3)
+          VideoAsset
+            .create!(
+              upload: upload_3,
+              video_provider: VideoProvider.create!(name: "Worker", adapter: "remote_transcoder"),
+              poster_upload: poster,
+            )
+            .video_tracks
+            .create!(language: "en", label: "English", upload: captions)
+          [poster, captions].each { |upload| stub_upload(upload) }
+
+          invoke_task
+
+          expect([poster, captions].map { |upload| upload.reload.secure }).to eq([true, true])
+          expect(
+            Jobs::SyncAccessControlForUploads.jobs.flat_map do |job|
+              job["args"].first["upload_ids"]
+            end,
+          ).to include(poster.id, captions.id)
+        end
+
         context "for an upload that is already secure and is changing to not secure" do
           it "changes the upload to not secure and updates the ACL" do
             upload_to_mark_not_secure = Fabricate(:upload_s3, secure: true)
@@ -185,6 +209,51 @@ RSpec.describe "tasks/uploads" do
           end
         end
       end
+    end
+  end
+
+  describe "uploads:sync_access_control" do
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      provider =
+        Fabricate(
+          :video_provider,
+          adapter: "cloudflare_stream",
+          config: {
+            "account_id" => "acct_123",
+          },
+          credentials: {
+            api_token: "cf_tok_123",
+          },
+        )
+      Fabricate(
+        :direct_video_asset,
+        video_provider: provider,
+        state: :ready,
+        external_asset_id: "cf_uid_1",
+      )
+    end
+
+    before do
+      setup_s3
+      stub_s3_store
+      enable_secure_uploads
+      asset.upload.update!(secure: true)
+    end
+
+    it "has a video's provider match the video's security when run without jobs" do
+      restrict_playback =
+        stub_request(
+          :post,
+          "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_1",
+        ).with(body: { requireSignedURLs: true }.to_json).to_return(
+          status: 200,
+          body: { success: true }.to_json,
+        )
+
+      capture_stdout { invoke_rake_task("uploads:sync_access_control", "true") }
+
+      expect(restrict_playback).to have_been_requested
     end
   end
 

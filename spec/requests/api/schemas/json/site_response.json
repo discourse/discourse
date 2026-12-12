@@ -1065,6 +1065,37 @@
           "configuration_schema"
         ]
       }
+    },
+    "video_platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "direct_upload_enabled": {
+          "type": "boolean"
+        },
+        "default_provider_storage_mode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max_duration_seconds": {
+          "type": "integer"
+        },
+        "allow_original_download": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "direct_upload_enabled",
+        "default_provider_storage_mode",
+        "max_duration_seconds",
+        "allow_original_download"
+      ]
     }
   },
   "required": [

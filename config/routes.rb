@@ -68,6 +68,18 @@ Discourse::Application.routes.draw do
   get "secure-media-uploads/*path" => "uploads#_show_secure_deprecated", :format => false
   get "secure-uploads/*path" => "uploads#show_secure", :format => false
 
+  # Video media, manifest rewriting, tracks, and binary transcoder callbacks must live
+  # outside the format-constrained scope so media Content-Type / Accept headers
+  # (text/vtt, application/vnd.apple.mpegurl, video/iso.segment) are never rejected.
+  get "videos/transcoder/jobs/:token/source" => "video_transcoder_callbacks#source",
+      :format => false
+  put "videos/transcoder/jobs/:token/upload/*path" => "video_transcoder_callbacks#upload_output",
+      :format => false
+  get "videos/:token/manifest/*path" => "videos#manifest", :format => false
+  get "videos/:token/local-media/*path" => "videos#local_media", :format => false
+  get "videos/:token/storyboard/*path" => "videos#storyboard", :format => false
+  get "videos/:token/tracks/:track_id" => "videos#track", :format => false
+
   get "svg-sprite/search/:keyword" => "svg_sprite#search",
       :format => false,
       :constraints => {
@@ -556,6 +568,24 @@ Discourse::Application.routes.draw do
           put "reorder/:direction" => "flags#reorder"
           put "move"
           member { get "/" => "flags#edit" }
+        end
+
+        get "video" => "site_settings#index"
+        get "video/settings" => "site_settings#index"
+        get "video/new" => "site_settings#index"
+        get "video/:id" => "site_settings#index", :constraints => { id: /-?\d+/ }
+        scope "/video", constraints: AdminConstraint.new do
+          get "providers" => "video_providers#index"
+          get "providers/:id" => "video_providers#show", :constraints => { id: /-?\d+/ }
+          post "providers" => "video_providers#create"
+          put "providers/:id" => "video_providers#update", :constraints => { id: /-?\d+/ }
+          delete "providers/:id" => "video_providers#destroy", :constraints => { id: /-?\d+/ }
+          post "providers/:id/test" => "video_providers#test", :constraints => { id: /-?\d+/ }
+          post "providers/:id/set-default" => "video_providers#set_default",
+               :constraints => {
+                 id: /-?\d+/,
+               }
+          post "providers/:id/migrate" => "video_providers#migrate", :constraints => { id: /-?\d+/ }
         end
 
         resources :about, constraints: AdminConstraint.new, only: %i[index] do
@@ -1244,6 +1274,31 @@ Discourse::Application.routes.draw do
     post "uploads/abort-multipart" => "uploads#abort_multipart", :format => :json
     post "uploads/batch-presign-multipart-parts" => "uploads#batch_presign_multipart_parts",
          :format => :json
+
+    # Video platform
+    post "videos/direct-uploads" => "videos#create_direct_upload", :format => :json
+    post "videos/direct-uploads/:token/complete" => "videos#complete_direct_upload",
+         :format => :json
+    post "videos/direct-uploads/:token/tus" => "videos#open_resumable_upload", :format => :json
+    delete "videos/direct-uploads/:token" => "videos#cancel_direct_upload", :format => :json
+    post "videos/webhooks/:provider_id" => "video_webhooks#receive",
+         :constraints => {
+           provider_id: /-?\d+/,
+         }
+
+    # Open remote transcoder protocol (v1) JSON callbacks
+    post "videos/transcoder/jobs/:token/presign-outputs" =>
+           "video_transcoder_callbacks#presign_outputs",
+         :format => :json
+    post "videos/transcoder/jobs/:token/progress" => "video_transcoder_callbacks#progress",
+         :format => :json
+    post "videos/transcoder/jobs/:token/complete" => "video_transcoder_callbacks#complete",
+         :format => :json
+
+    # Video playback JSON endpoints
+    get "videos/:token/status" => "videos#status", :format => :json
+    post "videos/:token/playback" => "videos#playback", :format => :json
+    post "videos/:token/tracks" => "videos#create_track", :format => :json
 
     # used to download original images
     get "uploads/:site/:sha(.:extension)" => "uploads#show",

@@ -11,6 +11,7 @@ import {
   MISSING,
 } from "pretty-text/upload-short-url";
 import { NodeSelection } from "prosemirror-state";
+import DiscourseVideoPlayer from "discourse/components/discourse-video-player";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -27,6 +28,13 @@ function resolvedUrl(url) {
     : null;
 }
 
+// A video hosted by its provider, or whose uploaded file was pruned, has no file to play
+// as it was uploaded.
+function assetToPlay(shortUrl) {
+  const asset = lookupCachedUploadUrl(shortUrl).video_asset;
+  return asset && !asset.original_playable ? asset : null;
+}
+
 function videoThumbnailShortUrl(url) {
   return url?.match(/^(upload:\/\/[a-zA-Z0-9]+)(?:\.[a-z0-9]+)?$/i)?.[1];
 }
@@ -34,6 +42,7 @@ function videoThumbnailShortUrl(url) {
 export default class VideoNodeView extends Component {
   @service a11y;
 
+  @tracked asset;
   @tracked error;
   @tracked isActivated = false;
   @tracked isPlaybackRequested = false;
@@ -63,6 +72,7 @@ export default class VideoNodeView extends Component {
     this.#playPending = false;
     this.args.dom.classList.remove(
       "composer-video-node",
+      "--player",
       "ProseMirror-selectednode"
     );
     this.args.dom.classList.add("composer-image-node");
@@ -152,7 +162,9 @@ export default class VideoNodeView extends Component {
 
     return (
       event.target instanceof HTMLVideoElement ||
-      event.target.closest?.(".composer-video-node__play")
+      event.target.closest?.(
+        ".composer-video-node__play, .discourse-video-player"
+      )
     );
   }
 
@@ -168,6 +180,15 @@ export default class VideoNodeView extends Component {
     this.#load(node);
   }
 
+  @action
+  updateAsset(update) {
+    // The view is built again as the document changes, so what a player heard about the
+    // video is kept with the video.
+    if (this.asset) {
+      Object.assign(this.asset, update);
+    }
+  }
+
   async #load(node, { retryMissing = false } = {}) {
     const loadId = ++this.#loadId;
     this.error = null;
@@ -175,6 +196,7 @@ export default class VideoNodeView extends Component {
     this.poster = null;
 
     const sourceShortUrl = node.attrs.originalSrc;
+    this.#showAsset(assetToPlay(sourceShortUrl));
     const posterShortUrl = videoThumbnailShortUrl(sourceShortUrl);
     const shortUrls = [
       ...new Set(
@@ -203,6 +225,11 @@ export default class VideoNodeView extends Component {
       return false;
     }
 
+    this.#showAsset(assetToPlay(sourceShortUrl));
+    if (this.asset) {
+      return true;
+    }
+
     this.source =
       resolvedUrl(lookupCachedUploadUrl(sourceShortUrl).url) ?? this.source;
     this.poster =
@@ -222,6 +249,11 @@ export default class VideoNodeView extends Component {
     return true;
   }
 
+  #showAsset(asset) {
+    this.asset = asset;
+    this.args.dom.classList.toggle("--player", Boolean(asset));
+  }
+
   #setError(key, announcementLevel) {
     if (this.error === key) {
       return;
@@ -234,36 +266,43 @@ export default class VideoNodeView extends Component {
   }
 
   <template>
-    <video
-      aria-label={{@node.attrs.alt}}
-      class={{dConcatClass
-        "composer-video-node__video"
-        (unless this.isActivated "is-inactive")
-      }}
-      contenteditable="false"
-      controls
-      playsinline
-      poster={{this.poster}}
-      preload="metadata"
-      src={{if this.isPlaybackRequested this.source}}
-      {{didInsert this.setupVideo}}
-      {{on "click" this.selectVideo}}
-      {{on "error" this.handlePlaybackError}}
-      {{on "playing" this.activateVideo}}
-    ></video>
-    {{#if this.error}}
-      <div class="notice error composer-video-node__error">
-        {{dIcon "triangle-exclamation"}}
-        {{i18n this.error}}
-      </div>
-    {{/if}}
-    {{#unless this.isActivated}}
-      <DButton
-        class="btn-flat composer-video-node__play"
-        @action={{this.playVideo}}
-        @icon="play"
-        @title="play_video"
+    {{#if this.asset}}
+      <DiscourseVideoPlayer
+        @asset={{this.asset}}
+        @onAssetUpdate={{this.updateAsset}}
       />
-    {{/unless}}
+    {{else}}
+      <video
+        aria-label={{@node.attrs.alt}}
+        class={{dConcatClass
+          "composer-video-node__video"
+          (unless this.isActivated "is-inactive")
+        }}
+        contenteditable="false"
+        controls
+        playsinline
+        poster={{this.poster}}
+        preload="metadata"
+        src={{if this.isPlaybackRequested this.source}}
+        {{didInsert this.setupVideo}}
+        {{on "click" this.selectVideo}}
+        {{on "error" this.handlePlaybackError}}
+        {{on "playing" this.activateVideo}}
+      ></video>
+      {{#if this.error}}
+        <div class="notice error composer-video-node__error">
+          {{dIcon "triangle-exclamation"}}
+          {{i18n this.error}}
+        </div>
+      {{/if}}
+      {{#unless this.isActivated}}
+        <DButton
+          class="btn-flat composer-video-node__play"
+          @action={{this.playVideo}}
+          @icon="play"
+          @title="play_video"
+        />
+      {{/unless}}
+    {{/if}}
   </template>
 }

@@ -1510,6 +1510,8 @@ class TopicsController < ApplicationController
           preview_component_ids
           preview_hide_component_ids
           include_raw
+          t
+          v
         ],
         Discourse::LOCALE_PARAM,
         *additional_allowed_query_parameters,

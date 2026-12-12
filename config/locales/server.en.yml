@@ -2716,6 +2716,12 @@ en:
     composer_media_optimization_image_encode_quality: "JPG encode quality used in the re-encode process."
     composer_media_optimization_gif_conversion_threshold: "Minimum GIF file size in bytes to trigger client-side conversion to animated WEBP."
 
+    video_platform_enabled: "Enable the rebuilt adaptive video platform with pluggable video providers, CMAF/HLS streaming, and live processing."
+    video_max_duration_seconds: "Maximum allowed video duration in seconds for uploaded videos."
+    video_max_size_kb: "Maximum size of an uploaded video while {{setting:video_platform_enabled}} is on. At 0, a video is held to {{setting:max_attachment_size_kb}}, like any other file. A video uploaded through the site, rather than straight to a provider or to S3, is also held to the upload limit of the web server."
+    video_allow_original_download: "Allow users to download the fallback MP4 or original video file from the video player."
+    video_cdn_auth_mode: "How the CDN in front of the uploads store authorizes requests for the files of secure videos. With none, those files are fetched from the store through signed URLs instead of the CDN."
+    video_cdn_auth_secret: "Shared HMAC secret used to sign path-scoped CDN edge tokens when video_cdn_auth_mode is enabled."
     video_conversion_enabled: "Enable video conversion for uploaded video files. This allows videos to be converted to web-compatible formats."
     video_conversion_service: "The video conversion service to use for processing uploaded videos."
     mediaconvert_role_arn: "AWS IAM role ARN for MediaConvert service. Required when using AWS MediaConvert for video conversion."
@@ -6859,3 +6865,22 @@ en:
     errors:
       not_configured: "Discourse ID is not configured. Please enable Discourse ID first."
       regenerate_failed: "Failed to regenerate credentials. Please try again later."
+
+  video_platform:
+    errors:
+      direct_upload_not_configured: "Direct video uploads are not configured for the active video provider."
+      quota_exceeded: "Monthly video encoding credit allowance has been reached."
+      unsupported_video_format: "This video format is not supported."
+      duration_exceeded: "Video exceeds the maximum allowed duration of %{max_seconds} seconds."
+      invalid_vtt: "Caption track must be valid WebVTT starting with WEBVTT."
+      cannot_delete_seeded_provider: "Hosting-managed seeded video providers cannot be deleted."
+      cannot_delete_provider_with_videos: "This provider still has videos. Migrate them to another provider or delete them first."
+      cannot_delete_provider_during_cleanup: "Videos that were migrated away are still being removed from this provider. Try again in an hour."
+      same_migration_provider: "Target provider must be different from the source provider."
+      adapter_has_videos: "can't be changed while the provider has videos. Create another provider and migrate the videos to it."
+      adapter_has_cleanup_pending: "can't be changed while videos that were migrated away are still being removed from the provider. Try again in an hour."
+      missing_provider_settings: "These settings are required: %{settings}"
+      upload_in_use: "This video is already in use, so its upload can't be cancelled."
+      upload_already_started: "This video's upload has already started."
+      secure_playback_not_configured: "The video provider is not set up to restrict who can play a video, which this site requires."
+      provider_unavailable: "The video provider could not accept the upload. Try again later."

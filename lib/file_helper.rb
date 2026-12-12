@@ -22,6 +22,16 @@ class FileHelper
     filename.match?(supported_video_regexp)
   end
 
+  # Videos can be given a size limit of their own while the video platform is on.
+  def self.max_attachment_size_kb(filename)
+    video_limit = SiteSetting.video_max_size_kb
+    if video_limit > 0 && SiteSetting.video_platform_enabled && is_supported_video?(filename.to_s)
+      video_limit
+    else
+      SiteSetting.max_attachment_size_kb
+    end
+  end
+
   def self.is_supported_audio?(filename)
     filename.match?(supported_audio_regexp)
   end

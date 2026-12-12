@@ -4116,6 +4116,12 @@ RSpec.describe TopicsController do
       )
     end
 
+    it "keeps the time and the video a link asks for when redirecting to the correct slug" do
+      get "/t/wrong-slug/#{topic.id}/2", params: { t: 83, v: 2 }
+
+      expect(response).to redirect_to("#{topic.relative_url}/2?t=83&v=2")
+    end
+
     context "with registered redirect_to_correct_topic_additional_query_parameters" do
       let(:modifier_block) { Proc.new { |allowed_params| allowed_params << :silly_param } }
 

@@ -372,6 +372,8 @@ module Email
             next
           end
 
+          next if !original_upload.stored?
+
           optimized_1X = original_upload.optimized_images.first
 
           if FileHelper.is_supported_image?(original_upload.original_filename)

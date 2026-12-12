@@ -210,6 +210,72 @@ module(
       );
     });
 
+    test("a video with no file to play is shown in the site's video player", async function (assert) {
+      const markdown = "![Hosted clip|video](upload://hostedVideoHash.mp4)";
+      pretender.post("/uploads/lookup-urls", () =>
+        response([
+          {
+            short_url: "upload://hostedVideoHash.mp4",
+            url: "/uploads/short-url/hostedVideoHash.mp4",
+            short_path: "/uploads/short-url/hostedVideoHash.mp4",
+            video_asset: {
+              token: "tok_hosted_1",
+              state: "processing",
+              progress_percent: 40,
+              original_playable: false,
+            },
+          },
+        ])
+      );
+
+      const [editor] = await setupRichEditor(assert, markdown);
+
+      assert
+        .dom(".composer-video-node.--player .discourse-video-player")
+        .hasAttribute(
+          "data-video-state",
+          "processing",
+          "the player shows where the video is at"
+        );
+      assert
+        .dom(".composer-video-node__play")
+        .doesNotExist("the file is not offered for playback");
+      assert.strictEqual(
+        editor.value,
+        markdown,
+        "rendering the player preserves the markdown"
+      );
+    });
+
+    test("a transcoded video whose file is still there plays from the file", async function (assert) {
+      pretender.post("/uploads/lookup-urls", () =>
+        response([
+          {
+            short_url: "upload://transcodedVideoHash.mp4",
+            url: "/uploads/transcoded.mp4",
+            short_path: "/uploads/short-url/transcodedVideoHash.mp4",
+            video_asset: {
+              token: "tok_local_1",
+              state: "ready",
+              original_playable: true,
+            },
+          },
+        ])
+      );
+
+      await setupRichEditor(
+        assert,
+        "![Local clip|video](upload://transcodedVideoHash.mp4)"
+      );
+
+      assert
+        .dom(".composer-video-node__play")
+        .exists("the file is offered for playback");
+      assert
+        .dom(".composer-video-node .discourse-video-player")
+        .doesNotExist("the site's video player is not needed");
+    });
+
     test("video player ignores a poster that resolves to the video", async function (assert) {
       // With no generated thumbnail, the extensionless short URL resolves to
       // the video upload itself.
