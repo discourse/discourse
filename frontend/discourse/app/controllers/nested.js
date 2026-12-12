@@ -82,14 +82,14 @@ export default class NestedController extends Controller {
   // Populated by NestedPostChildren on every mutation, read on restoration.
   @tracked fetchedChildrenCache = new Map();
 
+  // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
+  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
+  @tracked scrollAnchor = null;
+
   // Externalized expansion state: postNumber → { expanded, collapsed }
   // Components read on construction, write on toggle.
   // Persisted across back/forward navigations via NestedViewCache.
   expansionState = new Map();
-
-  // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
-  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
-  scrollAnchor = null;
 
   // Measured/cloaked root heights from the previous visit for exact pre-cloaking on restore
   /** @type {Record<number, number> | null} */
@@ -748,6 +748,11 @@ export default class NestedController extends Controller {
     }
   }
 
+  scrollAnchorForRefresh(cacheKey) {
+    const request = this.#rootRefreshRequest;
+    return request?.cacheKey === cacheKey ? request.scrollAnchor : null;
+  }
+
   rootPageForRefresh(topicId, sort) {
     const request = this.#rootRefreshRequest;
 
@@ -1033,6 +1038,10 @@ export default class NestedController extends Controller {
       this.topic &&
       ["deleted", "recovered"].includes(data.type)
     ) {
+      const scrollAnchor = getOwner(this)
+        .lookup("route:topic.fromParams")
+        .captureLiveScrollAnchor();
+
       if (data.type === "deleted") {
         this.#markPostDeletedLocally(data.id);
 
@@ -1041,13 +1050,13 @@ export default class NestedController extends Controller {
         }
       }
 
-      const request = this.contextMode
-        ? null
-        : {
-            topicId: this.topic.id,
-            sort: this.sort,
-            page: this.page,
-          };
+      const request = {
+        topicId: this.topic.id,
+        sort: this.sort,
+        page: this.contextMode ? 0 : this.page,
+        cacheKey: this.#cacheKey(),
+        scrollAnchor,
+      };
 
       this.#rootRefreshRequest = request;
 

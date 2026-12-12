@@ -297,6 +297,11 @@ export default class TopicFromParams extends DiscourseRoute {
     return true;
   }
 
+  captureLiveScrollAnchor() {
+    const anchor = this.#findScrollAnchor({ relative: true });
+    return anchor ? { ...anchor, liveRefresh: true } : null;
+  }
+
   #nestedRequestMeta(topic, params, queryParams) {
     const sort =
       queryParams.sort ||
@@ -386,7 +391,9 @@ export default class TopicFromParams extends DiscourseRoute {
 
     await Topic.applyTransformations([params._nested.topic]);
 
-    const scrollAnchor = this.#loadScrollAnchor(cacheKey);
+    const scrollAnchor =
+      this.controllerFor("nested").scrollAnchorForRefresh(cacheKey) ??
+      this.#loadScrollAnchor(cacheKey);
     if (scrollAnchor) {
       this._restoringFromCache = {
         expansionState: new Map(),
@@ -576,9 +583,11 @@ export default class TopicFromParams extends DiscourseRoute {
     }
 
     if (restoringFromCache?.scrollAnchor) {
-      schedule("afterRender", () =>
-        this.#restoreScrollAnchor(restoringFromCache.scrollAnchor)
-      );
+      if (!restoringFromCache.scrollAnchor.liveRefresh) {
+        schedule("afterRender", () =>
+          this.#restoreScrollAnchor(restoringFromCache.scrollAnchor)
+        );
+      }
     } else if (!model.contextMode) {
       schedule("afterRender", () => window.scrollTo(0, 0));
     }
@@ -597,6 +606,8 @@ export default class TopicFromParams extends DiscourseRoute {
     if (element) {
       const rect = element.getBoundingClientRect();
       window.scrollTo(0, window.scrollY + rect.top - anchor.offsetFromTop);
+    } else if (Number.isFinite(anchor.fallbackScrollY)) {
+      window.scrollTo(0, anchor.fallbackScrollY);
     }
   }
 
@@ -622,7 +633,7 @@ export default class TopicFromParams extends DiscourseRoute {
     controller.saveToCache(anchor);
   }
 
-  #findScrollAnchor() {
+  #findScrollAnchor({ relative = false } = {}) {
     const articles = document.querySelectorAll(
       ".nested-post [data-post-number]"
     );
@@ -634,14 +645,17 @@ export default class TopicFromParams extends DiscourseRoute {
         continue;
       }
 
-      const rect = el.getBoundingClientRect();
+      const element = relative ? el.closest(".nested-post") || el : el;
+      const rect = element.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = {
           postNumber: Number(el.dataset.postNumber),
           offsetFromTop: rect.top,
-          scrollY: window.scrollY,
+          ...(relative
+            ? { fallbackScrollY: window.scrollY }
+            : { scrollY: window.scrollY }),
         };
       }
     }

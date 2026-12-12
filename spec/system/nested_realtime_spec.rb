@@ -130,6 +130,131 @@ RSpec.describe "Nested view real-time updates" do
       expect(page).to have_content("Child reply to withdraw")
     end
 
+    it "preserves the viewport anchor during withdrawal and recovery in another branch" do
+      additional_roots =
+        18.times.map do |index|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: user,
+            raw: "Additional root reply for viewport testing #{index}",
+            reply_to_post_number: nil,
+          )
+        end
+
+      nested_view.visit_nested(topic, query: "sort=old")
+
+      expect(nested_view).to have_post(child_reply)
+
+      anchor = additional_roots[6]
+
+      expect(nested_view).to have_root_post(anchor)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      selector = ".nested-post [data-post-number='#{anchor.post_number}']"
+
+      wait_for_browser_condition(<<~JS, selector)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          if (!element) {
+            return false;
+          }
+
+          const offset = element.getBoundingClientRect().top;
+
+          if (Math.abs(offset - 10) > 2) {
+            window.scrollTo({
+              top: window.scrollY + offset - 10,
+              behavior: "instant",
+            });
+            return false;
+          }
+
+          return window.scrollY > 500;
+        })()
+      JS
+
+      expected_offset =
+        page.evaluate_script(
+          "document.querySelector(arguments[0]).getBoundingClientRect().top",
+          selector,
+        )
+
+      page.execute_script(<<~JS)
+        for (const key of Object.keys(sessionStorage)) {
+          if (key.startsWith("nested-view-scroll:")) {
+            sessionStorage.removeItem(key);
+          }
+        }
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(child_reply)
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+
+      actual_offset =
+        page.evaluate_script(
+          "document.querySelector(arguments[0]).getBoundingClientRect().top",
+          selector,
+        )
+
+      expect(actual_offset).to be_within(15).of(expected_offset)
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(child_reply)
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+
+      recovered_offset =
+        page.evaluate_script(
+          "document.querySelector(arguments[0]).getBoundingClientRect().top",
+          selector,
+        )
+
+      expect(recovered_offset).to be_within(15).of(expected_offset)
+    end
+
     it "preserves loaded root pages after withdrawal and recovery in another branch" do
       additional_roots =
         22.times.map do |index|
