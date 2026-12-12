@@ -139,6 +139,7 @@ RSpec.describe "Editable form submissions" do
       "type" => "tag-chooser",
       "attributes" => {
         "multiple" => false,
+        "none_label" => "No game",
       },
       "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
     }
@@ -173,12 +174,12 @@ RSpec.describe "Editable form submissions" do
     topic_page.click_post_action_button(form_post, :edit)
     expect(page).to have_select("game", options: ["ALTERNATE"])
     expect(page).to have_select("single", selected: "Saved tag unavailable")
-    select "ALTERNATE", from: "single"
+    select "No game", from: "single"
     find("input[name='description']").fill_in(with: "An updated description.")
     composer.submit
     expect(composer).to be_closed
     expect(form_post.reload.form_submission.answers).to eq(
-      answers.merge("description" => "An updated description.", "single" => "ALTERNATE"),
+      answers.merge("description" => "An updated description.", "single" => ""),
     )
   end
 

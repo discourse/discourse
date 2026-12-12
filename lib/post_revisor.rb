@@ -807,6 +807,7 @@ class PostRevisor
   def remove_flags_and_unhide_post
     return if @opts[:deleting_post] || @opts[:recovering_post]
     return unless editing_a_flagged_and_hidden_post?
+    return if post_changes.key?("form_data") && !post_changes.key?("raw")
 
     flaggers = []
     @post

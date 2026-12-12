@@ -200,10 +200,13 @@ export default class TagChooserField extends Component {
           <option disabled selected value="">{{i18n
               "form_templates.unavailable_tag"
             }}</option>
+          {{#if (and @attributes.none_label (not @validations.required))}}
+            <option value="">{{@attributes.none_label}}</option>
+          {{/if}}
         {{else if @attributes.none_label}}
           <option
             class="form-template-field__multi-select-placeholder"
-            disabled={{not this.selectedTags.length}}
+            disabled={{and this.required (not this.selectedTags.length)}}
             selected={{if this.selectedTags.length "" "selected"}}
             value=""
           >{{@attributes.none_label}}</option>

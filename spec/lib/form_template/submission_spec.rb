@@ -83,10 +83,7 @@ RSpec.describe FormTemplate::Submission do
         submission.rewrite_answers { |text| text.gsub("Second", "Third").gsub("first", "last") }
 
       expect(rewritten.answers).to eq(
-        answers.merge(
-          "description" => "First paragraph\n\n**Third paragraph**",
-          "options" => %w[last second],
-        ),
+        answers.merge("description" => "First paragraph\n\n**Third paragraph**"),
       )
       expect(rewritten.to_h["definition"]).to eq(submission.to_h["definition"])
       expect(rewritten.render).to eq("## Invitation\nFirst paragraph\n\n**Third paragraph**")

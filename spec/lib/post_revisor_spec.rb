@@ -743,6 +743,14 @@ describe PostRevisor do
 
       before { SiteSetting.editing_grace_period = 1.minute }
 
+      it "does not unhide a flagged post when only omitted answers change" do
+        post.update!(hidden: true, hidden_reason_id: Post.hidden_reasons[:flag_threshold_reached])
+        changed = submission.with_answers(submission.answers.merge("confirmed" => true))
+        PostRevisor.new(post).revise!(post.user, { raw: changed.render, form_data: changed.to_h })
+        expect(post.reload.form_submission.answers).to eq(changed.answers)
+        expect(post).to be_hidden
+      end
+
       it "rejects an in-flight form edit after an ownership transfer" do
         pending = Post.find(post.id)
         editor = Fabricate(:admin)

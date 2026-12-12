@@ -6,12 +6,21 @@ RSpec.describe Jobs::UpdateHotlinkedRaw do
   let(:template) do
     Fabricate(
       :form_template,
-      template: [{ id: "image", type: "composer" }].as_json.to_yaml,
+      template: [
+        { id: "image", type: "composer" },
+        { id: "source", type: "input", validations: { type: "url" } },
+      ].as_json.to_yaml,
       output_template: "An invitation: {{ answers.image }}",
     )
   end
   let(:submission) do
-    FormTemplate::Submission.from_template(template, answers: { "image" => "![game](#{url})" })
+    FormTemplate::Submission.from_template(
+      template,
+      answers: {
+        "image" => "![game](#{url})",
+        "source" => url,
+      },
+    )
   end
   let(:post) do
     post = create_post(raw: submission.render, form_data: submission.to_h)
@@ -30,6 +39,7 @@ RSpec.describe Jobs::UpdateHotlinkedRaw do
     expect(post.raw).to include(upload.short_url)
     expect(post.raw).not_to include(url)
     expect(post.form_submission.answers["image"]).to include(upload.short_url)
+    expect(post.form_submission.answers["source"]).to eq(url)
   end
 
   it "falls back to markdown editing when the rewritten answers outgrow the size cap" do

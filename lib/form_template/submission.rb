@@ -116,15 +116,11 @@ class FormTemplate::Submission
 
   def rewrite_answers
     data = to_h
-    data["answers"].transform_values! do |value|
-      case value
-      when String
-        yield(value)
-      when Array
-        value.map { |item| item.is_a?(String) ? yield(item) : item }
-      else
-        value
-      end
+    data["definition"]["fields"].each do |field|
+      next if %w[composer textarea upload].exclude?(field["type"])
+      id = field["id"]
+      value = data["answers"][id]
+      data["answers"][id] = yield(value) if value.is_a?(String)
     end
     self.class.new(data, validate: false)
   end
