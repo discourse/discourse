@@ -12,7 +12,8 @@ class SiteSettings::DefaultsProvider
     @site_setting = site_setting
     @defaults = {}
     @defaults[DEFAULT_LOCALE_SYM] = {}
-    @active_upcoming_change_overrides = Set.new
+    @active_upcoming_change_overrides = {}
+    @plugin_overrides = {}
   end
 
   def load_setting(name_arg, value, locale_defaults)
@@ -29,11 +30,13 @@ class SiteSettings::DefaultsProvider
   end
 
   def activate_upcoming_change_override(upcoming_change_setting)
-    @active_upcoming_change_overrides.add(upcoming_change_setting.to_sym)
+    (@active_upcoming_change_overrides[current_site] ||= Set.new).add(
+      upcoming_change_setting.to_sym,
+    )
   end
 
   def deactivate_upcoming_change_override(upcoming_change_setting)
-    @active_upcoming_change_overrides.delete(upcoming_change_setting.to_sym)
+    @active_upcoming_change_overrides[current_site]&.delete(upcoming_change_setting.to_sym)
   end
 
   def db_all
@@ -50,16 +53,44 @@ class SiteSettings::DefaultsProvider
     end
   end
 
+  def refresh_plugin_overrides!
+    site = current_site
+    providers = DiscoursePluginRegistry.site_setting_default_override_providers
+    if providers.empty?
+      @plugin_overrides.delete(site)
+      return
+    end
+
+    overrides = {}
+    providers.each do |provider|
+      raw = provider.call
+      next if raw.blank?
+
+      raw.each do |name, value|
+        name = name.to_sym
+        next if value.nil? || !has_key?(name)
+
+        overrides[name] = @site_setting.type_supervisor.to_rb_value(name, value)
+      end
+    end
+
+    @plugin_overrides[site] = overrides.freeze
+  end
+
   def all(locale = nil, include_upcoming_changes_overrides: true)
     result = all_clean(locale)
 
-    if include_upcoming_changes_overrides
+    if !@plugin_overrides.empty? && (overrides = @plugin_overrides[current_site]) &&
+         !overrides.empty?
+      result.merge!(overrides)
+    end
+
+    if include_upcoming_changes_overrides && !@active_upcoming_change_overrides.empty? &&
+         (active = @active_upcoming_change_overrides[current_site]) && !active.empty?
       # Only support upcoming change default overrides on default locale for now,
       # we can come back to this later if we need the extra complexity.
       @site_setting.upcoming_change_default_overrides.each do |setting_name, override|
-        result[setting_name] = override[:new_default] if @active_upcoming_change_overrides.include?(
-          override[:upcoming_change],
-        )
+        result[setting_name] = override[:new_default] if active.include?(override[:upcoming_change])
       end
     end
 
@@ -69,16 +100,23 @@ class SiteSettings::DefaultsProvider
   def upcoming_change_override_metadata(setting_name)
     setting_name = setting_name.to_sym
     upcoming_change_default_override = @site_setting.upcoming_change_default_overrides[setting_name]
+    active = @active_upcoming_change_overrides[current_site]
 
     if upcoming_change_default_override.blank? ||
-         !@active_upcoming_change_overrides.include?(
-           upcoming_change_default_override[:upcoming_change],
-         )
+         !active&.include?(upcoming_change_default_override[:upcoming_change])
       return
     end
 
+    overrides = @plugin_overrides[current_site]
+    old_default =
+      if overrides&.key?(setting_name)
+        overrides[setting_name]
+      else
+        @defaults[DEFAULT_LOCALE_SYM][setting_name]
+      end
+
     {
-      old_default: @defaults[DEFAULT_LOCALE_SYM][setting_name].to_s,
+      old_default: old_default.to_s,
       new_default: upcoming_change_default_override[:new_default].to_s,
       change_setting_name: upcoming_change_default_override[:upcoming_change].to_sym,
     }
@@ -115,7 +153,7 @@ class SiteSettings::DefaultsProvider
     @defaults[DEFAULT_LOCALE_SYM].key?(name)
   end
 
-  def current_db
-    RailsMultisite::ConnectionManagement.current_db
+  def current_site
+    @site_setting.provider.current_site
   end
 end

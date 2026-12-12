@@ -255,6 +255,27 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
   end
 
+  # Overrides default values for site settings. Use this API when a plugin needs
+  # to change site setting defaults without modifying database values.
+  #
+  # Call at the top level of plugin.rb (outside after_initialize).
+  # The block must not read SiteSetting or plugin.enabled?.
+  #
+  # @yieldreturn [Hash<Symbol, Object>, nil] Setting names mapped to default values.
+  #
+  # @example
+  #   register_site_setting_default_overrides do
+  #     { title: "My Forum", max_post_length: 16000 }
+  #   end
+  #
+  # @return [Proc]
+  def register_site_setting_default_overrides(&block)
+    raise ArgumentError, "register_site_setting_default_overrides requires a block" if !block
+
+    DiscoursePluginRegistry.site_setting_default_override_providers << block
+    block
+  end
+
   # Adds per-request data to PreloadStore under "<plugin name>:<key>".
   # The block receives the request's guardian and returns a JSON-serializable
   # value, or nil to omit the entry. Disabled plugins are skipped.

@@ -636,6 +636,7 @@ module SiteSettingExtension
         new_modified = new_current_hash.dup
 
         refresh_site_setting_group_ids!
+        defaults.refresh_plugin_overrides!
 
         defaults_view =
           defaults.all(new_current_hash[:default_locale], include_upcoming_changes_overrides: false)

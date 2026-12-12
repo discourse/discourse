@@ -159,25 +159,220 @@ RSpec.describe SiteSettings::DefaultsProvider do
   end
 
   describe "plugin modifier" do
-    before { settings.setting(:my_setting, "defaultval") }
+    before do
+      settings.setting(:my_setting, "defaultval", locale_default: { zh_CN: "cn_default" })
+      settings.setting(:other_setting, "otherval")
+      settings.setting(:int_setting, 10)
+      settings.setting(:bool_setting, true)
+    end
 
     class TestFilterPlugInstance < Plugin::Instance
     end
 
     let(:plugin_instance) { TestFilterPlugInstance.new }
+    let(:registered_override_providers) { [] }
+    let(:registered_modifiers) { [] }
+
+    after do
+      registered_override_providers.each do |provider|
+        DiscoursePluginRegistry.site_setting_default_override_providers.delete(provider)
+      end
+      registered_modifiers.each do |instance, name, block|
+        DiscoursePluginRegistry.unregister_modifier(instance, name, &block)
+      end
+    end
+
+    def register_override_provider(&block)
+      provider = plugin_instance.register_site_setting_default_overrides(&block)
+      registered_override_providers << provider
+      provider
+    end
 
     it "can change defaults" do
       expect(settings.defaults.get(:my_setting)).to eq "defaultval"
       expect(settings.defaults.all[:my_setting]).to eq "defaultval"
 
-      plugin_instance.register_modifier(:site_setting_defaults) do |defaults|
-        defaults.merge({ my_setting: "overridden default" })
-      end
+      block = proc { |defaults| defaults.merge({ my_setting: "overridden default" }) }
+      plugin_instance.register_modifier(:site_setting_defaults, &block)
+      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
 
       expect(settings.defaults.get(:my_setting)).to eq "overridden default"
       expect(settings.defaults.all[:my_setting]).to eq "overridden default"
-    ensure
-      DiscoursePluginRegistry.reset!
+    end
+
+    it "raises ArgumentError when register_site_setting_default_overrides is called without a block" do
+      expect { plugin_instance.register_site_setting_default_overrides }.to raise_error(
+        ArgumentError,
+      )
+    end
+
+    it "evaluates register_site_setting_default_overrides on refresh! and caches them across reads" do
+      calls = 0
+      register_override_provider do
+        calls += 1
+        { my_setting: "overridden default", bool_setting: false }
+      end
+
+      settings.refresh!
+      expect(calls).to eq(1)
+
+      expect(settings.defaults.get(:my_setting)).to eq("overridden default")
+      expect(settings.defaults.get(:my_setting, :zh_CN)).to eq("overridden default")
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+      expect(settings.defaults.get(:other_setting)).to eq("otherval")
+      expect(settings.defaults.all[:my_setting]).to eq("overridden default")
+      expect(settings.my_setting).to eq("overridden default")
+      expect(settings.bool_setting).to eq(false)
+      expect(calls).to eq(1)
+    end
+
+    it "coerces values via TypeSupervisor, normalizes string keys, and ignores unknown settings" do
+      register_override_provider do
+        { "int_setting" => "42", "bool_setting" => "false", "nonexistent_setting" => "ignored" }
+      end
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:int_setting)).to eq(42)
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+      expect(settings.defaults.all).not_to have_key(:nonexistent_setting)
+      expect(settings.defaults.all).not_to have_key("int_setting")
+    end
+
+    it "composes multiple register_site_setting_default_overrides providers in registration order" do
+      register_override_provider { { my_setting: "first", other_setting: "from_first" } }
+      register_override_provider { nil }
+      register_override_provider { { my_setting: "second", bool_setting: false } }
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("second")
+      expect(settings.defaults.get(:other_setting)).to eq("from_first")
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+    end
+
+    it "composes register_site_setting_default_overrides before :site_setting_defaults" do
+      register_override_provider do
+        { my_setting: "from_overrides", other_setting: "from_overrides" }
+      end
+
+      block =
+        proc { |defaults| defaults.merge(my_setting: "#{defaults[:my_setting]}_and_modifier") }
+      plugin_instance.register_modifier(:site_setting_defaults, &block)
+      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("from_overrides_and_modifier")
+      expect(settings.defaults.get(:other_setting)).to eq("from_overrides")
+    end
+
+    it "skips nil values returned by providers" do
+      register_override_provider { { my_setting: nil, int_setting: nil, bool_setting: nil } }
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("defaultval")
+      expect(settings.defaults.get(:int_setting)).to eq(10)
+      expect(settings.defaults.get(:bool_setting)).to eq(true)
+    end
+
+    it "isolates cached overrides by provider.current_site" do
+      site_a_provider = TestLocalProcessProvider.new
+      site_a_provider.current_site = "site_a"
+      site_settings = new_settings(site_a_provider)
+      site_settings.setting(:my_setting, "yaml_default")
+
+      register_override_provider { { my_setting: "for_#{site_a_provider.current_site}" } }
+
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_a")
+
+      site_a_provider.current_site = "site_b"
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_b")
+
+      site_a_provider.current_site = "site_a"
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_a")
+    end
+
+    it "applies active upcoming change default overrides after plugin default overrides" do
+      settings.setting(:suggested_topics_max_days_old, 365)
+      settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          suggested_topics_max_days_old: {
+            new_default: 1000,
+            upcoming_change: :increase_suggested_topics_max_days_old_default,
+          },
+        },
+      )
+
+      register_override_provider { { suggested_topics_max_days_old: 90 } }
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(false)
+      settings.refresh!
+      expect(settings.suggested_topics_max_days_old).to eq(90)
+      expect(settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(true)
+      settings.refresh!
+      expect(settings.suggested_topics_max_days_old).to eq(1000)
+      expect(settings.defaults.get(:suggested_topics_max_days_old)).to eq(1000)
+      expect(
+        settings.defaults.upcoming_change_override_metadata(:suggested_topics_max_days_old),
+      ).to eq(
+        old_default: "90",
+        new_default: "1000",
+        change_setting_name: :increase_suggested_topics_max_days_old_default,
+      )
+      expect(
+        settings.defaults.all(include_upcoming_changes_overrides: false)[
+          :suggested_topics_max_days_old
+        ],
+      ).to eq(90)
+    end
+
+    it "isolates active upcoming change overrides per site when plugin overrides are present" do
+      site_provider = TestLocalProcessProvider.new
+      site_provider.current_site = "site_a"
+      site_settings = new_settings(site_provider)
+      site_settings.setting(:suggested_topics_max_days_old, 365)
+      site_settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          suggested_topics_max_days_old: {
+            new_default: 1000,
+            upcoming_change: :increase_suggested_topics_max_days_old_default,
+          },
+        },
+      )
+
+      register_override_provider { { suggested_topics_max_days_old: 90 } }
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(false)
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
+
+      site_provider.current_site = "site_b"
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(true)
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(1000)
+
+      site_provider.current_site = "site_a"
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
     end
   end
 
