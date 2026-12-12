@@ -1033,28 +1033,56 @@ module(
       }
     });
 
-    test("a filter change still waits for the debounce", async function (assert) {
+    test("a filter change waits for the debounce, but clearing the search does not", async function (assert) {
+      const one = [{ id: 1, name: "One" }];
+      const top = [{ id: 9, name: "Top" }];
+      const later = (rows) =>
+        new Promise((resolve) => setTimeout(() => resolve(rows), 50));
       const cases = [
         {
           name: "an async loader",
-          result: () => Promise.resolve([{ id: 1, name: "One" }]),
+          result: (filter) => (filter ? Promise.resolve(one) : later(top)),
           debounce: undefined,
+          sentAtOnce: false,
           message:
             "the new query is not sent while the reader may still be typing",
+          clearedRows: ["1"],
+          clearedMessage: "the previous rows stay while the answer loads",
         },
         {
           name: "a synchronous loader with an explicit debounce",
-          result: () => [{ id: 1, name: "One" }],
+          result: (filter) => (filter ? one : top),
           debounce: true,
+          sentAtOnce: false,
           message: "the consumer's delay wins",
+          clearedRows: ["9"],
+          clearedMessage: "the first render after clearing shows its answer",
+        },
+        {
+          name: "a loader that answers only the empty search at once",
+          result: (filter) => (filter ? Promise.resolve(one) : top),
+          debounce: undefined,
+          sentAtOnce: true,
+          message:
+            "its last answer came at once, so the new query is asked at once",
+          clearedRows: ["9"],
+          clearedMessage: "the first render after clearing shows its answer",
         },
       ];
 
-      for (const { name, result, debounce, message } of cases) {
+      for (const {
+        name,
+        result,
+        debounce,
+        sentAtOnce,
+        message,
+        clearedRows,
+        clearedMessage,
+      } of cases) {
         const filters = [];
         const load = (filter) => {
           filters.push(filter);
-          return result();
+          return result(filter);
         };
 
         await render(
@@ -1072,7 +1100,11 @@ module(
         await new Promise((resolve) => setTimeout(resolve, 0));
         await rerender();
 
-        assert.false(filters.includes("on"), `${name}: ${message}`);
+        assert.strictEqual(
+          filters.includes("on"),
+          sentAtOnce,
+          `${name}: ${message}`
+        );
 
         await settled();
 
@@ -1081,6 +1113,22 @@ module(
           "on",
           `${name}: it is sent once the debounce ends`
         );
+
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+
+        assert.strictEqual(
+          filters.at(-1),
+          "",
+          `${name}: clearing the search asks for it at once`
+        );
+        await rerender();
+        assert.deepEqual(
+          findAll("[role='option']").map((option) => option.dataset.value),
+          clearedRows,
+          `${name}: ${clearedMessage}`
+        );
+        await settled();
       }
     });
 

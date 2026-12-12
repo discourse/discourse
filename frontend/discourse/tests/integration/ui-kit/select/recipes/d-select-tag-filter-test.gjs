@@ -699,7 +699,7 @@ module(
         }
       });
 
-      test("the shortcuts lead browsing and leave a search", async function (assert) {
+      test("the shortcuts lead browsing, leave a search and come back with the top tags", async function (assert) {
         // One id is one tag, so the search rows must not reuse the held tag's id.
         stubSearch(ROWS.map((row) => ({ ...row, id: row.id + 10 })));
         const tag = { id: 1, name: "alpha", slug: "alpha" };
@@ -726,6 +726,28 @@ module(
           optionNamed(i18n("tagging.selector_no_tags")),
           undefined,
           "no shortcut in a search"
+        );
+
+        // Dispatched raw: `fillIn` awaits `settled()`, which would hide a frame of old rows.
+        const input = find(".d-select__panel input");
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await rerender();
+        assert.deepEqual(
+          findAll("[role='option']")
+            .map((row) => row.textContent.trim())
+            .slice(0, 3),
+          [
+            i18n("tagging.selector_remove_filter"),
+            i18n("tagging.selector_no_tags"),
+            "zeta",
+          ],
+          "the first render after clearing shows the shortcuts above the top tags"
+        );
+        assert.strictEqual(
+          optionNamed("bug"),
+          undefined,
+          "no row from the search stays"
         );
       });
     });

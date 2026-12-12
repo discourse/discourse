@@ -168,7 +168,9 @@ compares by its elements, so an equal array built on every render doesn't reload
 compare by identity.
 
 `@minChars` waits for that many characters before searching. A loader that answers with a promise
-waits for the user to stop typing (`@debounce`). One that answers at once filters at once.
+waits for the user to stop typing (`@debounce`). One that answers at once filters at once. Clearing
+the search never waits, so a loader that answers the empty search at once shows its answer with
+the keystroke.
 
 While a new search loads, the previous results stay on screen. Placeholder rows replace them if
 the answer is slow. They replace them at once when the results come from another source: after

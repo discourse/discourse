@@ -440,13 +440,13 @@ export class PagedSource {
   /**
    * Asks the loader for the current query's first page now, outside render. A synchronous answer
    * is stored at once, so the list renders it instead of the previous query's rows. A promise or
-   * a throw is left for the list's own request, so the loader is never asked twice. Only a loader
-   * that last answered synchronously is asked here, so a promise means the rows on screen came
-   * from another source.
+   * a throw is left for the list's own request, so the loader is never asked twice. A promise
+   * after a synchronous answer means the rows on screen came from another source.
    */
   loadNow(): void {
     const query = this.#state.query;
     const filter = this.#state.filter;
+    const wasSynchronous = this.#answeredSynchronously;
     const controller = new AbortController();
     let answer: ReturnType<NonNullable<SelectEngineInit["load"]>>;
     try {
@@ -463,7 +463,7 @@ export class PagedSource {
       Promise.resolve(answer).catch(() => {});
       query.started = () => answer;
       query.startedAbort = controller;
-      query.replacesRows = true;
+      query.replacesRows = wasSynchronous;
       return;
     }
     this.#acceptPage(query, answer as SelectLoadResult);
