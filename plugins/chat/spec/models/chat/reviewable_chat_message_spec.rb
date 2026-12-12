@@ -29,6 +29,17 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(notification.url).to eq("/review/#{reviewable.id}")
   end
 
+  it "lets staff resolve a message whose chat channel was already removed" do
+    Jobs.run_immediately!
+
+    chat_channel.trash!(moderator)
+
+    expect {
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+    }.not_to change { Topic.where(archetype: Archetype.private_message).count }
+    expect(chat_message.reload.deleted_at).to be_present
+  end
+
   describe "#actions_for" do
     it "requires classification for restrictive chat actions" do
       reviewable.update!(target_created_by: user)
@@ -94,28 +105,49 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         }.not_to change(DsaStatementOfRecord, :count)
       end
 
-      it "classifies the statement while deleting the flagged message" do
-        result =
-          reviewable.perform(
-            moderator,
-            :agree_and_delete,
-            dsa_classification: {
-              community_rule: {
-                "ground" => "Be respectful",
-                "explanation" => "Personal attacks are not allowed.",
-              },
-              category: "STATEMENT_CATEGORY_OTHER_VIOLATION_TC",
-            },
-          )
+      it "classifies the removal and tells the author why the message was removed" do
+        Jobs.run_immediately!
 
-        expect(result).to be_success
+        SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+        SiteSetting.site_contact_group_name = Fabricate(:group).id.to_s
+        upload = Fabricate(:upload)
+        chat_message.update!(message: "First line\rSecond line", uploads: [upload])
+        reviewable.add_score(moderator, ReviewableScore.types[:inappropriate])
+        classification = {
+          community_rule: {
+            "ground" => "Be respectful",
+            "explanation" => "Personal attacks are not allowed.",
+          },
+          category: "STATEMENT_CATEGORY_OTHER_VIOLATION_TC",
+        }
+
+        expect {
+          expect(
+            reviewable.perform(moderator, :agree_and_delete, dsa_classification: classification),
+          ).to be_success
+        }.to change { Topic.where(archetype: Archetype.private_message).count }.by(1)
+
         expect(chat_message.reload.deleted_at).to be_present
         expect(reviewable.reload).to be_approved
-
         statement = reviewable.dsa_statement_of_records.sole
         expect(statement).to be_ready
         expect(statement.classified_by_id).to eq(moderator.id)
         expect(statement.payload).to include("incompatible_content_ground" => "Be respectful")
+
+        notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+        expect(notice.allowed_users).to include(user)
+        expect(notice.allowed_groups).to be_empty
+        cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+        expect(cooked.at_css("pre code").text.chomp).to eq(
+          "First line\nSecond line\n#{upload.original_filename}",
+        )
+        link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
+        expect(link&.[]("href")).to end_with(chat_message.url)
+        expect(cooked.text).to include(
+          "Your chat message was flagged as inappropriate: the community feels it is offensive",
+        )
+        expect(cooked.at_css("details summary").text).to eq("Be respectful")
+        expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
       end
 
       it "records a statement when agree_and_delete handles the chat message reviewable" do

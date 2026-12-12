@@ -113,18 +113,21 @@ class ReviewablePostVotingComment < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { comment.trash!(performed_by) }
+    agree do
+      comment.trash!(performed_by)
+      notify_comment_removal(performed_by:, args:)
+    end
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -144,6 +147,21 @@ class ReviewablePostVotingComment < Reviewable
   end
 
   private
+
+  def notify_comment_removal(performed_by:, args:)
+    notify_content_removal(
+      performed_by:,
+      args:,
+      user: comment_creator,
+      message_type: "flagged_voting_comment_removed",
+      content_type: :comment,
+    ) do
+      context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
+      next if context_topic.blank? || context_topic.trashed?
+
+      { flagged_post_raw_content: comment.raw, context_url: post&.full_url || context_topic.url }
+    end
+  end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id

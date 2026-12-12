@@ -158,18 +158,18 @@ module Chat
       result = suspend_user(performed_by:, args:)
       return result unless result.success?
 
-      perform_agree_and_delete(performed_by, args)
+      agree { trash_message(performed_by:) }
     end
 
     def perform_agree_and_silence(performed_by, args)
       result = silence_user(performed_by:, args:)
       return result unless result.success?
 
-      perform_agree_and_delete(performed_by, args)
+      agree { trash_message(performed_by:) }
     end
 
     def perform_agree_and_delete(performed_by, args)
-      agree { trash_message(performed_by) }
+      agree { trash_message(performed_by:, notice_args: args) }
     end
 
     def perform_disagree_and_restore(performed_by, args)
@@ -191,7 +191,7 @@ module Chat
     end
 
     def perform_delete_and_ignore(performed_by, args)
-      ignore { trash_message(performed_by) }
+      ignore { trash_message(performed_by:) }
     end
 
     def perform_agree_and_keep_deleted(performed_by, args)
@@ -200,9 +200,28 @@ module Chat
 
     private
 
-    def trash_message(performed_by)
+    def trash_message(performed_by:, notice_args: nil)
       chat_message.trash!(performed_by)
       Chat::Action::DestroyWatchedThreadNotifications.call([chat_message.id])
+      return unless notice_args
+
+      notify_content_removal(
+        performed_by:,
+        args: notice_args,
+        user: chat_message_creator,
+        message_type: "flagged_chat_message_removed",
+        content_type: :chat_message,
+      ) do
+        next if chat_message.chat_channel.blank?
+
+        {
+          flagged_post_raw_content: [
+            chat_message.message,
+            *chat_message.uploads.pluck(:original_filename),
+          ].compact_blank.join("\n"),
+          context_url: chat_message.full_url,
+        }
+      end
     end
 
     def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)

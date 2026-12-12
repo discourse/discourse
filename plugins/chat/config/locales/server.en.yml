@@ -32,6 +32,24 @@ en:
       chat_upload_not_allowed_secure_uploads: "Chat uploads are not allowed when secure uploads site setting is enabled."
       allow_chat_in_anonymous_mode_invalid: "This setting requires the 'allow anonymous mode' setting to be enabled first."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Flagged chat message removed by staff"
+      subject_template: "Flagged chat message removed by staff"
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that [your chat message](%{context_url}) was removed.
+
+        %{flag_reason}
+
+        This chat message was flagged by the community and a staff member opted to remove it.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
     private_channel_title: "Channel %{id}"
     chat_channel_archive_complete:
       title: "Chat Channel Archive Complete"

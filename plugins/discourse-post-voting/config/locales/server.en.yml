@@ -1,4 +1,23 @@
 en:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Flagged comment removed by staff"
+      subject_template: "Flagged comment removed by staff"
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that [your comment](%{context_url}) was removed.
+
+        %{flag_reason}
+
+        This comment was flagged by the community and a staff member opted to remove it.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
   post:
     post_voting:
       errors:
