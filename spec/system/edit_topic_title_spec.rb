@@ -53,14 +53,10 @@ RSpec.describe "Edit topic title" do
     tag_chooser.collapse_with_escape
 
     if RSpec.current_example.metadata[:mobile]
-      page.driver.with_playwright_page do |browser|
-        browser.set_viewport_size(width: 320, height: 664)
-      end
+      page.driver.with_browser_page { |browser| browser.set_viewport_size(width: 320, height: 664) }
       screenshot_marker(label: "title-editor-narrow", only: :mobile)
       expect(title_editor).to have_controls_within_viewport
-      page.driver.with_playwright_page do |browser|
-        browser.set_viewport_size(width: 390, height: 664)
-      end
+      page.driver.with_browser_page { |browser| browser.set_viewport_size(width: 390, height: 664) }
     end
 
     title_editor.fill_in_title("Improving our community")
@@ -89,12 +85,24 @@ RSpec.describe "Edit topic title" do
   end
 
   it "keeps the focused title visible in high contrast mode" do
-    page.driver.with_playwright_page { |browser| browser.emulate_media(forcedColors: "active") }
     topic_page.visit_topic(topic)
-    topic_page.click_topic_edit_title
-    screenshot_marker(label: "title-editor-focus", only: :desktop)
-    expect(title_editor).to have_visible_focus
-  ensure
-    page.driver.with_playwright_page { |browser| browser.emulate_media(forcedColors: "none") }
+    page.driver.with_browser_page do |browser|
+      session = browser.context.new_cdp_session(browser)
+      session.send_message(
+        "Emulation.setEmulatedMedia",
+        params: {
+          features: [{ name: "forced-colors", value: "active" }],
+        },
+      )
+      topic_page.click_topic_edit_title
+      screenshot_marker(label: "title-editor-focus", only: :desktop)
+      expect(title_editor).to have_visible_focus
+    ensure
+      begin
+        session&.send_message("Emulation.setEmulatedMedia", params: { features: [] })
+      ensure
+        session&.detach
+      end
+    end
   end
 end
