@@ -319,7 +319,12 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
   });
 
   test("padding token: the keyboard cursor's reveal keeps the gap below the last row", async function (assert) {
-    const items = buildRows(8);
+    // The last row fits above the gap below it, but not between both gaps.
+    const items = buildRows(8).map((item) => ({
+      ...item,
+      height: item.id === 7 ? 170 : 40,
+    }));
+    const rowStyle = (item) => trustHTML(`height: ${item.height}px`);
 
     await render(
       <template>
@@ -353,7 +358,7 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
             @role="listbox"
             as |item|
           >
-            <div style="height: 40px">{{item.text}}</div>
+            <div style={{rowStyle item}}>{{item.text}}</div>
           </DVirtualList>
         </div>
       </template>
@@ -373,6 +378,16 @@ module("Integration | ui-kit | DVirtualList | padding", function (hooks) {
       gapBelow(row(7)),
       16,
       "the gap stays below the last row"
+    );
+
+    await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+    await scrollTo(maxScrollTop());
+    await triggerKeyEvent(".controller", "keydown", "End");
+
+    assert.strictEqual(
+      scroller().scrollTop,
+      maxScrollTop(),
+      "pressing End with the last row already in view leaves the list at its end"
     );
   });
 
