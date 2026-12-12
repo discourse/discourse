@@ -361,6 +361,52 @@ RSpec.describe PostDestroyer do
       expect(TopicLinkClick.exists?(click.id)).to eq(false)
     end
 
+    it "preserves scheduled moderator deletion during author withdrawal" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      freeze_time(timer.execute_at + 1.second)
+
+      Jobs::DeleteTopic.new.execute(topic_timer_id: timer.id)
+
+      expect(topic.reload).to be_trashed
+      expect(first_post.reload).to be_trashed
+      expect(first_post.deleted_by_id).to eq(moderator.id)
+      expect(timer.reload).to be_trashed
+
+      expect(Guardian.new(trusted_author).can_recover_post?(first_post)).to eq(false)
+    end
+
+    it "allows immediate author withdrawal after a deletion timer is cancelled" do
+      first_post = create_post(user: trusted_author)
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: first_post.topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+        )
+
+      timer.finish!(:cancelled, by_user: moderator)
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).to be_trashed
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+    end
+
     it "records an immediate withdrawal and removes its marker on recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
 
