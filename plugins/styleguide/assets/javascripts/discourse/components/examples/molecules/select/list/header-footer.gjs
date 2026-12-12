@@ -38,7 +38,7 @@ export default class ListHeaderFooterExample extends Component {
       @valueRecords={{this.tags}}
     >
       <:listHeader as |state|>
-        {{#unless state.query}}
+        {{#unless state.appliedFilter}}
           <span>{{i18n "styleguide.sections.select.list_suggested"}}</span>
         {{/unless}}
       </:listHeader>

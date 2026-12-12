@@ -30,11 +30,14 @@ export default class GroupNavigation extends Component {
     );
   }
 
-  /** "All groups" leads the list while browsing, when the directory is open to the viewer. */
+  /**
+   * "All groups" leads the list while browsing, when the directory is open to the viewer. It
+   * follows the search the rows answer, so it never shows above rows a slow search left.
+   */
   @action
   switcherExtraOptions(snapshot) {
     if (
-      snapshot.filter ||
+      snapshot.appliedFilter ||
       (!this.siteSettings.enable_group_directory && !this.currentUser?.staff)
     ) {
       return [];

@@ -216,18 +216,21 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
    * Options the search leaves out. A scope lists its family's children, so its root is pinned
    * while browsing. Disabled categories are excluded from the search, so they are always
    * offered as pinned options whenever they match, and are never grouped or given a footer.
+   * Both follow the search the rows answer, so they match the rows they're listed with.
    */
   @action
   extraOptions(
     snapshot: SelectSnapshot,
     config: SelectConfig
   ): SelectOption<CategoryRecord>[] {
-    const root = snapshot.filter ? undefined : this.#familyId(this.args.scope);
+    const root = snapshot.appliedFilter
+      ? undefined
+      : this.#familyId(this.args.scope);
     const roots = Category.findByIds(root == null ? [] : [root]).filter(
       this.#categoryAllowed()
     );
     const readOnly = Category.findByIds(this.#readOnlyIds).filter((category) =>
-      Category.matchesSearch(category, snapshot.filter)
+      Category.matchesSearch(category, snapshot.appliedFilter)
     );
     const descriptions = this.args.descriptions ?? !this.args.multiple;
     const readOnlyDescription =

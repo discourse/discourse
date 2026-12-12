@@ -195,10 +195,13 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
     }));
   }
 
-  /** Shortcuts lead the level while browsing and are left out of searches. */
+  /**
+   * Shortcuts lead the level while browsing and are left out of searches. They follow the search
+   * the rows answer, so they never show above rows that a slow search left on screen.
+   */
   @action
   extraOptions(snapshot: SelectSnapshot, config: SelectConfig) {
-    return this.#shortcuts(snapshot.filter, config);
+    return this.#shortcuts(snapshot.appliedFilter, config);
   }
 
   /**
@@ -264,6 +267,7 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @onChange={{this.onChange}}
+      @searchIcon="magnifying-glass"
       @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{this.heldId}}

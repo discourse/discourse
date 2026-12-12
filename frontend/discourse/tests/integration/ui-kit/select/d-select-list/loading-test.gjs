@@ -58,7 +58,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @value={{held.value}}
           >
             <:listHeader as |state|>
-              {{#unless state.query}}
+              {{#unless state.appliedFilter}}
                 <span class="test-suggested">Suggested</span>
               {{/unless}}
             </:listHeader>
@@ -140,7 +140,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @value={{held.value}}
           >
             <:listHeader as |state|>
-              <span class="test-query">{{state.query}}</span>
+              <span class="test-query">{{state.appliedFilter}}</span>
               <span class="test-pending">{{if state.pending "yes" "no"}}</span>
               <span class="test-skeleton">
                 {{~if state.showingSkeleton "yes" "no"~}}

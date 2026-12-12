@@ -143,6 +143,15 @@ extraOptions(snapshot, config) {
 
 No query filters extra options. A source option with an extra option's value is dropped.
 
+The snapshot holds the held `value` and `hasValue`, and two searches:
+
+- `filter` is the text typed now.
+- `appliedFilter` is the search the listed options answer. While a slow search loads, the
+  previous options stay on screen and `appliedFilter` still names their search.
+
+An option that belongs with the rows, such as a shortcut shown only while browsing, should check
+`appliedFilter`. Otherwise it can show up above results from another search.
+
 ## Loading from a server
 
 `@options` is a local list, which the select filters itself. `@load(query, opts)` asks a server.
@@ -600,9 +609,9 @@ option, and `option.action` holds an action option's handler:
 `(option, config, group)`. `group.key` is the group's key, and `option.action` tells an action
 header or footer from a text one.
 
-`:empty` yields the same state as `:listHeader` and `:footer`. Read `state.query`, the search the
-empty result is for, rather than `state.filter`, which may already hold a newer keystroke. The
-empty state announces what the block renders.
+`:empty` yields the same state as `:listHeader` and `:footer`. Read `state.appliedFilter`, the
+search the empty result is for, rather than `state.filter`, which may already hold a newer
+keystroke. The empty state announces what the block renders.
 
 `:error` yields the error and a `retry` action. The select's own retry button shows only when no
 block is given.
@@ -856,8 +865,8 @@ The list scrolls within `--d-select-list-max-height` (default `20em`).
 state:
 
 - `state.filter` is the text in the search field now.
-- `state.query` is the search the visible results are for. While a new search loads, the previous
-  results stay on screen and `query` still names their search.
+- `state.appliedFilter` is the search the visible results are for. While a new search loads, the
+  previous results stay on screen and `appliedFilter` still names their search.
 - `state.pending` is true while results load.
 - `state.showingSkeleton` is true once a load runs past the loading delay and placeholder rows
   replace the results.

@@ -72,7 +72,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         <template>
           <DSelectList @options={{FRUIT}} @texts={{hash ariaLabel="Fruit"}}>
             <:empty as |state|>
-              <span class="custom-empty">No match for {{state.query}}</span>
+              <span class="custom-empty">No match for
+                {{state.appliedFilter}}</span>
             </:empty>
           </DSelectList>
         </template>

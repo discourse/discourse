@@ -109,13 +109,17 @@ export default class SelectStringList extends Component {
       </:option>
       <:empty as |state config|>
         {{#if this.freeText}}
-          {{#if state.query}}
+          {{#if state.appliedFilter}}
             {{i18n "admin.site_settings.compact_list.not_allowed"}}
           {{else}}
             {{renderSelectText config "typeHint" (hash creates=true)}}
           {{/if}}
         {{else}}
-          {{renderSelectText config "noResults" (hash query=state.query)}}
+          {{renderSelectText
+            config
+            "noResults"
+            (hash query=state.appliedFilter)
+          }}
         {{/if}}
       </:empty>
       <:footer as |state config|>

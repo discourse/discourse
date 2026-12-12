@@ -287,10 +287,13 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
     );
   }
 
-  /** The shortcuts lead browsing and are left out of searches. */
+  /**
+   * The shortcuts lead browsing and are left out of searches. They follow the search the rows
+   * answer, so they never show above rows that a slow search left on screen.
+   */
   @action
   extraOptions(snapshot: SelectSnapshot, config: SelectConfig): SelectRecord[] {
-    if (snapshot.filter || this.args.multiple) {
+    if (snapshot.appliedFilter || this.args.multiple) {
       return [];
     }
     const shortcuts: SelectRecord[] = [];

@@ -111,7 +111,7 @@ export default class SelectHost {
    * The search the visible results are for. While a new search loads, the previous results stay
    * on screen and this keeps naming their search until the new results arrive.
    */
-  @tracked query = "";
+  @tracked appliedFilter = "";
 
   /** Stable engine identity shared with parts and compatibility callbacks. */
   engine: SelectEngine;
@@ -236,7 +236,7 @@ export default class SelectHost {
     const options = this.engine.loadOptions(context, opts);
     const report = (content: SelectListContent): SelectListContent => {
       if (!isDestroying(this) && !opts?.signal?.aborted) {
-        this.query = content.filter;
+        this.appliedFilter = content.filter;
       }
       return content;
     };

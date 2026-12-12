@@ -111,8 +111,8 @@ interface DSelectListSignature {
     ];
     /**
      * Custom no-results content for a nonempty query. Its rendered text is what the empty state
-     * announces. Yields the live list state, whose `query` names the search the empty result is
-     * for.
+     * announces. Yields the live list state, whose `appliedFilter` names the search the empty
+     * result is for.
      */
     empty?: [
       /** The live list state. */
@@ -285,7 +285,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @resolveSelection={{this.engine.resolveHeldRows}}
         @state={{hash
           filter=this.engine.filter
-          query=this.host.query
+          appliedFilter=this.host.appliedFilter
           pending=this.engine.serverPending
           showingSkeleton=this.feedback.showingSkeleton
           value=this.engine.value

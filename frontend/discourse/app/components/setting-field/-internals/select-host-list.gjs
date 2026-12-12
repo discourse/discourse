@@ -66,7 +66,7 @@ export default class SelectHostList extends Component {
       @value={{@hosts}}
     >
       <:empty as |state config|>
-        {{#if state.query}}
+        {{#if state.appliedFilter}}
           {{i18n "admin.site_settings.host_list.not_allowed"}}
         {{else}}
           {{renderSelectText config "typeHint" (hash creates=true)}}

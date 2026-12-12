@@ -225,7 +225,8 @@ export default class ListComposer {
    *
    * @param sourceOptions - The options the source resolved.
    * @param filter - The query the options were loaded for. The create, held-first and end
-   *   options follow it; content steps, extras and the none row follow the live query.
+   *   options follow it, and extras get it as the snapshot's `appliedFilter`; content steps and the
+   *   none row follow the live query.
    * @returns The frozen rows to render.
    */
   buildRows(
@@ -242,7 +243,7 @@ export default class ListComposer {
     const byOption = new Map<SelectOption, SelectResolvedOption>();
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
-    const callerExtra = this.#wrapExtras(this.#snapshot());
+    const callerExtra = this.#wrapExtras(this.#snapshot(filter));
     const heldFirst = this.#heldFirst(before, callerExtra, filter);
     const rawExtra = [...callerExtra, ...heldFirst];
     // A source option an extra replaces never reaches a row, so it never claims the key's resolved
@@ -462,6 +463,7 @@ export default class ListComposer {
     return this.#wrapExtras(
       Object.freeze({
         filter: "",
+        appliedFilter: "",
         value: this.#getValue(),
         hasValue: this.#getHasValue(),
       })
@@ -1261,8 +1263,10 @@ export default class ListComposer {
     return { rows: out, actions };
   }
 
-  #snapshot(): SelectSnapshot {
+  /** @param appliedFilter - The search the listed options answer; the live filter by default. */
+  #snapshot(appliedFilter = this.#getFilter()): SelectSnapshot {
     return Object.freeze({
+      appliedFilter,
       filter: this.#getFilter(),
       value: this.#getValue(),
       hasValue: this.#getHasValue(),

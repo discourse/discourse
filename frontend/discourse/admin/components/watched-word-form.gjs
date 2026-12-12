@@ -233,9 +233,9 @@ export default class WatchedWordForm extends Component {
             @value={{this.words}}
           >
             <:empty as |state config|>
-              {{#if (isTooLong state.query)}}
+              {{#if (isTooLong state.appliedFilter)}}
                 {{i18n "admin.watched_words.form.too_long" max=MAX_WORD_LENGTH}}
-              {{else if (this.existsAlready state.query)}}
+              {{else if (this.existsAlready state.appliedFilter)}}
                 {{i18n "admin.watched_words.form.exists"}}
               {{else}}
                 {{renderSelectText config "typeHint" (hash creates=true)}}

@@ -451,7 +451,12 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
     return (
       this.args
         .extraOptions?.(
-          { filter: "", value: this.selectedValue, hasValue: true },
+          {
+            appliedFilter: "",
+            filter: "",
+            value: this.selectedValue,
+            hasValue: true,
+          },
           config
         )
         .map((entry) => recordOf(entry) as SelectRecord) ?? []

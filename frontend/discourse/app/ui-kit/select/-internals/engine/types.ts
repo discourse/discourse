@@ -258,6 +258,12 @@ export type SelectLoadResult = SelectOptionLike[] | SelectLoadResponse;
 export interface SelectSnapshot {
   /** The current filter text. */
   filter: string;
+  /**
+   * The search the listed options answer. While a new search loads, the previous options stay
+   * listed and this still names their search. Options that belong with those rows, such as a
+   * shortcut shown only for an empty search, should follow it rather than `filter`.
+   */
+  appliedFilter: string;
   /** The held value. */
   value: SelectValue;
   /** Whether anything is held. */

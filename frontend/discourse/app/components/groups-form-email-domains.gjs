@@ -67,7 +67,7 @@ export default class GroupsFormEmailDomains extends Component {
       @value={{@domains}}
     >
       <:empty as |state config|>
-        {{#if state.query}}
+        {{#if state.appliedFilter}}
           {{i18n "admin.groups.manage.membership.email_domains.not_allowed"}}
         {{else}}
           {{renderSelectText config "typeHint" (hash creates=true)}}

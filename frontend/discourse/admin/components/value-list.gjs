@@ -345,15 +345,15 @@ export default class ValueList extends Component {
             @value={{null}}
           >
             <:empty as |state config|>
-              {{#if state.query}}
-                {{#if (this.holdsDelimiter state.query)}}
+              {{#if state.appliedFilter}}
+                {{#if (this.holdsDelimiter state.appliedFilter)}}
                   {{i18n "admin.site_settings.compact_list.not_allowed"}}
                 {{else if this.allowAny}}
                   {{renderSelectText config "noResults"}}
                 {{else}}
                   {{i18n
                     "admin.site_settings.value_list.not_a_choice"
-                    value=state.query
+                    value=state.appliedFilter
                   }}
                 {{/if}}
               {{else}}

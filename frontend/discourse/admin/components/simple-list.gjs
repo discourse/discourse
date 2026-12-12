@@ -228,10 +228,10 @@ export default class SimpleList extends Component {
                 @value={{null}}
               >
                 <:empty as |state|>
-                  {{#if state.query}}
+                  {{#if state.appliedFilter}}
                     {{i18n
                       "admin.site_settings.value_list.not_a_choice"
-                      value=state.query
+                      value=state.appliedFilter
                     }}
                   {{/if}}
                 </:empty>
