@@ -39,6 +39,7 @@ class Search
       search_context:,
       blurb_length: nil,
       blurb_term: nil,
+      result_limit: nil,
       is_header_search: false,
       use_pg_headlines_for_excerpt: SiteSetting.use_pg_headlines_for_excerpt,
       can_lazy_load_categories: false
@@ -48,6 +49,7 @@ class Search
       @blurb_term = blurb_term || term
       @search_context = search_context
       @blurb_length = blurb_length || BLURB_LENGTH
+      @result_limit = result_limit
       @posts = []
       @categories = []
       @extra_categories = Set.new
@@ -116,9 +118,9 @@ class Search
 
     def add(object)
       type = object.class.to_s.downcase.pluralize
-      if !@is_header_search && public_send(type).length == Search.per_filter
+      if !@is_header_search && public_send(type).length == (@result_limit || Search.per_filter)
         @more_full_page_results = true
-      elsif @is_header_search && public_send(type).length == Search.per_facet
+      elsif @is_header_search && public_send(type).length == (@result_limit || Search.per_facet)
         instance_variable_set(:"@more_#{type}", true)
       else
         public_send(type) << object

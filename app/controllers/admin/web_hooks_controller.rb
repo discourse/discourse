@@ -143,27 +143,20 @@ class Admin::WebHooksController < Admin::AdminController
 
     return render_json_error(I18n.t("not_found"), status: 404) if web_hook_event.blank?
 
-    emitter = WebHookEmitter.new(@web_hook, web_hook_event)
-    emitter.emit!(headers: MultiJson.load(web_hook_event.headers), body: web_hook_event.payload)
-    render_serialized(web_hook_event, AdminWebHookEventSerializer, root: "web_hook_event")
+    event = WebHookAdministration.redeliver_from_admin(guardian:, event: web_hook_event)
+    return render_json_error(I18n.t("webhooks.redelivery_in_progress"), status: 409) unless event
+
+    render_serialized(event, AdminWebHookEventSerializer, root: "web_hook_event")
+  rescue WebHookAdministration::RedeliveryOutcomeUnknown
+    render_json_error(I18n.t("webhooks.redelivery_outcome_unknown"), status: 409)
   end
 
   def redeliver_failed_events
-    web_hook_events =
-      @web_hook
-        .web_hook_events
-        .includes(:redelivering_webhook_event)
-        .not_ping
-        .where(id: params[:event_ids])
+    web_hook_events = @web_hook.web_hook_events.not_ping.where(id: params[:event_ids]).to_a
+    raise Discourse::InvalidParameters if web_hook_events.empty?
 
-    raise Discourse::InvalidParameters if web_hook_events.count.zero?
-
-    web_hook_events.each do |web_hook_event|
-      if !web_hook_event.redelivering_webhook_event
-        RedeliveringWebhookEvent.create!(web_hook_event: web_hook_event)
-      end
-    end
-    render json: { event_ids: web_hook_events.map(&:id) }
+    render json:
+             WebHookAdministration.reserve_admin_redeliveries(guardian:, events: web_hook_events)
   end
 
   def ping

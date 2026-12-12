@@ -45,6 +45,11 @@ class ContentLocalization
     post.get_localization&.cooked.presence
   end
 
+  def self.post_excerpt(post, scope)
+    cooked = translated_post_cooked(post, scope)
+    cooked ? Post.excerpt(cooked, nil, post:) : post.excerpt
+  end
+
   # This method returns true when we should try to show the translated topic.
   # @param scope [Object] The serializer scope from which the method is called
   # @param topic [Topic] The topic record

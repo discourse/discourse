@@ -49,18 +49,9 @@ module DiscourseAi
           post = Post.find_by(id: parameters[:post_id])
           return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.not_found")) if !post
 
-          if !guardian.can_edit_post?(post)
-            return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.not_allowed"))
-          end
-
           raw = parameters[:raw]
           title = parameters[:title]
           edit_reason = parameters[:edit_reason].to_s.strip
-
-          # PostRevisor changes the topic title from any post without a permission check
-          if title.present? && title != post.topic.title && !guardian.can_edit_topic?(post.topic)
-            return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.title_not_allowed"))
-          end
 
           if raw.blank? && title.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.nothing_to_edit"))
@@ -70,19 +61,25 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.no_reason"))
           end
 
-          fields = {}
-          fields[:edit_reason] = edit_reason if !!parameters[:public_edit_reason]
-          fields[:raw] = raw if raw.present?
-          fields[:title] = title if title.present?
-
-          revisor = PostRevisor.new(post, post.topic)
-          result = revisor.revise!(acting_user, fields)
+          result =
+            PostRevisor.edit_content!(
+              post:,
+              guardian:,
+              actor: acting_user,
+              raw: raw.presence,
+              title: title.presence,
+              edit_reason: (edit_reason if parameters[:public_edit_reason]),
+            )
 
           if result
             { status: "success", message: I18n.t("discourse_ai.ai_bot.edit_post.success") }
           else
             error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.revision_failed"))
           end
+        rescue PostRevisor::TopicTitleChangeNotAllowed
+          error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.title_not_allowed"))
+        rescue Discourse::InvalidAccess
+          error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.not_allowed"))
         end
 
         def description_args

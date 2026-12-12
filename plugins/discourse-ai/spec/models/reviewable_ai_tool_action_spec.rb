@@ -64,6 +64,276 @@ RSpec.describe ReviewableAiToolAction do
     reviewable
   end
 
+  def theme_install_proposal(url)
+    source = Fabricate(:private_message_post, user: admin, recipient: bot_user)
+    SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+    reviewable =
+      create_reviewable(
+        create_tool_action(
+          tool_name: "discourse_install_theme",
+          post_id: source.id,
+          params: {
+            remote_url: url,
+            confirm_external_code: true,
+            confirm_run_migrations: true,
+            repository_approval:
+              I18n.t(
+                "discourse_ai.reviewables.ai_tool_action.mutable_repository_approval",
+                repository: url,
+                ref: "default branch",
+              ),
+          },
+        ),
+      )
+    ai_agent.update!(
+      tools: ["InstallTheme"],
+      allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+      allow_personal_messages: true,
+    )
+    reviewable.update!(payload: reviewable.payload.merge("requester_user_id" => admin.id))
+    approval_post =
+      Fabricate(
+        :post,
+        topic: source.topic,
+        user: bot_user,
+        raw: "<div data-ai-tool-approval-reviewable-id='#{reviewable.id}'></div>",
+      )
+    [reviewable, approval_post]
+  end
+
+  it "keeps a running theme install's late result without fetching the theme again" do
+    url = "https://example.com/approved-theme.git"
+    theme = Fabricate(:theme)
+    reviewable, approval_post = theme_install_proposal(url)
+    job = Jobs::ExecuteApprovedAiToolAction.new
+    RemoteTheme
+      .expects(:import_theme)
+      .once
+      .with do |repository, user, **|
+        expect(DB.transaction_open?).to eq(false)
+        reviewable.reload.update_column(:updated_at, 2.hours.ago)
+        job.execute(reviewable_id: reviewable.id)
+        expect(reviewable.reload.payload.dig("tool_execution", "status")).to eq("unknown")
+        repository == url && user == admin
+      end
+      .returns(theme)
+
+    reviewable.perform(admin, :approve, post_id: approval_post.id)
+
+    expect(reviewable.reload).to be_approved
+    expect(reviewable.payload.dig("tool_execution", "status")).to eq("pending")
+
+    2.times { job.execute(reviewable_id: reviewable.id) }
+    expect(reviewable.reload.payload.fetch("tool_execution")).to include(
+      "status" => "succeeded",
+      "result" => include("theme" => include("id" => theme.id)),
+    )
+    expect(reviewable.payload.dig("continuation", "tool_result", "theme", "id")).to eq(theme.id)
+  end
+
+  it "recovers a missed theme follow-up without executing the approved mutation again" do
+    url = "https://example.com/approved-theme.git"
+    theme = Fabricate(:theme)
+    reviewable, approval_post = theme_install_proposal(url)
+    RemoteTheme.expects(:import_theme).once.returns(theme)
+    reviewable.perform(admin, :approve, post_id: approval_post.id)
+    job = Jobs::ExecuteApprovedAiToolAction.new
+    job.execute(reviewable_id: reviewable.id)
+    Jobs::ResumeAiToolApproval.clear
+    expect(reviewable.reload.payload.dig("tool_execution", "status")).to eq("succeeded")
+
+    expect_enqueued_with(job: :resume_ai_tool_approval, args: { reviewable_id: reviewable.id }) do
+      job.execute({})
+    end
+
+    ai_agent.update!(allow_personal_messages: false)
+    Jobs::ResumeAiToolApproval.new.execute(reviewable_id: reviewable.id)
+
+    expect_not_enqueued_with(
+      job: :resume_ai_tool_approval,
+      args: {
+        reviewable_id: reviewable.id,
+      },
+    ) { job.execute({}) }
+  end
+
+  it "moves on from a saved follow-up whose model is no longer available" do
+    url = "https://example.com/approved-theme.git"
+    older, older_post = theme_install_proposal(url)
+    newer, newer_post = theme_install_proposal(url)
+    SiteSetting.ai_default_llm_model = ""
+    ai_agent.update!(default_llm: nil)
+    [[older, older_post], [newer, newer_post]].each do |reviewable, approval_post|
+      reviewable.perform(admin, :approve, post_id: approval_post.id)
+      reviewable.update!(
+        payload:
+          reviewable.payload.merge(
+            "tool_execution" => {
+              "status" => "succeeded",
+            },
+            "visibility_user_id" => admin.id,
+          ),
+      )
+    end
+
+    Jobs::ResumeAiToolApproval.new.execute(reviewable_id: older.id)
+
+    expect(older.reload.payload).to include("continuation_failed_at" => a_kind_of(String))
+    newer.update!(payload: newer.payload.merge("llm_model_id" => Fabricate(:llm_model).id))
+    newer_post.custom_fields[DiscourseAi::AiBot::POST_AI_AGENT_ID_FIELD] = ai_agent.id
+    newer_post.save_custom_fields
+    stub_const(Jobs::ExecuteApprovedAiToolAction, :BATCH_SIZE, 1) do
+      expect_enqueued_with(job: :resume_ai_tool_approval, args: { reviewable_id: newer.id }) do
+        Jobs::ExecuteApprovedAiToolAction.new.execute({})
+      end
+    end
+
+    reply = "The theme result is ready."
+    DiscourseAi::Completions::Llm.with_prepared_responses([reply]) do
+      Jobs::ResumeAiToolApproval.new.execute(reviewable_id: newer.id)
+    end
+    expect(newer_post.reload.raw).to include(reply)
+  end
+
+  it "records a pending theme approval failure when its tool configuration changed" do
+    reviewable, approval_post = theme_install_proposal("https://example.com/approved-theme.git")
+    reviewable.perform(admin, :approve, post_id: approval_post.id)
+    ai_agent.update!(tools: [])
+    RemoteTheme.expects(:import_theme).never
+
+    Jobs::ExecuteApprovedAiToolAction.new.execute(reviewable_id: reviewable.id)
+
+    expect(reviewable.reload.payload.dig("tool_execution", "result")).to eq(
+      "status" => "error",
+      "error" => I18n.t("discourse_ai.reviewables.ai_tool_action.tool_configuration_changed"),
+    )
+  end
+
+  it "does not fetch a theme after the approving administrator loses permission" do
+    reviewable, approval_post = theme_install_proposal("https://example.com/approved-theme.git")
+    reviewable.perform(admin, :approve, post_id: approval_post.id)
+    admin.update!(admin: false, moderator: true)
+    RemoteTheme.expects(:import_theme).never
+
+    Jobs::ExecuteApprovedAiToolAction.new.execute(reviewable_id: reviewable.id)
+
+    expect(reviewable.reload.payload.fetch("tool_execution")).to include(
+      "status" => "failed",
+      "result" => {
+        "status" => "error",
+        "error" => I18n.t("invalid_access"),
+      },
+    )
+  end
+
+  it "records an interrupted approved theme execution without dispatching it again" do
+    action = create_tool_action(tool_name: "discourse_sync_remote_theme", params: {})
+    reviewable = create_reviewable(action)
+    reviewable.update!(
+      status: :approved,
+      payload:
+        reviewable.payload.merge(
+          "tool_execution" => {
+            "status" => "running",
+            "performer_id" => admin.id,
+          },
+        ),
+      updated_at: 2.hours.ago,
+    )
+
+    job = Jobs::ExecuteApprovedAiToolAction.new
+    expect_enqueued_with(
+      job: :execute_approved_ai_tool_action,
+      args: {
+        reviewable_id: reviewable.id,
+      },
+    ) { job.execute({}) }
+    job.execute(reviewable_id: reviewable.id)
+
+    expect(reviewable.reload.payload.fetch("tool_execution")).to include(
+      "status" => "unknown",
+      "result" => {
+        "status" => "unknown",
+        "error" =>
+          I18n.t("discourse_ai.reviewables.ai_tool_action.background_execution_interrupted"),
+      },
+    )
+  end
+
+  it "lets authorized staff open approvals from whispers while excluding them from public results" do
+    SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:admins]
+    source = Fabricate(:post, post_type: Post.types[:whisper])
+    reviewable = create_reviewable(create_tool_action(post_id: source.id))
+    approvals = Reviewable.viewable_by(admin, preload: false)
+
+    expect(approvals).to exist(reviewable.id)
+    expect(approvals.excluding_private_conversations).not_to exist(reviewable.id)
+    expect(Reviewable.viewable_by(Fabricate(:moderator), preload: false)).not_to exist(
+      reviewable.id,
+    )
+  end
+
+  it "checks the current category when a proposed action's source post moves" do
+    reviewer = Fabricate(:moderator)
+    source = Fabricate(:post)
+    restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+    destination = Fabricate(:topic, category: restricted_category)
+    reviewable = create_reviewable(create_tool_action(post_id: source.id))
+
+    expect(Reviewable.viewable_by(reviewer, preload: false)).to exist(reviewable.id)
+
+    source.update!(topic: destination)
+
+    expect(Reviewable.viewable_by(reviewer, preload: false)).not_to exist(reviewable.id)
+  end
+
+  it "keeps older direct-message approvals visible to the recorded requester" do
+    SiteSetting.chat_enabled = true
+    channel = Fabricate(:direct_message_channel, users: [admin, bot_user])
+    source = Fabricate(:chat_message, chat_channel: channel, user: admin)
+    reviewable = create_reviewable(create_tool_action)
+    reviewable.update!(
+      payload:
+        reviewable.payload.merge("chat_message_id" => source.id, "visibility_user_id" => admin.id),
+    )
+
+    approvals = Reviewable.viewable_by(admin, preload: false)
+    expect(approvals).to exist(reviewable.id)
+    expect(approvals.excluding_private_conversations).not_to exist(reviewable.id)
+    expect(Reviewable.viewable_by(Fabricate(:moderator), preload: false)).not_to exist(
+      reviewable.id,
+    )
+
+    SiteSetting.discourse_ai_enabled = false
+    expect(Reviewable.viewable_by(admin, preload: false)).not_to exist(reviewable.id)
+
+    SiteSetting.discourse_ai_enabled = true
+    channel.chatable.direct_message_users.find_by!(user: admin).destroy!
+    expect(Reviewable.viewable_by(admin, preload: false)).not_to exist(reviewable.id)
+  end
+
+  it "does not let MCP moderation resolve an Agent tool approval" do
+    reviewable = create_reviewable(create_tool_action)
+    reviewable.update!(payload: reviewable.payload.merge("reviewer_user_id" => admin.id))
+    token =
+      McpOauthAccessToken.new(
+        user: admin,
+        scopes: %w[mcp:moderation:write mcp:private-messages:read mcp:private-messages:write],
+      )
+
+    expect do
+      DiscourseMcp::Tools::PerformReviewableAction.call(
+        request_context: DiscourseMcp::RequestContext.new(token),
+        arguments: {
+          "reviewable_id" => reviewable.id,
+          "action_id" => "reject",
+          "confirm" => true,
+        },
+      )
+    end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.reviewable_action_unavailable"))
+    expect(reviewable.reload).to be_pending
+  end
+
   describe "#created_new!" do
     fab!(:private_category_group, :group)
     fab!(:private_category) { Fabricate(:private_category, group: private_category_group) }
@@ -97,6 +367,31 @@ RSpec.describe ReviewableAiToolAction do
 
       expect(actions.has?(:approve)).to eq(true)
       expect(actions.has?(:reject)).to eq(true)
+    end
+
+    it "only offers rejection for a legacy suspension without an account binding" do
+      target_user = Fabricate(:user)
+      reviewable =
+        create_reviewable(
+          create_tool_action(
+            tool_name: "suspend_user",
+            params: {
+              username: target_user.username,
+              duration_days: 1,
+              reason: "Spam",
+            },
+          ),
+        )
+
+      actions = Reviewable::Actions.new(reviewable, admin.guardian, {})
+      reviewable.build_actions(actions, admin.guardian, {})
+
+      expect(actions.has?(:approve)).to eq(false)
+      expect(actions.has?(:reject)).to eq(true)
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Reviewable::InvalidAction)
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.perform(admin, :reject)).to be_success
+      expect(target_user.reload).not_to be_suspended
     end
 
     it "returns no actions when not pending" do
@@ -175,6 +470,68 @@ RSpec.describe ReviewableAiToolAction do
       expect(result.success?).to eq(true)
       expect(result.transition_to).to eq(:approved)
       expect(topic.reload.closed).to eq(true)
+    end
+
+    it "rechecks requester permissions and Agent tool selection when another staff member approves" do
+      ai_agent.update!(tools: ["SetTopicPin"], allowed_group_ids: [Group::AUTO_GROUPS[:everyone]])
+      requester = Fabricate(:moderator)
+      tool_action =
+        create_tool_action(
+          tool_name: "discourse_set_topic_pin",
+          params: {
+            topic_id: topic.id,
+            mode: "global",
+          },
+        )
+      reviewable = create_reviewable(tool_action)
+      reviewable.update!(payload: reviewable.payload.merge("requester_user_id" => requester.id))
+      requester.update!(moderator: false)
+
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(reviewable.reload).to be_pending
+      expect(topic.reload.pinned_at).to be_nil
+
+      requester.update!(moderator: true)
+      ai_agent.update!(tools: [])
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(reviewable.reload).to be_pending
+
+      ai_agent.update!(tools: ["SetTopicPin"])
+      expect(reviewable.perform(admin, :approve)).to be_success
+      expect(topic.reload).to be_pinned_globally
+    end
+
+    it "uses the source conversation when approving a personal message reply" do
+      ai_agent.update!(
+        tools: ["ReplyPrivateMessage"],
+        allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+      )
+      source = Fabricate(:private_message_post, user: admin, recipient: bot_user)
+      reply = "A reply approved by the original requester."
+      tool_action =
+        create_tool_action(
+          tool_name: "discourse_reply_private_message",
+          post_id: source.id,
+          params: {
+            topic_id: source.topic_id,
+            raw: reply,
+            approval_audience_group_ids: [],
+            approval_audience_user_ids: source.topic.all_allowed_users.pluck(:id),
+          },
+        )
+      reviewable = create_reviewable(tool_action)
+      reviewable.update!(payload: reviewable.payload.merge("requester_user_id" => admin.id))
+
+      other_admin = Fabricate(:admin)
+      expect { reviewable.perform(other_admin, :approve) }.to raise_error(Reviewable::InvalidAction)
+
+      ai_agent.update!(allow_personal_messages: false)
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(reviewable.reload).to be_pending
+
+      ai_agent.update!(allow_personal_messages: true)
+      expect(reviewable.perform(admin, :approve).success?).to eq(true)
+      expect(source.topic.posts.last).to have_attributes(user_id: admin.id, raw: reply)
     end
 
     it "executes inline approval from the bot post containing its approval card" do
@@ -275,6 +632,7 @@ RSpec.describe ReviewableAiToolAction do
           tool_name: "delete_category",
           params: {
             category_id: category.id,
+            expected_name: category.name,
             reason: "Unused",
           },
         )
@@ -299,6 +657,7 @@ RSpec.describe ReviewableAiToolAction do
             tool_name: "delete_category",
             params: {
               category_id: category.id,
+              expected_name: category.name,
               reason: "Unused",
             },
           ),
@@ -386,7 +745,7 @@ RSpec.describe ReviewableAiToolAction do
       tool_action.destroy!
       reviewable.reload
 
-      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Reviewable::InvalidAction)
     end
 
     it "raises error when tool class is not found" do
@@ -451,6 +810,7 @@ RSpec.describe ReviewableAiToolAction do
           tool_name: "suspend_user",
           params: {
             username: target_user.username,
+            approval_user_id: target_user.id,
             duration_days: 7,
             reason: "Spam",
           },
@@ -481,6 +841,7 @@ RSpec.describe ReviewableAiToolAction do
           tool_name: "suspend_user",
           params: {
             username: target_user.username,
+            approval_user_id: target_user.id,
             duration_days: 7,
             reason: "Spam",
           },
@@ -498,6 +859,39 @@ RSpec.describe ReviewableAiToolAction do
       expect(suspend_history.reviewable_id).to eq(reviewable.id)
     end
 
+    it "does not execute a staff approval after its tool is removed from the agent" do
+      requester = Fabricate(:moderator)
+      target_user = Fabricate(:user, suspended_till: 1.week.from_now)
+      source = Fabricate(:post, user: requester)
+      ai_agent.update!(
+        tools: ["UnsuspendUser"],
+        allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+        allow_topic_mentions: true,
+      )
+      action =
+        create_tool_action(
+          tool_name: "discourse_unsuspend_user",
+          params: {
+            username: target_user.username,
+            approval_user_id: target_user.id,
+            approval_restriction:
+              UserModerationActions.restriction_snapshot(target_user, :unsuspend),
+          },
+          post_id: source.id,
+        )
+      reviewable = create_reviewable(action)
+      reviewable.update!(payload: reviewable.payload.merge("visibility_user_id" => requester.id))
+      ai_agent.update!(tools: [])
+
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(target_user.reload).to be_suspended
+      expect(reviewable.reload).to be_pending
+
+      ai_agent.update!(tools: ["UnsuspendUser"])
+      expect(reviewable.perform(admin, :approve)).to be_success
+      expect(target_user.reload).not_to be_suspended
+    end
+
     it "attributes a silence_user approval to the approving moderator" do
       target_user = Fabricate(:user)
       tool_action =
@@ -505,6 +899,7 @@ RSpec.describe ReviewableAiToolAction do
           tool_name: "silence_user",
           params: {
             username: target_user.username,
+            approval_user_id: target_user.id,
             duration_days: 7,
             reason: "Spam",
           },
@@ -978,20 +1373,18 @@ RSpec.describe ReviewableAiToolAction do
         )
       end
 
-      it "records a statement when an AI tool reviewable suspends a user" do
+      it "records the suspension for the approved account after a rename" do
         user = Fabricate(:user)
+        params = { username: user.username, duration_days: 7, reason: "Moderation" }
+        tool = DiscourseAi::Agents::Tools::SuspendUser.new(params, bot_user: bot_user, llm: nil)
+        expect(tool.validation_error).to be_nil
         tool_action =
-          create_tool_action(
-            tool_name: "suspend_user",
-            params: {
-              username: user.username,
-              duration_days: 7,
-              reason: "Moderation",
-            },
-          )
+          create_tool_action(tool_name: "suspend_user", params: tool.parameters_for_approval)
         reviewable = create_reviewable(tool_action)
+        user.update!(username: "renamed_suspendee")
 
         expect { reviewable.perform(admin, :approve) }.to change(DsaStatementOfRecord, :count).by(1)
+        expect(user.reload).to be_suspended
 
         statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
 
@@ -1019,6 +1412,7 @@ RSpec.describe ReviewableAiToolAction do
             tool_name: "silence_user",
             params: {
               username: user.username,
+              approval_user_id: user.id,
               duration_days: 7,
               reason: "Moderation",
             },

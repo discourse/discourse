@@ -8,6 +8,36 @@ class Reviewable < ActiveRecord::Base
   }
 
   UNKNOWN_TYPE_SOURCE = "unknown"
+  MAX_OFFSET = 9_223_372_036_854_775_807
+  # postgresql cannot extract fields from json that contains a null escape
+  QUERYABLE_PAYLOAD_SQL = %q{replace(reviewables.payload::text, '\u0000', '\ufffd')::json}
+  REVIEWER_USER_ID_SQL = "#{QUERYABLE_PAYLOAD_SQL} ->> 'reviewer_user_id'"
+
+  scope :without_assigned_reviewer, -> { where("#{REVIEWER_USER_ID_SQL} IS NULL") }
+  scope :excluding_private_chat_conversations,
+        ->(participant = nil) do
+          DiscoursePluginRegistry.apply_modifier(:reviewable_public_chat_sources, all, participant)
+        end
+  scope :excluding_private_conversations,
+        ->(participant = nil) do
+          private_topics = Topic.unscoped.private_messages
+          if participant
+            participant_topic_ids =
+              Topic.unscoped.private_messages_for_user(participant).select(:id)
+            private_topics = private_topics.where.not(id: participant_topic_ids)
+          end
+          relation =
+            where(topic_id: nil)
+              .or(where.not(topic_id: private_topics.select(:id)))
+              .without_assigned_reviewer
+              .excluding_private_chat_conversations(participant)
+              .where(
+                "reviewables.type <> ? OR reviewables.topic_id IS NOT NULL OR #{QUERYABLE_PAYLOAD_SQL} ->> 'archetype' IS DISTINCT FROM ?",
+                ReviewableQueuedPost.sti_name,
+                Archetype.private_message,
+              )
+          DiscoursePluginRegistry.apply_modifier(:reviewable_public_conversations, relation)
+        end
 
   self.ignored_columns = [:reviewable_by_group_id]
 
@@ -68,6 +98,10 @@ class Reviewable < ActiveRecord::Base
   # through, so approving one means no problem was found. Otherwise the
   # reviewable reports a problem, and approving it confirms the problem.
   def self.approval_style?
+    false
+  end
+
+  def requires_human_approval?
     false
   end
 
@@ -463,6 +497,10 @@ class Reviewable < ActiveRecord::Base
     perform_method = :"perform_#{aliases[action_id] || action_id}"
     guardian = args[:guardian] || Guardian.new(performed_by)
 
+    if reviewer_user_id && (performed_by.id != reviewer_user_id || guardian.user != performed_by)
+      raise Discourse::InvalidAccess
+    end
+
     validate_action!(guardian, action_id, perform_method, args)
 
     affected_candidate_ids =
@@ -470,36 +508,41 @@ class Reviewable < ActiveRecord::Base
 
     result = nil
     update_count = false
-    Reviewable.transaction do
-      increment_version!(args[:version])
-      result = public_send(perform_method, performed_by, args)
+    PostCreator.with_topic_lock(posting_topic_id(perform_method)) do
+      Reviewable.transaction do
+        increment_version!(args[:version])
+        if args[:audit_note].present?
+          reviewable_notes.create!(user: performed_by, content: args[:audit_note])
+        end
+        result = public_send(perform_method, performed_by, args)
 
-      raise ActiveRecord::Rollback unless result.success?
+        raise ActiveRecord::Rollback unless result.success?
 
-      update_count = transition_to(result.transition_to, performed_by) if result.transition_to
-      update_flag_stats(**result.update_flag_stats) if result.update_flag_stats
-      recalculate_score if result.recalculate_score
+        update_count = transition_to(result.transition_to, performed_by) if result.transition_to
+        update_flag_stats(**result.update_flag_stats) if result.update_flag_stats
+        recalculate_score if result.recalculate_score
 
-      if SiteSetting.dsa_reporting_enabled
-        attributes =
-          dsa_statement_attributes(
-            action_id:,
-            result:,
-            automated_detection: dsa_automated_detection,
-            automated_decision:
-              dsa_automated_decision(
-                performed_by:,
-                decision_automation: args[:decision_automation],
-              ),
-          )
+        if SiteSetting.dsa_reporting_enabled
+          attributes =
+            dsa_statement_attributes(
+              action_id:,
+              result:,
+              automated_detection: dsa_automated_detection,
+              automated_decision:
+                dsa_automated_decision(
+                  performed_by:,
+                  decision_automation: args[:decision_automation],
+                ),
+            )
 
-        if attributes
-          DsaStatementOfRecord.record!(
-            reviewable: self,
-            attributes:,
-            performed_by:,
-            classification: args[:dsa_classification],
-          )
+          if attributes
+            DsaStatementOfRecord.record!(
+              reviewable: self,
+              attributes:,
+              performed_by:,
+              classification: args[:dsa_classification],
+            )
+          end
         end
       end
     end
@@ -582,11 +625,29 @@ class Reviewable < ActiveRecord::Base
     Post.unscoped { Topic.unscoped { PostAction.unscoped { yield } } }
   end
 
+  def queued_private_message?
+    is_a?(ReviewableQueuedPost) && topic_id.nil? &&
+      payload&.fetch("archetype", nil) == Archetype.private_message
+  end
+
+  def private_source_conversation?
+    false
+  end
+
+  def reviewer_user_id
+    payload&.fetch("reviewer_user_id", nil)
+  end
+
   def self.viewable_by(user, order: nil, preload: true)
     return none if user.blank?
     return none if !user.staff? && !user.category_group_moderator?
 
-    result = self.order(order || "reviewables.score desc, reviewables.created_at desc")
+    result =
+      order(order || "reviewables.score desc, reviewables.created_at desc")
+        .where.not(type: DiscoursePluginRegistry.disabled_reviewable_types.map(&:sti_name))
+        .where("#{REVIEWER_USER_ID_SQL} IS NULL OR #{REVIEWER_USER_ID_SQL} = ?", user.id.to_s)
+
+    result = DiscoursePluginRegistry.apply_modifier(:reviewable_source_visibility, result, user)
 
     if preload
       target_associations = [
@@ -719,6 +780,36 @@ class Reviewable < ActiveRecord::Base
     end
   end
 
+  TopicPage = Data.define(:topics, :stats, :total)
+
+  def self.pending_topic_page(user, offset:, limit:)
+    reviewables =
+      viewable_by(user, preload: false).pending.where("score >= ?", min_score_for_priority)
+    reviewables = yield reviewables if block_given?
+    reviewables = reviewables.reorder(nil)
+
+    topic_ids = reviewables.where.not(topic_id: nil).select(:topic_id).distinct
+    topic_scope = Topic.where(id: topic_ids).order(reviewable_score: :desc, id: :desc)
+    total = topic_scope.count
+    topics = offset >= total ? [] : topic_scope.offset(offset).limit(limit).to_a
+    page_ids = topics.map(&:id)
+    stats = page_ids.index_with { { count: 0, unique_users: 0 } }
+    if page_ids.present?
+      visible_reviewable_ids = reviewables.where(topic_id: page_ids).select(:id)
+      ReviewableScore
+        .joins(:reviewable)
+        .where(reviewable_id: visible_reviewable_ids)
+        .group("reviewables.topic_id")
+        .pluck(
+          "reviewables.topic_id",
+          Arel.sql("COUNT(*)"),
+          Arel.sql("COUNT(DISTINCT reviewable_scores.user_id)"),
+        )
+        .each { |id, count, unique_users| stats[id] = { count:, unique_users: } }
+    end
+    TopicPage.new(topics:, stats:, total:)
+  end
+
   def self.pending_count(user)
     list_for(user).count
   end
@@ -747,7 +838,8 @@ class Reviewable < ActiveRecord::Base
     preload: true,
     include_claimed_by_others: true,
     flagged_by: nil,
-    score_type: nil
+    score_type: nil,
+    has_notes: nil
   )
     order =
       case sort_order
@@ -833,6 +925,11 @@ class Reviewable < ActiveRecord::Base
         ON rct_filter.topic_id = reviewables.topic_id
       SQL
       result = result.where("rct_filter.user_id = ?", claimed_by_id)
+    end
+
+    unless has_notes.nil?
+      with_notes = ReviewableNote.where.not(reviewable_id: nil).select(:reviewable_id)
+      result = has_notes ? result.where(id: with_notes) : result.where.not(id: with_notes)
     end
 
     min_score = min_score_for_priority(priority)
@@ -1305,6 +1402,19 @@ class Reviewable < ActiveRecord::Base
     return if target_type != "Post"
 
     @post ||= target || Post.with_deleted.find_by(id: target_id)
+  end
+
+  def posting_topic_id(perform_method)
+    if target_type == "Post" &&
+         %i[
+           perform_agree_and_hide
+           perform_approve_and_unhide
+           perform_disagree
+           perform_hide_post
+           perform_unhide_post
+         ].include?(perform_method)
+      target_post&.topic_id
+    end
   end
 
   def delete_user_action?(action_id)

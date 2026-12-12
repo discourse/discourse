@@ -7,10 +7,9 @@ module Jobs
     sidekiq_options queue: "low"
 
     def execute(args)
-      RedeliveringWebhookEvent
-        .includes(web_hook_event: :web_hook)
-        .where("created_at < ?", 8.hours.ago)
-        .delete_all
+      RedeliveringWebhookEvent.discardable_before(
+        RedeliveringWebhookEvent::APPROVAL_MAX_AGE.ago,
+      ).delete_all
     end
   end
 end

@@ -141,6 +141,8 @@ module DiscourseAi
             user: Discourse.system_user,
             skip_show_thinking: true,
             feature_name: "ai_report",
+            # Report delivery can include recipients outside the forum.
+            allow_private_forum_reads: false,
             messages: [{ type: :user, content: input }],
           )
 

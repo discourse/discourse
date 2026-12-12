@@ -4,7 +4,7 @@ class Admin::McpController < Admin::AdminController
   def overview
     exposed =
       McpPrimitive.exposed.filter_map do |policy|
-        primitive = DiscourseMcp.registry.find(policy.kind, policy.identifier)
+        primitive = policy.registered_primitive
         next if !primitive&.available?
         primitive
       end
@@ -115,7 +115,7 @@ class Admin::McpController < Admin::AdminController
           .registry
           .all(kind)
           .map do |primitive|
-            primitive_record = primitive_records[[kind.to_s, primitive.identifier]]
+            primitive_record = primitive_records[[kind.to_s, primitive.policy_identifier]]
             primitive_payload(primitive, primitive_record)
           end
       end
@@ -150,9 +150,9 @@ class Admin::McpController < Admin::AdminController
 
   def primitive_payload(primitive, primitive_record)
     {
-      id: "#{primitive.kind}:#{primitive.identifier}",
+      id: "#{primitive.kind}:#{primitive.policy_identifier}",
       field_name:
-        "primitive_#{primitive.kind}_#{Digest::SHA256.hexdigest(primitive.identifier).first(16)}",
+        "primitive_#{primitive.kind}_#{Digest::SHA256.hexdigest(primitive.policy_identifier).first(16)}",
       identifier: primitive.identifier,
       kind: primitive.kind,
       title: primitive.title,

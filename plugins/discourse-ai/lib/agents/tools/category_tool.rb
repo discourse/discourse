@@ -3,23 +3,19 @@
 module DiscourseAi
   module Agents
     module Tools
-      class McpCategoryTool < Tool
+      class CategoryTool < Tool
         LEGACY_NAME = nil
 
         def self.name
-          mcp_tool.identifier
+          self::TOOL_IDENTIFIER
         end
 
         def self.translation_key
           self::LEGACY_NAME
         end
 
-        def self.mcp_tool
-          DiscourseMcp.registry.find(:tool, self::MCP_IDENTIFIER)
-        end
-
         def self.category_parameters(*fields)
-          schema = mcp_tool.input_schema
+          schema = self::INPUT_SCHEMA.deep_stringify_keys
           fields.map do |field|
             name = field.to_s
             property = schema.fetch("properties").fetch(name)
@@ -34,12 +30,8 @@ module DiscourseAi
         private
 
         def category
-          @category ||= DiscourseMcp::Tools::CategorySupport.find_category(parameters[:category_id])
+          @category ||= Category.find_by(id: parameters[:category_id])
           @category if guardian.can_see_category?(@category)
-        end
-
-        def category_operation
-          self.class.mcp_tool.implementation
         end
       end
     end

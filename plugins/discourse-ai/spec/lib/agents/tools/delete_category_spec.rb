@@ -71,6 +71,29 @@ RSpec.describe DiscourseAi::Agents::Tools::DeleteCategory do
     expect(Category.exists?(category.id)).to eq(true)
   end
 
+  it "leaves a renamed category in place when an earlier proposal is approved" do
+    proposal = tool(category_id: category.id, reason: "Cleanup")
+    parameters = proposal.parameters_for_approval
+    category.update!(name: "A new category name")
+    context.reviewable_id = 1
+
+    expect(tool(parameters).invoke).to include(
+      status: "error",
+      error: I18n.t("mcp.errors.category_delete_name_mismatch"),
+    )
+    expect(Category.exists?(category.id)).to eq(true)
+  end
+
+  it "asks for a fresh approval when the proposal did not record a category name" do
+    context.reviewable_id = 1
+
+    expect(tool(category_id: category.id, reason: "Cleanup").invoke).to include(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.delete_category.errors.reapproval_required"),
+    )
+    expect(Category.exists?(category.id)).to eq(true)
+  end
+
   it "refuses a category with topics and links to its settings" do
     Fabricate(:topic, category:)
 

@@ -396,6 +396,45 @@ RSpec.describe Admin::WebHooksController do
       expect(parsed_event["response_body"]).to eq("efg")
     end
 
+    it "leaves an already queued delivery to the worker" do
+      web_hook_event.update!(status: 402)
+      delivery = stub_request(:post, web_hook.payload_url).to_return(status: web_hook_event.status)
+      WebHookEvent.transaction do
+        WebHookAdministration.redeliver(
+          guardian: admin.guardian,
+          webhook_id: web_hook.id,
+          event_id: web_hook_event.id,
+          fingerprint: web_hook.destination_fingerprint,
+          expected_event_status: web_hook_event.status,
+          confirmations: {
+            "confirm_redelivery" => true,
+          },
+        )
+      end
+
+      post "/admin/api/web_hooks/#{web_hook.id}/events/#{web_hook_event.id}/redeliver.json"
+
+      expect(response.status).to eq(409)
+      expect(delivery).not_to have_been_requested
+      Jobs::RedeliverWebHookEvents.new.execute({})
+      expect(delivery).to have_been_requested.once
+    end
+
+    it "reports an unknown outcome for a stale claim without requesting a resend" do
+      web_hook_event.update!(status: 402)
+      reservation = RedeliveringWebhookEvent.reserve(web_hook_event, processing: true)
+      reservation.update!(updated_at: 9.hours.ago)
+      delivery = stub_request(:post, web_hook.payload_url)
+
+      post "/admin/api/web_hooks/#{web_hook.id}/events/#{web_hook_event.id}/redeliver.json"
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"]).to include(
+        I18n.t("webhooks.redelivery_outcome_unknown"),
+      )
+      expect(delivery).not_to have_been_requested
+    end
+
     it "doesn't emit the web hook if the payload URL resolves to an internal IP" do
       FinalDestination::TestHelper.stub_to_fail do
         post "/admin/api/web_hooks/#{web_hook.id}/events/#{web_hook_event.id}/redeliver.json"
@@ -470,6 +509,28 @@ RSpec.describe Admin::WebHooksController do
       expect(RedeliveringWebhookEvent.find_by(web_hook_event_id: web_hook_event.id)).not_to be_nil
       expect(response.status).to eq(200)
       expect(response.parsed_body["event_ids"]).to eq([web_hook_event.id])
+    end
+
+    it "distinguishes new reservations, active deliveries, and uncertain outcomes" do
+      reservation = RedeliveringWebhookEvent.reserve(web_hook_event, processing: true)
+      other_event = Fabricate(:web_hook_event, web_hook:, status: 503)
+      stale_event = Fabricate(:web_hook_event, web_hook:, status: 404)
+      stale = RedeliveringWebhookEvent.reserve(stale_event, processing: true)
+      stale.update!(updated_at: 9.hours.ago)
+
+      post "/admin/api/web_hooks/#{web_hook.id}/events/failed_redeliver.json",
+           params: {
+             event_ids: [web_hook_event.id, other_event.id, stale_event.id],
+           }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq(
+        "event_ids" => [other_event.id],
+        "in_progress_event_ids" => [web_hook_event.id],
+        "uncertain_event_ids" => [stale_event.id],
+      )
+      expect(reservation.reload).to be_processing
+      expect(stale.reload).to be_processing
     end
   end
 end

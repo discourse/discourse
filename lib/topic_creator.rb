@@ -67,6 +67,7 @@ class TopicCreator
 
     setup_auto_close_time(topic)
     process_private_message(topic)
+    yield topic if block_given?
     save_topic(topic)
     create_warning(topic)
     set_author_notification_level(topic)
@@ -264,9 +265,13 @@ class TopicCreator
     if @opts[:target_usernames].present? && @opts[:target_user_ids].present?
       raise ArgumentError, "Cannot specify both target_usernames and target_user_ids"
     end
+    if @opts[:target_group_names].present? && @opts[:target_group_ids].present?
+      raise ArgumentError, "Cannot specify both target_group_names and target_group_ids"
+    end
 
     if @opts[:target_usernames].blank? && @opts[:target_user_ids].blank? &&
-         @opts[:target_emails].blank? && @opts[:target_group_names].blank?
+         @opts[:target_emails].blank? && @opts[:target_group_names].blank? &&
+         @opts[:target_group_ids].blank?
       rollback_with!(topic, :no_user_selected)
     end
 
@@ -280,7 +285,7 @@ class TopicCreator
       add_users(topic, @opts[:target_usernames])
     end
     add_emails(topic, @opts[:target_emails])
-    add_groups(topic, @opts[:target_group_names])
+    add_groups(topic, @opts[:target_group_names], group_ids: @opts[:target_group_ids])
 
     topic.topic_allowed_users.build(user_id: @user.id) if !@added_users.include?(user)
   end
@@ -346,21 +351,26 @@ class TopicCreator
     end
   end
 
-  def add_groups(topic, groups)
-    return unless groups
-    names = groups.split(",").flatten.map(&:downcase)
+  def add_groups(topic, group_names, group_ids:)
+    if group_ids.present?
+      requested = Array.wrap(group_ids)
+      groups = Group.where(id: requested)
+    elsif group_names.present?
+      requested = group_names.split(",").flatten.map(&:downcase)
+      groups = Group.where("lower(name) in (?)", requested)
+    else
+      return
+    end
     len = 0
 
-    Group
-      .where("lower(name) in (?)", names)
-      .each do |group|
-        check_can_send_permission!(topic, group)
-        topic.topic_allowed_groups.build(group_id: group.id)
-        len += 1
-        group.update_columns(has_messages: true) unless group.has_messages
-      end
+    groups.each do |group|
+      check_can_send_permission!(topic, group)
+      topic.topic_allowed_groups.build(group_id: group.id)
+      len += 1
+      group.update_columns(has_messages: true) unless group.has_messages
+    end
 
-    rollback_with!(topic, :target_group_not_found) unless len == names.length
+    rollback_with!(topic, :target_group_not_found) unless len == requested.length
   end
 
   def check_can_send_permission!(topic, obj)

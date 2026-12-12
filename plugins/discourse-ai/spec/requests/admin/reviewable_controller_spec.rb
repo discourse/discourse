@@ -48,6 +48,103 @@ RSpec.describe ReviewablesController do
     expect(json["reviewables"].length).to eq(2)
   end
 
+  it "requires a browser user to resolve an Agent tool approval" do
+    tool_action =
+      AiToolAction.create!(
+        tool_name: "close_topic",
+        bot_user_id: Discourse.system_user.id,
+        ai_agent: Fabricate(:ai_agent),
+        tool_parameters: {
+        },
+      )
+    approval =
+      ReviewableAiToolAction.needs_review!(target: tool_action, created_by: Discourse.system_user)
+    key = Fabricate(:api_key, user: admin)
+    path = "/review/#{approval.id}/perform/reject.json"
+
+    put path, params: { version: approval.version }, headers: { HTTP_API_KEY: key.key }
+
+    expect(response.status).to eq(403)
+    expect(approval.reload).to be_pending
+
+    sign_in(admin)
+    put path, params: { version: approval.version }
+
+    expect(response.status).to eq(200)
+    expect(approval.reload).to be_rejected
+  end
+
+  it "returns the proposed reply without its internal destination audience" do
+    raw = "A reply proposed for the current recipients."
+    tool_action =
+      AiToolAction.create!(
+        tool_name: "discourse_reply_private_message",
+        bot_user_id: Discourse.system_user.id,
+        ai_agent: Fabricate(:ai_agent),
+        tool_parameters: {
+          topic_id: post1.topic_id,
+          raw:,
+          approval_audience_group_ids: [Group::AUTO_GROUPS[:staff]],
+          approval_audience_user_ids: [admin.id],
+          approval_reply_parent: [post1.id, post1.post_type],
+        },
+      )
+    approval =
+      ReviewableAiToolAction.needs_review!(target: tool_action, created_by: Discourse.system_user)
+
+    sign_in(admin)
+    get "/review/#{approval.id}.json"
+
+    expect(response.parsed_body.dig("reviewable", "tool_parameters")).to eq(
+      "topic_id" => post1.topic_id,
+      "raw" => raw,
+    )
+  end
+
+  it "returns only display fields from an approved theme action's execution" do
+    action =
+      AiToolAction.create!(
+        tool_name: "discourse_install_theme",
+        bot_user_id: Discourse.system_user.id,
+        ai_agent: Fabricate(:ai_agent),
+        tool_parameters: {
+        },
+      )
+    approval =
+      ReviewableAiToolAction.needs_review!(
+        target: action,
+        created_by: Discourse.system_user,
+        reviewable_by_moderator: true,
+        payload: {
+          tool_execution: {
+            status: "succeeded",
+            performer_id: admin.id,
+            result: {
+              theme: {
+                name: "Example theme",
+                id: 42,
+                remote_theme_id: 123,
+              },
+            },
+          },
+        },
+      )
+    approval.update!(status: :approved)
+
+    sign_in(admin)
+    get "/review/#{approval.id}.json"
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("reviewable", "execution")).to eq(
+      "status" => "succeeded",
+      "theme_name" => "Example theme",
+    )
+
+    sign_in(Fabricate(:moderator))
+    get "/review/#{approval.id}.json"
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("reviewable", "execution")).to eq("status" => "succeeded")
+  end
+
   describe "AI triage filters" do
     fab!(:automation) { Fabricate(:automation, name: "Politics check", script: "llm_triage") }
     fab!(:agent_automation) do

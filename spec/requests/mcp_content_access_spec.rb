@@ -254,6 +254,38 @@ describe "MCP content access" do
     expect(response.parsed_body.dig("error", "message")).to eq("Not authorized")
   end
 
+  it "rejects out-of-range offsets on administration lists" do
+    user.update!(admin: true)
+    authorize("mcp:moderation:read", "mcp:site-settings:read", "mcp:themes:read")
+
+    %w[discourse_list_reviewables discourse_list_site_settings discourse_list_themes].each do |name|
+      call_tool(name, { offset: 2**63 })
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("result", "isError")).to eq(true)
+    end
+  end
+
+  it "conceals hidden group mailboxes while denying access to visible group mailboxes" do
+    hidden_group = Fabricate(:group, visibility_level: Group.visibility_levels[:owners])
+    visible_group = Fabricate(:group, visibility_level: Group.visibility_levels[:public])
+    authorize("mcp:private-messages:read")
+
+    call_tool("discourse_list_private_messages", { group_name: hidden_group.name })
+    expect(response.parsed_body.dig("result", "isError")).to eq(true)
+    expect(response.parsed_body.dig("result", "content", 0, "text")).to include(
+      I18n.t("mcp.errors.group_not_found"),
+    )
+
+    call_tool("discourse_list_private_messages", { group_name: visible_group.name })
+    expect(response).to have_http_status(:forbidden)
+
+    hidden_group.add(user)
+    call_tool("discourse_list_private_messages", { group_name: hidden_group.name })
+    expect(response.parsed_body.dig("result", "structuredContent", "group_name")).to eq(
+      hidden_group.name,
+    )
+  end
+
   it "does not let site-setting scopes bypass Guardian" do
     original_title = SiteSetting.title
     authorize("mcp:site-settings:read", "mcp:site-settings:write")
@@ -494,6 +526,73 @@ describe "MCP content access" do
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(original_reply)
   end
 
+  it "requires private-message write scope to delete an older reply draft after leaving the PM" do
+    draft_key = "topic_#{message.topic_id}"
+    sequence =
+      Draft.set(user, draft_key, 0, { reply: "An existing reply", action: "reply" }.to_json)
+    message.topic.remove_allowed_user(user, user)
+    authorize("mcp:drafts:write")
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.exists?(user:, draft_key:)).to eq(true)
+
+    other_topic = Fabricate(:topic, id: message.topic_id * 10 + 1)
+    TopicViewItem.add(other_topic.id, nil, user.id)
+    suffixed_key = "#{draft_key}_1"
+    suffixed_sequence =
+      Draft.set(user, suffixed_key, 0, { reply: "A saved reply", action: "reply" }.to_json)
+    call_tool("discourse_delete_draft", { draft_key: suffixed_key, sequence: suffixed_sequence })
+    expect_missing_scope("mcp:private-messages:write")
+
+    unseen_topic =
+      Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+    [unseen_topic.id, Topic.maximum(:id).next].each do |topic_id|
+      unknown_key = "topic_#{topic_id}"
+      unknown_sequence =
+        Draft.set(
+          user,
+          unknown_key,
+          0,
+          { reply: "Another saved reply", action: "reply", topic_id: }.to_json,
+        )
+      call_tool("discourse_delete_draft", { draft_key: unknown_key, sequence: unknown_sequence })
+      expect_missing_scope("mcp:private-messages:write")
+    end
+
+    authorize("mcp:drafts:write", "mcp:private-messages:write")
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+    expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
+    expect(Draft.exists?(user:, draft_key:)).to eq(false)
+  end
+
+  it "allows recovering and discarding an ordinary reply draft after category access is removed" do
+    members = Fabricate(:group)
+    members.add(user)
+    topic = Fabricate(:topic, category: Fabricate(:private_category, group: members))
+    draft_key = "topic_#{topic.id}"
+    expect(user.guardian.can_see?(topic)).to eq(true)
+    authorize("mcp:drafts:read", "mcp:drafts:write")
+    call_tool("discourse_save_draft", { draft_key:, reply: "An existing reply", sequence: 0 })
+    sequence = response.parsed_body.dig("result", "structuredContent", "sequence")
+    expect(sequence).to eq(0)
+
+    members.remove(user)
+    expect(user.guardian.can_see?(topic)).to eq(false)
+    call_tool("discourse_get_draft", { draft_key:, sequence: })
+
+    expect(response.parsed_body.dig("result", "structuredContent")).to include(
+      "found" => true,
+      "data" => include("reply" => "An existing reply"),
+    )
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: })
+
+    expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
+    expect(Draft.exists?(user:, draft_key:)).to eq(false)
+  end
+
   it "requires private-message write scope for fixed and suffixed compose keys" do
     public_draft_key = "topic_#{Fabricate(:topic, user:).id}"
     compose_keys = [
@@ -674,6 +773,21 @@ describe "MCP content access" do
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Updated public reply")
   end
 
+  it "gives the same save error for inaccessible and nonexistent draft topics" do
+    hidden = Fabricate(:private_message_post)
+    authorize("mcp:drafts:write")
+
+    [hidden.topic_id, hidden.topic_id + 1].each do |topic_id|
+      draft_key = "topic_#{topic_id}"
+      call_tool("discourse_save_draft", { draft_key:, reply: "Draft text" })
+
+      expect(response.parsed_body.dig("result", "content", 0, "text")).to eq(
+        I18n.t("mcp.errors.topic_not_found"),
+      )
+      expect(Draft.exists?(user:, draft_key:)).to eq(false)
+    end
+  end
+
   it "excludes bookmarks on trashed private messages without the read scope" do
     user.update!(admin: true)
     Group.refresh_automatic_groups_for_user!(user)
@@ -720,6 +834,9 @@ describe "MCP content access" do
 
   it "requires the write scope before modifying private messages" do
     authorize("mcp:private-messages:read")
+    call_tool("discourse_create_post", { topic_id: message.topic_id, raw: "x" })
+    expect_missing_scope("mcp:private-messages:write")
+
     reply = Fabricate(:post, topic: message.topic, user:)
     recoverable_reply = Fabricate(:post, topic: message.topic, user:, user_deleted: true)
     original_raw = message.raw
@@ -874,6 +991,14 @@ describe "MCP content access" do
       { post_id: message.id, raw: "Updated private content through MCP 猫" },
     )
     expect(message.reload.raw).to eq("Updated private content through MCP 猫")
+    expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+      "id" => message.id,
+      "topic_id" => message.topic_id,
+      "post_number" => message.post_number,
+      "raw" => message.raw,
+      "updated_at" => message.updated_at.iso8601,
+      "edit_reason" => message.edit_reason,
+    )
     SearchIndexer.index(message, force: true)
     call_tool("discourse_search_posts", { query: "in:messages private" })
     expect(response.parsed_body.dig("result", "structuredContent", "posts").pluck("id")).to eq(

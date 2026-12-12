@@ -65,6 +65,20 @@ module ::DiscourseAutomation
     SiteSetting.discourse_automation_max_recursion_depth
   end
 
+  def self.preserve_trigger_context(callback)
+    suppressed = triggers_suppressed?
+    depth = recursion_depth
+    return callback if !suppressed && depth.zero?
+
+    lambda do
+      previous_depth = Thread.current[RECURSION_DEPTH_KEY]
+      Thread.current[RECURSION_DEPTH_KEY] = [depth, previous_depth.to_i].max
+      suppressed ? suppress_triggers(&callback) : callback.call
+    ensure
+      Thread.current[RECURSION_DEPTH_KEY] = previous_depth
+    end
+  end
+
   def self.increment_recursion_depth
     Thread.current[RECURSION_DEPTH_KEY] = recursion_depth + 1
   end
@@ -202,6 +216,10 @@ after_initialize do
       new_trust_level,
       old_trust_level,
     )
+  end
+
+  register_modifier(:post_creation_events_callback) do |callback|
+    DiscourseAutomation.preserve_trigger_context(callback)
   end
 
   on(:topic_created) do |topic|

@@ -1722,6 +1722,19 @@ class User < ActiveRecord::Base
     user_fields(@public_user_field_ids)
   end
 
+  def moderation_summary
+    {
+      username:,
+      deleted_posts: number_of_deleted_posts,
+      flags_received: number_of_flags,
+      flags_given: number_of_flags_given,
+      silencings: number_of_silencings,
+      suspensions: number_of_suspensions,
+      warnings_received: warnings_received_count,
+      rejected_posts: number_of_rejected_posts,
+    }
+  end
+
   def number_of_deleted_posts
     Post.with_deleted.where(user_id: id).where.not(deleted_at: nil).count
   end
@@ -2030,6 +2043,10 @@ class User < ActiveRecord::Base
     else
       name.presence || username
     end
+  end
+
+  def update_status!(clear:, description: nil, emoji: nil, ends_at: nil)
+    clear ? clear_status! : set_status!(description, emoji, ends_at)
   end
 
   def clear_status!

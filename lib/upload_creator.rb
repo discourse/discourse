@@ -1,8 +1,153 @@
 # frozen_string_literal: true
 
+require "base64"
+require "tempfile"
+
 require "fastimage"
 
 class UploadCreator
+  REQUESTER_UPLOAD_TYPES = %w[avatar profile_background card_background composer].freeze
+
+  class RequesterUploadError < StandardError
+    attr_reader :code
+
+    def initialize(code = nil, message: nil)
+      @code = code
+      super(message)
+    end
+  end
+
+  def self.create_for_requester!(guardian:, type:, image_data: nil, url: nil, filename: nil)
+    user = guardian.user or raise Discourse::InvalidAccess
+    raise RequesterUploadError.new(:invalid_upload_type) if REQUESTER_UPLOAD_TYPES.exclude?(type)
+    validate_requester_upload_source!(image_data:, url:, filename:)
+    if type == "avatar" &&
+         (
+           SiteSetting.discourse_connect_overrides_avatar || SiteSetting.auth_overrides_avatar ||
+             !user.in_any_groups?(SiteSetting.uploaded_avatars_allowed_groups_map)
+         )
+      raise Discourse::InvalidAccess
+    end
+
+    RateLimiter.new(
+      user,
+      "uploads-per-minute",
+      SiteSetting.max_uploads_per_minute,
+      1.minute,
+    ).performed!
+    file = requester_uploaded_file(image_data, filename) if image_data.present?
+    upload =
+      create_from_source(
+        current_user: user,
+        file:,
+        url:,
+        type:,
+        for_private_message: false,
+        for_site_setting: false,
+        pasted: false,
+        is_api: true,
+        retain_hours: 0,
+      )
+    unless upload.is_a?(Upload)
+      raise RequesterUploadError.new(message: Array(upload[:errors] || upload["errors"]).join(", "))
+    end
+    upload
+  end
+
+  def self.validate_requester_upload_source!(image_data:, url:, filename:)
+    sources = [image_data.present?, url.present?].count(true)
+    if sources != 1 || (image_data.present? && filename.blank?)
+      raise RequesterUploadError.new(:invalid_upload_source)
+    end
+    return if url.blank?
+
+    uri = URI.parse(url)
+    unless uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank?
+      raise RequesterUploadError.new(:invalid_upload_url)
+    end
+  rescue URI::InvalidURIError
+    raise RequesterUploadError.new(:invalid_upload_url)
+  end
+  private_class_method :validate_requester_upload_source!
+
+  def self.requester_uploaded_file(encoded, filename)
+    maximum_size = [SiteSetting.max_image_size_kb, SiteSetting.max_attachment_size_kb].max.kilobytes
+    if encoded.bytesize > ((maximum_size * 4) / 3) + 4
+      raise RequesterUploadError.new(:upload_too_large)
+    end
+    decoded = Base64.strict_decode64(encoded)
+    raise RequesterUploadError.new(:upload_too_large) if decoded.bytesize > maximum_size
+
+    tempfile = Tempfile.new("discourse-requester-upload")
+    tempfile.binmode
+    tempfile.write(decoded)
+    tempfile.rewind
+    ActionDispatch::Http::UploadedFile.new(tempfile:, filename:)
+  rescue ArgumentError
+    tempfile&.close!
+    raise RequesterUploadError.new(:invalid_upload_data)
+  end
+  private_class_method :requester_uploaded_file
+
+  def self.create_from_source(
+    current_user:,
+    file:,
+    url:,
+    type:,
+    for_private_message:,
+    for_site_setting:,
+    site_setting_name: nil,
+    pasted:,
+    is_api:,
+    retain_hours:
+  )
+    if file.nil?
+      if url.present? && is_api
+        maximum_upload_size = [
+          SiteSetting.max_image_size_kb,
+          max_attachment_size_for_user(current_user),
+        ].max.kilobytes
+        tempfile =
+          begin
+            FileHelper.download(
+              url,
+              follow_redirect: true,
+              max_file_size: maximum_upload_size,
+              tmp_file_name: "discourse-upload-#{type}",
+            )
+          rescue StandardError
+            nil
+          end
+        filename = File.basename(URI.parse(url).path)
+      end
+    else
+      tempfile = file.tempfile
+      filename = file.original_filename
+    end
+
+    return { errors: [I18n.t("upload.file_missing")] } if tempfile.nil?
+
+    opts = { type:, for_private_message:, for_site_setting:, site_setting_name:, pasted: }
+
+    upload = UploadCreator.new(tempfile, filename, opts).create_for(current_user.id)
+
+    if upload.errors.empty? && current_user.admin?
+      upload.update_columns(retain_hours: retain_hours) if retain_hours > 0
+    end
+
+    upload.errors.empty? ? upload : { errors: upload.errors.to_hash.values.flatten }
+  ensure
+    tempfile&.close!
+  end
+
+  def self.max_attachment_size_for_user(user)
+    if user.id == Discourse::SYSTEM_USER_ID && !SiteSetting.system_user_max_attachment_size_kb.zero?
+      SiteSetting.system_user_max_attachment_size_kb
+    else
+      SiteSetting.max_attachment_size_kb
+    end
+  end
+
   TYPES_TO_CROP = %w[avatar card_background custom_emoji profile_background].each(&:freeze)
 
   ADMIN_ASSET_TYPES = %w[

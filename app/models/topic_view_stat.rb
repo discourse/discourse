@@ -3,6 +3,10 @@
 class TopicViewStat < ActiveRecord::Base
   belongs_to :topic
 
+  def views
+    anonymous_views + logged_in_views
+  end
+
   def self.add(topic_id:, date:, anonymous_views:, logged_in_views:)
     sql = <<~SQL
           INSERT INTO topic_view_stats (topic_id, viewed_at, anonymous_views, logged_in_views)

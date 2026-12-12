@@ -8,6 +8,48 @@ RSpec.describe UserUpdater do
 
   let(:acting_user) { Fabricate.build(:user) }
 
+  describe ".update_own_profile!" do
+    it "keeps the saved background when the user cannot replace it" do
+      SiteSetting.profile_background_allowed_groups = Group::AUTO_GROUPS[:staff]
+      original = Fabricate(:upload, user:)
+      replacement = Fabricate(:upload, user:)
+      user.user_profile.update!(profile_background_upload_id: original.id)
+
+      [replacement.url, " "].each do |url|
+        expect do
+          described_class.update_own_profile!(
+            guardian: user.guardian,
+            username: user.username,
+            attributes: {
+              profile_background_upload_url: url,
+            },
+          )
+        end.to raise_error(Discourse::InvalidAccess)
+        expect(user.reload.profile_background_upload).to eq(original)
+      end
+    end
+
+    it "accepts a public upload shared by deduplicated uploads" do
+      SiteSetting.uploaded_avatars_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.user_card_background_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      shared = Fabricate(:upload, user: u1)
+      UserUpload.create!(user:, upload: shared)
+
+      described_class.update_own_profile!(
+        guardian: user.guardian,
+        username: user.username,
+        attributes: {
+          card_background_upload_url: shared.url,
+        },
+        upload_id: shared.id,
+      )
+      expect(user.reload).to have_attributes(
+        uploaded_avatar_id: shared.id,
+        card_background_upload: shared,
+      )
+    end
+  end
+
   describe "#update_muted_users" do
     it "has no cross talk" do
       updater = UserUpdater.new(u1, u1)

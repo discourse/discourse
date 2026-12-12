@@ -1027,6 +1027,9 @@ class Topic < ActiveRecord::Base
 
   # Atomically creates the next post number
   def self.next_post_number(topic_id, opts = {})
+    # the posting mutex can be released before an enclosing database transaction commits
+    Topic.unscoped.lock.where(id: topic_id).pick(:id)
+
     highest =
       DB
         .query_single("SELECT coalesce(max(post_number),0) FROM posts WHERE topic_id = ?", topic_id)
@@ -1363,7 +1366,7 @@ class Topic < ActiveRecord::Base
   end
 
   def invite_group(user, group, should_notify: true)
-    TopicAllowedGroup.create!(topic_id: id, group_id: group.id)
+    PostCreator.with_topic_lock(id) { TopicAllowedGroup.create!(topic_id: id, group_id: group.id) }
     group.update_columns(has_messages: true) unless group.has_messages
     allowed_groups.reload
 
@@ -1399,10 +1402,11 @@ class Topic < ActiveRecord::Base
     true
   end
 
-  def invite(invited_by, username_or_email, group_ids = nil, custom_message = nil)
+  def invite(invited_by, recipient, group_ids = nil, custom_message = nil)
     guardian = Guardian.new(invited_by)
+    target_user = recipient.is_a?(User) ? recipient : User.find_by_username_or_email(recipient)
 
-    if target_user = User.find_by_username_or_email(username_or_email)
+    if target_user
       if topic_allowed_users.exists?(user_id: target_user.id)
         raise UserExists.new(I18n.t("topic_invite.user_exists"))
       end
@@ -1436,10 +1440,10 @@ class Topic < ActiveRecord::Base
       else
         !!invite_to_topic(invited_by, target_user, group_ids, guardian)
       end
-    elsif username_or_email =~ /\A.+@.+\z/ && guardian.can_invite_via_email?(self)
+    elsif recipient =~ /\A.+@.+\z/ && guardian.can_invite_via_email?(self)
       !!Invite.generate(
         invited_by,
-        email: username_or_email,
+        email: recipient,
         topic: self,
         group_ids: group_ids,
         custom_message: custom_message,
@@ -1454,8 +1458,10 @@ class Topic < ActiveRecord::Base
 
   def grant_permission_to_user(lower_email)
     user = User.find_by_email(lower_email)
-    unless topic_allowed_users.exists?(user_id: user.id)
-      topic_allowed_users.create!(user_id: user.id)
+    PostCreator.with_topic_lock(id) do
+      unless topic_allowed_users.exists?(user_id: user.id)
+        topic_allowed_users.create!(user_id: user.id)
+      end
     end
   end
 
@@ -2391,27 +2397,29 @@ class Topic < ActiveRecord::Base
 
     rate_limit_topic_invitation(invited_by)
 
-    Topic.transaction do
-      unless topic_allowed_users.exists?(user_id: target_user.id)
-        topic_allowed_users.create!(user_id: target_user.id)
+    PostCreator.with_topic_lock(id) do
+      Topic.transaction do
+        unless topic_allowed_users.exists?(user_id: target_user.id)
+          topic_allowed_users.create!(user_id: target_user.id)
+        end
+
+        # Set the invited user to watch the PM so they receive notifications for new messages
+        # even if they haven’t opened the PM yet.
+        TopicUser.change(
+          target_user,
+          self,
+          notification_level: TopicUser.notification_levels[:watching],
+        )
+
+        user_in_allowed_group = (user.group_ids & topic_allowed_groups.map(&:group_id)).present?
+        add_small_action(invited_by, "invited_user", target_user.username) if !user_in_allowed_group
+
+        create_invite_notification!(
+          target_user,
+          Notification.types[:invited_to_private_message],
+          invited_by,
+        )
       end
-
-      # Set the invited user to watch the PM so they receive notifications for new messages
-      # even if they haven’t opened the PM yet.
-      TopicUser.change(
-        target_user,
-        self,
-        notification_level: TopicUser.notification_levels[:watching],
-      )
-
-      user_in_allowed_group = (user.group_ids & topic_allowed_groups.map(&:group_id)).present?
-      add_small_action(invited_by, "invited_user", target_user.username) if !user_in_allowed_group
-
-      create_invite_notification!(
-        target_user,
-        Notification.types[:invited_to_private_message],
-        invited_by,
-      )
     end
   end
 

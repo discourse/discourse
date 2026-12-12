@@ -275,7 +275,13 @@ class UserAction < ActiveRecord::Base
       /*limit*/
     SQL
 
-    apply_common_filters(builder, user_id, guardian, ignore_private_messages)
+    apply_common_filters(
+      builder,
+      user_id,
+      guardian,
+      ignore_private_messages,
+      require_private_message_membership: opts[:require_private_message_membership],
+    )
 
     if action_id
       builder.where("a.id = :id", id: action_id.to_i)
@@ -436,7 +442,13 @@ class UserAction < ActiveRecord::Base
     end
   end
 
-  def self.apply_common_filters(builder, user_id, guardian, ignore_private_messages = false)
+  def self.apply_common_filters(
+    builder,
+    user_id,
+    guardian,
+    ignore_private_messages = false,
+    require_private_message_membership: false
+  )
     # We never return deleted topics in activity
     builder.where("t.deleted_at is null")
 
@@ -462,16 +474,28 @@ class UserAction < ActiveRecord::Base
       builder.where("t.visible")
     end
 
-    filter_private_messages(builder, user_id, guardian, ignore_private_messages)
+    filter_private_messages(
+      builder,
+      user_id,
+      guardian,
+      ignore_private_messages,
+      require_membership: require_private_message_membership,
+    )
     filter_categories(builder, guardian)
     filter_ignored_users(builder, guardian)
   end
 
-  def self.filter_private_messages(builder, user_id, guardian, ignore_private_messages = false)
+  def self.filter_private_messages(
+    builder,
+    user_id,
+    guardian,
+    ignore_private_messages = false,
+    require_membership: false
+  )
     if !guardian.can_see_private_messages?(user_id) || ignore_private_messages || !guardian.user
       builder.where("t.archetype <> :private_message", private_message: Archetype.private_message)
     else
-      unless guardian.is_admin?
+      if require_membership || !guardian.is_admin?
         sql = <<~SQL
         t.archetype <> :private_message OR
         EXISTS (
@@ -495,14 +519,14 @@ class UserAction < ActiveRecord::Base
   end
 
   def self.filter_categories(builder, guardian)
-    unless guardian.is_admin?
+    unless guardian.is_admin? && !SiteSetting.suppress_secured_categories_from_admin
       allowed = guardian.secure_category_ids
       if allowed.present?
         builder.where(
           "( t.category_id IS NULL OR
                          NOT c.read_restricted OR
                         (c.read_restricted and c.id in (:cats)) )",
-          cats: guardian.secure_category_ids,
+          cats: allowed,
         )
       else
         builder.where("(t.category_id IS NULL OR NOT c.read_restricted)")

@@ -9,6 +9,37 @@ describe PostRevisor do
   fab!(:moderator)
   let(:post_args) { { user: newuser, topic: topic } }
 
+  describe ".edit_content!" do
+    it "rejects a post that moved since it was loaded for editing" do
+      Fabricate(:post, topic:)
+      reply = Fabricate(:post, topic:)
+      destination = Fabricate(:post).topic
+      PostMover.new(topic, admin, [reply.id]).to_topic(destination.id)
+      expect(Post.find(reply.id).topic_id).to eq(destination.id)
+      original_raw = reply.raw
+
+      expect do
+        described_class.edit_content!(
+          post: reply,
+          guardian: admin.guardian,
+          raw: "The original edit belongs to the old topic.",
+        )
+      end.to raise_error(PostRevisor::ContentEditNotAllowed)
+      expect(reply.reload.raw).to eq(original_raw)
+    end
+
+    it "clears the draft when the edit does not change the post" do
+      post = Fabricate(:post, user:)
+      draft_key = post.topic.draft_key
+      Draft.set(user, draft_key, 0, { reply: "An unfinished edit" }.to_json)
+
+      expect do
+        result = described_class.edit_content!(post:, guardian: user.guardian, raw: post.raw)
+        expect(result).to be(false)
+      end.to change { Draft.exists?(user:, draft_key:) }.from(true).to(false)
+    end
+  end
+
   describe "TopicChanges" do
     let(:tc) do
       topic.reload
@@ -37,6 +68,24 @@ describe PostRevisor do
       tc.record_change("tags", %w[a b], %w[a b])
       expect(tc.diff["tags"]).to be_nil
     end
+  end
+
+  it "returns topic not found if the topic is deleted before the metadata write" do
+    Fabricate(:post, topic:)
+    stale_topic = Topic.find(topic.id)
+    topic.trash!
+
+    expect do
+      described_class.update_topic_metadata!(
+        topic: stale_topic,
+        guardian: admin.guardian,
+        attributes: {
+          title: "This title should never be saved",
+        },
+      )
+    end.to raise_error(PostRevisor::TopicMetadataError) { |error|
+      expect(error.reason).to eq(:not_found)
+    }
   end
 
   describe "editing category" do
@@ -463,11 +512,13 @@ describe PostRevisor do
       it "Creates a small_action as a whisper when category is changed" do
         category = Fabricate(:category)
 
-        expect { post_revisor.revise!(admin, category_id: category.id) }.to change {
-          Post.where(topic_id: post.topic_id, action_code: "category_changed").count
-        }.by(1)
+        notice = post.topic.posts.where(action_code: "category_changed")
+        Topic.transaction do
+          expect(post_revisor.revise!(admin, category_id: category.id)).to eq(true)
+          expect(notice).not_to exist
+        end
 
-        expect(post.topic.ordered_posts.last.post_type).to eq(Post.types[:whisper])
+        expect(notice.sole.post_type).to eq(Post.types[:whisper])
       end
 
       it "does not create a small_action or notification when a restricted tag is rejected" do

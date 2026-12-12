@@ -3,14 +3,48 @@
 class DirectoryItemsQuery
   PAGE_SIZE = 50
   PAGE_LIMIT = 10
+  PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
 
+  Disabled = Class.new(StandardError)
+  LoginRequired = Class.new(Discourse::InvalidAccess)
+  InvalidPeriod = Class.new(StandardError)
   GroupNotFound = Class.new(StandardError)
+  GroupAccessDenied = Class.new(Discourse::InvalidAccess)
   UserFieldNotFound = Class.new(StandardError)
-  Result = Data.define(:items, :total, :last_updated_at, :period_type, :active_column_names)
+  Result =
+    Data.define(
+      :items,
+      :total,
+      :last_updated_at,
+      :period_type,
+      :active_column_names,
+      :page,
+      :limit,
+    ) do
+      def next_page
+        page + 1 if page < DirectoryItemsQuery::PAGE_LIMIT && (page + 1) * limit < total
+      end
+    end
 
   def initialize(user:, guardian:)
     @user = user
     @guardian = guardian
+  end
+
+  def list(period:, page: 0, limit: PAGE_SIZE, **filters)
+    raise Disabled unless SiteSetting.enable_user_directory?
+    if guardian.anonymous? && (SiteSetting.login_required || !guardian.public_can_see_profiles?)
+      raise LoginRequired
+    end
+    raise InvalidPeriod if PERIODS.exclude?(period)
+
+    page = Discourse::Utils.exact_integer(page)
+    limit = Discourse::Utils.exact_integer(limit)
+    unless page&.between?(0, PAGE_LIMIT) && limit&.between?(1, PAGE_SIZE)
+      raise Discourse::InvalidParameters
+    end
+
+    call(period_type: DirectoryItem.period_types[period.to_sym], page:, limit:, **filters)
   end
 
   def call(
@@ -50,6 +84,8 @@ class DirectoryItemsQuery
       last_updated_at: DirectoryItem.last_updated_at(period_type),
       period_type:,
       active_column_names: DirectoryColumn.active_column_names,
+      page:,
+      limit:,
     )
   end
 
@@ -63,6 +99,8 @@ class DirectoryItemsQuery
 
     guardian.ensure_can_see_group_and_members!(group)
     items.joins(user: :groups).where(groups: { id: group.id })
+  rescue Discourse::InvalidAccess
+    raise GroupAccessDenied
   end
 
   def exclude_groups(items, group_names)

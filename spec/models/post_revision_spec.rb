@@ -45,6 +45,23 @@ RSpec.describe PostRevision do
     expect(post_revision.reload).to have_attributes(hidden: true, unlisted: false)
   end
 
+  it "withholds visible revisions of a hidden post from a category moderator" do
+    group = Fabricate(:group)
+    SiteSetting.enable_category_group_moderation = true
+    category = Fabricate(:category)
+    category.category_moderation_groups.create!(group:)
+    moderator = Fabricate(:user, groups: [group])
+    post = Fabricate(:post, topic: Fabricate(:topic, category:), hidden: true)
+    revision = Fabricate(:post_revision, post:, number: 2)
+    guardian = moderator.guardian
+
+    expect(described_class.moderatable_post(guardian:, post_id: post.id)).to eq(post)
+    expect(described_class.find_visible_for(post, guardian, number: 2)).to be_nil
+    expect(described_class.find_visible_for(post, Fabricate(:admin).guardian, number: 2)).to eq(
+      revision,
+    )
+  end
+
   describe ".latest_for" do
     fab!(:post)
     fab!(:listed_revision) { Fabricate(:post_revision, post:, number: 2) }

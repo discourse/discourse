@@ -99,6 +99,17 @@ describe DiscourseMcp::Tools do
       expect(detail[:actions]).to be_present
     end
 
+    it "rejects topic signal offsets above the review queue limit" do
+      expect do
+        DiscourseMcp::Tools::ListReviewableTopics.call(
+          arguments: {
+            "offset" => Reviewable::MAX_OFFSET + 1,
+          },
+          request_context: request_context(moderator),
+        )
+      end.to raise_error(Discourse::InvalidParameters)
+    end
+
     it "paginates topic signals before serializing them" do
       other_reviewable = Fabricate(:reviewable_flagged_post)
 
@@ -244,6 +255,24 @@ describe DiscourseMcp::Tools do
   describe DiscourseMcp::Tools::PerformReviewableAction do
     fab!(:reviewable, :reviewable_queued_post)
 
+    it "accepts numeric plugin fields and rejects non-scalar values" do
+      schema = JSONSchemer.schema(described_class::INPUT_SCHEMA.deep_stringify_keys)
+      arguments = {
+        "reviewable_id" => reviewable.id,
+        "action_id" => "reject_post",
+        "confirm" => true,
+      }
+
+      expect(
+        schema.valid?(
+          arguments.merge("additional_fields" => { "group_id" => 123, "weight" => 1.5 }),
+        ),
+      ).to eq(true)
+      expect(schema.valid?(arguments.merge("additional_fields" => { "group_id" => [123] }))).to eq(
+        false,
+      )
+    end
+
     it "requires queue access, a current version, and a currently available action" do
       arguments = {
         "reviewable_id" => reviewable.id,
@@ -330,6 +359,42 @@ describe DiscourseMcp::Tools do
   end
 
   describe DiscourseMcp::Tools::ListSiteSettings do
+    it "returns public password and token policy values" do
+      names = %w[min_password_length mcp_access_token_lifetime_minutes allow_user_api_key_scopes]
+      result =
+        described_class.call(
+          arguments: {
+            "names" => names,
+          },
+          request_context: request_context(admin),
+        ).fetch(:structuredContent)
+
+      expect(result.fetch(:site_settings)).to contain_exactly(
+        *names.map do |name|
+          include(setting: name, secret: false, value: SiteSetting.get(name).to_s)
+        end,
+      )
+    end
+
+    it "masks the registration invite code" do
+      SiteSetting.invite_code = "synthetic-registration-code"
+      result =
+        described_class.call(
+          arguments: {
+            "names" => ["invite_code"],
+          },
+          request_context: request_context(admin),
+        ).fetch(:structuredContent)
+
+      expect(result.fetch(:site_settings).sole).to include(
+        setting: "invite_code",
+        secret: true,
+        value: nil,
+        default: nil,
+        editable_by_this_tool: false,
+      )
+    end
+
     it "is admin-only and masks secret values" do
       expect do
         described_class.call(arguments: {}, request_context: request_context(moderator))

@@ -301,6 +301,7 @@ class Search
         type_filter: @opts[:type_filter],
         term: clean_term,
         blurb_term: term,
+        result_limit: @opts[:result_limit],
         search_context: @search_context,
         blurb_length: @blurb_length,
         is_header_search: !use_full_page_limit,
@@ -309,6 +310,8 @@ class Search
   end
 
   def limit
+    return @opts[:result_limit] + 1 if @opts[:result_limit]
+
     if use_full_page_limit
       Search.per_filter + 1
     else
@@ -1328,6 +1331,14 @@ class Search
     posts = apply_filters(posts)
     if @opts[:exclude_private_messages]
       posts = posts.where.not(topics: { archetype: Archetype.private_message })
+    elsif @opts[:only_requester_private_messages]
+      return posts.none unless @guardian.authenticated?
+
+      allowed_pms = Topic.private_messages_for_user(@guardian.user).select(:id)
+      posts =
+        posts
+          .where.not(topics: { archetype: Archetype.private_message })
+          .or(posts.where(topic_id: allowed_pms))
     end
 
     # If we have a search context, prioritize those posts first
@@ -1353,7 +1364,7 @@ class Search
           posts.where("topics.category_id IN (?)", category_ids)
         elsif is_topic_search
           posts = posts.where("topics.id = ?", @search_context.id)
-          posts = posts.order("posts.post_number ASC") unless @order
+          posts = posts.order("posts.post_number ASC") if !@order && !aggregate_search
           posts
         elsif @search_context.is_a?(Tag)
           posts = posts.joins("LEFT JOIN topic_tags ON topic_tags.topic_id = topics.id")
@@ -1571,7 +1582,7 @@ class Search
     min_or_max = @order == :latest ? "max" : "min"
 
     query =
-      if @order == :likes
+      if @order == :likes && !@opts[:unique_topics]
         # likes are a pain to aggregate so skip
         posts_query(limit, type_filter: opts[:type_filter]).select("topics.id", "posts.post_number")
       else
@@ -1604,12 +1615,20 @@ class Search
     post_sql = aggregate_post_sql(opts)
     added = 0
 
-    aggregate_posts(post_sql[:default]).each do |p|
+    posts = aggregate_posts(post_sql[:default])
+    posts.each do |p|
       @results.add(p)
       added += 1
     end
 
-    aggregate_posts(post_sql[:remaining]).each { |p| @results.add(p) } if added < limit
+    return if added >= limit
+
+    remaining = aggregate_posts(post_sql[:remaining])
+    if @opts[:unique_topics]
+      seen_topic_ids = posts.map(&:topic_id).to_set
+      remaining = remaining.reject { |post| seen_topic_ids.include?(post.topic_id) }
+    end
+    remaining.each { |post| @results.add(post) }
   end
 
   def private_messages_search
@@ -1623,7 +1642,9 @@ class Search
   end
 
   def topic_search
-    if @search_context.is_a?(Topic)
+    if @opts[:unique_topics]
+      aggregate_search
+    elsif @search_context.is_a?(Topic)
       posts =
         posts_scope(posts_eager_loads(posts_query(limit))).where(
           "posts.topic_id = ?",

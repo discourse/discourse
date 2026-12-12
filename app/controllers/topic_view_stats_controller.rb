@@ -27,9 +27,7 @@ class TopicViewStatsController < ApplicationController
 
     rows = []
 
-    stats.each do |stat|
-      rows << { viewed_at: stat.viewed_at, views: stat.anonymous_views + stat.logged_in_views }
-    end
+    stats.each { |stat| rows << { viewed_at: stat.viewed_at, views: stat.views } }
 
     render json: { topic_id: topic.id, stats: rows }
   end

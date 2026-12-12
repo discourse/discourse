@@ -375,8 +375,20 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
       expect(post.user.reload).to be_silenced
     end
 
-    it "agree_and_hide agrees with the flags and hides the post" do
-      reviewable.perform(moderator, :agree_and_hide)
+    it "agree_and_hide agrees with the flags and hides the post under the posting lock" do
+      writes_under_lock = []
+      lock_key = Discourse.redis.namespace_key("topic_id_#{post.topic_id}")
+      record_lock =
+        lambda do |event|
+          if event.payload[:sql].start_with?('UPDATE "posts"')
+            writes_under_lock << Thread.current[:post_creator_topic_locks]&.include?(lock_key)
+          end
+        end
+      ActiveSupport::Notifications.subscribed(record_lock, "sql.active_record") do
+        reviewable.perform(moderator, :agree_and_hide)
+      end
+
+      expect(writes_under_lock.uniq).to eq([true])
       expect(reviewable).to be_approved
       expect(score.reload).to be_agreed
       expect(post).to be_hidden

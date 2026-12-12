@@ -13,6 +13,17 @@ describe "PostCreatedEdited" do
   fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
   fab!(:automation) { Fabricate(:automation, trigger: "post_created_edited") }
 
+  it "preserves Automation suppression when post creation events run after commit" do
+    list =
+      capture_contexts do
+        Post.transaction do
+          DiscourseAutomation.suppress_triggers { PostCreator.create!(user, basic_topic_params) }
+        end
+      end
+
+    expect(list).to be_empty
+  end
+
   context "when filtering on first post only" do
     before do
       automation.upsert_field!("first_post_only", "boolean", { value: true }, target: "trigger")

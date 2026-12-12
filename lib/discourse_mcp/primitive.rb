@@ -2,10 +2,12 @@
 
 module DiscourseMcp
   class Primitive
+    CANONICAL_TOOL_NAME_META_KEY = "discourse.org/canonicalToolName"
     KINDS = %i[tool resource resource_template prompt].freeze
     RISKS = %i[read write destructive moderation administration external_side_effect].freeze
 
     attr_reader :identifier,
+                :legacy_identifier,
                 :kind,
                 :title,
                 :description,
@@ -20,6 +22,7 @@ module DiscourseMcp
 
     def initialize(
       identifier:,
+      legacy_identifier: nil,
       kind:,
       title:,
       description:,
@@ -35,6 +38,7 @@ module DiscourseMcp
       default_enabled: false
     )
       @identifier = identifier.to_s
+      @legacy_identifier = legacy_identifier&.to_s
       @kind = kind.to_sym
       @title = title
       @description = description
@@ -54,6 +58,15 @@ module DiscourseMcp
 
     def available?
       availability.nil? || availability.call
+    end
+
+    def identifiers
+      [identifier, legacy_identifier].compact
+    end
+
+    # Keep the existing exposure and emergency-block row through a tool rename.
+    def policy_identifier
+      legacy_identifier || identifier
     end
 
     def deferred?
@@ -78,8 +91,11 @@ module DiscourseMcp
       if ![true, false].include?(@default_enabled)
         raise ArgumentError, "invalid MCP primitive default_enabled"
       end
-      if !identifier.match?(/\A[A-Za-z0-9_.-]{1,128}\z/)
+      if identifiers.any? { |id| !id.match?(/\A[A-Za-z0-9_.-]{1,128}\z/) }
         raise ArgumentError, "invalid MCP primitive identifier"
+      end
+      if legacy_identifier && (kind != :tool || legacy_identifier == identifier)
+        raise ArgumentError, "invalid MCP tool alias"
       end
       raise ArgumentError, "MCP primitive title is required" if title.blank?
       raise ArgumentError, "MCP primitive description is required" if description.blank?

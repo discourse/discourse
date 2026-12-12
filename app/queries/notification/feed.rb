@@ -5,6 +5,15 @@ class Notification::Feed
   OPTIMIZATION_FENCE = 0
   MAX_ID_DIGITS = 18
   READ_STATES = { read: true, unread: false }.freeze
+  CHAT_TYPES = %i[
+    chat_mention
+    chat_message
+    chat_invitation
+    chat_group_mention
+    chat_quoted
+    chat_watched_thread
+  ].freeze
+  CHAT_NOTIFICATION_MODES = %i[all none without_thread_content].freeze
 
   Page = Data.define(:notifications, :cursor)
 
@@ -104,6 +113,50 @@ class Notification::Feed
     Page.new(rows.first(limit), last && [last.created_at, last.id])
   end
 
+  def recent(
+    limit: 50,
+    include_private_messages: false,
+    chat_notifications: :without_thread_content,
+    include_moderation: false,
+    requester_only: false
+  )
+    limit = Discourse::Utils.exact_integer(limit)
+    raise Discourse::InvalidParameters unless limit&.between?(1, 100)
+    raise Discourse::InvalidParameters if CHAT_NOTIFICATION_MODES.exclude?(chat_notifications)
+
+    reviewables =
+      recent_reviewables(
+        include_moderation:,
+        include_private_messages:,
+        chat_notifications:,
+        requester_only:,
+      )
+    page =
+      page(limit:) do |list|
+        list = filter_reviewable_notifications(list, reviewables)
+        if chat_notifications == :none
+          list =
+            list.where.not(notification_type: Notification.types.values_at(*CHAT_TYPES).compact)
+          list =
+            list.where(
+              "notifications.notification_type <> ? OR (notifications.data::jsonb->>'bookmarkable_type') IS DISTINCT FROM ?",
+              Notification.types[:bookmark_reminder],
+              BookmarkQuery::CHAT_BOOKMARKABLE_TYPE,
+            )
+        elsif chat_notifications == :without_thread_content
+          list = list.where.not(notification_type: Notification.types[:chat_watched_thread])
+        end
+        if include_private_messages
+          next requester_only ? filter_private_message_notifications(list) : list
+        end
+
+        list
+          .where.not(notification_type: Notification.types[:group_message_summary])
+          .where("NOT #{exists(private_message_topics)}")
+      end
+    Notification.populate_acting_user(page.notifications)
+  end
+
   def counts
     @counts ||= Counts.new(counted_rows)
   end
@@ -113,6 +166,51 @@ class Notification::Feed
   end
 
   private
+
+  def filter_private_message_notifications(list)
+    member_groups = GroupUser.where(user_id: @user.id).select(:group_id)
+    member_topics = Topic.private_messages_for_user(@user).select(:id)
+    list.where(
+      unless_type(:group_message_summary, "#{data_id("group_id")} IN (#{member_groups.to_sql})"),
+    ).where("NOT #{exists(private_message_topics.where.not(id: member_topics))}")
+  end
+
+  def private_message_topics
+    Topic.unscoped.private_messages.where("topics.id = notifications.topic_id")
+  end
+
+  def filter_reviewable_notifications(list, reviewables)
+    eligible = reviewables.where("reviewables.id = #{data_id("reviewable_id")}")
+    list.where(
+      unless_type(
+        :mentioned,
+        "NULLIF(notifications.data::jsonb->>'reviewable_id', '') IS NULL OR #{exists(eligible)}",
+      ),
+    )
+  end
+
+  def recent_reviewables(
+    include_moderation:,
+    include_private_messages:,
+    chat_notifications:,
+    requester_only:
+  )
+    return Reviewable.none unless include_moderation
+
+    reviewables = Reviewable.all
+    if chat_notifications == :none
+      reviewables =
+        reviewables.where(
+          "reviewables.target_type IS DISTINCT FROM ?",
+          BookmarkQuery::CHAT_BOOKMARKABLE_TYPE,
+        )
+    elsif chat_notifications == :without_thread_content
+      reviewables = reviewables.excluding_private_chat_conversations
+    end
+    return reviewables if include_private_messages && !requester_only
+
+    reviewables.excluding_private_conversations(include_private_messages ? @user : nil)
+  end
 
   delegate :exists, :data_id, to: :class, private: true
 

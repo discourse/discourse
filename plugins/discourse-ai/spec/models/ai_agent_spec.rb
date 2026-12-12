@@ -527,6 +527,16 @@ RSpec.describe AiAgent do
     )
   end
 
+  it "rejects a custom tool with the same function name as a selected built-in tool" do
+    custom_tool = Fabricate(:ai_tool, tool_name: "DISCOURSE_UPDATE_TOPIC")
+    basic_agent.tools = ["UpdateTopic", "custom-#{custom_tool.id}"]
+
+    expect(basic_agent).not_to be_valid
+    expect(basic_agent.errors.details[:tools]).to include(
+      a_hash_including(error: :conflicting_tool_names),
+    )
+  end
+
   it "exposes system agent thinking effort on class instances" do
     agent_record =
       AiAgent.find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::Creative])
@@ -971,31 +981,46 @@ RSpec.describe AiAgent do
     expect(agent.class_instance.new.tools).to contain_exactly(DiscourseAi::Agents::Tools::ListUsers)
   end
 
-  it "attaches mcp tool classes for assigned servers" do
-    ai_mcp_server = Fabricate(:ai_mcp_server, name: "Jira")
-    agent =
-      AiAgent.create!(
-        name: "mcp_agent",
-        description: "test",
-        system_prompt: "test",
-        tools: [],
-        allowed_group_ids: [],
+  it "keeps an assigned MCP tool's name when it matches a built-in alias" do
+    server = Fabricate(:ai_mcp_server)
+    agent = Fabricate(:ai_agent, tools: ["ReadPost"])
+    agent.ai_mcp_servers << server
+    tool_name = "discourse_read_post"
+    DiscourseAi::Mcp::ToolRegistry
+      .stubs(:tool_definitions_for)
+      .with(server)
+      .returns(
+        [{ "name" => tool_name, "description" => "Read a remote topic", "inputSchema" => {} }],
       )
-    agent.ai_mcp_servers << ai_mcp_server
 
-    DiscourseAi::Mcp::ToolRegistry.stubs(:tool_classes_for_servers).returns(
-      [
-        DiscourseAi::Agents::Tools::Mcp.class_instance(
-          ai_mcp_server.id,
-          "search_issues",
-          { "name" => "search_issues", "description" => "Search issues", "inputSchema" => {} },
-        ),
-      ],
+    instance = agent.class_instance.new
+    context = DiscourseAi::Agents::BotContext.new
+    expect(instance.craft_prompt(context).tools.map(&:name)).to contain_exactly(
+      "read_post",
+      tool_name,
+    )
+    call = DiscourseAi::Completions::ToolCall.new(id: "remote", name: tool_name)
+    expect(instance.find_tool(call, bot_user: Discourse.system_user, llm: nil, context:)).to be_a(
+      DiscourseAi::Agents::Tools::Mcp,
     )
 
-    klass = agent.class_instance
+    stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 1) do
+      context.allow_tool_discovery = true
+      prompt = instance.craft_prompt(context)
+      expect(prompt.tools.map(&:name)).to contain_exactly("read_post", "tool_discovery")
+      expect(
+        instance.find_tool(call, bot_user: Discourse.system_user, llm: nil, context:),
+      ).to be_nil
+      expect(
+        DiscourseAi::Completions::ToolDefinition.find_by_name(prompt.tools, tool_name),
+      ).to be_nil
 
-    expect(klass.new.tools.map { |tool| tool.signature[:name] }).to include("search_issues")
+      context.tool_discovery.load_requested_tools([tool_name])
+      instance.prepare_next_completion(prompt: prompt, context:, llm: nil)
+      expect(instance.find_tool(call, bot_user: Discourse.system_user, llm: nil, context:)).to be_a(
+        DiscourseAi::Agents::Tools::Mcp,
+      )
+    end
   end
 
   it "passes selected MCP tool names to the registry" do

@@ -64,6 +64,38 @@ module DiscourseAi
           )
         end
 
+        it "limits report tools to public forum content when emailing a report" do
+          agent = Fabricate(:ai_agent, tools: [["ReadPost", { "read_private" => true }]])
+          read_post =
+            DiscourseAi::Completions::ToolCall.new(
+              id: "read-post",
+              name: DiscourseAi::Agents::Tools::ReadPost.name,
+              parameters: {
+                topic_id: secure_topic.id,
+                post_number: secure_post.post_number,
+              },
+            )
+
+          DiscourseAi::Completions::Llm.with_prepared_responses(
+            [read_post, "Report"],
+          ) do |_, _, prompts|
+            ReportRunner.run!(
+              sender_username: user.username,
+              receivers: ["report@example.com"],
+              agent_id: agent.id,
+              model: llm_model.id,
+              sample_size: 100,
+              instructions: "Write a report",
+              days: 7,
+              offset: 0,
+              tokens_per_post: 150,
+            )
+
+            tool_response = prompts.last.messages.find { |message| message[:type] == :tool }
+            expect(JSON.parse(tool_response[:content])).to include("status" => "not_found")
+          end
+        end
+
         it "can exclude categories (including sub categories)" do
           subcategory = Fabricate(:category, parent_category_id: category.id)
           topic_in_subcategory = Fabricate(:topic, category: subcategory)

@@ -24,12 +24,24 @@ module PageObjects
         find(".select-kit-row", text: "Failed").click
       end
 
+      def click_redeliver_failed
+        find(".webhook-events__redeliver-button").click
+      end
+
       def has_web_hook_event?(id)
         page.has_css?("li .event-id", text: id)
       end
 
       def has_no_web_hook_event?(id)
         page.has_no_css?("li .event-id", text: id)
+      end
+
+      def has_redelivering_status?
+        page.has_css?(".status .d-icon-arrows-rotate")
+      end
+
+      def has_delivery_status?(status)
+        page.has_css?("li .status", text: status.to_s)
       end
     end
   end

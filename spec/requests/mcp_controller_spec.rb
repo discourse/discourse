@@ -94,6 +94,61 @@ describe "MCP transport" do
   describe "#create" do
     fab!(:category)
 
+    it "preserves saved client selections and shares the emergency block across both tool names" do
+      legacy = "discourse_topic_list"
+      canonical = "discourse_list_topics"
+      policy = McpPrimitive.create!(kind: "tool", identifier: legacy, enabled: true)
+      tool_headers = classic_headers
+      [legacy, canonical].each do |name|
+        request = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name:, arguments: {} } }
+        post "/mcp", params: request.to_json, headers: tool_headers
+        expect(response.status).to eq(403)
+        expect(response.parsed_body.dig("error", "data", "required_scopes")).to eq(
+          ["mcp:content:read"],
+        )
+      end
+
+      grant =
+        DiscourseMcp::OAuth::AuthorizationGrant.create!(
+          user: admin,
+          client:,
+          redirect_uri: client.redirect_uris.first,
+          requested_scopes: %w[mcp:profile:read mcp:content:read],
+        )
+      token = McpOauthAccessToken.issue!(authorization: grant)
+      tool_headers = tool_headers.merge("HTTP_AUTHORIZATION" => "Bearer #{token}")
+      list_request = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }
+
+      post "/mcp", params: list_request.to_json, headers: tool_headers
+      expect(response.status).to eq(200)
+      tools = response.parsed_body.dig("result", "tools").index_by { |tool| tool.fetch("name") }
+      expect(tools.keys).to include(canonical, legacy)
+      expect(tools.fetch(legacy).fetch("description")).to include("Legacy alias for #{canonical}")
+      expect(tools.fetch(legacy).fetch("_meta")).to include(
+        "discourse.org/canonicalToolName" => canonical,
+      )
+
+      [legacy, canonical].each do |name|
+        request = { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name:, arguments: {} } }
+        post "/mcp", params: request.to_json, headers: tool_headers
+        expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      end
+
+      McpPrimitiveUpdater.set_emergency_block!(
+        actor: admin,
+        primitive_id: "tool:#{canonical}",
+        blocked: true,
+      )
+      expect(policy.reload).to be_emergency_blocked
+      expect(McpPrimitive.exists?(kind: "tool", identifier: canonical)).to eq(false)
+      McpPrimitive.create!(kind: "tool", identifier: canonical, enabled: true)
+      [legacy, canonical].each do |name|
+        request = { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name:, arguments: {} } }
+        post "/mcp", params: request.to_json, headers: tool_headers
+        expect(response.parsed_body.dig("error", "code")).to eq(-32_602)
+      end
+    end
+
     it "lets a tool choose a smaller result when the complete response exceeds the byte limit" do
       name = "size_aware_tool"
       full_result = DiscourseMcp::ToolHelpers.text_and_structured(message: "雪" * 3000)
@@ -513,6 +568,7 @@ describe "MCP transport" do
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("result", "tools").pluck("name")).to contain_exactly(
         "discourse_current_user_get",
+        "discourse_get_current_user",
       )
     end
 

@@ -21,7 +21,12 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
 
   describe "#invoke" do
     it "returns one exact post with structured identity and verbatim Markdown" do
-      result = build_tool(excerpt_query: "puppy stayed still").invoke
+      result =
+        build_tool(
+          topic_id: topic.id.to_s,
+          post_number: post.post_number.to_s,
+          excerpt_query: "puppy stayed still",
+        ).invoke
 
       expect(result).to include(
         status: "ok",
@@ -52,15 +57,57 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       expect(build_tool.invoke).to include(status: "ok", post_id: post.id, username: nil)
     end
 
+    it "reads a visible post by ID and gives the same result for inaccessible and missing IDs" do
+      hidden_post = Fabricate(:post, topic:, hidden: true)
+      tool = described_class.new({ post_id: post.id }, bot_user:, llm:)
+      expect(tool.invoke).to include(status: "ok", post_id: post.id, content: post.raw)
+
+      tool.parameters = { post_id: hidden_post.id }
+      expect(tool.invoke).to eq(status: "not_found", post_id: hidden_post.id)
+
+      missing_id = Post.maximum(:id) + 1
+      tool.parameters = { post_id: missing_id }
+      expect(tool.invoke).to eq(status: "not_found", post_id: missing_id)
+
+      tool.parameters = { post_id: -1 }
+      expect(tool.invoke).to include(status: "error")
+
+      tool.parameters = { topic_id: topic.id }
+      expect(tool.invoke).to include(status: "error")
+    end
+
+    it "requires membership in the target PM for a post ID read" do
+      admin = Fabricate(:admin)
+      private_post = Fabricate(:private_message_post)
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      tool = build_tool(read_private: true, user: admin, context_topic: conversation)
+      tool.parameters = { post_id: private_post.id }
+
+      expect(tool.invoke).to eq(status: "not_found", post_id: private_post.id)
+    end
+
+    it "applies the login requirement when using anonymous visibility" do
+      SiteSetting.login_required = true
+
+      expect(build_tool.invoke).to eq(status: "error", error: I18n.t("invalid_access"))
+    end
+
     it "treats a live reply in a deleted topic as not found for an admin" do
       admin = Fabricate(:admin)
       topic.trash!(admin)
 
-      expect(build_tool(read_private: true, user: admin).invoke).to eq(
+      conversation =
+        Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      tool = build_tool(read_private: true, user: admin, context_topic: conversation)
+      expect(tool.invoke).to eq(
         status: "not_found",
         topic_id: topic.id,
         post_number: post.post_number,
       )
+
+      tool.parameters = { post_id: post.id }
+      expect(tool.invoke).to eq(status: "not_found", post_id: post.id)
     end
 
     it "returns the same not-found result for missing and inaccessible posts" do
@@ -135,6 +182,43 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
         post_id: private_post.id,
         content: private_post.raw,
       )
+    end
+
+    it "does not use a more privileged attributed user for either post locator" do
+      hidden_post = Fabricate(:post, topic:, hidden: true)
+      user = Fabricate(:admin)
+      context = DiscourseAi::Agents::BotContext.new(user:, guardian: Guardian.new)
+      tool =
+        described_class.new(
+          { post_id: hidden_post.id },
+          bot_user:,
+          llm:,
+          context:,
+          agent_options: {
+            read_private: true,
+          },
+        )
+
+      expect(tool.invoke).to eq(status: "not_found", post_id: hidden_post.id)
+
+      tool.parameters = { topic_id: topic.id, post_number: hidden_post.post_number, post_id: nil }
+      expect(tool.invoke).to include(status: "not_found")
+    end
+
+    it "honors topic visibility when an admin does not have access to a PM" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      private_post = Fabricate(:private_message_post)
+      admin = Fabricate(:admin)
+
+      result =
+        build_tool(
+          topic_id: private_post.topic_id,
+          post_number: private_post.post_number,
+          read_private: true,
+          user: admin,
+        ).invoke
+
+      expect(result).to include(status: "not_found")
     end
 
     it "returns one query-centered excerpt for an oversized post" do
@@ -244,7 +328,8 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
     excerpt_query: nil,
     max_content_tokens: nil,
     read_private: false,
-    user: nil
+    user: nil,
+    context_topic: nil
   )
     parameters = { topic_id: topic_id, post_number: post_number }
     parameters[:excerpt_query] = excerpt_query if excerpt_query
@@ -257,7 +342,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       agent_options: {
         "read_private" => read_private,
       },
-      context: DiscourseAi::Agents::BotContext.new(user: user),
+      context: DiscourseAi::Agents::BotContext.new(user:, topic: context_topic),
     )
   end
 end

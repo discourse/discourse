@@ -15,6 +15,8 @@ module Chat
     end
 
     def self.list_query(user, guardian)
+      return unless guardian.can_chat?
+
       accessible_channel_ids = Chat::ChannelFetcher.all_secured_channel_ids(guardian)
       return if accessible_channel_ids.empty?
 

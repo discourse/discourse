@@ -136,6 +136,21 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Cohere do
     expect(parsed_body).to eq(expected)
   end
 
+  it "sends schema-backed topic reads with Cohere parameter types" do
+    prompt.tools = [DiscourseAi::Agents::Tools::Read.signature]
+    payload = nil
+    stub_request(:post, "https://api.cohere.ai/v1/chat")
+      .with { |request| payload = JSON.parse(request.body, symbolize_names: true) }
+      .to_return(status: 200, body: { text: "Done" }.to_json)
+
+    llm.generate(prompt, user:)
+
+    expect(payload.fetch(:tools).sole.fetch(:parameter_definitions)).to include(
+      topic_id: include(type: "int", required: true),
+      post_numbers: include(type: "List[int]", required: false),
+    )
+  end
+
   it "is able to run tools" do
     body = {
       response_id: "0a90275b-273d-4690-abce-8018edcec7d0",

@@ -75,6 +75,13 @@ RSpec.describe DiscourseAi::Agents::Tools::ChangeSiteSetting do
     ).to eq(1)
   end
 
+  it "allows a public policy setting whose name mentions a password" do
+    result = tool(setting_name: "min_password_length", value: "11", reason: "Testing").invoke
+
+    expect(result[:status]).to eq("success")
+    expect(SiteSetting.min_password_length).to eq(11)
+  end
+
   it "coerces boolean values from strings" do
     result = tool(setting_name: "enable_badges", value: "false", reason: "Testing").invoke
 

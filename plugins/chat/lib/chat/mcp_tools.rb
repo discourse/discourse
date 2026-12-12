@@ -84,6 +84,11 @@ module Chat
               direction: arguments["direction"],
               target_date: arguments["target_date"],
             },
+            options: {
+              # keep MCP's existing last viewed time and last channel updates
+              track_view: true,
+              limit_centered_page: true,
+            },
             guardian: request_context.guardian,
           )
         raise DiscourseMcp::ToolError, "Unable to list chat messages" if result.failure?
@@ -145,6 +150,9 @@ module Chat
               in_reply_to_id: arguments["reply_to_message_id"],
             },
             guardian: request_context.guardian,
+            options: {
+              preserve_drafts: true,
+            },
           )
         raise DiscourseMcp::ToolError, "Unable to create chat message" if result.failure?
         message = result.message_instance

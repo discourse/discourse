@@ -3,8 +3,11 @@
 module DiscourseAi
   module Agents
     module Tools
-      class DeleteCategory < McpCategoryTool
-        MCP_IDENTIFIER = "discourse_delete_category"
+      class DeleteCategory < CategoryTool
+        NameMismatch = Class.new(StandardError)
+
+        TOOL_IDENTIFIER = "discourse_delete_category"
+        INPUT_SCHEMA = DiscourseMcp::Tools::DeleteCategory::INPUT_SCHEMA
         LEGACY_NAME = "delete_category"
 
         def self.signature
@@ -39,6 +42,13 @@ module DiscourseAi
         def invoke
           if (error = validation_error)
             return error
+          end
+          if context.reviewable_id.present? && parameters[:expected_name].blank?
+            return(
+              error_response(
+                I18n.t("discourse_ai.ai_bot.delete_category.errors.reapproval_required"),
+              )
+            )
           end
           perform_delete
         end
@@ -107,6 +117,10 @@ module DiscourseAi
           []
         end
 
+        def parameters_for_approval
+          super.merge(expected_name: category.name)
+        end
+
         private
 
         def safe_conversation?
@@ -120,7 +134,7 @@ module DiscourseAi
         end
 
         def deletion_blocker
-          blocker = category_operation.deletion_blocker(category, include_topic_count: true)
+          blocker = CategoryDestroyer.deletion_blocker(category, include_topic_count: true)
           return if !blocker
 
           I18n.t(
@@ -134,14 +148,19 @@ module DiscourseAi
         def perform_delete
           name = category.name
           guardian = self.guardian
-          category_operation.destroy!(category, guardian:) do |target|
+          CategoryDestroyer.destroy_empty(guardian, category) do |target|
             guardian.ensure_can_see!(target)
+            if context.reviewable_id.present? && parameters[:expected_name] != target.name
+              raise NameMismatch
+            end
           end
 
           {
             status: "success",
             message: I18n.t("discourse_ai.ai_bot.delete_category.success", name:),
           }
+        rescue NameMismatch
+          error_response(I18n.t("mcp.errors.category_delete_name_mismatch"))
         rescue Discourse::InvalidAccess
           if !guardian.can_see_category?(category)
             return error_response(I18n.t("discourse_ai.ai_bot.delete_category.errors.not_found"))

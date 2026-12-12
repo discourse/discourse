@@ -110,7 +110,7 @@ module DiscourseAi
           return
         end
 
-        forced_tools = agent.force_tool_use.map { |tool| tool.name }
+        forced_tools = agent.force_tool_use.map(&:name) & prompt.tools.to_a.map(&:name)
         force_tool = forced_tools.find { |name| !context.chosen_tools.include?(name) }
 
         if force_tool && agent.forced_tool_count > 0 && !ignore_forced_tool_count
@@ -134,6 +134,7 @@ module DiscourseAi
         end
         update_blk ||= proc {}
         context.partial_raw_context = nil
+        ensure_reply_allowed!(context)
 
         context.cancel_manager ||= DiscourseAi::Completions::CancelManager.new
         current_llm = llm
@@ -217,6 +218,7 @@ module DiscourseAi
             break # already ran the final text-only generate
           end
           break if context.cancel_manager.cancelled?
+          ensure_reply_allowed!(context)
 
           agent.prepare_next_completion(prompt: prompt, context: context, llm: current_llm)
 
@@ -330,6 +332,7 @@ module DiscourseAi
             raw_context.replace(messages_to_raw_context(prompt.messages.drop(1)))
           end
           break if context.cancel_manager.cancelled?
+          ensure_reply_allowed!(context)
           context.history_snapshot&.verify!
           _, _, provider_output = current_llm.prompt_capacity(prompt, **capacity_options)
           reservation =
@@ -371,6 +374,7 @@ module DiscourseAi
                   if tool_call.partial?
                     if tool.class.allow_partial_tool_calls? && !final_answer_requested &&
                          tool_batch_count < MAX_TOOL_CALLS_PER_COMPLETION
+                      ensure_reply_allowed!(context)
                       tool.partial_invoke
                       update_blk.call("", tool.custom_raw, :partial_tool)
                     end
@@ -628,16 +632,63 @@ module DiscourseAi
       end
 
       def tool_requires_approval?(tool)
-        return true if tool.class.mandatory_approval?
+        return true if tool.mandatory_approval?
 
         tool.class.requires_approval? && @agent.class.require_approval
       end
 
       def enqueue_tool_for_approval(tool, context, &update_blk)
+        requester = context.user
+        forum_write = tool.is_a?(Tools::ForumWriteTool)
+        private_chat_source = private_chat_approval_source?(context)
+        private_source = private_chat_source || context.private_message?
+        if (forum_write || private_source) &&
+             (!requester&.human? || (context.guardian && context.guardian.user != requester))
+          return { status: "error", error: I18n.t("invalid_access") }
+        end
+
+        approval_audience = {
+          member_ids: Tools::FindCategory.conversation_member_ids(context),
+        } if private_source
+        staff_can_review =
+          private_source && !requester.staff? && tool.class.attribute_to_approver? &&
+            User.real.staff.activated.not_staged.not_suspended.exists?(
+              id: approval_audience[:member_ids],
+            )
+        requester_only =
+          (private_source && !staff_can_review) || (forum_write && tool.requester_only_approval?)
+        if requester_only && !requester.staff?
+          return(
+            {
+              status: "error",
+              error: I18n.t("discourse_ai.ai_bot.forum_write.requester_approval_required"),
+            }
+          )
+        end
+        if (limit = @agent.max_pending_approvals_per_request) &&
+             !context.reserve_pending_approval(limit:)
+          return(
+            {
+              status: "error",
+              error: I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
+            }
+          )
+        end
+
+        requester_user_id = requester.id if forum_write
+        reviewer_user_id = requester.id if requester_only
+        parameters_for_approval = tool.parameters_for_approval
+        queue_only_chat =
+          (private_chat_source && !Tools::FindCategory.private_conversation?(context)) ||
+            (
+              context.channel_id.present? &&
+                AiBot::ChatToolApproval.full_review_required?(parameters_for_approval)
+            )
+        ensure_reply_allowed!(context)
         tool_action =
           AiToolAction.create!(
             tool_name: tool.name,
-            tool_parameters: tool.parameters_for_approval,
+            tool_parameters: parameters_for_approval,
             tool_options: tool.agent_options.to_h,
             ai_agent_id: @agent.id,
             bot_user_id: @bot_user.id,
@@ -656,6 +707,18 @@ module DiscourseAi
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
               visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              requester_user_id:,
+              conversation_modality: context.conversation_modality,
+              authorization_user_id: context.authorization_user_id,
+              reviewer_user_id:,
+              approval_audience:,
+              queue_only_chat:,
+              triage_automation_id:
+                (
+                  if tool.class.attribute_to_approver?
+                    context.feature_context[:triage_automation_id]
+                  end
+                ),
             },
           )
 
@@ -666,18 +729,54 @@ module DiscourseAi
         )
 
         if context.channel_id.present?
+          if queue_only_chat
+            update_blk.call(
+              {
+                reviewable_id: reviewable.id,
+                queue_only_chat: true,
+                details: AiBot::ChatToolApproval.full_review_notice(reviewable.id),
+              },
+              nil,
+              :chat_approval,
+            )
+            return(
+              {
+                status: "pending_approval",
+                message: I18n.t("discourse_ai.ai_bot.tool_pending_approval"),
+              }
+            )
+          end
+
+          changes = tool.approval_changes
+          parameters = tool.approval_parameters
+          public_reason =
+            if tool.parameters[:public_edit_reason]
+              tool.parameters[:edit_reason].presence || tool.parameters[:reason]
+            elsif tool.parameters[:public_reason]
+              tool.parameters[:reason]
+            end
+          if public_reason.present?
+            parameters =
+              parameters +
+                [
+                  {
+                    label: I18n.t("discourse_ai.ai_bot.chat_tool_approval.public_reason"),
+                    value: public_reason,
+                  },
+                ]
+          end
           # In chat the reply is rendered as interactive "blocks"; the chat
           # reply handler turns this into an Approve/Reject block message.
           update_blk.call(
             {
               reviewable_id: reviewable.id,
               summary: tool.approval_title,
-              changes: tool.approval_changes,
+              changes:,
               details: chat_approval_details(tool),
               description_label: tool.approval_description_label,
               show_description: tool.approval_show_description?,
               question: tool.approval_question,
-              parameters: tool.approval_parameters,
+              parameters:,
             },
             nil,
             :chat_approval,
@@ -698,6 +797,13 @@ module DiscourseAi
         end
 
         { status: "pending_approval", message: I18n.t("discourse_ai.ai_bot.tool_pending_approval") }
+      end
+
+      def private_chat_approval_source?(context)
+        return false if context.channel_id.blank? || !defined?(::Chat::Channel)
+
+        channel = ::Chat::Channel.find_by(id: context.channel_id)
+        !channel || channel.read_restricted?
       end
 
       # The approval card is posted as a chat message, so its details must fit
@@ -750,7 +856,7 @@ module DiscourseAi
         tool_call_message = {
           type: :tool_call,
           id: tool_call_id,
-          content: { arguments: tool.parameters }.to_json,
+          content: { arguments: tool.parameters_for_history }.to_json,
           name: tool.name,
         }
         tool_call_message[:provider_data] = tool.provider_data if tool.provider_data.present?
@@ -783,7 +889,8 @@ module DiscourseAi
 
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
-        batch_evidence << tool.work_evidence(invocation_result)
+        replacement = tool.result_if_truncated&.to_json if execute
+        batch_evidence << [tool.work_evidence(invocation_result), replacement]
 
         raw_context << [
           tool_call_message[:content],
@@ -805,14 +912,15 @@ module DiscourseAi
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, replacements: evidence.map(&:last))
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]
             raw_entry[0] = content if raw_entry && raw_entry[1] == messages[index][:id]
-            next if !evidence[index]
+            work_evidence = evidence[index]&.first
+            next if !work_evidence
             work_budget.debit(
-              [guard.capped_size(evidence[index]), guard.capped_size(content)].min,
+              [guard.capped_size(work_evidence), guard.capped_size(content)].min,
               event_id: "tool:#{SecureRandom.uuid}",
             )
           end
@@ -874,7 +982,15 @@ module DiscourseAi
         context.image_guardian(fallback_user: tool.bot_user || Discourse.system_user)
       end
 
+      def ensure_reply_allowed!(context)
+        return if !context.allow_reply || context.allow_reply.call
+
+        raise DiscourseAi::Completions::ContextPreparation::Error.new("cancelled")
+      end
+
       def invoke_tool(tool, context, &update_blk)
+        ensure_reply_allowed!(context)
+
         if context.subagent_depth.to_i.positive? && tool_requires_approval?(tool)
           return(
             {
@@ -887,16 +1003,6 @@ module DiscourseAi
         if tool_requires_approval?(tool)
           if (error = tool.validation_error)
             return error
-          end
-          if (limit = @agent.max_pending_approvals_per_request) &&
-               !context.reserve_pending_approval(limit:)
-            return(
-              {
-                status: "error",
-                error:
-                  I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
-              }
-            )
           end
           return enqueue_tool_for_approval(tool, context, &update_blk)
         end
@@ -915,6 +1021,7 @@ module DiscourseAi
 
         update_blk.call("", build_placeholder(tool.summary, ""), :thinking) if show_placeholder
         context.tool_started_callback&.call(tool)
+        ensure_reply_allowed!(context)
 
         result =
           tool.invoke do |progress, render_raw|
@@ -942,6 +1049,8 @@ module DiscourseAi
         end
 
         result
+      rescue Tools::ForumReadTool::AuthenticationRequired
+        { status: "error", error: I18n.t("invalid_access") }
       end
 
       def messages_to_raw_context(messages)

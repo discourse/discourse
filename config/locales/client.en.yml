@@ -8801,6 +8801,12 @@ en:
             one: "Are you sure you want to redeliver %{count} webhook event?"
             other: "Are you sure you want to redeliver %{count} webhook events?"
           no_events_to_redeliver: "No events to redeliver."
+          redelivery_already_in_progress:
+            one: "One event is already queued or being redelivered."
+            other: "%{count} events are already queued or being redelivered."
+          redelivery_outcome_unknown:
+            one: "The outcome of one earlier redelivery is unknown. Verify receipt before retrying."
+            other: "The outcomes of %{count} earlier redeliveries are unknown. Verify receipt before retrying."
           headers: "Headers"
           payload: "Payload"
           body: "Body"

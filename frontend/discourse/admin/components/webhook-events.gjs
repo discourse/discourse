@@ -154,15 +154,35 @@ export default class WebhookEvents extends Component {
             `/admin/api/web_hooks/${this.args.webhookId}/events/failed_redeliver`,
             { type: "POST", data: { event_ids: this.failedEventIds } }
           );
-          if (response.event_ids?.length) {
-            response.event_ids.map((id) => {
-              const event = this.events.content.find((e) => e.id === id);
-              event.set("redelivering", true);
-            });
-          } else {
-            this.dialog.alert(
+          response.event_ids?.forEach((id) => {
+            const event = this.events.content?.find((e) => e.id === id);
+            event?.set("redelivering", true);
+          });
+
+          const messages = [];
+          const inProgressCount = response.in_progress_event_ids?.length;
+          const uncertainCount = response.uncertain_event_ids?.length;
+          if (inProgressCount) {
+            messages.push(
+              i18n("admin.web_hooks.events.redelivery_already_in_progress", {
+                count: inProgressCount,
+              })
+            );
+          }
+          if (uncertainCount) {
+            messages.push(
+              i18n("admin.web_hooks.events.redelivery_outcome_unknown", {
+                count: uncertainCount,
+              })
+            );
+          }
+          if (!response.event_ids?.length && !messages.length) {
+            messages.push(
               i18n("admin.web_hooks.events.no_events_to_redeliver")
             );
+          }
+          if (messages.length) {
+            this.dialog.alert(messages.join(" "));
           }
         } catch (error) {
           popupAjaxError(error);
@@ -179,25 +199,10 @@ export default class WebhookEvents extends Component {
       this.pingEnabled = true;
     }
 
-    if (data.type === "redelivered") {
-      const event = this.events.content.find(
-        (e) => e.id === data.web_hook_event.id
-      );
-
-      event.setProperties({
-        response_body: data.web_hook_event.response_body,
-        response_headers: data.web_hook_event.response_headers,
-        status: data.web_hook_event.status,
-        redelivering: false,
-      });
-      return;
-    }
-
-    if (data.type === "redelivery_failed") {
-      const event = this.events.content.find(
-        (e) => e.id === data.web_hook_event_id
-      );
-      event.set("redelivering", false);
+    if (data.type === "redelivered" || data.type === "redelivery_failed") {
+      const delivery = data.web_hook_event;
+      const event = this.events.content?.find((e) => e.id === delivery?.id);
+      event?.setProperties({ ...delivery, redelivering: false });
       return;
     }
 
@@ -223,7 +228,7 @@ export default class WebhookEvents extends Component {
         />
 
         <DButton
-          class="btn-default"
+          class="btn-default webhook-events__redeliver-button"
           @action={{this.redeliverFailed}}
           @disabled={{not this.redeliverEnabled}}
           @icon="arrows-rotate"

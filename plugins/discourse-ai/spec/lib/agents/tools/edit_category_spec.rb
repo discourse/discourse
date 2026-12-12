@@ -17,6 +17,18 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
   end
 
   describe "#details" do
+    it "keeps a restricted category name out of a public topic reply" do
+      restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+      context.topic_id = Fabricate(:topic).id
+      category_tool =
+        tool(category_id: restricted_category.id, color: "FF0000", reason: "Rebranding")
+
+      expect(category_tool.details).not_to include(restricted_category.name)
+      result = category_tool.invoke
+      expect(result).to include(status: "success")
+      expect(result.to_json).not_to include(restricted_category.name)
+    end
+
     it "renders the edited fields and a category badge in chat for a subcategory" do
       subcategory = Fabricate(:category, parent_category: category)
       details =

@@ -806,10 +806,9 @@ describe "MCP webhook tools" do
     authorize
     call_tool("discourse_redeliver_webhook_event", operations["discourse_redeliver_webhook_event"])
     expect(response.status).to eq(200)
-    expect(response.parsed_body.dig("result", "structuredContent")).to include(
-      "attempted" => true,
-      "delivery_succeeded" => true,
-    )
+    result = response.parsed_body.dig("result", "structuredContent")
+    expect(result).to include("attempted" => true, "delivery_succeeded" => true)
+    expect(result).not_to have_key("pending")
     expect(event.reload.status).to eq(202)
     expect(request).to have_been_requested.once
     expect(response.body).not_to include("private payload", web_hook.secret)

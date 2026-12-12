@@ -88,8 +88,11 @@ class AiMcpServer < ActiveRecord::Base
   def tools_for_serialization
     return @tools_for_serialization if instance_variable_defined?(:@tools_for_serialization)
 
+    definitions = tool_definitions
+    @canonical_tool_names =
+      DiscourseAi::Mcp::ToolRegistry.canonical_tool_definitions(definitions).pluck("name").to_set
     @tools_for_serialization =
-      tool_definitions.filter_map do |definition|
+      definitions.filter_map do |definition|
         tool_name = definition["name"].to_s
         next if tool_name.blank?
 
@@ -117,6 +120,10 @@ class AiMcpServer < ActiveRecord::Base
       end
   rescue StandardError
     @tools_for_serialization = []
+  end
+
+  def canonical_tools_for_serialization
+    tools_for_serialization.select { |tool| @canonical_tool_names.include?(tool[:name]) }
   end
 
   def tool_count

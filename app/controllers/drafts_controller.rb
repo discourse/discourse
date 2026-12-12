@@ -49,19 +49,6 @@ class DraftsController < ApplicationController
       raise Discourse::InvalidParameters.new(:data)
     end
 
-    if reached_max_drafts_per_user?(params)
-      render_json_error I18n.t("draft.too_many_drafts.title"),
-                        status: 403,
-                        extras: {
-                          description:
-                            I18n.t(
-                              "draft.too_many_drafts.description",
-                              base_url: Discourse.base_url,
-                            ),
-                        }
-      return
-    end
-
     sequence =
       begin
         Draft.set(
@@ -71,6 +58,7 @@ class DraftsController < ApplicationController
           params[:data],
           params[:owner],
           force_save: params[:force_save],
+          guardian:,
         )
       rescue Draft::OutOfSequence
         begin
@@ -81,6 +69,7 @@ class DraftsController < ApplicationController
               DraftSequence.current(current_user, params[:draft_key]),
               params[:data],
               params[:owner],
+              guardian:,
             )
           else
             raise Draft::OutOfSequence
@@ -137,6 +126,13 @@ class DraftsController < ApplicationController
     end
 
     render json: json
+  rescue Draft::LimitExceeded
+    render_json_error I18n.t("draft.too_many_drafts.title"),
+                      status: 403,
+                      extras: {
+                        description:
+                          I18n.t("draft.too_many_drafts.description", base_url: Discourse.base_url),
+                      }
   end
 
   def destroy
@@ -205,14 +201,5 @@ class DraftsController < ApplicationController
     end
 
     render json: success_json.merge(deleted_count: deleted_count)
-  end
-
-  private
-
-  def reached_max_drafts_per_user?(params)
-    user_id = current_user.id
-
-    Draft.where(user_id: user_id).count >= SiteSetting.max_drafts_per_user &&
-      !Draft.exists?(user_id: user_id, draft_key: params[:draft_key])
   end
 end

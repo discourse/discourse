@@ -105,6 +105,31 @@ describe "MCP group tools" do
     expect(structured_content["groups"].pluck("id")).not_to include(hidden_group.id)
   end
 
+  it "rejects pagination that exceeds the database offset" do
+    group = Fabricate(:group)
+    make_owner(group, user)
+    authorize("mcp:groups:read")
+
+    {
+      "discourse_list_groups" => {
+        page: 2**62,
+        limit: 2,
+      },
+      "discourse_list_group_members" => {
+        name: group.name,
+        offset: 2**63,
+      },
+      "discourse_list_group_membership_requests" => {
+        name: group.name,
+        offset: 2**63,
+      },
+    }.each do |name, arguments|
+      call_tool(name, arguments)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(true)
+    end
+  end
+
   it "does not expose member counts when group membership is private" do
     group =
       Fabricate(

@@ -59,11 +59,11 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
   end
 
   def name
-    object.class_instance.name
+    system_agent&.name || object.name
   end
 
   def description
-    object.class_instance.description
+    system_agent&.description || object.description
   end
 
   def default_llm
@@ -94,15 +94,15 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
 
   def mcp_servers
     sorted_enabled_mcp_server_assignments.map do |assignment|
-      server = assignment.ai_mcp_server
+      server = mcp_server_for(assignment)
       {
         id: server.id,
         name: server.name,
         tool_count: server.tool_count,
         token_count: server.token_count,
         selected_tool_names: assignment.selected_tool_names,
-        selected_tool_count: assignment.tool_count,
-        selected_token_count: assignment.token_count,
+        selected_tool_count: assignment.tool_count(server:),
+        selected_token_count: assignment.token_count(server:),
         all_tools_enabled: assignment.all_tools_enabled?,
         last_health_status: server.last_health_status,
         last_checked_at: server.last_checked_at,
@@ -112,13 +112,27 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
 
   private
 
+  def system_agent
+    DiscourseAi::Agents::Agent.system_agents_by_id[object.id]
+  end
+
+  def mcp_server_for(assignment)
+    if (servers = @options[:mcp_servers_by_id])
+      servers[assignment.ai_mcp_server_id]
+    else
+      assignment.ai_mcp_server
+    end
+  end
+
   def enabled_mcp_server_assignments
     @enabled_mcp_server_assignments ||=
-      object.ai_agent_mcp_servers.select { |assignment| assignment.ai_mcp_server&.enabled? }
+      object.ai_agent_mcp_servers.select { |assignment| mcp_server_for(assignment)&.enabled? }
   end
 
   def sorted_enabled_mcp_server_assignments
     @sorted_enabled_mcp_server_assignments ||=
-      enabled_mcp_server_assignments.sort_by { |assignment| assignment.ai_mcp_server.name.downcase }
+      enabled_mcp_server_assignments.sort_by do |assignment|
+        mcp_server_for(assignment).name.downcase
+      end
   end
 end

@@ -5,6 +5,17 @@ class ReviewableClaimedTopic < ActiveRecord::Base
   belongs_to :user
   validates :topic, uniqueness: true
 
+  def self.action_error(topic_id:, user:)
+    return if SiteSetting.reviewable_claiming == "disabled" || topic_id.blank?
+
+    claimed_by_id = where(topic_id:).pick(:user_id)
+    if SiteSetting.reviewable_claiming == "required" && claimed_by_id.blank?
+      "reviewables.must_claim"
+    elsif claimed_by_id.present? && claimed_by_id != user.id
+      "reviewables.user_claimed"
+    end
+  end
+
   def self.release_manual_claim(topic_id, performed_by)
     find_by(topic_id:, automatic: false)&.release(performed_by)
   end

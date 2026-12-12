@@ -53,6 +53,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
       private_search_post.topic.save!
 
       _bot_post = Fabricate(:post)
+      context = DiscourseAi::Agents::BotContext.new(user:, topic: search_post.topic)
 
       search =
         described_class.new(
@@ -60,7 +61,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
           agent_options: agent_options,
           bot_user: bot_user,
           llm: llm,
-          context: DiscourseAi::Agents::BotContext.new(user: user),
+          context:,
         )
 
       expect(search.options[:base_query]).to eq("#funny")
@@ -73,7 +74,11 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
       expect(search.last_query).to eq("#funny order:latest")
 
       GroupUser.create!(group: group, user: user)
+      expect(search.invoke(&progress_blk)[:rows].length).to eq(1)
 
+      conversation = Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
+      context.topic_id = conversation.id
+      context.private_message = true
       results = search.invoke(&progress_blk)
       expect(results[:rows].length).to eq(2)
 

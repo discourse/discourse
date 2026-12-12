@@ -1,9 +1,15 @@
 import Component from "@glimmer/component";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import { i18n } from "discourse-i18n";
+import AiToolExecution from "../ai-tool-execution.gjs";
 
 export default class ReviewableAiToolAction extends Component {
+  @service store;
+
   get toolParameters() {
     const params = this.args.reviewable.tool_parameters;
     if (!params || typeof params !== "object") {
@@ -13,6 +19,13 @@ export default class ReviewableAiToolAction extends Component {
       key,
       value: typeof value === "object" ? JSON.stringify(value) : String(value),
     }));
+  }
+
+  @action
+  refreshExecution() {
+    return this.store
+      .find("reviewable", this.args.reviewable.id)
+      .catch(popupAjaxError);
   }
 
   <template>
@@ -42,6 +55,13 @@ export default class ReviewableAiToolAction extends Component {
         </div>
       {{/if}}
     </div>
+
+    {{#if @reviewable.execution}}
+      <AiToolExecution
+        @execution={{@reviewable.execution}}
+        @refresh={{this.refreshExecution}}
+      />
+    {{/if}}
 
     {{#if @reviewable.cooked}}
       <div class="review-item__post">

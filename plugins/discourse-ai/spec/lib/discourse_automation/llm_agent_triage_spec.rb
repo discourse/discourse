@@ -97,6 +97,45 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     expect(last_post.post_type).to eq(Post.types[:regular]) # Not a whisper
   end
 
+  it "can approve moderation proposed by an enabled triage automation while the bot is disabled" do
+    SiteSetting.ai_bot_enabled = false
+    SiteSetting.discourse_automation_enabled = true
+    ai_agent.update!(tools: ["SuspendUser"])
+    post = Fabricate(:post)
+    moderator = Fabricate(:moderator)
+    call =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "suspend",
+        name: "suspend_user",
+        parameters: {
+          username: post.user.username,
+          duration_days: 2,
+          reason: "Test moderation",
+        },
+      )
+    DiscourseAi::Completions::Llm.with_prepared_responses([call, "Waiting for approval."]) do
+      automation.running_in_background!
+      automation.trigger!("post" => post)
+    end
+    reviewable = ReviewableAiToolAction.last
+    expect(reviewable.payload["triage_automation_id"]).to eq(automation.id)
+
+    automation.update!(enabled: false)
+    expect { reviewable.perform(moderator, :approve) }.to raise_error(
+      ReviewableAiToolAction::ToolConfigurationChanged,
+    )
+    expect(reviewable.reload).to be_pending
+
+    automation.update!(enabled: true)
+    reviewable.perform(moderator, :approve)
+
+    expect(reviewable.reload).to be_approved
+    expect(post.user.reload).to be_suspended
+    expect(UserHistory.where(action: UserHistory.actions[:suspend_user]).last.acting_user_id).to eq(
+      moderator.id,
+    )
+  end
+
   it "can trigger via stalled_topic with topic context" do
     post = Fabricate(:post, raw: "This is a stalled topic that needs triage")
     response_text = "I noticed this topic has been stalled."

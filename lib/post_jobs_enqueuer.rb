@@ -78,7 +78,7 @@ class PostJobsEnqueuer
         TopicTrackingState
       end
 
-    klass.publish_new(@topic)
+    DB.after_commit { klass.publish_new(@topic) }
   end
 
   def skip_after_create?

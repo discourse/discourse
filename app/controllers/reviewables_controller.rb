@@ -293,6 +293,7 @@ class ReviewablesController < ApplicationController
           reviewable.type == reviewable_param[:type].to_s.classify
         end
       args.merge!(params.slice(*plugin_params.map { |pp| pp[:param] }).permit!)
+      args[:guardian] = guardian if reviewable.requires_human_approval?
 
       result = reviewable.perform(current_user, params[:action_id].to_sym, args)
     rescue Reviewable::InvalidAction => e
@@ -341,15 +342,8 @@ class ReviewablesController < ApplicationController
   protected
 
   def claim_error?(reviewable)
-    return if SiteSetting.reviewable_claiming == "disabled" || reviewable.topic_id.blank?
-
-    claimed_by_id = ReviewableClaimedTopic.where(topic_id: reviewable.topic_id).pluck(:user_id)[0]
-
-    if SiteSetting.reviewable_claiming == "required" && claimed_by_id.blank?
-      I18n.t("reviewables.must_claim")
-    elsif claimed_by_id.present? && claimed_by_id != current_user.id
-      I18n.t("reviewables.user_claimed")
-    end
+    key = ReviewableClaimedTopic.action_error(topic_id: reviewable.topic_id, user: current_user)
+    I18n.t(key) if key
   end
 
   def dsa_classification_args

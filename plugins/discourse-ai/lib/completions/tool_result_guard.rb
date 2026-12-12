@@ -16,6 +16,7 @@ module DiscourseAi
       SCAN_CHARS = 64_000
       OMISSION_NOTICE =
         "\n[… %{count} characters omitted to fit the context window. Narrow the request (filters, ranges, pagination) to see more.]\n"
+      RESULT_TOO_LARGE = { error: "tool_result_too_large" }.to_json.freeze
 
       def initialize(llm, **capacity_options)
         @llm = llm
@@ -24,12 +25,22 @@ module DiscourseAi
 
       # @param results [Array<String>] contents of one batch of tool results
       # @return [Array<String>] the same contents in order, shortened where needed
-      def cap(results)
+      def cap(results, replacements: [])
         return results if results.empty? || result_limit <= 0
 
         sizes = results.map { |text| capped_size(text) }
         limit = [batch_limit(sizes), notice_tokens].max
-        results.zip(sizes).map { |text, size| size > limit ? truncate(text, limit) : text }
+        results
+          .zip(sizes)
+          .map
+          .with_index do |(text, size), index|
+            next text if size <= limit
+
+            replacement = replacements[index]
+            next truncate(text, limit) unless replacement
+
+            capped_size(replacement) <= limit ? replacement : RESULT_TOO_LARGE
+          end
       end
 
       # Tokens the text can occupy once capped (result limit + 1 when over it).

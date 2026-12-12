@@ -15,6 +15,11 @@ module Discourse
   class Utils
     URI_REGEXP = URI.regexp(%w[http https])
 
+    def self.exact_integer(value)
+      integer = Integer(value, exception: false) if value.is_a?(Numeric)
+      integer if integer == value
+    end
+
     # Usage:
     #   Discourse::Utils.execute_command("pwd", chdir: 'mydirectory')
     # or with a block

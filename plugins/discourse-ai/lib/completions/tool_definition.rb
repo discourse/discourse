@@ -87,12 +87,38 @@ module DiscourseAi
           @item_type = item_type ? item_type.to_sym : nil
         end
 
+        def nullable
+          false
+        end
+
+        def schema_hint
+          nil
+        end
+
         def to_h
           result = { name: @name, description: @description, type: @type, required: @required }
           result[:enum] = @enum if @enum
           result[:item_type] = @item_type if @item_type
           result
         end
+      end
+
+      SchemaParameter =
+        Data.define(
+          :name,
+          :description,
+          :type,
+          :required,
+          :enum,
+          :item_type,
+          :nullable,
+          :schema_hint,
+        )
+
+      def parameters
+        return @parameters unless @json_schema
+
+        @schema_parameters ||= schema_parameters
       end
 
       def parameters_json_schema
@@ -114,9 +140,15 @@ module DiscourseAi
         result
       end
 
-      attr_reader :name, :description, :parameters, :json_schema
+      attr_reader :name, :description, :json_schema, :legacy_names
 
-      def self.from_hash(hash)
+      def self.find_by_name(definitions, name)
+        definitions = definitions.to_a
+        definitions.find { |definition| definition.name == name } ||
+          definitions.find { |definition| definition.legacy_names.include?(name) }
+      end
+
+      def self.from_hash(hash, legacy_names = [])
         allowed_keys = %i[name description parameters json_schema]
         extra_keys = hash.keys - allowed_keys
         if !extra_keys.empty?
@@ -125,7 +157,12 @@ module DiscourseAi
 
         if hash[:json_schema]
           return(
-            new(name: hash[:name], description: hash[:description], json_schema: hash[:json_schema])
+            new(
+              name: hash[:name],
+              description: hash[:description],
+              json_schema: hash[:json_schema],
+              legacy_names:,
+            )
           )
         end
 
@@ -139,20 +176,25 @@ module DiscourseAi
             end
           end
 
-        new(name: hash[:name], description: hash[:description], parameters: parameter_objects)
+        new(
+          name: hash[:name],
+          description: hash[:description],
+          parameters: parameter_objects,
+          legacy_names:,
+        )
       end
 
-      def initialize(name:, description:, parameters: [], json_schema: nil)
+      def initialize(name:, description:, parameters: [], json_schema: nil, legacy_names: [])
         raise ArgumentError, "name must be a string" if !name.is_a?(String) || name.empty?
 
         if !description.is_a?(String) || description.empty?
           raise ArgumentError, "description must be a string"
         end
 
+        @legacy_names = legacy_names
         if json_schema
           @name = name
           @description = description
-          @parameters = []
           @json_schema = json_schema
           return
         end
@@ -177,7 +219,7 @@ module DiscourseAi
       end
 
       def coerce_parameters(params)
-        return params if @json_schema
+        return coerce_schema_parameters(params) if @json_schema
 
         result = {}
 
@@ -209,6 +251,157 @@ module DiscourseAi
       end
 
       private
+
+      def schema_parameters
+        return [] unless @json_schema.is_a?(Hash)
+
+        schema = @json_schema.stringify_keys
+        properties = schema["properties"]
+        return [] unless properties.is_a?(Hash)
+
+        required = Array(schema["required"]).map(&:to_s)
+        properties.map do |name, property|
+          name = name.to_s
+          property = property.is_a?(Hash) ? property.stringify_keys : {}
+          type = schema_parameter_type(property) || :string
+          SchemaParameter.new(
+            name:,
+            description: property["description"] || name,
+            type:,
+            required: required.include?(name),
+            enum: property["enum"],
+            nullable: Array(property["type"]).include?("null"),
+            item_type: (schema_parameter_type(property["items"]) if type == :array),
+            schema_hint: schema_hint(property, type),
+          )
+        end
+      end
+
+      def schema_hint(schema, type)
+        return if %i[array object json].exclude?(type)
+        if type == :array &&
+             %i[string integer number boolean].include?(schema_parameter_type(schema["items"]))
+          return
+        end
+
+        shape = schema_shape(schema)
+        hint = "JSON shape: #{shape}."
+        hint += " A ? marks an optional key." if shape.include?("?:")
+        hint
+      end
+
+      def schema_shape(schema)
+        return "value" unless schema.is_a?(Hash)
+        schema = schema.stringify_keys
+        alternatives = schema["oneOf"] || schema["anyOf"]
+        if alternatives.is_a?(Array) && alternatives.present?
+          return "(#{alternatives.map { |entry| schema_shape(entry) }.join(" or ")})"
+        end
+        return JSON.generate(schema["const"]) if schema.key?("const")
+        if schema["enum"].is_a?(Array) && schema["enum"].present?
+          return schema["enum"].map { |entry| JSON.generate(entry) }.join(" or ")
+        end
+
+        types = Array(schema["type"])
+        shape =
+          case schema_parameter_type(schema)
+          when :array
+            "[#{schema_shape(schema["items"])}]"
+          when :object
+            fields = schema["properties"]
+            if fields.is_a?(Hash) && fields.present?
+              required = Array(schema["required"]).map(&:to_s)
+              values =
+                fields.map do |key, entry|
+                  optional = required.include?(key.to_s) ? "" : "?"
+                  "#{key}#{optional}: #{schema_shape(entry)}"
+                end
+              "{#{values.join(", ")}}"
+            elsif schema["additionalProperties"].is_a?(Hash)
+              "{key: #{schema_shape(schema["additionalProperties"])}}"
+            else
+              "object"
+            end
+          else
+            return types.join(" or ").presence || "value"
+          end
+        types.include?("null") ? "#{shape} or null" : shape
+      end
+
+      def schema_parameter_type(schema)
+        return unless schema.is_a?(Hash)
+
+        schema = schema.stringify_keys
+        types = Array(schema["type"]).map(&:to_s) - ["null"]
+        if types.one?
+          type = types.first
+          return type.to_sym if %w[string boolean integer array number object].include?(type)
+        end
+
+        return :json if types.size > 1 || schema["anyOf"] || schema["oneOf"]
+
+        case schema["const"]
+        when true, false
+          :boolean
+        when Integer
+          :integer
+        when Numeric
+          :number
+        when Array
+          :array
+        when Hash
+          :object
+        end
+      end
+
+      def coerce_schema_parameters(params)
+        return params unless params.is_a?(Hash)
+
+        parameters.each_with_object(params.dup) do |parameter, result|
+          key = parameter.name.to_sym
+          value = result[key]
+          if parameter.type == :array && value.is_a?(Array)
+            result[key] = coerce_schema_array(value, parameter.item_type)
+            next
+          end
+          next unless value.is_a?(String)
+
+          if parameter.nullable && value.strip == "null"
+            result[key] = nil
+            next
+          end
+
+          case parameter.type
+          when :string
+            if parameter.nullable && value.start_with?('"')
+              parsed = JSON.parse(value)
+              result[key] = parsed if parsed.is_a?(String)
+            end
+          when :array
+            parsed = JSON.parse(value)
+            result[key] = coerce_schema_array(parsed, parameter.item_type) if parsed.is_a?(Array)
+          when :object
+            parsed = JSON.parse(value)
+            result[key] = parsed if parsed.is_a?(Hash)
+          when :json
+            result[key] = JSON.parse(value)
+          when :boolean, :integer, :number
+            parsed = coerce_single_value(value, parameter.type)
+            result[key] = parsed unless parsed.nil?
+          end
+        rescue JSON::ParserError
+          # leave malformed values for the tool to reject
+        end
+      end
+
+      def coerce_schema_array(values, item_type)
+        return values if %i[integer number boolean].exclude?(item_type)
+
+        values.map do |value|
+          converted = coerce_single_value(value, item_type) if value.is_a?(String)
+          converted.nil? ? value : converted
+        end
+      end
 
       def coerce_array_value(value, item_type)
         # Handle non-array input by attempting to parse JSON strings

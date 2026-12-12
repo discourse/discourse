@@ -84,6 +84,12 @@ describe Admin::McpController do
           tool["identifier"] == "discourse_get_category"
         end
       expect(category_tool).to include("title" => "Get category settings")
+      list_topics =
+        response
+          .parsed_body
+          .fetch("primitives")
+          .find { |tool| tool["identifier"] == "discourse_list_topics" }
+      expect(list_topics).to include("id" => "tool:discourse_topic_list")
     end
   end
 

@@ -188,6 +188,14 @@ RSpec.describe Reviewable, type: :model do
       expect(described_class.viewable_by(admin)).to exist(id: reviewable.id)
     end
 
+    it "limits an assigned reviewable to its reviewer when the payload contains a null character" do
+      other_admin = Fabricate(:admin)
+      reviewable.update!(payload: { reviewer_user_id: admin.id, reason: "Queued\u0000review" })
+
+      expect(described_class.viewable_by(admin)).to exist(id: reviewable.id)
+      expect(described_class.viewable_by(other_admin)).not_to exist(id: reviewable.id)
+    end
+
     it "includes every reviewable on a flagged private message for moderators outside the conversation" do
       flagged_reviewable =
         Fabricate(:reviewable_flagged_post, target: pm_post, topic: pm_topic, category: nil)
