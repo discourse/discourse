@@ -237,7 +237,8 @@ the list, but use it only when a design needs it.
 - **`static`** for a short, fixed list. It has no search field. Typing a letter moves to the next
   option whose name starts with it.
 - **`typeahead`** (the default) for a longer list, and for any list that grows with the site's
-  data. Use **`button`** instead when the trigger must stay a button.
+  data. Use **`button`** instead when the trigger must stay a button. Typing a letter on it opens
+  the list with the letter in its search.
 
 About 10 options is a good point to switch from `static` to `typeahead`. It's a recommendation, not
 a rule.
