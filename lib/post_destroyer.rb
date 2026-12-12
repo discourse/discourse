@@ -82,6 +82,11 @@ class PostDestroyer
     end
   end
 
+  def immediate_author_withdrawal?
+    !permanent? && !@post.trashed? && !@post.user_deleted? && !can_moderate_this_topic? &&
+      !post_is_reviewable? && can_immediately_delete_own_content?
+  end
+
   def destroy
     delete_removed_posts_after =
       @opts[:delete_removed_posts_after] || SiteSetting.delete_removed_posts_after
@@ -221,8 +226,7 @@ class PostDestroyer
     end
 
     Post.transaction do
-      if !permanent? && !@post.trashed? && !@post.user_deleted? && !can_moderate_this_topic? &&
-           !post_is_reviewable? && can_immediately_delete_own_content?
+      if immediate_author_withdrawal?
         immediately_withdrawn = true
         @post.custom_fields[IMMEDIATELY_WITHDRAWN] = true
         @post.save_custom_fields

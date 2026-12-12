@@ -21,6 +21,56 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
   end
 
+  it "allows bulk author withdrawal within the deletion limits" do
+    SiteSetting.max_post_deletions_per_minute = 2
+    SiteSetting.max_post_deletions_per_day = 10
+
+    replies = Array.new(2) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/posts/destroy_many.json", params: { post_ids: replies.map(&:id) }
+
+    expect(response.status).to eq(200)
+    expect(replies.all? { |reply| reply.reload.trashed? }).to eq(true)
+  end
+
+  it "enforces the per-minute deletion limit during bulk author withdrawal" do
+    SiteSetting.max_post_deletions_per_minute = 2
+    SiteSetting.max_post_deletions_per_day = 100
+
+    replies = Array.new(3) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/posts/destroy_many.json", params: { post_ids: replies.map(&:id) }
+
+    expect(response.status).to eq(429)
+    expect(replies.none? { |reply| reply.reload.trashed? }).to eq(true)
+  end
+
+  it "enforces the daily deletion limit across individual and bulk author withdrawals" do
+    SiteSetting.max_post_deletions_per_minute = 10
+    SiteSetting.max_post_deletions_per_day = 2
+
+    replies = Array.new(3) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/posts/#{replies.first.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(replies.first.reload).to be_trashed
+
+    delete "/posts/destroy_many.json", params: { post_ids: replies.drop(1).map(&:id) }
+
+    expect(response.status).to eq(429)
+    expect(replies.drop(1).none? { |reply| reply.reload.trashed? }).to eq(true)
+  end
+
   it "allows an author to retrieve their personally deleted reply" do
     PostDestroyer.new(author, reply).destroy
 

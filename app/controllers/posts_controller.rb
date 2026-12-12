@@ -360,20 +360,7 @@ class PostsController < ApplicationController
       guardian.ensure_can_delete!(post)
     end
 
-    unless guardian.can_moderate_topic?(post.topic)
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_min",
-        SiteSetting.max_post_deletions_per_minute,
-        1.minute,
-      ).performed!
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_day",
-        SiteSetting.max_post_deletions_per_day,
-        1.day,
-      ).performed!
-    end
+    rate_limit_post_deletion(post)
 
     PostDestroyer.new(
       current_user,
@@ -399,20 +386,7 @@ class PostsController < ApplicationController
     post = find_post_from_params
     guardian.ensure_can_recover_post!(post)
 
-    unless guardian.can_moderate_topic?(post.topic)
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_min",
-        SiteSetting.max_post_deletions_per_minute,
-        1.minute,
-      ).performed!
-      RateLimiter.new(
-        current_user,
-        "delete_post_per_day",
-        SiteSetting.max_post_deletions_per_day,
-        1.day,
-      ).performed!
-    end
+    rate_limit_post_deletion(post)
 
     destroyer = PostDestroyer.new(current_user, post)
     destroyer.recover
@@ -429,6 +403,14 @@ class PostsController < ApplicationController
     raise Discourse::InvalidParameters.new(:post_ids) if posts.blank?
 
     posts.each { |p| guardian.ensure_can_delete_post_or_topic!(p) }
+
+    if guardian.in_own_content_deletion_group?
+      posts.each do |post|
+        if PostDestroyer.new(current_user, post).immediate_author_withdrawal?
+          rate_limit_post_deletion(post)
+        end
+      end
+    end
 
     Post.transaction do
       posts.each_with_index do |p, i|
@@ -920,6 +902,23 @@ class PostsController < ApplicationController
   end
 
   private
+
+  def rate_limit_post_deletion(post)
+    unless guardian.can_moderate_topic?(post.topic)
+      RateLimiter.new(
+        current_user,
+        "delete_post_per_min",
+        SiteSetting.max_post_deletions_per_minute,
+        1.minute,
+      ).performed!
+      RateLimiter.new(
+        current_user,
+        "delete_post_per_day",
+        SiteSetting.max_post_deletions_per_day,
+        1.day,
+      ).performed!
+    end
+  end
 
   def raw_email_for_post
     params.require(:id)
