@@ -347,7 +347,7 @@ export default class SelectEngine {
       this.#paged = new PagedSource({
         resolveLoad: (filter) => this.#resolveLoad(filter),
         state: this.#state,
-        getMaxLoaded: () => this.#args.live.maxLoaded,
+        getMaxLoaded: () => this.#maxLoaded(),
         keyOf: (option) =>
           this.#args.valueKey(this.#args.recordValue(option.record)),
         wrap: (entries) => this.#args.wrapPage(entries),
@@ -711,13 +711,12 @@ export default class SelectEngine {
   }
 
   /**
-   * How many source options are loaded, excluding extra options and the create row, so
-   * `total - loadedCount` is how many more. Correct even while the list is unmounted.
+   * How many source options the list shows, up to `@maxLoaded`, excluding extra options and the
+   * create row, so `total - loadedCount` is how many more. Correct even while the list is
+   * unmounted.
    */
   get loadedCount(): number {
-    return this.#args.fixed.isAsync
-      ? this.#state.query.loadedCount
-      : (this.total ?? 0);
+    return this.#paged ? this.#paged.shownCount() : (this.total ?? 0);
   }
 
   /**
@@ -865,8 +864,8 @@ export default class SelectEngine {
 
   /**
    * The async-data function for the list `DAsyncContent`. Returns the whole local list, which
-   * the query narrows when rows are built, or the accumulated server pages, bounded by
-   * `maxLoaded` when configured.
+   * the query narrows when rows are built, or every server row loaded so far, which
+   * {@link listInputs} caps.
    *
    * @param _context - Reactivity trigger only; unused.
    * @param opts - The page request.
@@ -886,7 +885,8 @@ export default class SelectEngine {
 
   /**
    * The options a list shows for a loaded snapshot: a client list narrowed by the query it was
-   * loaded for, and a server page as it came.
+   * loaded for, and a server list cut to `@maxLoaded`. The cap applies here, never while a page
+   * loads, so changing it needs no request.
    *
    * @param options - The loaded options.
    * @param filter - The query they were loaded for.
@@ -897,7 +897,10 @@ export default class SelectEngine {
     filter: string
   ): readonly SelectOption[] {
     if (this.#args.fixed.isAsync) {
-      return options;
+      const maxLoaded = this.#maxLoaded();
+      return maxLoaded == null || options.length <= maxLoaded
+        ? options
+        : options.slice(0, maxLoaded);
     }
     if (filter === this.#state.filter && options === this.#localOptions()) {
       return this.filteredOptions;
@@ -1499,8 +1502,7 @@ export default class SelectEngine {
 
   /**
    * Checks live loader inputs at event time; never call during render. A changed input reloads
-   * even when the query has changed since the last request, as a pick that clears it does. So
-   * does a raised `@maxLoaded` that would show rows the old cap dropped.
+   * even when the query has changed since the last request, as a pick that clears it does.
    */
   reloadIfContextChanged(): void {
     const snapshot = this.#requestLoadContext;
@@ -1518,8 +1520,6 @@ export default class SelectEngine {
       )
     ) {
       this.#reloadList({ contextChanged: true });
-    } else if (this.#paged?.capRaisedPastCut()) {
-      this.#reloadList();
     }
   }
 
@@ -1815,6 +1815,19 @@ export default class SelectEngine {
       },
       getValue(this.#extrasAtRest) ?? []
     );
+  }
+
+  /** `@maxLoaded` as a whole number of rows, or `undefined` for no cap. */
+  #maxLoaded(): number | undefined {
+    const maxLoaded = this.#args.live.maxLoaded;
+    if (maxLoaded == null) {
+      return undefined;
+    }
+    assert(
+      `DSelect: \`@maxLoaded\` (${maxLoaded}) must be 1 or more. Leave it out for no cap.`,
+      maxLoaded >= 1
+    );
+    return maxLoaded >= 1 ? Math.floor(maxLoaded) : undefined;
   }
 
   /** The client list, empty for a server source. */

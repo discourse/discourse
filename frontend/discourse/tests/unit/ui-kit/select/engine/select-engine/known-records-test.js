@@ -567,16 +567,16 @@ module(
       );
     });
 
-    test("excludes paged rows discarded by maxLoaded", async function (assert) {
+    test("knows paged rows the cap hides", async function (assert) {
       const first = { id: 1, name: "First" };
-      const accepted = { id: 2, name: "Accepted at cap" };
-      const discarded = { id: 3, name: "Discarded at cap" };
-      const tail = { id: 4, name: "Unvisited page tail" };
+      const shown = { id: 2, name: "Shown at cap" };
+      const hidden = { id: 3, name: "Hidden by cap" };
+      const tail = { id: 4, name: "Hidden page tail" };
       const resolveValue = sinon.spy();
       const engine = new SelectEngine({
         maxLoaded: 2,
         load: (_filter, { page }) => ({
-          options: page === 1 ? [first] : [accepted, discarded, tail],
+          options: page === 1 ? [first] : [shown, hidden, tail],
           hasMore: true,
         }),
         resolveValue,
@@ -585,45 +585,26 @@ module(
       assert.true(engine.revealMore(), "another page can fill the cap");
       const options = await engine.loadOptions(engine.loadContext);
       assert.deepEqual(
-        options.map((option) => option.record),
-        [first, accepted],
-        "only the capped rows are accepted"
-      );
-      assert.strictEqual(
-        engine.resolveSingleSync(accepted.id),
-        accepted,
-        "the last accepted row answers"
+        engine
+          .listInputs(options, engine.filter)
+          .map((option) => option.record),
+        [first, shown],
+        "only the capped rows are shown"
       );
 
-      for (const record of [discarded, tail]) {
+      for (const record of [shown, hidden, tail]) {
         assert.strictEqual(
           engine.resolveSingleSync(record.id),
-          undefined,
-          "a discarded row never enters the known answers"
-        );
-        const fallback = await engine.resolveSelection(record.id);
-        assert.deepEqual(
-          fallback,
-          { id: record.id, name: String(record.id) },
-          "a discarded row resolves to a fallback instead of its page record"
-        );
-        const cachedFallback = engine.resolveSingleSync(record.id);
-        assert.deepEqual(
-          cachedFallback,
-          { id: record.id, name: String(record.id) },
-          "the discarded row does not displace that cached fallback"
+          record,
+          `${record.name} answers with its page record`
         );
         assert.strictEqual(
-          engine.resolveSingleSync(record.id),
-          cachedFallback,
-          "synchronous reads retain the cached fallback"
+          await engine.resolveSelection(record.id),
+          record,
+          `${record.name} resolves without the resolver`
         );
       }
-      assert.deepEqual(
-        resolveValue.args.map(([value]) => value),
-        [discarded.id, tail.id],
-        "only discarded values need the resolver"
-      );
+      assert.true(resolveValue.notCalled, "no row needed the resolver");
     });
 
     test("tracks an options array pushed in place inside a cached computation", function (assert) {

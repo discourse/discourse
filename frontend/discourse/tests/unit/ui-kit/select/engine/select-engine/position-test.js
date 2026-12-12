@@ -255,6 +255,25 @@ module(
         ["a", "b", "c", "d"],
         "a list that opens with it loaded shows it in its place"
       );
+
+      const capped = createEngine({
+        load: (_filter, { offset = 0 }) => ({
+          options: pages[offset],
+          total: 4,
+        }),
+        maxLoaded: 2,
+        value: "c",
+        get valueRecords() {
+          return [held];
+        },
+      });
+      const atCap = await build(capped);
+      assert.deepEqual(values(atCap), ["c", "a", "b"], "the cap stops paging");
+      assert.strictEqual(
+        atCap[0].setSize,
+        4,
+        "at the cap the total still counts it once"
+      );
     });
 
     test("an empty query shows end alone and preserves reach-end eligibility", async function (assert) {

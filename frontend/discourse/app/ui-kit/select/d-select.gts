@@ -309,7 +309,11 @@ export interface DSelectSignature {
      * same, so it asserts.
      */
     minChars?: number;
-    /** Optional server row ceiling with a filter-to-narrow hint. Uncapped by default. */
+    /**
+     * Caps the server options the list shows, with a hint to narrow the search. The loader is not
+     * told it, so a page can bring more rows than are shown; the extra rows are kept, and
+     * changing the cap needs no request. A whole number of 1 or more; uncapped by default.
+     */
     maxLoaded?: number;
     /**
      * Omits held options from the results without reloading; held records stay reachable as chips

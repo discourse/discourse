@@ -164,8 +164,10 @@ It returns an array of records or options, or `{ options, total?, hasMore?, curs
   another page when the list scrolls to its end, or when none of the loaded options is left to
   show, as with `@hideSelected`. `total` also sizes the list for `aria-setsize`.
 - Two pages in a row that add nothing new stop paging, whatever the source says.
-- `@maxLoaded` stops after that many options and shows a hint to narrow the search. Lists have no
-  ceiling by default. Rendering is windowed, so a long list costs only the rows on screen.
+- `@maxLoaded` shows at most that many options, stops paging there, and shows a hint to narrow
+  the search. The loader isn't told the cap, so a page can bring more rows than are shown; the
+  select keeps them, and changing the cap needs no request. Lists have no ceiling by default.
+  Rendering is windowed, so a long list costs only the rows on screen.
 
 The select drops answers for a query the user has moved past, and de-duplicates options by value
 across pages. A loader never checks its `signal` for that.

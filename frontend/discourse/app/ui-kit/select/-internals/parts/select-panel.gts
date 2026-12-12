@@ -504,7 +504,7 @@ export default class SelectPanel<State> extends Component<
                 }}
                 {{didUpdate
                   @host.listbox.rearmEndAfterPage
-                  @host.engine.serverPending
+                  @host.engine.canRevealMore
                 }}
                 {{dRovingFocus
                   focusStrategy=(if
