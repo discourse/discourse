@@ -6,6 +6,8 @@ import { context } from "discourse/lib/desktop-notifications";
 import KeyValueStore from "discourse/lib/key-value-store";
 import {
   keyValueStore,
+  pendingRestoreKey,
+  register,
   userSubscriptionKey,
 } from "discourse/lib/push-notifications";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -20,6 +22,7 @@ module("Unit | Service | desktop-notifications", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    keyValueStore.remove(pendingRestoreKey(this.user));
     keyValueStore.remove(userSubscriptionKey(this.user));
   });
 
@@ -63,6 +66,30 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     );
   });
 
+  test("a failed resync does not duplicate alerts for a live subscription", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const subscription = { toJSON: () => ({ endpoint: "existing" }) };
+    const pushManager = {
+      getSubscription: sinon.stub().resolves(subscription),
+    };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    sinon.stub(console, "error");
+    pretender.post("/push_notifications/subscribe", () => response(500, {}));
+    const service = this.owner.lookup("service:desktop-notifications");
+
+    await service.initializePush();
+
+    assert.false(
+      service.shouldShowBrowserAlerts(this.user),
+      "the existing subscription may still deliver"
+    );
+  });
+
   test("a failed restore enables alerts only for the current user and tab", async function (assert) {
     sinon.stub(Notification, "permission").get(() => "granted");
     sinon
@@ -102,6 +129,23 @@ module("Unit | Service | desktop-notifications", function (hooks) {
       assert.false(
         service.shouldShowBrowserAlerts(this.user),
         "opting out ends the fallback"
+      );
+      keyValueStore.setItem(userSubscriptionKey(this.user), "subscribed");
+      assert.true(
+        service.shouldShowBrowserAlerts(this.user),
+        "the restore is still pending"
+      );
+
+      pushManager.getSubscription.resolves({
+        toJSON: () => ({ endpoint: "restored" }),
+      });
+      pretender.post("/push_notifications/subscribe", () =>
+        response({ success: "OK" })
+      );
+      await register(this.user, "1|2|3");
+      assert.false(
+        service.shouldShowBrowserAlerts(this.user),
+        "a successful registration in another tab ends the fallback"
       );
     } finally {
       browserStore.remove("notifications-disabled");
@@ -144,7 +188,14 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     );
 
     const service = this.owner.lookup("service:desktop-notifications");
+    keyValueStore.setItem(pendingRestoreKey(this.user), "true");
     await service.disable();
+
+    assert.strictEqual(
+      keyValueStore.getItem(pendingRestoreKey(this.user)),
+      undefined,
+      "disabling push clears the pending restore"
+    );
 
     assert.strictEqual(
       keyValueStore.getItem(userSubscriptionKey(this.user)),

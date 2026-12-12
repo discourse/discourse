@@ -148,6 +148,7 @@ class PushNotificationPusher
   def self.renew(user, old_endpoint, push_params, user_auth_token_id:)
     PushSubscription.validate_endpoint!(old_endpoint)
     old = user.push_subscriptions.where(user_auth_token_id:).with_endpoint(old_endpoint)
+    # After expiry only an opted-in page can register again. The worker has no proof of ownership.
     return unless old.lock.exists?
     return if revoked_endpoint?(push_params[:endpoint])
 

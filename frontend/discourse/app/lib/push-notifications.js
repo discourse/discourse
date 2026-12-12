@@ -9,6 +9,10 @@ export function userSubscriptionKey(user) {
   return `subscribed-${user.get("id")}`;
 }
 
+export function pendingRestoreKey(user) {
+  return `pending-restore-${user.get("id")}`;
+}
+
 function sendSubscriptionToServer(subscription, sendConfirmation) {
   return ajax("/push_notifications/subscribe", {
     type: "POST",
@@ -88,14 +92,17 @@ export function register(user, applicationServerKey) {
         return true;
       }
 
+      const pendingKey = pendingRestoreKey(user);
       if (subscription && !isRevoked(subscription)) {
         try {
           await sendSubscriptionToServer(subscription, false);
+          keyValueStore.remove(pendingKey);
           return true;
         } catch (e) {
           // eslint-disable-next-line no-console
           console.error(e);
-          return false;
+          // A failed resync can still deliver unless this browser never finished restoring push.
+          return keyValueStore.getItem(pendingKey) !== "true";
         }
       }
 
@@ -103,7 +110,8 @@ export function register(user, applicationServerKey) {
         return true;
       }
 
-      // Browsers can drop or revoke a subscription while keeping the permission
+      // Other tabs and later boots can see a browser subscription before the server accepts it.
+      keyValueStore.setItem(pendingKey, "true");
       try {
         // the browser hands back the same revoked endpoint until it's removed
         await subscription?.unsubscribe();
@@ -115,6 +123,7 @@ export function register(user, applicationServerKey) {
         // push was turned off while subscribing
         if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
           await subscription.unsubscribe();
+          keyValueStore.remove(pendingKey);
           return true;
         }
 
@@ -125,6 +134,7 @@ export function register(user, applicationServerKey) {
 
         // the new endpoint delivers nothing until the server knows it
         await sendSubscriptionToServer(subscription, false);
+        keyValueStore.remove(pendingKey);
         return true;
       } catch (e) {
         // eslint-disable-next-line no-console
@@ -187,6 +197,7 @@ export function unsubscribe(user, callback) {
     return;
   }
 
+  keyValueStore.remove(pendingRestoreKey(user));
   keyValueStore.setItem(userSubscriptionKey(user), "");
   return navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
     serviceWorkerRegistration.pushManager

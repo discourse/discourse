@@ -5,6 +5,7 @@ import sinon from "sinon";
 import {
   isPushNotificationsEnabled,
   keyValueStore,
+  pendingRestoreKey,
   register,
   subscribe,
   userSubscriptionKey,
@@ -64,6 +65,7 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    keyValueStore.remove(pendingRestoreKey(user));
     keyValueStore.remove(userSubscriptionKey(user));
   });
 

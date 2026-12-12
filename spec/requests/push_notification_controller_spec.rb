@@ -52,6 +52,21 @@ RSpec.describe PushNotificationController do
         expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
       end
 
+      it "waits for page registration when the provider already expired the old endpoint" do
+        user.push_subscriptions.sole.destroy!
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to be_empty
+
+        post "/push_notifications/subscribe.json", params: { subscription: replacement }
+
+        expect(response).to have_http_status(:ok)
+        expect(user.push_subscriptions.reload.sole.parsed_data).to eq(
+          replacement.deep_stringify_keys,
+        )
+      end
+
       it "refreshes the keys when the endpoint is unchanged" do
         rotated = subscription.merge(keys: { p256dh: "new-key", auth: "new-auth" })
         renew(rotated)
@@ -136,24 +151,6 @@ RSpec.describe PushNotificationController do
       end
     end
 
-    it "rejects an endpoint over the size limit" do
-      endpoint = "https://push.example/".ljust(PushSubscription::MAX_ENDPOINT_BYTES + 1, "a")
-      post "/push_notifications/subscribe.json",
-           params: {
-             subscription: {
-               endpoint: endpoint,
-               keys: {
-                 p256dh: "256dh",
-                 auth: "auth",
-               },
-             },
-             send_confirmation: false,
-           }
-
-      expect(response.status).to eq(400)
-      expect(user.push_subscriptions).to be_empty
-    end
-
     it "rejects subscriptions containing null bytes" do
       post "/push_notifications/subscribe.json",
            params: {
@@ -172,22 +169,24 @@ RSpec.describe PushNotificationController do
       expect(user.push_subscriptions).to be_empty
     end
 
-    it "accepts an endpoint at the size limit" do
-      endpoint = "https://push.example/".ljust(PushSubscription::MAX_ENDPOINT_BYTES, "a")
-      post "/push_notifications/subscribe.json",
-           params: {
-             subscription: {
-               endpoint: endpoint,
-               keys: {
-                 p256dh: "256dh",
-                 auth: "auth",
-               },
-             },
-             send_confirmation: false,
-           }
+    it "registers, renews and removes long opaque endpoints" do
+      original = subscription.merge(endpoint: "https://push.example/".ljust(4096, "a"))
+      replacement = subscription.merge(endpoint: "https://push.example/".ljust(4096, "b"))
+      post "/push_notifications/subscribe.json", params: { subscription: original }
+      expect(response).to have_http_status(:ok)
 
-      expect(response.status).to eq(200)
-      expect(user.push_subscriptions.sole.parsed_data["endpoint"]).to eq(endpoint)
+      post "/push_notifications/renew.json",
+           params: {
+             old_endpoint: original[:endpoint],
+             subscription: replacement,
+           },
+           as: :json
+      expect(response).to have_http_status(:no_content)
+      expect(user.push_subscriptions.sole.parsed_data).to eq(replacement.deep_stringify_keys)
+
+      post "/push_notifications/unsubscribe.json", params: { subscription: replacement }
+      expect(response).to have_http_status(:ok)
+      expect(user.push_subscriptions.reload).to be_empty
     end
 
     it "subscribes the user" do

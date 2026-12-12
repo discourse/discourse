@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class PushSubscription < ActiveRecord::Base
-  MAX_ENDPOINT_BYTES = 2048
-
   belongs_to :user
   belongs_to :user_auth_token, optional: true
 
@@ -19,9 +17,7 @@ class PushSubscription < ActiveRecord::Base
         end
 
   def self.validate_endpoint!(endpoint)
-    if !endpoint.is_a?(String) || endpoint.blank? || endpoint.bytesize > MAX_ENDPOINT_BYTES
-      raise Discourse::InvalidParameters.new(:endpoint)
-    end
+    raise Discourse::InvalidParameters.new(:endpoint) if !endpoint.is_a?(String) || endpoint.blank?
   end
 
   def parsed_data

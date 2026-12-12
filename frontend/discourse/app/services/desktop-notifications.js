@@ -12,6 +12,7 @@ import {
   isPushNotificationsEnabled,
   isPushNotificationsSupported,
   keyValueStore as pushNotificationKeyValueStore,
+  pendingRestoreKey,
   register,
   subscribe as subscribePushNotification,
   unsubscribe as unsubscribePushNotification,
@@ -151,7 +152,11 @@ export default class DesktopNotificationsService extends Service {
 
   shouldShowBrowserAlerts(user) {
     if (isPushNotificationsEnabled(user)) {
-      return this.#fallbackUser === user;
+      return (
+        this.#fallbackUser === user &&
+        pushNotificationKeyValueStore.getItem(pendingRestoreKey(user)) ===
+          "true"
+      );
     }
     return keyValueStore.getItem("notifications-disabled") !== DISABLED;
   }
@@ -175,6 +180,7 @@ export default class DesktopNotificationsService extends Service {
       status
     );
 
+    pushNotificationKeyValueStore.remove(pendingRestoreKey(user));
     this.#fallbackUser = null;
     this.isEnabledPush = value;
   }
