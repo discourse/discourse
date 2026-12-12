@@ -38,6 +38,7 @@ export const AUTO_GROUPS = {
   staff: { id: 3, automatic: true, name: "staff" },
   anonymous_users: { id: 4, automatic: true, name: "anonymous_users" },
   logged_in_users: { id: 5, automatic: true, name: "logged_in_users" },
+  bots: { id: 6, automatic: true, name: "bots" },
   trust_level_0: { id: 10, automatic: true, name: "trust_level_0" },
   trust_level_1: { id: 11, automatic: true, name: "trust_level_1" },
   trust_level_2: { id: 12, automatic: true, name: "trust_level_2" },

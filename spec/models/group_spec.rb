@@ -749,6 +749,23 @@ RSpec.describe Group do
     expect(Group[:trust_level_2].user_ids).to include(user.id, user2.id)
   end
 
+  it "gives bots a default robot flair that admins can change" do
+    bot = Fabricate(:bot)
+    group = Group[:bots]
+
+    expect(group.flair_icon).to eq("robot")
+    expect(group.users).to include(bot)
+    expect(bot.reload.flair_group_id).to eq(group.id)
+
+    group.update!(flair_icon: nil)
+    bot.update!(flair_group_id: nil)
+    Group.refresh_automatic_groups!
+
+    expect(group.reload.flair_icon).to be_nil
+    expect(bot.reload.flair_group_id).to be_nil
+    expect(group.users).to include(bot)
+  end
+
   it "Correctly updates all automatic groups upon request" do
     other_admin = Fabricate(:admin)
     other_user = Fabricate(:user)

@@ -396,7 +396,7 @@ RSpec.describe GroupsController do
         expect(group_body["is_group_owner"]).to eq(true)
         expect(group_ids).to include(group.id, staff_group.id)
         expect(body["load_more_groups"]).to eq("/groups?page=1")
-        expect(body["total_rows_groups"]).to eq(10)
+        expect(body["total_rows_groups"]).to eq(11)
 
         expect(body["extras"]["type_filters"].map(&:to_sym)).to eq(
           described_class::TYPE_FILTERS.keys - [:non_automatic],

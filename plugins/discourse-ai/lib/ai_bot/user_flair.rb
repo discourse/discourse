@@ -12,17 +12,15 @@ module DiscourseAi::AiBot::UserFlair
 
     if user_ids.any?
       group = ensure_group!
-      group.bulk_add(user_ids, automatic: true)
-      User
-        .where(id: user_ids)
-        .where("flair_group_id IS DISTINCT FROM ?", group.id)
-        .update_all(flair_group_id: group.id)
+      added_user_ids = group.bulk_add(user_ids, automatic: true)
+      # Only new members, so admin flair changes survive re-seeding
+      User.where(id: added_user_ids).update_all(flair_group_id: group.id) if added_user_ids.present?
     end
 
     stale_users = group.group_users
     stale_users = stale_users.where.not(user_id: user_ids) if user_ids.any?
     stale_user_ids = stale_users.pluck(:user_id)
-    group.bulk_remove(stale_user_ids) if stale_user_ids.any?
+    remove_users!(group, stale_user_ids) if stale_user_ids.any?
   end
 
   def self.sync_user_ids!(user_ids)
@@ -39,13 +37,22 @@ module DiscourseAi::AiBot::UserFlair
   def self.sync_user!(user, associated:)
     if associated
       group = ensure_group!
+      return if group.group_users.exists?(user_id: user.id)
       group.add(user, automatic: true)
-      user.update!(flair_group_id: group.id) if user.flair_group_id != group.id
+      user.update!(flair_group_id: group.id)
     elsif group = Group.find_by(name: GROUP_NAME)
-      group.remove(user)
+      remove_users!(group, [user.id])
     end
   end
   private_class_method :sync_user!
+
+  # Bots showing the AI flair go back to the default bots flair
+  def self.remove_users!(group, user_ids)
+    flair_user_ids = User.where(id: user_ids, flair_group_id: group.id).pluck(:id)
+    group.bulk_remove(user_ids)
+    User.bot_users.where(id: flair_user_ids).update_all(flair_group_id: Group::AUTO_GROUPS[:bots])
+  end
+  private_class_method :remove_users!
 
   def self.preserve_historical_group_users!(group)
     associated_ids = AiAgent.with_user.pluck(:user_id).concat(LlmModel.with_user.pluck(:user_id))
@@ -82,9 +89,9 @@ module DiscourseAi::AiBot::UserFlair
   def self.ensure_group!
     group = Group.find_or_initialize_by(name: GROUP_NAME)
     group.bio_raw = I18n.t("discourse_ai.ai_bot.ai_users_bio") if group.bio_raw.blank?
+    group.flair_icon = FLAIR_ICON if group.new_record?
     group.assign_attributes(
       automatic: true,
-      flair_icon: FLAIR_ICON,
       full_name: I18n.t("discourse_ai.ai_bot.ai_users"),
       mentionable_level: Group::ALIAS_LEVELS[:nobody],
       messageable_level: Group::ALIAS_LEVELS[:nobody],

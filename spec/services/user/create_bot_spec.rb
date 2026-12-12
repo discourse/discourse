@@ -214,6 +214,7 @@ RSpec.describe User::CreateBot do
         expect(bot.user_option).to be_persisted
         expect(bot.user_profile).to be_persisted
         expect(bot.groups.where(automatic: true).pluck(:name)).to contain_exactly(
+          "bots",
           "trust_level_0",
           "trust_level_1",
           "trust_level_2",

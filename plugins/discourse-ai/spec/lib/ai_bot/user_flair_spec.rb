@@ -97,24 +97,27 @@ RSpec.describe DiscourseAi::AiBot::UserFlair do
     expect(group.users).to include(bot_user)
   end
 
-  it "updates the flair icon on an existing AI users group" do
-    agent = Fabricate(:ai_agent, user: bot_user)
+  it "keeps admin flair changes on later syncs" do
+    Fabricate(:ai_agent, user: bot_user)
     group = Group.find_by(name: described_class::GROUP_NAME)
-    group.update!(flair_icon: "robot")
+    group.update!(flair_icon: nil)
+    bot_user.update!(flair_group_id: nil)
 
     described_class.sync_all!
 
-    expect(group.reload.flair_icon).to eq(described_class::FLAIR_ICON)
+    expect(group.reload.flair_icon).to be_nil
+    expect(bot_user.reload.flair_group_id).to be_nil
+    expect(group.users).to include(bot_user)
   end
 
-  it "removes flair when a user is no longer attached to an AI model" do
+  it "restores the bots flair when a user is no longer attached to an AI model" do
     agent = Fabricate(:ai_agent, user: bot_user)
     group = Group.find_by(name: described_class::GROUP_NAME)
     described_class.sync_all!
 
     agent.update!(user: nil)
 
-    expect(bot_user.reload.flair_group_id).to be_nil
+    expect(bot_user.reload.flair_group_id).to eq(Group::AUTO_GROUPS[:bots])
     expect(group.reload.users).not_to include(bot_user)
   end
 end
