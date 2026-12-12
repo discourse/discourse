@@ -106,7 +106,7 @@ export default class NestedController extends Controller {
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
-  #rootPaginationGeneration = 0;
+  #viewGeneration = 0;
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
@@ -252,7 +252,7 @@ export default class NestedController extends Controller {
       return;
     }
 
-    const generation = this.#rootPaginationGeneration;
+    const generation = this.#viewGeneration;
 
     this.loadingMore = true;
     try {
@@ -265,7 +265,7 @@ export default class NestedController extends Controller {
         `/n/${this.topic.slug}/${this.topic.id}.json?${query}`
       );
 
-      if (generation !== this.#rootPaginationGeneration) {
+      if (generation !== this.#viewGeneration) {
         return;
       }
 
@@ -278,11 +278,11 @@ export default class NestedController extends Controller {
       this.hasMoreRoots = data.has_more_roots || false;
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
-      if (generation === this.#rootPaginationGeneration) {
+      if (generation === this.#viewGeneration) {
         popupAjaxError(e);
       }
     } finally {
-      if (generation === this.#rootPaginationGeneration) {
+      if (generation === this.#viewGeneration) {
         this.loadingMore = false;
       }
     }
@@ -685,7 +685,7 @@ export default class NestedController extends Controller {
   }
 
   unsubscribe() {
-    this.#invalidateRootPagination();
+    this.#invalidateViewRequests();
 
     if (this.#postEventsSubscribed) {
       this.appEvents.off(
@@ -723,11 +723,12 @@ export default class NestedController extends Controller {
     this.newRootPostIds = [];
 
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
     const results = await Promise.allSettled(
       ids.map((id) => ajax(`/posts/${id}.json`))
     );
 
-    if (this.topic?.id !== topicId) {
+    if (generation !== this.#viewGeneration || this.topic?.id !== topicId) {
       return;
     }
 
@@ -873,11 +874,16 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#pendingPostIds.add(data.id);
+    const pendingPostIds = this.#pendingPostIds;
+    pendingPostIds.add(data.id);
+
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
+
     try {
       const postData = await ajax(`/posts/${data.id}.json`);
       if (
+        generation !== this.#viewGeneration ||
         this.topic?.id !== topicId ||
         !this.#postBelongsToTopic(postData, topicId)
       ) {
@@ -919,7 +925,7 @@ export default class NestedController extends Controller {
     } catch {
       // Post may not be visible to this user
     } finally {
-      this.#pendingPostIds.delete(data.id);
+      pendingPostIds.delete(data.id);
     }
   }
 
@@ -1000,8 +1006,9 @@ export default class NestedController extends Controller {
     return false;
   }
 
-  #invalidateRootPagination() {
-    this.#rootPaginationGeneration++;
+  #invalidateViewRequests() {
+    this.#viewGeneration++;
+    this.#pendingPostIds = new Set();
     this.loadingMore = false;
   }
 
@@ -1019,7 +1026,7 @@ export default class NestedController extends Controller {
         }
       }
 
-      this.#invalidateRootPagination();
+      this.#invalidateViewRequests();
       this.nestedViewCache.removeTopic(this.topic.id);
       await this.router.refresh("topic.fromParams");
       return;

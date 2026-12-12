@@ -540,6 +540,136 @@ module("Unit | Controller | nested", function (hooks) {
     }
   });
 
+  for (const eventType of ["deleted", "recovered"]) {
+    for (const requestType of [
+      "queued root",
+      "own root creation",
+      "other root creation",
+      "child creation",
+    ]) {
+      test(`ignores stale ${requestType} after an immediate withdrawal ${eventType} event`, async function (assert) {
+        const topic = buildTopic(this.store, 724);
+        const survivingPost = buildPost(this.store, topic, 2001, 2);
+        const stalePostId = 2002;
+        const refreshedRoots = [{ post: survivingPost, children: [] }];
+
+        const userId =
+          requestType === "own root creation" ? this.currentUser.id : 999;
+
+        this.controller.setProperties({
+          topic,
+          rootNodes: refreshedRoots,
+          newRootPostIds: requestType === "queued root" ? [stalePostId] : [],
+        });
+
+        let pendingRequest;
+
+        pretender.get(
+          `/posts/${stalePostId}.json`,
+          (request) => {
+            pendingRequest = request;
+
+            return response({
+              id: stalePostId,
+              post_number: 3,
+              topic_id: topic.id,
+              user_id: userId,
+              username: "reply-author",
+              avatar_template: "/letter_avatar_proxy/v4/letter/r/25/48.png",
+              cooked: "<p>Stale reply content</p>",
+              created_at: "2026-01-01T00:00:00.000Z",
+              actions_summary: [],
+              direct_reply_count: 0,
+              total_descendant_count: 0,
+              reply_to_post_number:
+                requestType === "child creation"
+                  ? survivingPost.post_number
+                  : null,
+              children: [],
+            });
+          },
+          true
+        );
+
+        const childCreated = sinon.spy();
+
+        this.appEvents.on("nested-replies:child-created", this, childCreated);
+
+        const router = this.owner.lookup("service:router");
+
+        const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+          this.controller.setProperties({
+            rootNodes: refreshedRoots,
+            newRootPostIds: [],
+          });
+        });
+
+        try {
+          let pendingLoad;
+
+          if (requestType === "queued root") {
+            pendingLoad = this.controller.loadNewRoots();
+          } else {
+            this.controller._onMessage(
+              {
+                type: "created",
+                id: stalePostId,
+                user_id: userId,
+              },
+              null,
+              123
+            );
+          }
+
+          await waitUntil(() => pendingRequest);
+
+          this.controller._onMessage(
+            {
+              type: eventType,
+              id: stalePostId,
+              user_id: userId,
+              immediately_withdrawn: true,
+            },
+            null,
+            124
+          );
+
+          assert.true(refresh.calledOnce);
+
+          pretender.resolve(pendingRequest);
+
+          await pendingLoad;
+          await settled();
+
+          assert.deepEqual(
+            this.controller.rootNodes.map((node) => node.post.id),
+            [survivingPost.id],
+            "does not insert stale roots"
+          );
+
+          assert.deepEqual(
+            this.controller.newRootPostIds,
+            [],
+            "does not queue stale roots"
+          );
+
+          assert.false(
+            childCreated.called,
+            "does not dispatch stale child replies"
+          );
+        } finally {
+          refresh.restore();
+
+          this.appEvents.off(
+            "nested-replies:child-created",
+            this,
+            childCreated
+          );
+        }
+      });
+    }
+  }
+
   test("root pagination uses the effective sort", async function (assert) {
     const topic = buildTopic(this.store, 724);
     let requestedSort;
