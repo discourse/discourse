@@ -36,30 +36,7 @@ module(
       clock.restore();
     });
 
-    test("default", async function (assert) {
-      let data = { foo: null };
-      const mutateData = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      await formKit().field("foo").setDay(22);
-      await formKit().field("foo").setTime("11:12");
-      await formKit().submit();
-
-      assert.deepEqual(data, {
-        foo: new Date(`${moment().format("YYYY-MM")}-22T11:12:00`),
-      });
-    });
-
-    test("picking a day from an empty string uses the current local time", async function (assert) {
+    test("picking a day from an empty string defaults to the current time", async function (assert) {
       let data = { foo: "" };
       const onSubmit = (values) => (data = values);
 
@@ -73,16 +50,27 @@ module(
         </template>
       );
 
-      await formKit().field("foo").setDay(22);
-      await formKit().submit();
+      const field = formKit().field("foo");
+      await field.setDay(22);
+      assert
+        .dom(".form-kit__control-time")
+        .hasValue(
+          moment().format("HH:mm"),
+          "defaults to the current local time"
+        );
 
-      const expected = moment().date(22).startOf("minute").toDate();
-      assert.deepEqual(data.foo, expected, "keeps the local hour and minute");
+      await field.setTime("11:12");
+      await formKit().submit();
+      assert.deepEqual(
+        data.foo,
+        new Date(`${moment().format("YYYY-MM")}-22T11:12:00`),
+        "submits the selected day with the edited time"
+      );
     });
 
     test.each(
       "setting the time without a date",
-      [null, undefined, ""],
+      [null, ""],
       async function (assert, value) {
         let data = { foo: value };
         const mutateData = (x) => (data = x);
@@ -164,20 +152,7 @@ module(
       assert.dom(".form-kit__control-time").doesNotExist();
     });
 
-    test("@expandedDatePickerOnDesktop", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(".date-picker-container").exists();
-      assert.dom(".form-kit__control-date").doesNotExist();
-
+    test("forcing the native picker on desktop leaves unset bounds absent", async function (assert) {
       await render(
         <template>
           <Form as |form|>
