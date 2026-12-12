@@ -159,6 +159,72 @@ RSpec.describe PostDestroyer do
       SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
     end
 
+    let(:custom_notice) do
+      {
+        "type" => Post.notices[:custom],
+        "raw" => "Please follow the community guidelines.",
+        "cooked" => "<p>Please follow the community guidelines.</p>",
+        "created_by_user_id" => moderator.id,
+      }
+    end
+
+    it "preserves a staff notice across immediate author withdrawal and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+    end
+
+    it "preserves a staff notice when staff recover an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+      PostDestroyer.new(moderator, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to eq(custom_notice)
+    end
+
+    it "retains existing staff notice removal behaviour for moderator deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+    end
+
+    it "continues to remove automatic notices during immediate author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      reply.upsert_custom_fields(
+        Post::NOTICE => {
+          type: Post.notices[:returning_user],
+          last_posted_at: 1.day.ago,
+        },
+      )
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[Post::NOTICE]).to be_nil
+    end
+
     it "records an immediate withdrawal and removes its marker on recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
 

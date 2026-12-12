@@ -309,9 +309,14 @@ class Post < ActiveRecord::Base
     MessageBus.publish(channel, message, opts) if opts[:user_ids] != [] && opts[:group_ids] != []
   end
 
-  def trash!(trashed_by = nil)
+  def trash!(trashed_by = nil, preserve_custom_notice: false)
     topic_links.each(&:destroy)
-    save_custom_fields if custom_fields.delete(Post::NOTICE)
+
+    notice = custom_fields[Post::NOTICE]
+    unless preserve_custom_notice && notice.is_a?(Hash) && notice["type"] == Post.notices[:custom]
+      save_custom_fields if custom_fields.delete(Post::NOTICE)
+    end
+
     super(trashed_by)
   end
 

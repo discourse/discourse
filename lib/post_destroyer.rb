@@ -226,7 +226,13 @@ class PostDestroyer
         @post.save_custom_fields
       end
 
-      permanent? ? @post.destroy! : @post.trash!(@user)
+      if permanent?
+        @post.destroy!
+      elsif immediately_withdrawn
+        @post.trash!(@user, preserve_custom_notice: true)
+      else
+        @post.trash!(@user)
+      end
       if @post.topic
         make_previous_post_the_last_one
         mark_topic_changed
