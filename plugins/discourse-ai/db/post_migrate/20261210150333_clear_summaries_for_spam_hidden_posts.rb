@@ -16,7 +16,6 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
               OR EXISTS (
                 SELECT 1 FROM user_histories
                 WHERE target_user_id = posts.user_id AND action = 30
-                  AND user_histories.created_at >= ai_summaries.updated_at
               )
             )
             AND (posts.deleted_at IS NULL OR posts.deleted_at >= ai_summaries.updated_at)
@@ -26,7 +25,8 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
               OR posts.post_number <= ai_summaries.highest_target_number
               OR EXISTS (
                 SELECT 1 FROM moved_posts
-                WHERE old_post_id = posts.id AND old_topic_id = posts.topic_id
+                WHERE old_topic_id = posts.topic_id
+                  AND moved_posts.created_at >= ai_summaries.updated_at
                   AND old_post_number <= ai_summaries.highest_target_number
               )
             )
