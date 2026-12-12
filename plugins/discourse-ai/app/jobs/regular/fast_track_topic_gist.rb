@@ -21,7 +21,10 @@ module Jobs
         return if gist.present? && (!gist.outdated || gist.created_at >= 5.minutes.ago)
       end
 
-      summarizer.summarize(Discourse.system_user)
+      result = summarizer.summarize(Discourse.system_user)
+      if result.outdated_reason == :busy && !args[:retried]
+        Jobs.enqueue_in(1.minute, :fast_track_topic_gist, args.merge(retried: true))
+      end
     end
   end
 end

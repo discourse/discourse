@@ -26,6 +26,22 @@ RSpec.describe Jobs::FastTrackTopicGist do
   end
 
   describe "#execute" do
+    it "retries a busy source only once" do
+      args = { topic_id: topic.id, locale: "en" }
+      AiSummary.stubs(:store!).returns(
+        AiSummary.new.tap { |summary| summary.mark_as_outdated(:busy) },
+      )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, tool_call]) do
+        expect_enqueued_with(job: :fast_track_topic_gist, args: args.merge(retried: true)) do
+          job.execute(args)
+        end
+        expect { job.execute(args.merge(retried: true)) }.not_to change {
+          described_class.jobs.size
+        }
+      end
+    end
+
     context "when the topic has a gist" do
       fab!(:ai_gist) do
         Fabricate(
