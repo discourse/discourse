@@ -26,7 +26,7 @@ module("Unit | Lib | FormKit | ValidationParser", function (hooks) {
 
   test("date rules", function (assert) {
     const rules = ValidationParser.parse(
-      "dateAfterOrEqual:0002-05-22|dateBeforeOrEqual:2025-05-22"
+      "dateAfterOrEqual:0002-05-22|dateBeforeOrEqual:1994-12-31"
     );
 
     assert.strictEqual(
@@ -34,7 +34,11 @@ module("Unit | Lib | FormKit | ValidationParser", function (hooks) {
       2,
       "keeps years below 100"
     );
-    assert.deepEqual(rules.dateBeforeOrEqual, { date: new Date(2025, 4, 22) });
+    assert.deepEqual(
+      rules.dateBeforeOrEqual,
+      { date: new Date(1994, 11, 31) },
+      "preserves the rollover to January 1 in Pacific/Kiritimati"
+    );
   });
 
   test("endsWith", function (assert) {

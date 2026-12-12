@@ -61,7 +61,14 @@ export default class FKControlCalendar extends FKBaseControl {
   commitClear(storedValue, commit, event) {
     const input = event.target;
 
-    if (!input.validity.badInput && !input.value && storedValue) {
+    if (input.validity.badInput || input.value || !storedValue) {
+      return;
+    }
+
+    // Browsers also show an empty input for unsupported values like year zero.
+    const probe = input.cloneNode();
+    probe.value = storedValue;
+    if (probe.value) {
       commit(event);
     }
   }

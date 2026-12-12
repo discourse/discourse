@@ -213,6 +213,34 @@ module(
       assert.deepEqual(data, { foo: null });
     });
 
+    test("leaving an undisplayable native date untouched preserves it", async function (assert) {
+      const date = new Date(2000, 0, 1);
+      date.setFullYear(0);
+      const data = { foo: date };
+      let submitted;
+      const onSubmit = (values) => (submitted = values);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control @expandedDatePickerOnDesktop={{false}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await focus(".form-kit__control-date");
+      assert
+        .dom(".form-kit__control-date")
+        .hasValue("", "the browser cannot display year zero");
+      await triggerKeyEvent(".form-kit__control-date", "keyup", "Tab");
+      await blur(".form-kit__control-date");
+      await formKit().submit();
+
+      assert.deepEqual(submitted, data, "submits the original date");
+    });
+
     test("native date input keeps years below 100 while typing", async function (assert) {
       const data = { foo: new Date(2025, 4, 22, 11, 12) };
 
