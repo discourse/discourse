@@ -12,6 +12,10 @@ export default class FKControlCalendar extends FKBaseControl {
     return `${this.args.field.name}-container`;
   }
 
+  get date() {
+    return this.formatForInput(this.args.field.value);
+  }
+
   get time() {
     return this.args.field.value
       ? moment(this.args.field.value).format("HH:mm")
@@ -49,12 +53,17 @@ export default class FKControlCalendar extends FKBaseControl {
     this.args.field.set(updatedDate);
   }
 
-  // A partially cleared input reports "" with `badInput` while a segment is
-  // being retyped. That's ignored, and the stored value is shown again on blur.
+  // While a segment is being retyped, the input reports "" with `badInput`,
+  // which the setters ignore. Once every segment is cleared from the keyboard,
+  // it fires no event at all. Both are resolved on blur.
   @action
-  restoreValue(value, event) {
-    if (event.target.validity.badInput) {
-      event.target.value = value ?? "";
+  syncOnBlur(storedValue, commit, event) {
+    const input = event.target;
+
+    if (input.validity.badInput) {
+      input.value = storedValue ?? "";
+    } else if (!input.value && storedValue) {
+      commit(event);
     }
   }
 
@@ -72,18 +81,11 @@ export default class FKControlCalendar extends FKBaseControl {
       return;
     }
 
-    let [year, month, day] = date.split("-").map(Number);
-    month -= 1;
-
-    const updatedDate = new Date(year, month, day);
-    const currentDate = this.args.field.value || new Date();
-
-    updatedDate.setHours(
-      currentDate.getHours(),
-      currentDate.getMinutes(),
-      0,
-      0
-    );
+    const [year, month, day] = date.split("-").map(Number);
+    const updatedDate = new Date(this.args.field.value ?? Date.now());
+    // Unlike `new Date(y, m, d)`, keeps years below 100 that occur while typing
+    updatedDate.setFullYear(year, month - 1, day);
+    updatedDate.setSeconds(0, 0);
 
     this.args.field.set(updatedDate);
   }
@@ -118,8 +120,8 @@ export default class FKControlCalendar extends FKBaseControl {
         min={{this.formatForInput this.minDate}}
         name={{@field.name}}
         type="date"
-        value={{this.formatForInput @field.value}}
-        {{on "blur" (fn this.restoreValue (this.formatForInput @field.value))}}
+        value={{this.date}}
+        {{on "blur" (fn this.syncOnBlur this.date this.setNativeDate)}}
         {{on "change" this.setNativeDate}}
       />
     {{/if}}
@@ -131,7 +133,7 @@ export default class FKControlCalendar extends FKBaseControl {
         step="900"
         type="time"
         value={{this.time}}
-        {{on "blur" (fn this.restoreValue this.time)}}
+        {{on "blur" (fn this.syncOnBlur this.time this.setTime)}}
         {{on "input" this.setTime}}
       />
     {{/if}}

@@ -1,4 +1,4 @@
-import { blur, fillIn, render } from "@ember/test-helpers";
+import { blur, fillIn, focus, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -182,11 +182,32 @@ module(
         .dom(".form-kit__control-date")
         .hasValue("2025-05-22", "restores a partially cleared date on blur");
 
+      // Clearing every segment from the keyboard fires no event
       stubBadInput(".form-kit__control-date", false);
-      await fillIn(".form-kit__control-date", "");
+      await focus(".form-kit__control-date");
+      document.querySelector(".form-kit__control-date").value = "";
+      await blur(".form-kit__control-date");
       await formKit().submit();
 
       assert.deepEqual(data, { foo: null });
+    });
+
+    test("native date input keeps years below 100 while typing", async function (assert) {
+      const data = { foo: new Date(2025, 4, 22, 11, 12) };
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control @expandedDatePickerOnDesktop={{false}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await fillIn(".form-kit__control-date", "0002-05-22");
+
+      assert.dom(".form-kit__control-date").hasValue("0002-05-22");
     });
 
     test("dateBeforeOrEqual validation", async function (assert) {
