@@ -1141,7 +1141,14 @@ RSpec.describe PostMover do
             expect(
               events.detect do |e|
                 e[:params] ==
-                  [{ destination_topic_id: destination_topic.id, original_topic_id: topic.id }]
+                  [
+                    {
+                      destination_topic_id: destination_topic.id,
+                      original_topic_id: topic.id,
+                      min_moved_reply_number: p2.post_number,
+                      earliest_moved_reply_at: p2.created_at,
+                    },
+                  ]
               end,
             ).to be_present
           end

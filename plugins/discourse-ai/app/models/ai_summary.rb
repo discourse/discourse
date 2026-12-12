@@ -55,9 +55,8 @@ class AiSummary < ActiveRecord::Base
     end
   end
 
-  def self.drop_for_moved_post!(post, source_id)
-    number = post.post_number_before_last_save || post.post_number
-    summaries_covering_post(source_id, number, post.created_at).delete_all
+  def self.drop_for_moved_replies!(source_id, number, created_at)
+    summaries_covering_post(source_id, number, created_at).delete_all
   end
 
   def self.summaries_covering_post(topic_id, number, created_at)

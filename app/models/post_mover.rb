@@ -153,6 +153,10 @@ class PostMover
       end
     end
 
+    moved_replies = @options[:freeze_original] ? [] : posts.reject(&:is_first_post?)
+    min_post_number = moved_replies.map(&:post_number).min
+    earliest_created_at = moved_replies.first&.created_at
+
     @moving_post_ids = posts.map(&:id)
 
     create_temp_table
@@ -174,6 +178,8 @@ class PostMover
       :posts_moved,
       destination_topic_id: destination_topic.id,
       original_topic_id: original_topic.id,
+      min_moved_reply_number: min_post_number,
+      earliest_moved_reply_at: earliest_created_at,
     )
     destination_topic
   end
