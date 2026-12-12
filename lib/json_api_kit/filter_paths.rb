@@ -5,6 +5,8 @@ module JsonApiKit
     MAX_DEPTH = 32
     private_constant :MAX_DEPTH
 
+    def self.traversable?(relationship_path) = relationship_path.count(".") < MAX_DEPTH
+
     class TooDeep < BadParameter
       def initialize(parameter: nil)
         super("Filter paths cannot traverse more than #{MAX_DEPTH} relationships.", parameter:)

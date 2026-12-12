@@ -97,6 +97,10 @@ RSpec.describe JsonApiKit::Resource::Surface do
             "firstPoster.displayName" => :desc,
           },
           include_paths: %w[firstPoster firstPoster.featuredBadges],
+          include_targets: {
+            "firstPoster" => user_resource,
+            "firstPoster.featuredBadges" => badge_resource,
+          },
           included_resources: [user_resource, badge_resource],
         )
       end,
@@ -143,6 +147,10 @@ RSpec.describe JsonApiKit::Resource::Surface do
           "legacyRank" => :asc,
         },
         include_paths: %w[author author.featuredBadges],
+        include_targets: {
+          "author" => user_resource,
+          "author.featuredBadges" => badge_resource,
+        },
       )
     end
 

@@ -14,6 +14,40 @@ RSpec.describe JsonApiKit::Request::Input do
   end
   let(:default_sorts) { edition.default_sorts }
 
+  describe ".contract_class" do
+    let(:filtering_input_classes) do
+      [
+        JsonApiKit::Request::Input::Collection,
+        JsonApiKit::Request::Input::Individual,
+        JsonApiKit::Request::Input::RelatedResource,
+        JsonApiKit::Request::Input::Relationship,
+        JsonApiKit::Request::Input::ToOneRelationship,
+      ]
+    end
+    let(:input_classes) { [*filtering_input_classes, JsonApiKit::Request::Input::Empty] }
+
+    it "exposes the contract class and local filter capability for every input subclass",
+       :aggregate_failures do
+      expect(input_classes.to_h { [it, it.contract_class] }).to eq(
+        JsonApiKit::Request::Input::Collection => JsonApiKit::Request::Contract::Collection,
+        JsonApiKit::Request::Input::Individual => JsonApiKit::Request::Contract::Individual,
+        JsonApiKit::Request::Input::RelatedResource =>
+          JsonApiKit::Request::Contract::RelatedResource,
+        JsonApiKit::Request::Input::Relationship => JsonApiKit::Request::Contract::Relationship,
+        JsonApiKit::Request::Input::ToOneRelationship =>
+          JsonApiKit::Request::Contract::ToOneRelationship,
+        JsonApiKit::Request::Input::Empty => JsonApiKit::Request::Contract,
+      )
+      expect(filtering_input_classes.to_h { [it, it.contract_class.local_filters?] }).to eq(
+        JsonApiKit::Request::Input::Collection => true,
+        JsonApiKit::Request::Input::Individual => false,
+        JsonApiKit::Request::Input::RelatedResource => true,
+        JsonApiKit::Request::Input::Relationship => true,
+        JsonApiKit::Request::Input::ToOneRelationship => true,
+      )
+    end
+  end
+
   describe ".with_defaults" do
     subject(:parameters) { described_class.with_defaults(input, resource:, default_sorts:) }
 
