@@ -186,7 +186,11 @@ if defined?(DiscourseWorkflows)
               %i[source_card constraint_fix card].each do |model|
                 on_model_not_found(model) { |step| raise_move_error!(item_index, step.exception) }
               end
-              %i[verify_column_tags verify_board_constraints].each do |step_name|
+              %i[
+                verify_column_visibility
+                verify_column_tags
+                verify_board_constraints
+              ].each do |step_name|
                 on_failed_step(step_name) { |step| raise_node_error!(step.error, item_index:) }
               end
               on_exceptions { |error| raise_move_error!(item_index, error) }

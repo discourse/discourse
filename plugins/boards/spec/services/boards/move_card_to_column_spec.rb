@@ -513,6 +513,31 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_a_step(:verify_board_constraints) }
     end
 
+    context "when an unlisted topic already has the destination column's tag" do
+      fab!(:column_tag, :tag)
+
+      before do
+        SiteSetting.tagging_enabled = true
+        topic.update!(visible: false, tags: [column_tag])
+        board.update!(category_ids: [topic.category_id], tag_ids: [column_tag.id])
+        destination.update!(tag: column_tag)
+      end
+
+      it "rejects placement even when the actor can see the topic" do
+        expect(result).to fail_a_step(:verify_column_visibility)
+        expect(board.cards.where(topic:)).to be_empty
+      end
+    end
+
+    context "when an unlisted topic is added to an untagged column" do
+      before { topic.update!(visible: false) }
+
+      it "allows the placement" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+      end
+    end
+
     context "when the topic is new to the board" do
       it "creates the topic card and records its creation" do
         expect(result).to run_successfully

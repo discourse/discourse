@@ -4,6 +4,10 @@ module Boards
   class TopicSync
     MAX_CARDS_PER_COLUMN = 200
 
+    def self.topic_visibility_allows_column?(topic, column_tag_id:)
+      column_tag_id.blank? || topic.visible?
+    end
+
     def self.backfill_board(board)
       return unless SiteSetting.boards_enabled?
 
@@ -75,14 +79,11 @@ module Boards
         Card.transaction do
           snapshot = fetch_sync_snapshot(topic)
 
-          matching_placements = snapshot[:matching_placements]
-          # Same as the backfill: unlisted topics are not placed in tagged columns, but manually
-          # placed cards in untagged columns are kept.
-          if !topic.visible?
-            matching_placements = matching_placements.select { |row| row[:column_tag_id].blank? }
-          end
-
-          plan = compute_sync_plan(existing_cards: snapshot[:existing_cards], matching_placements:)
+          plan =
+            compute_sync_plan(
+              existing_cards: snapshot[:existing_cards],
+              matching_placements: snapshot[:matching_placements],
+            )
           next if plan[:remove_card_ids].blank? && plan[:create_targets].blank?
 
           execute_sync_changes(
@@ -230,6 +231,8 @@ module Boards
           when "existing"
             existing_cards << [row.card_id, row.board_id, row.column_id]
           when "matching"
+            next unless topic_visibility_allows_column?(topic, column_tag_id: row.column_tag_id)
+
             matching_placements << {
               board_id: row.board_id,
               column_id: row.column_id,

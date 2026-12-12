@@ -75,5 +75,21 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
         expect(fix).to eq("tag_ids" => [allowed_tag.id])
       end
     end
+
+    context "when a category needs more tags than the repair provides" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:required_tag, :tag)
+      fab!(:first_category) { Fabricate(:category, minimum_required_tags: 2) }
+      fab!(:second_category, :category)
+
+      let(:categories_needed) { [first_category.id, second_category.id] }
+      let(:tags_needed) { [required_tag.name] }
+
+      before { SiteSetting.tagging_enabled = true }
+
+      it "chooses the first category whose minimum is met by the repair tag" do
+        expect(fix).to eq("category_id" => second_category.id, "tag_ids" => [required_tag.id])
+      end
+    end
   end
 end

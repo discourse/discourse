@@ -41,6 +41,7 @@ en:
       card_not_found: "Card not found"
       move_card_source_required: "Provide either a topic ID or a card ID."
       ambiguous_topic_card: "This topic has multiple cards on the board. Provide a card ID to choose which card to move."
+      unlisted_topic_in_tagged_column: "Unlisted topics cannot be moved to columns with a tag."
       column_tags_not_applied: "The destination column's tag rules could not be applied to this topic."
       move_card_failed: "Could not move the card to this column."
       notes_too_long:

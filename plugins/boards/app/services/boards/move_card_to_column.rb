@@ -52,6 +52,7 @@ module Boards
         model :requested_card, optional: true
         model :topic, optional: true
         policy :can_see_topic
+        step :verify_column_visibility
         model :source_card, :resolve_source_card, optional: true
         step :capture_original_placement
 
@@ -108,6 +109,12 @@ module Boards
       return false if topic.blank? || topic.trashed?
 
       requested_card ? guardian.can_discover_topic?(topic) : guardian.can_see?(topic)
+    end
+
+    def verify_column_visibility(topic:, column:)
+      if topic && !TopicSync.topic_visibility_allows_column?(topic, column_tag_id: column.tag_id)
+        fail!(I18n.t("boards.errors.unlisted_topic_in_tagged_column"))
+      end
     end
 
     def resolve_source_card(board:, column:, requested_card:, topic:)
