@@ -1,4 +1,10 @@
-import { blur, fillIn, focus, render } from "@ember/test-helpers";
+import {
+  blur,
+  fillIn,
+  focus,
+  render,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -160,11 +166,18 @@ module(
 
     test("native date input shows and clears the field value", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
+      let formApi;
       const mutateData = (x) => (data = x);
+      const registerApi = (api) => (formApi = api);
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+          <Form
+            @data={{data}}
+            @onRegisterApi={{registerApi}}
+            @onSubmit={{mutateData}}
+            as |form|
+          >
             <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
               <field.Control @expandedDatePickerOnDesktop={{false}} />
             </form.Field>
@@ -182,12 +195,13 @@ module(
         .dom(".form-kit__control-date")
         .hasValue("2025-05-22", "restores a partially cleared date on blur");
 
-      // Clearing every segment from the keyboard fires no event
+      // Clearing the last segment fires no input or change event, and the
+      // input keeps focus when the form is submitted
       stubBadInput(".form-kit__control-date", false);
       await focus(".form-kit__control-date");
       document.querySelector(".form-kit__control-date").value = "";
-      await blur(".form-kit__control-date");
-      await formKit().submit();
+      await triggerKeyEvent(".form-kit__control-date", "keyup", "Backspace");
+      await formApi.submit();
 
       assert.deepEqual(data, { foo: null });
     });

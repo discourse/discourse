@@ -53,17 +53,25 @@ export default class FKControlCalendar extends FKBaseControl {
     this.args.field.set(updatedDate);
   }
 
-  // While a segment is being retyped, the input reports "" with `badInput`,
-  // which the setters ignore. Once every segment is cleared from the keyboard,
-  // it fires no event at all. Both are resolved on blur.
+  // Clearing the last segment from the keyboard fires no input or change
+  // event, so a full clear is committed on keyup and blur
   @action
-  syncOnBlur(storedValue, commit, event) {
+  commitClear(storedValue, commit, event) {
     const input = event.target;
 
-    if (input.validity.badInput) {
-      input.value = storedValue ?? "";
-    } else if (!input.value && storedValue) {
+    if (!input.validity.badInput && !input.value && storedValue) {
       commit(event);
+    }
+  }
+
+  // While a segment is being retyped, the input reports "" with `badInput`,
+  // which the setters ignore. If it's left that way, show the stored value.
+  @action
+  syncOnBlur(storedValue, commit, event) {
+    if (event.target.validity.badInput) {
+      event.target.value = storedValue ?? "";
+    } else {
+      this.commitClear(storedValue, commit, event);
     }
   }
 
@@ -123,6 +131,7 @@ export default class FKControlCalendar extends FKBaseControl {
         value={{this.date}}
         {{on "blur" (fn this.syncOnBlur this.date this.setNativeDate)}}
         {{on "change" this.setNativeDate}}
+        {{on "keyup" (fn this.commitClear this.date this.setNativeDate)}}
       />
     {{/if}}
 
@@ -135,6 +144,7 @@ export default class FKControlCalendar extends FKBaseControl {
         value={{this.time}}
         {{on "blur" (fn this.syncOnBlur this.time this.setTime)}}
         {{on "input" this.setTime}}
+        {{on "keyup" (fn this.commitClear this.time this.setTime)}}
       />
     {{/if}}
   </template>
