@@ -208,27 +208,23 @@ class WebhooksController < ActionController::Base
     render body: nil, status: :ok
   end
 
-  def valid_mailgun_signature?(token, timestamp, signature)
-    # token is a random 50 characters string
-    return false if token.blank? || token.size != 50
+  def authenticate_mailgun_webhook?(token, timestamp, signature)
+    return false unless token.is_a?(String) && token.size == 50 && token.present?
+    return false unless signature.is_a?(String)
 
-    # prevent replay attacks
-    key = "mailgun_token_#{token}"
-    return false unless Discourse.redis.setnx(key, 1)
-    Discourse.redis.expire(key, 10.minutes)
+    seconds = timestamp.is_a?(String) ? Integer(timestamp, 10, exception: false) : timestamp
+    return false unless seconds.is_a?(Integer)
+    return false if (seconds - Time.current.to_i).abs > 12.hours.to_i
 
-    # ensure timestamp isn't too far from current time
-    return false if (Time.at(timestamp.to_i) - Time.now).abs > 12.hours.to_i
+    expected =
+      OpenSSL::HMAC.hexdigest("SHA256", SiteSetting.mailgun_api_key, "#{timestamp}#{token}")
+    return false unless ActiveSupport::SecurityUtils.secure_compare(signature, expected)
 
-    # check the signature
-    ActiveSupport::SecurityUtils.secure_compare(
-      signature,
-      OpenSSL::HMAC.hexdigest("SHA256", SiteSetting.mailgun_api_key, "#{timestamp}#{token}"),
-    )
+    !!Discourse.redis.set("mailgun_token_#{token}", 1, nx: true, ex: 10.minutes.to_i)
   end
 
   def handle_mailgun_legacy(params)
-    unless valid_mailgun_signature?(params["token"], params["timestamp"], params["signature"])
+    unless authenticate_mailgun_webhook?(params["token"], params["timestamp"], params["signature"])
       return signature_failure
     end
 
@@ -251,7 +247,9 @@ class WebhooksController < ActionController::Base
 
   def handle_mailgun_new(params)
     signature = params["signature"]
-    unless valid_mailgun_signature?(
+    return signature_failure unless signature.is_a?(ActionController::Parameters)
+
+    unless authenticate_mailgun_webhook?(
              signature["token"],
              signature["timestamp"],
              signature["signature"],
