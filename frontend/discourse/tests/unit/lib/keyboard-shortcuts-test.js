@@ -328,6 +328,35 @@ module("Unit | Utility | keyboard-shortcuts", function (hooks) {
       );
     });
 
+    test("Down moves on from the nested reply that has focus", function (assert) {
+      buildNestedView();
+      const ks = this.owner.lookup("service:keyboard-shortcuts");
+      document.querySelector("#r1-child-article a.post-date").focus();
+
+      assert.false(
+        ks.selectDownFromItem(),
+        "Down is handled, so the page does not scroll"
+      );
+      assert.strictEqual(
+        document.querySelector("[data-keyboard-selected]")?.id,
+        "r2",
+        "the post after the focused reply, not after its parent"
+      );
+    });
+
+    test("Down leaves the page alone when focus is not on a nested post", function (assert) {
+      buildNestedView();
+      const ks = this.owner.lookup("service:keyboard-shortcuts");
+      document.activeElement?.blur();
+
+      assert.strictEqual(
+        ks.selectDownFromItem(),
+        undefined,
+        "Down keeps its own job"
+      );
+      assert.dom("[data-keyboard-selected]").doesNotExist();
+    });
+
     test("keyboard:move-selection fires with the selected post and the full post list", function (assert) {
       buildNestedView();
       const ks = this.owner.lookup("service:keyboard-shortcuts");

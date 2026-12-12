@@ -144,6 +144,8 @@ const DEFAULT_BINDINGS = {
   "command+up": { handler: "goToFirstPost", anonymous: true },
   j: { handler: "selectDown", anonymous: true },
   k: { handler: "selectUp", anonymous: true },
+  down: { handler: "selectDownFromItem", anonymous: true },
+  up: { handler: "selectUpFromItem", anonymous: true },
   // we use this odd routing here vs a postAction: cause like
   // has an animation so the widget handles that
   // TODO: teach controller how to trigger the widget animation
@@ -525,6 +527,33 @@ export default class KeyboardShortcutLib extends Service {
     this._moveSelection({ direction: -1, scrollWithinPosts: true });
   }
 
+  /**
+   * Down does what j does while focus is on an item j and k move between.
+   * Anywhere else the arrow keeps its own job, such as scrolling the page.
+   *
+   * @returns {false|undefined} false when handled, to stop the page scrolling
+   */
+  selectDownFromItem() {
+    if (!this.#itemHasFocus()) {
+      return;
+    }
+    this.selectDown();
+    return false;
+  }
+
+  /**
+   * Up does what k does while focus is on an item j and k move between.
+   *
+   * @returns {false|undefined} false when handled, to stop the page scrolling
+   */
+  selectUpFromItem() {
+    if (!this.#itemHasFocus()) {
+      return;
+    }
+    this.selectUp();
+    return false;
+  }
+
   bulkSelectItem() {
     const elem = document.querySelector(
       ".selected input.bulk-select, .selected .select-post"
@@ -798,6 +827,30 @@ export default class KeyboardShortcutLib extends Service {
     }
   }
 
+  // Nested posts contain their replies, so the innermost one holding focus is the post that has it.
+  #focusedNestedPost() {
+    const active = document.activeElement;
+    if (!active || active === document.body) {
+      return null;
+    }
+    return Array.from(document.querySelectorAll(NESTED_POST_SELECTOR))
+      .filter((post) => post.contains(active))
+      .pop();
+  }
+
+  #itemHasFocus() {
+    if (document.querySelector(".nested-view")) {
+      return !!this.#focusedNestedPost();
+    }
+    const active = document.activeElement;
+    const articles = this._findArticles();
+    return (
+      !!active &&
+      !!articles &&
+      Array.from(articles).some((article) => article.contains(active))
+    );
+  }
+
   _bookmarkCurrentTopic(event) {
     const topic = this.currentTopic();
     if (topic && document.querySelectorAll(".posts-wrapper").length) {
@@ -829,7 +882,9 @@ export default class KeyboardShortcutLib extends Service {
     const contentOf = (post) =>
       post.querySelector(NESTED_POST_CONTENT_SELECTOR) || post;
 
-    let selected = posts.find((p) => p.hasAttribute("data-keyboard-selected"));
+    let selected =
+      this.#focusedNestedPost() ||
+      posts.find((p) => p.hasAttribute("data-keyboard-selected"));
 
     if (selected && !fast) {
       const rect = contentOf(selected).getBoundingClientRect();
@@ -988,9 +1043,11 @@ export default class KeyboardShortcutLib extends Service {
     }
     articles = Array.from(articles);
 
-    let selected = articles.find((element) =>
-      element.classList.contains("selected")
-    );
+    // The item holding focus comes first, whatever was selected or last
+    // viewed, so the keys always move on from where the user is.
+    let selected =
+      articles.find((element) => element.contains(document.activeElement)) ||
+      articles.find((element) => element.classList.contains("selected"));
     if (!selected) {
       selected = articles.find(
         (element) => element.dataset.isLastViewedTopic === "true"
