@@ -28,13 +28,16 @@ export default class ElementClassesService extends Service {
     }
   }
 
-  removeUnusedClasses(element, classes) {
-    const remainingClasses = new Set(
+  classesFor(element) {
+    return new Set(
       [...this.#helpers.values()]
         .filter(({ element: el }) => el === element)
         .flatMap(({ classes: cls }) => cls)
     );
+  }
 
+  removeUnusedClasses(element, classes) {
+    const remainingClasses = this.classesFor(element);
     for (const elementClass of classes) {
       if (!remainingClasses.has(elementClass)) {
         element.classList.remove(elementClass);

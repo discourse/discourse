@@ -221,7 +221,7 @@ module ApplicationHelper
     list << text_size_class
     list << "anon" unless current_user
     list << @embed_class if @embed_class.present?
-    list.join(" ")
+    DiscoursePluginRegistry.apply_modifier(:html_classes, list, controller).join(" ")
   end
 
   def body_classes
@@ -234,7 +234,7 @@ module ApplicationHelper
       result << "primary-group-#{primary_group_name.downcase}"
     end
 
-    result.join(" ")
+    DiscoursePluginRegistry.apply_modifier(:body_classes, result, controller).join(" ")
   end
 
   def text_size_class

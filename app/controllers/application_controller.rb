@@ -85,7 +85,7 @@ class ApplicationController < ActionController::Base
   helper_method :use_crawler_layout?
 
   def include_splash_screen?
-    !Rails.env.test?
+    DiscoursePluginRegistry.apply_modifier(:include_splash_screen, !Rails.env.test?, self)
   end
   helper_method :include_splash_screen?
 
