@@ -13,6 +13,15 @@ export default class TagChooserField extends Component {
   @service composer;
   @service dialog;
 
+  get required() {
+    // A saved answer can outlive every visible choice in its tag group.
+    const saved = this.composer.model?.formSubmission?.answers[this.args.id];
+    return (
+      this.args.validations?.required &&
+      (this.formattedChoices.length > 0 || !saved?.length)
+    );
+  }
+
   get formattedChoices() {
     if (!this.args.choices) {
       return [];
@@ -146,7 +155,7 @@ export default class TagChooserField extends Component {
       {{#if @attributes.label}}
         <label class="form-template-field__label">
           {{@attributes.label}}
-          {{#if @validations.required}}
+          {{#if this.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}
           {{/if}}
         </label>
@@ -162,7 +171,7 @@ export default class TagChooserField extends Component {
         class="form-template-field__multi-select"
         multiple={{@attributes.multiple}}
         name={{@id}}
-        required={{if @validations.required "required" ""}}
+        required={{if this.required "required" ""}}
         {{on "input" this.handleInput}}
       >
         {{#if @attributes.none_label}}

@@ -1978,20 +1978,39 @@ export default class ComposerService extends Service {
     });
   }
 
-  saveAndCloseComposer() {
+  async saveAndCloseComposer() {
     this.captureFormTemplateDraft();
     if (!this.model.anyDirty) {
       return this.cancelComposer();
     }
 
+    const model = this.model;
     this.skipAutoSave = true;
-    this._saveDraft(true);
-    this.model.clearState();
-    this.close();
-    this.appEvents.trigger("composer:cancelled");
-    this.skipAutoSave = false;
-
-    return true;
+    try {
+      if (model.activeFormTemplateDraft) {
+        await this._saveDraftPromise;
+        if (model !== this.model || !model.canSaveDraft) {
+          return false;
+        }
+        const draft = model.formTemplateDraft;
+        const saved = await this._saveDraft(true);
+        if (
+          !saved ||
+          model !== this.model ||
+          draft !== model.formTemplateDraft
+        ) {
+          return false;
+        }
+      } else {
+        this._saveDraft(true);
+      }
+      model.clearState();
+      this.close();
+      this.appEvents.trigger("composer:cancelled");
+      return true;
+    } finally {
+      this.skipAutoSave = false;
+    }
   }
 
   unshrink() {
@@ -2249,7 +2268,10 @@ export default class ComposerService extends Service {
 
       this._saveDraftPromise = this.model
         .saveDraft()
-        .then(() => {
+        .then((result) => {
+          if (!result || result.conflict_user) {
+            return false;
+          }
           if (showToast) {
             this.toasts.success({
               duration: "short",
@@ -2258,11 +2280,13 @@ export default class ComposerService extends Service {
               },
             });
           }
+          return true;
         })
         .finally(() => {
           this._lastDraftSaved = Date.now();
           this._saveDraftPromise = null;
         });
+      return this._saveDraftPromise;
     }
   }
 

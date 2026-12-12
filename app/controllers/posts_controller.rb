@@ -320,6 +320,7 @@ class PostsController < ApplicationController
     revisor = PostRevisor.new(post, topic)
     revisor.revise!(current_user, changes, opts)
 
+    return render_json_error(post, status: :conflict) if post.errors.of_kind?(:base, :edit_conflict)
     return render_json_error(post) if post.errors.present?
     return render_json_error(topic) if topic.errors.present?
 
@@ -674,7 +675,8 @@ class PostsController < ApplicationController
     if form_change && form_change.first != post.form_data
       changes[:form_data] = form_change.first
       # An answer-only revision has no raw change, so raw comes from the restored form.
-      if !changes.key?(:raw) && (raw = restored_form_raw(changes[:form_data])) && raw != post.raw
+      if post_revision.modifications["raw"].blank? &&
+           (raw = restored_form_raw(changes[:form_data])) && raw != post.raw
         changes[:raw] = raw
       end
     end
@@ -706,6 +708,7 @@ class PostsController < ApplicationController
     revisor = PostRevisor.new(post, topic)
     revisor.revise!(current_user, changes)
 
+    return render_json_error(post, status: :conflict) if post.errors.of_kind?(:base, :edit_conflict)
     return render_json_error(post) if post.errors.present?
     return render_json_error(topic) if topic.errors.present?
 

@@ -218,6 +218,25 @@ RSpec.describe PostsController do
   end
 
   describe "#revert" do
+    it "preserves the recorded Markdown when the post already matches it" do
+      manual = "A manual edit with independent content."
+      changed =
+        submission.with_answers(answers.merge("description" => "A later submitted description."))
+      [
+        { raw: manual },
+        { raw: changed.render, form_data: changed.to_h },
+        { raw: manual },
+      ].each do |changes|
+        PostRevisor.new(form_post.reload).revise!(user, changes, force_new_version: true)
+      end
+
+      sign_in(Fabricate(:admin))
+      put "/posts/#{form_post.id}/revisions/3/revert.json"
+      expect(response.status).to eq(200)
+      expect(form_post.reload.raw).to eq(manual)
+      expect(form_post.form_data).to eq(submission.to_h)
+    end
+
     it "keeps the previous owner's answers out of a transferred post, including after a revert" do
       admin = Fabricate(:admin)
       new_owner = Fabricate(:user)

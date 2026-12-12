@@ -1613,6 +1613,9 @@ export default class Composer extends RestModel {
 
   serializeDraftData() {
     const data = this.serialize(_draft_serializer);
+    if (this.activeFormTemplateDraft) {
+      delete data.reply;
+    }
     if (this.originalFormDigest) {
       delete data.originalFormTemplateDraft;
       delete data.original_text;

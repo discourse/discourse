@@ -464,13 +464,10 @@ class PostRevisor
     @should_bump_topic = false
 
     Post.transaction do
-      if (expected_raw = @opts[:expected_raw])
-        locked_raw = Post.where(id: @post.id).lock("FOR UPDATE").pick(:raw)
-        if locked_raw != expected_raw
-          @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
-          @post_successfully_saved = false
-          raise ActiveRecord::Rollback
-        end
+      if stale_revision?
+        @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
+        @post_successfully_saved = false
+        raise ActiveRecord::Rollback
       end
 
       revise_post
@@ -1095,6 +1092,16 @@ class PostRevisor
   end
 
   private
+
+  def stale_revision?
+    if @fields[:form_data]
+      # A concurrent ownership transfer clears the answers, even if the text is identical.
+      current = Post.with_deleted.where(id: @post.id).lock.pick(:user_id, :raw, :form_data)
+      return current != [@post.user_id, @opts[:expected_raw] || @post.raw, @post.form_data]
+    end
+
+    @opts[:expected_raw] && Post.where(id: @post.id).lock.pick(:raw) != @opts[:expected_raw]
+  end
 
   def validate_post_type
     return true if self.class.valid_post_type?(@fields[:post_type])

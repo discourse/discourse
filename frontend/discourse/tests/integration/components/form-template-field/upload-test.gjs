@@ -27,7 +27,7 @@ module(
       const attributes = { allow_multiple: true };
       const changed = [];
       const onChange = () =>
-        changed.push(find("input[name='test-upload']").value);
+        changed.push(find("textarea[name='test-upload']").value);
       await render(
         <template>
           <FormUpload
@@ -41,16 +41,17 @@ module(
       assert
         .dom(".form-template-field__uploaded-files li")
         .exists({ count: 2 }, "saved uploads have separate controls");
+      assert.dom("textarea[name='test-upload']").hasValue(value);
       await click(".form-template-field__remove-upload");
       assert
-        .dom("input[name='test-upload']")
+        .dom("textarea[name='test-upload']")
         .hasValue(
           value.split("\n")[1],
           "removing one preserves the other upload"
         );
       await click(".form-template-field__remove-upload");
       assert
-        .dom("input[name='test-upload']")
+        .dom("textarea[name='test-upload']")
         .hasValue("", "all uploads can be removed");
       assert.deepEqual(
         changed,
@@ -221,7 +222,7 @@ module(
         </template>
       );
 
-      assert.dom("input[name='test-upload']").hasAttribute("required");
+      assert.dom("textarea[name='test-upload']").hasAttribute("required");
     });
 
     test("does not set required attribute when validation is not required", async function (assert) {
@@ -239,7 +240,9 @@ module(
         </template>
       );
 
-      assert.dom("input[name='test-upload']").doesNotHaveAttribute("required");
+      assert
+        .dom("textarea[name='test-upload']")
+        .doesNotHaveAttribute("required");
     });
   }
 );

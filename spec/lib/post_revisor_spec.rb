@@ -740,6 +740,23 @@ describe PostRevisor do
 
       before { SiteSetting.editing_grace_period = 1.minute }
 
+      it "rejects an in-flight form edit after an ownership transfer" do
+        pending = Post.find(post.id)
+        editor = Fabricate(:admin)
+        changed = submission.with_answers({ "description" => "A revised description." })
+        post.set_owner(Fabricate(:user), editor)
+
+        expect(
+          PostRevisor.new(pending).revise!(
+            editor,
+            { raw: changed.render, form_data: changed.to_h },
+          ),
+        ).to be(false)
+        expect(pending.errors.of_kind?(:base, :edit_conflict)).to be(true)
+        expect(post.reload.form_data).to be_nil
+        expect(post.raw).to eq(submission.render)
+      end
+
       it "is tracked in revisions and restored by a revert" do
         changed = submission.with_answers({ "description" => "A revised description." })
         PostRevisor.new(post).revise!(

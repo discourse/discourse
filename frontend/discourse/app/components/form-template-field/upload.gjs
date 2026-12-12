@@ -200,7 +200,7 @@ export default class FormTemplateFieldUpload extends Component {
     next(this, () => {
       this.args.onChange(this.uploadValue);
       document
-        .querySelector(`input[name="${this.args.id}"]`)
+        .querySelector(`textarea[name="${this.args.id}"]`)
         ?.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
@@ -283,15 +283,14 @@ export default class FormTemplateFieldUpload extends Component {
         </ul>
       {{/if}}
 
-      <input
+      <textarea
         aria-hidden="true"
         class="form-template-field__upload-hidden-input"
         name={{@id}}
         required={{if @validations.required "required" ""}}
         tabindex="-1"
-        type="text"
         value={{this.uploadValue}}
-      />
+      ></textarea>
     </div>
   </template>
 }

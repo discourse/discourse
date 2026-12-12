@@ -92,10 +92,11 @@ RSpec.describe "Editable form submissions" do
   end
 
   it "restores a large edit draft and detects a concurrent change to an omitted answer" do
+    SiteSetting.max_post_length = 90_000
     fields = YAML.safe_load(form_template.template)
     fields << { "id" => "notes", "type" => "textarea" }
     form_template.update!(template: fields.to_yaml, output_template: "{{ answers.description }}")
-    answers = { "description" => "A long answer. " * 2_000, "notes" => "private notes " * 1_500 }
+    answers = { "description" => "A long answer. " * 5_200, "notes" => "private notes " * 1_500 }
     submission = FormTemplate::Submission.from_template(form_template, answers:)
     form_post =
       Fabricate(
@@ -127,6 +128,38 @@ RSpec.describe "Editable form submissions" do
     composer.submit
     expect(page).to have_text(I18n.t("edit_conflict"))
     expect(form_post.reload.form_data.fetch("answers")).to eq(concurrent.answers)
+  end
+
+  it "keeps a required answer when its only tag has disappeared" do
+    fields = YAML.safe_load(form_template.template)
+    tag = Fabricate(:tag)
+    fields << {
+      "id" => "game",
+      "type" => "tag-chooser",
+      "attributes" => {
+        "multiple" => true,
+      },
+      "validations" => {
+        "required" => true,
+      },
+      "choices" => [{ "id" => tag.id, "name" => tag.name }],
+    }
+    form_template.update!(template: fields.to_yaml)
+    answers = { "description" => "A sufficiently long description.", "game" => [tag.name] }
+    submission = FormTemplate::Submission.from_template(form_template, answers:)
+    form_post =
+      Fabricate(:post, user:, post_number: 1, raw: submission.render, form_data: submission.to_h)
+    tag.destroy!
+
+    topic_page.visit_topic(form_post.topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    expect(page).to have_select("game", options: [])
+    find("input[name='description']").fill_in(with: "An updated description.")
+    composer.submit
+    expect(composer).to be_closed
+    expect(form_post.reload.form_submission.answers).to eq(
+      answers.merge("description" => "An updated description."),
+    )
   end
 
   it "preserves absent and null answers while removing a saved upload" do
