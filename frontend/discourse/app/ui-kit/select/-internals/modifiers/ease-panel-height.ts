@@ -32,6 +32,9 @@ interface EasePanelHeightSignature {
  *
  * While it eases the panel carries `--sizing`, and `--sizing-gutter` when the list will scroll
  * once settled.
+ *
+ * Skeleton rows that replace results keep the height the results had, with `--holding`, so the
+ * panel eases once, when the next content arrives, instead of twice.
  */
 export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> {
   #check: { frame: number; token: unknown } | null = null;
@@ -62,9 +65,14 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
       return;
     }
     this.#eases = this.#readEases();
+    element.classList.remove("--holding");
     element.style.removeProperty("height");
-    const height = element.offsetHeight;
     const from = this.#height;
+    if (from && this.#eases && this.#showsSkeleton()) {
+      this.#hold(from);
+      return;
+    }
+    const height = element.offsetHeight;
     this.#height = height;
     if (from && Math.abs(height - from) >= 1 && this.#eases) {
       this.#ease(from, height);
@@ -124,6 +132,20 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
   #inList(node: Node): boolean {
     const element = node instanceof Element ? node : node.parentElement;
     return !!element?.closest(".d-select__panel > .d-virtual-list");
+  }
+
+  /** Whether skeleton rows stand in for the panel's results. */
+  #showsSkeleton(): boolean {
+    return !!this.#element!.querySelector(
+      ":scope > .d-select__listbox.--loading"
+    );
+  }
+
+  /** Keeps the panel at a height while skeleton rows fill it. */
+  #hold(height: number): void {
+    this.#element!.style.height = `${height}px`;
+    this.#element!.classList.add("--holding");
+    this.#height = height;
   }
 
   /** Whether the panel's style gives `height` a transition that takes any time. */
@@ -194,6 +216,11 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     this.#sizingTo = null;
     element.style.removeProperty("height");
     element.classList.remove("--sizing", "--sizing-gutter");
+    // Skeleton rows that came in while it eased keep the height it eased to.
+    if (this.#eases && this.#showsSkeleton()) {
+      this.#hold(to);
+      return;
+    }
 
     const now = element.offsetHeight;
     this.#height = now;
@@ -213,7 +240,7 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
       element.removeEventListener("transitionend", this.#settled);
       element.removeEventListener("transitioncancel", this.#settled);
       element.style.removeProperty("height");
-      element.classList.remove("--sizing", "--sizing-gutter");
+      element.classList.remove("--holding", "--sizing", "--sizing-gutter");
     }
     this.#element = null;
     this.#eases = false;

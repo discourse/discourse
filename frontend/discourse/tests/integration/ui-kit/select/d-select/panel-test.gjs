@@ -788,6 +788,46 @@ module(
       );
     });
 
+    test("skeleton rows keep the panel's height, and the results ease it once", async function (assert) {
+      slowMotion();
+      const answer = Promise.withResolvers();
+      const load = (filter) => (filter ? answer.promise : MANY);
+      await render(
+        <template><DSelect @load={{load}} @variant="typeahead" /></template>
+      );
+      await click("[role='combobox']");
+      const before = find(PANEL).offsetHeight;
+
+      // Dispatched raw: `fillIn` awaits `settled()`, which waits for the answer.
+      const input = find("[role='combobox']");
+      input.value = "g";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitUntil(() => find(".d-select__skeleton"), { timeout: 1000 });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      assert.strictEqual(
+        find(PANEL).offsetHeight,
+        before,
+        "the skeleton keeps the height the results had"
+      );
+      assert.strictEqual(
+        heightTransition(),
+        undefined,
+        "nothing eases while the skeleton stands in"
+      );
+
+      answer.resolve(MANY.slice(0, 2));
+      await settled();
+      const [from] = heightTransition().effect.getKeyframes();
+      assert.strictEqual(
+        from.height,
+        `${before}px`,
+        "the results ease from the height the panel kept"
+      );
+      await finishEase();
+    });
+
     test("a list that will scroll keeps its scrollbar's room while the panel eases", async function (assert) {
       slowMotion();
       await open();

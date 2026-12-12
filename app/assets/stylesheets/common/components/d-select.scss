@@ -405,6 +405,18 @@
       }
     }
 
+    // Skeleton rows fill the height the results had, until the next content arrives.
+    &.--holding {
+      box-sizing: border-box;
+      overflow: clip;
+
+      > .d-select__listbox.--loading {
+        flex-grow: 1;
+        max-height: none;
+        overflow: hidden;
+      }
+    }
+
     &.--sizing-gutter > .d-virtual-list {
       scrollbar-color: transparent transparent;
       scrollbar-gutter: stable;
