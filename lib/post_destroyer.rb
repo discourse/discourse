@@ -7,6 +7,7 @@
 class PostDestroyer
   TOPIC_CLOSED_BY_AUTHOR_DELETION = "topic_closed_by_author_deletion"
   IMMEDIATELY_WITHDRAWN = "immediately_withdrawn_by_author"
+  AUTHOR_RECOVERY_REVOKED = "author_recovery_revoked"
 
   def self.destroy_old_hidden_posts
     Post
@@ -171,9 +172,10 @@ class PostDestroyer
   end
 
   def staff_recovered
-    immediately_withdrawn = @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+    immediately_withdrawn = @post.custom_fields.delete(IMMEDIATELY_WITHDRAWN)
+    recovery_revoked = @post.custom_fields.delete(AUTHOR_RECOVERY_REVOKED)
 
-    @post.save_custom_fields if @post.custom_fields.delete(IMMEDIATELY_WITHDRAWN)
+    @post.save_custom_fields if immediately_withdrawn || recovery_revoked
 
     new_post_attrs = { user_deleted: false }
     new_post_attrs[:user_id] = Discourse::SYSTEM_USER_ID if !@post.user_id

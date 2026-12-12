@@ -316,6 +316,7 @@ module PostGuardian
     return false unless is_my_own?(post)
     return false unless post.deleted_by_id == @user.id
     return false unless in_own_content_deletion_group?
+    return false if post.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED]
 
     return false if SiteSetting.max_post_deletions_per_minute < 1
     return false if SiteSetting.max_post_deletions_per_day < 1
