@@ -25,7 +25,13 @@ import {
   foldKeymap,
   indentOnInput,
 } from "@codemirror/language";
-import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
+import {
+  diagnosticCount,
+  forceLinting,
+  linter,
+  lintGutter,
+  setDiagnosticsEffect,
+} from "@codemirror/lint";
 import {
   closeSearchPanel,
   highlightSelectionMatches,
@@ -165,7 +171,8 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
   #completions = new Compartment();
   #history = new Compartment();
   #container: HandleElement | null = null;
-  #lastWarningsKey: string | null = null;
+  #warnings = new Compartment();
+  #lastWarningsKey = "[]";
 
   get #commandKeymap(): KeyBinding[] {
     const bindings: KeyBinding[] = [];
@@ -247,6 +254,7 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
         ...historyKeymap,
       ]),
       this.#language.of([]),
+      this.#warnings.of([]),
       this.#readOnly.of(this.#readOnlyExtensions),
       this.#placeholder.of(this.#placeholderExtension),
       this.#completions.of(this.#completionExtensions),
@@ -445,13 +453,13 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
             autocompletion(),
           ]
         : [];
-      this.view.dispatch({ effects: this.#language.reconfigure(extension) });
+      this.#replaceLanguage(this.view, extension);
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error(error);
 
-      if (load === this.#languageLoads) {
-        this.view?.dispatch({ effects: this.#language.reconfigure([]) });
+      if (this.view && load === this.#languageLoads) {
+        this.#replaceLanguage(this.view, []);
       }
     }
   }
@@ -462,22 +470,23 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       return;
     }
 
-    const doc = this.view.state.doc;
-    const diagnostics: Diagnostic[] = (this.args.lineWarnings || [])
-      .filter(({ line }) => line >= 1 && line <= doc.lines)
-      .map(({ line, message }) => {
-        const { from, to } = doc.line(line);
-        return { from, to, severity: "warning", message };
-      });
-
-    // Callers rebuild this list each render; skip identical dispatches.
-    const key = JSON.stringify(diagnostics);
+    const warnings = this.args.lineWarnings ?? [];
+    const key = JSON.stringify(warnings);
     if (key === this.#lastWarningsKey) {
       return;
     }
     this.#lastWarningsKey = key;
 
-    this.view.dispatch(setDiagnostics(this.view.state, diagnostics));
+    const source = linter(({ state: { doc } }) =>
+      warnings
+        .filter(({ line }) => line >= 1 && line <= doc.lines)
+        .map(({ line, message }) => {
+          const { from, to } = doc.line(line);
+          return { from, to, severity: "warning", message };
+        })
+    );
+    this.view.dispatch({ effects: this.#warnings.reconfigure(source) });
+    forceLinting(this.view);
   }
 
   @action
@@ -508,9 +517,7 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
     this.view.dispatch({ effects: this.#history.reconfigure(history()) });
     this.#lastValue = value;
 
-    // The replacement dropped the diagnostics along with the old text.
-    this.#lastWarningsKey = null;
-    this.updateWarnings();
+    forceLinting(this.view);
     this.#suppressChange = false;
   }
 
@@ -523,6 +530,15 @@ export default class CodemirrorEditor extends Component<CodemirrorEditorSignatur
       delete this.#container.codemirrorView;
       this.#container = null;
     }
+  }
+
+  #replaceLanguage(view: EditorView, extension: Extension) {
+    // The gutter keeps its markers when the last lint source is removed.
+    if (!this.args.lineWarnings?.length && diagnosticCount(view.state)) {
+      view.dispatch({ effects: setDiagnosticsEffect.of([]) });
+    }
+    view.dispatch({ effects: this.#language.reconfigure(extension) });
+    forceLinting(view);
   }
 
   <template>
