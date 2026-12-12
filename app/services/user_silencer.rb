@@ -102,11 +102,14 @@ class UserSilencer
             .where(user_id: @user.id, post_number: 1)
             .where("created_at > ?", 24.hours.ago)
             .pluck(:topic_id)
-        topics =
-          Topic
-            .with_deleted
-            .where(id: topic_ids | Post.where(id: newly_hidden_ids).pluck(:topic_id))
-            .order(:id)
+        # Hide handlers can invalidate both current and former topics of a moved post.
+        affected_ids = topic_ids | Post.where(id: newly_hidden_ids).pluck(:topic_id)
+        affected_ids |=
+          MovedPost
+            .where(new_post_id: newly_hidden_ids)
+            .where("old_post_id = new_post_id")
+            .pluck(:old_topic_id)
+        topics = Topic.with_deleted.where(id: affected_ids).order(:id)
         locked_ids = topics.lock("FOR UPDATE SKIP LOCKED").pluck(:id)
         busy_topic_id = topics.where.not(id: locked_ids).pick(:id)
         raise ActiveRecord::Rollback if busy_topic_id
