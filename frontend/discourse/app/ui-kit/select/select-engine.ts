@@ -241,7 +241,6 @@ export default class SelectEngine {
   #paged?: PagedSource;
   #control: SelectControl;
   #atRestControl: SelectControl;
-  #requestContextQuery?: string;
   #requestLoadContext?: Readonly<Record<string, unknown>>;
 
   /** The query an immediate reload started, compared with the live {@link queryKey}. */
@@ -1492,13 +1491,16 @@ export default class SelectEngine {
     this.#immediateQueryKey = request?.immediate ? this.queryKey : null;
   }
 
-  /** Checks live loader inputs at event time; never call during render. */
+  /**
+   * Checks live loader inputs at event time; never call during render. A changed input reloads
+   * even when the query has changed since the last request, as a pick that clears it does.
+   */
   reloadIfContextChanged(): void {
-    if (isDestroying(this) || this.#requestContextQuery !== this.queryKey) {
+    const snapshot = this.#requestLoadContext;
+    if (isDestroying(this) || !snapshot) {
       return;
     }
     const context = this.#args.live.loadContext ?? {};
-    const snapshot = this.#requestLoadContext ?? {};
     const keys = Reflect.ownKeys(context);
     if (
       keys.length !== Reflect.ownKeys(snapshot).length ||
@@ -1902,7 +1904,6 @@ export default class SelectEngine {
       )
     );
     this.#requestLoadContext = snapshot;
-    this.#requestContextQuery = this.queryKey;
     const load = this.#extensions.applyLoad(
       this.#args.fixed.load!,
       {

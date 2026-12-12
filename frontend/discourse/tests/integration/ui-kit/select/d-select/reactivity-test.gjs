@@ -8,6 +8,7 @@ import {
   findAll,
   focus,
   render,
+  rerender,
   settled,
   triggerKeyEvent,
   waitUntil,
@@ -933,6 +934,53 @@ module(
         );
       } finally {
         await answerPending();
+      }
+    });
+
+    test("a pick that clears the search and changes the context leaves no old row to pick", async function (assert) {
+      const picked = tracked([]);
+      const pending = deferred();
+      const changes = [];
+      const load = (filter, opts) =>
+        opts.context.picked.length
+          ? pending.promise
+          : Promise.resolve(rowsFor({ categoryId: 1 }));
+      const onChange = (value) => {
+        changes.push(value);
+        picked.value = value;
+      };
+
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @loadContext={{hash picked=picked.value}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @value={{picked.value}}
+          />
+        </template>
+      );
+      await dSelect().open();
+      await fillIn("[role='combobox']", "Cat");
+
+      try {
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1 A"))
+          .click();
+        await rerender();
+
+        findAll("[role='option']")
+          .find((option) => option.textContent.includes("Cat 1 B"))
+          ?.click();
+        assert.deepEqual(
+          changes,
+          [["1-a"]],
+          "no row from the old context can be picked while the new one loads"
+        );
+      } finally {
+        pending.resolve(rowsFor({ categoryId: 2 }));
+        await settled();
       }
     });
 
