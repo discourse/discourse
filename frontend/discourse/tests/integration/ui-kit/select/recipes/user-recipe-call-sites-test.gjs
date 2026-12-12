@@ -169,6 +169,34 @@ module(
         await pick(select, "bo", "bob");
         assert.dom(".send-invite").isEnabled();
       });
+
+      test("an admin's address invite sends the picked groups", async function (assert) {
+        stubUserSearch();
+        this.currentUser.set("admin", true);
+        this.owner.lookup("service:site").groups = [
+          { id: 1, name: "admins", automatic: true },
+          { id: 10, name: "support", automatic: false },
+        ];
+        let data;
+        pretender.post("/invites", (request) => {
+          data = parsePostData(request.requestBody);
+          return response({});
+        });
+        const user = this.owner.lookup("service:store").createRecord("user", {
+          details: { can_invite_via_email: true },
+        });
+
+        await render(
+          <template><InvitePanel @inviteModel={{user}} /></template>
+        );
+        await pick(new DSelect(".invite-user-input"), "eviltrout@example.com");
+        const groups = new DSelect(".group-chooser, .d-select-group");
+        await groups.open();
+        await click(optionNamed("support"));
+        await click(".send-invite");
+
+        assert.deepEqual(data["group_ids[]"], ["10"]);
+      });
     });
 
     module("create invite", function () {
