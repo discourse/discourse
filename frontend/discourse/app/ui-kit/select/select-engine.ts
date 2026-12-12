@@ -521,9 +521,13 @@ export default class SelectEngine {
   /**
    * How long a filter change waits before the list asks the source, in milliseconds. Defaults to
    * the input delay for a server source whose loader last answered with a promise, so a client
-   * source or a loader that answers synchronously never waits. `debounce` overrides it.
+   * source or a loader that answers synchronously never waits. `debounce` overrides it. An empty
+   * search never waits: clearing the search ends the typing, so there is nothing to wait for.
    */
   get filterDebounceDelay(): number {
+    if (this.#state.filter === "") {
+      return 0;
+    }
     const debounce =
       this.#args.live.debounce ?? (this.isAsync && !this.answersSynchronously);
     return debounce === true ? INPUT_DELAY : debounce || 0;
@@ -1154,7 +1158,8 @@ export default class SelectEngine {
    * @param term - The new filter.
    * @param opts - `listShown`: the list is on screen and will render the new query. A loader
    *   that answers synchronously is then asked at once, so the list draws its answer in one
-   *   pass instead of the previous query's rows first.
+   *   pass instead of the previous query's rows first. So is any loader when the search is
+   *   cleared, since an empty search is never debounced and may be the one it answers at once.
    */
   @bind
   setFilter(term: string, opts: { listShown?: boolean } = {}): void {
@@ -1169,7 +1174,7 @@ export default class SelectEngine {
     if (
       opts.listShown &&
       !this.belowMinChars &&
-      this.answersSynchronously &&
+      (this.answersSynchronously || filter === "") &&
       this.filterDebounceDelay === 0
     ) {
       this.#paged?.loadNow();

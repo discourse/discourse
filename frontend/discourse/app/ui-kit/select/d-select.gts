@@ -299,7 +299,7 @@ export interface DSelectSignature {
      * sets the milliseconds, `false` is instant. Defaults to whether the source is server-backed
      * and its loader last answered with a promise, so a client source or a synchronous loader
      * never flashes a loading skeleton while an async one is throttled. Only a filter change
-     * waits; a reveal or a reload fetches at once.
+     * waits; a reveal, a reload or a cleared search fetches at once.
      */
     debounce?: boolean | number;
     /**
