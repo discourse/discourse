@@ -4,6 +4,8 @@ module JsonApiKit
   class VersionChange
     PassThrough =
       Data.define(:name) do
+        def converts? = false
+
         def current_names = [name]
 
         def current_pairs(attributes, **) = [[name, attributes[name]]]

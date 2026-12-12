@@ -7,10 +7,10 @@ module ActiveSupportTypeExtensions
     def initialize(compact_blank: false, element_type: nil)
       super()
       @compact_blank = compact_blank
-      @element_type = element_type
+      @element_type = ActiveSupportTypeExtensions.type(element_type)
       @element_caster = ->(value) { Integer(value, exception: false) || value }
       @scalar_caster = ->(value) { value }
-      @element_caster = @scalar_caster = element_type.method(:cast).to_proc if element_type
+      @element_caster = @scalar_caster = @element_type.method(:cast).to_proc if @element_type
     end
 
     def serializable?(_)

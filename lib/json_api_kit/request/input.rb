@@ -6,7 +6,7 @@ module JsonApiKit
       def self.with_defaults(parameters, resource:, default_sorts:)
         parameters.to_h.stringify_keys.then do |params|
           return params unless params["sort"].nil?
-          params.merge("sort" => default_sorts.for(resource))
+          params.merge("sort" => default_sorts.for(resource.class))
         end
       end
 
