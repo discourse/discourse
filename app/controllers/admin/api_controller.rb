@@ -95,7 +95,7 @@ class Admin::ApiController < Admin::AdminController
     api_key = ApiKey.find(params[:id])
     ApiKey.transaction do
       api_key.update!(update_params)
-      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: api_key.saved_changes)
+      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: loggable_changes(api_key))
     end
     render_serialized(api_key, ApiKeySerializer, root: "key")
   end
@@ -122,7 +122,7 @@ class Admin::ApiController < Admin::AdminController
             confirm_key_creation!(key)
           end
           key.save!
-          log_api_key(key, UserHistory.actions[:api_key_create], changes: key.saved_changes)
+          log_api_key(key, UserHistory.actions[:api_key_create], changes: loggable_changes(key))
         end
         key
       end
@@ -253,6 +253,8 @@ class Admin::ApiController < Admin::AdminController
           description: key.description,
           scope_mode: key.scope_mode,
           expires_at: key.expires_at&.utc&.iso8601(6),
+          allowed_ips: Array(key.allowed_ips).map { |ip| ApiKey.format_ip(ip) },
+          allowed_ips_include_default: key.allowed_ips_include_default,
           scopes:
             key.api_key_scopes.map do |scope|
               scope.attributes.slice("resource", "action", "allowed_parameters")
@@ -293,6 +295,8 @@ class Admin::ApiController < Admin::AdminController
 
   def confirmed_key(intent)
     key = ApiKey.new(created_by: current_user, **intent.slice(:description, :scope_mode))
+    key.allowed_ips = intent.fetch(:allowed_ips)
+    key.allowed_ips_include_default = intent.fetch(:allowed_ips_include_default)
     key.user_id = intent.fetch(:user_id)
     key.expires_at = Time.iso8601(intent[:expires_at]) if intent[:expires_at]
     key.api_key_scopes = intent.fetch(:scopes).map { |scope| ApiKeyScope.new(scope) }
@@ -309,7 +313,65 @@ class Admin::ApiController < Admin::AdminController
     editable_fields = [:description]
     permitted_params = params.permit(key: [*editable_fields])[:key]
     raise Discourse::InvalidParameters unless permitted_params
+
+    permitted_params.merge!(parse_allowed_ips) if params[:key].key?(:allowed_ips)
+
     permitted_params
+  end
+
+  # Accepts an array or delimited string of IPs/CIDRs plus the "default"
+  # token, which includes the site-wide list. Invalid entries fail the whole
+  # request rather than being dropped. An empty array is an empty ACL (deny
+  # all); blank or separator-only strings are rejected as likely mistakes.
+  # Zone ids (%eth0) are rejected: Postgres inet cannot store them.
+  def parse_allowed_ips
+    raw = params.dig(:key, :allowed_ips)
+    case raw
+    when Array
+      entries = raw.map { |ip| ip.to_s.strip }
+    when String
+      entries = raw.strip.split(/[\s,|]+/)
+      entries.shift if entries.first == "" # tolerate a leading separator
+      raise Discourse::InvalidParameters.new(:allowed_ips) if entries.empty?
+    else
+      raise Discourse::InvalidParameters.new(:allowed_ips)
+    end
+
+    raise Discourse::InvalidParameters.new(:allowed_ips) if entries.any?(&:empty?)
+
+    include_default, ips =
+      entries.partition { |entry| entry.casecmp?(ApiKey::DEFAULT_ALLOWED_IPS_TOKEN) }
+
+    ips.each do |ip|
+      raise Discourse::InvalidParameters.new(:allowed_ips) if ip.include?("%")
+      IPAddr.new(ip)
+    rescue IPAddr::Error
+      raise Discourse::InvalidParameters.new(:allowed_ips)
+    end
+
+    { allowed_ips: ips.uniq, allowed_ips_include_default: include_default.any? }
+  end
+
+  # Logs the ACL as admins write it (entries plus the "default" token)
+  # rather than raw columns, where IPAddr#inspect would end up in the log.
+  def loggable_changes(api_key)
+    changes = api_key.saved_changes.dup
+    ips_change = changes.delete("allowed_ips")
+    default_change = changes.delete("allowed_ips_include_default")
+    if ips_change || default_change
+      ips_change ||= [api_key.allowed_ips] * 2
+      default_change ||= [api_key.allowed_ips_include_default] * 2
+      changes["allowed_ips"] = ips_change
+        .zip(default_change)
+        .map { |ips, include_default| format_acl(ips, include_default) }
+    end
+    changes
+  end
+
+  def format_acl(ips, include_default)
+    entries = Array(ips).map { |ip| ip ? ApiKey.format_ip(ip) : "invalid" }
+    entries << ApiKey::DEFAULT_ALLOWED_IPS_TOKEN if include_default
+    entries.join(", ")
   end
 
   def log_api_key(*args)

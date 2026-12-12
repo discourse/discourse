@@ -5,6 +5,10 @@ import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import {
+  DEFAULT_ALLOWED_IPS_TOKEN,
+  parseIpList,
+} from "discourse/admin/lib/api-key-ips";
+import {
   buildScopesFormData,
   loadApiKeyScopes,
   scopesPayload,
@@ -83,6 +87,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       scopes: buildScopesFormData(this.scopes),
       expiry: "six_months",
       expires_at: null,
+      allowed_ips: DEFAULT_ALLOWED_IPS_TOKEN,
     };
   }
 
@@ -98,6 +103,15 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     } else {
       removeError("expires_at");
     }
+
+    if (parseIpList(data.allowed_ips).length === 0) {
+      addError("allowed_ips", {
+        title: i18n("admin.api.allowed_ips"),
+        message: i18n("admin.api.allowed_ips_required"),
+      });
+    } else {
+      removeError("allowed_ips");
+    }
   }
 
   @action
@@ -112,6 +126,8 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       scope_mode: data.scope_mode,
       expires_at: this.#expiresAt(data),
     };
+
+    payload.allowed_ips = parseIpList(data.allowed_ips);
 
     const scopes = scopesPayload(
       data.scope_mode,
@@ -279,6 +295,19 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                     {{i18n "admin.api.expiry.never_warning"}}
                   </form.Alert>
                 {{/if}}
+
+                <form.Field
+                  @description={{i18n "admin.api.allowed_ips_help"}}
+                  @format="large"
+                  @name="allowed_ips"
+                  @title={{i18n "admin.api.allowed_ips"}}
+                  @type="input"
+                  as |field|
+                >
+                  <field.Control
+                    placeholder={{i18n "admin.api.allowed_ips_placeholder"}}
+                  />
+                </form.Field>
 
                 <form.Actions>
                   <form.Submit class="save" @label="admin.api_keys.save" />

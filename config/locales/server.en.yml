@@ -1208,13 +1208,15 @@ en:
             base:
               too_many_sidebar_urls: "Maximum %{limit} records are allowed. Got %{count} records instead."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "can contain at most %{count} entries"
+            expires_at:
+              in_the_past: "must be in the future."
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
             all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
-          attributes:
-            expires_at:
-              in_the_past: "must be in the future."
 
   uncategorized_category_name: "Uncategorized"
 
@@ -2238,6 +2240,9 @@ en:
       email_sending_failures:
         one: "Email sending has failed once in the past 24 hours. Check the <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>skipped email logs</a> for SMTP error details."
         other: "Email sending has failed %{count} times in the past 24 hours. Check the <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>skipped email logs</a> for SMTP error details."
+      api_key_default_allowed_ips_empty:
+        one: 'The <a href=''%{base_path}/admin/site_settings/category/all_results?filter=api_key_default_allowed_ips''>site-wide API key allowlist</a> allows no addresses, so an active API key that includes "default" rejects every request except from its own allowed IPs.'
+        other: 'The <a href=''%{base_path}/admin/site_settings/category/all_results?filter=api_key_default_allowed_ips''>site-wide API key allowlist</a> allows no addresses, so %{count} active API keys that include "default" reject every request except from their own allowed IPs.'
       email_polling_errored_recently:
         one: "Email polling has generated an error in the past 24 hours. Look at <a href='%{base_path}/logs' target='_blank'>the logs</a> for more details."
         other: "Email polling has generated %{count} errors in the past 24 hours. Look at <a href='%{base_path}/logs' target='_blank'>the logs</a> for more details."
@@ -3234,6 +3239,7 @@ en:
     retry_web_hook_events: "Automatically retry failed web hook events for 4 times. Time gaps between the retries are 1, 5, 25 and 125 minutes."
     revoke_api_keys_unused_days: "Number of days since an API key was last used before it is automatically revoked (0 for never)"
     revoke_api_keys_maxlife_days: "Number of days before an API key is automatically revoked (0 for never)"
+    api_key_default_allowed_ips: 'IP addresses and CIDR ranges that API keys may be used from when their allowed IPs include "default", such as 192.0.2.1, 198.51.100.0/24, 2001:db8::1 or 2001:db8::/32. The initial value, 0.0.0.0/0 and ::/0, allows any address; an empty list allows none. At most 100 entries. User API keys are not affected.'
 
     allow_user_api_key_scopes: "List of scopes allowed for user API keys"
     user_api_key_allowed_groups: |
@@ -3408,6 +3414,8 @@ en:
       invalid_date: "Invalid date format. Please enter a valid date."
       invalid_datetime: "Invalid datetime format. Please ensure you've entered a valid date and time."
       invalid_email: "Invalid email address."
+      invalid_ip_address: "Invalid IP address. Enter addresses like 192.0.2.1 or 2001:db8::1, or ranges like 198.51.100.0/24 or 2001:db8::/32."
+      too_many_ip_addresses: "Too many IP addresses. Enter at most %{max} entries; use CIDR ranges to cover more addresses."
       invalid_username: "There's no user with that username."
       valid_username: "There's a user with that username."
       invalid_group: "There's no such group."

@@ -319,4 +319,253 @@ RSpec.describe ApiKey do
       end
     end
   end
+
+  describe "IP allowlist enforcement" do
+    let(:request) do
+      ActionDispatch::TestRequest.create.tap do |request|
+        request.path_parameters = { controller: "about", action: "index" }
+        request.remote_addr = "133.45.67.99"
+      end
+    end
+
+    let(:env) { request.env }
+
+    def acl_key(ips, include_default:)
+      ApiKey.new(allowed_ips: ips, allowed_ips_include_default: include_default)
+    end
+
+    it "allows any address for new keys with the out-of-the-box default" do
+      key = ApiKey.new
+      expect(key.allowed_ips_acl).to eq(["default"])
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "does not resolve the client IP when the default allows any address" do
+      key = ApiKey.new
+      key.expects(:client_ip).never
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "treats a default that only looks like 'any' as a normal list" do
+      SiteSetting.api_key_default_allowed_ips = "0.0.0.0|::"
+      expect(ApiKey.new.request_allowed?(env)).to eq(false)
+    end
+
+    it "applies the site-wide list to keys that include the default" do
+      SiteSetting.api_key_default_allowed_ips = "10.0.0.0/8"
+      key = acl_key(nil, include_default: true)
+      expect(key.request_allowed?(env)).to eq(false)
+
+      SiteSetting.api_key_default_allowed_ips = "10.0.0.0/8|133.45.0.0/16"
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "allows the union of the key's entries and the default" do
+      SiteSetting.api_key_default_allowed_ips = "10.0.0.0/8"
+      key = acl_key(%w[133.45.67.99], include_default: true)
+      expect(key.request_allowed?(env)).to eq(true)
+
+      request.remote_addr = "10.1.2.3"
+      expect(key.request_allowed?(env)).to eq(true)
+
+      request.remote_addr = "133.45.67.100"
+      expect(key.request_allowed?(env)).to eq(false)
+    end
+
+    it "ignores the default for keys that do not include it" do
+      key = acl_key(%w[10.0.0.1], include_default: false)
+      expect(key.request_allowed?(env)).to eq(false)
+
+      SiteSetting.api_key_default_allowed_ips = "10.0.0.0/8"
+      key = acl_key(%w[133.45.67.99], include_default: false)
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "denies every request for an empty ACL" do
+      expect(acl_key([], include_default: false).request_allowed?(env)).to eq(false)
+      expect(acl_key(nil, include_default: false).request_allowed?(env)).to eq(false)
+    end
+
+    it "denies keys that include an empty site-wide default" do
+      SiteSetting.api_key_default_allowed_ips = ""
+      expect(ApiKey.new.request_allowed?(env)).to eq(false)
+      expect(ApiKey.default_allowed_ips_invalid?).to eq(false)
+
+      key = acl_key(%w[133.45.67.99], include_default: true)
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "accepts comma-separated defaults written around the setting UI" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return(
+        "10.0.0.0/8, 133.45.0.0/16",
+      )
+      expect(ApiKey.default_allowed_ips).to eq(
+        [IPAddr.new("10.0.0.0/8"), IPAddr.new("133.45.0.0/16")],
+      )
+      expect(ApiKey.new.request_allowed?(env)).to eq(true)
+    end
+
+    it "rejects unparseable entries when the site-wide default is saved" do
+      expect { SiteSetting.api_key_default_allowed_ips = "garbage" }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "ignores unparseable entries when parsing the site-wide default" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return(
+        "133.45.0.0/16|garbage",
+      )
+      expect(ApiKey.default_allowed_ips).to eq([IPAddr.new("133.45.0.0/16")])
+      expect(ApiKey.new.request_allowed?(env)).to eq(true)
+    end
+
+    it "denies keys that include a default with no parseable entries" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("garbage")
+      ApiKey.instance_variable_set(:@invalid_default_warned_at, nil)
+      expect(ApiKey.new.request_allowed?(env)).to eq(false)
+    end
+
+    it "still denies when the invalid-default warning cannot reach Redis" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("garbage")
+      Discourse.redis.stubs(:set).raises(Redis::CannotConnectError)
+      ApiKey.instance_variable_set(:@invalid_default_warned_at, nil)
+
+      expect(ApiKey.new.request_allowed?(env)).to eq(false)
+    end
+
+    it "warns about an unparseable default once per throttle window" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("garbage")
+      ApiKey.instance_variable_set(:@invalid_default_warned_at, nil)
+      key = ApiKey.new
+
+      logger = track_log_messages { 2.times { expect(key.request_allowed?(env)).to eq(false) } }
+
+      warnings = logger.warnings.grep(/api_key_default_allowed_ips/)
+      expect(warnings.size).to eq(1)
+      expect(warnings.first).to include(RailsMultisite::ConnectionManagement.current_db)
+    end
+
+    it "matches IPv4 clients against stored IPv4-mapped entries" do
+      key = acl_key(%w[::ffff:133.45.67.99], include_default: false)
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "rejects unparseable client addresses while a restriction applies" do
+      request.remote_addr = "not-an-ip"
+      key = acl_key(%w[133.45.67.99], include_default: false)
+      expect(key.request_allowed?(env)).to eq(false)
+    end
+
+    it "matches IPv4-mapped IPv6 clients against IPv4 entries" do
+      request.remote_addr = "::ffff:133.45.67.99"
+      key = acl_key(%w[133.45.67.99], include_default: false)
+      expect(key.request_allowed?(env)).to eq(true)
+    end
+
+    it "keeps legacy rows with uncastable stored entries revocable but denied" do
+      key = Fabricate(:api_key)
+      key.update_column(:allowed_ips, [nil])
+
+      expect(key).to be_valid
+
+      key = ApiKey.find(key.id)
+      expect(key.request_allowed?(env)).to eq(false)
+    end
+
+    it "denies legacy rows that mix valid and uncastable entries, even with the default" do
+      key = Fabricate(:api_key)
+      key.update_column(:allowed_ips, ["133.45.67.99", nil])
+
+      key = ApiKey.find(key.id)
+      expect(key.allowed_ips_include_default).to eq(true)
+      expect(key.allowed_ips).to eq([IPAddr.new("133.45.67.99"), nil])
+      expect(key.request_allowed?(env)).to eq(false)
+    end
+  end
+
+  describe "#allowed_ips=" do
+    it "excludes the default when a list is set without mentioning it" do
+      key = ApiKey.new(allowed_ips: %w[192.0.2.1])
+      expect(key.allowed_ips_include_default).to eq(false)
+
+      key = Fabricate(:api_key)
+      key.update!(allowed_ips: %w[192.0.2.1])
+      expect(key.reload.allowed_ips_include_default).to eq(false)
+    end
+
+    it "keeps an explicit include_default regardless of assignment order" do
+      key = ApiKey.new(allowed_ips: %w[192.0.2.1], allowed_ips_include_default: true)
+      expect(key.allowed_ips_include_default).to eq(true)
+
+      key = ApiKey.new(allowed_ips_include_default: true, allowed_ips: %w[192.0.2.1])
+      expect(key.allowed_ips_include_default).to eq(true)
+    end
+
+    it "does not touch include_default when clearing the list" do
+      expect(ApiKey.new(allowed_ips: nil).allowed_ips_include_default).to eq(true)
+    end
+  end
+
+  describe "#allowed_ips_acl" do
+    it "formats the key's entries and appends the default token" do
+      key = ApiKey.new(allowed_ips: %w[192.0.2.1 2001:db8::/32], allowed_ips_include_default: true)
+      expect(key.allowed_ips_acl).to eq(%w[192.0.2.1 2001:db8::/32 default])
+
+      key.allowed_ips_include_default = false
+      expect(key.allowed_ips_acl).to eq(%w[192.0.2.1 2001:db8::/32])
+    end
+  end
+
+  describe ".default_allowed_ips_invalid?" do
+    it "is true only when the default has entries but none parse" do
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("garbage")
+      expect(ApiKey.default_allowed_ips_invalid?).to eq(true)
+
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("||")
+      expect(ApiKey.default_allowed_ips_invalid?).to eq(false)
+
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("1.2.3.4|garbage")
+      expect(ApiKey.default_allowed_ips_invalid?).to eq(false)
+
+      allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("")
+      expect(ApiKey.default_allowed_ips_invalid?).to eq(false)
+    end
+  end
+
+  describe "allowed_ips validation" do
+    it "accepts valid addresses and ranges" do
+      key = ApiKey.new(allowed_ips: %w[1.2.3.4 198.51.100.0/24])
+      expect(key).to be_valid
+    end
+
+    it "rejects entries that do not parse as IP addresses" do
+      key = ApiKey.new(allowed_ips: %w[1.2.3.4 bogus])
+      expect(key).not_to be_valid
+      expect(key.errors[:allowed_ips]).to be_present
+    end
+
+    it "rejects more than the maximum number of entries" do
+      ips = (1..(ApiKey::MAX_ALLOWED_IPS + 1)).map { |i| "10.0.#{i / 256}.#{i % 256}" }
+      key = ApiKey.new(allowed_ips: ips)
+      expect(key).not_to be_valid
+      expect(key.errors[:allowed_ips]).to include(
+        I18n.t(
+          "activerecord.errors.models.api_key.attributes.allowed_ips.too_many",
+          count: ApiKey::MAX_ALLOWED_IPS,
+        ),
+      )
+      expect(ApiKey.new(allowed_ips: ips.first(ApiKey::MAX_ALLOWED_IPS))).to be_valid
+    end
+
+    it "rejects IPv6 zone ids, which cannot be stored as inet" do
+      key = ApiKey.new(allowed_ips: %w[fe80::1%eth0])
+      expect(key).not_to be_valid
+      expect(key.errors[:allowed_ips]).to be_present
+    end
+
+    it "allows nil and empty allowlists" do
+      expect(ApiKey.new(allowed_ips: nil)).to be_valid
+      expect(ApiKey.new(allowed_ips: [])).to be_valid
+    end
+  end
 end

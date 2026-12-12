@@ -8580,6 +8580,18 @@ en:
         single_user: "Single user"
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
+        allowed_ips: Allowed IPs
+        allowed_ips_placeholder: "e.g. default, 192.0.2.1, 2001:db8::/32"
+        allowed_ips_help: 'IP addresses and CIDR ranges this key may be used from, such as 192.0.2.1, 198.51.100.0/24, 2001:db8::1 or 2001:db8::/32. Add "default" to also allow the site-wide list. Separate entries with commas or spaces, up to 100. An empty list blocks every request.'
+        allowed_ips_empty: "(empty - this key denies all requests)"
+        allowed_ips_required: 'Enter at least one IP address, CIDR range or "default".'
+        allowed_ips_invalid: "(invalid entries - this key denies all requests until corrected)"
+        allowed_ips_repair_help: "Enter valid entries to replace this list, or reset it to the site-wide default."
+        reset_allowed_ips: "Reset to site-wide default"
+        default_allowed_ips: "Site-wide default: %{ips}"
+        default_allowed_ips_blocks_all: "The site-wide default allows no addresses, so this key denies all requests."
+        default_allowed_ips_blocks_default: "The site-wide default allows no addresses, so this key only accepts requests from its own addresses above."
+        edit_default_allowed_ips: "Edit site-wide default"
         save: Save
         new_key: New key
         revoked: Revoked
@@ -10887,6 +10899,9 @@ en:
           allowed_user_locales:
             prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
             confirm: "Yes, update interface languages"
+          api_key_default_allowed_ips:
+            prompt: 'This list applies to every API key whose allowed IPs include "default", including keys created by plugins. Requests from addresses outside it will be rejected, and an empty list rejects them all. Are you sure you want to proceed?'
+            confirm: "Yes, update API key allowlist"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

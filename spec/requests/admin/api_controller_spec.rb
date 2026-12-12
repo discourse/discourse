@@ -260,6 +260,49 @@ RSpec.describe Admin::ApiController do
         expect(data["truncated_key"]).to eq(key1.key[0..3])
         expect(data["description"]).to eq("my key")
       end
+
+      it "includes the formatted site-wide default IPs" do
+        SiteSetting.api_key_default_allowed_ips = "9.9.9.9|2001:db8::/32"
+
+        get "/admin/api/keys/#{key1.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["default_allowed_ips"]).to eq(%w[9.9.9.9 2001:db8::/32])
+      end
+
+      it "flags stored entries that failed the inet cast" do
+        key = Fabricate(:api_key)
+        key.update_column(:allowed_ips, [nil])
+
+        get "/admin/api/keys/#{key.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips_invalid"]).to eq(true)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["default"])
+      end
+
+      it "serializes the ACL with the default token" do
+        key = Fabricate(:api_key)
+
+        get "/admin/api/keys/#{key.id}.json"
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["default"])
+        expect(response.parsed_body["key"]["default_allowed_ips"]).to eq(%w[0.0.0.0/0 ::/0])
+
+        key.update!(allowed_ips: %w[192.0.2.1], allowed_ips_include_default: true)
+
+        get "/admin/api/keys/#{key.id}.json"
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(%w[192.0.2.1 default])
+      end
+
+      it "flags a configured site-wide default with no parseable entries" do
+        allow(SiteSetting).to receive(:api_key_default_allowed_ips).and_return("garbage")
+
+        get "/admin/api/keys/#{key1.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["default_allowed_ips_invalid"]).to eq(true)
+        expect(response.parsed_body["key"]["default_allowed_ips"]).to eq([])
+      end
     end
 
     shared_examples "key inaccessible" do
@@ -315,6 +358,164 @@ RSpec.describe Admin::ApiController do
 
         put "/admin/api/keys/#{key1.id}.json", params: {}
         expect(response.status).to eq(400)
+      end
+
+      it "allows updating allowed_ips" do
+        put "/admin/api/keys/#{key1.id}.json",
+            params: {
+              key: {
+                allowed_ips: %w[1.2.3.4 198.51.100.0/24],
+              },
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(%w[1.2.3.4 198.51.100.0/24])
+
+        key1.reload
+        expect(key1.allowed_ips.map(&:to_cidr_s)).to eq(%w[1.2.3.4 198.51.100.0/24])
+      end
+
+      it "rejects more than the maximum number of allowed_ips" do
+        key = Fabricate(:api_key)
+        ips = (0..ApiKey::MAX_ALLOWED_IPS).map { |i| "10.0.#{i / 256}.#{i % 256}" }
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: ips } }, as: :json
+
+        expect(response.status).to eq(422)
+        expect(key.reload.allowed_ips).to be_blank
+      end
+
+      it "logs allowed_ips changes as formatted addresses" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json",
+            params: {
+              key: {
+                allowed_ips: %w[1.2.3.4 2001:db8::/32],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+        history = UserHistory.last
+        expect(history.previous_value).to eq("allowed_ips: 1.2.3.4")
+        expect(history.new_value).to eq("allowed_ips: 1.2.3.4, 2001:db8::/32")
+      end
+
+      it "rejects unparseable allowed_ips entries" do
+        put "/admin/api/keys/#{key1.id}.json", params: { key: { allowed_ips: ["bogus"] } }
+        expect(response.status).to eq(400)
+
+        key1.reload
+        expect(key1.allowed_ips).to be_blank
+      end
+
+      it "stores an empty list as an empty ACL that denies all requests" do
+        # Dedicated key: the shared key1 (fab!/let_it_be, refind: false) leaks
+        # in-memory attribute state between examples under random ordering.
+        key = Fabricate(:api_key)
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: [] } }, as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq([])
+        key.reload
+        expect(key.allowed_ips).to eq([])
+        expect(key.allowed_ips_include_default).to eq(false)
+      end
+
+      it "accepts the default token alongside entries, case-insensitively" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json",
+            params: {
+              key: {
+                allowed_ips: %w[2001:db8:42::/64 Default],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(%w[2001:db8:42::/64 default])
+        key.reload
+        expect(key.allowed_ips.map { ApiKey.format_ip(it) }).to eq(%w[2001:db8:42::/64])
+        expect(key.allowed_ips_include_default).to eq(true)
+      end
+
+      it "resets a key to the site-wide default with only the default token" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: "default" } }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["default"])
+        expect(key.reload.allowed_ips).to eq([])
+      end
+
+      it "logs ACL changes including the default token" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json",
+            params: {
+              key: {
+                allowed_ips: %w[default],
+              },
+            },
+            as: :json
+
+        history = UserHistory.last
+        expect(history.previous_value).to eq("allowed_ips: 1.2.3.4")
+        expect(history.new_value).to eq("allowed_ips: default")
+      end
+
+      it "does not touch allowed_ips when updating only the description" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { description: "just text" } }
+
+        expect(response.status).to eq(200)
+        expect(key.reload.allowed_ips.map(&:to_cidr_s)).to eq(["1.2.3.4"])
+      end
+
+      it "accepts a delimited string list" do
+        put "/admin/api/keys/#{key1.id}.json",
+            params: {
+              key: {
+                allowed_ips: "1.2.3.4, 198.51.100.0/24",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(%w[1.2.3.4 198.51.100.0/24])
+      end
+
+      it "rejects blank array entries as likely mistakes" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: [""] } }
+
+        expect(response.status).to eq(400)
+        expect(key.reload.allowed_ips.map(&:to_cidr_s)).to eq(["1.2.3.4"])
+      end
+
+      it "rejects blank strings as likely mistakes" do
+        key = Fabricate(:api_key, allowed_ips: %w[1.2.3.4])
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: "" } }
+
+        expect(response.status).to eq(400)
+        expect(key.reload.allowed_ips.map(&:to_cidr_s)).to eq(["1.2.3.4"])
+
+        put "/admin/api/keys/#{key.id}.json", params: { key: { allowed_ips: " , | " } }
+
+        expect(response.status).to eq(400)
+        expect(key.reload.allowed_ips.map(&:to_cidr_s)).to eq(["1.2.3.4"])
+      end
+
+      it "tolerates stray leading and trailing separators in string input" do
+        put "/admin/api/keys/#{key1.id}.json", params: { key: { allowed_ips: ", 1.2.3.4," } }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["1.2.3.4"])
       end
     end
 
@@ -444,11 +645,13 @@ RSpec.describe Admin::ApiController do
       target = Fabricate(:admin)
       key_path = "/admin/api/keys.json"
       expires_at = 6.months.from_now.change(usec: 0)
+      allowed_ips = %w[192.0.2.0/24 default]
       post key_path,
            params: {
              key: {
                username: target.username,
                description: "Private reports",
+               allowed_ips:,
                expires_at: expires_at.iso8601,
                scope_mode: "granular",
                scopes: [{ scope_id: "private_messages:list", username: target.username }],
@@ -481,6 +684,7 @@ RSpec.describe Admin::ApiController do
                second_factor_nonce: nonce,
                key: {
                  description: "Different key",
+                 allowed_ips: [],
                },
              },
              xhr: true
@@ -494,6 +698,8 @@ RSpec.describe Admin::ApiController do
         description: "Private reports",
       )
       expect(key.expires_at).to eq_time(expires_at)
+      expect(response.parsed_body.dig("key", "allowed_ips")).to eq(allowed_ips)
+      expect(key.allowed_ips_acl).to eq(allowed_ips)
 
       expect(key.api_key_scopes.sole).to have_attributes(
         resource: "private_messages",
@@ -636,6 +842,72 @@ RSpec.describe Admin::ApiController do
                }
         }.not_to change(ApiKey, :count)
         expect(response.status).to eq(422)
+      end
+
+      it "can create a key restricted to allowed IPs" do
+        post "/admin/api/keys.json",
+             params: {
+               key: {
+                 description: "ip restricted key",
+                 allowed_ips: %w[1.2.3.4 198.51.100.0/24],
+               },
+             }
+        expect(response.status).to eq(200)
+
+        data = response.parsed_body
+        expect(data["key"]["allowed_ips"]).to eq(%w[1.2.3.4 198.51.100.0/24])
+        expect(ApiKey.find(data["key"]["id"]).allowed_ips.map(&:to_cidr_s)).to eq(
+          %w[1.2.3.4 198.51.100.0/24],
+        )
+      end
+
+      it "includes the site-wide default when allowed_ips is omitted" do
+        post "/admin/api/keys.json", params: { key: { description: "inherits" } }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["default"])
+      end
+
+      it "rejects unparseable allowed_ips entries on create" do
+        expect {
+          post "/admin/api/keys.json",
+               params: {
+                 key: {
+                   description: "ip restricted key",
+                   allowed_ips: ["bogus"],
+                 },
+               }
+        }.not_to change(ApiKey, :count)
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["error_type"]).to eq("invalid_parameters")
+      end
+
+      it "formats IPv6 ranges with their prefix" do
+        post "/admin/api/keys.json",
+             params: {
+               key: {
+                 description: "v6 key",
+                 allowed_ips: ["2001:db8::/32"],
+               },
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key"]["allowed_ips"]).to eq(["2001:db8::/32"])
+      end
+
+      it "rejects zone-id addresses that Postgres would refuse" do
+        expect {
+          post "/admin/api/keys.json",
+               params: {
+                 key: {
+                   description: "zone key",
+                   allowed_ips: ["fe80::1%eth0"],
+                 },
+               }
+        }.not_to change(ApiKey, :count)
+
+        expect(response.status).to eq(400)
       end
 
       it "rejects read-only keys without scopes" do
@@ -810,6 +1082,16 @@ RSpec.describe Admin::ApiController do
   describe "#revoke and #undo_revoke" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
+
+      it "revokes a key whose stored allowlist is invalid (legacy rows stay repairable)" do
+        key = Fabricate(:api_key)
+        key.update_column(:allowed_ips, [nil])
+
+        post "/admin/api/keys/#{key.id}/revoke.json"
+
+        expect(response.status).to eq(200)
+        expect(key.reload.revoked_at).to be_present
+      end
 
       it "works correctly" do
         post "/admin/api/keys/#{key1.id}/revoke.json"
