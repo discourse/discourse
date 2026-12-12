@@ -137,7 +137,7 @@ module(
       });
     }
 
-    test("mixed card paste preserves the original root URL", async function (assert) {
+    test("mixed selections keep card URLs separate from destination text", async function (assert) {
       const [editor] = await setupRichEditor(assert, "");
       const { view } = editor;
       const url = "https://example.com";
@@ -147,19 +147,29 @@ module(
       );
       await settled();
       assert.dom(".onebox-wrapper").exists();
-      view.dispatch(
-        view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 8))
-      );
-      const { dom } = view.serializeForClipboard(
-        view.state.selection.content()
-      );
+      function copy(from, to) {
+        const selection = TextSelection.create(view.state.doc, from, to);
+        return view.serializeForClipboard(selection.content()).dom.innerHTML;
+      }
+
+      const endingWithCard = copy(1, 8);
+      const startingWithCard = copy(7, 13);
       moveCursorTo(view, lastParagraphStart(view.state.doc));
-      view.pasteHTML(dom.innerHTML);
+      view.pasteHTML(endingWithCard);
       await settled();
       assert.strictEqual(
         editor.value,
         `intro\n${url}\ntail\n\nintro\n${url}\n\n/docs`
       );
+
+      moveCursorTo(view, view.state.doc.content.size - 1);
+      view.dispatch(view.state.tr.insertText(" See https://example.org/"));
+      view.pasteHTML(startingWithCard);
+      assert.true(
+        editor.value.endsWith(`See https://example.org/\n\n${url}\ntail`),
+        "the copied URL stays separate from the preceding link"
+      );
+      await settled();
     });
 
     test("formatting a card on a Shift+Enter line preserves the formatted URL", async function (assert) {
@@ -192,7 +202,7 @@ module(
       assert.strictEqual(editor.value, original);
     });
 
-    test("preview-only Redo preserves the caret in a later paragraph", async function (assert) {
+    test("preview-only Undo and Redo preserve the caret in a later paragraph", async function (assert) {
       const [editor] = await setupRichEditor(assert, "x\n\nsecond\n\nthird");
       const { view } = editor;
       view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
@@ -203,6 +213,12 @@ module(
 
       undo(view.state, view.dispatch);
       redo(view.state, view.dispatch);
+      assert.strictEqual(
+        view.state.selection.from,
+        view.state.doc.content.size - 1,
+        "Redo keeps the caret at the end"
+      );
+      undo(view.state, view.dispatch);
       view.dispatch(view.state.tr.insertText("!"));
       assert.strictEqual(view.state.doc.lastChild.textContent, "third!");
     });

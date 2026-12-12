@@ -24,18 +24,12 @@ export default class OneboxRenderStep extends Step {
 
   static fromJSON(
     schema: Schema,
-    json: { replacement: ReturnType<Step["toJSON"]>; restoresLink: boolean }
+    json: { replacement: ReturnType<Step["toJSON"]> }
   ) {
-    return new OneboxRenderStep(
-      Step.fromJSON(schema, json.replacement),
-      json.restoresLink
-    );
+    return new OneboxRenderStep(Step.fromJSON(schema, json.replacement));
   }
 
-  constructor(
-    private readonly replacement: Step,
-    readonly restoresLink = false
-  ) {
+  constructor(private readonly replacement: Step) {
     super();
   }
 
@@ -48,22 +42,18 @@ export default class OneboxRenderStep extends Step {
   }
 
   invert(doc: Node): OneboxRenderStep {
-    return new OneboxRenderStep(
-      this.replacement.invert(doc),
-      !this.restoresLink
-    );
+    return new OneboxRenderStep(this.replacement.invert(doc));
   }
 
   map(mapping: Mappable): OneboxRenderStep | null {
     const mapped = this.replacement.map(mapping);
-    return mapped && new OneboxRenderStep(mapped, this.restoresLink);
+    return mapped && new OneboxRenderStep(mapped);
   }
 
   toJSON() {
     return {
       stepType: "discourseOneboxRender",
       replacement: this.replacement.toJSON(),
-      restoresLink: this.restoresLink,
     };
   }
 }

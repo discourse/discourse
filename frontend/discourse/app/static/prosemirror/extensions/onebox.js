@@ -474,14 +474,21 @@ const extension = {
         decorations: activeDecorations,
         transformCopied(slice) {
           if (slice.size !== 1) {
-            // Keep destination text from becoming part of the card's URL on paste.
-            if (
-              slice.openEnd === 1 &&
-              slice.content.lastChild?.lastChild?.type.name === "onebox_line"
-            ) {
-              return new Slice(slice.content, slice.openStart, 0);
-            }
-            return slice;
+            // Keep destination text from joining a card URL at either edge.
+            const { content, openStart, openEnd } = slice;
+            const startsWithCard =
+              openStart === 1 &&
+              content.firstChild?.firstChild?.type.name === "onebox_line";
+            const endsWithCard =
+              openEnd === 1 &&
+              content.lastChild?.lastChild?.type.name === "onebox_line";
+            return startsWithCard || endsWithCard
+              ? new Slice(
+                  content,
+                  startsWithCard ? 0 : openStart,
+                  endsWithCard ? 0 : openEnd
+                )
+              : slice;
           }
           const card = slice.content.firstChild?.isTextblock
             ? slice.content.firstChild.firstChild
@@ -726,11 +733,9 @@ const extension = {
         const [render, ...appended] = transactions;
         if (
           render.steps.length &&
-          render.steps.every(
-            (step) => step instanceof OneboxRenderStep && !step.restoresLink
-          )
+          render.steps.every((step) => step instanceof OneboxRenderStep)
         ) {
-          // A preview (including Redo) preserves the selection in the surrounding text.
+          // Rendering or undoing a preview should preserve the surrounding selection.
           let selection = prevState.selection.map(render.doc, render.mapping);
           for (const next of appended) {
             selection = next.selectionSet
