@@ -14,11 +14,17 @@ export default class TagChooserField extends Component {
   @service dialog;
 
   get required() {
-    // A saved answer can outlive every visible choice in its tag group.
+    if (!this.args.validations?.required) {
+      return false;
+    }
+    // The unchanged saved answer is restored when none of its tags are available.
     const saved = this.composer.model?.formSubmission?.answers[this.args.id];
+    const values = Array.isArray(saved) ? saved : [saved];
     return (
-      this.args.validations?.required &&
-      (this.formattedChoices.length > 0 || !saved?.length)
+      !saved?.length ||
+      this.formattedChoices.some(
+        ({ name, display }) => values.includes(name) || values.includes(display)
+      )
     );
   }
 

@@ -21,7 +21,11 @@ module(
 
       await render(
         <template>
-          <MultiSelect @choices={{this.choices}} @onChange={{noop}} />
+          <MultiSelect
+            @choices={{this.choices}}
+            @onChange={{noop}}
+            @value="Choice 2"
+          />
         </template>
       );
       assert
@@ -32,6 +36,10 @@ module(
         ".form-template-field__multi-select option:not(.form-template-field__multi-select-placeholder)"
       );
       assert.strictEqual(dropdown.length, 3, "it has 3 choices");
+      assert.true(
+        dropdown[1].selected,
+        "a scalar prefill selects the matching option"
+      );
       assert
         .dom(dropdown[0])
         .hasValue("Choice 1", "has the correct name for choice 1");

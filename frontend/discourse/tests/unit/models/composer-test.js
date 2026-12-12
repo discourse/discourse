@@ -435,6 +435,8 @@ module("Unit | Model | composer", function (hooks) {
   test("a form draft is ignored once the category no longer offers its form", function (assert) {
     const [formCategory, plainCategory] =
       getOwner(this).lookup("service:site").categories;
+    const settings = getOwner(this).lookup("service:site-settings");
+    settings.enable_form_templates = true;
     formCategory.set("form_template_ids", [3]);
     plainCategory.set("form_template_ids", []);
     const composer = createComposer.call(this, {
@@ -452,6 +454,12 @@ module("Unit | Model | composer", function (hooks) {
     assert.false(composer.replyDirty, "the stale form draft is not a change");
     assert.false(composer.canSaveDraft, "an empty reply is not saved");
 
+    settings.enable_form_templates = false;
+    composer.setProperties({
+      categoryId: formCategory.id,
+      reply: "Markdown instead",
+    });
+    assert.strictEqual(composer.serializeDraftData().reply, "Markdown instead");
     formCategory.set("form_template_ids", undefined);
     plainCategory.set("form_template_ids", undefined);
   });

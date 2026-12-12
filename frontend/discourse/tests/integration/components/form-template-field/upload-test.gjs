@@ -23,7 +23,7 @@ module(
 
     test("removes saved uploads individually", async function (assert) {
       const value =
-        "[first.pdf|attachment](https://example.com/first.pdf) (1 KB)\n[second.pdf|attachment](https://example.com/second.pdf) (2 KB)";
+        "![first.png|10x10](https://example.com/first.png)\n[second.pdf|attachment](https://example.com/second.pdf) (2 KB)";
       const attributes = { allow_multiple: true };
       const changed = [];
       const onChange = () =>
@@ -41,6 +41,10 @@ module(
       assert
         .dom(".form-template-field__uploaded-files li")
         .exists({ count: 2 }, "saved uploads have separate controls");
+      assert.dom(".form-template-field__uploaded-files img").doesNotExist();
+      assert
+        .dom(".form-template-field__uploaded-files")
+        .includesText("first.png");
       assert.dom("textarea[name='test-upload']").hasValue(value);
       await click(".form-template-field__remove-upload");
       assert

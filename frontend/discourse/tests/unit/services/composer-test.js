@@ -30,6 +30,24 @@ module("Unit | Service | composer", function (hooks) {
     );
   }
 
+  test("save and close keeps a form open if the title changed during save", async function (assert) {
+    setComposerModel(this);
+    const { model } = this.composer;
+    model.setProperties({
+      title: "Original title",
+      formSubmission: { template_id: 3 },
+      formTemplateDraft: { id: 3, answers: { description: "Updated" } },
+    });
+    sinon.stub(model, "saveDraft").callsFake(async () => {
+      model.set("title", "Updated title");
+      return { draft_sequence: 1 };
+    });
+
+    assert.false(await this.composer.saveAndCloseComposer());
+    assert.strictEqual(model.title, "Updated title");
+    assert.strictEqual(model.composeState, Composer.OPEN);
+  });
+
   test("importQuote quotes the first post of a mega topic", async function (assert) {
     setComposerModel(this);
     const topic = this.owner

@@ -104,6 +104,7 @@ export interface ComposerFields {
   isWarning?: boolean;
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
+  skipFormTemplate?: boolean;
   formTemplateId?: number;
   formTemplateDraft?: ComposerFormTemplateDraft | null;
   originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
@@ -592,15 +593,21 @@ export default class Composer extends RestModel {
     return (this.reply || "").trim() !== (this.originalText || "").trim();
   }
 
-  /** The form draft, unless it belongs to a form the current category no longer offers. */
+  get formTemplateIds() {
+    if (this.formSubmission) {
+      return [this.formSubmission.template_id];
+    }
+    if (this.siteSettings.enable_form_templates && !this.skipFormTemplate) {
+      return this.category?.form_template_ids;
+    }
+  }
+
+  /** Only active forms replace the Markdown body in drafts. */
   get activeFormTemplateDraft() {
     const formDraft = this.formTemplateDraft;
     if (
       formDraft &&
-      (this.formSubmission ||
-        this.category?.form_template_ids?.some(
-          (id) => String(id) === String(formDraft.id)
-        ))
+      this.formTemplateIds?.some((id) => String(id) === String(formDraft.id))
     ) {
       return formDraft;
     }
@@ -1751,6 +1758,7 @@ export default class Composer extends RestModel {
     this.setProperties({
       formSubmission: null,
       formTemplateData: null,
+      skipFormTemplate: !!opts.skipFormTemplate,
       formTemplateDraft: opts.formTemplateDraft,
       hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
       originalFormTemplateDraft: opts.originalFormTemplateDraft,

@@ -27,6 +27,10 @@ function mediaFilename(markdown) {
   return /^!\[(.*)\|(?:\d+x\d+|audio|video)\]\(/u.exec(markdown)?.[1];
 }
 
+function savedFilename(markdown) {
+  return /^!?\[([^\]|]+)(?:\|[^\]]*)?\]\(/u.exec(markdown)?.[1] || markdown;
+}
+
 function matchesFieldType(file, types) {
   const name = file.name.toLowerCase();
   const mime = file.type.toLowerCase();
@@ -264,13 +268,17 @@ export default class FormTemplateFieldUpload extends Component {
         <ul class="form-template-field__uploaded-files">
           {{#each this.uploads as |upload index|}}
             <li>
-              <DCookText
-                class="form-template-field__upload-preview"
-                @rawText={{upload}}
-              />
-              {{#let (mediaFilename upload) as |filename|}}
-                {{#if filename}}<span>{{filename}}</span>{{/if}}
-              {{/let}}
+              {{#if @value}}
+                <span>{{savedFilename upload}}</span>
+              {{else}}
+                <DCookText
+                  class="form-template-field__upload-preview"
+                  @rawText={{upload}}
+                />
+                {{#let (mediaFilename upload) as |filename|}}
+                  {{#if filename}}<span>{{filename}}</span>{{/if}}
+                {{/let}}
+              {{/if}}
               <DButton
                 class="form-template-field__remove-upload"
                 @action={{fn this.removeUpload index}}

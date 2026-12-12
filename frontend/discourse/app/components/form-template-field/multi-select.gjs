@@ -6,7 +6,10 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 export default class FormTemplateFieldMultiSelect extends Component {
   @action
   isSelected(option) {
-    return this.args.value?.map(String).includes(String(option));
+    const { value } = this.args;
+    return (Array.isArray(value) ? value : [value]).some(
+      (item) => item != null && String(item) === String(option)
+    );
   }
 
   <template>

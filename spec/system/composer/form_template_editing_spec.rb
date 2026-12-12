@@ -130,9 +130,10 @@ RSpec.describe "Editable form submissions" do
     expect(form_post.reload.form_data.fetch("answers")).to eq(concurrent.answers)
   end
 
-  it "keeps a required answer when its only tag has disappeared" do
+  it "keeps a required answer when its selected tag has disappeared" do
     fields = YAML.safe_load(form_template.template)
     tag = Fabricate(:tag)
+    other = Fabricate(:tag, name: "alternate")
     fields << {
       "id" => "game",
       "type" => "tag-chooser",
@@ -142,7 +143,7 @@ RSpec.describe "Editable form submissions" do
       "validations" => {
         "required" => true,
       },
-      "choices" => [{ "id" => tag.id, "name" => tag.name }],
+      "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
     }
     form_template.update!(template: fields.to_yaml)
     answers = { "description" => "A sufficiently long description.", "game" => [tag.name] }
@@ -153,7 +154,7 @@ RSpec.describe "Editable form submissions" do
 
     topic_page.visit_topic(form_post.topic)
     topic_page.click_post_action_button(form_post, :edit)
-    expect(page).to have_select("game", options: [])
+    expect(page).to have_select("game", options: ["ALTERNATE"])
     find("input[name='description']").fill_in(with: "An updated description.")
     composer.submit
     expect(composer).to be_closed

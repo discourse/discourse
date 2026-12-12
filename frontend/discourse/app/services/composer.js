@@ -350,16 +350,9 @@ export default class ComposerService extends Service {
     return NEW_PRIVATE_MESSAGE_KEY + "_" + new Date().getTime();
   }
 
-  @computed("model.category", "model.formSubmission", "skipFormTemplate")
+  @computed("model.category", "model.formSubmission", "model.skipFormTemplate")
   get formTemplateIds() {
-    if (this.model?.formSubmission) {
-      return [this.model.formSubmission.template_id];
-    }
-    if (!this.siteSettings.enable_form_templates || this.skipFormTemplate) {
-      return null;
-    }
-
-    return this.model?.category?.get("form_template_ids");
+    return this.model?.formTemplateIds;
   }
 
   get hasFormTemplate() {
@@ -1758,7 +1751,6 @@ export default class ComposerService extends Service {
       readOnlyCategoryId: null,
       skipAutoSave: true,
       skipJumpOnSave: !!opts.skipJumpOnSave,
-      skipFormTemplate: !!opts.skipFormTemplate,
     });
 
     if (opts.hijackPreview) {
@@ -1992,12 +1984,12 @@ export default class ComposerService extends Service {
         if (model !== this.model || !model.canSaveDraft) {
           return false;
         }
-        const draft = model.formTemplateDraft;
+        const draft = this.#draftContent(model);
         const saved = await this._saveDraft(true);
         if (
           !saved ||
           model !== this.model ||
-          draft !== model.formTemplateDraft
+          draft !== this.#draftContent(model)
         ) {
           return false;
         }
@@ -2072,6 +2064,13 @@ export default class ComposerService extends Service {
   clearLastValidatedAt() {
     this.set("lastValidatedAt", null);
     this.appEvents.trigger("composer-service:last-validated-at-cleared");
+  }
+
+  #draftContent(model) {
+    const data = model.serializeDraftData();
+    delete data.composerTime;
+    delete data.typingTime;
+    return JSON.stringify(data);
   }
 
   @bind
