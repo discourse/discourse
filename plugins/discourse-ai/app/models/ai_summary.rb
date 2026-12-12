@@ -41,36 +41,34 @@ class AiSummary < ActiveRecord::Base
   end
 
   def self.drop_for_hidden_post!(post)
-    previous_topics =
-      MovedPost
-        .where(new_post_id: post.id, old_post_id: post.id)
-        .where.not(old_topic_id: post.topic_id)
-        .group(:old_topic_id)
-        .maximum(:created_at)
-
     transaction do
-      (previous_topics.keys + [post.topic_id]).sort.each do |topic_id|
-        if topic_id != post.topic_id
-          where("updated_at <= ?", previous_topics.fetch(topic_id)).drop_since!(topic_id)
-          next
-        end
+      # Staff can rewrite post timestamps, and moves can renumber replies.
+      where(
+        <<~SQL,
+          updated_at >= :created_at OR highest_target_number = 0
+            OR highest_target_number >= :post_number
+            OR EXISTS (
+              SELECT 1 FROM user_histories
+              WHERE topic_id = :topic_id AND action IN (:timestamp_changes)
+            )
+        SQL
+        created_at: post.created_at,
+        post_number: post.post_number,
+        topic_id: post.topic_id,
+        timestamp_changes:
+          UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
+      ).drop_since!(post.topic_id)
 
-        # Staff can rewrite post timestamps, and moves can renumber replies.
-        where(
-          <<~SQL,
-            updated_at >= :created_at OR highest_target_number = 0
-              OR highest_target_number >= :post_number
-              OR EXISTS (
-                SELECT 1 FROM user_histories
-                WHERE topic_id = :topic_id AND action = :timestamp_change
-              )
-          SQL
-          created_at: post.created_at,
-          post_number: post.post_number,
-          topic_id: post.topic_id,
-          timestamp_change: UserHistory.actions[:topic_timestamps_changed],
-        ).drop_since!(post.topic_id)
-      end
+      # A move can hold the source topic while waiting for this post. Only delete
+      # summaries written before the move, without locking the former topic.
+      where(target_type: "Topic").where(<<~SQL, post_id: post.id).delete_all
+        EXISTS (
+          SELECT 1 FROM moved_posts m
+          WHERE m.new_post_id = :post_id AND m.old_post_id = :post_id
+            AND m.old_topic_id = ai_summaries.target_id
+            AND m.created_at >= ai_summaries.updated_at
+        )
+      SQL
     end
   end
 

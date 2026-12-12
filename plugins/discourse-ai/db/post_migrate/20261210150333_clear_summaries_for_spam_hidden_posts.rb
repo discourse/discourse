@@ -9,7 +9,7 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
         SELECT id, topic_id, post_number, created_at, deleted_at
         FROM posts
         WHERE hidden AND (
-          hidden_at IS NULL OR hidden_reason_id = 3
+          hidden_at IS NULL OR hidden_reason_id = 3 OR last_version_at > hidden_at
           OR EXISTS (
             SELECT 1 FROM user_histories
             WHERE target_user_id = posts.user_id AND action IN (30, 60)
@@ -28,7 +28,7 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
               OR p.post_number <= ai_summaries.highest_target_number
               OR EXISTS (
                 SELECT 1 FROM user_histories
-                WHERE topic_id = p.topic_id AND action = 68 -- topic_timestamps_changed
+                WHERE topic_id = p.topic_id AND action IN (54, 68) -- published or re-dated
               )
             )
         )
