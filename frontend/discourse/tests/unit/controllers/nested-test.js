@@ -1,4 +1,4 @@
-import { settled } from "@ember/test-helpers";
+import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -364,6 +364,180 @@ module("Unit | Controller | nested", function (hooks) {
       [contextRoot.id],
       "keeps the context branch unchanged"
     );
+  });
+
+  for (const eventType of ["deleted", "recovered"]) {
+    test(`ignores stale root pagination after an immediate withdrawal ${eventType} event`, async function (assert) {
+      const topic = buildTopic(this.store, 724);
+      const survivingPost = buildPost(this.store, topic, 2001, 2);
+      const stalePostId = 2002;
+
+      const refreshedRoots = [{ post: survivingPost, children: [] }];
+
+      this.controller.setProperties({
+        topic,
+        rootNodes: refreshedRoots,
+        page: 0,
+        hasMoreRoots: true,
+        sort: "top",
+        effectiveSort: "top",
+      });
+
+      pretender.get(`/n/${topic.slug}/${topic.id}.json`, () =>
+        response({
+          roots: [
+            {
+              id: stalePostId,
+              post_number: 3,
+              topic_id: topic.id,
+              user_id: 999,
+              username: "other-user",
+              avatar_template: "/letter_avatar_proxy/v4/letter/o/25/48.png",
+              cooked: "<p>Stale reply content</p>",
+              created_at: "2026-01-01T00:00:00.000Z",
+              actions_summary: [],
+              direct_reply_count: 0,
+              total_descendant_count: 0,
+              reply_to_post_number: null,
+              children: [],
+            },
+          ],
+          page: 1,
+          has_more_roots: false,
+        })
+      );
+
+      const router = this.owner.lookup("service:router");
+      const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+        this.controller.setProperties({
+          rootNodes: refreshedRoots,
+          page: 0,
+          hasMoreRoots: true,
+          loadingMore: false,
+        });
+      });
+
+      try {
+        const pendingPage = this.controller.loadMoreRoots();
+
+        assert.true(this.controller.loadingMore);
+
+        this.controller._onMessage(
+          {
+            type: eventType,
+            id: stalePostId,
+            user_id: 999,
+            immediately_withdrawn: true,
+          },
+          null,
+          123
+        );
+
+        assert.true(refresh.calledOnce);
+
+        await pendingPage;
+        await settled();
+
+        assert.deepEqual(
+          this.controller.rootNodes.map((node) => node.post.id),
+          [survivingPost.id],
+          "does not append roots from the previous view"
+        );
+
+        assert.strictEqual(
+          this.controller.page,
+          0,
+          "preserves the refreshed page number"
+        );
+
+        assert.true(
+          this.controller.hasMoreRoots,
+          "preserves refreshed pagination availability"
+        );
+      } finally {
+        refresh.restore();
+      }
+    });
+  }
+
+  test("stale root pagination cannot clear a newer request's loading state", async function (assert) {
+    const topic = buildTopic(this.store, 724);
+    const requests = [];
+
+    this.controller.setProperties({
+      topic,
+      rootNodes: [],
+      page: 0,
+      hasMoreRoots: true,
+      sort: "top",
+      effectiveSort: "top",
+    });
+
+    pretender.get(
+      `/n/${topic.slug}/${topic.id}.json`,
+      (request) => {
+        requests.push(request);
+
+        return response({
+          roots: [],
+          page: requests.length === 1 ? 77 : 1,
+          has_more_roots: false,
+        });
+      },
+      true
+    );
+
+    const router = this.owner.lookup("service:router");
+    const refresh = sinon.stub(router, "refresh").resolves();
+
+    try {
+      const oldPage = this.controller.loadMoreRoots();
+
+      await waitUntil(() => requests.length === 1);
+
+      this.controller._onMessage(
+        {
+          type: "deleted",
+          id: 2001,
+          user_id: 999,
+          immediately_withdrawn: true,
+        },
+        null,
+        123
+      );
+
+      assert.false(
+        this.controller.loadingMore,
+        "invalidates the obsolete pagination request"
+      );
+
+      const newPage = this.controller.loadMoreRoots();
+
+      await waitUntil(() => requests.length === 2);
+
+      assert.true(this.controller.loadingMore);
+
+      pretender.resolve(requests[0]);
+      await oldPage;
+
+      assert.true(
+        this.controller.loadingMore,
+        "obsolete request cannot clear the newer loading state"
+      );
+
+      assert.strictEqual(this.controller.page, 0);
+      assert.true(this.controller.hasMoreRoots);
+
+      pretender.resolve(requests[1]);
+      await newPage;
+      await settled();
+
+      assert.false(this.controller.loadingMore);
+      assert.strictEqual(this.controller.page, 1);
+      assert.false(this.controller.hasMoreRoots);
+    } finally {
+      refresh.restore();
+    }
   });
 
   test("root pagination uses the effective sort", async function (assert) {

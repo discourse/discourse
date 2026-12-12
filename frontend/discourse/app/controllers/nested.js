@@ -106,6 +106,7 @@ export default class NestedController extends Controller {
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
+  #rootPaginationGeneration = 0;
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
@@ -251,6 +252,8 @@ export default class NestedController extends Controller {
       return;
     }
 
+    const generation = this.#rootPaginationGeneration;
+
     this.loadingMore = true;
     try {
       const nextPage = this.page + 1;
@@ -262,6 +265,10 @@ export default class NestedController extends Controller {
         `/n/${this.topic.slug}/${this.topic.id}.json?${query}`
       );
 
+      if (generation !== this.#rootPaginationGeneration) {
+        return;
+      }
+
       const newNodes = (data.roots || []).map((root) =>
         this.#processNode(root)
       );
@@ -271,9 +278,13 @@ export default class NestedController extends Controller {
       this.hasMoreRoots = data.has_more_roots || false;
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
-      popupAjaxError(e);
+      if (generation === this.#rootPaginationGeneration) {
+        popupAjaxError(e);
+      }
     } finally {
-      this.loadingMore = false;
+      if (generation === this.#rootPaginationGeneration) {
+        this.loadingMore = false;
+      }
     }
   }
 
@@ -674,6 +685,8 @@ export default class NestedController extends Controller {
   }
 
   unsubscribe() {
+    this.#invalidateRootPagination();
+
     if (this.#postEventsSubscribed) {
       this.appEvents.off(
         "nested-replies:post-registered",
@@ -987,6 +1000,11 @@ export default class NestedController extends Controller {
     return false;
   }
 
+  #invalidateRootPagination() {
+    this.#rootPaginationGeneration++;
+    this.loadingMore = false;
+  }
+
   async #handlePostChanged(data) {
     if (
       data.immediately_withdrawn &&
@@ -1001,6 +1019,7 @@ export default class NestedController extends Controller {
         }
       }
 
+      this.#invalidateRootPagination();
       this.nestedViewCache.removeTopic(this.topic.id);
       await this.router.refresh("topic.fromParams");
       return;
