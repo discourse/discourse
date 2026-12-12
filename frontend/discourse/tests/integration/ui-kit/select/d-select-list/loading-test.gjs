@@ -84,6 +84,47 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .dom(".test-suggested")
         .doesNotExist("the header changes with the rows it describes");
     });
+    test("DSelectList state is not pending after a pick clears a search below @minChars", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      const load = async (filter) => [
+        { id: 1, name: `${filter} one` },
+        { id: 2, name: `${filter} two` },
+      ];
+      await render(
+        <template>
+          <DSelectList
+            @debounce={{false}}
+            @load={{load}}
+            @minChars={{2}}
+            @onChange={{setHeld}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:listHeader as |state|>
+              <span class="test-pending">{{if state.pending "yes" "no"}}</span>
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+
+      await fillIn(input(), "an");
+      await click("[role='option']");
+
+      assert.deepEqual(held.value, [1], "precondition: the pick landed");
+      assert
+        .dom(input())
+        .hasValue("", "precondition: the pick cleared the search");
+      assert
+        .dom(".test-pending")
+        .hasText("no", "nothing loads below @minChars, so nothing is pending");
+
+      await fillIn(input(), "a");
+      assert
+        .dom(".test-pending")
+        .hasText("no", "a search still below @minChars is not pending either");
+    });
+
     test("DSelectList state separates a pending search from a showing skeleton", async function (assert) {
       const held = tracked([]);
       const setHeld = (next) => (held.value = next);
