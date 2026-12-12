@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
-import { click, triggerEvent, visit } from "@ember/test-helpers";
+import { click, focus, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const PARTICIPANT_ROW = "[data-link-name='live-participant-1-2']";
@@ -46,6 +47,38 @@ acceptance("Live participant context menu", function (needs) {
     await triggerEvent(PARTICIPANT_ROW, "contextmenu");
 
     assert.dom(MENU).doesNotExist("right-click does not open the menu either");
+  });
+
+  test("wide touch layouts offer both the ellipsis and right-click on iPadOS", async function (assert) {
+    const roomRow = "[data-link-name='live-room-1']";
+    const capabilities = getOwner(this).lookup("service:capabilities");
+    sinon.stub(capabilities, "touch").value(true);
+    sinon.stub(capabilities, "viewport").value({ sm: true });
+    sinon.stub(capabilities, "isIpadOS").value(true);
+    getOwner(this).lookup("service:live-webrtc").connectionStateFor = () =>
+      "connected";
+    await visit("/latest");
+
+    assert
+      .dom(roomRow + " .sidebar-section-hover-button")
+      .isVisible("the room button is available");
+    assert
+      .dom(PARTICIPANT_ROW + " .sidebar-section-hover-button")
+      .isVisible("the participant button is available");
+    await focus(roomRow);
+    await triggerEvent(roomRow, "contextmenu");
+    assert
+      .dom(".fk-d-menu[data-identifier='live-room-menu']")
+      .exists("right-click opens the room menu");
+    assert
+      .dom(".live-room-sidebar-context-menu button:focus")
+      .exists("focus moves from the room link into its menu");
+
+    await triggerEvent(PARTICIPANT_ROW, "contextmenu");
+
+    assert
+      .dom(MENU + " .live-participant-sidebar-context-menu__volume-slider")
+      .exists("the participant menu offers a volume control");
   });
 
   test("offers the menu for a room the user is connected to", async function (assert) {

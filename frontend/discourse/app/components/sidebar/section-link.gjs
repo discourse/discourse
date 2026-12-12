@@ -7,6 +7,7 @@ import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
+import onLongPress from "discourse/modifiers/on-long-press";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import SectionLabel from "./section-label.gjs";
@@ -65,6 +66,10 @@ export default class SectionLink extends Component {
 
   get wrapperClass() {
     let classNames = ["sidebar-section-link-wrapper"];
+
+    if (this.handlesLongPress) {
+      classNames.push("has-long-press-menu");
+    }
 
     if (this.hovering || this.hoverActionActive) {
       classNames.push("--hovering");
@@ -149,6 +154,23 @@ export default class SectionLink extends Component {
     }
   }
 
+  get hasContextMenu() {
+    return (
+      this.args.hoverType === "icon" &&
+      this.args.hoverValue === "ellipsis-vertical" &&
+      !!this.args.hoverAction
+    );
+  }
+
+  get handlesLongPress() {
+    return Boolean(
+      this.args.longPressOpensMenu &&
+      this.args.hoverValue &&
+      this.args.hoverAction &&
+      this.capabilities.touch
+    );
+  }
+
   get shouldRenderHoverAction() {
     if (!this.args.hoverValue) {
       return false;
@@ -173,6 +195,20 @@ export default class SectionLink extends Component {
       return;
     }
     this.hovering = false;
+  }
+
+  @action
+  openContextMenu(event) {
+    if (this.hasContextMenu && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.runHoverAction(event);
+    }
+  }
+
+  @action
+  openLongPressMenu(_element, event) {
+    this.runHoverAction(event);
   }
 
   @action
@@ -250,6 +286,13 @@ export default class SectionLink extends Component {
           this.revealActiveLink
           @scrollIntoView
           this.sidebarState.canScrollDownToActiveLink
+        }}
+        {{on "contextmenu" this.openContextMenu}}
+        {{onLongPress
+          null
+          this.openLongPressMenu
+          enabled=this.handlesLongPress
+          suppressLinkActivation=true
         }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}

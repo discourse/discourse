@@ -9,7 +9,10 @@ import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { bind } from "discourse/lib/decorators";
-import { getSidebarSectionContentId } from "discourse/lib/sidebar/helpers";
+import {
+  getSidebarSectionContentId,
+  openSidebarContextMenu,
+} from "discourse/lib/sidebar/helpers";
 import {
   linkDropEffectFor,
   WEB_LINK_ADOPTION,
@@ -367,7 +370,10 @@ export default class SidebarSection extends Component {
         }}
       >
         {{#unless @hideSectionHeader}}
-          <div class="sidebar-section-header-wrapper sidebar-row">
+          <div
+            class="sidebar-section-header-wrapper sidebar-row"
+            {{on "contextmenu" openSidebarContextMenu}}
+          >
             <SectionHeader
               @collapsable={{@collapsable}}
               @isActive={{this.isActive}}
@@ -404,6 +410,13 @@ export default class SidebarSection extends Component {
                   aria-label={{headerAction.title}}
                   class="sidebar-section-header-button btn-icon btn-flat"
                   data-sidebar-action-id={{headerAction.id}}
+                  data-sidebar-context-menu={{if
+                    (eq
+                      (or headerAction.icon @headerActionsIcon)
+                      "ellipsis-vertical"
+                    )
+                    "true"
+                  }}
                   disabled={{headerAction.disabled}}
                   title={{headerAction.title}}
                   type="button"
@@ -418,6 +431,7 @@ export default class SidebarSection extends Component {
             {{#if this.isMultipleHeaderActions}}
               <DMenu
                 class="sidebar-section-header-dropdown btn-flat"
+                data-sidebar-context-menu
                 @icon="ellipsis-vertical"
                 @identifier="sidebar-section-header-dropdown-menu"
                 @onRegisterApi={{this.onRegisterApi}}

@@ -4,6 +4,7 @@ import {
   find,
   render,
   rerender,
+  settled,
   triggerEvent,
   waitUntil,
 } from "@ember/test-helpers";
@@ -131,6 +132,62 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert.dom("a").hasAttribute("target", "_blank");
   });
 
+  test("right-click follows the current hover action on a sidebar link", async function (assert) {
+    setTouch(this.owner, false);
+    const icon = tracked("ellipsis-vertical");
+    const openMenu = (_event, onClose) => {
+      assert.step("menu");
+      onClose();
+    };
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{openMenu}}
+          @hoverType="icon"
+          @hoverValue={{icon.value}}
+          @linkName="test"
+          @route="discovery.latest"
+        />
+      </template>
+    );
+
+    const rightClick = () =>
+      find(".sidebar-section-link-content-text").dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+      );
+
+    assert.false(rightClick(), "the ellipsis menu replaces the native menu");
+    icon.value = "pencil";
+    await rerender();
+    assert.true(rightClick(), "a different hover action keeps the native menu");
+    assert.verifySteps(["menu"], "only the ellipsis action ran");
+  });
+
+  test("a hover callback controls the click event", async function (assert) {
+    setTouch(this.owner, false);
+    const hoverAction = (event, onClose) => {
+      assert.false(
+        event.defaultPrevented,
+        "the callback receives an uncanceled click"
+      );
+      assert.false(event.cancelBubble, "the callback controls propagation");
+      event.preventDefault();
+      onClose();
+    };
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{hoverAction}}
+          @hoverType="icon"
+          @hoverValue="pencil"
+          @href="/latest"
+        />
+      </template>
+    );
+    await click(".sidebar-section-hover-button");
+  });
+
   test("hover action is rendered on non-touch devices", async function (assert) {
     setTouch(this.owner, false);
 
@@ -152,14 +209,76 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert.dom(".sidebar-section-link-wrapper").hasClass("--hovering");
   });
 
+  test("a touch hold opens the sidebar link menu and consumes its release", async function (assert) {
+    setTouch(this.owner, true);
+    const openMenu = sinon.spy();
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{openMenu}}
+          @hoverType="icon"
+          @hoverValue="ellipsis-vertical"
+          @longPressOpensMenu={{true}}
+          @route="discovery.latest"
+        />
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    function dispatch(type, x = 0) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      event.touches = [{ clientX: x, clientY: 0 }];
+      return link.dispatchEvent(event);
+    }
+
+    dispatch("touchstart");
+    assert.true(dispatch("touchend"), "ordinary taps can follow the link");
+    dispatch("touchstart");
+    dispatch("touchmove", 30);
+    await settled();
+    assert.true(
+      openMenu.notCalled,
+      "tapping and scrolling leave the menu closed"
+    );
+
+    dispatch("touchstart");
+    dispatch("touchmove", 2);
+    assert.false(
+      dispatch("contextmenu"),
+      "the browser link menu is suppressed"
+    );
+    await settled();
+    assert.false(
+      dispatch("contextmenu"),
+      "the native menu stays suppressed after the hold fires"
+    );
+    assert.true(
+      openMenu.calledOnce,
+      "the hold and native contextmenu open the menu once"
+    );
+    assert.false(dispatch("touchend"), "releasing cannot activate the link");
+    assert.true(openMenu.calledOnce, "release does not reopen the menu");
+    assert.false(
+      dispatch("contextmenu"),
+      "a subsequent right-click opens the row menu"
+    );
+    assert.true(
+      openMenu.calledTwice,
+      "the independent right-click opens it once"
+    );
+  });
+
   test("hover action is not rendered on touch devices with a narrow viewport", async function (assert) {
     setTouch(this.owner, true);
     sinon
       .stub(this.owner.lookup("service:capabilities"), "viewport")
       .value({ sm: false });
 
+    const openMenu = () => assert.step("menu");
     const template = <template>
       <SectionLink
+        @hoverAction={{openMenu}}
         @hoverType="icon"
         @hoverValue="ellipsis-vertical"
         @linkName="test"
@@ -172,6 +291,11 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert
       .dom(".sidebar-section-hover-button")
       .doesNotExist("does not clutter the narrow layout with a button");
+    await triggerEvent(".sidebar-section-link", "contextmenu");
+    assert.verifySteps(
+      ["menu"],
+      "the hidden action is available by right-click"
+    );
   });
 
   test("hover action is rendered on touch devices with a wide viewport, without the hovering state", async function (assert) {

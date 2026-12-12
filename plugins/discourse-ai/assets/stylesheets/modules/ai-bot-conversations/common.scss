@@ -5,6 +5,11 @@
   display: none;
 }
 
+body:has(.sidebar-hamburger-dropdown)
+  .fk-d-menu[data-identifier="ai-conversation-menu"] {
+  z-index: z("header") + 1;
+}
+
 body.has-ai-conversations-sidebar {
   .sidebar-sections__back-to-forum {
     order: -1;

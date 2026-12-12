@@ -141,9 +141,17 @@ export default class BaseCustomSidebarSectionLink {
   get hoverValue() {}
 
   /**
+   * A row with an ellipsis-vertical hover icon also invokes this action on contextmenu.
    * @returns {Function} Action for hover button
    */
   get hoverAction() {}
+
+  /**
+   * @returns {boolean} Whether a touch long press opens the hover action menu.
+   */
+  get longPressOpensMenu() {
+    return false;
+  }
 
   /**
    * @returns {string} Title attribute for the hover button

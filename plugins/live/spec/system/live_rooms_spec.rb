@@ -88,6 +88,20 @@ describe "Live rooms" do
         expect(live_sidebar).to have_room(room.name)
       end
 
+      it "dismisses the room context menu when the same room is joined from the hamburger" do
+        page.current_window.resize_to(700, 800)
+        visit("/latest")
+        find(".btn-sidebar-toggle").click
+        link = live_sidebar.room_link(room.id)
+        link.right_click
+        expect(page).to have_css(".fk-d-menu[data-identifier='live-room-menu']")
+
+        link.click
+
+        expect(page).to have_css(".live-call-widget", text: room.name)
+        expect(page).to have_no_css(".fk-d-menu[data-identifier='live-room-menu']")
+      end
+
       it "hides private rooms from non-members even when they can create rooms" do
         private_room = Fabricate(:live_room, name: "Private Room", creator: admin, public: false)
 
