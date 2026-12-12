@@ -33,6 +33,24 @@ RSpec.describe DiscourseAi::Sentiment::SentimentAnalysisReport do
     expect { Report.cache(report) }.not_to raise_error
   end
 
+  it "only includes categories the viewer can see" do
+    restricted_category = Fabricate(:category)
+    restricted_category.set_permissions(admins: :full)
+    restricted_category.save!
+    restricted_post = Fabricate(:post, topic: Fabricate(:topic, category: restricted_category))
+    Fabricate(:sentiment_classification, target: restricted_post)
+    Fabricate(:sentiment_classification, target: post)
+
+    moderator_report = Report.find("sentiment_analysis", current_user: Fabricate(:moderator))
+    admin_report = Report.find("sentiment_analysis", current_user: admin)
+
+    expect(moderator_report.data.pluck(:category_name)).to contain_exactly(category.name)
+    expect(admin_report.data.pluck(:category_name)).to contain_exactly(
+      category.name,
+      restricted_category.name,
+    )
+  end
+
   it "selects decision results in grouped and overall reports without counting dedicated results" do
     SiteSetting.ai_sentiment_sentiment_classification_strategy = "decision_model"
     Fabricate(

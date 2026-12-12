@@ -8,6 +8,10 @@ RSpec.describe ProblemCheck::PatreonApiV1Deprecated do
     expect(described_class.new.call).to be_present
   end
 
+  it "does not warn with the default API version" do
+    expect(described_class.new.call).to be_blank
+  end
+
   it "does not warn when using API v2" do
     SiteSetting.patreon_api_version = "2"
     expect(described_class.new.call).to be_blank

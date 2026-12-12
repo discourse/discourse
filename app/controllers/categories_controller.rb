@@ -36,6 +36,7 @@ class CategoriesController < ApplicationController
   MAX_CATEGORIES_LIMIT = 25
   MAX_CATEGORY_SEARCH_TERM_LENGTH = 250
   MAX_CATEGORY_SEARCH_WORDS = 25
+  MAX_CATEGORY_SEARCH_IDS = 5_000
 
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
@@ -467,12 +468,8 @@ class CategoriesController < ApplicationController
           true
         end
       )
-    if params[:select_category_ids].is_a?(Array)
-      select_category_ids = params[:select_category_ids].map(&:presence)
-    end
-    if params[:reject_category_ids].is_a?(Array)
-      reject_category_ids = params[:reject_category_ids].map(&:presence)
-    end
+    select_category_ids = category_search_ids(:select_category_ids)
+    reject_category_ids = category_search_ids(:reject_category_ids)
     include_subcategories =
       if params[:include_subcategories].present?
         ActiveModel::Type::Boolean.new.cast(params[:include_subcategories])
@@ -713,6 +710,15 @@ class CategoriesController < ApplicationController
       ORDER BY #{priority} path
       LIMIT #{limit.to_i} OFFSET #{offset.to_i}
     SQL
+  end
+
+  def category_search_ids(key)
+    return if !params[key].is_a?(Array)
+
+    ids = params[key].flatten
+    raise Discourse::InvalidParameters.new(key) if ids.size > MAX_CATEGORY_SEARCH_IDS
+
+    ids.map(&:presence)
   end
 
   def merge_pending_custom_fields!(category, pending_custom_fields)

@@ -53,4 +53,56 @@ describe Chat::McpTools::ListMessages do
       described_class.call(arguments: { "channel_id" => private_channel.id }, request_context:)
     end.to raise_error(DiscourseMcp::ToolError)
   end
+
+  it "refuses a user who is not allowed to chat when guests can view public channels" do
+    SiteSetting.chat_allowed_groups = [
+      Group::AUTO_GROUPS[:staff],
+      Group::AUTO_GROUPS[:anonymous_users],
+    ].join("|")
+
+    expect do
+      described_class.call(arguments: { "channel_id" => channel.id }, request_context:)
+    end.to raise_error(DiscourseMcp::ToolError)
+  end
+end
+
+describe Chat::McpTools::ListChannels do
+  fab!(:user)
+
+  let(:request_context) do
+    instance_double(DiscourseMcp::RequestContext, user:, guardian: user.guardian)
+  end
+
+  it "refuses a user who is not allowed to chat" do
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff]
+
+    expect { described_class.call(arguments: {}, request_context:) }.to raise_error(
+      DiscourseMcp::ToolError,
+    )
+  end
+end
+
+describe Chat::McpTools::CreateMessage do
+  fab!(:user)
+  fab!(:channel, :chat_channel)
+
+  let(:request_context) do
+    instance_double(DiscourseMcp::RequestContext, user:, guardian: user.guardian)
+  end
+
+  it "refuses a user who is not allowed to chat" do
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff]
+    channel.add(user)
+
+    expect do
+      described_class.call(
+        arguments: {
+          "channel_id" => channel.id,
+          "message" => "hello",
+        },
+        request_context:,
+      )
+    end.to raise_error(DiscourseMcp::ToolError)
+    expect(channel.chat_messages).to be_empty
+  end
 end
