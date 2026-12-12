@@ -130,6 +130,83 @@ RSpec.describe "Nested view real-time updates" do
       expect(page).to have_content("Child reply to withdraw")
     end
 
+    it "preserves loaded root pages after withdrawal and recovery in another branch" do
+      additional_roots =
+        22.times.map do |index|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: user,
+            raw: "Additional root reply number #{index}",
+            reply_to_post_number: nil,
+          )
+        end
+
+      nested_view.visit_nested(topic, query: "sort=old")
+
+      expect(nested_view).to have_root_post(root_reply)
+      expect(nested_view).to have_post(child_reply)
+
+      page.execute_script('Discourse.lookup("controller:nested").loadMoreRoots()')
+
+      wait_for_browser_condition(<<~JS)
+        Discourse.lookup("controller:nested").page === 1
+      JS
+
+      expected_root_ids = [root_reply.id, *additional_roots.map(&:id)]
+
+      expect(
+        page.evaluate_script(
+          'Discourse.lookup("controller:nested").rootNodes.map((node) => node.post.id)',
+        ),
+      ).to eq(expected_root_ids)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(child_reply)
+
+      expect(
+        page.evaluate_script(
+          'Discourse.lookup("controller:nested").rootNodes.map((node) => node.post.id)',
+        ),
+      ).to eq(expected_root_ids)
+
+      expect(page.evaluate_script('Discourse.lookup("controller:nested").page')).to eq(1)
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(child_reply)
+
+      expect(
+        page.evaluate_script(
+          'Discourse.lookup("controller:nested").rootNodes.map((node) => node.post.id)',
+        ),
+      ).to eq(expected_root_ids)
+
+      expect(page.evaluate_script('Discourse.lookup("controller:nested").page')).to eq(1)
+    end
+
     it "does not reuse stale fetched children after withdrawal and recovery" do
       siblings =
         3.times.map do |index|

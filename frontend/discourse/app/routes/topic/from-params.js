@@ -332,11 +332,40 @@ export default class TopicFromParams extends DiscourseRoute {
   }
 
   async #hydrateNestedParams(topic, params, queryParams, data) {
-    const { sort, nestedParams, cacheKey } = this.#nestedRequestMeta(
+    const { sort, slug, nestedParams, cacheKey } = this.#nestedRequestMeta(
       topic,
       params,
       queryParams
     );
+
+    let rootData = data;
+
+    if (!data.target_post) {
+      const lastLoadedPage = this.controllerFor("nested").rootPageForRefresh(
+        topic.id,
+        data.sort || sort
+      );
+
+      // Refresh the loaded range before mounting the authoritative tree.
+      for (
+        let page = 1;
+        page <= lastLoadedPage && rootData.has_more_roots;
+        page++
+      ) {
+        const query = nestedQueryString({
+          page,
+          sort: data.effective_sort || sort,
+        });
+
+        const nextPage = await ajax(`/n/${slug}/${topic.id}.json?${query}`);
+
+        rootData = {
+          ...rootData,
+          ...nextPage,
+          roots: [...rootData.roots, ...nextPage.roots],
+        };
+      }
+    }
 
     this._restoringFromCache = null;
     params._nested = data.target_post
@@ -348,7 +377,7 @@ export default class TopicFromParams extends DiscourseRoute {
           store: this.store,
         })
       : processNestedRootResponse({
-          data,
+          data: rootData,
           params: { ...nestedParams, post_number: null },
           site: this.site,
           siteSettings: this.siteSettings,

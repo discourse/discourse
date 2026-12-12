@@ -107,6 +107,7 @@ export default class NestedController extends Controller {
   #messageBusChannel = null;
   #pendingPostIds = new Set();
   #viewGeneration = 0;
+  #rootRefreshRequest = null;
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
@@ -747,6 +748,20 @@ export default class NestedController extends Controller {
     }
   }
 
+  rootPageForRefresh(topicId, sort) {
+    const request = this.#rootRefreshRequest;
+
+    if (
+      request &&
+      String(request.topicId) === String(topicId) &&
+      request.sort === sort
+    ) {
+      return request.page;
+    }
+
+    return 0;
+  }
+
   readPosts(topicId, postNumbers) {
     if (this.topic?.id !== topicId) {
       return;
@@ -1026,9 +1041,27 @@ export default class NestedController extends Controller {
         }
       }
 
+      const request = this.contextMode
+        ? null
+        : {
+            topicId: this.topic.id,
+            sort: this.sort,
+            page: this.page,
+          };
+
+      this.#rootRefreshRequest = request;
+
       this.#invalidateViewRequests();
       this.nestedViewCache.removeTopic(this.topic.id);
-      await this.router.refresh("topic.fromParams");
+
+      try {
+        await this.router.refresh("topic.fromParams");
+      } finally {
+        if (this.#rootRefreshRequest === request) {
+          this.#rootRefreshRequest = null;
+        }
+      }
+
       return;
     }
 
