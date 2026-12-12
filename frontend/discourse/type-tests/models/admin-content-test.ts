@@ -36,8 +36,23 @@ type TextStatus =
 type TemplateData = {
   id: number;
   name: string;
+  locale: string | null;
   template: string;
   output_template: string | null;
+  localizations?: {
+    id: number;
+    locale: string;
+    translations: Record<
+      string,
+      {
+        label?: string;
+        description?: string;
+        placeholder?: string;
+        none_label?: string;
+        choices?: Record<string, string>;
+      }
+    >;
+  }[];
 };
 type PaletteData = {
   id: number;
@@ -458,8 +473,15 @@ expectTypeOf(template).toExtend<RestModel>();
 FormTemplate.create({ id: 84, name: "Bug report", template: "- type: input" });
 expectTypeOf(template.id).toEqualTypeOf<number>();
 expectTypeOf(template.name).toEqualTypeOf<string>();
+expectTypeOf(template.locale).toEqualTypeOf<string | null>();
 expectTypeOf(template.template).toEqualTypeOf<string>();
-expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<TemplateData[]>();
+expectTypeOf(template.output_template).toEqualTypeOf<string | null>();
+expectTypeOf(template.localizations).toEqualTypeOf<
+  TemplateData["localizations"]
+>();
+expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<
+  Omit<TemplateData, "localizations">[]
+>();
 expectTypeOf(
   FormTemplate.findById("84")
 ).resolves.toEqualTypeOf<TemplateData>();
@@ -488,12 +510,22 @@ FormTemplate.createOrUpdateTemplate({
   id: 84,
   name: "Bug report",
   template: "- type: input",
+  locale: "en",
+  output_template: "{{ answers.priority }}",
+  localizations: [
+    {
+      locale: "fr",
+      translations: { priority: { choices: { high: "Élevée" } } },
+    },
+    { id: 42, _destroy: true },
+  ],
 });
 expectTypeOf(
   FormTemplate.validateTemplate({
     id: 84,
     name: "Bug report",
     template: "- type: input",
+    output_template: "{{ answers.priority }}",
   })
 ).resolves.toEqualTypeOf<{
   form_template: { id: number | null; name: string; template: string };

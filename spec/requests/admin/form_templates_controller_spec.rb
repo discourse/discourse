@@ -86,7 +86,7 @@ RSpec.describe Admin::FormTemplatesController do
                    "- type: input\n  id: website\n  attributes:\n    label: Website or apps\n    description: |\n      Which website or app were you using when the bug happened?\n    placeholder: |\n      e.g. website URL, name of the app\n    validations:\n      required: true",
                }
 
-          expect(response.status).to eq(200)
+          expect(response.status).to eq(201)
         }.to change(FormTemplate, :count).by(1)
       end
     end
@@ -239,6 +239,23 @@ RSpec.describe Admin::FormTemplatesController do
         )
       end
 
+      it "previews an unchanged template whose tag group was deleted" do
+        template = Fabricate(:form_template, template: form_template_valid)
+        tag_group.destroy!
+
+        get "/admin/customize/form-templates/preview.json",
+            params: {
+              id: template.id,
+              name: template.name,
+              template: template.template,
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          YAML.safe_load(response.parsed_body.dig("form_template", "template")).first["choices"],
+        ).to eq([])
+      end
+
       it "rejects invalid templates" do
         get "/admin/customize/form-templates/preview.json",
             params: {
@@ -248,6 +265,272 @@ RSpec.describe Admin::FormTemplatesController do
 
         expect(response.status).to eq(422)
       end
+    end
+  end
+
+  describe "content localization" do
+    fab!(:french_admin) { Fabricate(:admin, locale: "fr") }
+    fab!(:moderator)
+    fab!(:english_template) do
+      Fabricate(
+        :form_template,
+        name: "Bug Report",
+        locale: "en",
+        template: "- type: input\n  id: summary\n  attributes:\n    label: Summary\n",
+      )
+    end
+    fab!(:french_localization) do
+      Fabricate(
+        :form_template_localization,
+        form_template: english_template,
+        translations: {
+          "summary" => {
+            "label" => "Résumé",
+          },
+        },
+      )
+    end
+
+    let(:base_path) { "/admin/customize/form-templates" }
+    let(:edit_path) { "#{base_path}/#{english_template.id}.json" }
+    let(:translations) { { "summary" => { "label" => "Zusammenfassung" } } }
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      sign_in(french_admin)
+    end
+
+    it "includes raw localization rows only on the authorized edit response" do
+      get edit_path
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("form_template")).to eq(
+        english_template.slice(:id, :name, :template, :locale).merge(
+          "localizations" => [french_localization.slice(:id, :locale, :translations)],
+        ),
+      )
+
+      queries = track_sql_queries { get "#{base_path}.json" }
+
+      expect(response.status).to eq(200)
+      listed =
+        response.parsed_body.fetch("form_templates").find { |row| row["id"] == english_template.id }
+      expect(listed).not_to have_key("localizations")
+      expect(queries.grep(/form_template_localizations/)).to be_empty
+    end
+
+    it "restricts editor reads and writes to administrators" do
+      sign_in(moderator)
+
+      get edit_path
+      expect(response.status).to eq(404)
+
+      put edit_path, params: { locale: "de" }, as: :json
+      expect(response.status).to eq(404)
+      expect(english_template.reload.locale).to eq("en")
+    end
+
+    it "creates a template and its translations using an explicit source language" do
+      post "#{base_path}.json",
+           params: {
+             name: "Feature Request",
+             template: english_template.template,
+             locale: "en",
+             localizations: [{ locale: "de", translations: }],
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body.fetch("form_template").keys).to contain_exactly(
+        "id",
+        "name",
+        "locale",
+        "template",
+      )
+      created = FormTemplate.find(response.parsed_body.dig("form_template", "id"))
+      expect(created.locale).to eq("en")
+      expect(created.localizations.pluck(:locale, :translations)).to eq([["de", translations]])
+    end
+
+    it "only assigns a source language to an existing legacy form when requested" do
+      legacy_path = "#{base_path}/#{form_template.id}.json"
+      get legacy_path
+      expect(response.parsed_body.fetch("form_template")).to include(
+        "locale" => nil,
+        "localizations" => [],
+      )
+
+      put legacy_path, params: { name: "Legacy form" }, as: :json
+      expect(response.status).to eq(200)
+      expect(form_template.reload.locale).to be_nil
+
+      put legacy_path, params: { locale: "fr" }, as: :json
+      expect(response.status).to eq(200)
+      expect(form_template.reload.locale).to eq("fr")
+    end
+
+    it "rolls back creation when translations are submitted without a known source language" do
+      expect do
+        post "#{base_path}.json",
+             params: {
+               name: "Feature Request",
+               template: english_template.template,
+               localizations: [{ locale: "de", translations: }],
+             },
+             as: :json
+      end.not_to change(FormTemplate, :count)
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body.fetch("errors").join).to include(
+        I18n.t("form_templates.errors.source_locale_required"),
+      )
+    end
+
+    it "upserts rows by id and preserves omitted rows until explicitly deleted" do
+      put edit_path, params: { localizations: [{ locale: "de", translations: }] }, as: :json
+      expect(response.status).to eq(200)
+      german = english_template.localizations.find_by!(locale: "de")
+      expect(german.translations).to eq(translations)
+
+      put edit_path, params: { localizations: [] }, as: :json
+      expect(response.status).to eq(200)
+      expect(english_template.reload.localizations.pluck(:id)).to contain_exactly(
+        french_localization.id,
+        german.id,
+      )
+
+      updated = { "summary" => { "label" => "Aperçu" } }
+      put edit_path,
+          params: {
+            localizations: [
+              { id: french_localization.id, locale: "fr", translations: updated },
+              { id: german.id, _destroy: true },
+            ],
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("form_template")).not_to have_key("localizations")
+      expect(english_template.reload.localizations.pluck(:id, :translations)).to eq(
+        [[french_localization.id, updated]],
+      )
+    end
+
+    it "requires a colliding translation to be removed in the same request when changing source language" do
+      put edit_path, params: { locale: "fr" }, as: :json
+      expect(response.status).to eq(422)
+      expect(english_template.reload.locale).to eq("en")
+
+      put edit_path,
+          params: {
+            locale: "fr",
+            localizations: [{ id: french_localization.id, _destroy: true }],
+          },
+          as: :json
+      expect(response.status).to eq(200)
+      expect(english_template.reload.locale).to eq("fr")
+      expect(english_template.localizations).to be_empty
+    end
+
+    it "rejects malformed and duplicate deltas without changing the source or stored rows" do
+      [
+        { locale: [] },
+        { localizations: { locale: "de", translations: } },
+        { localizations: ["not an object"] },
+        { localizations: [nil] },
+        { localizations: [{ locale: "de", translations: [] }] },
+        { localizations: [{ id: [], locale: "de", translations: }] },
+        { localizations: [{ id: french_localization.id, _destroy: "true" }] },
+        { localizations: [{ id: french_localization.id, _destroy: true, locale: "fr" }] },
+        { localizations: [{ locale: "de", translations: }, { locale: "de", translations: }] },
+        {
+          localizations: [
+            { id: french_localization.id, _destroy: true },
+            { id: french_localization.id.to_s, locale: "es", translations: },
+          ],
+        },
+      ].each do |bad_params|
+        put edit_path, params: { name: "Changed" }.merge(bad_params), as: :json
+        expect(response.status).to eq(400)
+      end
+
+      expect(english_template.reload.name).to eq("Bug Report")
+      expect(english_template.localizations.pluck(:id)).to eq([french_localization.id])
+    end
+
+    it "rolls back source edits and earlier localization operations when a later upsert is invalid" do
+      put edit_path,
+          params: {
+            name: "Changed",
+            localizations: [
+              { id: french_localization.id, _destroy: true },
+              { locale: "de", translations: },
+              { locale: "es", translations: { "summary" => { "required" => "true" } } },
+            ],
+          },
+          as: :json
+
+      expect(response.status).to eq(422)
+      expect(english_template.reload.name).to eq("Bug Report")
+      expect(english_template.localizations.pluck(:id)).to eq([french_localization.id])
+    end
+
+    it "rejects upserts that reuse a stored locale without its id" do
+      put edit_path,
+          params: {
+            name: "Changed",
+            localizations: [{ locale: "fr", translations: }],
+          },
+          as: :json
+
+      expect(response.status).to eq(422)
+      expect(english_template.reload.name).to eq("Bug Report")
+      expect(english_template.localizations.pluck(:id)).to eq([french_localization.id])
+    end
+
+    it "rejects localization ids belonging to another form template" do
+      put "#{base_path}/#{form_template.id}.json",
+          params: {
+            locale: "en",
+            localizations: [{ id: french_localization.id, _destroy: true }],
+          },
+          as: :json
+
+      expect(response.status).to eq(404)
+      expect(form_template.reload.locale).to be_nil
+      expect(french_localization.reload.form_template_id).to eq(english_template.id)
+    end
+
+    it "ignores localization params when disabled and hides stored rows from the editor" do
+      SiteSetting.content_localization_enabled = false
+      put edit_path,
+          params: {
+            locale: "de",
+            localizations: [{ id: french_localization.id, _destroy: true }],
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(english_template.reload.locale).to eq("en")
+      expect(english_template.localizations.pluck(:id)).to eq([french_localization.id])
+
+      get edit_path
+      expect(response.parsed_body.fetch("form_template")).not_to have_key("localizations")
+    end
+
+    it "previews the edited source YAML using the public response shape without localization" do
+      get "#{base_path}/preview.json",
+          params: {
+            id: english_template.id,
+            name: english_template.name,
+            template: "- type: input\n  id: summary\n  attributes:\n    label: Subject line\n",
+          }
+
+      expect(response.status).to eq(200)
+      served = response.parsed_body.fetch("form_template")
+      expect(served.keys).to contain_exactly("id", "name", "template")
+      expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Subject line")
+      expect(english_template.reload.template).to include("label: Summary")
     end
   end
 end

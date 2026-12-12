@@ -10051,6 +10051,21 @@ en:
               description: "For input fields, you can specify the type of input that should be expected (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Preview Template"
+        localizations:
+          title: "Translations"
+          description: "Translate the text users see when filling out this form. The form’s structure and the resulting post still use the source template."
+          source_language: "Source language"
+          source_language_description: "Select the language of the form template above before adding translations."
+          unknown_source_language: "Unknown"
+          language: "Translation language"
+          translation_text: "Translated text (JSON)"
+          example: 'Use the field IDs and choice values from the source template. You can translate label, description, placeholder, none_label, and choice labels. For example, if the field ID is "priority" and the choice value is "High":'
+          add: "Add translation"
+          remove: "Remove translation"
+          invalid_language: "Choose a translation language that differs from the source language."
+          duplicate_language: "This language already has a translation."
+          invalid_translations: "Enter a JSON object with field IDs and non-empty translated text. Follow the example above, or use Remove translation to delete an existing translation."
+          too_long: "Use no more than %{count} characters of JSON per translation."
         field_placeholders:
           validations: "enter validations here"
           id: "enter-id-here"

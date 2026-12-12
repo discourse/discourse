@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class FormTemplate < ActiveRecord::Base
+  include Localizable
+
   validates :name,
             presence: true,
             uniqueness: true,
@@ -24,61 +26,121 @@ class FormTemplate < ActiveRecord::Base
   has_many :category_form_templates, dependent: :destroy
   has_many :categories, through: :category_form_templates
 
-  class NotAllowed < StandardError
+  # Keep normalized locale matches stable when more than one regional variant exists.
+  has_many :localizations,
+           -> { order(:locale) },
+           class_name: "FormTemplateLocalization",
+           dependent: :destroy,
+           inverse_of: :form_template
+
+  validates :locale,
+            inclusion: {
+              in: -> { LocaleSiteSetting.supported_locales },
+            },
+            length: {
+              maximum: 20,
+            },
+            allow_nil: true
+
+  def save_with_localizations!(attributes, changes)
+    transaction do
+      lock! if persisted?
+      assign_attributes(attributes)
+      save!
+
+      apply_localization_changes!(changes) if changes.present?
+      validate_source_locale_change! if saved_change_to_locale? && locale.present?
+    end
   end
 
   def fields
-    YAML
-      .safe_load(template)
-      .each { |field| field.delete("validations") unless field["validations"].is_a?(Hash) }
+    parsed_fields.each do |field|
+      field.delete("validations") unless field["validations"].is_a?(Hash)
+    end
   end
 
-  def process!(guardian)
-    parsed_template = YAML.safe_load(template)
+  def parsed_fields
+    YAML.safe_load(template)
+  end
 
-    tag_group_names = parsed_template.map { |f| f["tag_group"] }.compact.map(&:downcase).uniq
-
+  def processed_template(guardian, fields: parsed_fields)
+    tag_group_names =
+      fields
+        .filter_map { |field| field["tag_group"]&.downcase if field["type"] == "tag-chooser" }
+        .uniq
     tag_groups =
-      TagGroup
-        .includes(:base_tags)
-        .visible(guardian)
-        .where("lower(name) IN (?)", tag_group_names)
-        .index_by { |tg| tg.name }
-
-    parsed_template.map! do |form_field|
-      next form_field unless form_field["tag_group"]
-
-      tag_group_name = form_field["tag_group"]
-      tags = tag_groups[tag_group_name].base_tags
-      ordered_field = {}
-
-      tags =
-        tags.sort_by do |t|
-          # Transform the name to the displayed value before ordering
-          display = t.description.presence || t.name.tr("-", " ").upcase
-          display
-        end
-
-      form_field.each do |key, value|
-        ordered_field[key] = value
-
-        ordered_field["choices"] = tags.map { |t| { "id" => t.id, "name" => t.name } } if key ==
-          "id"
+      if tag_group_names.empty?
+        {}
+      else
+        TagGroup
+          .visible(guardian)
+          .includes(:base_tags)
+          .where_name(tag_group_names)
+          .index_by { |group| group.name.downcase }
       end
 
-      ordered_field["attributes"] ||= {}
-      ordered_field["attributes"]["tag_group"] = tag_group_name
-      translated_tags = tags.select { |t| t.description }.to_h { |t| [t.name, t.description] }
-      ordered_field["attributes"]["tag_choices"] = translated_tags
+    YAML.dump(
+      fields.map do |field|
+        next field if field["type"] != "tag-chooser" || field["tag_group"].blank?
 
-      ordered_field
-    end
+        group = tag_groups[field["tag_group"]&.downcase]
+        tags =
+          (group&.base_tags || []).sort_by do |tag|
+            tag.description.presence || tag.name.tr("-", " ").upcase
+          end
+        attributes =
+          (field["attributes"] || {}).merge(
+            "tag_group" => group&.name,
+            "tag_choices" =>
+              tags.filter_map { |tag| [tag.name, tag.description] if tag.description }.to_h,
+          )
 
-    self.template = YAML.dump(parsed_template)
-    self
+        processed_field =
+          field.merge(
+            "choices" => tags.map { |tag| { "id" => tag.id, "name" => tag.name } },
+            "attributes" => attributes,
+          )
+        # An unavailable group must not make the form impossible to submit.
+        if !group && field["validations"].is_a?(Hash)
+          processed_field["validations"] = field["validations"].except("required")
+        end
+        processed_field
+      end,
+    )
+  end
+
+  def field_translations(fields: parsed_fields)
+    return if !ContentLocalization.show_translated_form_template?(self)
+
+    get_localization(fallback: false)&.translations_for(fields).presence
   end
 
   private
+
+  def apply_localization_changes!(changes)
+    existing = localizations.index_by(&:id)
+    removals, upserts = changes.partition { |change| change[:_destroy] }
+    removals.each { |change| existing.fetch(change[:id]) { raise Discourse::NotFound }.destroy! }
+    upserts.each do |change|
+      localization =
+        if change[:id]
+          existing.fetch(change[:id]) { raise Discourse::NotFound }
+        else
+          localizations.build
+        end
+      localization.update!(change.slice(:locale, :translations))
+    end
+  end
+
+  def validate_source_locale_change!
+    if localizations
+         .reorder(nil)
+         .pluck(:locale)
+         .any? { |target| LocaleNormalizer.is_same?(locale, target) }
+      errors.add(:locale, I18n.t("form_templates.errors.source_locale_has_translation"))
+      raise ActiveRecord::RecordInvalid.new(self)
+    end
+  end
 
   def validate_output_template
     FormTemplate::OutputRenderer.parse(output_template) if output_template.present?
@@ -95,6 +157,7 @@ end
 # Table name: form_templates
 #
 #  id              :bigint           not null, primary key
+#  locale          :string(20)
 #  name            :string           not null
 #  output_template :text
 #  template        :text             not null

@@ -2,9 +2,11 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import FormTemplate from "discourse/admin/models/form-template";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DHighlightedCode from "discourse/ui-kit/d-highlighted-code";
 import DModal from "discourse/ui-kit/d-modal";
@@ -24,10 +26,17 @@ export default class CustomizeFormTemplateViewModal extends Component {
   }
 
   @action
+  async loadPreview() {
+    const { id, name, template } = this.args.model;
+    const result = await FormTemplate.validateTemplate({ id, name, template });
+    return result.form_template.template;
+  }
+
+  @action
   editTemplate() {
     this.router.transitionTo(
       "adminCustomizeFormTemplates.edit",
-      this.args.model
+      this.args.model.id
     );
   }
 
@@ -65,7 +74,11 @@ export default class CustomizeFormTemplateViewModal extends Component {
           />
         </div>
         {{#if this.showPreview}}
-          <Wrapper @id={{@model.id}} />
+          <DAsyncContent @asyncData={{this.loadPreview}}>
+            <:content as |content|>
+              <Wrapper @content={{content}} />
+            </:content>
+          </DAsyncContent>
         {{else}}
           <DHighlightedCode @code={{@model.template}} @lang="yaml" />
         {{/if}}

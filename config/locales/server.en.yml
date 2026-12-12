@@ -6832,6 +6832,10 @@ en:
       reserved_id: "has a reserved keyword as id: %{id}"
       unsafe_description: "has an unsafe HTML description"
       invalid_tag_group: "has invalid tag group: %{tag_group_name}"
+      invalid_translations: "must contain only valid text for fields and choices in the source form template"
+      source_locale_required: "requires a source language to be set on the form template"
+      source_locale_has_translation: "matches an existing translation; remove that translation before selecting this source language"
+      locale_same_as_source: "is already the source language of this form template"
 
   emoji:
     export:

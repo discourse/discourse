@@ -9,16 +9,49 @@ import CodeEditor from "discourse/components/code-editor";
 import Form from "discourse/components/form";
 import FormTemplateFormPreview from "discourse/components/modal/form-template-form-preview";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { deepEqual } from "discourse/lib/object";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
+import Localizations, { baseLocale } from "./localizations.gjs";
 
+const MAX_TRANSLATION_LENGTH = 150_000;
 const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
+const TRANSLATABLE_COPY = ["label", "description", "placeholder", "none_label"];
+
+function hasEntries(value) {
+  return (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value).length > 0
+  );
+}
+
+function isNonBlankString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isTranslationOverlay(value) {
+  return (
+    hasEntries(value) &&
+    Object.values(value).every(
+      (field) =>
+        hasEntries(field) &&
+        Object.entries(field).every(([key, text]) =>
+          key === "choices"
+            ? hasEntries(text) && Object.values(text).every(isNonBlankString)
+            : TRANSLATABLE_COPY.includes(key) && isNonBlankString(text)
+        )
+    )
+  );
+}
 
 export default class FormTemplateForm extends Component {
   @service router;
   @service dialog;
   @service modal;
+  @service siteSettings;
 
   @tracked formSubmitted = false;
   @tracked templateContent = this.args.model?.template || "";
@@ -26,6 +59,19 @@ export default class FormTemplateForm extends Component {
   @tracked templateName = this.args.model?.name || "";
 
   @tracked showFormTemplateFormPreview;
+  @tracked localizationErrors = {};
+  @tracked localizationRows = (this.args.model?.localizations ?? []).map(
+    (localization) => ({
+      key: `saved-${localization.id}`,
+      locale: localization.locale,
+      text: JSON.stringify(localization.translations, null, 2),
+      original: localization,
+    })
+  );
+  @tracked
+  sourceLocale = this.args.model?.id
+    ? this.args.model.locale
+    : this.siteSettings.default_locale;
 
   outputLanguageOptions = {
     base: "text",
@@ -89,7 +135,10 @@ export default class FormTemplateForm extends Component {
       icon: "fab-markdown",
     },
   ];
+
+  #nextLocalizationKey = 0;
   #outputForm = null;
+  #removedLocalizations = [];
 
   get outputAnswerExample() {
     return OUTPUT_ANSWER_EXAMPLE;
@@ -110,6 +159,38 @@ export default class FormTemplateForm extends Component {
     );
   }
 
+  get showLocalizations() {
+    return this.siteSettings.content_localization_enabled;
+  }
+
+  @action
+  addLocalization() {
+    this.localizationRows = [
+      ...this.localizationRows,
+      { key: `new-${this.#nextLocalizationKey++}`, locale: null, text: "" },
+    ];
+  }
+
+  @action
+  removeLocalization(row) {
+    if (row.original) {
+      this.#removedLocalizations.push({ id: row.original.id, _destroy: true });
+    }
+    this.localizationRows = this.localizationRows.filter(
+      ({ key }) => key !== row.key
+    );
+  }
+
+  @action
+  updateLocalization(key, property, value) {
+    this.localizationRows = this.localizationRows.map((row) =>
+      row.key === key ? { ...row, [property]: value } : row
+    );
+    if (this.localizationErrors[key]) {
+      this.localizationErrors = { ...this.localizationErrors, [key]: null };
+    }
+  }
+
   @action
   registerOutputForm(api) {
     this.#outputForm = api;
@@ -117,8 +198,8 @@ export default class FormTemplateForm extends Component {
 
   @action
   onSubmit() {
-    if (!this.formSubmitted) {
-      this.formSubmitted = true;
+    if (this.formSubmitted) {
+      return;
     }
 
     const postData = {
@@ -128,9 +209,23 @@ export default class FormTemplateForm extends Component {
     };
 
     if (this.isEditing) {
-      postData["id"] = this.args.model.id;
+      postData.id = this.args.model.id;
     }
 
+    if (this.showLocalizations) {
+      const localizations = this.#localizationChanges();
+      if (!localizations) {
+        return;
+      }
+      if (localizations.length) {
+        postData.localizations = localizations;
+      }
+      if (this.sourceLocale && this.sourceLocale !== this.args.model?.locale) {
+        postData.locale = this.sourceLocale;
+      }
+    }
+
+    this.formSubmitted = true;
     FormTemplate.createOrUpdateTemplate(postData)
       .then(() => {
         this.formSubmitted = false;
@@ -196,6 +291,73 @@ export default class FormTemplateForm extends Component {
         this.showFormTemplateFormPreview = true;
       })
       .catch(popupAjaxError);
+  }
+
+  #localizationChanges() {
+    const changes = [...this.#removedLocalizations];
+    const errors = {};
+
+    for (const { key, locale, text, original } of this.localizationRows) {
+      if (
+        original?.locale === locale &&
+        text === JSON.stringify(original.translations, null, 2)
+      ) {
+        continue;
+      }
+
+      if (text.length > MAX_TRANSLATION_LENGTH) {
+        errors[key] = i18n("admin.form_templates.localizations.too_long", {
+          count: MAX_TRANSLATION_LENGTH,
+        });
+        continue;
+      }
+
+      let translations;
+      try {
+        translations = JSON.parse(text);
+      } catch {
+        // The overlay shape check handles invalid and blank JSON together.
+      }
+
+      // Formatting alone must not revalidate an otherwise untouched overlay.
+      if (
+        original?.locale === locale &&
+        deepEqual(original.translations, translations)
+      ) {
+        continue;
+      }
+
+      if (
+        !locale ||
+        !this.sourceLocale ||
+        baseLocale(locale) === baseLocale(this.sourceLocale)
+      ) {
+        errors[key] = i18n(
+          "admin.form_templates.localizations.invalid_language"
+        );
+      } else if (
+        this.localizationRows.some(
+          (row) => row.key !== key && row.locale === locale
+        )
+      ) {
+        errors[key] = i18n(
+          "admin.form_templates.localizations.duplicate_language"
+        );
+      } else if (!isTranslationOverlay(translations)) {
+        errors[key] = i18n(
+          "admin.form_templates.localizations.invalid_translations"
+        );
+      } else {
+        changes.push({
+          ...(original && { id: original.id }),
+          locale,
+          translations,
+        });
+      }
+    }
+
+    this.localizationErrors = errors;
+    return Object.keys(errors).length ? null : changes;
   }
 
   <template>
@@ -283,6 +445,19 @@ export default class FormTemplateForm extends Component {
           </field.Control>
         </form.Field>
       </Form>
+
+      {{#if this.showLocalizations}}
+        <Localizations
+          @errors={{this.localizationErrors}}
+          @localizations={{this.localizationRows}}
+          @onAdd={{this.addLocalization}}
+          @onChange={{this.updateLocalization}}
+          @onRemove={{this.removeLocalization}}
+          @onSourceLocaleChange={{fn (mut this.sourceLocale)}}
+          @originalSourceLocale={{@model.locale}}
+          @sourceLocale={{this.sourceLocale}}
+        />
+      {{/if}}
 
       <div class="footer-buttons">
         <DButton

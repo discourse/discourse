@@ -14,13 +14,19 @@ class FormTemplatesController < ApplicationController
   def show
     params.require(:id)
 
-    template = accessible_form_templates.find_by(id: params[:id])
-
+    templates = accessible_form_templates
+    templates = templates.includes(:localizations) if SiteSetting.content_localization_enabled
+    template = templates.find_by(id: params[:id])
     raise Discourse::NotFound if template.nil?
 
-    template.process!(guardian)
-
-    render_serialized(template, FormTemplateSerializer, root: "form_template")
+    fields = template.parsed_fields
+    render_serialized(
+      template,
+      FormTemplateSerializer,
+      root: "form_template",
+      processed_template: template.processed_template(guardian, fields:),
+      field_translations: template.field_translations(fields:),
+    )
   end
 
   def render_output
