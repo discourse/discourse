@@ -565,7 +565,10 @@ class PostDestroyer
 
     if post_ids.present?
       PostReply.where(reply_post_id: @post.id).delete_all
-      Post.where(id: post_ids).each { |p| p.update_column :reply_count, p.replies.count }
+      Post
+        .with_deleted
+        .where(id: post_ids)
+        .each { |p| p.update_column :reply_count, p.replies.count }
     end
   end
 

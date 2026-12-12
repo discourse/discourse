@@ -225,6 +225,96 @@ RSpec.describe PostDestroyer do
       expect(reply.custom_fields[Post::NOTICE]).to be_nil
     end
 
+    shared_examples "restored reply relationships" do |withdraw_first, recover_first|
+      it "restores reply relationships when withdrawing #{withdraw_first} first and recovering #{recover_first} first" do
+        parent = create_post(topic: post.topic, user: trusted_author)
+
+        child =
+          create_post(
+            topic: post.topic,
+            user: trusted_author,
+            reply_to_post_number: parent.post_number,
+          )
+
+        expect(parent.reload.reply_count).to eq(1)
+        expect(parent.replies.pluck(:id)).to eq([child.id])
+
+        withdrawal_order = withdraw_first == :parent ? [parent, child] : [child, parent]
+
+        withdrawal_order.each { |reply| PostDestroyer.new(trusted_author, reply.reload).destroy }
+
+        expect(parent.reload).to be_trashed
+        expect(child.reload).to be_trashed
+
+        recovery_order = recover_first == :parent ? [parent, child] : [child, parent]
+
+        recovery_order.each { |reply| PostDestroyer.new(trusted_author, reply.reload).recover }
+
+        expect(parent.reload).not_to be_trashed
+        expect(child.reload).not_to be_trashed
+        expect(child.reply_to_post_number).to eq(parent.post_number)
+
+        expect(parent.replies.pluck(:id)).to eq([child.id])
+        expect(parent.post_replies.count).to eq(1)
+        expect(parent.reply_count).to eq(1)
+      end
+    end
+
+    include_examples "restored reply relationships", :parent, :parent
+    include_examples "restored reply relationships", :parent, :child
+    include_examples "restored reply relationships", :child, :parent
+    include_examples "restored reply relationships", :child, :child
+
+    it "restores quoted reply relationships when the quoted post is recovered last" do
+      parent = create_post(topic: post.topic, user: trusted_author)
+
+      child =
+        create_post(
+          topic: post.topic,
+          user: trusted_author,
+          raw:
+            "[quote=\"#{parent.user.username}, post:#{parent.post_number}, topic:#{parent.topic_id}\"]\nquoted content\n[/quote]\nA quoted reply",
+        )
+
+      expect(child.reply_to_post_number).to be_nil
+      expect(parent.reload.reply_count).to eq(1)
+      expect(parent.replies.pluck(:id)).to eq([child.id])
+
+      PostDestroyer.new(trusted_author, parent.reload).destroy
+      PostDestroyer.new(trusted_author, child.reload).destroy
+
+      PostDestroyer.new(trusted_author, child.reload).recover
+      PostDestroyer.new(trusted_author, parent.reload).recover
+
+      expect(parent.reload.replies.pluck(:id)).to eq([child.id])
+      expect(parent.post_replies.count).to eq(1)
+      expect(parent.reply_count).to eq(1)
+    end
+
+    it "does not restore reply relationships to moderator-deleted parents during author recovery" do
+      parent = create_post(topic: post.topic, user: trusted_author)
+
+      child =
+        create_post(
+          topic: post.topic,
+          user: trusted_author,
+          reply_to_post_number: parent.post_number,
+        )
+
+      expect(parent.post_replies.count).to eq(1)
+
+      PostDestroyer.new(moderator, parent.reload).destroy
+      PostDestroyer.new(trusted_author, child.reload).destroy
+
+      PostDestroyer.new(trusted_author, child.reload).recover
+
+      expect(child.reload).not_to be_trashed
+      expect(parent.reload).to be_trashed
+      expect(parent.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(parent.post_replies.count).to eq(0)
+      expect(parent.reply_count).to eq(0)
+    end
+
     it "records an immediate withdrawal and removes its marker on recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
 
