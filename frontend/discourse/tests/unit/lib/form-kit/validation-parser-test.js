@@ -24,6 +24,23 @@ module("Unit | Lib | FormKit | ValidationParser", function (hooks) {
     assert.deepEqual(rules.startsWith, { prefix: "@" });
   });
 
+  test("date rules", function (assert) {
+    const rules = ValidationParser.parse(
+      "dateAfterOrEqual:0002-05-22|dateBeforeOrEqual:1994-12-31"
+    );
+
+    assert.strictEqual(
+      rules.dateAfterOrEqual.date.getFullYear(),
+      2,
+      "keeps years below 100"
+    );
+    assert.deepEqual(
+      rules.dateBeforeOrEqual.date,
+      new Date(1994, 11, 31),
+      "preserves the rollover to January 1 in Pacific/Kiritimati"
+    );
+  });
+
   test("endsWith", function (assert) {
     const rules = ValidationParser.parse("endsWith:.com");
 
