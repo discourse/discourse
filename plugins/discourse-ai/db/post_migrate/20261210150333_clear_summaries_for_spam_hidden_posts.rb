@@ -3,7 +3,7 @@
 class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
   def up
     # Bulk hides leave hidden_at untouched and can preserve an earlier moderation reason.
-    # Action 30 records a silence and reason 3 is the new-user spam threshold.
+    # Actions 30 and 60 are silences before and after clearing penalty history. Reason 3 is new-user spam.
     execute <<~SQL
       DELETE FROM ai_summaries
       WHERE target_type = 'Topic'
@@ -15,7 +15,7 @@ class ClearSummariesForSpamHiddenPosts < ActiveRecord::Migration[8.1]
               posts.hidden_at IS NULL OR posts.hidden_reason_id = 3
               OR EXISTS (
                 SELECT 1 FROM user_histories
-                WHERE target_user_id = posts.user_id AND action = 30
+                WHERE target_user_id = posts.user_id AND action IN (30, 60)
               )
             )
             AND (posts.deleted_at IS NULL OR posts.deleted_at >= ai_summaries.updated_at)
