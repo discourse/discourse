@@ -99,6 +99,7 @@ class ReviewablePost < Reviewable
   end
 
   def perform_reject_and_keep_deleted(performed_by, _args)
+    revoke_author_recovery(performed_by)
     create_result(:success, :rejected, [created_by_id], false)
   end
 

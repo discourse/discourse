@@ -3,6 +3,42 @@
 RSpec.describe ReviewablePost do
   fab!(:admin)
 
+  describe "immediate author withdrawal and moderation" do
+    fab!(:author, :user)
+    fab!(:withdrawal_group, :group)
+
+    before do
+      withdrawal_group.add(author)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = withdrawal_group.id.to_s
+      SiteSetting.delete_removed_posts_after = 24
+    end
+
+    it "prevents author recovery when a moderator rejects and keeps a withdrawn post deleted" do
+      reply = create_post(topic: create_post.topic, user: author)
+
+      SiteSetting.review_every_post = true
+      reviewable = described_class.queue_for_review(reply)
+
+      UserSilencer.silence(author, admin, post_id: reply.id)
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reviewable.reload).to be_pending
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(true)
+
+      expect(reviewable.perform(admin, :reject_and_keep_deleted)).to be_success
+
+      expect(reviewable.reload).to be_rejected
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+
+      expect(Guardian.new(admin).can_recover_post?(reply)).to eq(true)
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
+    end
+  end
+
   describe "#actions_for" do
     it "requires classification for rejecting or restricting the submitted post" do
       post = Fabricate(:post)

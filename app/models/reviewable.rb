@@ -1082,6 +1082,17 @@ class Reviewable < ActiveRecord::Base
 
   protected
 
+  def revoke_author_recovery(performed_by)
+    return if performed_by.is_system_user?
+
+    post = target_post
+    return unless post&.trashed?
+    return unless post.user_id && post.deleted_by_id == post.user_id
+
+    post.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED] = true
+    post.save_custom_fields
+  end
+
   def increment_version!(version = nil)
     version_result = nil
 

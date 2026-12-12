@@ -414,15 +414,6 @@ class ReviewableFlaggedPost < Reviewable
 
   protected
 
-  def revoke_author_recovery(performed_by)
-    return if performed_by.is_system_user?
-    return unless post&.trashed?
-    return unless post.user_id && post.deleted_by_id == post.user_id
-
-    post.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED] = true
-    post.save_custom_fields
-  end
-
   def agree(performed_by, args)
     actions =
       PostAction
