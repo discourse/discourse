@@ -6,7 +6,7 @@ import { service } from "@ember/service";
 import loadCodemirrorEditor from "discourse/lib/load-codemirror";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { i18n } from "discourse-i18n";
-import { loadExpressionLanguage } from "../../../lib/workflows/expression-language/index.js";
+import { loadExpressionLanguage } from "../../../lib/workflows/expression-language/index.ts";
 
 export default class VariableInput extends Component {
   @service workflowsNodeTypes;

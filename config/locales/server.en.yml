@@ -1080,24 +1080,6 @@ en:
         Your request to enter @%{group_name} has been accepted and you are now a member.
 
   education:
-    until_posts:
-      one: "%{count} post"
-      other: "%{count} posts"
-
-    "new-topic": |
-      Thanks for contributing to %{site_name}!
-
-      Before you post, please select a category or tag to group this topic with related discussions so that it's easy for others to find it.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
-    "new-reply": |
-      Thanks for contributing to %{site_name}!
-
-      Remember, we're all real people. Please be kind to your fellow community members.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
     dominating_topic: You've posted a lot in this topic! Consider giving others an opportunity to participate, too.
 
     get_a_room:
@@ -2325,7 +2307,7 @@ en:
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     allow_duplicate_topic_titles_category: "Allow topics with identical, duplicate titles if the category is different. {{setting:allow_duplicate_topic_titles}} must be disabled."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
+    educate_until_posts: "Wait until a user has made (n) posts before showing reply nudges in the composer, such as suggesting a personal message or pointing out they've posted a lot in a topic."
     title: "The name of this site. Visible to all visitors including anonymous users. Note that changing this title may send a prompt to users of the PWA asking them to either update or uninstall the app."
     site_description: "Describe this site in one sentence. Visible to all visitors including anonymous users."
     short_site_description: "Short description in a few words. Visible to all visitors including anonymous users."
@@ -3414,6 +3396,7 @@ en:
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
     user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
+    enable_command_center: "Enable the Command Center keyboard shortcut (Cmd+K / Ctrl+K) to jump to routes, run contextual actions, and search Discourse."
     enable_generated_llms_txt: "Generates a concise /llms.txt when no custom file is uploaded. The document describes public discovery routes, the preferred Discourse MCP interface, and responsible agent access. To tune automated access, configure {{setting:slow_down_crawler_user_agents}} and {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Serve supported topics and topic lists as Markdown through .md URLs and requests with an Accept: text/markdown header. Normal visibility and profile privacy rules always apply."
 
@@ -3952,6 +3935,7 @@ en:
       invalid: "is invalid."
       not_allowed: "is not allowed from that email provider. Please use another email address."
       blocked: "is not allowed."
+      alias_taken: "is an alias of an address already in use."
       revoked: "Won't be sending emails to '%{email}' until %{date}."
       does_not_exist: "N/A"
     website:

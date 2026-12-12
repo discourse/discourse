@@ -36,6 +36,7 @@ class Auth::DefaultCurrentUserProvider
   USER_API_KEY = "HTTP_USER_API_KEY"
   USER_API_CLIENT_ID = "HTTP_USER_API_CLIENT_ID"
   API_KEY_ENV = "_DISCOURSE_API"
+  SCOPED_API_KEY_ENV = "_DISCOURSE_SCOPED_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
@@ -510,6 +511,8 @@ class Auth::DefaultCurrentUserProvider
       end
 
       return nil if !api_key.request_allowed?(@env)
+
+      @env[SCOPED_API_KEY_ENV] = scopes.present?
 
       user =
         if api_key.user

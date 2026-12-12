@@ -247,7 +247,7 @@ class ChatSetupInit {
 
       document.body.classList.add("chat-enabled");
 
-      this.chatService.loadChannels();
+      this.chatService.loadChannels({ silent: true }).catch(() => {});
 
       const chatNotificationManager = owner.lookup(
         "service:chat-notification-manager"

@@ -1194,6 +1194,12 @@ export default class LiveWebrtcService extends Service {
     liveLog.info("[live] join response received");
 
     this.#roomTransports.set(room.id, response?.transport ?? "mesh");
+    if (this.#isMeshRoom(room.id)) {
+      this.liveRooms?.subscribeToSignals(
+        room.id,
+        response?.signal_message_bus_last_id
+      );
+    }
     if (response?.participant_session_id) {
       this.#roomSessions.set(room.id, response.participant_session_id);
     }

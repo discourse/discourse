@@ -150,6 +150,10 @@ module Chat
             AND cm.user_id != :user_id
             AND cm.deleted_at IS NULL
             AND cm.id > COALESCE(uctm.last_read_message_id, 0)
+            AND EXISTS (
+              SELECT 1 FROM chat_messages om
+              WHERE om.id = ct.original_message_id AND om.deleted_at IS NULL
+            )
         ) watched_calc ON true
       SQL
 

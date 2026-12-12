@@ -1,6 +1,15 @@
 import { i18n } from "discourse-i18n";
 
-export function info(signature, description, example) {
+export interface CompletionEntry {
+  label: string;
+  type: string;
+  detail: string;
+}
+interface MethodEntry extends CompletionEntry {
+  signature: string;
+  example?: string;
+}
+export function info(signature: string, description: string, example?: string) {
   return () => {
     const div = document.createElement("div");
     div.className = "cm-expr-completion-info";
@@ -31,7 +40,7 @@ export function info(signature, description, example) {
 // Builds method completions, deriving each description from the type and
 // label by convention: `discourse_workflows.expression_language.methods.<type>.<label>`.
 // Signatures and examples stay literal — they are code, not translatable prose.
-function buildMethods(type, entries) {
+function buildMethods(type: string, entries: MethodEntry[]) {
   return entries.map((entry) => ({
     label: entry.label,
     type: entry.type,
@@ -48,7 +57,9 @@ function buildMethods(type, entries) {
 
 // Builds global completions, deriving each description by convention:
 // `discourse_workflows.expression_language.globals.<label>`.
-function buildGlobals(entries) {
+function buildGlobals(
+  entries: CompletionEntry[]
+): (CompletionEntry & { info: string })[] {
   return entries.map((entry) => ({
     label: entry.label,
     type: entry.type,
@@ -365,7 +376,8 @@ export const GLOBAL_COMPLETIONS = buildGlobals([
 ]);
 
 // Non-enumerable, so Object.keys won't find them — listed explicitly.
-export const GLOBAL_STATIC_METHODS = {
+type StaticMethods = Partial<Record<string, CompletionEntry[]>>;
+export const GLOBAL_STATIC_METHODS: StaticMethods = {
   Math: [
     { label: "abs", type: "function", detail: "(x) => number" },
     { label: "ceil", type: "function", detail: "(x) => number" },
@@ -386,13 +398,21 @@ export const GLOBAL_STATIC_METHODS = {
   Object: [
     { label: "keys", type: "function", detail: "(obj) => string[]" },
     { label: "values", type: "function", detail: "(obj) => any[]" },
-    { label: "entries", type: "function", detail: "(obj) => [string, any][]" },
+    {
+      label: "entries",
+      type: "function",
+      detail: "(obj) => [string, any][]",
+    },
     {
       label: "assign",
       type: "function",
       detail: "(target, ...sources) => object",
     },
-    { label: "fromEntries", type: "function", detail: "(iterable) => object" },
+    {
+      label: "fromEntries",
+      type: "function",
+      detail: "(iterable) => object",
+    },
   ],
   Array: [
     { label: "isArray", type: "function", detail: "(value) => boolean" },
@@ -406,7 +426,11 @@ export const GLOBAL_STATIC_METHODS = {
     { label: "parseFloat", type: "function", detail: "(string) => number" },
   ],
   String: [
-    { label: "fromCharCode", type: "function", detail: "(...codes) => string" },
+    {
+      label: "fromCharCode",
+      type: "function",
+      detail: "(...codes) => string",
+    },
   ],
   Date: [
     { label: "now", type: "function", detail: "() => number" },
@@ -414,11 +438,13 @@ export const GLOBAL_STATIC_METHODS = {
   ],
 };
 
-function buildMethodMap(methods) {
+function buildMethodMap(methods: typeof STRING_METHODS) {
   return new Map(methods.map((m) => [m.label, m]));
 }
 
-const METHOD_DOCS_BY_TYPE = {
+const METHOD_DOCS_BY_TYPE: Partial<
+  Record<string, ReturnType<typeof buildMethodMap>>
+> = {
   string: buildMethodMap(STRING_METHODS),
   number: buildMethodMap(NUMBER_METHODS),
   boolean: buildMethodMap(BOOLEAN_METHODS),
@@ -426,7 +452,7 @@ const METHOD_DOCS_BY_TYPE = {
   date: buildMethodMap(DATE_METHODS),
 };
 
-export function lookupMethodDoc(name, parentValue) {
+export function lookupMethodDoc(name: string, parentValue: unknown) {
   if (parentValue === null || parentValue === undefined) {
     return null;
   }

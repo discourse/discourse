@@ -81,6 +81,92 @@ RSpec.describe Admin::ApiController do
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].map { |x| x["id"] }).to contain_exactly(key1.id)
       end
+
+      it "sorts keys by last_used_at keeping active keys above revoked keys" do
+        key1.update_columns(last_used_at: nil)
+        key2.update_columns(last_used_at: 3.days.ago)
+        key3.update_columns(last_used_at: 1.day.ago)
+        revoked_never_used = Fabricate(:api_key, last_used_at: nil, revoked_at: 1.minute.ago)
+        revoked_older_used =
+          Fabricate(:api_key, last_used_at: 4.days.ago, revoked_at: 2.minutes.ago)
+        revoked_recent_used =
+          Fabricate(:api_key, last_used_at: 1.hour.ago, revoked_at: 3.minutes.ago)
+
+        get "/admin/api/keys.json", params: { order: "last_used_at" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq(
+          [
+            key3.id,
+            key2.id,
+            key1.id,
+            revoked_recent_used.id,
+            revoked_older_used.id,
+            revoked_never_used.id,
+          ],
+        )
+
+        get "/admin/api/keys.json", params: { order: "last_used_at", asc: true }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq(
+          [
+            key1.id,
+            key2.id,
+            key3.id,
+            revoked_never_used.id,
+            revoked_older_used.id,
+            revoked_recent_used.id,
+          ],
+        )
+      end
+
+      it "sorts keys by created_at keeping active keys above revoked keys" do
+        key1.update_columns(created_at: 3.days.ago)
+        key2.update_columns(created_at: 1.day.ago)
+        key3.update_columns(created_at: 2.days.ago)
+        revoked_older_created =
+          Fabricate(:api_key, created_at: 5.days.ago, revoked_at: 1.minute.ago)
+        revoked_newer_created =
+          Fabricate(:api_key, created_at: 1.hour.ago, revoked_at: 2.minutes.ago)
+
+        get "/admin/api/keys.json", params: { order: "created_at", asc: true }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq(
+          [key1.id, key3.id, key2.id, revoked_older_created.id, revoked_newer_created.id],
+        )
+
+        get "/admin/api/keys.json", params: { order: "created_at" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq(
+          [key2.id, key3.id, key1.id, revoked_newer_created.id, revoked_older_created.id],
+        )
+      end
+
+      it "preserves sort params across pagination" do
+        key1.update_columns(last_used_at: nil)
+        key2.update_columns(last_used_at: 3.days.ago)
+        key3.update_columns(last_used_at: 1.day.ago)
+
+        get "/admin/api/keys.json", params: { order: "last_used_at", asc: true, limit: 2 }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq([key1.id, key2.id])
+
+        get response.parsed_body.fetch("load_more_keys")
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq([key3.id])
+        expect(response.parsed_body["load_more_keys"]).to be_nil
+      end
+
+      it "returns 400 for an invalid order param" do
+        get "/admin/api/keys.json", params: { order: "invalid" }
+
+        expect(response.status).to eq(400)
+      end
     end
 
     shared_examples "keys inaccessible" do

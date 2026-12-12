@@ -277,10 +277,6 @@ et:
       admins: "Adminnid"
       moderators: "Moderaatorid"
       staff: "Meeskond"
-  education:
-    until_posts:
-      one: "%{count} postitus"
-      other: "%{count} postitust"
   activerecord:
     attributes:
       category:

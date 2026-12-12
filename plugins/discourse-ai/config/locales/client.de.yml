@@ -12,6 +12,8 @@ de:
           descriptions:
             ai:
               search: "Ermöglicht KI-Suche"
+              list_custom_tools: "Erlaubt es, die benutzerdefinierten KI-Tools aufzulisten, die dieser Schlüssel ausführen kann. Erfordert außerdem den Bereich „Benutzerdefiniertes Tool ausführen“."
+              run_custom_tool: "Erlaubt es, gespeicherte benutzerdefinierte KI-Tools auszuführen. Beschränke diesen Bereich auf bestimmte Tool-IDs."
               stream_completion: "Ermöglicht das Streamen von KI-Agent-Vervollständigungen"
               check_access: "Ermöglicht es einem externen Bot, zu prüfen, ob ein Benutzer seinen Agenten verwenden darf"
               update_agents: "Ermöglicht die Aktualisierung von KI-Agenten"

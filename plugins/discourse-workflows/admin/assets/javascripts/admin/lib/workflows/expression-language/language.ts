@@ -1,3 +1,7 @@
+import type { LanguageSupport, LRLanguage } from "@codemirror/language";
+import type { Parser } from "@lezer/common";
+import type { LRParser } from "@lezer/lr";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
 import { buildParser } from "./expression.js";
 import {
   CloseExpression,
@@ -5,11 +9,16 @@ import {
   OpenExpression,
 } from "./expression.terms.js";
 
-let language;
+export type JavaScriptBuilder = (params: CodeEditorParams) => LanguageSupport;
+
+let language: LRLanguage | undefined;
 
 // `javascript` is the built-in language's builder, which returns a
 // LanguageSupport.
-export function expressionLanguage(cmParams, javascript) {
+export function expressionLanguage(
+  cmParams: CodeEditorParams,
+  javascript: JavaScriptBuilder
+): LanguageSupport {
   const { LanguageSupport, LRLanguage } = cmParams.cmLanguage;
 
   language ??= LRLanguage.define({
@@ -25,13 +34,13 @@ export function expressionLanguage(cmParams, javascript) {
 }
 
 function buildMixedParser(
-  { lezerCommon, lezerHighlight, lezerLr },
-  javascriptParser
-) {
+  { lezerCommon, lezerHighlight, lezerLr }: CodeEditorParams,
+  javascriptParser: Parser
+): LRParser {
   const { parseMixed } = lezerCommon;
   const { styleTags, tags: t } = lezerHighlight;
 
-  return buildParser(lezerLr.LRParser).configure({
+  return (buildParser(lezerLr.LRParser) as LRParser).configure({
     props: [
       styleTags({
         Text: t.content,

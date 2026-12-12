@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
-import { find, findAll, render } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
@@ -153,6 +153,93 @@ module("Integration | ui-kit | DVirtualList | measurement", function (hooks) {
       misplaced,
       [],
       "every mounted row starts where its predecessor ends"
+    );
+  });
+
+  test("rows that change element when the list changes keep their own heights", async function (assert) {
+    // A plain row is exactly the estimate, so the list never records its size.
+    // Rows switch between two elements, as rows with and without a second line
+    // do, so a list change inserts new elements while the list still holds the
+    // previous items.
+    const plainEstimate = () => 38;
+    const plain = (id) => ({ id, height: 38 });
+    const tall = (id, height) => ({ id, height, tall: true });
+    const items = tracked([
+      tall("nt", 77),
+      plain("am"),
+      plain("ev"),
+      tall("ed", 116),
+    ]);
+    const rowStyle = (height) => trustHTML(`height: ${height}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 600px;
+            overflow-y: auto;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{plainEstimate}}
+          @items={{items.value}}
+          @key="id"
+          @ownedRow={{true}}
+          as |item row|
+        >
+          {{#if item.tall}}
+            <div
+              class="row --tall"
+              style={{rowStyle item.height}}
+              {{row.place row.start row.index}}
+              {{row.measure}}
+            >{{item.id}}</div>
+          {{else}}
+            <div
+              class="row"
+              style={{rowStyle item.height}}
+              {{row.place row.start row.index}}
+              {{row.measure}}
+            >{{item.id}}</div>
+          {{/if}}
+        </DVirtualList>
+      </template>
+    );
+    await settledAfterFrame();
+
+    // The fixture is scaled, so read the offset each row is placed at.
+    const offset = (element) =>
+      Number(element.style.transform.match(/translateY\((-?[\d.]+)px\)/)[1]);
+    const misplacedRows = () => {
+      const rows = findAll(".row").sort((a, b) => offset(a) - offset(b));
+      const misplaced = [];
+      for (let i = 1; i < rows.length; i++) {
+        const gap =
+          offset(rows[i]) - offset(rows[i - 1]) - rows[i - 1].offsetHeight;
+        if (Math.abs(gap) > 1) {
+          misplaced.push(
+            `${rows[i].textContent} sits ${gap}px from the end of ${rows[i - 1].textContent}`
+          );
+        }
+      }
+      return misplaced;
+    };
+
+    items.value = [plain("none"), tall("nt", 77), plain("am"), plain("ev")];
+    await settled();
+    assert.deepEqual(
+      misplacedRows(),
+      [],
+      "once the list has placed the new rows, each starts where the row before it ends"
+    );
+
+    await settledAfterFrame();
+    await settledAfterFrame();
+    assert.deepEqual(
+      misplacedRows(),
+      [],
+      "after the browser reports sizes, each row still starts where the row before it ends"
     );
   });
 

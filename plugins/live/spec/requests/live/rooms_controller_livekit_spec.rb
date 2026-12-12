@@ -32,6 +32,7 @@ RSpec.describe Live::RoomsController do
       expect(response.parsed_body.keys).to contain_exactly(
         "transport",
         "participant_session_id",
+        "signal_message_bus_last_id",
         "ice",
         "room",
       )
@@ -504,7 +505,7 @@ RSpec.describe Live::RoomsController do
       participant_session_id = response.parsed_body["participant_session_id"]
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post "/live/rooms/#{room.id}/signal.json",
                params: {
                  payload: {

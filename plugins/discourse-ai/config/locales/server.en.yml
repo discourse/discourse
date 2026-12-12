@@ -425,6 +425,7 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      api_run_failed: "The custom AI tool could not complete."
       catalog_names:
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
@@ -1812,6 +1813,11 @@ en:
       delete_failed:
         one: "We couldn't delete this model because %{settings} is using it. Update the setting and try again."
         other: "We couldn't delete this model because %{settings} are using it. Update the settings and try again."
+      delete_site_default: "This is your site’s default model. Confirm that you want to clear the default and delete this model."
+      delete_site_default_in_use: "This is your site’s default model and it’s still needed. Choose another default model before deleting it."
+      delete_site_default_changed: "The site default model changed. Open the delete dialog again to review what will change."
+      delete_agent_update_failed: "We couldn't switch %{agent} to the site default model. %{errors}"
+      cannot_delete_builtin: "You can't delete a built-in model."
       cannot_edit_builtin: "You can't edit a built-in model."
 
     agents:

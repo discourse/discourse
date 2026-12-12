@@ -1119,23 +1119,6 @@ pl_PL:
       body: |
         Twoja prośba o dołączenie do @%{group_name} została zaakceptowana i jesteś teraz jej członkiem.
   education:
-    until_posts:
-      one: "%{count} wpis"
-      few: "%{count} wpisy"
-      many: "%{count} wpisów"
-      other: "%{count} wpisów"
-    "new-topic": |
-      Dziękujemy za wkład w %{site_name}!
-
-      Zanim napiszesz, wybierz kategorię lub tag, aby pogrupować ten temat z powiązanymi dyskusjami, dzięki czemu inni będą mogli go łatwo znaleźć.
-
-      Aby uzyskać więcej wskazówek i porad dotyczących uczestnictwa w naszej społeczności, [sprawdź nasze zasady społeczności](%{base_path}/guidelines).
-    "new-reply": |
-      Dziękujemy za wkład w %{site_name}!
-
-      Pamiętaj, że wszyscy jesteśmy prawdziwymi ludźmi. Bądź miły dla innych członków społeczności.
-
-      Aby uzyskać więcej wskazówek i porad dotyczących uczestnictwa w naszej społeczności, [sprawdź nasze wytyczne społeczności](%{base_path}/guidelines).
     dominating_topic: Dużo napisałeś w tym temacie! Rozważ danie innym również możliwości wzięcia udziału.
     get_a_room:
       one: Odpowiedziałeś na @%{reply_username} raz. Czy wiesz, że zamiast tego możesz wysłać prywatną wiadomość?
@@ -2382,7 +2365,7 @@ pl_PL:
     allow_duplicate_topic_titles: "Pozwól na tworzenie tematów o identycznych tytułach."
     allow_duplicate_topic_titles_category: "Zezwól na tematy z identycznymi, zduplikowanymi tytułami, jeśli kategoria jest inna. {{setting:allow_duplicate_topic_titles}} musi być wyłączone."
     unique_posts_mins: "Ile minut musi upłynąć zanim użytkownik będzie mógł/mogła ponownie zrobić wpis z tą samą treścią"
-    educate_until_posts: "Wyświetlaj okno edukacyjne po rozpoczęciu pisania dopóki nowy użytkownik nie napisze tylu wpisów."
+    educate_until_posts: "Poczekaj, aż użytkownik utworzy (n) wpisów, zanim wyświetlisz w edytorze przypomnienia o odpowiedziach, np. sugerujące wiadomość prywatną lub wskazujące, że użytkownik opublikował wiele postów w danym temacie."
     title: "Nazwa tej witryny. Widoczna dla wszystkich odwiedzających, w tym użytkowników anonimowych. Należy pamiętać, że zmiana tego tytułu może spowodować wyświetlenie użytkownikom aplikacji PWA monitu o zaktualizowanie lub odinstalowanie aplikacji."
     site_description: "Opisz tę stronę w jednym zdaniu. Widoczne dla wszystkich odwiedzających, w tym użytkowników anonimowych."
     short_site_description: "Krótki opis w kilku słowach. Widoczne dla wszystkich odwiedzających, w tym użytkowników anonimowych."
@@ -3877,6 +3860,7 @@ pl_PL:
       invalid: "jest nieprawidłowy."
       not_allowed: "nie jest dopuszczany od tego dostawcy poczty. Użyj innego adresu email."
       blocked: "nie jest dozwolony."
+      alias_taken: "jest aliasem adresu, który jest już w użyciu."
       revoked: "Maile do \"%{email}\" do %{date} nie będą wysyłane."
       does_not_exist: "N/A"
     website:

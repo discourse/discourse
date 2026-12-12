@@ -121,6 +121,7 @@ RSpec.describe "AI Bot docked composer" do
       input.click
 
       original_height = page.evaluate_script("window.innerHeight")
+      topic_height = editor.evaluate_script("this.parentElement.offsetHeight")
 
       # Simulate the space taken by the on-screen keyboard in a headless browser.
       page.execute_script(<<~JS)
@@ -136,7 +137,13 @@ RSpec.describe "AI Bot docked composer" do
       try_until_success do
         expect(editor.evaluate_script("getComputedStyle(this).position")).to eq("fixed")
       end
+      expect(editor.evaluate_script("this.parentElement.offsetHeight")).to eq(topic_height)
+      border = editor.find(".d-editor-textarea-wrapper")
+      expect(border.evaluate_script("this.getBoundingClientRect().left")).to be > 0
+      expect(border.evaluate_script("this.getBoundingClientRect().right")).to be < width
       short_height = editor.evaluate_script("this.offsetHeight")
+      input.set("A")
+      expect(editor.evaluate_script("this.offsetHeight")).to eq(short_height)
       input.set(("A line of draft text " * 200).strip)
       try_until_success do
         send_button = editor.find(".docked-composer__submit-btn")
@@ -193,6 +200,7 @@ RSpec.describe "AI Bot docked composer" do
     # Panned and zoomed viewport measured in the installed iPhone PWA with the iOS keyboard open.
     page.execute_script(<<~JS)
       Object.defineProperties(visualViewport, {
+        scale: { configurable: true, value: 852 / 741 },
         height: { configurable: true, value: 113 },
         offsetTop: { configurable: true, value: 104 },
         width: { configurable: true, value: 741 },
@@ -212,6 +220,56 @@ RSpec.describe "AI Bot docked composer" do
       expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 104
       send_button = editor.find(".docked-composer__submit-btn")
       expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 217
+    end
+  end
+
+  it "keeps the pending reply visible at the bottom of the keyboard-open conversation",
+     mobile: true do
+    Jobs.run_later!
+    page.current_window.resize_to(390, 844)
+    8.times { |i| Fabricate(:post, topic: pm, user: user, raw: "Conversation message #{i}") }
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+    editor.find("textarea").fill_in(with: "Waiting for a reply")
+    page.execute_script(<<~JS)
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 425 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    stream = find(".post-stream.ai-bot-keyboard-scroll__posts")
+    editor.find(".docked-composer__submit-btn").click
+    expect(stream).to have_css(".ai-bot-reply-placeholder__username", obscured: false)
+
+    page.execute_script(<<~JS)
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    expect(page).to have_no_css(".post-stream .ai-bot-reply-placeholder", visible: :all)
+    expect(page).to have_css(".ai-bot-reply-placeholder", visible: :all)
+
+    editor.find("textarea").click
+    page.execute_script(<<~JS)
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 425 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    expect(stream).to have_css(".ai-bot-reply-placeholder__username", obscured: false)
+  end
+
+  it "scrolls the formatting toolbar and sends a reply on a narrow screen", mobile: true do
+    page.current_window.resize_to(390, 844)
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+    editor.find("textarea.d-editor-input").fill_in(with: "Reply with the toolbar open")
+
+    editor.find(".d-overflow-controls__btn.--right").click
+    editor.find(".d-overflow-controls__btn.--left").click
+    expect(editor).to have_no_css(".d-overflow-controls__btn.--left")
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
+      editor.find(".docked-composer__submit-btn").click
+      expect(page).to have_css(".cooked", text: "Reply with the toolbar open")
     end
   end
 

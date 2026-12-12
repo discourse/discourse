@@ -522,6 +522,7 @@ pt:
           tooltip:
             actions:
               disable: "Desativar"
+        search_placeholder: "Pesquisar ou perguntar à IA"
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"

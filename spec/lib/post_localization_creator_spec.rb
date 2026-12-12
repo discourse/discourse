@@ -43,6 +43,15 @@ describe PostLocalizationCreator do
     expect(Nokogiri::HTML5.fragment(localization.cooked).css("img")).to be_empty
   end
 
+  it "rejects a locale in the post's own language" do
+    post.update!(locale: "ja_JP")
+
+    expect { described_class.create(post:, locale:, raw:, user:) }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect(PostLocalization.where(post:)).to be_empty
+  end
+
   it "rejects raw longer than max_post_length before cooking it" do
     allow(PrettyText).to receive(:cook).and_call_original
 

@@ -25,6 +25,7 @@ const SAFE_PEER_TIMING = {
 };
 
 class LiveRoomsStub extends Service {
+  signalSubscriptions = [];
   #roomHandlers = new Map();
   #roomsById = new Map();
 
@@ -57,6 +58,10 @@ class LiveRoomsStub extends Service {
     if (!callbacks.size) {
       this.#roomHandlers.delete(roomId);
     }
+  }
+
+  subscribeToSignals(roomId, lastId) {
+    this.signalSubscriptions.push({ roomId, lastId });
   }
 
   emit(roomId, payload) {
@@ -896,6 +901,22 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
 
     assert.deepEqual(this.subject.iceServers, servers);
     assert.strictEqual(this.subject.iceTransportPolicy, "relay");
+  });
+
+  test("join subscribes to signals from the position the server returned", async function (assert) {
+    pretender.post("/live/rooms/1/join", () =>
+      response({
+        participant_session_id: "session-abc",
+        signal_message_bus_last_id: 7,
+        room: JSON.parse(JSON.stringify(this.room)),
+      })
+    );
+
+    await this.subject.join(this.room);
+
+    assert.deepEqual(this.rooms.signalSubscriptions, [
+      { roomId: 1, lastId: 7 },
+    ]);
   });
 
   test("ICE configuration survives a join response without an ice payload", async function (assert) {

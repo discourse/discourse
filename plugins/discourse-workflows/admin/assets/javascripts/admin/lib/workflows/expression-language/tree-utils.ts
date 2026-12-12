@@ -1,4 +1,13 @@
-function findDot(memberExpr) {
+import type { EditorState, Text } from "@codemirror/state";
+import type { SyntaxNode, Tree } from "@lezer/common";
+
+type PropertyAccess =
+  | { kind: "property"; object: string | null; partial: string; from: number }
+  | { kind: "bracket"; object: string | null; from: number }
+  | { kind: "identifier"; partial: string; from: number }
+  | { kind: "blank"; from: number };
+
+function findDot(memberExpr: SyntaxNode) {
   for (let child = memberExpr.lastChild; child; child = child.prevSibling) {
     if (child.name === ".") {
       return child.from;
@@ -7,7 +16,10 @@ function findDot(memberExpr) {
   return null;
 }
 
-export function resolveNodeValue(node, doc) {
+export function resolveNodeValue(
+  node: SyntaxNode | null,
+  doc: Text
+): string | null {
   if (!node) {
     return null;
   }
@@ -43,11 +55,15 @@ export function resolveNodeValue(node, doc) {
   return null;
 }
 
-export function analyzePropertyAccess(tree, state, pos) {
+export function analyzePropertyAccess(
+  tree: Tree,
+  state: EditorState,
+  pos: number
+): PropertyAccess {
   const node = tree.resolveInner(pos, -1);
   const doc = state.doc;
 
-  let cur = node;
+  let cur: SyntaxNode | null = node;
   while (cur) {
     if (cur.name === "MemberExpression") {
       const dotPos = findDot(cur);
@@ -74,8 +90,8 @@ export function analyzePropertyAccess(tree, state, pos) {
   return { kind: "blank", from: pos };
 }
 
-export function isInsideExpressionAt(tree, pos) {
-  let node = tree.resolve(pos, -1);
+export function isInsideExpressionAt(tree: Tree, pos: number) {
+  let node: SyntaxNode | null = tree.resolve(pos, -1);
   while (node) {
     if (node.name === "Expression") {
       return true;

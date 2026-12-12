@@ -30,6 +30,8 @@ de:
         acl_update_failed: "Board-Berechtigungen konnten nicht aktualisiert werden."
         acl_create_failed: "Board-Berechtigungen konnten nicht erstellt werden."
     errors:
+      too_many_acl: "Du kannst höchstens %{max} Board-Berechtigungen gleichzeitig festlegen."
+      too_many_owner_user_ids: "Du kannst höchstens %{max} Board-Besitzer gleichzeitig festlegen."
       slug_unavailable: "Dieser Board-Slug wird bereits verwendet. Bitte wähle einen anderen Slug."
       board_not_found: "Board nicht gefunden"
       board_read_forbidden: "Du hast keine Berechtigung, dieses Board anzuzeigen"

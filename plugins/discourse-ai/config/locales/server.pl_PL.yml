@@ -417,6 +417,7 @@ pl_PL:
         skipped: "Przesłanie %{upload_id} (%{filename}) nie zostało wysłane: %{message}"
     tools:
       custom_name: "%{name} (niestandardowe)"
+      api_run_failed: "Niestandardowe narzędzie AI nie mogło zostać ukończone."
       catalog_names:
         change_topic_category: "Zmień kategorię tematu"
         change_topic_tags: "Zmień tagi tematu"

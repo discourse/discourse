@@ -250,6 +250,8 @@ fi:
         name: Puola
       pt:
         name: Portugali
+      pt_BR:
+        name: Brasilianportugali
       ro:
         name: Romania
       ru:

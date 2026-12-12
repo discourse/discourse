@@ -1,3 +1,5 @@
+import type { EditorState } from "@codemirror/state";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
 import { i18n } from "discourse-i18n";
 import {
   ARRAY_METHODS,
@@ -9,21 +11,22 @@ import {
   lookupMethodDoc,
   NUMBER_METHODS,
   STRING_METHODS,
-} from "./completions-data.js";
-import { expressionLanguage } from "./language.js";
+} from "./completions-data.ts";
+import type { JavaScriptBuilder } from "./language.ts";
+import { expressionLanguage } from "./language.ts";
 import {
   analyzePropertyAccess,
   isInsideExpressionAt,
   resolveNodeValue,
-} from "./tree-utils.js";
+} from "./tree-utils.ts";
 
-function section(name, rank) {
+function section(name: string, rank: number) {
   return { name, rank };
 }
 
 // Rank 1 is left for the sections an editor adds after the recommended ones.
 function sections() {
-  const name = (key) =>
+  const name = (key: string): string =>
     i18n(`discourse_workflows.expression_docs.sections.${key}`);
 
   return {
@@ -35,7 +38,7 @@ function sections() {
   };
 }
 
-function methodsForType(value) {
+function methodsForType(value: unknown) {
   if (value === null || value === undefined) {
     return [];
   }
@@ -57,17 +60,20 @@ function methodsForType(value) {
   }
 }
 
-export function buildExpressionUtils(cmParams, javascript) {
+export function buildExpressionUtils(
+  cmParams: CodeEditorParams,
+  javascript: JavaScriptBuilder
+) {
   const { syntaxTree } = cmParams.cmLanguage;
 
   return {
     expressionLanguage: () => expressionLanguage(cmParams, javascript),
-    analyzePropertyAccess: (state, pos) =>
+    analyzePropertyAccess: (state: EditorState, pos: number) =>
       analyzePropertyAccess(syntaxTree(state), state, pos),
     resolveNodeValue,
-    isInsideExpression: (context) =>
+    isInsideExpression: (context: { state: EditorState; pos: number }) =>
       isInsideExpressionAt(syntaxTree(context.state), context.pos),
-    isInsideExpressionAt: (state, pos) =>
+    isInsideExpressionAt: (state: EditorState, pos: number) =>
       isInsideExpressionAt(syntaxTree(state), pos),
     lookupMethodDoc,
     methodsForType,
