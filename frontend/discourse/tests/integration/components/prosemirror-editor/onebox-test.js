@@ -409,6 +409,29 @@ module(
         .doesNotExist("does not render an inline onebox");
     });
 
+    test("a late preview past the onebox limit adds no undo step", async function (assert) {
+      this.siteSettings.max_oneboxes_per_post = 1;
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      pretender.get("/onebox", (request) =>
+        request.queryParams.url === OTHER_URL ? oneboxResponse() : [404, {}, ""]
+      );
+      view.pasteHTML(
+        `<p>x</p><p><a href="${OTHER_URL}" data-markup="linkify">${OTHER_URL}</a><br>tail</p>`
+      );
+      assert.dom(".onebox-loading").exists("the lower URL is loading");
+      const original = editor.value;
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      await settled();
+
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        editor.value,
+        original,
+        "one Undo removes the earlier URL"
+      );
+    });
+
     test("each copy of a repeated onebox takes a slot", async function (assert) {
       this.siteSettings.max_oneboxes_per_post = 1;
 

@@ -604,6 +604,11 @@ const extension = {
               const href = previewHref(nodeAtPos, $pos.parent, $pos.index());
               if (
                 href !== decoration.spec.oneboxUrl ||
+                isPastOneboxLimit(
+                  view.state.doc,
+                  decoration.from,
+                  maxOneboxes()
+                ) ||
                 nodeAtPos.nodeSize !== decoration.to - decoration.from ||
                 $pos.textOffset !== 0 ||
                 (inlineCard &&
