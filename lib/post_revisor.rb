@@ -868,6 +868,7 @@ class PostRevisor
       end
     end
 
+    form_change = modifications.delete("form_data")
     @post_revision =
       PostRevision.new(
         user_id: @post.last_editor_id,
@@ -876,6 +877,7 @@ class PostRevisor
         modifications:,
         hidden: @hidden_revision,
       )
+    @post_revision.track_form_change(*form_change) if form_change
     @post_revision.silent = @silent
     @post_revision.save!
   end
@@ -899,6 +901,9 @@ class PostRevisor
     revision.user_id = @post.last_editor_id
     modifications = post_changes.merge(topic_diff)
 
+    if (form_change = modifications.delete("form_data"))
+      revision.track_form_change(*form_change)
+    end
     modifications.each_key do |field|
       if revision.modifications.has_key?(field)
         old_value = revision.modifications[field][0]

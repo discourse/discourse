@@ -764,9 +764,10 @@ describe PostRevisor do
           { raw: changed.render, form_data: changed.to_h }.with_indifferent_access,
           force_new_version: true,
         )
-        expect(post.revisions.last.modifications["form_data"]).to eq(
-          [submission.to_h, changed.to_h],
-        )
+        revision = post.revisions.last
+        expect(revision.previous_form_data).to eq(submission.to_h)
+        expect(revision.modifications["form_data"]).to eq([revision.number, nil])
+        expect(revision.modifications_before_type_cast).not_to include("answers")
 
         post.revert_to(1)
         expect(post.raw).to eq(submission.render)
@@ -790,7 +791,7 @@ describe PostRevisor do
         )
         expect(post.reload.version).to eq(2)
         expect(post.revisions.last.modifications["raw"][0]).to eq(submission.render)
-        expect(post.revisions.last.modifications["form_data"][0]).to eq(submission.to_h)
+        expect(post.revisions.last.previous_form_data).to eq(submission.to_h)
 
         post.revert_to(1)
         expect(post.form_submission.answers).to eq(submission.answers)

@@ -303,6 +303,7 @@ class PostRevisionSerializer < ApplicationSerializer
 
     post_revisions =
       PostRevision
+        .select(:number, :hidden, :unlisted, :modifications)
         .where(post_id: object.post_id)
         .order(number: :desc)
         .limit(PostRevision::HISTORY_WINDOW)
@@ -318,7 +319,6 @@ class PostRevisionSerializer < ApplicationSerializer
       "user_id" => [post.user_id],
       "locale" => [post.locale],
       "reply_to_post_number" => [post.reply_to_post_number],
-      "form_data" => [post.form_data],
     }
 
     # Retrieve any `tracked_topic_fields`

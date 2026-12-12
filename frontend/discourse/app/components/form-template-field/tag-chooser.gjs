@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action, set } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -12,6 +13,8 @@ import { i18n } from "discourse-i18n";
 export default class TagChooserField extends Component {
   @service composer;
   @service dialog;
+
+  #changed = tracked(false);
 
   get required() {
     if (!this.args.validations?.required) {
@@ -116,6 +119,7 @@ export default class TagChooserField extends Component {
 
   @action
   handleInput(event) {
+    this.#changed.value = true;
     const selectedTagNames = this.handleSelectedValues(event);
     const validTagNames = this.formattedChoices.map((choice) => choice.name);
     const filteredTagNames = selectedTagNames.filter((name) =>
@@ -140,7 +144,13 @@ export default class TagChooserField extends Component {
   }
 
   @action
-  isSelected(tagId) {
+  isSelected(choice) {
+    if (this.composer.model?.formSubmission && !this.#changed.value) {
+      const { value } = this.args;
+      const saved = Array.isArray(value) ? value : [value];
+      return saved.includes(choice.name) || saved.includes(choice.display);
+    }
+    const tagId = choice.id;
     return this.filteredSelectedValues.some(
       (tag) => this._tagId(tag) === tagId
     );
@@ -190,7 +200,7 @@ export default class TagChooserField extends Component {
         {{/if}}
         {{#each this.formattedChoices as |choice|}}
           <option
-            selected={{this.isSelected choice.id}}
+            selected={{this.isSelected choice}}
             value={{choice.display}}
           >{{choice.display}}</option>
         {{/each}}

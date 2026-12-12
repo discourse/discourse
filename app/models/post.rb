@@ -1186,7 +1186,7 @@ class Post < ActiveRecord::Base
     post_revision = PostRevision.find_by(post_id: id, number: (number + 1))
     post_revision.modifications.each do |attribute, change|
       attribute = "version" if attribute == "cached_version"
-      self[attribute] = change[0]
+      self[attribute] = attribute == "form_data" ? post_revision.previous_form_data : change[0]
     end
   end
 

@@ -271,6 +271,11 @@ RSpec.describe PostsController do
         force_new_version: true,
       )
       expect(form_post.reload.form_submission.answers["confirmed"]).to eq(true)
+      form_post.update!(wiki: true)
+      sign_in(Fabricate(:trust_level_4))
+      put "/posts/#{form_post.id}/revisions/2/revert.json"
+      expect(response.status).to eq(404)
+      expect(form_post.reload.form_submission.answers["confirmed"]).to eq(true)
 
       sign_in(Fabricate(:admin))
       put "/posts/#{form_post.id}/revisions/2/revert.json"

@@ -1767,7 +1767,7 @@ export default class Composer extends RestModel {
       formTemplateDraft: opts.formTemplateDraft,
       hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
       originalFormTemplateDraft: opts.originalFormTemplateDraft,
-      originalFormDigest: opts.originalFormDigest,
+      originalFormDigest: null,
       formTemplateId: opts.formTemplateDraft?.id || opts.formTemplateId,
       draftKey: opts.draftKey,
       draftSequence: opts.draftSequence,

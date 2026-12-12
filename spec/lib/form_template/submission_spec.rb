@@ -62,6 +62,7 @@ RSpec.describe FormTemplate::Submission do
       data = submission.to_h
       [
         data.merge("format_version" => 2),
+        data.merge("answers" => answers.merge("options" => %w[first first first])),
         data.merge("extra" => true),
         data.merge("definition" => { "fields" => "invalid", "output_template" => nil }),
         data.merge("answers" => { "confirmed" => "false" }),

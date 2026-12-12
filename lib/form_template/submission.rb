@@ -57,6 +57,10 @@ class FormTemplate::Submission
 
     @values = FormTemplate::FieldValues.new(fields: definition["fields"], answers: @data["answers"])
     raise ArgumentError unless @values.well_formed?
+    @values.fields.each do |field|
+      answer = @values.answers[field["id"]]
+      raise ArgumentError if answer.is_a?(Array) && answer.size > Array(field["choices"]).size
+    end
     if validate && (field = @values.incomplete_fields.first)
       raise FormTemplate::InvalidAnswers,
             I18n.t(

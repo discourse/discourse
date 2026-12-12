@@ -489,12 +489,14 @@ module("Unit | Model | composer", function (hooks) {
       post,
       topic,
       draftKey: "topic_456",
+      originalFormDigest: "stale",
       formTemplateDraft: { id: 3, answers: { description: "Saved" } },
     });
     composer.set("categoryId", category.id);
 
     assert.strictEqual(composer.reply, "Edited in markdown.");
     assert.strictEqual(composer.formSubmission, null);
+    assert.strictEqual(composer.originalFormDigest, null);
     composer.set("reply", "New Markdown");
     assert.strictEqual(composer.serializeDraftData().reply, "New Markdown");
     category.set("form_template_ids", undefined);

@@ -671,9 +671,10 @@ class PostsController < ApplicationController
       "raw"
     ].present? && post_revision.modifications["raw"][0] != post.raw
     # Ownership transfers clear the snapshot. A revert must not give it to the new owner.
-    form_change = post_revision.modifications["form_data"] if post.form_data
-    if form_change && form_change.first != post.form_data
-      changes[:form_data] = form_change.first
+    if post.form_data && post_revision.modifications["form_data"] &&
+         post_revision.previous_form_data != post.form_data
+      guardian.ensure_can_edit_form_submission!(post)
+      changes[:form_data] = post_revision.previous_form_data
       # Preserve independent Markdown rewrites when reverting an answer-only revision.
       if post_revision.modifications["raw"].blank? && post.form_submission &&
            (raw = restored_form_raw(changes[:form_data])) && raw != post.raw

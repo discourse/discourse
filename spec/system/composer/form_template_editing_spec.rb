@@ -132,7 +132,7 @@ RSpec.describe "Editable form submissions" do
 
   it "keeps a required answer when its selected tag has disappeared" do
     fields = YAML.safe_load(form_template.template)
-    tag = Fabricate(:tag)
+    tag = Fabricate(:tag, name: "original")
     other = Fabricate(:tag, name: "alternate")
     fields << {
       "id" => "game",
@@ -150,9 +150,14 @@ RSpec.describe "Editable form submissions" do
     submission = FormTemplate::Submission.from_template(form_template, answers:)
     form_post =
       Fabricate(:post, user:, post_number: 1, raw: submission.render, form_data: submission.to_h)
-    tag.destroy!
-
     topic_page.visit_topic(form_post.topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    expect(page).to have_select("game", selected: ["ORIGINAL"])
+    composer.close
+    expect(composer).to be_closed
+
+    tag.destroy!
+    page.refresh
     topic_page.click_post_action_button(form_post, :edit)
     expect(page).to have_select("game", options: ["ALTERNATE"])
     find("input[name='description']").fill_in(with: "An updated description.")
