@@ -2488,4 +2488,37 @@ RSpec.describe ApplicationController do
       end
     end
   end
+
+  describe "page layout hooks" do
+    let(:plugin) { Plugin::Instance.new }
+    let(:html_classes) { proc { |classes| classes + ["plugin-html"] } }
+    let(:body_classes) { proc { |classes| classes + ["plugin-body"] } }
+    let(:splash) { proc { true } }
+
+    before do
+      DiscoursePluginRegistry.register_html_builder("server:after-main") do
+        "<aside id='after-main'></aside>"
+      end
+      DiscoursePluginRegistry.register_modifier(plugin, :html_classes, &html_classes)
+      DiscoursePluginRegistry.register_modifier(plugin, :body_classes, &body_classes)
+      DiscoursePluginRegistry.register_modifier(plugin, :include_splash_screen, &splash)
+    end
+
+    after do
+      DiscoursePluginRegistry.html_builders.delete("server:after-main")
+      DiscoursePluginRegistry.unregister_modifier(plugin, :html_classes, &html_classes)
+      DiscoursePluginRegistry.unregister_modifier(plugin, :body_classes, &body_classes)
+      DiscoursePluginRegistry.unregister_modifier(plugin, :include_splash_screen, &splash)
+    end
+
+    it "lets plugins render after the application root and adjust the layout" do
+      get "/latest"
+
+      html = Nokogiri.HTML5(response.body)
+      expect(html.at_css("section#main + aside#after-main")).to be_present
+      expect(html.at_css("html")["class"].split).to include("plugin-html")
+      expect(html.at_css("body")["class"].split).to include("plugin-body")
+      expect(html.at_css("#d-splash")).to be_present
+    end
+  end
 end
