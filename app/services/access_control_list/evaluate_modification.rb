@@ -4,7 +4,7 @@ class AccessControlList::EvaluateModification
   include Service::Base
 
   params do
-    attribute :new_acl, :array
+    attribute :new_acl, :array, default: -> { [] }
     attribute :target_id, :integer
     attribute :target_type, :string
 
@@ -12,8 +12,15 @@ class AccessControlList::EvaluateModification
   end
 
   model :target_type_klass
-  model :new_acl_with_mandatory, optional: true
-  model :acl_user_will_have, optional: true
+  only_if(:evaluating_inherited_acl) do
+    model :target
+    policy :can_edit_acl
+    model :proposed_local_acl, optional: true
+    model :proposed_permissions, :fetch_inherited_permissions, optional: true
+  end
+  only_if(:evaluating_direct_acl) do
+    model :proposed_permissions, :fetch_direct_permissions, optional: true
+  end
   policy :user_will_not_lose_permission
   policy :user_will_have_permission
 
@@ -23,36 +30,63 @@ class AccessControlList::EvaluateModification
     Site.access_control_target_classes.find { |klass| klass.name == params.target_type }
   end
 
-  def fetch_new_acl_with_mandatory(params:)
-    AccessControlList.inject_mandatory_acl(params.new_acl, params.target_type)
+  def evaluating_inherited_acl(params:, target_type_klass:)
+    params.target_id.present? && Acl::Inheritance.can_inherit_grants?(target_type_klass)
   end
 
-  def fetch_acl_user_will_have(guardian:, new_acl_with_mandatory:, params:)
-    acl_user_will_have =
-      new_acl_with_mandatory.select do |acl|
-        if acl[:type].to_s == "group"
-          guardian.user.in_any_groups?([acl[:id]])
-        else
-          acl[:id] == guardian.user.id
-        end
+  def fetch_target(params:, target_type_klass:)
+    target_type_klass.find_by(id: params.target_id)
+  end
+
+  def can_edit_acl(guardian:, target:)
+    target.acl_editable_by?(guardian)
+  end
+
+  def fetch_proposed_local_acl(guardian:, params:, target:, target_type_klass:)
+    acl = Array(params.new_acl).reject { |entry| target_type_klass.acl_is_banned?(entry) }
+    if !AccessControlList.with_permission(target, Acl::Permissions::OWNER).exists?
+      acl << AccessControlList.flat_acl_for(guardian.user, Acl::Permissions::OWNER)
+    end
+    acl
+  end
+
+  def fetch_inherited_permissions(guardian:, target:, target_type_klass:, proposed_local_acl:)
+    Acl::Inheritance
+      .new(target_type_klass, targets: target_type_klass.where(id: target.id))
+      .effective_permissions(guardian.user, local_acl: proposed_local_acl)
+      .distinct
+      .pluck(:permission)
+  end
+
+  def evaluating_direct_acl(params:, target_type_klass:)
+    !evaluating_inherited_acl(params:, target_type_klass:)
+  end
+
+  def fetch_direct_permissions(guardian:, params:)
+    acl = AccessControlList.inject_mandatory_acl(Array(params.new_acl), params.target_type)
+    permissions =
+      acl.filter_map do |entry|
+        matches_user =
+          if entry[:type].to_s == "group"
+            guardian.user.in_any_groups?([entry[:id]])
+          else
+            entry[:id] == guardian.user.id
+          end
+
+        entry[:permission].to_s if matches_user
       end
 
-    if params.target_id.blank?
-      acl_user_will_have << AccessControlList.flat_acl_for(guardian.user, Acl::Permissions::OWNER)
-    end
-
-    acl_user_will_have
+    permissions << Acl::Permissions::OWNER if params.target_id.blank?
+    permissions
   end
 
-  def user_will_not_lose_permission(target_type_klass:, acl_user_will_have:)
-    return true if !target_type_klass.has_loss_warning_permissions?
-    permissions = acl_user_will_have.map { |acl| acl[:permission].to_s }
-    return true if permissions.include?(Acl::Permissions::OWNER)
-
-    (target_type_klass.loss_warning_permissions - permissions).empty?
+  def user_will_not_lose_permission(target_type_klass:, proposed_permissions:)
+    !target_type_klass.has_loss_warning_permissions? ||
+      proposed_permissions.include?(Acl::Permissions::OWNER) ||
+      (target_type_klass.loss_warning_permissions - proposed_permissions).empty?
   end
 
-  def user_will_have_permission(acl_user_will_have:)
-    acl_user_will_have.any?
+  def user_will_have_permission(proposed_permissions:)
+    proposed_permissions.any?
   end
 end

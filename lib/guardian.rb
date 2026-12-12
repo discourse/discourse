@@ -188,11 +188,15 @@ class Guardian
   end
 
   def has_acl_permission?(target, permission)
-    @user.permission_acl.has_target_permission?(target, permission)
+    has_any_acl_permission?(target, [permission])
   end
 
   def has_any_acl_permission?(target, permissions)
-    @user.permission_acl.has_any_target_permission?(target, permissions)
+    if Acl::Inheritance.can_inherit_grants?(target.class)
+      has_inherited_acl_permission?(target.class, target.id, permissions)
+    else
+      @user.permission_acl.has_any_target_permission?(target, permissions)
+    end
   end
 
   def is_acl_owner?(target)
@@ -204,11 +208,34 @@ class Guardian
   end
 
   def target_ids_with_acl_permission(target_klass, permission)
-    @user.permission_acl.target_ids_with_permission(target_klass, permission)
+    target_ids_with_any_acl_permissions(target_klass, [permission])
   end
 
   def target_ids_with_any_acl_permissions(target_klass, permissions)
-    @user.permission_acl.target_ids_with_any_permissions(target_klass, permissions)
+    if Acl::Inheritance.can_inherit_grants?(target_klass)
+      return [] if Array.wrap(permissions).empty?
+      Acl::Inheritance.new(target_klass).target_ids(user, permissions).pluck(:checked_target_id)
+    else
+      @user.permission_acl.target_ids_with_any_permissions(target_klass, permissions)
+    end
+  end
+
+  def preload_inherited_acl_permissions(target_klass, ids)
+    return if !Acl::Inheritance.can_inherit_grants?(target_klass)
+
+    @inherited_acl_permissions ||= {}
+    cached = (@inherited_acl_permissions[target_klass] ||= {})
+    missing = ids.compact.uniq - cached.keys
+    return if missing.empty?
+
+    missing.each { |id| cached[id] = Set.new }
+
+    Acl::Inheritance
+      .new(target_klass, targets: target_klass.where(id: missing))
+      .effective_permissions(user)
+      .distinct
+      .pluck(:checked_target_id, :permission)
+      .each { |id, permission| cached[id].add(permission) }
   end
 
   def in_any_groups?(group_ids)
@@ -716,6 +743,16 @@ class Guardian
   end
 
   private
+
+  def has_inherited_acl_permission?(model, id, permissions)
+    cached = @inherited_acl_permissions&.dig(model, id)
+
+    if cached
+      return cached.intersect?(Array.wrap(permissions).map(&:to_s) | [Acl::Permissions::OWNER])
+    end
+
+    Acl::Inheritance.new(model, targets: model.where(id:)).target_ids(user, permissions).exists?
+  end
 
   def is_my_own?(obj)
     return false if anonymous?

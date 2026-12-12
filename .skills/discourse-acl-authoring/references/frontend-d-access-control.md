@@ -165,9 +165,19 @@ Keep post-save lifecycle behavior in the consumer. For example, a modal can set 
 
 Use low-level `DAccessControl` directly only when the surrounding UI is not a FormKit form or needs a materially different validation flow. Client validation and evaluation are UX safeguards; rely on server-side validation, authorization, and `AccessControlList::Apply` for enforcement.
 
+## Inheritance
+
+For a target that accepts inherited grants, `DAccessControl` fetches `/access-control/inherited.json` when it has a target ID. `AccessControlList::ListInherited` checks whether the current user can edit the child's ACL, and the lookup only shows ancestor sources they can see. Changing an inherited role adds a local grant. **Use inherited setting** removes the local override and reveals the inherited role again. The editor fetches inherited rows separately, so the controlled ACL contains only local entries.
+
+`DAccessControlField` uses a flat ACL array for the field value. The `acl_propagation` site metadata enables the **Propagate?** column. Each editable local row reports its checkbox value as `apply_to_children` on that grant through the existing ACL change callback. Inherited rows show their source. A new local override starts with propagation off.
+
+On the server, [save local grants with their scope through `AccessControlList::Apply`](inheritance.md#saving-and-editing). Keep owner changes in the dedicated ownership argument.
+
 ## Testing
 
 Core component tests live in `frontend/discourse/tests/integration/components/d-access-control-test.gjs`.
+
+Row-specific permission menus, mandatory and owner display, and inheritance captions are covered in `frontend/discourse/tests/integration/components/d-access-control-row-test.gjs`.
 
 Consumer tests should cover:
 

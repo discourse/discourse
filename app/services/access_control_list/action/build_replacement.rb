@@ -30,7 +30,15 @@ class AccessControlList::Action::BuildReplacement < Service::ActionBase
       end
     editable_acl =
       acl_entries.reject { |acl| acl[:type] == :user && desired_owner_user_ids.include?(acl[:id]) }
-    flattened_acl = AccessControlList.inject_mandatory_acl(editable_acl + owner_acl, target)
+    editable_acl =
+      editable_acl
+        .group_by { |entry| entry.values_at(:type, :id, :permission) }
+        .values
+        .map { |grants| grants.find { |grant| !grant[:apply_to_children].nil? } || grants.first }
+    flattened_acl =
+      AccessControlList
+        .inject_mandatory_acl(editable_acl + owner_acl, target)
+        .map { |entry| with_propagation(entry) }
     permissions = Acl::Target.new(flattened_acl).permission_lookup
 
     Result.new(
@@ -42,5 +50,16 @@ class AccessControlList::Action::BuildReplacement < Service::ActionBase
         current_acl.permission_lookup.except(Acl::Permissions::OWNER) !=
           permissions.except(Acl::Permissions::OWNER),
     )
+  end
+
+  private
+
+  def with_propagation(entry)
+    if entry[:apply_to_children] == true && entry[:permission] != Acl::Permissions::OWNER &&
+         !target.class.acl_is_mandatory?(entry)
+      return entry
+    end
+
+    entry.except(:apply_to_children)
   end
 end

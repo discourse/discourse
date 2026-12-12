@@ -71,40 +71,25 @@ class AccessControlList < ActiveRecord::Base
 
   scope :matching_user,
         ->(user) do
-          if user.nil?
-            auto_group_ids = [Group::AUTO_GROUPS[:anonymous_users]]
-
-            # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
-            # it's similar logic to User.in_any_groups?
-            if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-              auto_group_ids << Group::AUTO_GROUPS[:everyone]
-            end
-
-            allowing_any_group(auto_group_ids)
-          else
-            auto_group_ids = [Group::AUTO_GROUPS[:logged_in_users]]
-
-            if user.is_system_user?
-              auto_group_ids.concat(
-                [
-                  Group::AUTO_GROUPS[:admins],
-                  Group::AUTO_GROUPS[:staff],
-                  Group::AUTO_GROUPS[:moderators],
-                ],
-              )
-            end
-
-            # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
-            # it's similar logic to User.in_any_groups?
-            if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-              auto_group_ids << Group::AUTO_GROUPS[:everyone]
-            end
-
-            allowing_any_user([user.id]).or(
-              allowing_any_group(user.belonging_to_group_ids + auto_group_ids),
-            )
-          end
+          groups = allowing_any_group(AccessControlList.matching_group_ids(user))
+          user ? allowing_user(user.id).or(groups) : groups
         end
+
+  def self.matching_group_ids(user)
+    if user
+      ids = user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
+      ids.concat(Group::AUTO_GROUPS.values_at(:admins, :staff, :moderators)) if user.is_system_user?
+    else
+      ids = [Group::AUTO_GROUPS[:anonymous_users]]
+    end
+
+    # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
+    # it's similar logic to User.in_any_groups?
+    if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+      ids << Group::AUTO_GROUPS[:everyone]
+    end
+    ids.uniq
+  end
 
   scope :matching_group,
         ->(group) { allowing_any_group([group.id]).or(allowing_users_in_group(group.id)) }
@@ -136,8 +121,28 @@ class AccessControlList < ActiveRecord::Base
   # Converting it to include the allowed_group_ids, allowed_user_ids,
   # source, and so on.
   def self.bulk_insert_flattened_acl!(flattened_acl, target, source)
+    flattened_acl = dedup_flattened_list(flattened_acl)
     bulk_insert_list = expand_list_for_bulk_insert(flattened_acl, target, source)
-    insert_all!(bulk_insert_list)
+    propagating_entries =
+      flattened_acl.select do |entry|
+        entry[:apply_to_children] == true && entry[:permission].to_s != Acl::Permissions::OWNER
+      end
+    return insert_all!(bulk_insert_list) if propagating_entries.empty?
+
+    transaction do
+      inserted = insert_all!(bulk_insert_list, returning: %w[permission id])
+      acl_ids = inserted.rows.to_h
+      AccessControlListPropagation.insert_all!(
+        propagating_entries.map do |entry|
+          {
+            access_control_list_id: acl_ids.fetch(entry[:permission].to_s),
+            grantee_type: entry[:type].to_s,
+            grantee_id: entry[:id],
+          }
+        end,
+      )
+      inserted
+    end
   end
 
   # Takes a list in this format, which is the same
@@ -200,8 +205,10 @@ class AccessControlList < ActiveRecord::Base
   # item like so:
   #
   # { type: :group, id: 3, permission: "edit" }
-  def self.flat_acl_for(group_or_user, permission)
-    { type: group_or_user.is_a?(Group) ? :group : :user, id: group_or_user.id, permission: }
+  def self.flat_acl_for(group_or_user, permission, apply_to_children: nil)
+    entry = { type: group_or_user.is_a?(Group) ? :group : :user, id: group_or_user.id, permission: }
+    entry[:apply_to_children] = apply_to_children unless apply_to_children.nil?
+    entry
   end
 
   module AccessControlListRelationMethods
@@ -282,12 +289,22 @@ class AccessControlList < ActiveRecord::Base
     # AccessControlList records with different targets will NOT
     # be allowed, as this is intended to be used for constructing
     # the TargetAcl for a specific target record e.g. a Category.
-    def flattened_list(for_target: nil)
+    def flattened_list(for_target: nil, include_propagation: true)
       preload_allowed
 
       if for_target.present?
         raise Acl::MixedTargetError if map(&:target).uniq.length > 1
       end
+
+      propagating_grants =
+        if include_propagation
+          AccessControlListPropagation
+            .where(access_control_list_id: map(&:id))
+            .pluck(:access_control_list_id, :grantee_type, :grantee_id)
+            .to_set
+        else
+          Set.new
+        end
 
       flattened_list = []
       each do |access_control_list|
@@ -306,7 +323,7 @@ class AccessControlList < ActiveRecord::Base
             constantized_target
           end
 
-        next if target_klass.nil?
+        next if !target_klass.respond_to?(:acl_is_mandatory?)
 
         allowed_groups_by_id = access_control_list.allowed_groups_preloaded.index_by(&:id)
         allowed_users_by_id = access_control_list.allowed_users_preloaded.index_by(&:id)
@@ -326,6 +343,9 @@ class AccessControlList < ActiveRecord::Base
               for_target,
             )
 
+          if propagating_grants.include?([access_control_list.id, "group", group_id])
+            list_entry[:apply_to_children] = true
+          end
           flattened_list << list_entry
         end
 
@@ -344,6 +364,9 @@ class AccessControlList < ActiveRecord::Base
               for_target,
             )
 
+          if propagating_grants.include?([access_control_list.id, "user", user_id])
+            list_entry[:apply_to_children] = true
+          end
           flattened_list << list_entry
         end
       end
@@ -353,14 +376,14 @@ class AccessControlList < ActiveRecord::Base
 
     # Used to easily access permissions for a single target, e.g. a Category,
     # accessed via the permission_acl method on a Model that has ACLs.
-    def target_acl(target)
-      ::Acl::Target.new(flattened_list(for_target: target))
+    def target_acl(target, include_propagation: false)
+      ::Acl::Target.new(flattened_list(for_target: target, include_propagation:))
     end
 
     # Used to easily access permissions for a single user,
     # accessed via the permission_acl method on User.
     def user_acl
-      ::Acl::User.new(flattened_list)
+      ::Acl::User.new(flattened_list(include_propagation: false))
     end
   end
 end

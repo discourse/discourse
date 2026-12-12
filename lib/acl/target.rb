@@ -28,6 +28,11 @@ module Acl
 
           @permission_lookup[acl[:permission]][:user_ids] << acl[:id]
         end
+
+        if acl[:apply_to_children] == true && acl[:permission] != Acl::Permissions::OWNER
+          key = acl[:type].to_sym == :group ? :propagating_group_ids : :propagating_user_ids
+          (@permission_lookup[acl[:permission]][key] ||= []) << acl[:id]
+        end
       end
     end
 

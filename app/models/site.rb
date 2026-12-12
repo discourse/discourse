@@ -78,6 +78,14 @@ class Site
 
   def self.access_control
     {
+      acl_inheritance:
+        access_control_target_classes
+          .select { |target_class| Acl::Inheritance.can_inherit_grants?(target_class) }
+          .map(&:acl_target_key),
+      acl_propagation:
+        access_control_target_classes
+          .select { |target_class| Acl::Inheritance.can_propagate_grants?(target_class) }
+          .map(&:acl_target_key),
       mandatory_acl:
         access_control_target_classes.each_with_object({}) do |target_class, mandatory_acl|
           next if !target_class.respond_to?(:has_mandatory_acl?)

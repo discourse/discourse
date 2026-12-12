@@ -159,6 +159,18 @@ RSpec.describe Guardian do
       end
     end
 
+    it "returns directly granted and owned target IDs for a type that uses stored ACLs" do
+      guardian = acl_user.guardian
+
+      expect(guardian.target_ids_with_acl_permission(Category, "view")).to contain_exactly(
+        member_category.id,
+        owned_category.id,
+      )
+      expect(
+        guardian.target_ids_with_any_acl_permissions(Category, %w[view edit]),
+      ).to contain_exactly(member_category.id, owned_category.id)
+    end
+
     describe "#is_acl_owner?" do
       it "is true only for a directly owned target" do
         expect(acl_user.guardian.is_acl_owner?(owned_category)).to eq(true)
@@ -175,6 +187,129 @@ RSpec.describe Guardian do
       it "rejects other users and anonymous guardians" do
         expect(acl_user.guardian.can_manage_acl_owner?(member_category)).to eq(false)
         expect(Guardian.new.can_manage_acl_owner?(owned_category)).to eq(false)
+      end
+    end
+  end
+
+  describe "inherited ACL permissions" do
+    class GuardianInheritanceTestTarget < ActiveRecord::Base
+      include AclTarget
+
+      self.table_name = "posts"
+      ACL_PERMISSIONS = Acl::Permissions.new(:view, :edit)
+    end
+
+    class GuardianInheritanceTestParents
+      PERMISSIONS = { "view" => "view", "edit" => "edit" }.freeze
+
+      def self.child_model = GuardianInheritanceTestTarget
+
+      def self.parent_model = GuardianInheritanceTestTarget
+
+      def self.parent_pairs
+        child_model.joins(<<~SQL).select("posts.id AS child_id, parents.id AS parent_id")
+          INNER JOIN posts AS parents
+            ON parents.topic_id = posts.topic_id AND parents.post_number = posts.reply_to_post_number
+        SQL
+      end
+    end
+
+    fab!(:child_post) { Fabricate(:post, topic:, reply_to_post_number: post.post_number) }
+
+    let(:parent) { post.becomes(GuardianInheritanceTestTarget) }
+    let(:child) { child_post.becomes(GuardianInheritanceTestTarget) }
+    let(:unrelated) { staff_post.becomes(GuardianInheritanceTestTarget) }
+    let(:guardian) { user.reload.guardian }
+
+    before do
+      DiscoursePluginRegistry.register_acl_parent_provider(
+        GuardianInheritanceTestParents,
+        Struct.new(:enabled?).new(true),
+      )
+      group.add(user)
+      AccessControlList.bulk_insert_flattened_acl!(
+        [AccessControlList.flat_acl_for(group, "view", apply_to_children: true)],
+        parent,
+        "core",
+      )
+    end
+
+    after { DiscoursePluginRegistry.reset_register!(:acl_parent_providers) }
+
+    it "checks inherited grants and picks up a local override on the next check" do
+      expect(guardian.has_acl_permission?(child, "view")).to eq(true)
+      expect(another_user.guardian.has_any_acl_permission?(child, %w[view edit])).to eq(false)
+
+      Fabricate(:access_control_list_with_users, target: child, permission: "edit", users: [user])
+
+      expect(guardian.has_acl_permission?(child, "view")).to eq(false)
+      expect(guardian.has_any_acl_permission?(child, %w[view edit])).to eq(true)
+    end
+
+    it "uses the legacy everyone grant for anonymous inheritance until granular permissions are enabled" do
+      AccessControlList.bulk_insert_flattened_acl!(
+        [
+          {
+            type: :group,
+            id: Group::AUTO_GROUPS[:everyone],
+            permission: "edit",
+            apply_to_children: true,
+          },
+        ],
+        parent,
+        "core",
+      )
+
+      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
+      expect(Guardian.new.has_acl_permission?(child, "edit")).to eq(true)
+
+      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
+      expect(Guardian.new.has_acl_permission?(child, "edit")).to eq(false)
+    end
+
+    it "includes the child ID and explicit owner grants in the requested permission scope" do
+      Fabricate(
+        :access_control_list_with_users,
+        target: unrelated,
+        permission: Acl::Permissions::OWNER,
+        users: [user],
+      )
+
+      expect(
+        guardian.target_ids_with_acl_permission(GuardianInheritanceTestTarget, "view"),
+      ).to contain_exactly(parent.id, child.id, unrelated.id)
+      expect(
+        guardian.target_ids_with_any_acl_permissions(GuardianInheritanceTestTarget, %w[edit owner]),
+      ).to contain_exactly(unrelated.id)
+      expect(
+        guardian.target_ids_with_any_acl_permissions(GuardianInheritanceTestTarget, []),
+      ).to be_empty
+    end
+
+    it "preloads distinct targets in one query and reuses both grants and misses" do
+      guardian.user.belonging_to_group_ids
+      target_ids = [parent.id, child.id, child.id, unrelated.id, nil]
+
+      ActiveRecord::Base.uncached do
+        preload_queries =
+          track_sql_queries do
+            guardian.preload_inherited_acl_permissions(GuardianInheritanceTestTarget, target_ids)
+          end
+
+        expect(preload_queries.size).to eq(1)
+
+        followup_queries =
+          track_sql_queries do
+            guardian.preload_inherited_acl_permissions(
+              GuardianInheritanceTestTarget,
+              [unrelated.id, child.id],
+            )
+            expect(guardian.has_acl_permission?(child, "view")).to eq(true)
+            expect(guardian.has_any_acl_permission?(child, %w[view edit])).to eq(true)
+            expect(guardian.has_acl_permission?(unrelated, "view")).to eq(false)
+          end
+
+        expect(followup_queries).to be_empty
       end
     end
   end

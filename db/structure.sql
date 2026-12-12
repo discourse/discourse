@@ -180,6 +180,40 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: access_control_list_propagations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_control_list_propagations (
+    id bigint NOT NULL,
+    access_control_list_id bigint NOT NULL,
+    grantee_type character varying(5) NOT NULL,
+    grantee_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT access_control_list_propagations_grantee_type_check CHECK (((grantee_type)::text = ANY ((ARRAY['group'::character varying, 'user'::character varying])::text[])))
+);
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.access_control_list_propagations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.access_control_list_propagations_id_seq OWNED BY public.access_control_list_propagations.id;
+
+
+--
 -- Name: access_control_lists; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6436,111 +6470,6 @@ CREATE SEQUENCE public.do_not_disturb_timings_id_seq
 --
 
 ALTER SEQUENCE public.do_not_disturb_timings_id_seq OWNED BY public.do_not_disturb_timings.id;
-
-
---
--- Name: doc_categories_indexes; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.doc_categories_indexes (
-    id bigint NOT NULL,
-    category_id bigint NOT NULL,
-    index_topic_id bigint,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    auto_index_include_subcategories boolean DEFAULT false NOT NULL
-);
-
-
---
--- Name: doc_categories_indexes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.doc_categories_indexes_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: doc_categories_indexes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.doc_categories_indexes_id_seq OWNED BY public.doc_categories_indexes.id;
-
-
---
--- Name: doc_categories_sidebar_links; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.doc_categories_sidebar_links (
-    id bigint NOT NULL,
-    sidebar_section_id bigint NOT NULL,
-    title character varying,
-    href text NOT NULL,
-    "position" integer NOT NULL,
-    topic_id bigint,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    icon character varying(100),
-    auto_indexed boolean DEFAULT false NOT NULL
-);
-
-
---
--- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.doc_categories_sidebar_links_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.doc_categories_sidebar_links_id_seq OWNED BY public.doc_categories_sidebar_links.id;
-
-
---
--- Name: doc_categories_sidebar_sections; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.doc_categories_sidebar_sections (
-    id bigint NOT NULL,
-    index_id bigint NOT NULL,
-    title character varying,
-    "position" integer NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    auto_index boolean DEFAULT false NOT NULL,
-    parent_section_id bigint
-);
-
-
---
--- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.doc_categories_sidebar_sections_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.doc_categories_sidebar_sections_id_seq OWNED BY public.doc_categories_sidebar_sections.id;
 
 
 --
@@ -14644,6 +14573,13 @@ ALTER SEQUENCE public.web_hooks_id_seq OWNED BY public.web_hooks.id;
 
 
 --
+-- Name: access_control_list_propagations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations ALTER COLUMN id SET DEFAULT nextval('public.access_control_list_propagations_id_seq'::regclass);
+
+
+--
 -- Name: access_control_lists id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15747,27 +15683,6 @@ ALTER TABLE ONLY public.dismissed_topic_users ALTER COLUMN id SET DEFAULT nextva
 --
 
 ALTER TABLE ONLY public.do_not_disturb_timings ALTER COLUMN id SET DEFAULT nextval('public.do_not_disturb_timings_id_seq'::regclass);
-
-
---
--- Name: doc_categories_indexes id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_indexes ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_indexes_id_seq'::regclass);
-
-
---
--- Name: doc_categories_sidebar_links id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_sidebar_links ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_links_id_seq'::regclass);
-
-
---
--- Name: doc_categories_sidebar_sections id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_sidebar_sections ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_sections_id_seq'::regclass);
 
 
 --
@@ -17255,6 +17170,14 @@ ALTER TABLE ONLY public.web_hooks ALTER COLUMN id SET DEFAULT nextval('public.we
 
 
 --
+-- Name: access_control_list_propagations access_control_list_propagations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT access_control_list_propagations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: access_control_lists access_control_lists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -18572,30 +18495,6 @@ ALTER TABLE ONLY public.dismissed_topic_users
 
 ALTER TABLE ONLY public.do_not_disturb_timings
     ADD CONSTRAINT do_not_disturb_timings_pkey PRIMARY KEY (id);
-
-
---
--- Name: doc_categories_indexes doc_categories_indexes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_indexes
-    ADD CONSTRAINT doc_categories_indexes_pkey PRIMARY KEY (id);
-
-
---
--- Name: doc_categories_sidebar_links doc_categories_sidebar_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_sidebar_links
-    ADD CONSTRAINT doc_categories_sidebar_links_pkey PRIMARY KEY (id);
-
-
---
--- Name: doc_categories_sidebar_sections doc_categories_sidebar_sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.doc_categories_sidebar_sections
-    ADD CONSTRAINT doc_categories_sidebar_sections_pkey PRIMARY KEY (id);
 
 
 --
@@ -20443,6 +20342,20 @@ CREATE INDEX idx_access_control_lists_allowed_user_ids ON public.access_control_
 
 
 --
+-- Name: idx_acl_propagations_by_grant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_acl_propagations_by_grant ON public.access_control_list_propagations USING btree (access_control_list_id, grantee_type, grantee_id);
+
+
+--
+-- Name: idx_acl_propagations_by_grantee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_acl_propagations_by_grantee ON public.access_control_list_propagations USING btree (grantee_type, grantee_id);
+
+
+--
 -- Name: idx_ai_api_audit_logs_failed_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -20769,34 +20682,6 @@ CREATE UNIQUE INDEX idx_discourse_automation_user_global_notices ON public.disco
 --
 
 CREATE UNIQUE INDEX idx_discourse_calendar_post_event_dates_event_id_starts_at_uniq ON public.discourse_calendar_post_event_dates USING btree (event_id, starts_at);
-
-
---
--- Name: idx_doc_categories_indexes_on_category_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_doc_categories_indexes_on_category_id ON public.doc_categories_indexes USING btree (category_id);
-
-
---
--- Name: idx_doc_categories_indexes_on_index_topic_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_doc_categories_indexes_on_index_topic_id ON public.doc_categories_indexes USING btree (index_topic_id) WHERE ((index_topic_id IS NOT NULL) AND (index_topic_id <> '-1'::integer));
-
-
---
--- Name: idx_doc_categories_links_on_section_id_and_position; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_doc_categories_links_on_section_id_and_position ON public.doc_categories_sidebar_links USING btree (sidebar_section_id, "position");
-
-
---
--- Name: idx_doc_categories_sections_on_parent_and_position; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX idx_doc_categories_sections_on_parent_and_position ON public.doc_categories_sidebar_sections USING btree (index_id, parent_section_id, "position") NULLS NOT DISTINCT;
 
 
 --
@@ -23226,20 +23111,6 @@ CREATE INDEX index_do_not_disturb_timings_on_starts_at ON public.do_not_disturb_
 --
 
 CREATE INDEX index_do_not_disturb_timings_on_user_id ON public.do_not_disturb_timings USING btree (user_id);
-
-
---
--- Name: index_doc_categories_sidebar_links_on_topic_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_doc_categories_sidebar_links_on_topic_id ON public.doc_categories_sidebar_links USING btree (topic_id);
-
-
---
--- Name: index_doc_categories_sidebar_sections_on_parent_section_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_doc_categories_sidebar_sections_on_parent_section_id ON public.doc_categories_sidebar_sections USING btree (parent_section_id);
 
 
 --
@@ -27079,6 +26950,14 @@ ALTER TABLE ONLY public.user_security_keys
 
 
 --
+-- Name: access_control_list_propagations fk_rails_967363a4f6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT fk_rails_967363a4f6 FOREIGN KEY (access_control_list_id) REFERENCES public.access_control_lists(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ask_ai_report_subject_asks fk_rails_969b09bee9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27253,13 +27132,14 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210233743'),
+('20261210233740'),
 ('20261210175707'),
 ('20261210170944'),
-('20261210044650'),
+('20261210000717'),
 ('20261209172544'),
 ('20261207185209'),
 ('20261207180000'),
-('20261203194424'),
 ('20261203171737'),
 ('20261203073329'),
 ('20261203035243'),
@@ -27268,7 +27148,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261202061636'),
 ('20261202014227'),
 ('20261201194744'),
-('20261201053608'),
 ('20261130232309'),
 ('20261127183845'),
 ('20261127101356'),
@@ -27307,7 +27186,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261118172233'),
 ('20261117234001'),
 ('20261117200926'),
-('20261116070116'),
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
@@ -27320,8 +27198,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261109184113'),
 ('20261109074217'),
 ('20261109060019'),
-('20261109022141'),
-('20261109022140'),
 ('20261106020035'),
 ('20261105165644'),
 ('20261104164335'),
@@ -27635,7 +27511,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260408165014'),
 ('20260407093145'),
 ('20260407065612'),
-('20260406010000'),
 ('20260402141924'),
 ('20260402141912'),
 ('20260402064240'),
@@ -27645,11 +27520,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260331024139'),
 ('20260330161714'),
 ('20260327040745'),
-('20260326010000'),
 ('20260326000000'),
 ('20260325120000'),
-('20260325010000'),
-('20260324230000'),
 ('20260324200000'),
 ('20260324004457'),
 ('20260323145627'),
@@ -27796,8 +27668,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20250919094856'),
 ('20250919061654'),
 ('20250919010400'),
-('20250918021916'),
-('20250918020855'),
 ('20250917185050'),
 ('20250916082012'),
 ('20250903091723'),

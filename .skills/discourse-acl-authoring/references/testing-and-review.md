@@ -99,6 +99,15 @@ For `DAccessControlField` consumers:
 
 Use `.skills/discourse-writing-js-tests` for QUnit patterns.
 
+## Inheritance
+
+- Exercise the provider's relation with a parent and child. Check role mappings across model types where names differ. When providers overlap, cover the expected relationship for each child and the case where more than one provider matches it.
+- Check inherited grants through the normal Guardian point check, preloaded checks, and the composable `AclTarget` list scope. Check two grantees with the same role on the same parent where only one grant propagates. Include the feature's existing visibility or posting gates when inheritance is used alongside them.
+- Cover a local grant that overrides a parent grant for one user, a group grant at the same level, access another member still inherits, and explicit ownership on each target.
+- In the editor, check that the inherited role and source appear, editing creates a local grant, and resetting removes only that override. Check that a propagation change updates just the selected local grant and survives an unrelated ACL save.
+
+Start with `spec/lib/acl/inheritance_spec.rb`, the inheritance coverage in `spec/lib/guardian_spec.rb`, and the `DAccessControl` suites.
+
 ## Review Checklist
 
 Ask these questions during code review:
