@@ -76,7 +76,7 @@ export class UpdateRecord {
     this.#controller.abort();
   }
 
-  /** Ends the work and releases the barrier; a queued commit stays valid. */
+  /** Ends the work and releases the barrier. */
   end(): void {
     this.ended = true;
     this.#resolve();
@@ -124,7 +124,10 @@ export default class SelectionUpdates {
     }
   }
 
-  /** Runs at the emit, after change middleware let it through. */
+  /**
+   * Runs at the emit, after change middleware let it through. An update's write commits only if
+   * the update is still current: middleware may have superseded it, for example with a clear.
+   */
   prepareEmit(
     origin: SelectionOrigin | undefined,
     value: SelectValue
@@ -135,6 +138,9 @@ export default class SelectionUpdates {
     const record = origin?.record;
     if (!record) {
       return true;
+    }
+    if (!this.#isCurrent(record)) {
+      return false;
     }
     record.keys = new Set([
       this.#valueKey(this.#engine.value),
