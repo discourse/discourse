@@ -16,6 +16,7 @@ export default class CreatePrivateSubcategory extends Component {
   @service site;
 
   @tracked accessGroups = null;
+  @tracked restrictedParent = false;
   @tracked error = null;
 
   constructor() {
@@ -25,6 +26,10 @@ export default class CreatePrivateSubcategory extends Component {
 
   get loading() {
     return this.accessGroups === null;
+  }
+
+  get noEligibleGroups() {
+    return this.restrictedParent && !this.accessGroups?.length;
   }
 
   get title() {
@@ -64,6 +69,7 @@ export default class CreatePrivateSubcategory extends Component {
   async #loadAccessGroups() {
     try {
       const result = await Category.reloadById(this.args.model.category.id);
+      this.restrictedParent = !!result.category.read_restricted;
       this.accessGroups = result.category.restricted_child_access_groups ?? [];
     } catch (e) {
       this.accessGroups = [];
@@ -114,7 +120,16 @@ export default class CreatePrivateSubcategory extends Component {
               <field.Control />
             </form.Field>
 
-            {{#if this.accessGroups.length}}
+            {{#if this.noEligibleGroups}}
+              <form.Alert
+                class="create-private-subcategory-modal__no-groups"
+                @type="warning"
+              >
+                {{i18n
+                  "category.create_private_subcategory.no_eligible_groups"
+                }}
+              </form.Alert>
+            {{else if this.accessGroups.length}}
               <form.Field
                 @description={{i18n
                   "category.create_private_subcategory.group_description"
@@ -123,11 +138,12 @@ export default class CreatePrivateSubcategory extends Component {
                 @name="accessGroupId"
                 @title={{i18n "category.create_private_subcategory.group"}}
                 @type="select"
+                @validation="required"
                 as |field|
               >
                 <field.Control as |select|>
                   <select.Option @value={{null}}>
-                    {{i18n "category.create_private_subcategory.no_group"}}
+                    {{i18n "category.create_private_subcategory.select_group"}}
                   </select.Option>
                   {{#each this.accessGroups as |group|}}
                     <select.Option @value={{group.id}}>
@@ -140,6 +156,7 @@ export default class CreatePrivateSubcategory extends Component {
 
             <form.Actions>
               <form.Submit
+                @disabled={{this.noEligibleGroups}}
                 @label="category.create_private_subcategory.submit"
               />
               <DModalCancel @close={{@closeModal}} />

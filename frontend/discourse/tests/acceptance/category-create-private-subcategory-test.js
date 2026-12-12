@@ -17,13 +17,14 @@ function allowCreation(canCreate = true) {
   Category.findBySlugPath(["bug"]).set("can_manage_private_space", canCreate);
 }
 
-function stubShow(accessGroups) {
+function stubShow(accessGroups, readRestricted = accessGroups.length > 0) {
   pretender.get("/c/1/show.json", () =>
     response({
       category: {
         id: 1,
         name: "bug",
         can_manage_private_space: true,
+        read_restricted: readRestricted,
         restricted_child_access_groups: accessGroups,
       },
     })
@@ -76,7 +77,7 @@ acceptance("Create private subcategory", function (needs) {
 
     await click(BUTTON);
     assert.dom(MODAL).exists();
-    assert.dom(`${MODAL} .form-kit__field-accessGroupId`).doesNotExist();
+    assert.dom(`${MODAL} select`).doesNotExist();
 
     await formKit().field("name").fillIn("Private space");
     await formKit().field("description").fillIn("A quiet place");
@@ -104,6 +105,40 @@ acceptance("Create private subcategory", function (needs) {
 
     const [request] = createRequests();
     assert.true(request.requestBody.includes("access_group_id=42"));
+  });
+
+  test("requires a group selection for a restricted parent", async function (assert) {
+    allowCreation();
+    stubShow([{ id: 42, name: "visible-group" }]);
+    stubCreated(779, "Needs group", "needs-group");
+
+    await visit("/c/bug");
+    await click(BUTTON);
+
+    assert.dom(`${MODAL} select`).exists();
+
+    await formKit().field("name").fillIn("Needs group");
+    await click(`${MODAL} .form-kit__button.btn-primary`);
+
+    assert.strictEqual(createRequests().length, 0);
+    assert.dom(MODAL).exists();
+  });
+
+  test("reports no eligible groups for a restricted parent and blocks submit", async function (assert) {
+    allowCreation();
+    stubShow([], true);
+
+    await visit("/c/bug");
+    await click(BUTTON);
+
+    assert
+      .dom(`${MODAL}__no-groups`)
+      .includesText(
+        i18n("category.create_private_subcategory.no_eligible_groups")
+      );
+    assert.dom(`${MODAL} select`).doesNotExist();
+    assert.dom(`${MODAL} .form-kit__button.btn-primary`).isDisabled();
+    assert.strictEqual(createRequests().length, 0);
   });
 
   test("shows the server error and keeps the form open", async function (assert) {
