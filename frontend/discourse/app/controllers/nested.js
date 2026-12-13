@@ -84,7 +84,7 @@ export default class NestedController extends Controller {
 
   // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
-  @tracked scrollAnchor = null;
+  @tracked liveRefreshScrollAnchor = null;
 
   // Externalized expansion state: postNumber → { expanded, collapsed }
   // Components read on construction, write on toggle.
@@ -101,13 +101,34 @@ export default class NestedController extends Controller {
   // Populated by NestedPost components via appEvents so that readPosts
   // can find posts at any depth, not just those in the preloaded tree.
   postRegistry = new Map();
+
+  #storedScrollAnchor = null;
+
   #latestScrollAnchor = null;
+
   #latestRootHeights = null;
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
   #viewGeneration = 0;
   #rootRefreshRequest = null;
+
+  get scrollAnchor() {
+    return this.liveRefreshScrollAnchor ?? this.#storedScrollAnchor;
+  }
+
+  set scrollAnchor(anchor) {
+    if (anchor?.liveRefresh) {
+      this.#storedScrollAnchor = null;
+      this.liveRefreshScrollAnchor = anchor;
+    } else {
+      this.#storedScrollAnchor = anchor;
+
+      if (this.liveRefreshScrollAnchor) {
+        this.liveRefreshScrollAnchor = null;
+      }
+    }
+  }
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
