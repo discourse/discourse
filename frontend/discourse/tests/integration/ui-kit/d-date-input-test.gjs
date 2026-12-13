@@ -160,9 +160,15 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
 
     await fillIn(".date-picker", "2025-03-04");
     await fillIn(".date-picker", "2025-06-15T12:00:00");
+    await fillIn(".date-picker", "16 Jun 2025 12:00:00 GMT");
     await fillIn(".date-picker", "");
 
-    assert.deepEqual(changes, ["2025-04-03", "2025-06-15", undefined]);
+    assert.deepEqual(changes, [
+      "2025-04-03",
+      "2025-06-15",
+      "2025-06-16",
+      undefined,
+    ]);
   });
 
   test("assigns only changed native values", async function (assert) {

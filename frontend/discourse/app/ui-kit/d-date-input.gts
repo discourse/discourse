@@ -116,6 +116,20 @@ function toPikadayDate(date: DateArg) {
   return date ? moment(toIsoDay(date)).toDate() : null;
 }
 
+// Lenient format parsing misreads ISO, RFC 2822 and numeric dates, so stricter
+// parsers go first.
+function parseCalendarDate(value: string, format?: string) {
+  const date = [
+    moment(value, format ?? "LL", true),
+    moment(value, moment.ISO_8601),
+    moment(value, moment.RFC_2822),
+    ...(format ? [] : [moment(new Date(value))]),
+    moment(value, format ?? "LL"),
+  ].find((candidate) => candidate.isValid());
+
+  return date?.toDate() ?? null;
+}
+
 function toggleHasValueClass(input: HTMLInputElement, value: string) {
   input.classList.toggle("--has-value", !!value);
 }
@@ -184,9 +198,18 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
 
-    // Pikaday reports committed calendar edits via onSelect, so only forward clears.
     if (this.useNativePicker || !input.value) {
       this.#handleSelection(input.value);
+      return;
+    }
+
+    // Pikaday reports committed calendar edits via onSelect once it has loaded.
+    if (!this.#picker.value) {
+      const date = parseCalendarDate(input.value, this.args.format);
+
+      if (date) {
+        this.#handleSelection(date);
+      }
     }
   }
 
@@ -219,11 +242,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysShort(),
       },
-      // Lenient parsing alone rejects or misreads ISO dates.
-      parse: (value: string, format: string) => {
-        const date = moment(value, [format, moment.ISO_8601]);
-        return date.isValid() ? date.toDate() : null;
-      },
+      parse: (value: string) => parseCalendarDate(value, this.args.format),
       onSelect: (date: Date) => this.#handleSelection(date),
       // Pikaday replaces the field's label with this on every draw.
       ...(this.args.ariaLabel && { ariaLabel: this.args.ariaLabel }),
