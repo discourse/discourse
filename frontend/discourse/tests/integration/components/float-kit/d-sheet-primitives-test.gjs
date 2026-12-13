@@ -275,31 +275,5 @@ module(
         "explicit null is preserved instead of receiving the default"
       );
     });
-
-    test("Backdrop reserves theme-color dimming for the auto mode", async function (assert) {
-      const themeColorManager = this.owner.lookup(
-        "service:theme-color-manager"
-      );
-      const captureUnderlyingColor = sinon
-        .stub(themeColorManager, "getAndStoreUnderlyingThemeColorAsRGBArray")
-        .returns(false);
-      const sheet = {
-        registerBackdrop: () => {},
-        registerTravelAnimation: () => () => {},
-        isPresented: true,
-        unregisterBackdrop: () => {},
-      };
-
-      await render(
-        <template>
-          <DSheet.Backdrop @sheet={{sheet}} @themeColorDimming={{true}} />
-        </template>
-      );
-
-      assert.false(
-        captureUnderlyingColor.called,
-        "an unsupported true value does not force theme-color dimming"
-      );
-    });
   }
 );

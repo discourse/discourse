@@ -2171,39 +2171,40 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     }
   });
 
-  test("Backdrop keeps its animation registration across equivalent dimming updates", async function (assert) {
-    const registrations = [];
-    let cleanupCount = 0;
-    const themeColorDimming = tracked(false);
+  test("non-auto dimming modes keep the same backdrop animation on WebKit", async function (assert) {
+    const themeColorDimming = tracked(true);
     const sheet = createBackdropSheet({
-      registerTravelAnimation(options) {
-        registrations.push(options);
-        return () => cleanupCount++;
+      isPresented: true,
+      registerTravelAnimation() {
+        assert.step("register");
+        return () => assert.step("unregister");
       },
     });
 
-    await render(
-      <template>
-        <DSheet.Backdrop
-          @sheet={{sheet}}
-          @themeColorDimming={{themeColorDimming.value}}
-        />
-      </template>
-    );
+    await withWebKitThemeColor(async (meta) => {
+      await render(
+        <template>
+          <DSheet.Backdrop
+            @sheet={{sheet}}
+            @themeColorDimming={{themeColorDimming.value}}
+          />
+        </template>
+      );
+      assert.strictEqual(
+        meta.content,
+        "#fff",
+        "true does not opt into auto dimming"
+      );
 
-    themeColorDimming.value = undefined;
-    await settled();
+      themeColorDimming.value = false;
+      await settled();
+      themeColorDimming.value = undefined;
+      await settled();
+      assert.verifySteps(["register"], "the original animation remains active");
 
-    assert.strictEqual(
-      registrations.length,
-      1,
-      "the travel animation is not registered again"
-    );
-    assert.strictEqual(
-      cleanupCount,
-      0,
-      "the existing travel animation remains active"
-    );
+      await clearRender();
+      assert.verifySteps(["unregister"]);
+    });
   });
 
   test("each Backdrop owns an independent theme-color overlay", async function (assert) {
