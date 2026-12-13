@@ -255,6 +255,23 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     assert.false(onDismissAutoFocus.called, "focus has already moved outside");
   });
 
+  test("a dismiss handler can move focus to a different control", function (assert) {
+    const { view } = setupDismissFocus();
+    const next = document.createElement("button");
+    fixture.append(next);
+
+    store.executeLayerDismissAutoFocus({
+      sheetId: "focus-sheet",
+      viewElement: view,
+      onDismissAutoFocus(event) {
+        event.changeDefault({ focus: false });
+        next.focus();
+      },
+    });
+
+    assert.dom(next).isFocused();
+  });
+
   test("setting focus to null skips focus restoration on dismissal", function (assert) {
     const { view, inside } = setupDismissFocus();
 

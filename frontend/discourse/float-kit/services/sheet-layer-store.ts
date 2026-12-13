@@ -7,6 +7,7 @@ import setupFocusContainment, {
 import type Root from "discourse/float-kit/components/d-sheet/root";
 import {
   type Behavior,
+  type BehaviorHandler,
   processBehavior,
 } from "discourse/float-kit/lib/behavior-handler";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
@@ -264,16 +265,12 @@ export default class SheetLayerStore extends Service {
     sheetId: string,
     element: Element | null
   ): void {
-    if (sheetId) {
-      this.#focusStateFor(sheetId).previousElement = element ?? null;
-    }
+    this.#focusStateFor(sheetId).previousElement = element;
   }
 
   /** Use the active element when no trigger was recorded. */
   captureLayerFocusedLastBeforeShowingFromActive(sheetId: string): void {
-    if (sheetId) {
-      this.#focusStateFor(sheetId).previousElement ??= document.activeElement;
-    }
+    this.#focusStateFor(sheetId).previousElement ??= document.activeElement;
   }
 
   /** Remember whether dismissal started with focus inside the sheet. */
@@ -281,11 +278,9 @@ export default class SheetLayerStore extends Service {
     sheetId: string,
     viewElement: Element | null
   ): void {
-    if (sheetId) {
-      this.#focusStateFor(sheetId).focusWasInside = viewElement?.contains(
-        document.activeElement
-      );
-    }
+    this.#focusStateFor(sheetId).focusWasInside = viewElement?.contains(
+      document.activeElement
+    );
   }
 
   /** Restore focus unless it has already moved outside the closing sheet. */
@@ -296,9 +291,7 @@ export default class SheetLayerStore extends Service {
   }: {
     sheetId: string;
     viewElement: Element | null;
-    onDismissAutoFocus?: Parameters<
-      typeof processBehavior<"focus", null>
-    >[0]["handler"];
+    onDismissAutoFocus?: BehaviorHandler<"focus", null>;
   }): void {
     const state = this.#layerFocusState.get(sheetId);
     this.clearLayerFocusState(sheetId);
