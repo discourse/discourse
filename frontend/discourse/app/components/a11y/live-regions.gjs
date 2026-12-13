@@ -344,8 +344,14 @@ class LiveRegion extends Component {
   #armExpiry() {
     cancel(this.#expiryTimer);
     const wait = this.#filledAt + this.#pending.clearDelay - performance.now();
-    this.#expiryTimer = discourseLater(
+    const timer = discourseLater(
       () => {
+        // A removal that falls due in the same flush as a newer fill runs after it even though
+        // the fill cancelled it, because Backburner queues every due timer first.
+        if (this.#expiryTimer !== timer) {
+          return;
+        }
+
         this.#expiryTimer = null;
         if (!this.isDestroying) {
           this.#removeFilled();
@@ -353,6 +359,7 @@ class LiveRegion extends Component {
       },
       Math.max(0, wait)
     );
+    this.#expiryTimer = timer;
   }
 
   /**

@@ -831,6 +831,58 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     await settled();
   });
 
+  // As above, but for a shown message's removal and the next message's fill. When the fill's
+  // deadline is earlier, it runs first, and cancelling the removal there is too late. The clock is
+  // moved forward while the first message's removal is armed, back for the next write, and forward
+  // again so that both fall due in one flush.
+  test("a removal that falls due together with the next fill leaves the new message alone", async function (assert) {
+    const renderStartedAt = performance.now();
+    await render(<template><A11yLiveRegions /></template>);
+    await new Promise((resolve) => setTimeout(resolve, MIN_ELEMENT_AGE + 100));
+
+    const polite = watchLiveElements(
+      "#a11y-announcements-polite",
+      renderStartedAt
+    );
+    const a11y = getOwner(this).lookup("service:a11y");
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    sinon.stub(Date, "now").callsFake(() => realNow() + offset);
+
+    try {
+      a11y.announce("1 result", "polite");
+      await waitUntil(() => a11y.liveRegionWriteCount("polite") === 1);
+      offset = 60_000;
+      await waitUntil(() =>
+        find("#a11y-announcements-polite").textContent.includes("1 result")
+      );
+      offset = 0;
+      disableClearA11yAnnouncementsInTests();
+      await new Promise((resolve) =>
+        setTimeout(resolve, MIN_ELEMENT_AGE + 100)
+      );
+
+      a11y.announce("2 results", "polite");
+      await waitUntil(() => a11y.liveRegionWriteCount("polite") === 2);
+      offset = 120_000;
+      // Keeps the page busy past the fill, so it runs in the same flush as the removal.
+      const busyUntil = performance.now() + POLITE_HOLD + 50;
+      while (performance.now() < busyUntil) {
+        // Busy.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } finally {
+      Date.now.restore();
+    }
+    await settled();
+
+    assert.deepEqual(
+      [...polite.values()].flatMap((entry) => entry.texts),
+      [spoken("1 result"), spoken("2 results")],
+      "the new message is shown"
+    );
+  });
+
   test("an announcement still pending at teardown is dropped", async function (assert) {
     disableClearA11yAnnouncementsInTests();
 
