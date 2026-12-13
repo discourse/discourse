@@ -142,17 +142,32 @@ export const PaletteOption: TemplateOnlyComponent<{
   </span>
 </template>;
 
+/** Whether each palette list holds both light and dark palettes, so grouping checks it once. */
+const MIXED = new WeakMap<readonly ColorPalette[], boolean>();
+
 /** Whether the palettes hold both light and dark ones, and so are grouped. */
 function mixesLightAndDark(palettes: readonly ColorPalette[]): boolean {
-  const groups = new Set(palettes.map(groupOf));
-  return groups.has(LIGHT) && groups.has(DARK);
+  let mixed = MIXED.get(palettes);
+  if (mixed === undefined) {
+    const groups = new Set(palettes.map(groupOf));
+    mixed = groups.has(LIGHT) && groups.has(DARK);
+    MIXED.set(palettes, mixed);
+  }
+  return mixed;
 }
 
-/** Groups palettes by mode when they mix light and dark ones; nothing otherwise. */
+/**
+ * Groups palettes by mode while the current ones mix light and dark; no group otherwise. A select
+ * reads `@groupBy` once, so the picker passes this one function and it follows the palettes.
+ *
+ * @param getPalettes - Returns the palettes the picker currently offers.
+ * @returns The group key function.
+ */
 export function paletteGroupBy(
-  palettes: readonly ColorPalette[]
-): typeof groupOf | undefined {
-  return mixesLightAndDark(palettes) ? groupOf : undefined;
+  getPalettes: () => readonly ColorPalette[]
+): typeof groupOf {
+  return (record) =>
+    mixesLightAndDark(getPalettes()) ? groupOf(record) : undefined;
 }
 
 /** Heads the light and dark groups; palettes with no mode get no header. */
@@ -194,9 +209,7 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
     ariaLabel: () => i18n("color_palette_picker.label"),
   };
 
-  get groupBy() {
-    return paletteGroupBy(this.#palettes);
-  }
+  groupBy = paletteGroupBy(() => this.#palettes);
 
   get options(): SelectOptionLike[] {
     return paletteOptions(this.#palettes, this.args.activeIds);

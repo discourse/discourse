@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, findAll, render } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
@@ -136,9 +136,16 @@ module(
       assert.strictEqual(swatchColors(".d-select[data-trigger]").length, 4);
     });
 
-    test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings", async function (assert) {
+    test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings, as the palettes change", async function (assert) {
       const themeDefault = { id: -1, name: "Theme default", colors: [] };
+      // One picker goes through every case, so grouping follows the palettes it is given.
       const cases = [
+        {
+          name: "only dark",
+          palettes: [DRACULA, CLOVER_DARK],
+          headings: [],
+          options: [2, 5],
+        },
         {
           name: "light and dark",
           palettes: [DRACULA, SOLARIZED_LIGHT, CLOVER_DARK, CLOVER],
@@ -147,25 +154,36 @@ module(
           options: [3, 4, 2, 5],
         },
         {
-          name: "only dark",
-          palettes: [DRACULA, CLOVER_DARK],
-          headings: [],
-          options: [2, 5],
-        },
-        {
           // A palette that is neither light nor dark leads, without a heading.
           name: "neither light nor dark",
           palettes: [themeDefault, SOLARIZED_LIGHT, DRACULA],
           headings: ["Light", "Dark"],
           options: [-1, 3, 2],
         },
+        {
+          name: "only dark again",
+          palettes: [DRACULA, CLOVER_DARK],
+          headings: [],
+          options: [2, 5],
+        },
       ];
+      const palettes = tracked(cases[0].palettes);
 
-      for (const { name, palettes, headings: expected, options } of cases) {
-        await render(
-          <template><DSelectColorPalette @palettes={{palettes}} /></template>
-        );
-        await new DSelect().open();
+      await render(
+        <template>
+          <DSelectColorPalette @palettes={{palettes.value}} />
+        </template>
+      );
+      await new DSelect().open();
+
+      for (const {
+        name,
+        palettes: next,
+        headings: expected,
+        options,
+      } of cases) {
+        palettes.value = next;
+        await settled();
 
         assert.deepEqual(headings(), expected, `${name}: headings`);
         assert.dSelect().hasOptions(options, `${name}: options`);

@@ -46,9 +46,7 @@ export default class DSelectColorPaletteList extends Component<DSelectColorPalet
     ariaLabel: () => i18n("color_palette_picker.label"),
   };
 
-  get groupBy() {
-    return paletteGroupBy(this.args.palettes ?? []);
-  }
+  groupBy = paletteGroupBy(() => this.args.palettes ?? []);
 
   get options(): SelectOptionLike[] {
     return paletteOptions(this.args.palettes ?? [], this.args.activeIds);
