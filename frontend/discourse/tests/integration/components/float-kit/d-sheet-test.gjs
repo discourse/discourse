@@ -304,51 +304,25 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("exports title and description components", async function (assert) {
+  test("the view references only its mounted title and description", async function (assert) {
+    const showTitle = tracked(true);
+    const showDescription = tracked(true);
+
     await render(
       <template>
-        <DSheet.Root as |sheet|>
-          <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
+        <DSheet.Root @defaultPresented={{true}} as |sheet|>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View @sheet={{sheet}}>
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
                 <ContentTag>
-                  <DSheet.Title @sheet={{sheet}}>Sheet title</DSheet.Title>
-                  <DSheet.Description @sheet={{sheet}}>
-                    Sheet description
-                  </DSheet.Description>
-                </ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
-        </DSheet.Root>
-      </template>
-    );
-
-    await click(".btn");
-    await waitFor("[data-d-sheet~='view']");
-
-    const view = find("[data-d-sheet~='view']");
-    const titleId = view.getAttribute("aria-labelledby");
-    const descriptionId = view.getAttribute("aria-describedby");
-
-    assert
-      .dom(`#${CSS.escape(titleId)}`)
-      .hasText("Sheet title", "the namespace exports DSheet.Title");
-    assert
-      .dom(`#${CSS.escape(descriptionId)}`)
-      .hasText("Sheet description", "the namespace exports DSheet.Description");
-  });
-
-  test("omits title and description references when they are not rendered", async function (assert) {
-    await render(
-      <template>
-        <DSheet.Root as |sheet|>
-          <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
+                  {{#if showTitle.value}}
+                    <DSheet.Title @sheet={{sheet}}>Sheet title</DSheet.Title>
+                  {{/if}}
+                  {{#if showDescription.value}}
+                    <DSheet.Description @sheet={{sheet}}>
+                      Sheet description
+                    </DSheet.Description>
+                  {{/if}}
                   <p>Content</p>
                 </ContentTag>
               </DSheet.Content>
@@ -357,22 +331,28 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         </DSheet.Root>
       </template>
     );
+    await waitForSheetOpen();
 
-    await click(".btn");
-    await waitFor("[data-d-sheet~='view']");
+    const view = find("[data-d-sheet~='view']");
+    const title = find(".d-sheet__title");
+    const description = find(".d-sheet__description");
+    assert.dom(title).hasText("Sheet title");
+    assert.dom(description).hasText("Sheet description");
+    assert
+      .dom(view)
+      .hasAttribute("aria-labelledby", title.id)
+      .hasAttribute("aria-describedby", description.id);
 
+    showTitle.value = false;
+    await settled();
     assert
-      .dom("[data-d-sheet~='view']")
-      .doesNotHaveAttribute(
-        "aria-labelledby",
-        "the view does not point at a missing title"
-      );
-    assert
-      .dom("[data-d-sheet~='view']")
-      .doesNotHaveAttribute(
-        "aria-describedby",
-        "the view does not point at a missing description"
-      );
+      .dom(view)
+      .doesNotHaveAttribute("aria-labelledby")
+      .hasAttribute("aria-describedby", description.id);
+
+    showDescription.value = false;
+    await settled();
+    assert.dom(view).doesNotHaveAttribute("aria-describedby");
   });
 
   test("updates a controlled active detent while open", async function (assert) {
