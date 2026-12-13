@@ -20,6 +20,34 @@ import {
 } from "discourse/tests/helpers/d-sheet-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
+const FocusSheet = <template>
+  <DSheet.Root @defaultPresented={{@defaultPresented}} as |sheet|>
+    <DSheet.Trigger
+      class="background-trigger"
+      @sheet={{sheet}}
+    >Open</DSheet.Trigger>
+    <DSheet.Portal @sheet={{sheet}}>
+      <DSheet.View @sheet={{sheet}}>
+        <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+          <ContentTag>
+            <button class="sheet-focus-target" type="button">Content</button>
+          </ContentTag>
+        </DSheet.Content>
+      </DSheet.View>
+    </DSheet.Portal>
+  </DSheet.Root>
+</template>;
+
+const AllowedLayer = <template>
+  <div
+    class="allowed-layer"
+    {{didInsert @store.registerAutomaticLayerElement}}
+    {{willDestroy @store.unregisterAutomaticLayerElement}}
+  >
+    <button class="allowed-layer-button" type="button">Layer</button>
+  </div>
+</template>;
+
 function findSheet(owner) {
   return owner
     .lookup("service:sheet-layer-store")
@@ -442,38 +470,17 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
   test("registered automatic layers do not dismiss the sheet", async function (assert) {
     const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-    const registerLayer = sheetLayerStore.registerAutomaticLayerElement;
-    const unregisterLayer = sheetLayerStore.unregisterAutomaticLayerElement;
 
     await render(
       <template>
-        <div
-          class="external-layer"
-          {{didInsert registerLayer}}
-          {{willDestroy unregisterLayer}}
-        >
-          <button class="external-layer-button" type="button">Layer</button>
-        </div>
-
-        <DSheet.Root as |sheet|>
-          <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <p>Content</p>
-                </ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
-        </DSheet.Root>
+        <AllowedLayer @store={{sheetLayerStore}} />
+        <FocusSheet />
       </template>
     );
 
-    await click(".btn");
+    await click(".background-trigger");
     await waitForSheetOpen();
-
-    await click(".external-layer-button");
+    await click(".allowed-layer-button");
 
     assertSheetOpen(assert, "clicks in registered external layers are ignored");
   });
@@ -519,26 +526,8 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
   test("an inert sheet excludes its Root content from interaction", async function (assert) {
     await render(
-      <template>
-        <DSheet.Root @defaultPresented={{true}} as |sheet|>
-          <DSheet.Trigger class="background-trigger" @sheet={{sheet}}>
-            Open
-          </DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <button class="sheet-focus-target" type="button">
-                    Content
-                  </button>
-                </ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
-        </DSheet.Root>
-      </template>
+      <template><FocusSheet @defaultPresented={{true}} /></template>
     );
-
     await waitForSheetOpen();
 
     const trigger = find(".background-trigger");
@@ -556,33 +545,13 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
   test("focus containment restores focus and cycles through allowed roots", async function (assert) {
     const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-    const registerLayer = sheetLayerStore.registerAutomaticLayerElement;
-    const unregisterLayer = sheetLayerStore.unregisterAutomaticLayerElement;
     const originalBodyTabIndex = document.body.getAttribute("tabindex");
 
     try {
       await render(
         <template>
-          <div
-            class="allowed-layer"
-            {{didInsert registerLayer}}
-            {{willDestroy unregisterLayer}}
-          >
-            <button class="allowed-layer-button" type="button">Layer</button>
-          </div>
-          <DSheet.Root @defaultPresented={{true}} as |sheet|>
-            <DSheet.Portal @sheet={{sheet}}>
-              <DSheet.View @sheet={{sheet}}>
-                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                  <ContentTag>
-                    <button class="contained-button" type="button">
-                      Content
-                    </button>
-                  </ContentTag>
-                </DSheet.Content>
-              </DSheet.View>
-            </DSheet.Portal>
-          </DSheet.Root>
+          <AllowedLayer @store={{sheetLayerStore}} />
+          <FocusSheet @defaultPresented={{true}} />
         </template>
       );
 
@@ -594,7 +563,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       document.body.focus();
 
       assert
-        .dom(".contained-button")
+        .dom(".sheet-focus-target")
         .isFocused("programmatic focus outside returns to the sheet");
 
       const view = find("[data-d-sheet~='view']");
@@ -610,7 +579,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       find(".allowed-layer").previousElementSibling.focus();
 
       assert
-        .dom(".contained-button")
+        .dom(".sheet-focus-target")
         .isFocused("Shift+Tab before the allowed layer returns to the sheet");
     } finally {
       if (originalBodyTabIndex === null) {
@@ -898,37 +867,19 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("detects body layers added after an inert sheet", async function (assert) {
-    let externalLayer;
-    let externalButton;
+    await render(
+      <template><FocusSheet @defaultPresented={{true}} /></template>
+    );
+    await waitForSheetOpen();
+
+    const externalLayer = document.createElement("div");
+    const externalButton = document.createElement("button");
+    externalButton.type = "button";
+    externalButton.textContent = "Layer";
+    externalLayer.append(externalButton);
+    document.body.append(externalLayer);
 
     try {
-      await render(
-        <template>
-          <DSheet.Root @defaultPresented={{true}} as |sheet|>
-            <DSheet.Portal @sheet={{sheet}}>
-              <DSheet.View @sheet={{sheet}}>
-                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                  <ContentTag>
-                    <p>Content</p>
-                  </ContentTag>
-                </DSheet.Content>
-              </DSheet.View>
-            </DSheet.Portal>
-          </DSheet.Root>
-        </template>
-      );
-
-      await waitForSheetOpen();
-
-      externalLayer = document.createElement("div");
-      externalLayer.className = "external-body-layer";
-      externalButton = document.createElement("button");
-      externalButton.type = "button";
-      externalButton.className = "external-body-layer-button";
-      externalButton.textContent = "Layer";
-      externalLayer.appendChild(externalButton);
-      document.body.appendChild(externalLayer);
-
       await settled();
       await waitUntil(() => !externalLayer.inert, { timeout: 3000 });
 
@@ -936,7 +887,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
       assertSheetOpen(assert, "clicks in detected body layers are ignored");
     } finally {
-      externalLayer?.remove();
+      externalLayer.remove();
     }
   });
 
@@ -1037,11 +988,18 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       .doesNotExist("undefined handlers return to the default behavior");
   });
 
-  test("header close button dismisses the sheet", async function (assert) {
+  async function openSheetWithHeader({ presented, onPresentedChange } = {}) {
     await render(
       <template>
-        <DSheet.Root as |sheet|>
-          <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
+        <DSheet.Root
+          @onPresentedChange={{onPresentedChange}}
+          @presented={{presented.value}}
+          as |sheet|
+        >
+          <DSheet.Trigger
+            class="open-sheet"
+            @sheet={{sheet}}
+          >Open</DSheet.Trigger>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View @sheet={{sheet}}>
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
@@ -1060,9 +1018,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    await click(".btn");
+    await click(".open-sheet");
     await waitForSheetOpen();
+  }
 
+  test("header close button dismisses the sheet", async function (assert) {
+    await openSheetWithHeader();
     assert.dom("[data-d-sheet~='view']").exists("the sheet opens");
 
     await click(".header-close");
@@ -1080,35 +1041,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       presented.value = value;
     };
 
-    await render(
-      <template>
-        <DSheet.Root
-          @onPresentedChange={{onPresentedChange}}
-          @presented={{presented.value}}
-          as |sheet|
-        >
-          <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <DSheet.Header @sheet={{sheet}}>
-                    <:left as |Button|>
-                      <Button.Close class="header-close" />
-                    </:left>
-                    <:title>Sheet title</:title>
-                  </DSheet.Header>
-                </ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
-        </DSheet.Root>
-      </template>
-    );
-
-    await click(".btn");
-    await waitForSheetOpen();
-
+    await openSheetWithHeader({ presented, onPresentedChange });
     assert.true(presented.value, "the controlled root opens");
 
     await click(".header-close");
