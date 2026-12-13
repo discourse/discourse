@@ -209,6 +209,7 @@ export default class DToast extends Component<DToastSignature> {
             )
             @toast.options.class
           }}
+          inert={{unless this.isFront true}}
           @bottomColorHint={{false}}
           @contentPlacement="top"
           @enteringAnimationSettings={{this.enteringAnimationSettings}}

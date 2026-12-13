@@ -166,6 +166,28 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .hasAttribute("data-presented", "true", "the oldest stays open");
   });
 
+  test("a covered toast action can only receive focus once it reaches the front", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({
+      autoClose: false,
+      data: { message: "Saved", action: { label: "Undo" } },
+    });
+    toasts.show({ autoClose: false, data: { message: "Updated" } });
+
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 2 });
+    const undo = find(".fk-d-default-toast__action-btn");
+    const view = undo.closest(".d-toast");
+    assert.dom(view).hasAttribute("inert");
+    undo.focus();
+    assert.dom(undo).isNotFocused("the newer toast covers Undo");
+
+    await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    assert.dom(view).doesNotHaveAttribute("inert");
+    undo.focus();
+    assert.dom(undo).isFocused("Undo is available on the front toast");
+  });
+
   test("a burst of notifications releases a displaced closing toast", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
     const show = (message) =>
