@@ -198,36 +198,23 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
 
+    // Pikaday reports committed calendar edits via onSelect, so only forward clears.
     if (this.useNativePicker || !input.value) {
       this.#handleSelection(input.value);
-      return;
-    }
-
-    // Pikaday reports committed calendar edits via onSelect once it has loaded.
-    if (!this.#picker.value) {
-      const date = parseCalendarDate(input.value, this.args.format);
-
-      if (date) {
-        this.#handleSelection(date);
-      }
     }
   }
 
   #loadPicker(element: HTMLElement) {
+    return this.useNativePicker
+      ? this.#loadNativePicker(element)
+      : this.#loadPikadayPicker(element);
+  }
+
+  async #loadPikadayPicker(element: HTMLElement): Promise<DateInputPicker> {
+    const { default: Pikaday } = await waitForPromise(import("pikaday"));
     const container = this.args.containerId
       ? document.getElementById(this.args.containerId)
       : null;
-
-    return this.useNativePicker
-      ? this.#loadNativePicker(element)
-      : this.#loadPikadayPicker(element, container);
-  }
-
-  async #loadPikadayPicker(
-    element: HTMLElement,
-    container: HTMLElement | null
-  ): Promise<DateInputPicker> {
-    const { default: Pikaday } = await waitForPromise(import("pikaday"));
 
     const picker = new Pikaday({
       field: element.querySelector(".date-picker"),
@@ -248,14 +235,19 @@ export default class DDateInput extends Component<DDateInputSignature> {
       ...(this.args.ariaLabel && { ariaLabel: this.args.ariaLabel }),
     });
 
+    // Pikaday parses text typed while it loaded, without reporting it.
+    const typed = picker.getDate();
+    if (typed && typed.getTime() !== toPikadayDate(this.args.date)?.getTime()) {
+      this.#handleSelection(typed);
+    }
+
     return {
       sync: (date, minDate) => {
         const day = toPikadayDate(date);
 
-        // Setting a date dispatches a change event and shows its month.
+        // setDate dispatches change, shows the date's month and clamps it to
+        // the minimum, so skip unchanged days and lift the minimum first.
         if (day?.getTime() !== picker.getDate()?.getTime()) {
-          // Pikaday clamps the date to the minimum, so lift it to keep
-          // showing @date as the native input does.
           picker.setMinDate(null);
           picker.setDate(day, true);
         }
@@ -276,8 +268,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         const value = toIsoDay(date);
 
         // Assigning `min` or `value`, even unchanged, resets the browser's
-        // in-progress segment typing, e.g. cutting short a year typed digit by
-        // digit or wiping the other segments when one is cleared.
+        // in-progress segment typing.
         if (input.min !== min) {
           input.min = min;
         }

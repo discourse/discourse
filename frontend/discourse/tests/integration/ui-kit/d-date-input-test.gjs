@@ -123,7 +123,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("tabindex", "3");
   });
 
-  test("shows the date in the calendar's format", async function (assert) {
+  test("configures the calendar input", async function (assert) {
     await render(
       <template>
         <DDateInput
@@ -185,31 +185,19 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       </template>
     );
 
-    // Assigning a native date input's value or min resets in-progress typing.
-    const writes = [];
     const input = document.querySelector(".date-picker");
-    for (const name of ["min", "value"]) {
-      const { get, set } = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        name
-      );
-      Object.defineProperty(input, name, {
-        get,
-        set(value) {
-          writes.push(name);
-          set.call(this, value);
-        },
-      });
-    }
+    const min = sinon.spy(input, "min", ["set"]);
+    const value = sinon.spy(input, "value", ["set"]);
 
     date.value = moment("2019-02-02");
     await rerender();
-    assert.deepEqual(writes, ["value"], "a date change");
+    assert.true(value.set.calledOnce, "a date change assigns the value");
+    assert.true(min.set.notCalled, "a date change keeps the min");
 
-    writes.length = 0;
     relativeDate.value = moment("2019-01-02");
     await rerender();
-    assert.deepEqual(writes, ["min"], "a bound change");
+    assert.true(min.set.calledOnce, "a bound change assigns the min");
+    assert.true(value.set.calledOnce, "a bound change keeps the value");
   });
 
   test("follows date and bound changes in the calendar", async function (assert) {
