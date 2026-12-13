@@ -301,22 +301,94 @@
   height: var(--d-sheet-defaults, 100%);
 }
 
+[data-d-sheet~="top"],
+[data-d-sheet~="bottom"],
+[data-d-sheet~="vertical"] {
+  &[data-d-sheet~="primary-scroll-trap"] {
+    width: var(--d-sheet-cross-size);
+    height: var(--d-sheet-travel-size);
+  }
+
+  &[data-d-sheet~="scroll-container"] {
+    height: var(--d-sheet-scroll-container-height);
+    scroll-snap-type: y mandatory;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden auto;
+
+    &[data-d-sheet~="overshoot-inactive"] {
+      overscroll-behavior-y: none !important;
+    }
+  }
+
+  &[data-d-sheet~="content-wrapper"] {
+    height: var(--d-sheet-travel-size);
+    justify-content: center;
+    width: 100%;
+  }
+
+  &[data-d-sheet~="front-spacer"] {
+    height: var(--d-sheet-front-spacer);
+    width: 1px;
+  }
+
+  &[data-d-sheet~="back-spacer"] {
+    height: var(--d-sheet-back-spacer);
+    width: 1px;
+  }
+
+  &[data-d-sheet~="detent-marker"] {
+    height: calc(var(--d-sheet-marker-current) - var(--d-sheet-marker-prev));
+    width: 1px;
+    left: calc(var(--d-sheet-marker-index) * 10px);
+  }
+}
+
+[data-d-sheet~="left"],
+[data-d-sheet~="right"],
+[data-d-sheet~="horizontal"] {
+  &[data-d-sheet~="primary-scroll-trap"] {
+    height: var(--d-sheet-cross-size);
+    width: var(--d-sheet-travel-size);
+  }
+
+  &[data-d-sheet~="scroll-container"] {
+    width: var(--d-sheet-scroll-container-height);
+    scroll-snap-type: x mandatory;
+    flex-direction: row;
+    height: 100%;
+    overflow: auto hidden;
+
+    &[data-d-sheet~="overshoot-inactive"] {
+      overscroll-behavior-x: none !important;
+    }
+  }
+
+  &[data-d-sheet~="content-wrapper"] {
+    width: var(--d-sheet-travel-size);
+    align-items: center;
+    height: 100%;
+  }
+
+  &[data-d-sheet~="front-spacer"] {
+    width: var(--d-sheet-front-spacer);
+    height: 1px;
+  }
+
+  &[data-d-sheet~="back-spacer"] {
+    width: var(--d-sheet-back-spacer);
+    height: 1px;
+  }
+
+  &[data-d-sheet~="detent-marker"] {
+    width: calc(var(--d-sheet-marker-current) - var(--d-sheet-marker-prev));
+    height: 1px;
+    top: calc(var(--d-sheet-marker-index) * 10px);
+  }
+}
+
 [data-d-sheet~="primary-scroll-trap"] {
   position: absolute;
-}
-
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="top"],
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="bottom"],
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="vertical"] {
-  width: var(--d-sheet-cross-size);
-  height: var(--d-sheet-travel-size);
-}
-
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="left"],
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="right"],
-[data-d-sheet~="primary-scroll-trap"][data-d-sheet~="horizontal"] {
-  height: var(--d-sheet-cross-size);
-  width: var(--d-sheet-travel-size);
 }
 
 [data-d-sheet~="primary-scroll-trap"][data-d-sheet~="pass-through"]
@@ -345,26 +417,6 @@
   position: absolute;
   inset: 0;
   scrollbar-width: none;
-}
-
-[data-d-sheet~="scroll-container"][data-d-sheet~="top"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="bottom"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="vertical"] {
-  height: var(--d-sheet-scroll-container-height);
-  scroll-snap-type: y mandatory;
-  flex-direction: column;
-  width: 100%;
-  overflow: hidden auto;
-}
-
-[data-d-sheet~="scroll-container"][data-d-sheet~="left"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="right"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="horizontal"] {
-  width: var(--d-sheet-scroll-container-height);
-  scroll-snap-type: x mandatory;
-  flex-direction: row;
-  height: 100%;
-  overflow: auto hidden;
 }
 
 [data-d-sheet~="scroll-container"][data-d-sheet~="top"] {
@@ -400,18 +452,6 @@
   overflow: hidden;
 }
 
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="top"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="bottom"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="vertical"] {
-  overscroll-behavior-y: none !important;
-}
-
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="left"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="right"],
-[data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="horizontal"] {
-  overscroll-behavior-x: none !important;
-}
-
 [data-d-sheet~="scroll-container"]::-webkit-scrollbar {
   display: none;
 }
@@ -441,20 +481,6 @@
   order: 1;
 }
 
-[data-d-sheet~="front-spacer"][data-d-sheet~="top"],
-[data-d-sheet~="front-spacer"][data-d-sheet~="bottom"],
-[data-d-sheet~="front-spacer"][data-d-sheet~="vertical"] {
-  height: var(--d-sheet-front-spacer);
-  width: 1px;
-}
-
-[data-d-sheet~="front-spacer"][data-d-sheet~="left"],
-[data-d-sheet~="front-spacer"][data-d-sheet~="right"],
-[data-d-sheet~="front-spacer"][data-d-sheet~="horizontal"] {
-  width: var(--d-sheet-front-spacer);
-  height: 1px;
-}
-
 [data-d-sheet~="content-wrapper"] {
   --d-sheet-content-wrapper-offset: calc(
     var(--d-sheet-travel-size) - var(--d-sheet-content-travel-axis) - var(
@@ -472,22 +498,6 @@
 [data-d-sheet~="content-wrapper"][data-d-sheet~="center"][data-d-sheet~="horizontal"],
 [data-d-sheet~="content-wrapper"][data-d-sheet~="center"][data-d-sheet~="vertical"] {
   position: relative;
-}
-
-[data-d-sheet~="content-wrapper"][data-d-sheet~="left"],
-[data-d-sheet~="content-wrapper"][data-d-sheet~="right"],
-[data-d-sheet~="content-wrapper"][data-d-sheet~="horizontal"] {
-  width: var(--d-sheet-travel-size);
-  align-items: center;
-  height: 100%;
-}
-
-[data-d-sheet~="content-wrapper"][data-d-sheet~="top"],
-[data-d-sheet~="content-wrapper"][data-d-sheet~="bottom"],
-[data-d-sheet~="content-wrapper"][data-d-sheet~="vertical"] {
-  height: var(--d-sheet-travel-size);
-  justify-content: center;
-  width: 100%;
 }
 
 [data-d-sheet~="content-wrapper"][data-d-sheet~="overshoot-active"] {
@@ -627,20 +637,6 @@
   order: 3;
 }
 
-[data-d-sheet~="back-spacer"][data-d-sheet~="top"],
-[data-d-sheet~="back-spacer"][data-d-sheet~="bottom"],
-[data-d-sheet~="back-spacer"][data-d-sheet~="vertical"] {
-  height: var(--d-sheet-back-spacer);
-  width: 1px;
-}
-
-[data-d-sheet~="back-spacer"][data-d-sheet~="left"],
-[data-d-sheet~="back-spacer"][data-d-sheet~="right"],
-[data-d-sheet~="back-spacer"][data-d-sheet~="horizontal"] {
-  width: var(--d-sheet-back-spacer);
-  height: 1px;
-}
-
 [data-d-sheet~="detent-marker"] {
   --d-sheet-detent-marker-position: calc(
     100% + var(--d-sheet-content-travel-axis) - var(--d-sheet-marker-current)
@@ -652,20 +648,6 @@
   place-items: center;
   display: grid;
   position: absolute;
-}
-
-[data-d-sheet~="detent-marker"][data-d-sheet~="top"],
-[data-d-sheet~="detent-marker"][data-d-sheet~="bottom"],
-[data-d-sheet~="detent-marker"][data-d-sheet~="vertical"] {
-  height: calc(var(--d-sheet-marker-current) - var(--d-sheet-marker-prev));
-  width: 1px;
-}
-
-[data-d-sheet~="detent-marker"][data-d-sheet~="left"],
-[data-d-sheet~="detent-marker"][data-d-sheet~="right"],
-[data-d-sheet~="detent-marker"][data-d-sheet~="horizontal"] {
-  width: calc(var(--d-sheet-marker-current) - var(--d-sheet-marker-prev));
-  height: 1px;
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="top"],
@@ -686,39 +668,33 @@
 [data-d-sheet~="detent-marker"][data-d-sheet~="top"] {
   top: var(--d-sheet-detent-marker-position);
   scroll-margin-bottom: var(--d-sheet-detent-marker-scroll-margin);
-  left: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="bottom"] {
   bottom: var(--d-sheet-detent-marker-position);
   scroll-margin-top: var(--d-sheet-detent-marker-scroll-margin);
-  left: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="left"] {
   left: var(--d-sheet-detent-marker-position);
   scroll-margin-right: var(--d-sheet-detent-marker-scroll-margin);
-  top: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="right"] {
   right: var(--d-sheet-detent-marker-position);
   scroll-margin-left: var(--d-sheet-detent-marker-scroll-margin);
-  top: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="horizontal"] {
   right: calc(
     100% + (var(--d-sheet-travel-size) - var(--d-sheet-marker-current)) / 2
   );
-  top: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"][data-d-sheet~="vertical"] {
   bottom: calc(
     100% + (var(--d-sheet-travel-size) - var(--d-sheet-marker-current)) / 2
   );
-  left: calc(var(--d-sheet-marker-index) * 10px);
 }
 
 [data-d-sheet~="detent-marker"]:not(:only-child):last-child,
