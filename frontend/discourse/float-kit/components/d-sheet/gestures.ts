@@ -213,6 +213,7 @@ export default class SheetGestures {
 
     this.stuck = edge;
     if (edge && this.#shouldCorrectEdge && !this.isTouching) {
+      this.#controller.timeoutManager.clear("stuckPosition");
       this.stepToStuckPosition(edge);
     }
   }

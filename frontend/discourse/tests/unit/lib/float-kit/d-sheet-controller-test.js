@@ -1089,6 +1089,28 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
+  test("reaching an edge after touchend corrects the position only once", async function (assert) {
+    const { controller, correction, clock, frames } =
+      await setupTouchCorrection();
+    controller.handleTouchStart();
+    controller.gestures.startScroll();
+    controller.handleTouchEnd();
+
+    controller.setSegment([1, 1]);
+    assert.true(
+      correction.calledOnceWithExactly("back"),
+      "the edge is corrected immediately"
+    );
+
+    clock.tick(80);
+    frames.flush();
+    assert.strictEqual(
+      correction.callCount,
+      1,
+      "touchend does not repeat the correction"
+    );
+  });
+
   test("a tap skips correction and a new touch cancels a pending correction", async function (assert) {
     const { controller, correction, clock, frames } =
       await setupTouchCorrection();
