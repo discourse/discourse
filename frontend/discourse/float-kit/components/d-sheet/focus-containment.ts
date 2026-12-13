@@ -10,30 +10,42 @@ function createGuard() {
   return guard;
 }
 
-function focus(element) {
+function tryFocus(
+  element?: Element & { focus?: HTMLElement["focus"] }
+): boolean {
   element?.focus?.({ preventScroll: true });
+  return document.activeElement === element;
 }
 
+/** Keep focus within a sheet and its allowed layers until cleanup. */
 export default function setupFocusContainment({
   rootElements,
   viewElement,
   getElementFocusedLast,
   setElementFocusedLast,
-}) {
+}: {
+  rootElements: readonly Element[];
+  viewElement: Element | null;
+  getElementFocusedLast: () => Element | null;
+  setElementFocusedLast: (element: Element) => void;
+}): { guardElements: HTMLDivElement[]; cleanup(): void } {
   const roots = rootElements.filter((element) => element?.isConnected);
-  const contains = (element) => roots.some((root) => root.contains(element));
-  const guards = new Map();
-  const focusFrames = new Set();
+  const contains = (element: Element) =>
+    roots.some((root) => root.contains(element));
+  const fallback = viewElement ?? roots[0];
+  const directions = new Map<EventTarget | null, -1 | 1>();
+  const focusFrames = new Set<number>();
 
-  for (const rootElement of roots) {
+  const guardElements = roots.flatMap((rootElement) => {
     const before = createGuard();
     const after = createGuard();
 
     rootElement.insertAdjacentElement("beforebegin", before);
     rootElement.insertAdjacentElement("afterend", after);
-    guards.set(before, -1);
-    guards.set(after, 1);
-  }
+    directions.set(before, -1);
+    directions.set(after, 1);
+    return [before, after];
+  });
 
   const initialFocus = document.activeElement;
   if (initialFocus && contains(initialFocus)) {
@@ -42,15 +54,23 @@ export default function setupFocusContainment({
 
   const focusFallback = () => {
     const focusedLast = getElementFocusedLast();
-    if (focusedLast?.isConnected && contains(focusedLast)) {
-      focus(focusedLast);
+    if (
+      focusedLast?.isConnected &&
+      contains(focusedLast) &&
+      tryFocus(focusedLast)
+    ) {
       return;
     }
 
-    focus(roots.flatMap(getTabbableElements)[0] ?? viewElement ?? roots[0]);
+    for (const root of roots) {
+      if (getTabbableElements(root).some(tryFocus)) {
+        return;
+      }
+    }
+    tryFocus(fallback);
   };
 
-  const handleFocusIn = (event) => {
+  const handleFocusIn = (event: FocusEvent) => {
     const target = event.target;
     if (!(target instanceof Element) || isCloneElement(target)) {
       return;
@@ -64,19 +84,21 @@ export default function setupFocusContainment({
     focusFallback();
   };
 
-  const handleFocusOut = (event) => {
-    const direction = guards.get(event.relatedTarget);
+  const handleFocusOut = (event: FocusEvent) => {
+    const direction = directions.get(event.relatedTarget);
     if (!direction) {
       return;
     }
 
-    const tabbableElements = roots.flatMap(getTabbableElements);
+    const tabbableElements: Element[] = roots.flatMap(getTabbableElements);
     if (tabbableElements.length === 0) {
-      focus(viewElement ?? roots[0]);
+      tryFocus(fallback);
       return;
     }
 
-    const currentIndex = tabbableElements.indexOf(event.target);
+    const currentIndex = tabbableElements.findIndex(
+      (element) => element === event.target
+    );
     const edge = direction > 0 ? tabbableElements[0] : tabbableElements.at(-1);
     const target =
       currentIndex === -1
@@ -84,7 +106,7 @@ export default function setupFocusContainment({
         : (tabbableElements[currentIndex + direction] ?? edge);
 
     if (target !== event.target) {
-      focus(target);
+      tryFocus(target);
       return;
     }
 
@@ -93,12 +115,12 @@ export default function setupFocusContainment({
     event.stopPropagation();
     const frame = requestAnimationFrame(() => {
       focusFrames.delete(frame);
-      focus(target);
+      tryFocus(target);
     });
     focusFrames.add(frame);
   };
 
-  const handleKeyDown = (event) => {
+  const handleKeyDown = (event: KeyboardEvent) => {
     if (
       event.key !== "Tab" ||
       (event.target instanceof Element && contains(event.target))
@@ -118,14 +140,14 @@ export default function setupFocusContainment({
   document.addEventListener("focusin", handleFocusIn, { signal });
 
   return {
-    guardElements: [...guards.keys()],
+    guardElements,
     cleanup() {
       listeners.abort();
       for (const frame of focusFrames) {
         cancelAnimationFrame(frame);
       }
       focusFrames.clear();
-      for (const guard of guards.keys()) {
+      for (const guard of guardElements) {
         guard.remove();
       }
     },

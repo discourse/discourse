@@ -8,6 +8,26 @@ import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
+const SCROLL_CONTAINER = "[data-d-scroll~='scroll-container']";
+
+const ScrollView = <template>
+  <DSheet.Scroll.Root as |scroll|>
+    {{#unless @hidden}}
+      <DSheet.Scroll.View
+        @controller={{scroll}}
+        @nativeFocusScrollPrevention={{@nativeFocusScrollPrevention}}
+        @onFocusInside={{@onFocusInside}}
+        @onScrollStart={{@onScrollStart}}
+        @safeArea="none"
+      >
+        <DSheet.Scroll.Content @controller={{scroll}}>
+          {{yield}}
+        </DSheet.Scroll.Content>
+      </DSheet.Scroll.View>
+    {{/unless}}
+  </DSheet.Scroll.Root>
+</template>;
+
 module("Integration | Component | FloatKit | DScroll", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -155,7 +175,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       .dom("[data-d-scroll~='content']")
       .hasAttribute("data-d-scroll", /consumer-content-token/);
     assert
-      .dom("[data-d-scroll~='scroll-container']")
+      .dom(SCROLL_CONTAINER)
       .hasAttribute(
         "data-d-scroll",
         /native-scrollbar/,
@@ -187,7 +207,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const initialScrollContainer = find("[data-d-scroll~='scroll-container']");
+    const initialScrollContainer = find(SCROLL_CONTAINER);
     const initialContent = find(".mirrored-scroll-content");
 
     assert.true(
@@ -286,9 +306,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     showContent.value = true;
     await settled();
 
-    const replacementScrollContainer = find(
-      "[data-d-scroll~='scroll-container']"
-    );
+    const replacementScrollContainer = find(SCROLL_CONTAINER);
     assert.notStrictEqual(
       replacementScrollContainer,
       initialScrollContainer,
@@ -321,7 +339,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
 
     const firstScrollPort = this.scrollController.viewElement;
-    assert.dom("[data-d-scroll~='scroll-container']").exists({ count: 1 });
+    assert.dom(SCROLL_CONTAINER).exists({ count: 1 });
 
     showContent.value = false;
     await settled();
@@ -330,7 +348,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       .dom("[data-d-scroll~='view']")
       .exists("the View boundary remains rendered");
     assert
-      .dom("[data-d-scroll~='scroll-container']")
+      .dom(SCROLL_CONTAINER)
       .doesNotExist("removing Content removes its scrolling port");
     assert.strictEqual(
       this.scrollController.viewElement,
@@ -565,7 +583,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
       .doesNotExist("the y axis remains untrapped");
     assert
-      .dom("[data-d-scroll~='scroll-container']")
+      .dom(SCROLL_CONTAINER)
       .hasStyle(
         { overscrollBehaviorY: "none", overscrollBehaviorX: "auto" },
         "overshoot is disabled only on the scroll axis"
@@ -837,7 +855,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const scrollContainer = find("[data-d-scroll~='scroll-container']");
+    const scrollContainer = find(SCROLL_CONTAINER);
     const scrollCalls = [];
     scrollContainer.scrollTo = (options) => scrollCalls.push(options);
 
@@ -919,7 +937,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     assert.strictEqual(this.scrollController.safeArea, null);
     assert.strictEqual(this.scrollController.scrollAnimationSettings, null);
 
-    const scrollContainer = find("[data-d-scroll~='scroll-container']");
+    const scrollContainer = find(SCROLL_CONTAINER);
     assert
       .dom(scrollContainer)
       .doesNotHaveAttribute(
@@ -996,7 +1014,6 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     const pageScroll = tracked(false);
     const onScroll = sinon.spy();
     const view = "[data-d-scroll~='view']";
-    const container = "[data-d-scroll~='scroll-container']";
     const spacer = "[data-d-scroll~='start-spacer']";
 
     await render(
@@ -1038,7 +1055,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     assert.dom(`${view}[data-d-scroll~='page-scroll']`).exists();
     assert
-      .dom(`${container}[data-d-scroll~='page-scroll']`)
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='page-scroll']`)
       .hasStyle({ overflowY: "visible" });
     assert.notStrictEqual(
       getComputedStyle(find(view)).height,
@@ -1065,7 +1082,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await settled();
 
     assert.dom(`${view}[data-d-scroll~='page-scroll']`).doesNotExist();
-    assert.dom(container).hasStyle({ overflowY: "auto" });
+    assert.dom(SCROLL_CONTAINER).hasStyle({ overflowY: "auto" });
     assert.dom(view).hasStyle({ height: "100px" });
     assert.dom(spacer).hasStyle({ width: "1px" });
     assert
@@ -1141,128 +1158,79 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   });
 
   test("resets scroll state when a conditional View is replaced", async function (assert) {
-    const showScroll = tracked(true);
-    this.handleScrollStart = sinon.spy();
+    const hidden = tracked(false);
+    const onScrollStart = sinon.spy();
+    const scrolling =
+      "[data-d-scroll~='view'][data-d-scroll~='scroll-ongoing']";
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          {{#if showScroll.value}}
-            <DSheet.Scroll.View
-              @controller={{scroll}}
-              @onScrollStart={{this.handleScrollStart}}
-              @safeArea="none"
-            >
-              <DSheet.Scroll.Content @controller={{scroll}}>
-                <p>Content</p>
-              </DSheet.Scroll.Content>
-            </DSheet.Scroll.View>
-          {{/if}}
-        </DSheet.Scroll.Root>
+        <ScrollView @hidden={{hidden.value}} @onScrollStart={{onScrollStart}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
-    const originalScrollContainer = find("[data-d-scroll~='scroll-container']");
-
-    originalScrollContainer.dispatchEvent(new Event("scroll"));
+    sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const original = find(SCROLL_CONTAINER);
+    original.dispatchEvent(new Event("scroll"));
     await settled();
 
-    assert
-      .dom("[data-d-scroll~='view'][data-d-scroll~='scroll-ongoing']")
-      .exists("the initial View exposes the active scroll state");
-    assert.strictEqual(
-      this.handleScrollStart.callCount,
-      1,
-      "the initial scroll starts once"
+    assert.dom(scrolling).exists("the initial view is scrolling");
+    assert.true(onScrollStart.calledOnce, "the initial scroll starts once");
+
+    hidden.value = true;
+    await settled();
+    hidden.value = false;
+    await settled();
+
+    const replacement = find(SCROLL_CONTAINER);
+    assert.notStrictEqual(replacement, original, "the view is replaced");
+    assert.dom(scrolling).doesNotExist("the new view starts idle");
+
+    replacement.dispatchEvent(new Event("scroll"));
+    await settled();
+
+    assert.true(
+      onScrollStart.calledTwice,
+      "the new view starts its own scroll"
     );
-
-    showScroll.value = false;
-    await settled();
-    showScroll.value = true;
-    await settled();
-
-    const replacementScrollContainer = find(
-      "[data-d-scroll~='scroll-container']"
-    );
-    assert.notStrictEqual(
-      replacementScrollContainer,
-      originalScrollContainer,
-      "the conditional View is replaced"
-    );
-    assert
-      .dom("[data-d-scroll~='view'][data-d-scroll~='scroll-ongoing']")
-      .doesNotExist("the replacement View has no stale scroll state");
-
-    replacementScrollContainer.dispatchEvent(new Event("scroll"));
-    await settled();
-
-    assert.strictEqual(
-      this.handleScrollStart.callCount,
-      2,
-      "scrolling the replacement View starts a new scroll"
-    );
-    assert
-      .dom("[data-d-scroll~='view'][data-d-scroll~='scroll-ongoing']")
-      .exists("the replacement View exposes its new active scroll state");
-
-    showScroll.value = false;
-    await settled();
-    clock.restore();
+    assert.dom(scrolling).exists("the replacement view is scrolling");
   });
 
   test("scroll-start changeDefault updates the event behavior", async function (assert) {
-    this.handleScrollStart = (event) => {
-      this.scrollStartEvent = event;
+    let scrollStart;
+    const onScrollStart = (event) => {
       event.changeDefault({ dismissKeyboard: true });
+      scrollStart = event;
     };
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @onScrollStart={{this.handleScrollStart}}
-            @safeArea="none"
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @onScrollStart={{onScrollStart}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
     const scrollEvent = new Event("scroll");
-    document
-      .querySelector("[data-d-scroll~='scroll-container']")
-      .dispatchEvent(scrollEvent);
+    find(SCROLL_CONTAINER).dispatchEvent(scrollEvent);
 
-    assert.true(
-      this.scrollStartEvent.dismissKeyboard,
-      "changeDefault updates the event object"
-    );
+    assert.true(scrollStart.dismissKeyboard, "changeDefault updates the event");
     assert.strictEqual(
-      this.scrollStartEvent.nativeEvent,
+      scrollStart.nativeEvent,
       scrollEvent,
-      "the behavior event exposes the native scroll event"
+      "the native scroll event is preserved"
     );
   });
 
   test("scroll end repaints the active text input on iOS", async function (assert) {
     sinon.stub(capabilities, "isIOS").get(() => true);
-
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <input data-test-input style="opacity: 0.75 !important" />
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView>
+          <input data-test-input style="opacity: 0.75 !important" />
+        </ScrollView>
       </template>
     );
 
@@ -1270,182 +1238,139 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       toFake: ["setTimeout", "clearTimeout"],
     });
     const inputElement = find("[data-test-input]");
+    const opacity = () => [
+      inputElement.style.opacity,
+      inputElement.style.getPropertyPriority("opacity"),
+    ];
+    const container = find(SCROLL_CONTAINER);
     inputElement.focus();
+    container.dispatchEvent(new Event("scrollend"));
 
-    find("[data-d-scroll~='scroll-container']").dispatchEvent(
-      new Event("scrollend")
+    assert.deepEqual(
+      opacity(),
+      ["0.9999", "important"],
+      "the repaint overrides the input opacity"
     );
-
-    assert.strictEqual(
-      inputElement.style.getPropertyValue("opacity"),
-      "0.9999",
-      "the active input is repainted"
-    );
-    assert.strictEqual(
-      inputElement.style.getPropertyPriority("opacity"),
-      "important",
-      "the repaint opacity wins the cascade"
-    );
-
     clock.tick(55);
-
-    assert.strictEqual(
-      inputElement.style.getPropertyValue("opacity"),
-      "0.75",
-      "the original inline opacity is restored"
-    );
-    assert.strictEqual(
-      inputElement.style.getPropertyPriority("opacity"),
-      "important",
-      "the original inline priority is restored"
+    assert.deepEqual(
+      opacity(),
+      ["0.75", "important"],
+      "the original opacity and priority are restored"
     );
 
-    find("[data-d-scroll~='scroll-container']").dispatchEvent(
-      new Event("scrollend")
-    );
+    container.dispatchEvent(new Event("scrollend"));
     inputElement.style.setProperty("opacity", "0.5");
     clock.tick(55);
 
-    assert.strictEqual(
-      inputElement.style.getPropertyValue("opacity"),
-      "0.5",
-      "a consumer opacity update is not replaced by stale repaint state"
+    assert.deepEqual(
+      opacity(),
+      ["0.5", ""],
+      "a consumer update to opacity and priority is preserved"
     );
-    assert.strictEqual(
-      inputElement.style.getPropertyPriority("opacity"),
-      "",
-      "a consumer priority update is preserved"
-    );
-    clock.restore();
   });
 
   test("destroying View restores a pending iOS repaint", async function (assert) {
     sinon.stub(capabilities, "isIOS").get(() => true);
-    const showScroll = tracked(true);
+    const hidden = tracked(false);
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          {{#if showScroll.value}}
-            <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
-              <DSheet.Scroll.Content @controller={{scroll}}>
-                <input data-test-input />
-              </DSheet.Scroll.Content>
-            </DSheet.Scroll.View>
-          {{/if}}
-        </DSheet.Scroll.Root>
+        <ScrollView @hidden={{hidden.value}}>
+          <input data-test-input />
+        </ScrollView>
       </template>
     );
 
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
+    sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const inputElement = find("[data-test-input]");
     inputElement.focus();
-    find("[data-d-scroll~='scroll-container']").dispatchEvent(
-      new Event("scrollend")
+    find(SCROLL_CONTAINER).dispatchEvent(new Event("scrollend"));
+    assert.strictEqual(
+      inputElement.style.opacity,
+      "0.9999",
+      "a repaint is pending"
     );
 
-    showScroll.value = false;
+    hidden.value = true;
     await settled();
 
     assert.strictEqual(
-      inputElement.style.getPropertyValue("opacity"),
+      inputElement.style.opacity,
       "",
       "destruction restores the detached input immediately"
     );
-    clock.restore();
   });
 
   test("focus-inside changeDefault updates the event behavior", async function (assert) {
-    this.handleFocusInside = (event) => {
-      this.focusInsideEvent = event;
+    let focusInside;
+    const onFocusInside = (event) => {
       event.changeDefault({ scrollIntoView: false });
+      focusInside = event;
     };
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @nativeFocusScrollPrevention={{false}}
-            @onFocusInside={{this.handleFocusInside}}
-            @safeArea="none"
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <input data-test-input />
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView
+          @nativeFocusScrollPrevention={{false}}
+          @onFocusInside={{onFocusInside}}
+        >
+          <input data-test-input />
+        </ScrollView>
       </template>
     );
 
-    const focusEvent = new Event("focusin", { bubbles: true });
+    const focusEvent = new FocusEvent("focusin", { bubbles: true });
     find("[data-test-input]").dispatchEvent(focusEvent);
 
-    assert.false(
-      this.focusInsideEvent.scrollIntoView,
-      "changeDefault updates the event object"
-    );
+    assert.false(focusInside.scrollIntoView, "changeDefault updates the event");
     assert.strictEqual(
-      this.focusInsideEvent.nativeEvent,
+      focusInside.nativeEvent,
       focusEvent,
-      "the behavior event exposes the native focus event"
+      "the native focus event is preserved"
     );
   });
 
   test("focus-inside runs for non-text descendants", async function (assert) {
-    this.focusEvents = [];
-    this.handleFocusInside = (event) => this.focusEvents.push(event);
-
+    const onFocusInside = sinon.spy();
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @nativeFocusScrollPrevention={{false}}
-            @onFocusInside={{this.handleFocusInside}}
-            @safeArea="none"
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <button data-test-button type="button">Focus target</button>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView
+          @nativeFocusScrollPrevention={{false}}
+          @onFocusInside={{onFocusInside}}
+        >
+          <button data-test-button type="button">Focus target</button>
+        </ScrollView>
       </template>
     );
 
-    const focusEvent = new Event("focusin", { bubbles: true });
+    const focusEvent = new FocusEvent("focusin", { bubbles: true });
     find("[data-test-button]").dispatchEvent(focusEvent);
 
-    assert.strictEqual(
-      this.focusEvents.length,
-      1,
-      "the callback runs for every focused descendant"
+    assert.true(
+      onFocusInside.calledOnce,
+      "focus on the button triggers the callback once"
     );
     assert.strictEqual(
-      this.focusEvents[0].nativeEvent,
+      onFocusInside.firstCall.args[0].nativeEvent,
       focusEvent,
       "the callback receives the native focus event"
     );
   });
 
   test("scroll triggers focus before running an action", async function (assert) {
-    this.events = [];
-    this.action = { type: "scroll-to", distance: 20 };
-    this.scrollTo = () => this.events.push("action");
-    this.handlePress = () => this.events.push("press");
-    this.handleClick = () => this.events.push("click");
+    const scrollTo = () => assert.step("action");
+    const onPress = () => assert.step("press");
+    const onClick = () => assert.step("click");
 
     await render(
       <template>
         <DSheet.Scroll.Root>
           <DSheet.Scroll.Trigger
             class="scroll-trigger"
-            @action={{this.action}}
-            @controller={{hash scrollTo=this.scrollTo}}
-            @onClick={{this.handleClick}}
-            @onPress={{this.handlePress}}
+            @action={{hash type="scroll-to" distance=20}}
+            @controller={{hash scrollTo=scrollTo}}
+            @onClick={{onClick}}
+            @onPress={{onPress}}
           >
             Scroll
           </DSheet.Scroll.Trigger>
@@ -1454,12 +1379,11 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
 
     const trigger = find(".scroll-trigger");
-    trigger.focus = () => this.events.push("focus");
+    trigger.focus = () => assert.step("focus");
     trigger.click();
     await settled();
 
-    assert.deepEqual(
-      this.events,
+    assert.verifySteps(
       ["press", "focus", "action"],
       "a handled action focuses first and does not continue to onClick"
     );

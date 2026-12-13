@@ -1,0 +1,43 @@
+type Behavior<Key extends string> = Record<Key, boolean | null | undefined>;
+
+type BehaviorEvent<Key extends string, NativeEvent> = Behavior<Key> & {
+  nativeEvent: NativeEvent;
+  changeDefault(changes: Partial<Behavior<Key>>): void;
+};
+
+/** Apply static overrides or let a handler update the defaults for this event. */
+export function processBehavior<
+  Key extends string,
+  NativeEvent extends Event | null,
+>({
+  nativeEvent,
+  defaultBehavior,
+  handler,
+}: {
+  nativeEvent: NativeEvent;
+  defaultBehavior: Behavior<Key>;
+  handler?:
+    | Partial<Behavior<Key>>
+    | ((event: BehaviorEvent<Key, NativeEvent>) => void)
+    | null;
+}): Behavior<Key> {
+  if (!handler) {
+    return defaultBehavior;
+  }
+
+  if (typeof handler !== "function") {
+    return { ...defaultBehavior, ...handler };
+  }
+
+  let result = defaultBehavior;
+  const event = {
+    ...defaultBehavior,
+    nativeEvent,
+    changeDefault(changes: Partial<Behavior<Key>>) {
+      result = { ...result, ...changes };
+      Object.assign(event, changes);
+    },
+  };
+  handler(event);
+  return result;
+}

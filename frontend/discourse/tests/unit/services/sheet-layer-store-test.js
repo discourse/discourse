@@ -6,8 +6,36 @@ import sinon from "sinon";
 module("Unit | Service | sheet-layer-store", function (hooks) {
   setupTest(hooks);
 
+  let store;
+  let fixture;
+
+  hooks.beforeEach(function () {
+    store = this.owner.lookup("service:sheet-layer-store");
+    fixture = document.querySelector("#qunit-fixture");
+  });
+
+  function registerDialog(id, options) {
+    const sheet = {
+      id,
+      canAcceptDismissRequest: true,
+      role: "dialog",
+      requestDismiss: sinon.spy(),
+      ...options,
+    };
+    store.registerSheet(sheet);
+    return sheet;
+  }
+
+  function pressEscape() {
+    const event = new KeyboardEvent("keydown", {
+      key: "Escape",
+      cancelable: true,
+    });
+    store.consumeEscapeKey(event);
+    return event;
+  }
+
   test("stale cleanup cannot unregister a replacement Root", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const originalRoot = {};
     const replacementRoot = {};
 
@@ -25,7 +53,6 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
   });
 
   test("stale cleanup cannot unregister a replacement controller", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const originalController = { id: "shared-controller" };
     const replacementController = { id: "shared-controller" };
 
@@ -46,14 +73,13 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
   });
 
   test("finds the nearest active sheet containing a nested Root", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const parentView = document.createElement("div");
     const childRoot = document.createElement("div");
     const parent = { id: "parent", view: parentView };
     const child = { id: "child", rootElement: childRoot };
 
     parentView.append(childRoot);
-    document.body.append(parentView);
+    fixture.append(parentView);
     store.registerSheet(parent);
     store.registerSheet(child);
 
@@ -65,82 +91,81 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
 
     store.unregisterSheet(child);
     store.unregisterSheet(parent);
-    parentView.remove();
+  });
+
+  test("Escape applies all changes made by the sheet handler", function (assert) {
+    const sheet = registerDialog("escape", {
+      onEscapeKeyDown(event) {
+        event.changeDefault({ dismiss: false });
+        event.changeDefault({ nativePreventDefault: false });
+      },
+    });
+
+    const event = pressEscape();
+
+    assert.false(sheet.requestDismiss.called, "the sheet stays open");
+    assert.false(
+      event.defaultPrevented,
+      "the browser keeps its default behavior"
+    );
   });
 
   test("outside clicks include the backdrop and empty scroll container", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const outside = document.createElement("div");
     const view = document.createElement("div");
     const scrollContainer = document.createElement("div");
     const scrollContent = document.createElement("div");
     const backdrop = document.createElement("div");
     const viewSibling = document.createElement("button");
-    const dismissedTargets = [];
-    const sheet = {
-      id: "click-boundaries",
-      backdrop,
-      canAcceptDismissRequest: true,
-      onClickOutside: null,
-      requestDismiss() {
-        dismissedTargets.push(currentTarget);
-      },
-      role: "dialog",
-      scrollContainer,
-      view,
-    };
-    let currentTarget;
-
     scrollContainer.append(scrollContent);
     view.append(scrollContainer, backdrop, viewSibling);
-    document.body.append(outside, view);
-    store.registerSheet(sheet);
+    fixture.append(outside, view);
+    const sheet = registerDialog("click-boundaries", {
+      backdrop,
+      scrollContainer,
+      view,
+    });
 
-    const click = (target) => {
-      currentTarget = target;
+    store.consumeClickOutside({ target: viewSibling });
+    store.consumeClickOutside({ target: scrollContent });
+    assert.false(
+      sheet.requestDismiss.called,
+      "clicks inside the view keep the sheet open"
+    );
+
+    for (const [label, target] of Object.entries({
+      scrollContainer,
+      backdrop,
+      outside,
+    })) {
       store.consumeClickOutside({ target });
-    };
-
-    try {
-      click(viewSibling);
-      click(scrollContent);
-
-      assert.deepEqual(
-        dismissedTargets,
-        [],
-        "ordinary descendants and View siblings stay inside the layer"
+      assert.true(
+        sheet.requestDismiss.calledOnce,
+        `clicking ${label} dismisses the sheet`
       );
-
-      click(scrollContainer);
-      click(backdrop);
-      click(outside);
-
-      assert.deepEqual(
-        dismissedTargets,
-        [scrollContainer, backdrop, outside],
-        "the empty scroll port, backdrop, and external elements dismiss"
-      );
-    } finally {
-      store.unregisterSheet(sheet);
-      outside.remove();
-      view.remove();
+      sheet.requestDismiss.resetHistory();
     }
   });
 
-  test("dismiss autofocus preserves newer connected outside focus", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
+  function setupDismissFocus() {
     const trigger = document.createElement("button");
     const view = document.createElement("div");
     const inside = document.createElement("button");
-    const outside = document.createElement("button");
-    const onDismissAutoFocus = sinon.spy();
 
     view.append(inside);
-    document.querySelector("#qunit-fixture").append(trigger, view, outside);
-
+    fixture.append(trigger, view);
     store.setLayerFocusedLastBeforeShowing("focus-sheet", trigger);
     inside.focus();
     store.captureLayerFocusWasInsideOnClose("focus-sheet", view);
+
+    return { view, inside };
+  }
+
+  test("dismiss autofocus preserves newer connected outside focus", function (assert) {
+    const { view } = setupDismissFocus();
+    const outside = document.createElement("button");
+    const onDismissAutoFocus = sinon.spy();
+    fixture.append(outside);
     outside.focus();
 
     store.executeLayerDismissAutoFocus({
@@ -149,29 +174,12 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       viewElement: view,
     });
 
-    assert.strictEqual(
-      document.activeElement,
-      outside,
-      "dismissal does not steal focus that moved outside after closing began"
-    );
-    assert.false(
-      onDismissAutoFocus.called,
-      "the dismiss behavior is not invoked after focus deliberately moved outside"
-    );
+    assert.dom(outside).isFocused("dismissal preserves newer focus");
+    assert.false(onDismissAutoFocus.called, "focus has already moved outside");
   });
 
   test("setting focus to null skips focus restoration on dismissal", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
-    const trigger = document.createElement("button");
-    const view = document.createElement("div");
-    const inside = document.createElement("button");
-
-    view.append(inside);
-    document.querySelector("#qunit-fixture").append(trigger, view);
-
-    store.setLayerFocusedLastBeforeShowing("focus-sheet", trigger);
-    inside.focus();
-    store.captureLayerFocusWasInsideOnClose("focus-sheet", view);
+    const { view, inside } = setupDismissFocus();
 
     store.executeLayerDismissAutoFocus({
       onDismissAutoFocus: { focus: null },
@@ -179,73 +187,37 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       viewElement: view,
     });
 
-    assert.strictEqual(
-      document.activeElement,
-      inside,
-      "an explicit null focus behavior does not restore the trigger"
-    );
+    assert
+      .dom(inside)
+      .isFocused("an explicit null focus option leaves focus in place");
   });
 
   test("null Escape options override the default behavior", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
-    const dismissed = [];
-    let preventDefaultCalls = 0;
-    const underlyingSheet = {
-      canAcceptDismissRequest: true,
-      id: "underlying-sheet",
-      onEscapeKeyDown: {
-        dismiss: true,
-        nativePreventDefault: false,
-        stopOverlayPropagation: true,
-      },
-      requestDismiss() {
-        dismissed.push(this.id);
-      },
-      role: "dialog",
-    };
-    const topSheet = {
-      canAcceptDismissRequest: true,
-      id: "top-sheet",
+    const underlying = registerDialog("underlying-sheet", {
+      onEscapeKeyDown: { nativePreventDefault: false },
+    });
+    const top = registerDialog("top-sheet", {
       onEscapeKeyDown: {
         dismiss: null,
         nativePreventDefault: null,
         stopOverlayPropagation: null,
       },
-      requestDismiss() {
-        dismissed.push(this.id);
-      },
-      role: "dialog",
-    };
+    });
 
-    store.registerSheet(underlyingSheet);
-    store.registerSheet(topSheet);
+    const event = pressEscape();
 
-    try {
-      store.consumeEscapeKey({
-        preventDefault() {
-          preventDefaultCalls++;
-        },
-      });
-
-      assert.deepEqual(
-        dismissed,
-        ["underlying-sheet"],
-        "null skips the top dismissal and allows overlay propagation"
-      );
-      assert.strictEqual(
-        preventDefaultCalls,
-        0,
-        "null does not prevent the native Escape behavior"
-      );
-    } finally {
-      store.unregisterSheet(topSheet);
-      store.unregisterSheet(underlyingSheet);
-    }
+    assert.false(top.requestDismiss.called, "null skips the top dismissal");
+    assert.true(
+      underlying.requestDismiss.calledOnce,
+      "Escape reaches the underlying sheet"
+    );
+    assert.false(
+      event.defaultPrevented,
+      "the native Escape behavior is preserved"
+    );
   });
 
   test("clears its scheduled inert recalculation after it runs", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
-
     run(() => store.recalculateInertOutside());
 
     assert.strictEqual(
@@ -256,7 +228,6 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
   });
 
   test("moving an outside control does not leave it inert after dismissal", async function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const control = document.createElement("button");
     const view = document.createElement("div");
     const sheet = { id: "inert-sheet", inertOutside: true, view };
@@ -265,14 +236,17 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     store.registerSheet(sheet);
     try {
       store.flushInertOutside();
-      assert.true(control.inert);
+      assert.true(control.inert, "the outside control starts inert");
 
       document.body.prepend(control);
       await Promise.resolve();
 
       store.unregisterSheet(sheet);
       store.flushInertOutside();
-      assert.false(control.inert);
+      assert.false(
+        control.inert,
+        "the moved control is interactive after dismissal"
+      );
     } finally {
       store.unregisterSheet(sheet);
       store.flushInertOutside();
@@ -282,26 +256,35 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
   });
 
   test("reuses inert containment until the protected roots change", function (assert) {
-    const store = this.owner.lookup("service:sheet-layer-store");
     const inertElement = document.createElement("div");
     const layerHost = document.createElement("div");
     const automaticLayer = document.createElement("div");
     const view = document.createElement("div");
     const sheet = { id: "inert-sheet", inertOutside: true, view };
-    let inert = false;
-    let inertAssignments = 0;
+    const mutations = new MutationObserver(() => {});
+    mutations.observe(inertElement, { attributeFilter: ["inert"] });
 
-    Object.defineProperty(inertElement, "inert", {
-      configurable: true,
-      get() {
-        return inert;
-      },
-      set(value) {
-        inert = value;
-        inertAssignments++;
-        this.toggleAttribute("inert", value);
-      },
-    });
+    function assertStable() {
+      const before = view.previousElementSibling;
+      const after = view.nextElementSibling;
+      store.flushInertOutside();
+
+      assert.strictEqual(
+        view.previousElementSibling,
+        before,
+        "the preceding guard is reused"
+      );
+      assert.strictEqual(
+        view.nextElementSibling,
+        after,
+        "the following guard is reused"
+      );
+      assert.strictEqual(
+        mutations.takeRecords().length,
+        0,
+        "unchanged roots leave inert untouched"
+      );
+    }
 
     layerHost.append(automaticLayer);
     document.body.append(inertElement, layerHost, view);
@@ -309,71 +292,39 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
 
     try {
       store.flushInertOutside();
-
-      const initialBeforeGuard = view.previousElementSibling;
-      const initialAfterGuard = view.nextElementSibling;
-      assert.true(
-        initialBeforeGuard.matches('[data-d-sheet~="focus-guard"]'),
-        "focus containment is installed"
-      );
-      assert.strictEqual(inertAssignments, 1, "the outside element is inerted");
-
-      store.flushInertOutside();
-
+      const guard = view.previousElementSibling;
+      assert
+        .dom(guard)
+        .hasAttribute(
+          "data-d-sheet",
+          "focus-guard",
+          "focus containment is installed"
+        );
+      assert.true(inertElement.inert, "the outside element is inert");
       assert.strictEqual(
-        view.previousElementSibling,
-        initialBeforeGuard,
-        "unchanged roots keep the preceding focus guard"
-      );
-      assert.strictEqual(
-        view.nextElementSibling,
-        initialAfterGuard,
-        "unchanged roots keep the following focus guard"
-      );
-      assert.strictEqual(
-        inertAssignments,
+        mutations.takeRecords().length,
         1,
-        "unchanged roots do not assign inert again"
+        "inert is set once"
       );
+      assertStable();
 
       store.registerAutomaticLayerElement(automaticLayer);
       store.flushInertOutside();
 
-      const rebuiltBeforeGuard = view.previousElementSibling;
-      const rebuiltAfterGuard = view.nextElementSibling;
       assert.notStrictEqual(
-        rebuiltBeforeGuard,
-        initialBeforeGuard,
-        "a protected-root change rebuilds focus containment"
+        view.previousElementSibling,
+        guard,
+        "a new protected root rebuilds the guards"
       );
-      assert.false(
-        initialBeforeGuard.isConnected,
-        "the previous focus containment is cleaned up"
-      );
+      assert.false(guard.isConnected, "the previous guard is removed");
       assert.strictEqual(
-        inertAssignments,
-        3,
+        mutations.takeRecords().length,
+        2,
         "the rebuild restores and reapplies inert once"
       );
-
-      store.flushInertOutside();
-
-      assert.strictEqual(
-        view.previousElementSibling,
-        rebuiltBeforeGuard,
-        "the rebuilt preceding guard is reused"
-      );
-      assert.strictEqual(
-        view.nextElementSibling,
-        rebuiltAfterGuard,
-        "the rebuilt following guard is reused"
-      );
-      assert.strictEqual(
-        inertAssignments,
-        3,
-        "the stable protected-root set remains assignment-free"
-      );
+      assertStable();
     } finally {
+      mutations.disconnect();
       store.unregisterAutomaticLayerElement(automaticLayer);
       store.unregisterSheet(sheet);
       store.flushInertOutside();
