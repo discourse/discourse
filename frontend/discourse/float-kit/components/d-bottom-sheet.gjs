@@ -31,8 +31,10 @@ const BottomSheetScrollArea = <template>
 </template>;
 
 class ExpandableView extends Component {
+  @tracked isExpanded = false;
+
   get travelHandler() {
-    return this.args.reachedLastDetent ? this.handleTravel : undefined;
+    return this.isExpanded ? this.handleTravel : undefined;
   }
 
   @action
@@ -45,23 +47,21 @@ class ExpandableView extends Component {
   @action
   handleTravelEnd() {
     const { sheet } = this.args;
-    if (sheet.state.openness.isClosed || sheet.activeDetent === 0) {
-      this.args.setReachedLastDetent(false);
-    } else if (sheet.activeDetent === 2) {
-      this.args.setReachedLastDetent(true);
+    if (sheet.isOpen && sheet.activeDetent === 2) {
+      this.isExpanded = true;
     }
   }
 
   <template>
     <DSheet.View
       class="bottom-sheet__view --expandable"
-      @detents={{unless @reachedLastDetent DETENTS}}
+      @detents={{unless this.isExpanded DETENTS}}
       @onTravel={{this.travelHandler}}
       @onTravelEnd={{this.handleTravelEnd}}
       @sheet={{@sheet}}
       @swipeOvershoot={{false}}
     >
-      {{yield}}
+      {{yield this.isExpanded}}
     </DSheet.View>
   </template>
 }
@@ -90,28 +90,25 @@ const BottomSheetInnerContent = <template>
 </template>;
 
 const BottomSheetContent = <template>
-  <DSheet.Portal @sheet={{@sheet}}>
+  <DSheet.Portal
+    @sheet={{@sheet}}
+    @shouldRenderView={{@sheet.shouldRenderView}}
+  >
     {{#if @expandable}}
-      <ExpandableView
-        @reachedLastDetent={{@reachedLastDetent}}
-        @setReachedLastDetent={{@setReachedLastDetent}}
-        @sheet={{@sheet}}
-      >
+      <ExpandableView @sheet={{@sheet}} as |isExpanded|>
         <BottomSheetInnerContent
           @expandable={{true}}
-          @handleAction={{if @reachedLastDetent "dismiss" "step"}}
+          @handleAction={{if isExpanded "dismiss" "step"}}
           @sheet={{@sheet}}
         >
           {{yield
             (hash
               ScrollArea=(component
-                BottomSheetScrollArea
-                reachedLastDetent=@reachedLastDetent
-                sheet=@sheet
+                BottomSheetScrollArea reachedLastDetent=isExpanded sheet=@sheet
               )
               Trigger=(component DSheet.Trigger sheet=@sheet)
               expand=(fn @sheet.stepToDetent 2)
-              isExpanded=@reachedLastDetent
+              isExpanded=isExpanded
               dismiss=@sheet.requestDismiss
             )
           }}
@@ -140,15 +137,8 @@ const BottomSheetContent = <template>
 </template>;
 
 export default class DBottomSheet extends Component {
-  @tracked reachedLastDetent = false;
-
   get componentId() {
     return this.args.componentId ?? guidFor(this);
-  }
-
-  @action
-  setReachedLastDetent(value) {
-    this.reachedLastDetent = value;
   }
 
   <template>
@@ -169,11 +159,7 @@ export default class DBottomSheet extends Component {
             DSheet.Trigger forComponent=this.componentId sheet=sheet
           )
           Content=(component
-            BottomSheetContent
-            sheet=sheet
-            expandable=@expandable
-            reachedLastDetent=this.reachedLastDetent
-            setReachedLastDetent=this.setReachedLastDetent
+            BottomSheetContent sheet=sheet expandable=@expandable
           )
           present=sheet.requestPresent
           dismiss=sheet.requestDismiss

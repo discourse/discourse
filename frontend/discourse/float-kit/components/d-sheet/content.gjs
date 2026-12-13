@@ -7,7 +7,6 @@ import registerSheetElement from "./register-sheet-element.js";
 import scrollListenerModifier from "./scroll-listener-modifier.js";
 
 const RESTING_DETENT_STAGING_STATES = new Set([
-  "go-down",
   "going-down",
   "going-up",
   "none",
@@ -43,7 +42,7 @@ const Content = <template>
       "scroll-container"
       "scroll-trap-marker"
       @sheet.tracks
-      (concat "staging-" @sheet.state.staging.current)
+      (concat "staging-" @sheet.staging)
       @sheet.effectiveSwipeTrapClass
       (if @sheet.swipeDisabled "swipe-disabled")
       (if @sheet.edgeAlignedNoOvershoot "overshoot-inactive")
@@ -53,10 +52,10 @@ const Content = <template>
       @sheet.registerScrollContainer
       @sheet.unregisterScrollContainer
     }}
-    {{preserveRestingDetent @sheet @sheet.state.staging.current}}
+    {{preserveRestingDetent @sheet @sheet.staging}}
     {{scrollListenerModifier
       @sheet.processScrollFrame
-      @sheet.state.openness.isScrollOngoing
+      @sheet.gestures.isScrolling
     }}
     {{on "scroll" @sheet.handleScrollStateChange passive=true}}
     {{on "touchstart" @sheet.handleTouchStart passive=true}}
@@ -68,7 +67,7 @@ const Content = <template>
       data-d-sheet={{concatClass
         "content-wrapper"
         @sheet.contentPlacementAttribute
-        (concat "staging-" @sheet.state.staging.current)
+        (concat "staging-" @sheet.staging)
         (if
           @sheet.edgeAlignedNoOvershoot "overshoot-inactive" "overshoot-active"
         )

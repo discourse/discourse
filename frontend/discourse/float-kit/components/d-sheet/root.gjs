@@ -51,7 +51,7 @@ export default class Root extends Component {
   syncViewConfiguration = modifier((_element, [sheet, provider]) => {
     provider?.configureSheetController(sheet);
   });
-  advanceFlushingState = modifier((_element, [sheet, shouldFlushView]) => {
+  remountView = modifier((_element, [sheet, shouldFlushView]) => {
     if (!shouldFlushView || this.#flushingStateTask) {
       return;
     }
@@ -60,8 +60,11 @@ export default class Root extends Component {
       this.#flushingStateTask = null;
 
       if (!this.isDestroying && sheet === this.sheet && sheet.shouldFlushView) {
-        sheet.timeoutManager.clear("pendingFlush");
-        sheet.state.openness.advanceClosedStatus();
+        if (this.effectivePresented) {
+          sheet.mount();
+        } else {
+          sheet.unmount();
+        }
       }
     });
   });
@@ -80,12 +83,11 @@ export default class Root extends Component {
   #flushingStateTask = null;
   #presentationTask = null;
   #pendingOpenSubscription = null;
-  #pendingOpenToken = 0;
   #reopenAfterClose = false;
   #registeredComponentId = null;
   #sheetLayerActive = false;
   #stackSyncTask = null;
-  #stackSyncToken = 0;
+  #cancelReparent = null;
   #stackTarget = null;
 
   constructor(owner, args) {
@@ -173,68 +175,62 @@ export default class Root extends Component {
     }
   }
 
-  getAnimatingParentSheet(stackId) {
-    if (!stackId) {
-      return null;
-    }
-
-    const topmostSheet =
-      this.sheetStackRegistry.getTopmostSheetInStack(stackId);
-    if (!topmostSheet?.state?.position) {
-      return null;
-    }
-
-    return topmostSheet.state.position.isIdle ? null : topmostSheet;
-  }
-
   @action
   openSheet() {
     this.#cleanupPendingOpen();
-
-    if (!this.sheet.safeToUnmount) {
-      this.#reopenAfterClose =
-        this.sheet.state.staging.isClosing ||
-        this.sheet.state.openness.isClosing ||
-        this.sheet.state.openness.isClosedPending;
-      this.#activateSheetLayer();
-      this.sheet.open();
+    if (this.sheet.isClosing) {
+      this.#reopenAfterClose = true;
       return;
     }
-
-    this.#reopenAfterClose = false;
+    if (!this.sheet.isClosed) {
+      return;
+    }
 
     const stackId = this.stackId;
-    const animatingParent = this.getAnimatingParentSheet(stackId);
-
-    if (!animatingParent) {
+    const open = () => {
+      this.#pendingOpenSubscription = null;
+      if (this.isDestroying || !this.effectivePresented) {
+        return;
+      }
+      if (this.stackId !== stackId) {
+        this.openSheet();
+        return;
+      }
       this.#registerAndOpenSheet(stackId);
+    };
+    this.#pendingOpenSubscription = this.sheetStackRegistry.whenReady(
+      stackId,
+      open
+    );
+  }
+
+  handleSheetSettled() {
+    this.#scheduleStackTargetSync();
+  }
+
+  handleSheetDismissed() {
+    this.#cancelStackSyncTask();
+    if (!this.#reopenAfterClose) {
       return;
     }
 
-    const pendingOpenToken = ++this.#pendingOpenToken;
-    this.#pendingOpenSubscription = animatingParent.state.subscribe(
-      "position",
-      {
-        timing: "immediate",
-        state: ["out", "front.status:idle", "covered.status:idle"],
-        callback: () => {
-          if (pendingOpenToken !== this.#pendingOpenToken) {
-            return;
-          }
-
-          this.#cleanupPendingOpen();
-          if (!this.effectivePresented) {
-            return;
-          }
-
-          if (this.stackId !== stackId) {
-            this.openSheet();
-            return;
-          }
-          this.#registerAndOpenSheet(stackId);
-        },
+    const sheet = this.sheet;
+    queueMicrotask(() => {
+      if (
+        this.isDestroying ||
+        this.sheet !== sheet ||
+        !sheet.isClosedPending ||
+        !this.#reopenAfterClose
+      ) {
+        return;
       }
-    );
+      if (sheet.stackId !== this.stackId) {
+        sheet.unmount();
+      } else {
+        this.#reopenAfterClose = false;
+        this.openSheet();
+      }
+    });
   }
 
   @action
@@ -247,7 +243,7 @@ export default class Root extends Component {
 
     if (shouldReopen) {
       this.openSheet();
-    } else if (!this.isControlled) {
+    } else if (!this.isControlled && !this.#pendingOpenSubscription) {
       this.internalPresented = false;
     }
 
@@ -287,7 +283,8 @@ export default class Root extends Component {
   }
 
   #cancelStackSyncTask() {
-    this.#stackSyncToken++;
+    this.#cancelReparent?.();
+    this.#cancelReparent = null;
 
     if (this.#stackSyncTask) {
       cancel(this.#stackSyncTask);
@@ -310,16 +307,14 @@ export default class Root extends Component {
     this.#cancelStackSyncTask();
 
     const stackTarget = this.#stackTarget;
-    if (!stackTarget) {
+    if (!stackTarget && !this.sheet.stackId && !this.#pendingOpenSubscription) {
       return;
     }
 
-    const token = this.#stackSyncToken;
     this.#stackSyncTask = schedule("afterRender", () => {
       this.#stackSyncTask = null;
 
       if (
-        token !== this.#stackSyncToken ||
         this.isDestroying ||
         stackTarget !== this.#stackTarget ||
         stackTarget !== this.stackId
@@ -343,19 +338,35 @@ export default class Root extends Component {
 
     if (
       this.sheet.stackId === stackTarget ||
-      !this.sheet.state.openness.isOpen ||
-      !this.sheet.state.staging.isNone
+      !this.sheet.isOpen ||
+      this.sheet.isStepping
     ) {
       return;
     }
 
-    this.sheetStackRegistry.reparentSheet(stackTarget, this.sheet);
+    const sheet = this.sheet;
+    if (!stackTarget) {
+      this.sheetStackRegistry.unregisterSheetFromStack(sheet);
+      return;
+    }
+
+    this.#cancelReparent = this.sheetStackRegistry.whenReady(
+      stackTarget,
+      () => {
+        this.#cancelReparent = null;
+        if (
+          sheet === this.sheet &&
+          sheet.isOpen &&
+          !sheet.isStepping &&
+          this.stackId === stackTarget
+        ) {
+          this.sheetStackRegistry.reparentSheet(stackTarget, sheet);
+        }
+      }
+    );
   }
 
   #cleanupCurrentSheet(focusOnDismiss = false) {
-    if (this.sheet.stackId) {
-      this.sheetStackRegistry.unregisterSheetFromStack(this.sheet);
-    }
     this.deactivateSheetLayer(focusOnDismiss);
 
     this.sheet.cleanup();
@@ -371,8 +382,6 @@ export default class Root extends Component {
   }
 
   #cleanupPendingOpen() {
-    this.#pendingOpenToken++;
-
     if (this.#pendingOpenSubscription) {
       this.#pendingOpenSubscription();
       this.#pendingOpenSubscription = null;
@@ -382,27 +391,6 @@ export default class Root extends Component {
   #createController() {
     this.sheet = new Controller();
     this.sheet.id = guidFor(this);
-
-    this.sheet.state.subscribe("openness", {
-      timing: "immediate",
-      state: "closed.status:safe-to-unmount",
-      callback: () => this.handleSheetClosed(),
-    });
-
-    this.sheet.state.subscribe("openness", {
-      timing: "immediate",
-      state: "open",
-      callback: () => {
-        this.#reopenAfterClose = false;
-        this.#scheduleStackTargetSync();
-      },
-    });
-
-    this.sheet.state.subscribe("staging", {
-      timing: "immediate",
-      state: "none",
-      callback: () => this.#scheduleStackTargetSync(),
-    });
 
     this.sheet.configure({
       defaultActiveDetent: this.args.defaultActiveDetent,
@@ -420,7 +408,10 @@ export default class Root extends Component {
   #registerAndOpenSheet(stackId) {
     this.#activateSheetLayer();
 
-    if (stackId) {
+    if (this.sheet.stackId && this.sheet.stackId !== stackId) {
+      this.sheetStackRegistry.unregisterSheetFromStack(this.sheet);
+    }
+    if (stackId && !this.sheet.stackId) {
       this.sheetStackRegistry.registerSheetWithStack(stackId, this.sheet);
     }
 
@@ -442,7 +433,7 @@ export default class Root extends Component {
         role=this.sheetRole
       }}
       {{this.syncViewConfiguration this.sheet this.viewConfigurationProvider}}
-      {{this.advanceFlushingState this.sheet this.sheet.shouldFlushView}}
+      {{this.remountView this.sheet this.sheet.shouldFlushView}}
       {{this.registerRootElement this.sheet}}
       {{outletAnimationModifier this.sheet @travelAnimation @stackingAnimation}}
       {{mergeSheetAttributes

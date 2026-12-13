@@ -135,7 +135,6 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
       exitingAnimationSettings: null,
       scrollContainer: { scrollTo() {} },
       setSegment() {},
-      state: {},
       steppingAnimationSettings: null,
       tracks: "bottom",
       travelAnimations: [],
@@ -157,8 +156,7 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
 
     const animationTravel = new AnimationTravel(controller);
     animationTravel.animateToDetent(1, {
-      duration: 10,
-      easing: "linear",
+      animationConfig: { duration: 10, easing: "linear" },
     });
     frames.flush();
     frames.flush(1);

@@ -32,6 +32,47 @@ function createBackdropSheet(overrides = {}) {
   };
 }
 
+async function renderClosingSheet(owner) {
+  const stackId = tracked("closing-stack-a");
+  const exiting = { duration: 200, easing: "linear" };
+  const sheetLayerStore = owner.lookup("service:sheet-layer-store");
+  const sheetStackRegistry = owner.lookup("service:sheet-stack-registry");
+
+  await render(
+    <template>
+      <DSheet.Stack.Root @componentId="closing-stack-a" />
+      <DSheet.Stack.Root @componentId="closing-stack-b" />
+      <DSheet.Root
+        @componentId="closing-stack-sheet"
+        @defaultPresented={{true}}
+        @forComponent={{stackId.value}}
+        as |sheet|
+      >
+        <DSheet.View
+          @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
+          @exitingAnimationSettings={{exiting}}
+          @sheet={{sheet}}
+          @swipe={{false}}
+          as |view|
+        >
+          <view.Content as |ContentTag|>
+            <ContentTag>Content</ContentTag>
+          </view.Content>
+        </DSheet.View>
+      </DSheet.Root>
+    </template>
+  );
+
+  const root = sheetLayerStore.getRootByComponentId("closing-stack-sheet");
+  await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
+
+  root.dismiss();
+  await waitUntil(() => root.sheet.isClosing, {
+    timeoutMessage: "the first sheet begins closing",
+  });
+  return { root, stackId, sheetStackRegistry };
+}
+
 module("Integration | Component | FloatKit | DSheet", function (hooks) {
   setupRenderingTest(hooks);
   hooks.afterEach(() => sinon.restore());
@@ -105,17 +146,13 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
 
     const root = sheetLayerStore.getRootByComponentId("dynamic-stack-sheet");
-    await waitUntil(
-      () => root.sheet.state.openness.isOpen && root.sheet.state.staging.isNone
-    );
+    await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
 
     const controller = root.sheet;
     const sheetId = controller.id;
 
     assert.true(
-      sheetStackRegistry.stackSheets
-        .get("dynamic-stack-a")
-        .includes(controller),
+      sheetStackRegistry.sheetsFor("dynamic-stack-a").includes(controller),
       "the open sheet starts in the source stack"
     );
 
@@ -129,9 +166,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
     assert.strictEqual(root.sheet.id, sheetId, "the sheet ID remains stable");
     assert.false(
-      sheetStackRegistry.stackSheets
-        .get("dynamic-stack-a")
-        .includes(controller),
+      sheetStackRegistry.sheetsFor("dynamic-stack-a").includes(controller),
       "the source stack releases the controller"
     );
     assert.strictEqual(
@@ -140,9 +175,28 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the target stack receives the same controller once"
     );
     assert.strictEqual(
-      sheetStackRegistry.stackSheets.get("dynamic-stack-b").length,
+      sheetStackRegistry.sheetsFor("dynamic-stack-b").length,
       1,
       "the target stack contains no duplicate registration"
+    );
+
+    stackId.value = null;
+    await settled();
+
+    assert.strictEqual(
+      root.sheet,
+      controller,
+      "detaching preserves the open sheet"
+    );
+    assert.true(controller.isOpen, "detaching does not dismiss the sheet");
+    assert.strictEqual(
+      controller.stackId,
+      null,
+      "the sheet has no parent stack"
+    );
+    assert.false(
+      sheetStackRegistry.hasMountedSheets("dynamic-stack-b"),
+      "the stack releases the detached sheet"
     );
   });
 
@@ -152,12 +206,6 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const sheetStackRegistry = this.owner.lookup(
       "service:sheet-stack-registry"
     );
-    const pendingCallbacks = new Map();
-    const cleanupByStack = new Map([
-      ["pending-stack-a", sinon.spy()],
-      ["pending-stack-b", sinon.spy()],
-    ]);
-
     await render(
       <template>
         <DSheet.Stack.Root @componentId="pending-stack-a" />
@@ -181,63 +229,38 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
 
     const root = sheetLayerStore.getRootByComponentId("pending-stack-sheet");
-    const parentByStack = new Map(
-      ["pending-stack-a", "pending-stack-b"].map((stackId) => [
-        stackId,
-        {
-          state: {
-            subscribe(_machine, { callback }) {
-              pendingCallbacks.set(stackId, callback);
-              return cleanupByStack.get(stackId);
-            },
-          },
-        },
-      ])
-    );
-
-    sinon
-      .stub(root, "getAnimatingParentSheet")
-      .callsFake((stackId) => parentByStack.get(stackId));
+    const parentA = { phase: "opening" };
+    const parentB = { phase: "opening" };
+    sheetStackRegistry.registerSheetWithStack("pending-stack-a", parentA);
+    sheetStackRegistry.registerSheetWithStack("pending-stack-b", parentB);
+    sheetStackRegistry.activate(parentA);
+    sheetStackRegistry.activate(parentB);
 
     root.present();
     await settled();
-
-    assert.true(
-      pendingCallbacks.has("pending-stack-a"),
-      "the initial open waits on the source parent"
+    assert.false(
+      root.sheet.isPresented,
+      "opening waits for the source stack to settle"
     );
 
     targetStackId.value = "pending-stack-b";
     await settled();
-
-    assert.true(
-      cleanupByStack.get("pending-stack-a").calledOnce,
-      "changing the target releases the source subscription"
-    );
-    assert.true(
-      pendingCallbacks.has("pending-stack-b"),
-      "the open resubscribes to the target parent"
-    );
-
-    pendingCallbacks.get("pending-stack-a")();
-
-    assert.false(
-      cleanupByStack.get("pending-stack-b").called,
-      "a stale source callback cannot consume the target subscription"
-    );
-    assert.deepEqual(
-      sheetStackRegistry.stackSheets.get("pending-stack-a"),
-      [],
-      "the stale callback cannot register in the source stack"
-    );
-
-    pendingCallbacks.get("pending-stack-b")();
+    sheetStackRegistry.unregisterSheetFromStack(parentA);
     await settled();
 
-    assert.true(
-      cleanupByStack.get("pending-stack-b").calledOnce,
-      "the target callback owns its subscription cleanup"
+    assert.false(
+      root.sheet.isPresented,
+      "releasing the old parent leaves the target wait intact"
     );
+    assert.deepEqual(
+      sheetStackRegistry.sheetsFor("pending-stack-a"),
+      [],
+      "the waiting sheet cannot open in the old stack"
+    );
+
+    sheetStackRegistry.unregisterSheetFromStack(parentB);
+    await waitUntil(() => root.sheet.isOpen);
+
     assert.strictEqual(
       sheetStackRegistry.getTopmostSheetInStack("pending-stack-b"),
       root.sheet,
@@ -245,59 +268,88 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
+  test("presenting during exit reopens the same sheet without waiting for unmount", async function (assert) {
+    const { root, sheetStackRegistry } = await renderClosingSheet(this.owner);
+    const controller = root.sheet;
+
+    root.present();
+    await waitUntil(() => root.sheet.isOpen, {
+      timeout: 2000,
+      timeoutMessage: "the sheet reopens before the retention period expires",
+    });
+
+    assert.strictEqual(
+      root.sheet,
+      controller,
+      "the sheet reuses its controller"
+    );
+    assert.strictEqual(
+      sheetStackRegistry.getTopmostSheetInStack("closing-stack-a"),
+      controller,
+      "the reopened sheet returns to the front of the stack"
+    );
+    assert.strictEqual(
+      sheetStackRegistry.sheetsFor("closing-stack-a").length,
+      1,
+      "reopening registers the sheet only once"
+    );
+  });
+
+  test("a queued reopen survives expiry of the retained view", async function (assert) {
+    const { root, sheetStackRegistry, stackId } = await renderClosingSheet(
+      this.owner
+    );
+    const dismissed = root.sheet;
+    await waitUntil(() => dismissed.isClosedPending);
+
+    const parent = { phase: "opening" };
+    sheetStackRegistry.registerSheetWithStack(stackId.value, parent);
+    sheetStackRegistry.activate(parent);
+    root.present();
+    await settled();
+
+    dismissed.unmount();
+    await settled();
+    assert.notStrictEqual(root.sheet, dismissed, "the old view expired");
+    assert.true(
+      root.effectivePresented,
+      "the pending request still belongs to the root"
+    );
+    assert.false(
+      root.sheet.isPresented,
+      "the opening still waits for the parent"
+    );
+
+    sheetStackRegistry.unregisterSheetFromStack(parent);
+    await waitUntil(() => root.sheet.isOpen);
+    assert.strictEqual(
+      sheetStackRegistry.getTopmostSheetInStack(stackId.value),
+      root.sheet
+    );
+  });
+
   test("a closing sheet defers a new stack target to its replacement", async function (assert) {
-    const stackId = tracked("closing-stack-a");
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-    const sheetStackRegistry = this.owner.lookup(
-      "service:sheet-stack-registry"
+    const { root, stackId, sheetStackRegistry } = await renderClosingSheet(
+      this.owner
     );
-
-    await render(
-      <template>
-        <DSheet.Stack.Root @componentId="closing-stack-a" />
-        <DSheet.Stack.Root @componentId="closing-stack-b" />
-        <DSheet.Root
-          @componentId="closing-stack-sheet"
-          @defaultPresented={{true}}
-          @forComponent={{stackId.value}}
-          as |sheet|
-        >
-          <DSheet.View
-            @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-            @swipe={{false}}
-            as |view|
-          >
-            <view.Content>Content</view.Content>
-          </DSheet.View>
-        </DSheet.Root>
-      </template>
-    );
-
-    const root = sheetLayerStore.getRootByComponentId("closing-stack-sheet");
-    await waitUntil(
-      () => root.sheet.state.openness.isOpen && root.sheet.state.staging.isNone
-    );
-
     const closingController = root.sheet;
     const sheetId = closingController.id;
 
-    sinon.stub(closingController.state.openness, "isOpen").get(() => false);
-    sinon.stub(closingController.state.openness, "isClosing").get(() => true);
     stackId.value = "closing-stack-b";
     await settled();
 
     assert.true(
-      sheetStackRegistry.stackSheets
-        .get("closing-stack-a")
+      sheetStackRegistry
+        .sheetsFor("closing-stack-a")
         .includes(closingController),
       "the closing controller remains owned by its source stack"
     );
 
-    root.openSheet();
-    root.handleSheetClosed();
-    await settled();
+    root.present();
+    await waitUntil(() => root.sheet.isOpen, {
+      timeout: 2000,
+      timeoutMessage: "the replacement opens in its target stack",
+    });
 
     assert.notStrictEqual(
       root.sheet,
@@ -306,10 +358,8 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
     assert.strictEqual(root.sheet.id, sheetId, "the Root keeps its sheet ID");
     assert.false(
-      sheetStackRegistry.stackSheets
-        .get("closing-stack-a")
-        .includes(closingController),
-      "the old controller is removed from the source stack"
+      sheetStackRegistry.hasMountedSheets("closing-stack-a"),
+      "the source stack releases the old controller and its outlet styles"
     );
     assert.strictEqual(
       sheetStackRegistry.getTopmostSheetInStack("closing-stack-b"),
@@ -333,7 +383,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       presented.value = value;
     };
     const onTravel = () => {
-      if (!root?.sheet.state.openness.isOpening) {
+      if (!root?.sheet.isOpening) {
         return;
       }
 
@@ -372,9 +422,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     presented.value = true;
     await waitUntil(() => openingFrames.length >= 3);
     await settled();
-    await waitUntil(
-      () => root.sheet.state.openness.isOpen && root.sheet.state.staging.isNone
-    );
+    await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
 
     assert.false(
       presented.value,
@@ -386,7 +434,8 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
     const openController = root.sheet;
     presented.value = false;
-    root.handleSheetClosed();
+    await waitUntil(() => openController.isClosedPending);
+    openController.unmount();
     await settled();
 
     assert.notStrictEqual(
@@ -394,12 +443,13 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       openController,
       "the completed close installs a fresh controller"
     );
-    assert.true(
-      root.sheet.state.staging.isNone,
+    assert.strictEqual(
+      root.sheet.staging,
+      "none",
       "the prior no-op open does not reopen the replacement"
     );
     assert.true(
-      root.sheet.state.openness.isClosedSafeToUnmount,
+      root.sheet.safeToUnmount,
       "the replacement stays closed after presentation becomes false"
     );
   });
@@ -861,11 +911,8 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       registerView() {},
       role: "dialog",
       scrollContainerShouldBePassThrough: false,
-      state: {
-        openness: { isClosed: false },
-        staging: { current: "none" },
-        stuck: { isBack: false, isFront: false },
-      },
+      isClosed: false,
+      staging: "none",
       tracks: "bottom",
       unregisterView() {},
     });
@@ -981,14 +1028,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "right",
       "the hidden View configures the replacement track"
     );
+    root.present();
     root.openSheet();
 
-    assert.true(
-      root.sheet.state.skip.isOpening,
-      "reopening synchronizes the View's opening behavior"
-    );
-    assert.true(
-      root.sheet.state.staging.isOpen,
+    assert.strictEqual(
+      root.sheet.staging,
+      "open",
       "the second open uses the configured skipped-opening path"
     );
   });
@@ -1255,21 +1300,20 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         "color: blue; transform-origin: 25% 25%; will-change: contents;"
       )
     );
-    const longRunning = trackedObject({ isActive: false });
     const travelAnimation = tracked({
       color: "red",
       opacity: [0, 1],
       scale: [0.8, 1],
       transformOrigin: "0 50%",
     });
-    const sheet = {
+    const sheet = trackedObject({
+      isPresented: false,
       isStackAnimating: false,
-      state: { longRunning },
       registerTravelAnimation(animation) {
         registrations.push(animation);
         return () => {};
       },
-    };
+    });
 
     await render(
       <template>
@@ -1295,7 +1339,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the consumer will-change is retained while the sheet is idle"
     );
 
-    longRunning.isActive = true;
+    sheet.isPresented = true;
     await settled();
 
     assert.strictEqual(
@@ -1357,7 +1401,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the replacement animation is registered once"
     );
 
-    longRunning.isActive = false;
+    sheet.isPresented = false;
     await settled();
 
     assert.strictEqual(
@@ -1377,7 +1421,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("Stack Outlet scopes stacking styles to the active sheet count", async function (assert) {
+  test("Stack Outlet applies stacking styles while sheets are mounted", async function (assert) {
     const stackId = "outlet-style-stack";
     const registry = this.owner.lookup("service:sheet-stack-registry");
     const consumerStyle = tracked(
@@ -1413,7 +1457,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the consumer style is retained while the stack is empty"
     );
 
-    registry.incrementStackingCount(stackId);
+    const sheet = { phase: "open" };
+    registry.registerSheetWithStack(stackId, sheet);
+    registry.activate(sheet);
     await settled();
 
     assert.strictEqual(
@@ -1424,7 +1470,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     assert.strictEqual(
       outlet.style.transformOrigin,
       "0px 50%",
-      "all declarative stacking styles follow the sheet count"
+      "mounting a sheet applies the declared transform origin"
     );
     assert.strictEqual(
       outlet.style.willChange,
@@ -1434,7 +1480,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     assert.strictEqual(
       stack.stackingAnimations.length,
       1,
-      "a count-only update keeps the animation registration"
+      "mounting a sheet keeps the animation registration"
     );
 
     stack.stackingAnimations[0].callback(1);
@@ -1444,7 +1490,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await settled();
     stack.stackingAnimations[0].callback(0.5);
 
-    registry.decrementStackingCount(stackId);
+    registry.unregisterSheetFromStack(sheet);
     await settled();
 
     assert.strictEqual(
@@ -1494,10 +1540,10 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const sheet = {
       isStackAnimating: true,
       sheetStackRegistry: {
-        stackingCounts: new Map([["configuration-stack", 1]]),
+        hasMountedSheets: (stackId) => stackId === "configuration-stack",
       },
       stackId: "configuration-stack",
-      state: { longRunning: { isActive: true } },
+      isPresented: true,
       registerStackingAnimation(animation) {
         registrations.push(animation);
         return () => unregistrations.push(animation);
@@ -2263,7 +2309,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const themeColorManager = this.owner.lookup("service:theme-color-manager");
     const overlayUpdates = [];
     const sheet = createBackdropSheet({
-      state: { longRunning: { isActive: true } },
+      isPresented: true,
     });
 
     sinon

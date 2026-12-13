@@ -46,7 +46,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
         </template>
       );
 
-      await waitUntil(() => sheetController?.state.openness.isOpen, {
+      await waitUntil(() => sheetController?.isOpen, {
         timeout: 3000,
       });
       await waitForSheetOpen();
@@ -56,7 +56,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
         "the first measurement uses the presented view geometry"
       );
       assert.true(
-        sheetController.state.openness.isOpen,
+        sheetController.isOpen,
         "the settled travel does not trigger a spurious swipe-out"
       );
       assert.dom("[data-d-sheet~='view']").exists();
@@ -92,17 +92,20 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   test("opening rerenders do not hide an active travel", async function (assert) {
     const renderCount = tracked(0);
     const hiddenSamples = [];
+    const observedRenders = new Set();
     let sheetController;
     const captureSheet = (_element, [sheet]) => {
       sheetController = sheet;
     };
     const onTravel = () => {
       const view = find("[data-d-sheet~='view']");
-      hiddenSamples.push(view?.dataset.dSheet.split(" ").includes("hidden"));
-
-      if (renderCount.value < 8) {
-        renderCount.value++;
+      if (!view) {
+        return;
       }
+
+      hiddenSamples.push(view.dataset.dSheet.split(" ").includes("hidden"));
+      observedRenders.add(view.dataset.renderCount);
+      renderCount.value++;
     };
 
     await render(
@@ -124,19 +127,23 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await waitUntil(() => sheetController?.state.openness.isOpen, {
+    await waitUntil(() => sheetController?.isOpen, {
       timeout: 3000,
     });
+    await settled();
 
-    assert.true(hiddenSamples.length > 1, "travel crossed multiple frames");
+    assert.true(
+      observedRenders.size > 1,
+      "travel sampled distinct renders of the view"
+    );
     assert.false(
       hiddenSamples.some(Boolean),
       "rerenders never restore the pre-travel hidden token"
     );
     assert.strictEqual(
       find("[data-d-sheet~='view']").dataset.renderCount,
-      "8",
-      "the view rerendered repeatedly during travel"
+      String(hiddenSamples.length),
+      "the view reflects the final travel sample"
     );
   });
 
@@ -187,12 +194,12 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
     await waitUntil(() => frameSamples.length >= 3, { timeout: 3000 });
     assert.true(
-      sheetController.state.openness.isOpening,
+      sheetController.isOpening,
       "the click occurs while the opening travel is active"
     );
 
     await click(".dismiss-during-opening");
-    await waitUntil(() => sheetController.state.openness.isOpen, {
+    await waitUntil(() => sheetController.isOpen, {
       timeout: 3000,
     });
 
@@ -205,7 +212,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       "the dismiss click updates presentation"
     );
     assert.true(
-      sheetController.state.openness.isOpen,
+      sheetController.isOpen,
       "the opening completion still resolves to open"
     );
   });
@@ -266,7 +273,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
         </template>
       );
 
-      await waitUntil(() => sheetController?.state.openness.isOpen, {
+      await waitUntil(() => sheetController?.isOpen, {
         timeout: 3000,
       });
 
@@ -302,12 +309,12 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
       find(".resize-race-close").click();
 
-      await waitUntil(() => sheetController.state.openness.isClosedPending, {
+      await waitUntil(() => sheetController.isClosedPending, {
         timeout: 3000,
       });
 
       assert.true(
-        sheetController.state.openness.isClosedPending,
+        sheetController.isClosedPending,
         "the exit travel reaches the pending closed state"
       );
     } finally {
@@ -489,9 +496,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
     await click(".open-updated-default-sheet");
     await waitUntil(
-      () =>
-        sheetController.state.openness.isOpen &&
-        sheetController.activeDetent === 2,
+      () => sheetController.isOpen && sheetController.activeDetent === 2,
       { timeout: 3000 }
     );
 
@@ -573,7 +578,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await waitUntil(() => sheetController?.state.openness.isOpen, {
+    await waitUntil(() => sheetController?.isOpen, {
       timeout: 3000,
     });
 
@@ -799,19 +804,19 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
     const initialController = sheetController;
     await click(".open-sheet");
-    await waitUntil(() => sheetController.state.openness.isOpen, {
+    await waitUntil(() => sheetController.isOpen, {
       timeout: 3000,
     });
     await waitUntil(() => detentChanges.includes(1), { timeout: 3000 });
     detentChanges.length = 0;
 
     assert.true(
-      sheetController.state.longRunning.isActive,
-      "the long-running lifecycle remains active while the sheet is open"
+      sheetController.isPresented,
+      "the sheet remains presented while open"
     );
 
     await click(".close-sheet");
-    await waitUntil(() => sheetController.state.openness.isClosedPending, {
+    await waitUntil(() => sheetController.isClosedPending, {
       timeout: 3000,
     });
     assert.deepEqual(
@@ -821,8 +826,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     );
 
     assert.false(
-      sheetController.state.longRunning.isActive,
-      "the long-running lifecycle ends once the sheet is closed"
+      sheetController.isPresented,
+      "the sheet is no longer presented during retention"
     );
     assert.false(
       sheetController.safeToUnmount,
@@ -838,7 +843,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     );
 
     await click(".open-sheet");
-    await waitUntil(() => sheetController.state.openness.isOpen, {
+    await waitUntil(() => sheetController.isOpen, {
       timeout: 3000,
     });
 
@@ -865,7 +870,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     const OriginalIntersectionObserver = window.IntersectionObserver;
     const OriginalRequestAnimationFrame = window.requestAnimationFrame;
     const OriginalCancelAnimationFrame = window.cancelAnimationFrame;
-    const intersectionObservers = [];
+    const intersectionObservers = new Set();
     let sheetController;
     const captureSheet = (_element, [sheet]) => {
       sheetController = sheet;
@@ -875,12 +880,20 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       constructor(callback, options) {
         this.callback = callback;
         this.options = options;
-        intersectionObservers.push(this);
       }
 
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe(target) {
+        this.target = target;
+        intersectionObservers.add(this);
+      }
+
+      unobserve() {
+        intersectionObservers.delete(this);
+      }
+
+      disconnect() {
+        intersectionObservers.delete(this);
+      }
     };
 
     try {
@@ -904,9 +917,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
       await click(".open-after-scroll-dismiss");
       await waitUntil(
-        () =>
-          sheetController.state.openness.isOpen &&
-          sheetController.state.staging.isNone,
+        () => sheetController.isOpen && sheetController.staging === "none",
         {
           timeout: 3000,
           timeoutMessage: "the initial sheet finishes opening",
@@ -920,13 +931,17 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       const concealedScrollContainer = find(
         "[data-d-sheet~='scroll-container']"
       );
-      const intersectionObserver = intersectionObservers.find(
-        ({ options }) => options?.root === concealedView
+      const intersectionObserver = await waitUntil(
+        () =>
+          [...intersectionObservers].find(
+            ({ options }) => options?.root === concealedView
+          ),
+        { timeoutMessage: "the view starts observing dismissal after paint" }
       );
 
-      assert.notStrictEqual(
-        intersectionObserver,
-        undefined,
+      assert.strictEqual(
+        intersectionObserver.target,
+        concealedContent,
         "the open sheet observes content visibility for scroll dismissal"
       );
 
@@ -999,7 +1014,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
       swipeOutFrame();
 
-      await waitUntil(() => sheetController.state.openness.isClosedPending, {
+      await waitUntil(() => sheetController.isClosedPending, {
         timeout: 3000,
         timeoutMessage: "the observer-triggered swipe reaches closed pending",
       });
@@ -1021,9 +1036,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
       await click(".open-after-scroll-dismiss");
       await waitUntil(
-        () =>
-          sheetController.state.openness.isOpen &&
-          sheetController.state.staging.isNone,
+        () => sheetController.isOpen && sheetController.staging === "none",
         {
           timeout: 3000,
           timeoutMessage: "the pending sheet finishes reopening",
@@ -1102,7 +1115,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
         "the reopened View has no forced vertical offset"
       );
       assert.true(
-        sheetController.state.openness.isOpen,
+        sheetController.isOpen,
         "the remounted sheet completes its open lifecycle"
       );
     } finally {

@@ -55,6 +55,20 @@ export default class SheetLayerStore extends Service {
     );
   }
 
+  /** Reparenting must preserve the layer order used for focus and Escape. */
+  getStackInsertionIndex(controller, siblings) {
+    let index = 0;
+    for (const layer of this.#controllers.values()) {
+      if (layer === controller) {
+        return index;
+      }
+      if (layer === siblings[index]) {
+        index++;
+      }
+    }
+    return siblings.length;
+  }
+
   findContainingSheet(element, excludedController) {
     if (!element) {
       return null;

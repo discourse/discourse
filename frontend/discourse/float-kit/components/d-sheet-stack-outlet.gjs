@@ -28,13 +28,7 @@ export default class SheetStackOutlet extends Component {
   }
 
   get isAnimating() {
-    const stackId = this.stackId;
-
-    if (!stackId) {
-      return false;
-    }
-
-    return this.sheetStackRegistry.getMergedStagingForStack(stackId) !== "none";
+    return this.sheetStackRegistry.isAnimating(this.stackId);
   }
 
   <template>

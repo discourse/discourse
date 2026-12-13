@@ -110,15 +110,24 @@ function runFinalTravelCallbacks({
   return notifySheetsBelow(belowSheetsInStack, progress, isTravelCancelled);
 }
 
+function stackingOffsets(layers) {
+  const offsets = [];
+  let progress = 0;
+  for (let i = layers.length - 1; i >= 0; i--) {
+    offsets[i] = progress;
+    progress += layers[i].travelProgress ?? 0;
+  }
+  return offsets;
+}
+
 export function notifySheetsBelow(
   belowSheetsInStack,
   progress,
   isTravelCancelled = NEVER_CANCELLED
 ) {
-  const sumIndex = belowSheetsInStack.length - 1;
-  for (const sheet of belowSheetsInStack) {
-    const accumulatedProgress =
-      (sheet.selfAndAboveTravelProgressSum?.[sumIndex] ?? 0) + progress;
+  const offsets = stackingOffsets(belowSheetsInStack);
+  for (const [index, sheet] of belowSheetsInStack.entries()) {
+    const accumulatedProgress = offsets[index] + progress;
 
     sheet.aggregatedStackingCallback?.(
       accumulatedProgress,
@@ -288,14 +297,6 @@ export function executeSheetTravel(options) {
 
   const lifecycle = new TravelLifecycle(isTravelCancelled);
 
-  const stackingIndex = belowSheetsInStack.length - 1;
-  const stackingAnimations = belowSheetsInStack.flatMap((sheet) =>
-    sheet.stackingAnimations.map((animation) => ({
-      ...animation,
-      selfAndAboveTravelProgressSum: sheet.selfAndAboveTravelProgressSum,
-    }))
-  );
-
   if (runOnTravelStart && onTravelStart) {
     onTravelStart();
   }
@@ -434,11 +435,11 @@ export function executeSheetTravel(options) {
     for (const animation of travelAnimations) {
       animateOutlet(animation);
     }
-    for (const animation of stackingAnimations) {
-      animateOutlet(
-        animation,
-        animation.selfAndAboveTravelProgressSum?.[stackingIndex]
-      );
+    const offsets = stackingOffsets(belowSheetsInStack);
+    for (const [index, sheet] of belowSheetsInStack.entries()) {
+      for (const animation of sheet.stackingAnimations) {
+        animateOutlet(animation, offsets[index]);
+      }
     }
 
     const reportTravelProgress = (progress, segment) => {

@@ -5,13 +5,13 @@ import { createTweenFunction } from "./animation.js";
 import { normalizeOutletAnimationConfig } from "./outlet-animation-config.js";
 
 function isTravelActive(sheet, stackOutlet) {
-  return Boolean(!stackOutlet && sheet?.state?.longRunning?.isActive);
+  return Boolean(!stackOutlet && sheet?.isPresented);
 }
 
 function isStackingActive(sheet) {
   const stackId = sheet?.stackId;
   return Boolean(
-    stackId && sheet.sheetStackRegistry?.stackingCounts.get(stackId) >= 1
+    stackId && sheet.sheetStackRegistry?.hasMountedSheets(stackId)
   );
 }
 

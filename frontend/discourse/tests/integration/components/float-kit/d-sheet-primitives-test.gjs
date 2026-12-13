@@ -336,7 +336,7 @@ module(
       const sheet = {
         registerBackdrop: () => {},
         registerTravelAnimation: () => () => {},
-        state: { longRunning: { isActive: true } },
+        isPresented: true,
         unregisterBackdrop: () => {},
       };
 

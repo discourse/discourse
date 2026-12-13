@@ -43,15 +43,17 @@ export default class ObserverManager {
       once: true,
     });
 
-    this.#intersectionObserver = new IntersectionObserver(
-      (entries) => this.#handleIntersection(entries),
-      {
-        root: view,
-        threshold: [0],
-      }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (observer === this.#intersectionObserver) {
+          this.#handleIntersection(entries);
+        }
+      },
+      { root: view, threshold: [0] }
     );
 
-    this.#intersectionObserver.observe(content);
+    this.#intersectionObserver = observer;
+    observer.observe(content);
   }
 
   cleanupIntersectionObserver() {
@@ -121,7 +123,7 @@ export default class ObserverManager {
 
   #handleIntersection(entries) {
     for (const entry of entries) {
-      if (!entry.isIntersecting && this.#controller.state.openness.isOpen) {
+      if (!entry.isIntersecting && this.#controller.isOpen) {
         this.#controller.domAttributes?.hideForSwipeOut();
 
         this.#cancelIntersectionFrame();
@@ -180,12 +182,11 @@ export default class ObserverManager {
   }
 
   #triggerSwipeOut() {
-    if (!this.#controller.state.openness.isOpen) {
+    if (!this.#controller.isOpen) {
       return;
     }
 
     this.#controller.domAttributes?.disableScrollSnap();
-    this.#controller.state.skip.enableClosing();
     this.#controller.handleSwipeOut();
   }
 

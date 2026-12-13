@@ -1,138 +1,76 @@
-import { EVENTS } from "./state-machine-events.js";
 import { notifySheetsBelow } from "./travel.js";
 
 export default class StackingAdapter {
-  #countedInStack = false;
+  #controller;
 
   constructor(controller) {
-    this.controller = controller;
+    this.#controller = controller;
   }
 
-  get registry() {
-    return this.controller.sheetStackRegistry;
+  get #registry() {
+    return this.#controller.stackId
+      ? this.#controller.sheetStackRegistry
+      : null;
   }
 
-  get stackId() {
-    return this.controller.stackId;
+  get #stack() {
+    return this.#registry?.stacks.get(this.#controller.stackId);
   }
 
-  get isStackEnabled() {
-    return Boolean(this.stackId && this.registry);
+  get depth() {
+    const sheets = this.#stack?.sheets;
+    const index = sheets?.indexOf(this.#controller) ?? -1;
+    return index === -1 ? -1 : sheets.length - 1 - index;
   }
 
-  handleTravelStatusChange(status) {
-    if (!this.isStackEnabled) {
-      return;
-    }
-
-    if (!this.#countedInStack && status !== "idleOutside") {
-      this.#countedInStack = true;
-      this.registry.incrementStackingCount(this.stackId);
-    } else if (this.#countedInStack && status === "idleOutside") {
-      this.releaseStackingCount();
-    }
-
-    if (status === "idleInside" || status === "idleOutside") {
-      this.updateStackingIndexWithPositionValue();
-    }
+  get isFront() {
+    return !this.#stack || this.depth === 0;
   }
 
-  releaseStackingCount() {
-    if (!this.#countedInStack) {
-      return;
-    }
-
-    if (this.isStackEnabled) {
-      this.registry.decrementStackingCount(this.stackId);
-    }
-
-    this.#countedInStack = false;
+  get below() {
+    const stack = this.#stack;
+    const index = stack?.sheets.indexOf(this.#controller) ?? -1;
+    return index === -1 ? [] : [stack, ...stack.sheets.slice(0, index)];
   }
 
-  notifyParentOfOpening(skipOpening = false) {
-    if (!this.isStackEnabled) {
-      return;
+  get coveredStaging() {
+    if (this.depth > 0) {
+      const top = this.#stack.sheets.at(-1);
+      if (top.phase === "mounting" || top.phase === "opening") {
+        return "going-down";
+      }
+      if (top.phase === "closing") {
+        return "going-up";
+      }
     }
-
-    this.registry.sendToSheetsBelow(this.controller, {
-      type: EVENTS.READY_TO_GO_DOWN,
-      skipOpening,
-    });
-    this.updateStackingIndexWithPositionValue();
+    return "none";
   }
 
-  notifyParentOfClosing() {
-    if (this.isStackEnabled) {
-      this.registry.sendToSheetsBelow(this.controller, EVENTS.READY_TO_GO_UP);
-    }
+  get isAnimating() {
+    return this.#registry?.isAnimating(this.#controller.stackId) ?? false;
   }
 
-  notifyParentOfClosingImmediate() {
-    if (!this.isStackEnabled) {
-      return;
-    }
-
-    this.registry.uncoverSheetsBelow(this.controller);
-    this.updateStackingIndexWithPositionValue();
+  startOpening() {
+    this.#registry?.activate(this.#controller);
   }
 
-  updateTravelProgress(progress) {
-    if (!this.isStackEnabled) {
-      return;
-    }
+  settle() {
+    this.#registry?.flushPendingOpens(this.#controller.stackId);
+  }
 
-    this.registry.updateSheetTravelProgress(this.controller, progress);
+  finishClosing() {
+    this.#registry?.deactivate(this.#controller);
+  }
+
+  release() {
+    this.#registry?.unregisterSheetFromStack(this.#controller);
   }
 
   notifyBelowSheets(progress) {
-    notifySheetsBelow(this.controller.belowSheetsInStack, progress);
+    notifySheetsBelow(this.below, progress);
   }
 
-  notifyParentPositionMachineNext() {
-    if (this.isStackEnabled) {
-      this.registry.sendToSheetsBelow(this.controller, EVENTS.NEXT);
-      this.updateStackingIndexWithPositionValue();
-    }
-  }
-
-  updateStagingInStack(staging) {
-    if (!this.isStackEnabled) {
-      return;
-    }
-
-    this.registry.updateSheetStagingInStack(
-      this.stackId,
-      this.controller.id,
-      staging
-    );
-  }
-
-  removeStagingFromStack() {
-    if (!this.isStackEnabled) {
-      return;
-    }
-
-    this.registry.removeSheetStagingFromStack(this.stackId, this.controller.id);
-  }
-
-  getMergedStaging() {
-    if (!this.isStackEnabled) {
-      return "none";
-    }
-
-    return this.registry.getMergedStagingForStack(this.stackId);
-  }
-
-  updateStackingIndexWithPositionValue() {
-    if (!this.isStackEnabled) {
-      return;
-    }
-
-    const outOffset = this.controller.state?.position?.isOut ? 1 : 0;
-
-    this.registry.updateSheetStackingIndex(
-      this.controller,
-      this.controller.coveredCount - outOffset
-    );
+  updateTravelProgress(progress) {
+    this.#controller.travelProgress = progress;
   }
 }

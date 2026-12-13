@@ -26,30 +26,8 @@ export default class AnimationTravel {
     this.controller = controller;
   }
 
-  syncSkipStates() {
-    const openingShouldSkip = Boolean(
-      this.#getAnimationConfigForTravel("entering").skip
-    );
-    const closingShouldSkip = Boolean(
-      this.#getAnimationConfigForTravel("exiting").skip
-    );
-    const { skip } = this.controller.state;
-
-    if (skip.isOpening !== openingShouldSkip) {
-      if (openingShouldSkip) {
-        skip.enableOpening();
-      } else {
-        skip.disableOpening();
-      }
-    }
-
-    if (skip.isClosing !== closingShouldSkip) {
-      if (closingShouldSkip) {
-        skip.enableClosing();
-      } else {
-        skip.disableClosing();
-      }
-    }
+  shouldSkip(type) {
+    return Boolean(this.#getAnimationConfigForTravel(type).skip);
   }
 
   cancelActiveTravel() {
@@ -60,30 +38,14 @@ export default class AnimationTravel {
 
   animateToDetent(
     detentIndex,
-    animationConfig = null,
-    behavior = null,
-    runOnTravelStart = true
+    { animationConfig, runOnTravelStart = true, onFinish } = {}
   ) {
     const c = this.controller;
     const isTravelCancelled = this.#beginTravel();
     const hasProgressValues = c.dimensions?.progressValueAtDetents?.length;
 
     if (!c.scrollContainer || !c.contentWrapper || !hasProgressValues) {
-      const advanceStaging =
-        c.state.openness.isOpening ||
-        (c.state.openness.isClosing && detentIndex === 0);
-
-      if (advanceStaging) {
-        c.state.openness.completeAnimation();
-        c.state.staging.advance();
-      }
-      if (c.state.position.isFrontOpening || c.state.position.isFrontClosing) {
-        c.state.position.advance();
-        c.stackingAdapter?.notifyParentPositionMachineNext();
-      }
-      if (advanceStaging) {
-        c.scheduleTrackDimensionRecalculation();
-      }
+      onFinish?.();
       return;
     }
 
@@ -103,14 +65,24 @@ export default class AnimationTravel {
       destinationDetent: detentIndex,
       currentDetent: c.activeDetent,
       trackToTravelOn,
-      behavior,
       animationConfig: resolvedConfig,
       onTravel: c.onTravel,
       onTravelStart: c.onTravelStart,
       runOnTravelStart,
       onTravelEnd: () => {
         travelCompleted = true;
-        this.#handleTravelEnd();
+        this.#activeTravelCleanup = null;
+        const progress =
+          c.dimensions?.exactProgressValueAtDetents?.[c.currentSegment[0]];
+        onFinish?.();
+        if (isTravelCancelled()) {
+          return;
+        }
+        c.onTravelEnd?.();
+        if (!isTravelCancelled() && progress !== undefined) {
+          c.lastProcessedProgress = progress;
+          c.stackingAdapter?.updateTravelProgress(progress);
+        }
       },
     });
     if (!travelCompleted) {
@@ -188,7 +160,7 @@ export default class AnimationTravel {
   #determineTravelType(destinationDetent) {
     if (destinationDetent === 0) {
       return "exiting";
-    } else if (this.controller.activeDetent === 0) {
+    } else if (this.controller.isOpening) {
       return "entering";
     }
     return "stepping";
@@ -242,52 +214,6 @@ export default class AnimationTravel {
       onProgrammaticScroll: sheet.markProgrammaticScroll,
       isTravelCancelled,
     };
-  }
-
-  #handleTravelEnd() {
-    this.#activeTravelCleanup = null;
-    const c = this.controller;
-    if (c.isDestroying || c.isDestroyed) {
-      return;
-    }
-
-    const exactProgress =
-      c.dimensions?.exactProgressValueAtDetents?.[c.currentSegment[0]];
-    const animationState = c.state.staging.current;
-    const wasOpening = c.state.openness.isOpening;
-    const wasClosing = c.state.openness.isClosing;
-    const wasOpen = c.state.openness.isOpen;
-    const shouldAdvancePosition =
-      c.state.position.isFrontOpening || c.state.position.isFrontClosing;
-    const shouldAdvanceAnimation = ["opening", "stepping", "closing"].includes(
-      animationState
-    );
-    const wasStepping = animationState === "stepping";
-
-    if (wasOpening || wasClosing) {
-      c.state.openness.completeAnimation();
-    }
-
-    if (shouldAdvancePosition) {
-      c.state.position.advance();
-      c.stackingAdapter?.notifyParentPositionMachineNext();
-    }
-
-    if (shouldAdvanceAnimation) {
-      c.state.staging.advance();
-      c.scheduleTrackDimensionRecalculation();
-    }
-
-    if (wasOpen && wasStepping) {
-      c.updateTravelStatus("idleInside");
-    }
-
-    c.onTravelEnd?.();
-
-    if (exactProgress !== undefined) {
-      c.lastProcessedProgress = exactProgress;
-      c.stackingAdapter?.updateTravelProgress(exactProgress);
-    }
   }
 
   #travelInstantly(destinationDetent, currentDetent, isTravelCancelled) {

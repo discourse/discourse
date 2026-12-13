@@ -60,16 +60,22 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
       },
       isDestroyed: false,
       isDestroying: false,
-      state: {
-        openness: { isOpen: true },
-        skip: { enableClosing() {} },
-      },
+      isOpen: true,
       swipeDisabled: false,
       swipeOutDisabledWithDetent: false,
       view: document.createElement("div"),
     };
     observerManager = new ObserverManager(controller);
     observerManager.setupIntersectionObserver();
+    const previousCallback = intersectionCallback;
+    observerManager.setupIntersectionObserver();
+    previousCallback([{ isIntersecting: false }]);
+    assert.strictEqual(
+      frames.size,
+      0,
+      "a stale observation cannot dismiss the reopened view"
+    );
+
     window.dispatchEvent(new Event("wheel"));
 
     const observeSwipeOut = () => {

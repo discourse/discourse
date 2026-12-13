@@ -153,6 +153,39 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancelTravel();
   });
 
+  test("smooth travel offsets stacking keyframes by the resting layers above", function (assert) {
+    const frames = stubAnimationFrames();
+    const samples = [];
+    const outlet = {
+      config: { "--stack-progress": ({ progress }) => progress },
+      target: {
+        animate(keyframes) {
+          samples.push(keyframes.map((frame) => frame["--stack-progress"]));
+          return Object.assign(new EventTarget(), { cancel() {} });
+        },
+      },
+    };
+
+    const cancelTravel = startSmoothTravel({
+      belowSheetsInStack: [
+        { stackingAnimations: [outlet] },
+        { stackingAnimations: [outlet], travelProgress: 0.25 },
+      ],
+    });
+    frames.flush(0);
+    frames.flush(1);
+
+    assert.deepEqual(
+      samples,
+      [
+        [0.25, 1.25],
+        [0, 1],
+      ],
+      "the base includes the middle sheet and the middle only sees the moving sheet"
+    );
+    cancelTravel();
+  });
+
   test("smooth travel skips progress at a detent tolerance boundary", function (assert) {
     const frames = stubAnimationFrames();
     const onTravel = sinon.spy();
@@ -288,11 +321,11 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     const options = travelOptions({
       belowSheetsInStack: [
         {
-          selfAndAboveTravelProgressSum: [0.25],
           aggregatedStackingCallback(progress, tween) {
             calls.push(["stacking", progress, typeof tween]);
           },
         },
+        { travelProgress: 0.25 },
       ],
       onTravel(payload) {
         calls.push(["onTravel", payload]);

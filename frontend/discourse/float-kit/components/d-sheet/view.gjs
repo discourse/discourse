@@ -124,16 +124,13 @@ export default class View extends Component {
         {{mergeSheetAttributes
           "view"
           @sheet.tracks
-          (if @sheet.state.openness.isClosed "closed")
+          (if @sheet.isClosed "closed")
           (unless @sheet.inertOutside "no-pointer-events")
           @sheet.effectiveSwipeTrapClass
-          (concat "staging-" @sheet.state.staging.current)
+          (concat "staging-" @sheet.staging)
           (if @sheet.isStackAnimating "animating")
           "sheet-root"
-          (if
-            (or @sheet.state.stuck.isFront @sheet.state.stuck.isBack)
-            "overshoot-active"
-          )
+          (if @sheet.gestures.stuck "overshoot-active")
         }}
       >
         <div

@@ -458,7 +458,9 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     const registeredStack = registry.stacks.get(stackId);
     const initialRegistration = registeredStack.stackingAnimations[0];
 
-    registry.updateSheetStagingInStack(stackId, "sheet-id", "opening");
+    const sheet = { phase: "opening" };
+    registry.registerSheetWithStack(stackId, sheet);
+    registry.activate(sheet);
     await rerender();
 
     assert
@@ -478,6 +480,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       initialRegistration,
       "the staging-only render does not replace the animation registration"
     );
+    registry.unregisterSheetFromStack(sheet);
   });
 
   test("stack animation temporarily disables descendant scroll ports", async function (assert) {
@@ -510,7 +513,9 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
         "the scroll port is enabled while the stack is idle"
       );
 
-    registry.updateSheetStagingInStack(stackId, "sheet-id", "opening");
+    const sheet = { phase: "opening" };
+    registry.registerSheetWithStack(stackId, sheet);
+    registry.activate(sheet);
     await rerender();
 
     assert
@@ -541,7 +546,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
         "the hidden horizontal scrollbar keeps its layout space"
       );
 
-    registry.updateSheetStagingInStack(stackId, "sheet-id", "none");
+    registry.unregisterSheetFromStack(sheet);
     await rerender();
 
     assert

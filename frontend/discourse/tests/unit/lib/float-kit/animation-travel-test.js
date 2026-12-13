@@ -8,9 +8,16 @@ import {
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
 
+function openAtDetent(controller, detent) {
+  controller.open();
+  controller.setSegment([detent, detent]);
+  controller.finishOpening();
+}
+
 function prepareController({ tracks, animationSettings, settingsKey }, calls) {
   const controller = new Controller();
   const scrollContainer = {
+    style: document.createElement("div").style,
     scrollHeight: 10000,
     scrollLeft: 0,
     scrollTop: 0,
@@ -90,7 +97,8 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
       calls
     );
 
-    controller.state.staging.openPrepared();
+    controller.contentWrapper = document.createElement("div");
+    controller.open();
     sinon.stub(controller, "resetViewStyles");
     sinon.stub(controller.domAttributes, "setHidden");
     sinon
@@ -121,11 +129,17 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.cleanup();
   });
 
-  test("an opposite exiting track uses two-sided travel and restores the base track", function (assert) {
+  test("an opposite exiting track uses two-sided travel and restores the base track", async function (assert) {
+    const frames = stubAnimationFrames();
     const calls = [];
     const { controller, scrollContainer } = prepareController(
       {
-        animationSettings: { skip: true, track: "left" },
+        animationSettings: {
+          skip: false,
+          track: "left",
+          duration: 0,
+          easing: "linear",
+        },
         settingsKey: "exitingAnimationSettings",
         tracks: "right",
       },
@@ -133,14 +147,18 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     );
 
     controller.contentWrapper = document.createElement("div");
-    controller.state.staging.actuallyClose();
+    controller.swipe = false;
+    openAtDetent(controller, 1);
+    await frames.settle();
+    calls.length = 0;
     sinon.stub(controller.domAttributes, "disableScrollSnap");
     controller.onTravelEnd = () => calls.push(["end"]);
     sinon
       .stub(controller.stackingAdapter, "updateTravelProgress")
       .callsFake((progress) => calls.push(["stack", progress]));
 
-    controller.handleClosing();
+    controller.close();
+    await frames.settle();
 
     assert.deepEqual(
       calls,
@@ -172,8 +190,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
       },
     };
 
-    controller.activeDetent = 1;
-    controller.currentSegment = [1, 1];
+    openAtDetent(controller, 1);
     controller.tracks = "bottom";
     controller.contentPlacement = "bottom";
     controller.enteringAnimationSettings = { track: "top" };
@@ -183,7 +200,9 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.scrollContainer = scrollContainer;
     controller.dimensions = sheetDimensions([30, 60]);
 
-    controller.animationTravel.animateToDetent(2, { skip: true });
+    controller.animationTravel.animateToDetent(2, {
+      animationConfig: { skip: true },
+    });
 
     assert.strictEqual(
       scrollContainer.scrollTop,
@@ -270,8 +289,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     const animationListeners = new Map();
     const controller = new Controller();
 
-    controller.activeDetent = 1;
-    controller.currentSegment = [1, 1];
+    openAtDetent(controller, 1);
     controller.view = document.createElement("div");
     controller.contentWrapper = document.createElement("div");
     controller.scrollContainer = {
@@ -331,8 +349,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
       },
     };
 
-    controller.activeDetent = 2;
-    controller.currentSegment = [2, 2];
+    openAtDetent(controller, 2);
     controller.tracks = "top";
     controller.contentPlacement = "top";
     controller.view = document.createElement("div");
@@ -345,9 +362,9 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.travelAnimations.push({
       callback: () => calls.push("outlet"),
     });
-    controller.belowSheetsInStack.push({
-      aggregatedStackingCallback: () => calls.push("stack"),
-    });
+    sinon
+      .stub(controller, "belowSheetsInStack")
+      .get(() => [{ aggregatedStackingCallback: () => calls.push("stack") }]);
 
     controller.animationTravel.stepToStuckPosition("back");
 
@@ -367,88 +384,35 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
 
   test("travel state advances before the public end callback", function (assert) {
     const calls = [];
-    const controller = {
-      activeDetent: 0,
-      belowSheetsInStack: [],
-      contentPlacement: "bottom",
-      contentWrapper: document.createElement("div"),
-      currentSegment: [0, 0],
-      dimensions: sheetDimensions(),
-      enteringAnimationSettings: null,
-      exitingAnimationSettings: null,
-      scheduleTrackDimensionRecalculation() {},
-      scrollContainer: {
-        scrollLeft: 0,
-        scrollTop: 0,
-        scrollTo() {},
-      },
-      setSegment: null,
-      stackingAdapter: {
-        notifyParentPositionMachineNext() {
-          calls.push("parent position");
-        },
-        updateTravelProgress() {
-          calls.push("stack progress");
-        },
-      },
-      state: {
-        openness: {
-          isClosing: false,
-          isOpen: false,
-          isOpening: true,
-          completeAnimation() {
-            calls.push("openness");
-            this.isOpening = false;
-            this.isOpen = true;
-          },
-        },
-        position: {
-          isFrontClosing: false,
-          isFrontOpening: true,
-          advance() {
-            calls.push("position");
-            this.isFrontOpening = false;
-          },
-        },
-        staging: {
-          current: "opening",
-          advance() {
-            calls.push("staging");
-            this.current = "none";
-          },
-          matches() {
-            return false;
-          },
-        },
-      },
-      steppingAnimationSettings: null,
-      swipeOutDisabledWithDetent: false,
-      tracks: "bottom",
-      travelAnimations: [],
-      view: document.createElement("div"),
-    };
-    controller.setSegment = (segment) => {
-      controller.currentSegment = segment;
-    };
+    const controller = new Controller();
+    controller.contentWrapper = document.createElement("div");
+    controller.view = document.createElement("div");
+    controller.scrollContainer = document.createElement("div");
+    controller.dimensions = sheetDimensions();
     controller.onTravelEnd = () => {
       calls.push([
         "public end",
-        controller.state.openness.isOpen,
-        controller.state.position.isFrontOpening,
-        controller.state.staging.current,
+        controller.isOpen,
+        controller.isFront,
+        controller.staging,
       ]);
     };
+    sinon
+      .stub(controller.stackingAdapter, "updateTravelProgress")
+      .callsFake(() => calls.push("stack progress"));
 
-    new AnimationTravel(controller).animateToDetent(1, { skip: true });
+    controller.open();
+    controller.animationTravel.animateToDetent(1, {
+      animationConfig: { skip: true },
+      onFinish: () => controller.finishOpening(),
+    });
 
-    assert.deepEqual(calls, [
-      "openness",
-      "position",
-      "parent position",
-      "staging",
-      ["public end", true, false, "none"],
-      "stack progress",
-    ]);
+    assert.deepEqual(
+      calls,
+      [["public end", true, true, "none"], "stack progress"],
+      "travel settles before notifying consumers and updating the stack"
+    );
+    controller.cleanup();
   });
 
   test("cleanup stops an active smooth travel frame loop and callbacks", async function (assert) {
@@ -456,8 +420,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     const calls = [];
     const controller = new Controller();
 
-    controller.activeDetent = 1;
-    controller.currentSegment = [1, 1];
+    openAtDetent(controller, 1);
     controller.view = document.createElement("div");
     controller.contentWrapper = document.createElement("div");
     controller.scrollContainer = {
@@ -471,9 +434,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.onTravelEnd = () => calls.push("end");
 
     controller.animationTravel.animateToDetent(0, {
-      contentMove: false,
-      duration: 4,
-      easing: "linear",
+      animationConfig: { contentMove: false, duration: 4, easing: "linear" },
     });
 
     assert.deepEqual(calls, ["start"], "travel starts synchronously");

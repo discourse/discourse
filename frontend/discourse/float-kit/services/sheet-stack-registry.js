@@ -1,47 +1,53 @@
 import { untrack } from "@glimmer/validator";
 import { guidFor } from "@ember/object/internals";
-import { trackedMap } from "@ember/reactive/collections";
-import Service from "@ember/service";
-import { EVENTS } from "discourse/float-kit/components/d-sheet/state-machine-events";
+import {
+  trackedArray,
+  trackedMap,
+  trackedSet,
+} from "@ember/reactive/collections";
+import Service, { service } from "@ember/service";
+
+function isMoving(sheet) {
+  return sheet.phase !== "open" || sheet.isStepping;
+}
 
 export default class SheetStackRegistry extends Service {
+  @service sheetLayerStore;
+
   stacks = trackedMap();
-  stackSheets = trackedMap();
-  stackingCounts = trackedMap();
-  stackStagingData = trackedMap();
 
   registerStack(stack) {
     const id = stack.id || guidFor(stack);
-
-    if (untrack(() => this.stacks.get(id))) {
-      this.updateBelowSheetsInStack(id);
+    if (untrack(() => this.stacks.has(id))) {
       return id;
     }
 
-    const stackObject = {
+    this.stacks.set(id, {
       ...stack,
       id,
+      sheets: trackedArray(),
+      mounted: trackedSet(),
+      pendingOpens: new Set(),
       stackingAnimations: [],
       aggregatedStackingCallback(progress, tween) {
         for (const animation of this.stackingAnimations) {
           animation.callback(progress, tween);
         }
       },
-      selfAndAboveTravelProgressSum: [],
-    };
-
-    this.stacks.set(id, stackObject);
-    this.stackSheets.set(id, []);
-    this.stackStagingData.set(id, trackedMap());
+    });
     return id;
   }
 
   unregisterStack(stackId) {
-    this.removeAllOutletPersistedStyles(stackId);
-    this.stacks.delete(stackId);
-    this.stackSheets.delete(stackId);
-    this.stackingCounts.delete(stackId);
-    this.stackStagingData.delete(stackId);
+    const stack = this.stacks.get(stackId);
+    if (stack) {
+      stack.pendingOpens.clear();
+      for (const sheet of stack.mounted) {
+        sheet.stackId = null;
+      }
+      this.#restoreOutletStyles(stack);
+      this.stacks.delete(stackId);
+    }
   }
 
   registerStackingAnimation(stackId, animation) {
@@ -61,17 +67,13 @@ export default class SheetStackRegistry extends Service {
     };
   }
 
-  removeAllOutletPersistedStyles(stackId) {
-    const stack = this.stacks.get(stackId);
-
-    for (const animation of stack?.stackingAnimations ?? []) {
-      animation.restorePersistedStyles?.();
-    }
+  hasMountedSheets(stackId) {
+    return Boolean(this.stacks.get(stackId)?.mounted.size);
   }
 
   registerSheetWithStack(stackId, controller) {
-    const sheets = this.stackSheets.get(stackId);
-    if (!sheets) {
+    const stack = this.stacks.get(stackId);
+    if (!stack) {
       // eslint-disable-next-line no-console
       console.warn(
         `[SheetStackRegistry] Stack ${stackId} not found when registering sheet`
@@ -79,218 +81,113 @@ export default class SheetStackRegistry extends Service {
       return;
     }
 
-    sheets.push(controller);
+    stack.mounted.add(controller);
     controller.stackId = stackId;
-    controller.stackingIndex = -1;
+  }
 
-    this.updateBelowSheetsInStack(stackId);
+  unregisterSheetFromStack(controller) {
+    const stack = this.stacks.get(controller.stackId);
+    controller.stackId = null;
+    if (!stack?.mounted.delete(controller)) {
+      return;
+    }
+
+    if (!stack.mounted.size) {
+      this.#restoreOutletStyles(stack);
+    }
+    this.#removeSheet(stack, controller);
   }
 
   reparentSheet(stackId, controller) {
     if (
-      !stackId ||
       !controller ||
       controller.stackId === stackId ||
-      !this.stackSheets.has(stackId)
+      !this.stacks.has(stackId)
     ) {
       return false;
     }
 
     this.unregisterSheetFromStack(controller);
-    // Sheets above this one stay in the old stack.
-    for (let depth = controller.coveredCount; depth > 0; depth--) {
-      this.#uncoverSheet(controller);
-    }
     this.registerSheetWithStack(stackId, controller);
-    this.updateSheetStagingInStack(
-      stackId,
-      controller.id,
-      controller.state.staging.current
+    const siblings = this.sheetsFor(stackId);
+    const index = this.sheetLayerStore.getStackInsertionIndex(
+      controller,
+      siblings
     );
-
-    controller.stackingAdapter.handleTravelStatusChange(
-      controller.travelStatus
-    );
-    if (controller.travelStatus !== "idleOutside") {
-      controller.stackingAdapter.notifyParentOfOpening(true);
-    }
-
+    siblings.splice(index, 0, controller);
     return true;
   }
 
-  unregisterSheetFromStack(controller) {
-    const { stackId } = controller;
-    if (!stackId) {
-      return;
+  activate(controller) {
+    const stack = this.stacks.get(controller.stackId);
+    if (stack && !stack.sheets.includes(controller)) {
+      stack.sheets.push(controller);
     }
-
-    this.removeSheetStagingFromStack(stackId, controller.id);
-    controller.stackingAdapter.releaseStackingCount();
-
-    const sheets = this.stackSheets.get(stackId);
-    const index = sheets?.indexOf(controller) ?? -1;
-    if (index !== -1) {
-      if (!controller.state.position.isOut || controller.state.staging.isOpen) {
-        this.uncoverSheetsBelow(controller);
-      }
-      sheets.splice(index, 1);
-      this.updateBelowSheetsInStack(stackId);
-    }
-
-    controller.stackId = null;
-    controller.stackingIndex = -1;
-    controller.belowSheetsInStack = [];
   }
 
-  updateBelowSheetsInStack(stackId) {
-    const sheets = this.stackSheets.get(stackId);
-    if (!sheets) {
-      return;
-    }
-
-    const stack = this.stacks.get(stackId);
-    sheets.forEach((sheet) => {
-      const sheetsBelow = sheets.filter(
-        (s) => s.stackingIndex > sheet.stackingIndex
-      );
-
-      if (stack) {
-        sheetsBelow.unshift(stack);
-      }
-
-      sheet.belowSheetsInStack = sheetsBelow;
-    });
-
-    this.updateSelfAndAboveTravelProgressSumInStack(stackId);
-  }
-
-  updateSelfAndAboveTravelProgressSumInStack(stackId) {
-    const sheets = this.stackSheets.get(stackId);
-    if (!sheets) {
-      return;
-    }
-
-    const sortedSheets = [...sheets].sort(
-      (a, b) => b.stackingIndex - a.stackingIndex
-    );
-
-    const stack = this.stacks.get(stackId);
+  deactivate(controller) {
+    // Retained views still own outlet styles, but no longer cover their parent.
+    const stack = this.stacks.get(controller.stackId);
     if (stack) {
-      sortedSheets.unshift(stack);
-    }
-
-    const totalCount = sortedSheets.length;
-
-    for (let sheetIndex = 0; sheetIndex < totalCount; sheetIndex++) {
-      const sheet = sortedSheets[sheetIndex];
-      const progressSums = new Array(totalCount).fill(0);
-      let cumulativeProgress = 0;
-
-      for (
-        let aboveIndex = sheetIndex + 1;
-        aboveIndex < totalCount;
-        aboveIndex++
-      ) {
-        cumulativeProgress += sortedSheets[aboveIndex].travelProgress || 0;
-        progressSums[aboveIndex] = cumulativeProgress;
-      }
-
-      sheet.selfAndAboveTravelProgressSum = progressSums;
+      this.#removeSheet(stack, controller);
     }
   }
 
-  updateSheetTravelProgress(controller, progress) {
-    if (!controller?.stackId) {
-      return;
-    }
-
-    controller.travelProgress = progress;
-    this.updateSelfAndAboveTravelProgressSumInStack(controller.stackId);
+  sheetsFor(stackId) {
+    return this.stacks.get(stackId)?.sheets ?? [];
   }
 
   getTopmostSheetInStack(stackId) {
-    return this.stackSheets.get(stackId)?.at(-1) ?? null;
+    return this.sheetsFor(stackId).at(-1) ?? null;
   }
 
-  sendToSheetsBelow(controller, message) {
-    for (const sheet of this.#sheetsBelow(controller)) {
-      sheet.sendToPositionMachine(message);
-    }
+  isAnimating(stackId) {
+    return this.sheetsFor(stackId).some(isMoving);
   }
 
-  uncoverSheetsBelow(controller) {
-    for (const sheet of this.#sheetsBelow(controller)) {
-      this.#uncoverSheet(sheet);
-    }
-  }
-
-  incrementStackingCount(stackId) {
-    const currentCount = this.stackingCounts.get(stackId) || 0;
-    const newCount = currentCount + 1;
-    this.stackingCounts.set(stackId, newCount);
-    return newCount;
-  }
-
-  decrementStackingCount(stackId) {
-    const currentCount = this.stackingCounts.get(stackId);
-    if (!currentCount) {
-      return 0;
+  whenReady(stackId, callback) {
+    const stack = this.stacks.get(stackId);
+    if (!stack) {
+      callback();
+      return null;
     }
 
-    const newCount = currentCount - 1;
-    this.stackingCounts.set(stackId, newCount);
-    if (newCount === 0) {
-      this.removeAllOutletPersistedStyles(stackId);
+    const request = { callback };
+    stack.pendingOpens.add(request);
+    this.flushPendingOpens(stackId);
+    return stack.pendingOpens.has(request)
+      ? () => stack.pendingOpens.delete(request)
+      : null;
+  }
+
+  flushPendingOpens(stackId) {
+    const stack = this.stacks.get(stackId);
+    if (!stack) {
+      return;
     }
-    return newCount;
-  }
 
-  updateSheetStagingInStack(stackId, sheetId, staging) {
-    this.stackStagingData.get(stackId)?.set(sheetId, staging);
-  }
-
-  removeSheetStagingFromStack(stackId, sheetId) {
-    this.stackStagingData.get(stackId)?.delete(sheetId);
-  }
-
-  getMergedStagingForStack(stackId) {
-    for (const staging of this.stackStagingData.get(stackId)?.values() ?? []) {
-      if (staging !== "none") {
-        return "not-none";
+    for (const request of stack.pendingOpens) {
+      // Each callback can mount a new top sheet before the next request.
+      const top = stack.sheets.at(-1);
+      if (top && isMoving(top)) {
+        break;
       }
+      stack.pendingOpens.delete(request);
+      request.callback();
     }
-
-    return "none";
   }
 
-  updateSheetStackingIndex(controller, stackingIndex) {
-    if (!controller?.stackId) {
-      return;
+  #removeSheet(stack, controller) {
+    const index = stack.sheets.indexOf(controller);
+    if (index !== -1) {
+      stack.sheets.splice(index, 1);
+      this.flushPendingOpens(stack.id);
     }
-
-    controller.stackingIndex = stackingIndex;
-    this.updateBelowSheetsInStack(controller.stackId);
   }
 
-  #sheetsBelow(controller) {
-    const sheets = this.stackSheets.get(controller.stackId);
-    const index = sheets?.indexOf(controller) ?? -1;
-    return index > 0 ? sheets.slice(0, index) : [];
-  }
-
-  #uncoverSheet(sheet) {
-    const { position } = sheet.state;
-    if (position.matches("covered.status:going-up")) {
-      sheet.sendToPositionMachine(EVENTS.NEXT);
-      return;
-    }
-
-    if (position.matches("covered.status:going-down")) {
-      sheet.sendToPositionMachine(EVENTS.NEXT);
-    }
-
-    if (position.isCoveredIdle) {
-      sheet.sendToPositionMachine(EVENTS.GO_UP);
+  #restoreOutletStyles(stack) {
+    for (const animation of stack.stackingAnimations) {
+      animation.restorePersistedStyles?.();
     }
   }
 }

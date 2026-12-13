@@ -81,7 +81,7 @@ export default class Backdrop extends Component {
     return this.args.themeColorDimming === "auto" &&
       capabilities.isWebKit &&
       !capabilities.isStandaloneWithBlackTranslucent &&
-      this.args.sheet.state.longRunning.isActive &&
+      this.args.sheet.isPresented &&
       typeof opacity === "function"
       ? opacity
       : null;

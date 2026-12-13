@@ -1,408 +1,369 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import Controller from "discourse/float-kit/components/d-sheet/controller";
+import StackingAdapter from "discourse/float-kit/components/d-sheet/stacking-adapter";
 
 module("Unit | Service | sheet-stack-registry", function (hooks) {
   setupTest(hooks);
 
   let registry;
-  let sheets;
+  let stackId;
 
   hooks.beforeEach(function () {
     registry = this.owner.lookup("service:sheet-stack-registry");
-    sheets = [];
+    stackId = registry.registerStack({ id: "stack" });
   });
 
-  hooks.afterEach(function () {
-    for (const sheet of sheets) {
-      sheet.cleanup();
-    }
-  });
-
-  function registerSheet(stackId) {
-    const sheet = new Controller();
-    sheets.push(sheet);
-    sheet.sheetStackRegistry = registry;
-    registry.registerSheetWithStack(stackId, sheet);
-    return sheet;
-  }
-
-  function registerActiveSheet(stackId, { skipOpening = false } = {}) {
-    const sheet = registerSheet(stackId);
-    sheet.state.position.readyToGoFront(skipOpening);
-    sheet.stackingAdapter.notifyParentOfOpening(skipOpening);
-    if (!skipOpening) {
-      sheet.state.position.advance();
-      sheet.stackingAdapter.notifyParentPositionMachineNext();
-    }
-    sheet.updateTravelStatus("idleInside");
-    sheet.stackingAdapter.updateStagingInStack(sheet.state.staging.current);
+  function registerSheet(id, stack = stackId, phase = "open") {
+    const sheet = { id, phase, sheetStackRegistry: registry };
+    sheet.stackingAdapter = new StackingAdapter(sheet);
+    registry.registerSheetWithStack(stack, sheet);
+    sheet.stackingAdapter.startOpening();
     return sheet;
   }
 
   test("preserves an existing stack when it is registered again", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const registeredStack = registry.stacks.get(stackId);
-    const sheet = registerSheet(stackId);
-    let animationCalls = 0;
-
+    const sheet = registerSheet("first", stackId, "opening");
     registry.registerStackingAnimation(stackId, {
-      callback() {
-        animationCalls++;
-      },
+      callback: () => assert.step("animation"),
     });
-    registry.updateSheetStagingInStack(stackId, sheet.id, "opening");
 
-    assert.strictEqual(registry.registerStack({ id: stackId }), stackId);
     assert.strictEqual(
-      registry.stacks.get(stackId),
-      registeredStack,
-      "the existing stack object is retained"
+      registry.registerStack({ id: stackId }),
+      stackId,
+      "the existing stack ID is retained"
     );
     assert.strictEqual(
       registry.getTopmostSheetInStack(stackId),
       sheet,
       "the registered sheet is retained"
     );
-    assert.strictEqual(
-      registry.getMergedStagingForStack(stackId),
-      "not-none",
-      "the sheet staging is retained"
-    );
+    assert.true(registry.isAnimating(stackId), "the sheet staging is retained");
 
-    registeredStack.aggregatedStackingCallback(1, () => {});
-
-    assert.strictEqual(
-      animationCalls,
-      1,
-      "the registered animation remains active"
-    );
+    sheet.stackingAdapter.notifyBelowSheets(1);
+    assert.verifySteps(["animation"], "the animation remains registered");
   });
 
   test("reparents an active sheet without replacing its controller", function (assert) {
-    const sourceStackId = registry.registerStack({ id: "source-stack" });
-    const targetStackId = registry.registerStack({ id: "target-stack" });
-    const sourceParent = registerActiveSheet(sourceStackId);
-    const movingSheet = registerActiveSheet(sourceStackId);
-    const targetParent = registerActiveSheet(targetStackId);
-    const sheetId = movingSheet.id;
+    const target = registry.registerStack({ id: "target" });
+    const sourceParent = registerSheet("source-parent");
+    const moving = registerSheet("moving");
+    const targetParent = registerSheet("target-parent", target);
 
-    assert.true(sourceParent.state.position.isCoveredIdle);
-    assert.strictEqual(sourceParent.coveredCount, 1);
-    assert.true(registry.reparentSheet(targetStackId, movingSheet));
-    assert.strictEqual(movingSheet.id, sheetId, "the sheet identity is stable");
+    assert.true(registry.reparentSheet(target, moving), "the sheet moves");
     assert.strictEqual(
-      movingSheet.stackId,
-      targetStackId,
-      "the controller points at the target stack"
+      registry.getTopmostSheetInStack(target),
+      moving,
+      "the same controller is in front"
     );
-    assert.deepEqual(
-      registry.stackSheets.get(sourceStackId).map(({ id }) => id),
-      [sourceParent.id],
-      "the source stack releases only the moving sheet"
-    );
-    assert.deepEqual(
-      registry.stackSheets.get(targetStackId).map(({ id }) => id),
-      [targetParent.id, movingSheet.id],
-      "the target stack receives the same controller in order"
+    assert.strictEqual(moving.stackId, target, "the stack ID changes");
+    assert.true(
+      sourceParent.stackingAdapter.isFront,
+      "the source is uncovered"
     );
     assert.strictEqual(
-      registry.stackingCounts.get(sourceStackId),
+      targetParent.stackingAdapter.depth,
       1,
-      "the active count leaves the source stack"
+      "the target parent is covered"
+    );
+    assert.false(
+      registry.isAnimating(target),
+      "reparenting does not replay entry travel"
+    );
+
+    assert.false(
+      registry.reparentSheet(target, moving),
+      "the same target is a no-op"
     );
     assert.strictEqual(
-      registry.stackingCounts.get(targetStackId),
+      registry.sheetsFor(target).length,
       2,
-      "the active count moves to the target stack"
-    );
-    assert.false(
-      registry.stackStagingData.get(sourceStackId).has(sheetId),
-      "the source stack releases the staging entry"
-    );
-    assert.strictEqual(
-      registry.stackStagingData.get(targetStackId).get(sheetId),
-      "none",
-      "the target stack receives the current staging entry"
-    );
-    assert.true(
-      sourceParent.state.position.isFrontIdle,
-      "the source parent returns to the front"
-    );
-    assert.strictEqual(sourceParent.coveredCount, 0);
-    assert.true(
-      targetParent.state.position.isCoveredIdle,
-      "the target parent is covered without replaying entry travel"
-    );
-    assert.strictEqual(targetParent.coveredCount, 1);
-
-    assert.false(
-      registry.reparentSheet(targetStackId, movingSheet),
-      "repeating the target is a no-op"
-    );
-    assert.strictEqual(
-      registry.stackSheets
-        .get(targetStackId)
-        .filter((sheet) => sheet === movingSheet).length,
-      1,
-      "the no-op cannot duplicate the controller"
+      "there is no duplicate"
     );
 
-    registry.unregisterSheetFromStack(movingSheet);
+    moving.stackingAdapter.release();
     assert.true(
-      targetParent.state.position.isFrontIdle,
-      "the target parent becomes usable again"
+      targetParent.stackingAdapter.isFront,
+      "the target is uncovered"
     );
-    assert.strictEqual(targetParent.coveredCount, 0);
+  });
+
+  test("reparenting keeps the newest layer in front for Escape", function (assert) {
+    const layers = this.owner.lookup("service:sheet-layer-store");
+    const target = registry.registerStack({ id: "target" });
+    const older = registerSheet("older", target);
+    const unrelated = registerSheet("unrelated");
+    const moving = registerSheet("moving");
+    const newer = registerSheet("newer", target);
+    const sheets = [older, unrelated, moving, newer];
+
+    for (const sheet of sheets) {
+      sheet.canAcceptDismissRequest = true;
+      sheet.requestDismiss = () => assert.step(sheet.id);
+      layers.registerSheet(sheet);
+    }
+
+    try {
+      registry.reparentSheet(target, moving);
+
+      assert.deepEqual(
+        registry.sheetsFor(target).map(({ id }) => id),
+        ["older", "moving", "newer"],
+        "only destination layers contribute to the insertion position"
+      );
+      assert.true(
+        newer.stackingAdapter.isFront,
+        "the Escape recipient remains eligible to close"
+      );
+      layers.consumeEscapeKey(new KeyboardEvent("keydown", { key: "Escape" }));
+      assert.verifySteps(["newer"], "Escape targets the front sheet");
+    } finally {
+      for (const sheet of sheets) {
+        layers.unregisterSheet(sheet);
+      }
+    }
   });
 
   test("moving a covered sheet leaves the top sheet in its original stack", function (assert) {
-    const source = registry.registerStack({ id: "source" });
     const target = registry.registerStack({ id: "target" });
-    const bottom = registerActiveSheet(source);
-    const middle = registerActiveSheet(source);
-    const top = registerActiveSheet(source, { skipOpening: true });
+    const bottom = registerSheet("bottom");
+    const middle = registerSheet("middle");
+    const top = registerSheet("top");
 
-    assert.strictEqual(bottom.stackingIndex, 2);
     registry.reparentSheet(target, middle);
 
-    assert.true(middle.state.position.isFrontIdle);
-    assert.strictEqual(middle.stackingIndex, 0);
-    assert.true(bottom.state.position.isCoveredIdle);
-    assert.strictEqual(bottom.stackingIndex, 1);
+    assert.true(middle.stackingAdapter.isFront, "the moved sheet is in front");
+    assert.strictEqual(
+      bottom.stackingAdapter.depth,
+      1,
+      "one sheet remains above"
+    );
     assert.deepEqual(
-      top.belowSheetsInStack.map(({ id }) => id),
-      [source, bottom.id]
+      top.stackingAdapter.below.map(({ id }) => id),
+      [stackId, bottom.id],
+      "the moved layer no longer receives stacking progress"
     );
 
-    registry.unregisterSheetFromStack(top);
-    assert.true(bottom.state.position.isFrontIdle);
-    assert.strictEqual(bottom.stackingIndex, 0);
-  });
-
-  function assertUncoveredOnUnmount(assert, parent, child) {
-    registry.unregisterSheetFromStack(child);
-    assert.true(parent.state.position.isFrontIdle);
-    assert.true(parent.state.staging.isNone);
-    assert.strictEqual(parent.coveredCount, 0);
-  }
-
-  test("unmounting a child during opening uncovers the parent", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const parent = registerActiveSheet(stackId);
-    const child = registerSheet(stackId);
-    child.state.position.readyToGoFront(false);
-    child.stackingAdapter.notifyParentOfOpening();
-
-    assert.strictEqual(parent.coveredCount, 1);
-    assertUncoveredOnUnmount(assert, parent, child);
-  });
-
-  module("when a child starts closing", function (closingHooks) {
-    let parent;
-    let child;
-
-    closingHooks.beforeEach(function () {
-      const stackId = registry.registerStack({ id: "stack" });
-      parent = registerActiveSheet(stackId);
-      child = registerActiveSheet(stackId);
-      child.state.position.readyToGoOut();
-      child.stackingAdapter.notifyParentOfClosing();
-    });
-
-    test("unmounting during travel uncovers the parent", function (assert) {
-      assert.strictEqual(parent.coveredCount, 1);
-      assertUncoveredOnUnmount(assert, parent, child);
-    });
-
-    test("a close that finishes without travel releases the parent", function (assert) {
-      child.handleClosedSafeToUnmount();
-      assertUncoveredOnUnmount(assert, parent, child);
-    });
+    top.stackingAdapter.release();
+    assert.true(bottom.stackingAdapter.isFront, "the source becomes uncovered");
   });
 
   test("reparents after the source stack has already unmounted", function (assert) {
-    const sourceStackId = registry.registerStack({ id: "removed-stack" });
-    const targetStackId = registry.registerStack({ id: "remaining-stack" });
-    const movingSheet = registerActiveSheet(sourceStackId);
+    const target = registry.registerStack({ id: "target" });
+    const moving = registerSheet("moving");
 
-    assert.strictEqual(
-      registry.stackingCounts.get(sourceStackId),
-      1,
-      "the active sheet is initially counted in its source stack"
-    );
-
-    registry.unregisterStack(sourceStackId);
-
-    assert.true(registry.reparentSheet(targetStackId, movingSheet));
-    assert.strictEqual(
-      registry.getTopmostSheetInStack(targetStackId),
-      movingSheet,
-      "the target stack receives the same controller"
-    );
-    assert.strictEqual(
-      registry.stackingCounts.get(targetStackId),
-      1,
-      "the active sheet is counted once in the target stack"
-    );
-    assert.false(
-      registry.stackingCounts.has(sourceStackId),
-      "detaching cannot recreate state for the removed stack"
-    );
-    assert.strictEqual(
-      movingSheet.stackId,
-      targetStackId,
-      "the stale source ID is replaced by the target ID"
-    );
-    assert.strictEqual(
-      movingSheet.stackingIndex,
-      0,
-      "the active sheet receives its target-stack index"
-    );
-  });
-
-  test("clears persisted stack outlet styles at lifecycle boundaries", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const target = document.createElement("div");
-    let restoreCount = 0;
-
-    target.style.transform = "scale(0.9)";
-    target.style.transformOrigin = "0 50%";
-    registry.registerStackingAnimation(stackId, {
-      target,
-      restorePersistedStyles() {
-        restoreCount++;
-        target.style.transform = "rotate(5deg)";
-      },
-    });
-
-    registry.incrementStackingCount(stackId);
-    registry.decrementStackingCount(stackId);
-
-    assert.strictEqual(
-      target.style.transform,
-      "rotate(5deg)",
-      "the last closing sheet delegates restoration to the animation owner"
-    );
-    assert.notStrictEqual(
-      target.style.transformOrigin,
-      "",
-      "stack cleanup retains modifier-owned static styles"
-    );
-
-    target.style.transform = "scale(0.9)";
     registry.unregisterStack(stackId);
 
-    assert.strictEqual(
-      target.style.transform,
-      "rotate(5deg)",
-      "unregistering the stack delegates restoration to the animation owner"
+    assert.true(
+      registry.reparentSheet(target, moving),
+      "the new stack accepts the sheet"
     );
     assert.strictEqual(
-      restoreCount,
-      2,
-      "each stack lifecycle boundary requests one ownership-aware restoration"
+      registry.getTopmostSheetInStack(target),
+      moving,
+      "the target receives the same controller"
+    );
+    assert.false(
+      registry.hasMountedSheets(stackId),
+      "the old stack stays empty"
+    );
+    assert.true(
+      registry.hasMountedSheets(target),
+      "the new stack owns the view"
     );
   });
 
-  test("releases stack state when a sheet unmounts while entering", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const sheet = registerSheet(stackId);
-    const target = document.createElement("div");
-    assert.strictEqual(
-      sheet.stackingIndex,
-      -1,
-      "a sheet registers outside the visible stack"
+  function testUnmount(phase, direction) {
+    test(`unmounting during ${phase} uncovers the parent and releases a pending open`, function (assert) {
+      const parent = registerSheet("parent");
+      const child = registerSheet("child", stackId, phase);
+
+      assert.strictEqual(
+        parent.stackingAdapter.depth,
+        1,
+        "the parent remains covered"
+      );
+      assert.strictEqual(
+        parent.stackingAdapter.coveredStaging,
+        direction,
+        "the parent follows its child"
+      );
+      registry.whenReady(stackId, () => assert.step("ready"));
+      assert.verifySteps([], "the child is still moving");
+
+      child.stackingAdapter.release();
+
+      assert.true(
+        parent.stackingAdapter.isFront,
+        "the parent returns to the front"
+      );
+      assert.strictEqual(
+        parent.stackingAdapter.coveredStaging,
+        "none",
+        "the parent is idle"
+      );
+      assert.verifySteps(["ready"], "the next open can proceed");
+    });
+  }
+
+  testUnmount("opening", "going-down");
+  testUnmount("closing", "going-up");
+
+  test("a retained sheet leaves the active order and can reopen on top", function (assert) {
+    const bottom = registerSheet("bottom");
+    const middle = registerSheet("middle");
+    const top = registerSheet("top");
+    const depth = () =>
+      [bottom, middle, top].map((sheet) => sheet.stackingAdapter.depth);
+
+    assert.deepEqual(
+      depth(),
+      [2, 1, 0],
+      "each active sheet has a unique depth"
+    );
+    assert.deepEqual(
+      top.stackingAdapter.below.map(({ id }) => id),
+      [stackId, bottom.id, middle.id],
+      "the top sheet reaches every lower layer"
     );
 
+    top.phase = "retained";
+    top.stackingAdapter.finishClosing();
+    assert.deepEqual(
+      depth(),
+      [1, 0, -1],
+      "the exited sheet stops covering its parent"
+    );
+    assert.strictEqual(
+      registry.getTopmostSheetInStack(stackId),
+      middle,
+      "the active parent is the new top before unmount"
+    );
+
+    const next = registerSheet("next");
+    top.phase = "mounting";
+    top.stackingAdapter.startOpening();
+    assert.deepEqual(
+      depth(),
+      [3, 2, 0],
+      "the reopened sheet moves to the front"
+    );
+    assert.strictEqual(
+      next.stackingAdapter.depth,
+      1,
+      "the intervening sheet is covered once"
+    );
+  });
+
+  test("clears persisted stack outlet styles only when ownership ends", function (assert) {
+    const sheet = registerSheet("first");
     registry.registerStackingAnimation(stackId, {
-      target,
-      restorePersistedStyles() {
-        target.style.transform = "rotate(5deg)";
-      },
+      restorePersistedStyles: () => assert.step("restore"),
     });
 
-    sheet.stackingAdapter.handleTravelStatusChange("entering");
-    target.style.transform = "scale(0.9)";
+    sheet.phase = "retained";
+    sheet.stackingAdapter.finishClosing();
+    assert.true(
+      registry.hasMountedSheets(stackId),
+      "the hidden view is mounted"
+    );
+    assert.verifySteps([], "retention keeps the outlet styles alive");
 
-    registry.unregisterSheetFromStack(sheet);
+    sheet.stackingAdapter.release();
+    sheet.stackingAdapter.release();
+    assert.verifySteps(
+      ["restore"],
+      "only the final release restores the styles"
+    );
 
-    assert.strictEqual(
-      target.style.transform,
-      "rotate(5deg)",
-      "unregistering an active sheet restores the owned stack styles"
+    registerSheet("second", stackId, "opening");
+    registry.unregisterStack(stackId);
+    assert.verifySteps(
+      ["restore"],
+      "tearing down the stack also restores styles"
     );
   });
 
-  test("preserves stack order through registration, covering, and uncovering", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const bottom = registerActiveSheet(stackId);
-    const middle = registerActiveSheet(stackId);
-    const top = registerActiveSheet(stackId);
+  test("rechecks the top after every queued open and skips cancelled requests", function (assert) {
+    let first;
+    let second;
+    registry.whenReady(stackId, () => {
+      first = registerSheet("first", stackId, "mounting");
+      assert.step("first");
+    });
+    registry.whenReady(stackId, () => {
+      second = registerSheet("second", stackId, "opening");
+      assert.step("second");
+    });
+    const cancel = registry.whenReady(stackId, () => assert.step("cancelled"));
+    registry.whenReady(stackId, () => assert.step("third"));
+    cancel();
+    assert.verifySteps(["first"], "an idle stack grants an open immediately");
 
-    assert.deepEqual(
-      [bottom.stackingIndex, middle.stackingIndex, top.stackingIndex],
-      [2, 1, 0],
-      "covering produces a unique depth for every visible sheet"
-    );
-    assert.deepEqual(
-      top.belowSheetsInStack.map(({ id }) => id),
-      [stackId, bottom.id, middle.id],
-      "the top sheet targets every lower stacking layer"
-    );
-
-    top.state.position.readyToGoOut();
-    top.stackingAdapter.notifyParentOfClosing();
-    top.state.position.advance();
-    top.stackingAdapter.notifyParentPositionMachineNext();
-
-    assert.deepEqual(
-      [bottom.stackingIndex, middle.stackingIndex, top.stackingIndex],
-      [1, 0, -1],
-      "the exiting sheet returns to the outside index before unmount"
+    first.phase = "open";
+    first.stackingAdapter.settle();
+    assert.verifySteps(
+      ["second"],
+      "mounting the second sheet blocks the third"
     );
 
-    registry.unregisterSheetFromStack(top);
-
-    assert.deepEqual(
-      middle.belowSheetsInStack.map(({ id }) => id),
-      [stackId, bottom.id],
-      "unmounting the exited sheet preserves the remaining stack order"
-    );
+    second.phase = "open";
+    second.stackingAdapter.settle();
+    assert.verifySteps(["third"], "the remaining request runs once");
   });
 
-  test("builds cumulative travel progress for each stack layer", function (assert) {
-    const stackId = registry.registerStack({ id: "stack" });
-    const bottom = registerActiveSheet(stackId);
-    const middle = registerActiveSheet(stackId);
-    const top = registerActiveSheet(stackId);
+  test("a pending open waits for a programmatic step to finish", function (assert) {
+    const sheet = registerSheet("first");
+    sheet.isStepping = true;
+    registry.whenReady(stackId, () => assert.step("open"));
+    assert.verifySteps([], "the step is still changing the parent offset");
 
-    bottom.travelProgress = 1;
-    middle.travelProgress = 2;
-    top.travelProgress = 3;
-    registry.updateSelfAndAboveTravelProgressSumInStack(stackId);
+    sheet.isStepping = false;
+    sheet.stackingAdapter.settle();
+    assert.verifySteps(["open"], "settling the parent allows the open");
+  });
 
-    const stack = registry.stacks.get(stackId);
+  test("a replacement stack cannot inherit an old pending open", function (assert) {
+    const old = registerSheet("old", stackId, "opening");
+    registry.whenReady(stackId, () => assert.step("stale"));
+    registry.unregisterStack(stackId);
 
+    registry.registerStack({ id: stackId });
+    const next = registerSheet("new", stackId, "opening");
+    registry.whenReady(stackId, () => assert.step("ready"));
+    old.stackingAdapter.release();
+
+    assert.verifySteps([], "the replacement is still opening");
+    next.phase = "open";
+    next.stackingAdapter.settle();
+    assert.verifySteps(["ready"], "only the replacement request runs");
+  });
+
+  test("each layer receives the live travel plus intervening sheet progress", function (assert) {
+    const bottom = registerSheet("bottom");
+    const middle = registerSheet("middle");
+    const top = registerSheet("top");
+    const progress = {};
+    registry.registerStackingAnimation(stackId, {
+      callback: (value) => (progress.stack = value),
+    });
+    bottom.aggregatedStackingCallback = (value) => (progress.bottom = value);
+    middle.aggregatedStackingCallback = (value) => (progress.middle = value);
+    bottom.stackingAdapter.updateTravelProgress(0.5);
+    middle.stackingAdapter.updateTravelProgress(0.25);
+
+    top.stackingAdapter.notifyBelowSheets(1);
     assert.deepEqual(
-      stack.selfAndAboveTravelProgressSum,
-      [0, 1, 3, 6],
-      "the base stack accumulates every sheet above it"
+      progress,
+      { stack: 1.75, bottom: 1.25, middle: 1 },
+      "each layer only accumulates progress above itself"
     );
+
+    middle.stackingAdapter.release();
+    top.stackingAdapter.notifyBelowSheets(0.5);
     assert.deepEqual(
-      bottom.selfAndAboveTravelProgressSum,
-      [0, 0, 2, 5],
-      "a sheet only accumulates the sheets above its own layer"
-    );
-    assert.deepEqual(
-      middle.selfAndAboveTravelProgressSum,
-      [0, 0, 0, 3],
-      "the middle sheet accumulates the top sheet"
-    );
-    assert.deepEqual(
-      top.selfAndAboveTravelProgressSum,
-      [0, 0, 0, 0],
-      "the top sheet has no progress above it"
+      progress,
+      { stack: 1, bottom: 0.5, middle: 1 },
+      "the next frame no longer includes the removed sheet"
     );
   });
 });
