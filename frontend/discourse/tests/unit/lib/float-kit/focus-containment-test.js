@@ -54,6 +54,21 @@ module("Unit | Lib | float-kit | focus-containment", function (hooks) {
     assert.dom(root).isFocused("the view keeps focus inside the sheet");
   });
 
+  test("tabbing past either edge skips controls that cannot take focus", function (assert) {
+    const first = document.createElement("button");
+    const last = document.createElement("button");
+    button.style.visibility = "hidden";
+    root.append(first, last, button.cloneNode());
+    const [before, after] = containment.guardElements;
+
+    last.focus();
+    after.focus();
+    assert.dom(first).isFocused("Tab wraps to the first visible button");
+
+    before.focus();
+    assert.dom(last).isFocused("Shift+Tab wraps to the last visible button");
+  });
+
   test("cleanup cancels a deferred focus wrap", function (assert) {
     const frames = stubAnimationFrames();
     const focus = sinon.spy(button, "focus");

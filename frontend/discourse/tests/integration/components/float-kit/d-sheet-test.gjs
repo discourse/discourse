@@ -596,6 +596,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         .isFocused("programmatic focus outside returns to the sheet");
 
       const view = find("[data-d-sheet~='view']");
+      assert
+        .dom("[data-d-sheet~='secondary-scroll-trap']", view)
+        .hasAttribute("tabindex", "-1", "Tab skips the empty scroll container");
       view.nextElementSibling.focus();
 
       assert

@@ -90,23 +90,22 @@ export default function setupFocusContainment({
       return;
     }
 
-    const tabbableElements: Element[] = roots.flatMap(getTabbableElements);
-    if (tabbableElements.length === 0) {
-      tryFocus(fallback);
+    const candidates: Element[] = roots.flatMap(getTabbableElements);
+    if (direction < 0) {
+      candidates.reverse();
+    }
+
+    const index = candidates.findIndex((element) => element === event.target);
+    if (
+      candidates.slice(index + 1).some(tryFocus) ||
+      (index > 0 && candidates.slice(0, index).some(tryFocus))
+    ) {
       return;
     }
 
-    const currentIndex = tabbableElements.findIndex(
-      (element) => element === event.target
-    );
-    const edge = direction > 0 ? tabbableElements[0] : tabbableElements.at(-1);
-    const target =
-      currentIndex === -1
-        ? edge
-        : (tabbableElements[currentIndex + direction] ?? edge);
-
-    if (target !== event.target) {
-      tryFocus(target);
+    const target = candidates[index];
+    if (!target) {
+      tryFocus(fallback);
       return;
     }
 

@@ -80,8 +80,13 @@ export default class SheetRegistry extends Service {
     this.sheetLayerStore.recalculateInertOutside({ recoverFocus });
   }
 
-  /** Apply the current scroll compensation to a newly mounted view. */
+  /** Initialize keyboard navigation and scroll compensation for a mounted view. */
   viewRegistered(controller: Controller, view: HTMLElement): void {
+    // Browsers can insert an empty scroll container into the tab order before the focus guard.
+    view
+      .querySelector(":scope > [data-d-sheet~='secondary-scroll-trap']")
+      ?.setAttribute("tabindex", "-1");
+
     if (!this.sheetLayerStore.hasSheet(controller)) {
       this.#applyScrollbarCompensation(view);
       view.removeAttribute("aria-modal");
