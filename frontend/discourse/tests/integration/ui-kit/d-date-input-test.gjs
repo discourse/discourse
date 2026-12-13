@@ -131,6 +131,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert
       .dom(".date-picker")
       .hasAttribute("type", "text")
+      .hasAttribute("autocomplete", "off")
       .hasValue("29/01/2019");
   });
 
@@ -154,7 +155,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert.deepEqual(changes, ["2025-04-03", undefined]);
   });
 
-  test("applies a lowered relative date before the new date", async function (assert) {
+  test("keeps the calendar date when the relative date changes", async function (assert) {
     const date = tracked(moment("2025-06-10"));
     const relativeDate = tracked(moment("2025-06-10"));
 
@@ -169,11 +170,29 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       </template>
     );
 
+    relativeDate.value = moment("2025-06-15");
+    await rerender();
+    assert.dom(".date-picker").hasValue("2025-06-10", "a raised bound");
+
     date.value = moment("2025-06-05");
     relativeDate.value = moment("2025-06-01");
     await rerender();
+    assert.dom(".date-picker").hasValue("2025-06-05", "a lowered bound");
+  });
 
-    assert.dom(".date-picker").hasValue("2025-06-05");
+  test("dispatches no change event when mounting the calendar empty", async function (assert) {
+    let changes = 0;
+    const onChange = () => changes++;
+
+    await render(
+      <template>
+        <div {{on "change" onChange}}>
+          <DDateInput @useNativePicker={{false}} />
+        </div>
+      </template>
+    );
+
+    assert.strictEqual(changes, 0);
   });
 
   test("always shows date in timezone of input timestamp", async function (assert) {

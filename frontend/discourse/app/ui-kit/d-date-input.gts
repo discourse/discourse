@@ -154,9 +154,11 @@ export default class DDateInput extends Component<DDateInputSignature> {
     (_element: HTMLElement, [date, relativeDate]: [DateArg, DateArg]) => {
       const picker = this.#picker.value;
 
-      // Set the minimum first, as Pikaday clamps the date to it.
-      picker?.setMinDate(relativeDate);
+      // Pikaday clamps the date to the minimum, so lift it while setting the
+      // date to keep showing @date as the native input does.
+      picker?.setMinDate(null);
       picker?.setDate(date, true);
+      picker?.setMinDate(relativeDate);
     }
   );
 
@@ -228,8 +230,12 @@ export default class DDateInput extends Component<DDateInputSignature> {
     });
 
     return {
-      setDate: (date, preventOnSelect) =>
-        picker.setDate(toPikadayDate(date), preventOnSelect),
+      setDate: (date, preventOnSelect) => {
+        // Clearing dispatches a change event, so skip it when already empty.
+        if (date || picker.getDate()) {
+          picker.setDate(toPikadayDate(date), preventOnSelect);
+        }
+      },
       setMinDate: (date) => picker.setMinDate(toPikadayDate(date)),
       destroy: () => picker.destroy(),
     };
@@ -282,6 +288,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
     >
       <input
         aria-label={{@ariaLabel}}
+        autocomplete={{unless this.useNativePicker "off"}}
         class="date-picker"
         id={{@inputId}}
         max="9999-12-31"
