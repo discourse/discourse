@@ -33,7 +33,7 @@ RSpec.describe "Assign | User Menu" do
       user_menu.click_assignments_tab
       expect(user_menu).to have_assignments_in_order(
         [middle_unread_group_assign, older_unread_assign, newer_read_assign].map do
-          it.topic.fancy_title
+          I18n.t("js.user.assignment_description.topic", topic_title: it.topic.fancy_title)
         end,
       )
     end

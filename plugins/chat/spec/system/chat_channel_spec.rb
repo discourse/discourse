@@ -449,6 +449,6 @@ RSpec.describe "Chat channel" do
     channel_1.update!(name: ":dog: Dogs")
     chat_page.visit_channel(channel_1)
 
-    expect(page).to have_title("#🐕 Dogs - Chat - Discourse")
+    expect(page).to have_title("#🐕 Dogs - #{I18n.t("js.chat.title_capitalized")} - Discourse")
   end
 end

@@ -167,7 +167,9 @@ RSpec.describe "Discourse Workflows" do
     editor_page.filter_topics_by_category(category)
     expect(editor_page).to have_saved_node_configuration
     page.refresh
-    expect(editor_page).to have_node_configurator(name: "Topic reopened")
+    expect(editor_page).to have_node_configurator(
+      name: I18n.t("js.discourse_workflows.nodes.trigger:topic_reopened"),
+    )
     expect(editor_page).to have_fixed_topic_filters(category)
 
     editor_page.close_node_configurator
@@ -177,7 +179,9 @@ RSpec.describe "Discourse Workflows" do
     editor_page.filter_reviewable_type("ReviewableQueuedPost")
     expect(editor_page).to have_saved_node_configuration
     page.refresh
-    expect(editor_page).to have_node_configurator(name: "Review item rejected")
+    expect(editor_page).to have_node_configurator(
+      name: I18n.t("js.discourse_workflows.nodes.trigger:reviewable_rejected"),
+    )
     expect(editor_page).to have_fixed_reviewable_filter("Reviewable queued post")
   end
 

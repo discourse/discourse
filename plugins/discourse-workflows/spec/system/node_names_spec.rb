@@ -28,7 +28,9 @@ RSpec.describe "Discourse Workflows | node names" do
 
     editor_page.double_click_node(1)
     find(".workflows-configurator-modal__name").click
-    find(".workflows-configurator-modal__name-input").fill_in(with: "Topic created")
+    find(".workflows-configurator-modal__name-input").fill_in(
+      with: I18n.t("js.discourse_workflows.nodes.trigger:topic_created"),
+    )
 
     expect(page).to have_css(".workflows-configurator-modal__name-error")
     expect(find(".workflows-configurator-modal__save-name")).to be_disabled
@@ -68,7 +70,9 @@ RSpec.describe "Discourse Workflows | node names" do
 
       expect(editor_page).to have_node_count(3)
       expect(page).to have_no_css(".dialog-body")
-      expect(editor_page.double_click_node(2)).to have_node_configurator(name: "HTTP request")
+      expect(editor_page.double_click_node(2)).to have_node_configurator(
+        name: I18n.t("js.discourse_workflows.nodes.action:http_request"),
+      )
     end
   end
 end

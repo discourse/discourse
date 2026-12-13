@@ -5,6 +5,8 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
   let(:chat_page) { PageObjects::Pages::Chat.new }
 
+  let(:chat_admin_link_text) { I18n.t("admin_js.admin.site_settings.categories.chat") }
+
   before do
     chat_system_bootstrap
     sign_in(admin)
@@ -13,10 +15,18 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
   it "shows a single Chat admin link before and after toggling the sidebar" do
     visit("/admin")
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_link("Chat", href: "/admin/plugins/chat", count: 1)
+    expect(sidebar).to have_section_link(
+      chat_admin_link_text,
+      href: "/admin/plugins/chat",
+      count: 1,
+    )
     find(".header-sidebar-toggle").click
     find(".header-sidebar-toggle").click
-    expect(sidebar).to have_section_link("Chat", href: "/admin/plugins/chat", count: 1)
+    expect(sidebar).to have_section_link(
+      chat_admin_link_text,
+      href: "/admin/plugins/chat",
+      count: 1,
+    )
   end
 
   it "does not show plugin links in the admin sidebar in safe mode" do
@@ -28,7 +38,7 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
     )
     sidebar.click_link_in_section("community", "admin")
     expect(sidebar).to have_section("admin-root")
-    expect(sidebar).to have_no_section_link("Chat", href: "/admin/plugins/chat")
+    expect(sidebar).to have_no_section_link(chat_admin_link_text, href: "/admin/plugins/chat")
   end
 
   describe "admin sidebar respects separated and combined sidebar modes" do

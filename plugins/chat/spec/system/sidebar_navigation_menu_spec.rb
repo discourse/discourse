@@ -159,7 +159,12 @@ RSpec.describe "Sidebar navigation menu" do
           sidebar_page.dms_section.find(
             "a.sidebar-section-link:nth-child(1) .sidebar-section-link-content-text",
           ),
-        ).to have_content("alansmith, zoesmith")
+        ).to have_content(
+          I18n.t(
+            "chat.channel.dm_title.multi_user",
+            comma_separated_usernames: %w[alansmith zoesmith].join(I18n.t("word_connector.comma")),
+          ),
+        )
       end
 
       context "when the group DM has an emoji in the title" do
@@ -196,7 +201,11 @@ RSpec.describe "Sidebar navigation menu" do
         expect(link["title"]).to eq(
           I18n.t(
             "js.chat.placeholder_users",
-            commaSeparatedNames: "<script>alert('hello')</script>",
+            commaSeparatedNames:
+              I18n.t(
+                "chat.channel.dm_title.multi_user",
+                comma_separated_usernames: "<script>alert('hello')</script>",
+              ),
           ),
         )
         expect(link).to have_text("<script>alert('hello')</script>")

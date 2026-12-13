@@ -13,6 +13,10 @@ RSpec.describe "Chat integration setup provider" do
     sign_in(admin)
   end
 
+  def provider_title(provider_name)
+    I18n.t("js.chat_integration.provider.#{provider_name}.title")
+  end
+
   def setup_provider_from_menu(provider_name)
     visit "/admin/plugins/discourse-chat-integration/providers"
 
@@ -30,12 +34,15 @@ RSpec.describe "Chat integration setup provider" do
 
       expect(dialog).to be_open
       expect(dialog).to have_content(
-        I18n.t("js.chat_integration.confirm_setup_provider", provider: "Discord"),
+        I18n.t("js.chat_integration.confirm_setup_provider", provider: provider_title("discord")),
       )
       dialog.click_yes
 
       expect(page).to have_content(
-        I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Discord"),
+        I18n.t(
+          "js.chat_integration.setup_provider_modal.success",
+          provider: provider_title("discord"),
+        ),
       )
       expect(page).to have_current_path(
         %r{/admin/plugins/discourse-chat-integration/providers/discord},
@@ -52,12 +59,15 @@ RSpec.describe "Chat integration setup provider" do
 
       expect(dialog).to be_open
       expect(dialog).to have_content(
-        I18n.t("js.chat_integration.confirm_setup_provider", provider: "Discord"),
+        I18n.t("js.chat_integration.confirm_setup_provider", provider: provider_title("discord")),
       )
       dialog.click_yes
 
       expect(page).to have_content(
-        I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Discord"),
+        I18n.t(
+          "js.chat_integration.setup_provider_modal.success",
+          provider: provider_title("discord"),
+        ),
       )
       expect(page).to have_current_path(
         %r{/admin/plugins/discourse-chat-integration/providers/discord},
@@ -81,7 +91,10 @@ RSpec.describe "Chat integration setup provider" do
         setup_page.submit
 
         expect(page).to have_content(
-          I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Slack"),
+          I18n.t(
+            "js.chat_integration.setup_provider_modal.success",
+            provider: provider_title("slack"),
+          ),
         )
         expect(page).to have_current_path(
           %r{/admin/plugins/discourse-chat-integration/providers/slack},
@@ -133,7 +146,10 @@ RSpec.describe "Chat integration setup provider" do
         setup_page.submit
 
         expect(page).to have_content(
-          I18n.t("js.chat_integration.setup_provider_modal.success", provider: "Telegram"),
+          I18n.t(
+            "js.chat_integration.setup_provider_modal.success",
+            provider: provider_title("telegram"),
+          ),
         )
         expect(page).to have_current_path(
           %r{/admin/plugins/discourse-chat-integration/providers/telegram},

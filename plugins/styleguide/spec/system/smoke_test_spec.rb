@@ -46,7 +46,12 @@ RSpec.describe "Styleguide Smoke Test" do
         body: ".d-segmented-control__text",
         body_text: "Week",
       },
-      { href: "/atoms/shortcut", key: "shortcut", body: "kbd.d-shortcut__key", body_text: "Enter" },
+      {
+        href: "/atoms/shortcut",
+        key: "shortcut",
+        body: "kbd.d-shortcut__key",
+        body_text_key: "js.shortcut_modifier_key.enter",
+      },
       {
         href: "/atoms/design-variables",
         key: "design_variables",
@@ -152,7 +157,7 @@ RSpec.describe "Styleguide Smoke Test" do
         href: "/molecules/topic-notifications",
         key: "topic_notifications",
         body: "button.topic-notifications-tracking",
-        body_text: "Normal",
+        body_text_key: "js.topic.notifications.regular.title",
       },
       {
         href: "/molecules/topic-timer-info",

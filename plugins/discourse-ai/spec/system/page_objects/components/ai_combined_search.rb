@@ -170,13 +170,14 @@ module PageObjects
       end
 
       def expect_empty_answer
+        before_link, after_link =
+          I18n.t("js.discourse_ai.ai_search.no_answer", askLink: "%{askLink}").split("%{askLink}")
+        ask_link = I18n.t("js.discourse_ai.ai_search.ask_community")
+        # The template renders whitespace after the link, before the rest of the sentence.
         expect(page).to have_css(
           ".ai-search-answer__empty",
           text:
-            I18n.t(
-              "js.discourse_ai.ai_search.no_answer",
-              askLink: I18n.t("js.discourse_ai.ai_search.ask_community"),
-            ),
+            /#{Regexp.escape(before_link)}#{Regexp.escape(ask_link)}\s*#{Regexp.escape(after_link.to_s)}/,
         )
         expect(page).to have_css("#{tab("ask")} .ai-search-tabs__empty .d-icon-ban")
       end

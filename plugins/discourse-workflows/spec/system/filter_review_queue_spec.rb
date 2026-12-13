@@ -83,7 +83,9 @@ RSpec.describe "Filter review queue by workflow" do
 
     review_index_page.visit
     review_index_page.expand_filters
-    review_index_page.filter_by_type("Workflows").filter_by_reason(workflow_name)
+    review_index_page.filter_by_type(
+      I18n.t("js.review.types.discourse_workflows_workflow.title"),
+    ).filter_by_reason(workflow_name)
     review_index_page.submit_filters
 
     expect(review_index_page).to have_reason(workflow_name)

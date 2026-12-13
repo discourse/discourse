@@ -57,13 +57,18 @@ RSpec.describe "Navigation" do
 
       it "escapes titles and descriptions once" do
         category_channel.update!(description: "Frodo's <b>notes</b>")
+        dm_title =
+          I18n.t(
+            "chat.channel.dm_title.multi_user",
+            comma_separated_usernames: "Frodo's <b>friend</b>",
+          )
         visit("/")
 
         dm_link =
           sidebar_page.dms_section.find(sidebar_page.channel_section_link_selector(dm_channel))
-        expect(dm_link).to have_text("Frodo's <b>friend</b>", exact: true)
+        expect(dm_link).to have_text(dm_title, exact: true)
         expect(dm_link["title"]).to eq(
-          I18n.t("js.chat.placeholder_users", commaSeparatedNames: "Frodo's <b>friend</b>"),
+          I18n.t("js.chat.placeholder_users", commaSeparatedNames: dm_title),
         )
 
         group_dm_link =
@@ -85,9 +90,9 @@ RSpec.describe "Navigation" do
 
         starred_link =
           sidebar_page.starred_section.find(sidebar_page.channel_section_link_selector(dm_channel))
-        expect(starred_link).to have_text("Frodo's <b>friend</b>", exact: true)
+        expect(starred_link).to have_text(dm_title, exact: true)
         expect(starred_link["title"]).to eq(
-          I18n.t("js.chat.placeholder_users", commaSeparatedNames: "Frodo's <b>friend</b>"),
+          I18n.t("js.chat.placeholder_users", commaSeparatedNames: dm_title),
         )
       end
     end

@@ -355,7 +355,13 @@ RSpec.describe "Navigation" do
       it "does not have multiple channels marked active in the sidebar" do
         chat_page.visit_channel(dm_channel)
 
-        expect(sidebar_component).to have_section_link(other_user.username, active: true)
+        expect(sidebar_component).to have_section_link(
+          I18n.t(
+            "chat.channel.dm_title.multi_user",
+            comma_separated_usernames: other_user.username,
+          ),
+          active: true,
+        )
 
         sidebar_component.click_section_link(category_channel.name)
 
