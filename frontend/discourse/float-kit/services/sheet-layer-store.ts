@@ -58,7 +58,7 @@ export default class SheetLayerStore extends Service {
 
   #pendingInertUpdate?: {
     task: ReturnType<typeof schedule>;
-    recoverFocus: boolean;
+    focusTarget?: Controller;
   };
   #layerFocusState = new Map<string, FocusState>();
   #inertElements = new Set<HTMLElement>();
@@ -199,19 +199,19 @@ export default class SheetLayerStore extends Service {
 
   /** Reconcile modal boundaries after rendering, optionally bringing focus back inside. */
   recalculateInertOutside({ recoverFocus = false } = {}): void {
-    this.#cancelInertUpdate();
-    const task = schedule("afterRender", () => {
-      this.#pendingInertUpdate = undefined;
-      this.#runInertOutsideRecalculation(recoverFocus);
-    });
-    this.#pendingInertUpdate = { task, recoverFocus };
+    this.#pendingInertUpdate ??= {
+      task: schedule("afterRender", this, this.flushInertOutside),
+    };
+    if (recoverFocus) {
+      this.#pendingInertUpdate.focusTarget = this.#sheetsTopFirst()[0];
+    }
   }
 
   /** Apply pending focus restrictions immediately. */
   flushInertOutside(): void {
-    const recoverFocus = this.#pendingInertUpdate?.recoverFocus;
+    const focusTarget = this.#pendingInertUpdate?.focusTarget;
     this.#cancelInertUpdate();
-    this.#runInertOutsideRecalculation(recoverFocus);
+    this.#runInertOutsideRecalculation(focusTarget);
   }
 
   /** Restore the elements made inert by this store. */
@@ -388,7 +388,7 @@ export default class SheetLayerStore extends Service {
     this.#pendingInertUpdate = undefined;
   }
 
-  #runInertOutsideRecalculation(recoverFocus = false) {
+  #runInertOutsideRecalculation(focusTarget?: Controller) {
     const sheets = this.#sheetsTopFirst();
     const { rootElements, viewElement } = this.#collectSheetViews(sheets);
 
@@ -424,8 +424,8 @@ export default class SheetLayerStore extends Service {
       this.#protectedRootElements = rootElements;
     }
 
-    if (recoverFocus) {
-      this.#moveFocusIfNecessary(rootElements, sheets[0]);
+    if (focusTarget && focusTarget === sheets[0]) {
+      this.#moveFocusIfNecessary(rootElements, focusTarget);
     }
   }
 
@@ -473,7 +473,7 @@ export default class SheetLayerStore extends Service {
     return false;
   }
 
-  #moveFocusIfNecessary(rootElements: Set<Element>, topmostSheet?: Controller) {
+  #moveFocusIfNecessary(rootElements: Set<Element>, topmostSheet: Controller) {
     const activeElement = document.activeElement;
     if (!activeElement) {
       return;
@@ -487,8 +487,8 @@ export default class SheetLayerStore extends Service {
       return;
     }
 
-    if (topmostSheet?.canAcceptDismissRequest) {
-      topmostSheet.executeAutoFocusOnPresent?.();
+    if (topmostSheet.canAcceptDismissRequest) {
+      topmostSheet.executeAutoFocusOnPresent();
     }
   }
 

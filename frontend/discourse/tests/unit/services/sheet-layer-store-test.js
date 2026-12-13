@@ -19,6 +19,7 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     const sheet = {
       id,
       canAcceptDismissRequest: true,
+      executeAutoFocusOnPresent: sinon.spy(),
       role: "dialog",
       requestDismiss: sinon.spy(),
       ...options,
@@ -315,14 +316,34 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
 
       run(() => {
         store.recalculateInertOutside({ recoverFocus: true });
+        store.recalculateInertOutside();
         store.flushInertOutside();
-        assert.verifySteps(["recover"], "flushing recovers focus immediately");
+        assert.verifySteps(
+          ["recover"],
+          "a view refresh preserves pending focus recovery"
+        );
       });
       assert.verifySteps([], "the scheduled callback was cancelled");
 
-      run(() => store.recalculateInertOutside({ recoverFocus: true }));
+      run(() => {
+        store.recalculateInertOutside({ recoverFocus: true });
+        store.recalculateInertOutside();
+      });
       store.flushInertOutside();
       assert.verifySteps(["recover"], "a finished request is not replayed");
+    });
+
+    test("a replacement sheet does not inherit pending focus recovery", function (assert) {
+      run(() => {
+        store.recalculateInertOutside({ recoverFocus: true });
+        sheet = registerDialog(sheet.id, {
+          view,
+          inertOutside: true,
+        });
+        store.recalculateInertOutside();
+      });
+
+      assert.false(sheet.executeAutoFocusOnPresent.called);
     });
 
     test("a moved control is inert only while outside the active sheet", async function (assert) {
