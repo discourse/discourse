@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import {
   click,
   find,
@@ -12,6 +10,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
+import registerSheetLayer from "discourse/float-kit/modifiers/register-sheet-layer";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetOpen,
@@ -39,11 +38,7 @@ const FocusSheet = <template>
 </template>;
 
 const AllowedLayer = <template>
-  <div
-    class="allowed-layer"
-    {{didInsert @store.registerAutomaticLayerElement}}
-    {{willDestroy @store.unregisterAutomaticLayerElement}}
-  >
+  <div class="allowed-layer" {{registerSheetLayer}}>
     <button class="allowed-layer-button" type="button">Layer</button>
   </div>
 </template>;
@@ -468,12 +463,14 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("registered automatic layers do not dismiss the sheet", async function (assert) {
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
+  test("a registered layer can take focus and return it without dismissing the sheet", async function (assert) {
+    const showLayer = tracked(true);
 
     await render(
       <template>
-        <AllowedLayer @store={{sheetLayerStore}} />
+        {{#if showLayer.value}}
+          <AllowedLayer />
+        {{/if}}
         <FocusSheet />
       </template>
     );
@@ -483,6 +480,14 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await click(".allowed-layer-button");
 
     assertSheetOpen(assert, "clicks in registered external layers are ignored");
+    find(".allowed-layer-button").focus();
+    assert.dom(".allowed-layer-button").isFocused();
+
+    showLayer.value = false;
+    await settled();
+    assert
+      .dom(".sheet-focus-target")
+      .isFocused("removing the layer returns focus");
   });
 
   test("controlled swipe-out reports dismissed presentation", async function (assert) {
@@ -544,13 +549,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("focus containment restores focus and cycles through allowed roots", async function (assert) {
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
     const originalBodyTabIndex = document.body.getAttribute("tabindex");
 
     try {
       await render(
         <template>
-          <AllowedLayer @store={{sheetLayerStore}} />
+          <AllowedLayer />
           <FocusSheet @defaultPresented={{true}} />
         </template>
       );

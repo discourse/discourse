@@ -1,10 +1,8 @@
 import Component from "@glimmer/component";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import DHeadlessMenu from "discourse/float-kit/components/d-headless-menu";
+import registerSheetLayer from "discourse/float-kit/modifiers/register-sheet-layer";
 import type MenuService from "discourse/float-kit/services/menu";
-import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store";
 
 /**
  * The app-root host for service-driven menus, mounted once. It provides the
@@ -14,14 +12,9 @@ import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store
  */
 export default class DMenus extends Component {
   @service declare menu: MenuService;
-  @service declare sheetLayerStore: SheetLayerStore;
 
   <template>
-    <div
-      id="d-menu-portals"
-      {{didInsert this.sheetLayerStore.registerAutomaticLayerElement}}
-      {{willDestroy this.sheetLayerStore.unregisterAutomaticLayerElement}}
-    ></div>
+    <div id="d-menu-portals" {{registerSheetLayer}}></div>
 
     {{#each this.menu.registeredMenus key="id" as |menu|}}
       {{#if menu.detachedTrigger}}

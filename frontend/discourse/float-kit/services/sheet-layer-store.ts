@@ -1,4 +1,3 @@
-import { action } from "@ember/object";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
 import Controller from "discourse/float-kit/components/d-sheet/controller";
@@ -166,18 +165,16 @@ export default class SheetLayerStore extends Service {
   }
 
   /** Allow a portaled layer to receive focus while the sheet is modal. */
-  @action
   registerAutomaticLayerElement(element: Element): void {
-    if (element && !this.#manualAutomaticLayerElements.has(element)) {
+    if (!this.#manualAutomaticLayerElements.has(element)) {
       this.#manualAutomaticLayerElements.add(element);
       this.recalculateInertOutside({ recoverFocus: true });
     }
   }
 
   /** Remove a portaled layer from the allowed focus area. */
-  @action
   unregisterAutomaticLayerElement(element: Element): void {
-    if (element && this.#manualAutomaticLayerElements.delete(element)) {
+    if (this.#manualAutomaticLayerElements.delete(element)) {
       this.recalculateInertOutside({ recoverFocus: true });
     }
   }
