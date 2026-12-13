@@ -618,47 +618,29 @@ export default class SheetLayerStore extends Service {
 
   #scanAutomaticLayerElements(viewElement: Element) {
     const detectedElements = new Set<Element>();
-    const topLevelElement = this.#bodyChildForElement(viewElement);
-    let candidate = topLevelElement
-      ? topLevelElement.nextElementSibling
+    const host = viewElement.closest("body > *");
+    let candidate = host
+      ? host.nextElementSibling
       : document.body.firstElementChild;
 
     while (candidate) {
-      if (!this.#isIgnoredAutomaticLayerElement(candidate)) {
+      if (
+        !candidate.matches("script, [data-d-sheet]") &&
+        !isCloneElement(candidate)
+      ) {
         detectedElements.add(candidate);
       }
       candidate = candidate.nextElementSibling;
     }
 
-    const changed = !this.#setsAreEqual(
-      detectedElements,
-      this.#detectedAutomaticLayerElements
-    );
-
-    this.#detectedAutomaticLayerElements = detectedElements;
-    return changed;
-  }
-
-  #bodyChildForElement(element: Element) {
-    for (
-      let parent: Element | null = element;
-      parent;
-      parent = parent.parentElement
+    if (
+      this.#setsAreEqual(detectedElements, this.#detectedAutomaticLayerElements)
     ) {
-      if (parent.parentElement === document.body) {
-        return parent;
-      }
+      return false;
     }
 
-    return null;
-  }
-
-  #isIgnoredAutomaticLayerElement(element: Element) {
-    return (
-      element.tagName === "SCRIPT" ||
-      element.matches("[data-d-sheet]") ||
-      isCloneElement(element)
-    );
+    this.#detectedAutomaticLayerElements = detectedElements;
+    return true;
   }
 
   #setsAreEqual(first: Set<Element>, second: Set<Element>) {

@@ -346,6 +346,29 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       assert.false(sheet.executeAutoFocusOnPresent.called);
     });
 
+    test("a popup is interactive only while stacked above the sheet", async function (assert) {
+      const popup = document.createElement("button");
+      document.body.append(popup);
+      try {
+        store.flushInertOutside();
+        assert.false(popup.inert, "a later popup is interactive");
+        popup.click();
+        assert.false(
+          sheet.requestDismiss.called,
+          "the popup can receive clicks"
+        );
+
+        document.body.prepend(popup);
+        await settled();
+        assert.true(
+          popup.inert,
+          "moving the popup behind the sheet makes it inert"
+        );
+      } finally {
+        popup.remove();
+      }
+    });
+
     test("a moved control is inert only while outside the active sheet", async function (assert) {
       const control = document.createElement("button");
       const disabled = document.createElement("button");
