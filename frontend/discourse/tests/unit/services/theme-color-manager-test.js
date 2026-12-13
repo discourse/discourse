@@ -51,11 +51,7 @@ module("Unit | Service | theme-color-manager", function (hooks) {
 
       manager.removeThemeColorDimmingOverlay("sheet");
       clock.tick(20);
-      assert.strictEqual(
-        dark.content,
-        "rgb(51,51,51)",
-        "the dark color returns"
-      );
+      assert.strictEqual(dark.content, "#333", "the dark color returns");
 
       dark.media = "none";
       meta.media = "all";
@@ -68,6 +64,37 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     } finally {
       dark.remove();
     }
+  });
+
+  test("the last backdrop restores the page color including its alpha", function (assert) {
+    meta.content = "rgba(80, 120, 160, 0.5)";
+    dim("sheet");
+    assert.strictEqual(meta.content, "rgb(40,60,80)");
+
+    manager.removeThemeColorDimmingOverlay("sheet");
+    clock.tick(20);
+    assert.strictEqual(meta.content, "rgba(80, 120, 160, 0.5)");
+  });
+
+  test("a temporary theme color lasts only as long as the backdrops", function (assert) {
+    const selector = 'meta[name="theme-color"]';
+    const tags = document.querySelectorAll(selector);
+    for (const tag of tags) {
+      sinon.stub(tag, "media").get(() => "not all");
+    }
+
+    dim("sheet");
+    assert.strictEqual(
+      document.querySelectorAll(selector).length,
+      tags.length + 1
+    );
+    manager.removeThemeColorDimmingOverlay("sheet");
+    clock.tick(20);
+    assert.deepEqual(
+      [...document.querySelectorAll(selector)],
+      [...tags],
+      "the page can choose its own color again"
+    );
   });
 
   test("stacked backdrops dim the theme color in presentation order", function (assert) {
@@ -88,11 +115,7 @@ module("Unit | Service | theme-color-manager", function (hooks) {
 
     manager.removeThemeColorDimmingOverlay("bottom");
     clock.tick(20);
-    assert.strictEqual(
-      meta.content,
-      "rgb(255,255,255)",
-      "the page color returns"
-    );
+    assert.strictEqual(meta.content, "#fff", "the page color returns");
   });
 
   test("an unsupported backdrop color leaves the other overlays intact", function (assert) {
@@ -116,11 +139,7 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     );
 
     clock.tick(10);
-    assert.strictEqual(
-      meta.content,
-      "rgb(255,255,255)",
-      "only the latest removal runs"
-    );
+    assert.strictEqual(meta.content, "#fff", "only the latest removal runs");
   });
 
   test("destroying the service releases the theme color and any pending removal", function (assert) {
@@ -131,7 +150,7 @@ module("Unit | Service | theme-color-manager", function (hooks) {
 
     assert.strictEqual(
       meta.content,
-      "rgb(171,205,239)",
+      "#abcdef",
       "the latest page color returns"
     );
     meta.content = "#123456";

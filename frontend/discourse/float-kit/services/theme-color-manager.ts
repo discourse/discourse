@@ -9,8 +9,11 @@ type Overlay = {
 
 /** Blends sheet backdrops into the page color displayed by the browser. */
 export default class ThemeColorManager extends Service {
-  #meta?: HTMLMetaElement;
-  #underlyingColor: number[] | null = null;
+  #pageColor?: {
+    meta: HTMLMetaElement;
+    content: string | null;
+    rgb: number[];
+  };
   #overlays = new Map<string, Overlay>();
 
   willDestroy(): void {
@@ -18,40 +21,47 @@ export default class ThemeColorManager extends Service {
     for (const overlay of this.#overlays.values()) {
       clearTimeout(overlay.removal);
     }
-    if (this.#overlays.size) {
-      this.#overlays.clear();
-      this.#render();
-    }
+    this.#overlays.clear();
+    this.#render();
   }
 
   /** Read the undimmed color once, before the first backdrop changes it. */
   getAndStoreUnderlyingThemeColorAsRGBArray(): number[] | null {
-    if (this.#overlays.size) {
-      return this.#underlyingColor;
+    if (this.#pageColor) {
+      return this.#pageColor.rgb;
     }
 
-    const parsed = this.#parseColor(this.#ensureThemeColorMeta().content);
-    if (!parsed) {
+    const meta = this.#findMeta();
+    const content = meta?.content ?? null;
+    const rgb = this.#parseColor(
+      content ?? getComputedStyle(document.body).backgroundColor
+    );
+    if (!rgb) {
       // eslint-disable-next-line no-console
       console.warn(
         "`themeColorDimming` prop ignored: Only `theme-color` meta tag with a value in `rgb()`, `rgba()`, or hexadecimal format is supported."
       );
+      return null;
     }
 
-    this.#underlyingColor = parsed;
-    return parsed;
+    this.#pageColor = { meta: meta ?? this.#createMeta(), content, rgb };
+    return rgb;
   }
 
   /** Reapply active backdrops over a new page color. */
   updateUnderlyingThemeColor(color: string): void {
-    const parsed = this.#parseColor(color);
-    if (!parsed) {
+    const rgb = this.#parseColor(color);
+    if (!rgb) {
       throw new Error(
         "The color provided to `updateThemeColor` doesn't match `rgb()`, `rgba()`, or hexadecimal format."
       );
     }
 
-    this.#underlyingColor = parsed;
+    this.#pageColor = {
+      meta: this.#pageColor?.meta ?? this.#findMeta() ?? this.#createMeta(),
+      content: color,
+      rgb,
+    };
     this.#render();
   }
 
@@ -101,32 +111,38 @@ export default class ThemeColorManager extends Service {
     overlay.removal = setTimeout(() => {
       this.#overlays.delete(dimmingOverlayId);
       this.#render();
-      if (!this.#overlays.size) {
-        this.#underlyingColor = null;
-        this.#meta = undefined;
-      }
     }, 20);
   }
 
-  #ensureThemeColorMeta() {
-    this.#meta ??= Array.from(
+  #findMeta() {
+    return Array.from(
       document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
     ).find((tag) => !tag.media || window.matchMedia(tag.media).matches);
-    if (!this.#meta) {
-      this.#meta = document.createElement("meta");
-      this.#meta.name = "theme-color";
-      this.#meta.content = getComputedStyle(document.body).backgroundColor;
-      document.head.appendChild(this.#meta);
-    }
-    return this.#meta;
+  }
+
+  #createMeta() {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    return document.head.appendChild(meta);
   }
 
   #render() {
-    if (!this.#underlyingColor) {
+    if (!this.#pageColor) {
       return;
     }
 
-    const result = [...this.#underlyingColor];
+    const { meta, content, rgb } = this.#pageColor;
+    if (!this.#overlays.size) {
+      if (content === null) {
+        meta.remove();
+      } else {
+        meta.content = content;
+      }
+      this.#pageColor = undefined;
+      return;
+    }
+
+    const result = [...rgb];
     for (const { alpha, color } of this.#overlays.values()) {
       if (!color) {
         continue;
@@ -135,7 +151,7 @@ export default class ThemeColorManager extends Service {
         result[i] = (1 - alpha) * result[i] + alpha * color[i];
       }
     }
-    this.#ensureThemeColorMeta().content = `rgb(${result.map(Math.round).join(",")})`;
+    meta.content = `rgb(${result.map(Math.round).join(",")})`;
   }
 
   #parseColor(colorStr: string): number[] | null {
