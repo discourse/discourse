@@ -166,6 +166,30 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .hasAttribute("data-presented", "true", "the oldest stays open");
   });
 
+  test("a burst of notifications releases a displaced closing toast", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const show = (message) =>
+      toasts.show({ autoClose: false, data: { message } });
+    const previous = show("Previous");
+    const outgoing = show("Exiting");
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 2 });
+    await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    assert.true(outgoing.dismissed);
+
+    const incoming = ["A", "B", "C"].map(show);
+    await waitForSheetOpen({ count: 3 });
+    assert.dom(".d-toast").exists({ count: 3 });
+    for (const toast of incoming) {
+      toast.close();
+    }
+    await waitForSheetOpen();
+
+    assert.strictEqual(toasts.activeToasts.length, 1);
+    assert.strictEqual(toasts.activeToasts[0], previous);
+    assert.dom(FRONT_TOAST).includesText("Previous");
+  });
+
   test("auto-close promotes the previous toast as soon as dismissal starts", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
     toasts.show({ autoClose: false, data: { message: "First" } });

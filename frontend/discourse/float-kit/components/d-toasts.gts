@@ -4,13 +4,11 @@ import DToast from "discourse/float-kit/components/d-toast";
 import type ToastsService from "discourse/float-kit/services/toasts";
 import { i18n } from "discourse-i18n";
 
-const MAX_VISIBLE_TOASTS = 3;
-
 export default class DToasts extends Component {
   @service declare toasts: ToastsService;
 
   get stack() {
-    const mounted = this.toasts.activeToasts.slice(-MAX_VISIBLE_TOASTS);
+    const mounted = this.toasts.mountedToasts;
     return { mounted, presented: mounted.filter((toast) => !toast.dismissed) };
   }
 

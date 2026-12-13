@@ -10,6 +10,8 @@ import type {
 } from "discourse/float-kit/lib/constants";
 import DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 
+const MAX_VISIBLE_TOASTS = 3;
+
 /** The options accepted by the themed convenience methods, which require `data`. */
 type ThemedToastOptions = Partial<ToastOptions> & { data: ToastData };
 
@@ -22,6 +24,11 @@ type ThemedToastOptions = Partial<ToastOptions> & { data: ToastData };
  */
 export default class Toasts extends Service {
   @tracked activeToasts = trackedArray<DToastInstance>();
+
+  /** The newest notifications, including any still animating out. */
+  get mountedToasts() {
+    return this.activeToasts.slice(-MAX_VISIBLE_TOASTS);
+  }
 
   /**
    * Render a toast.
@@ -46,6 +53,12 @@ export default class Toasts extends Service {
 
     if (instance.options.key) {
       this.closeByKey(instance.options.key);
+    }
+
+    // A displaced sheet unmounts before its onClosed callback can run.
+    const displaced = this.activeToasts.at(-MAX_VISIBLE_TOASTS);
+    if (displaced?.dismissed) {
+      this.close(displaced);
     }
 
     this.activeToasts.push(instance);
