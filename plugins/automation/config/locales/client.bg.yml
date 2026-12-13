@@ -64,7 +64,7 @@ bg:
         post_created_edited:
           fields:
             restricted_tags:
-              label: Тагове
+              label: Етикети
             restricted_categories:
               label: Категории
           created: Създадени
@@ -86,12 +86,12 @@ bg:
             restricted_category:
               label: Категория
             restricted_tags:
-              label: Тагове
+              label: Етикети
       scriptables:
         auto_tag_topic:
           fields:
             tags:
-              label: Тагове
+              label: Етикети
         post:
           fields:
             topic:

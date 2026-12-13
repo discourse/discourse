@@ -248,6 +248,23 @@ fa_IR:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "نظارت"
+          site_settings: "تنظیمات سایت"
+          appearance: "ظاهر"
+          users: "کاربران"
+        tool_summary:
+          more: "+%{count} مورد دیگر"
+          fewer: "کمتر نشان بده"
+        tools_modal:
+          description: "توضیح"
+          group: "گروه"
+          tool: "ابزار"
+          selected: "انتخاب شده (%{count}) "
+          all_groups: "همه گروه‌ها"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "انتخاب شده"
+          mcp_server_assigned: "اختصاص داده شده"
         name: "نام"
         edit: "ویرایش"
         export: "خروجی گرفتن"
@@ -256,8 +273,6 @@ fa_IR:
         user: کاربر
         save: "ذخیره"
         enabled: "فعال شده؟"
-        mcp_tools_modal:
-          clear_all: "پاکسازی همه"
         duplicate: "تکراری"
         delete: "حذف"
         thinking_effort_options:

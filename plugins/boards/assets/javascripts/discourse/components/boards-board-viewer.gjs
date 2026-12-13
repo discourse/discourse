@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, next, schedule } from "@ember/runloop";
@@ -1163,13 +1161,9 @@ export default class BoardsBoardViewer extends Component {
     const isTopicCard = card.card_type === "topic" && card.topic;
     let navigatedAway = false;
 
-    const column = this.columns.find((col) => col.id === card.column_id);
     const model = isTopicCard
       ? {
           card,
-          columnTitle: column?.fancyTitle,
-          columnIcon: column?.icon,
-          columnColor: column?.color,
           onNavigateAway: (url) => {
             navigatedAway = true;
             DiscourseURL.routeTo(url);

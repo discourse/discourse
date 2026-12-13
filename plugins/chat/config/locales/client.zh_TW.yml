@@ -535,6 +535,7 @@ zh_TW:
           other: "<span>%{commaSeparatedUsernames} 與其他 %{count} 人使用了 </span>:%{emoji}: 回應"
       composer:
         toggle_toolbar: "切換工具欄"
+        rich_text: "豐富文字"
         italic_text: "強調文字"
         bold_text: "粗體文字"
         code_text: "代碼文本"

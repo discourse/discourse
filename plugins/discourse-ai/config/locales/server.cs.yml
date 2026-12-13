@@ -10,6 +10,11 @@ cs:
       yaxis: "Datum"
   discourse_ai:
     tools:
+      catalog_names:
+        create_category: "Vytvořit kategorii"
+        delete_category: "Smazat kategorii"
+        list_categories: "Přehled kategorií"
+        list_tags: "Seznam značek"
       presets:
         image_generation_custom:
           name: "Přizpůsobené"
@@ -108,6 +113,9 @@ cs:
         errors:
           not_found: "Téma nenalezeno."
       edit_category:
+        errors:
+          not_found: "Kategorie nebyla nalezena."
+      get_category:
         errors:
           not_found: "Kategorie nebyla nalezena."
       set_category_permissions:

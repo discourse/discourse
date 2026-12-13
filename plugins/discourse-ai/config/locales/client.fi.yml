@@ -491,6 +491,28 @@ fi:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Työkalut"
+        tool_groups:
+          content: "Sisältö"
+          categories_tags: "Kategoriat ja tunnisteet"
+          moderation: "Valvonta"
+          site_settings: "Sivustoasetukset"
+          appearance: "Ulkoasu"
+          users: "Käyttäjiä"
+        tool_summary:
+          more: "+%{count} muuta"
+          fewer: "Näytä vähemmän"
+        tools_modal:
+          configured_status: "Määritetty"
+          description: "Kuvaus"
+          group: "Ryhmä"
+          tool: "Työkalu"
+          selected: "valittuna (%{count})"
+          all_groups: "Kaikki ryhmät"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valittu"
+          mcp_server_assigned: "Osoitettu"
+          mcp_server_unassigned: "Osoittamattomat"
+          configure: "Määritä"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
           replies:
@@ -521,8 +543,6 @@ fi:
         save: "Tallenna"
         enabled: "Otettu käyttöön?"
         tools: "Käytössä olevat työkalut"
-        mcp_tools_modal:
-          clear_all: "Tyhjennä kaikki"
         forced_tools: "Pakotetut työkalut"
         allowed_groups: "Sallitut ryhmät"
         duplicate: "Monista"

@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
@@ -223,8 +221,9 @@ export default class AiBotConversations extends Component {
   @action
   updateInputValue(value) {
     this._autoExpandTextarea();
+    // an emptied textarea gives "", which must not fall back to the event
     this.aiBotConversationsHiddenSubmit.inputValue =
-      value.target?.value || value;
+      typeof value === "string" ? value : (value.target?.value ?? "");
   }
 
   @action

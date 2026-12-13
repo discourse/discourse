@@ -11,6 +11,9 @@ id:
         close: "Tutup"
       fold:
         to: "kepada"
+      liquid:
+        sections:
+          tags: "label"
     user_api_key:
       authorize: "Izinkan"
       deny: "Batal"
@@ -30,6 +33,7 @@ id:
         access_permission_editor: "Editor"
         access_permission_owner: "Pemilik"
         access_permission_remove: "Hapus"
+        grantee_removed: "Dihapus %{name}"
     number:
       format:
         separator: ","
@@ -976,6 +980,20 @@ id:
         rate_limit_error: "Arsip akun dapat diunduh sekali per hari, silakan coba lagi besok."
       new_private_message: "Pesan Baru"
       private_message: "pesan"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "mengunjungi"
+        visit_days:
+          other: "%{formatted_number} hari"
+        replies: "balasan"
+        more_groups: "+%{count} lainnya"
+        trust_level: "Trust level"
+        featured_topic_replies:
+          other: "%{formatted_number} balasan"
+        featured_topic_likes:
+          other: "%{formatted_number} suka"
       private_messages: "Messages"
       upcoming_changes:
         for_user:

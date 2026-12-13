@@ -74,6 +74,9 @@ da:
       edit_category:
         errors:
           not_found: "Denne kategori blev ikke fundet."
+      get_category:
+        errors:
+          not_found: "Denne kategori blev ikke fundet."
       set_category_permissions:
         errors:
           not_found: "Denne kategori blev ikke fundet."

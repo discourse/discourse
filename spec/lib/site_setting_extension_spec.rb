@@ -941,6 +941,31 @@ RSpec.describe SiteSettingExtension do
     ensure
       DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
     end
+
+    it "lists only search metadata for visible settings in basic mode" do
+      plugin = Plugin::Instance.new
+      modifier = ->(setting) { setting.merge(disabled: true) }
+      plugin.register_modifier(:site_setting_result, &modifier)
+
+      expect(
+        settings.all_settings(
+          basic_attributes: true,
+          include_locale_setting: false,
+          filter_names: %w[other_setting superman_identity],
+        ),
+      ).to contain_exactly(
+        {
+          setting: :other_setting,
+          humanized_name: "Other setting",
+          description: "",
+          keywords: [],
+          category: :uncategorized,
+          primary_area: nil,
+        },
+      )
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
+    end
   end
 
   describe "global override" do
@@ -1874,6 +1899,11 @@ RSpec.describe SiteSettingExtension do
     it "handles splitting locale list settings" do
       SiteSetting.content_localization_supported_locales = "ja|pt_BR"
       expect(SiteSetting.content_localization_supported_locales_map).to eq(%w[ja pt_BR])
+    end
+
+    it "handles splitting color list settings" do
+      SiteSetting.category_colors = "FF0000|00FF00"
+      expect(SiteSetting.category_colors_map).to eq(%w[FF0000 00FF00])
     end
 
     it "handles splitting list settings with no type" do

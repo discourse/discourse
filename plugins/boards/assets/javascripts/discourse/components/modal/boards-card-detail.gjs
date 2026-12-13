@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import EmberObject, { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";

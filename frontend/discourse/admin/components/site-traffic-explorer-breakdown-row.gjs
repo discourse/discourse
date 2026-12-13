@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import SiteTrafficExplorerDimensionLabel from "discourse/admin/components/site-traffic-explorer-dimension-label";
 import SiteTrafficExplorerPageviewCount from "discourse/admin/components/site-traffic-explorer-pageview-count";
 import { i18n } from "discourse-i18n";

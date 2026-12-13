@@ -60,6 +60,7 @@ const SERVER_SIDE_ONLY = [
   /^\/styleguide/,
   /^\/safe-mode/,
   /^\/dev-mode/,
+  /^\/session-become-admin\/?$/,
   /^\/theme-qunit/,
   /^\/llms\.txt$/,
   /^\/robots\.txt$/,

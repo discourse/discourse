@@ -2105,4 +2105,75 @@ RSpec.describe NestedTopicsController, type: :request do
       expect(response.headers["X-Frame-Options"]).to eq("SAMEORIGIN")
     end
   end
+
+  describe "reply_to_post_number cycles" do
+    def next_post_number
+      Post.where(topic: topic).maximum(:post_number) + 1
+    end
+
+    def create_reply(reply_to_post_number)
+      PostCreator.create!(
+        user,
+        raw: "A reply that names the post number it is about to receive as its parent.",
+        topic_id: topic.id,
+        reply_to_post_number: reply_to_post_number,
+      )
+    end
+
+    it "accepts a reply_to_post_number naming the post's own number from a trust level 0 member" do
+      tl0 = Fabricate(:user, trust_level: TrustLevel[0], refresh_auto_groups: true)
+      own_number = next_post_number
+      sign_in(tl0)
+
+      post "/posts.json",
+           params: {
+             raw: "A reply that names the post number it is about to receive as its parent.",
+             topic_id: topic.id,
+             reply_to_post_number: own_number,
+             typing_duration_msecs: 5_000,
+           }
+
+      expect(response.status).to eq(200)
+      created = Post.find_by(topic_id: topic.id, post_number: own_number)
+      expect(created.reply_to_post_number).to eq(own_number)
+    end
+
+    it "serializes the children of a self-parented post without unbounded recursion" do
+      cycle_post = create_reply(next_post_number)
+      expect(cycle_post.reply_to_post_number).to eq(cycle_post.post_number)
+
+      get children_url(topic, cycle_post.post_number)
+
+      expect(response.status).to eq(200)
+      children = response.parsed_body["children"]
+      expect(children.map { |child| child["post_number"] }).to eq([cycle_post.post_number])
+      expect(children.first["children"]).to eq([])
+    end
+
+    it "serializes a two-post cycle without unbounded recursion" do
+      first_number = next_post_number
+      create_reply(first_number + 1)
+      cycle_post = create_reply(first_number)
+      expect(cycle_post.post_number).to eq(first_number + 1)
+
+      get children_url(topic, first_number)
+
+      expect(response.status).to eq(200)
+      child = response.parsed_body["children"].first
+      expect(child["post_number"]).to eq(cycle_post.post_number)
+      expect(child["children"].map { |grandchild| grandchild["post_number"] }).to eq([first_number])
+      expect(child["children"].first["children"]).to eq([])
+    end
+
+    it "serializes the context of a self-parented post without unbounded recursion" do
+      cycle_post = create_reply(next_post_number)
+
+      get context_url(topic, cycle_post.post_number, context: 0)
+
+      expect(response.status).to eq(200)
+      target_post = response.parsed_body["target_post"]
+      expect(target_post["post_number"]).to eq(cycle_post.post_number)
+      expect(target_post["children"]).to eq([])
+    end
+  end
 end

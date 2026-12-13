@@ -23,6 +23,8 @@ class AiAgent < ActiveRecord::Base
   MAX_SUBAGENTS = 20
   MAX_RAG_DOCUMENT_SOURCES = 100
 
+  attr_reader :pending_rag_upload_ids_queued_on_save
+
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :description, presence: true, length: { maximum: 2000 }
   validates :system_prompt, presence: true, length: { maximum: 10_000_000 }, unless: :external_bot?
@@ -88,8 +90,10 @@ class AiAgent < ActiveRecord::Base
   before_validation :normalize_subagent_ids
   before_validation :normalize_external_bot, if: :external_bot?
 
-  before_update :regenerate_rag_fragments
+  after_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
+  # RAG workers lock the agent before its sources. Take the same lock before dependent destroys.
+  before_destroy(prepend: true) { self.class.lock.exists?(id) }
   before_destroy :ensure_not_system
   after_destroy :remove_destroyed_agent_from_subagents
   after_destroy :sync_bot_user_activation
@@ -265,41 +269,50 @@ class AiAgent < ActiveRecord::Base
     return unless tools.is_a?(Array)
 
     seen_tools = Set.new
-
     custom_tool_ids = Set.new
-    builtin_tool_names = Set.new
+    builtin_tool_ids_by_name = {}
 
     tools.each do |tool|
-      inner_name, _, _ = tool.is_a?(Array) ? tool : [tool, nil]
+      tool_id = tool.is_a?(Array) ? tool.first : tool
+      custom_id = tool_id.delete_prefix("custom-").to_i if tool_id.start_with?("custom-")
 
-      if inner_name.start_with?("custom-")
-        custom_tool_ids.add(inner_name.split("-", 2).last.to_i)
-      else
-        builtin_tool_names.add(inner_name.downcase)
-      end
-
-      if seen_tools.include?(inner_name)
-        errors.add(:tools, I18n.t("discourse_ai.ai_bot.agents.cannot_have_duplicate_tools"))
-        break
-      else
-        seen_tools.add(inner_name)
-      end
-    end
-
-    return if errors.any?
-
-    # Checking if there are any duplicate tool_names between custom and builtin tools
-    if builtin_tool_names.present? && custom_tool_ids.present?
-      AiTool
-        .where(id: custom_tool_ids)
-        .pluck(:tool_name)
-        .each do |tool_name|
-          if builtin_tool_names.include?(tool_name.downcase)
-            errors.add(:tools, I18n.t("discourse_ai.ai_bot.agents.cannot_have_duplicate_tools"))
-            break
+      if !seen_tools.add?(tool_id)
+        custom_name = AiTool.where(id: custom_id).pick(:name) if custom_id
+        label =
+          if custom_name
+            I18n.t("discourse_ai.tools.custom_name", name: custom_name.capitalize)
+          else
+            tool_id
           end
-        end
+        errors.add(:tools, :duplicate_tool, tool: label)
+        break
+      end
+
+      if custom_id
+        custom_tool_ids.add(custom_id)
+      else
+        builtin_tool_ids_by_name[tool_id.downcase] = tool_id
+      end
     end
+
+    return if errors.any? || builtin_tool_ids_by_name.empty? || custom_tool_ids.empty?
+
+    AiTool
+      .where(id: custom_tool_ids)
+      .pluck(:name, :tool_name)
+      .each do |name, tool_name|
+        builtin_tool_id = builtin_tool_ids_by_name[tool_name.downcase]
+        next if !builtin_tool_id
+
+        errors.add(
+          :tools,
+          :conflicting_tool_names,
+          builtin_tool: builtin_tool_id,
+          custom_tool: I18n.t("discourse_ai.tools.custom_name", name: name.capitalize),
+          tool_name:,
+        )
+        break
+      end
   end
 
   def native_tools_require_supported_forced_llm
@@ -545,9 +558,27 @@ class AiAgent < ActiveRecord::Base
   end
 
   def regenerate_rag_fragments
-    if rag_chunk_tokens_changed? || rag_chunk_overlap_tokens_changed?
-      RagDocumentFragment.where(target: self).delete_all
+    @pending_rag_upload_ids_queued_on_save = []
+    return unless saved_change_to_rag_chunk_tokens? || saved_change_to_rag_chunk_overlap_tokens?
+
+    pending_upload_ids = DB.query_single(<<~SQL, agent_id: id)
+      WITH removed AS (
+        DELETE FROM rag_document_fragments
+        WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        RETURNING upload_id
+      )
+      SELECT DISTINCT pending_upload_id
+      FROM rag_document_sources
+      WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        AND pending_upload_id IN (SELECT upload_id FROM removed)
+    SQL
+
+    return if pending_upload_ids.empty? || !DiscourseAi::Embeddings.enabled?
+
+    pending_upload_ids.each do |upload_id|
+      Jobs.enqueue(:digest_rag_upload, target_id: id, target_type: "AiAgent", upload_id:)
     end
+    @pending_rag_upload_ids_queued_on_save = pending_upload_ids
   end
 
   # This system agent discovers its tools at runtime rather than using the stored selection.

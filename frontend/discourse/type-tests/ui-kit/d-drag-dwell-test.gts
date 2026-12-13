@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { expectTypeOf } from "expect-type";
 import type { ExternalDragPayload } from "discourse/lib/-internals/drag-and-drop/external-vocabulary";
 import type { NormalizedDragSource } from "discourse/lib/-internals/drag-and-drop/vocabulary";

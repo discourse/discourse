@@ -252,6 +252,22 @@ RSpec.describe ReviewableAiToolAction do
       ).to eq(true)
     end
 
+    it "updates a category from an approval saved under the old function name" do
+      category = Fabricate(:category)
+      tool_action =
+        create_tool_action(
+          tool_name: "edit_category",
+          params: {
+            category_id: category.id,
+            name: "New category name",
+            reason: "Clarify the name",
+          },
+        )
+
+      expect(create_reviewable(tool_action).perform(admin, :approve)).to be_success
+      expect(category.reload.name).to eq("New category name")
+    end
+
     it "deletes an empty category as the approver" do
       category = Fabricate(:category)
       tool_action =

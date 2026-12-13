@@ -5,10 +5,25 @@ class Admin::ApiController < Admin::AdminController
   # If we used "api_key", then our user provider would try to use the value for authentication
 
   INDEX_LIMIT = 50
+  SORTABLE_COLUMNS = %w[created_at last_used_at].freeze
+  ORDER_CLAUSES = {
+    ["created_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, created_at DESC, revoked_at DESC NULLS FIRST, id DESC",
+    ["created_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, created_at ASC, revoked_at DESC NULLS FIRST, id ASC",
+    ["last_used_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at DESC NULLS LAST, revoked_at DESC NULLS FIRST, id DESC",
+    ["last_used_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at ASC NULLS FIRST, revoked_at DESC NULLS FIRST, id ASC",
+  }.freeze
 
   def index
     offset = (params[:offset] || 0).to_i
     limit = fetch_limit_from_params(default: INDEX_LIMIT, max: INDEX_LIMIT)
+
+    order = params[:order].presence
+    raise Discourse::InvalidParameters.new(:order) if order && !SORTABLE_COLUMNS.include?(order)
+    asc = params[:asc].to_s == "true"
 
     username = params[:username]
     keys = ApiKey.where(hidden: false)
@@ -27,7 +42,7 @@ class Admin::ApiController < Admin::AdminController
     page =
       keys
         .includes(:user, :created_by)
-        .order("revoked_at DESC NULLS FIRST, created_at DESC, id DESC")
+        .order(Arel.sql(ORDER_CLAUSES.fetch([order || "created_at", asc])))
         .offset(offset)
         .limit(limit)
 
@@ -38,7 +53,16 @@ class Admin::ApiController < Admin::AdminController
       total_rows_keys: total,
       load_more_keys:
         if limit.positive? && offset + limit < total
-          admin_keys_path(username: username, limit: limit, offset: offset + limit, format: :json)
+          admin_keys_path(
+            **{
+              username: username,
+              order: order,
+              asc: asc ? true : nil,
+              limit: limit,
+              offset: offset + limit,
+              format: :json,
+            }.compact,
+          )
         end,
     )
   end

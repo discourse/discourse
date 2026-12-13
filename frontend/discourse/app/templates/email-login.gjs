@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";

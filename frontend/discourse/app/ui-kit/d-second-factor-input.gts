@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import withEventValue from "discourse/helpers/with-event-value";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
 import DOtp from "discourse/ui-kit/d-otp/index";

@@ -1,4 +1,6 @@
+import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { i18n } from "discourse-i18n";
 import AiBotDockedComposer from "../components/ai-bot-docked-composer.gjs";
 import AiBotHeaderIcon from "../components/ai-bot-header-icon.gjs";
 import AiChatModelLabel from "../components/ai-chat-model-label.gjs";
@@ -57,8 +59,12 @@ function initializeAIBotReplies(api) {
       const el = document.querySelector(`#post_${userPostNumber}`);
       if (el) {
         appEvents.off("page:changed", cancel);
-        const top = el.getBoundingClientRect().top + window.scrollY - 10;
-        window.scrollTo({ top: Math.max(0, top) });
+        const stream = el.closest(".ai-bot-keyboard-scroll__posts");
+        const top =
+          el.getBoundingClientRect().top -
+          (stream?.getBoundingClientRect().top ?? 0) -
+          10;
+        (stream ?? window).scrollBy({ top });
       } else if (++attempts < 60) {
         requestAnimationFrame(tryScroll);
       } else {
@@ -69,6 +75,30 @@ function initializeAIBotReplies(api) {
   }
 
   initializePauseButton(api);
+
+  api.registerValueTransformer(
+    "user-card-avatar-link",
+    ({ value, context: { currentUser, topic, post, user } }) => {
+      if (!currentUser?.admin || !topic?.isPrivateMessage) {
+        return value;
+      }
+
+      const agentIds = user.ai_agent_ids ?? [];
+      const replyAgentId = post?.user_id === user.id ? post.ai_agent_id : null;
+      let agentId = replyAgentId ?? topic.ai_agent_id;
+      if (!agentIds.includes(agentId)) {
+        agentId = !replyAgentId && agentIds.length === 1 ? agentIds[0] : null;
+      }
+      if (!agentId) {
+        return value;
+      }
+
+      return {
+        href: getURL(`/admin/plugins/discourse-ai/ai-agents/${agentId}/edit`),
+        label: i18n("discourse_ai.ai_agent.edit_agent"),
+      };
+    }
+  );
 
   api.renderInOutlet("topic-area-bottom", AiBotDockedComposer);
 

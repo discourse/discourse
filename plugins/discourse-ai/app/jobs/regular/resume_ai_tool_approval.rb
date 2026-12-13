@@ -65,7 +65,7 @@ module Jobs
       end
 
       decision = {
-        tool: tool_action.tool_name,
+        tool: tool_action.tool_class&.name || tool_action.tool_name,
         parameters: tool_action.tool_parameters,
         decision: reviewable.status,
         result: continuation["tool_result"],

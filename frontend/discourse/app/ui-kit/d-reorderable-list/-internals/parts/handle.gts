@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { fn } from "@ember/helper";
 import type { ModifierLike } from "@glint/template";
 import DButton from "discourse/ui-kit/d-button";
 import { HANDLE_ICON } from "discourse/ui-kit/d-reorderable-list/-internals/constants";

@@ -54,7 +54,7 @@ import domFromString from "discourse/lib/dom-from-string";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { i18n } from "discourse-i18n";
 import { buildCodeEditorParams } from "../editor-params.ts";
-import { defaultHighlighting } from "../highlight-style.js";
+import { defaultHighlighting } from "../highlight-style.ts";
 
 export type LineWarning = {
   /** The 1-based line to mark. */

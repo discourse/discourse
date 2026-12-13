@@ -149,6 +149,11 @@ tr_TR:
           title: "Değer Değiştiriciler"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Yarın"
+          success: "Teslim edildi"
+          locked: "Salt okunur"
+          category_name: "Personel"
         empty_state:
           title: "Boş Durum"
         tooltips:

@@ -636,6 +636,7 @@ lt:
           other: "<span>%{commaSeparatedUsernames} ir %{count} kiti sureagavo su </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Perjungti įrankių juostą"
+        rich_text: "Raiškusis tekstas"
         italic_text: "pasviras tekstas"
         bold_text: "paryškintas tekstas"
         code_text: "kodo tekstas"

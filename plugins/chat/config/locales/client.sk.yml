@@ -513,6 +513,7 @@ sk:
           other: "<span>%{commaSeparatedUsernames} a %{count} ďalší reagovali s </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Prepínanie panela nástrojov"
+        rich_text: "Formátovaný text"
         italic_text: "zdôraznený text"
         bold_text: "výrazný text"
         code_text: "text kódu"

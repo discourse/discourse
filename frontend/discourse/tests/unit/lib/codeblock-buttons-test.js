@@ -76,4 +76,45 @@ module("Unit | Lib | codeblock-buttons", function (hooks) {
       );
     });
   }
+
+  test("batches scrollbar offset updates across deferred post attachments", function (assert) {
+    const container = fixture();
+    const posts = [1, 2].map((id) => {
+      const postEl = document.createElement("div");
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = `const post = ${id};`;
+      pre.appendChild(code);
+      postEl.appendChild(pre);
+      container.appendChild(postEl);
+      return { post: { id }, postEl, code };
+    });
+
+    const pendingOffsets = [];
+    for (const { post, postEl } of posts) {
+      pendingOffsets.push(
+        ...this.buttons.attachToPost(post, postEl, { deferOffsets: true })
+      );
+    }
+
+    for (const { postEl } of posts) {
+      const controls = postEl.querySelector(".codeblock-button-wrapper");
+      assert.strictEqual(
+        controls.style.insetInlineEnd,
+        "",
+        "deferred attachment waits to apply scrollbar offset"
+      );
+    }
+
+    CodeblockButtons.applyScrollbarOffsets(pendingOffsets);
+
+    for (const { postEl, code } of posts) {
+      const controls = postEl.querySelector(".codeblock-button-wrapper");
+      assert.strictEqual(
+        controls.style.insetInlineEnd,
+        `${code.offsetWidth - code.clientWidth}px`,
+        "batched flush applies the measured scrollbar offset"
+      );
+    }
+  });
 });

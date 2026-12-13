@@ -15,7 +15,6 @@ import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import ChatHeaderIconUnreadIndicator from "discourse/plugins/chat/discourse/components/chat/header/icon/unread-indicator";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
 import ChatChannelListSidebarMenu from "discourse/plugins/chat/discourse/components/chat-channel-list-sidebar-menu";
 import ChatChannelSidebarContextMenu from "discourse/plugins/chat/discourse/components/chat-channel-sidebar-context-menu";
 import ChatSidebarIndicators from "discourse/plugins/chat/discourse/components/chat-sidebar-indicators";
@@ -368,7 +367,10 @@ export default {
                         action: () =>
                           container
                             .lookup("service:modal")
-                            .show(ChatModalNewMessage),
+                            .show(
+                              () =>
+                                import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+                            ),
                       },
                     ]
                   : [],
@@ -380,7 +382,7 @@ export default {
       if (canViewPublicChatAnonymously) {
         api.setCombinedSidebarMode();
         api.showSidebarSwitchPanelButtons();
-        this.chatService.loadChannels();
+        this.chatService.loadChannels({ silent: true }).catch(() => {});
       } else {
         initSidebarState(api, api.getCurrentUser());
       }

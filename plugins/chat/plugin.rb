@@ -21,6 +21,7 @@ register_service_worker "service-worker/chat-service-worker-extensions.js"
 register_svg_icon "comment-slash"
 register_svg_icon "comment-dots"
 register_svg_icon "lock"
+register_svg_icon "strikethrough"
 register_svg_icon "clipboard"
 register_svg_icon "file-audio"
 register_svg_icon "file-video"
@@ -700,7 +701,8 @@ after_initialize do
   end
 
   Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features: Chat::Message::MARKDOWN_FEATURES,
+    limited_pretty_text_features:
+      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
     limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
     onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
     hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,

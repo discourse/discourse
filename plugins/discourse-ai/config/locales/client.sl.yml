@@ -207,6 +207,20 @@ sl:
           list_status:
             disabled: "Onemogočeno"
             active: "Aktivni"
+        tool_groups:
+          moderation: "Moderiranje"
+          appearance: "Videz"
+          users: "Uporabniki"
+        tool_summary:
+          more: "+%{count} več"
+          fewer: "Prikaži manj"
+        tools_modal:
+          description: "Opis"
+          group: "Skupina"
+          selected: "izbrani (%{count})"
+          all_groups: "Vse skupine"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "izbran"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"

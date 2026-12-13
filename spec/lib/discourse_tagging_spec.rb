@@ -1224,6 +1224,11 @@ RSpec.describe DiscourseTagging do
         expect(topic.errors[:base]&.first).to eq(
           I18n.t("tags.restricted_tag_disallowed", tag: "alpha"),
         )
+
+        SiteSetting.force_lowercase_tags = false
+        valid = DiscourseTagging.tag_topic_by_names(topic, Guardian.new(user), ["ALPHA!"])
+        expect(valid).to eq(false)
+        expect(topic.reload.tags).to be_empty
       end
 
       it "does not send a discourse event for regular users who can't add staff-only tags" do

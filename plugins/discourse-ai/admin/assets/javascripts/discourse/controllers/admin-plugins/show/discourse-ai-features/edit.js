@@ -139,7 +139,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     if (success) {
       this.toasts.success({
         data: { message: i18n("saved") },
-        duration: 2000,
+        duration: "short",
       });
 
       this.router.refresh("adminPlugins.show.discourse-ai-features");
@@ -148,7 +148,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
         data: {
           message: i18n("discourse_ai.features.settings_save_error"),
         },
-        duration: 4000,
+        duration: "long",
       });
     }
   }

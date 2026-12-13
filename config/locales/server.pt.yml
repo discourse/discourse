@@ -422,10 +422,6 @@ pt:
       staff: "Pessoal"
     request_membership_pm:
       title: "Pedido de Adesão para @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} mensagem"
-      other: "%{count} mensagens"
   activerecord:
     attributes:
       category:
@@ -435,6 +431,8 @@ pt:
         featured_link: "Ligação em Destaque"
         category_id: "Categoria"
       post:
+        raw: "Corpo"
+      post_localization:
         raw: "Corpo"
       user_profile:
         bio_raw: "Sobre Mim"
@@ -1076,7 +1074,6 @@ pt:
     allow_uncategorized_topics: "Permitir a criação de tópicos sem categoria. AVISO: Se houver quaisquer tópicos não categorizados, tem que re-categorizá-los antes de desligar isto."
     allow_duplicate_topic_titles: "Permitir tópicos com títulos idênticos e duplicados."
     unique_posts_mins: "Quantos minutos antes que um utilizador possa criar uma mensagem com o mesmo conteúdo outra vez?"
-    educate_until_posts: "Quando um utilizador começar a escrever as primeiras (n) novas mensagens, mostrar o painel pop-up de educação do novo utilizador no editor."
     crawl_images: "Recuperar imagens de URLs remotos para inserir o comprimento e largura corretos."
     download_remote_images_threshold: "Espaço mínimo necessário em disco para transferir as imagens remotas localmente (em percentagem)"
     disabled_image_download_domains: "As imagens remotas nunca serão transferidas destes domínios."

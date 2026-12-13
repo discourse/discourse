@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { MAIN_FONTS, MORE_FONTS } from "discourse/admin/lib/constants";
 import DMenu from "discourse/float-kit/components/d-menu";

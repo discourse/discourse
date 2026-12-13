@@ -6,8 +6,16 @@
 
 de:
   theme_metadata:
+    description: "Ersetzt die Seitenleiste durch eine einzige Kanalliste aus Kategorien, Chat-Kanälen und Sprachräumen."
     settings:
+      include_tags: "Zeigt die Schlagwörter aus der Seitenleiste des Benutzers als Kanäle an. Vorerst standardmäßig deaktiviert."
+      include_chat_channels: "Chatkanäle als Textkanäle auflisten: alle offenen Kanäle, die der Benutzer sehen kann, egal ob beigetreten oder nicht (erfordert Chat)."
+      show_logo: "Zeigt oben in der Kanalliste das Logo der Website anstelle des Website-Namens an. Der Name wird weiterhin angezeigt, wenn kein Logo festgelegt ist."
+      home_link: "Fügt oben im Menü des Servernamens einen Link zur Startseite hinzu."
+      ai_conversations_link: "Link zu KI-Bot-Unterhaltungen neben dem Servernamen, für Personen, die eine starten können (erfordert Discourse AI)."
+      remember_last_channel: "Öffnet beim Aufruf der Hauptadresse der Website wieder den Channel, in dem sich das Mitglied zuletzt befand. Links zu anderen Seiten und der Home-Link sind davon nicht betroffen. Gilt nur für angemeldete Mitglieder."
       sidebar_sections:
+        description: "Abschnitte mit Überschrift, in die die Kanalliste unterteilt ist, und die Kanäle in jedem Abschnitt. Der Dialog zum Erstellen von Kanälen ergänzt diese; Kanäle ohne Abschnitt stehen ohne Überschrift oben in der Liste."
         schema:
           properties:
             name:
@@ -20,34 +28,87 @@ de:
                     label: "Typ"
                   id:
                     label: "ID"
+                    description: "Kategorie-ID für forum, Chatkanal-ID für text, Raum-ID für voice, Schlagwort-ID für tag."
+      member_list_roles: "Gruppen, die in dieser Reihenfolge als Rollen in der Mitgliederliste angezeigt werden. Ihre Mitglieder, die online sind, erhalten jeweils einen eigenen Abschnitt oberhalb aller anderen."
+      chat_container_category: "Sprechender Name für URL der Kategorie, die die Kategorien enthält, auf denen die im Dialog zum Erstellen von Kanälen angelegten Chatkanäle basieren. Sie wird bei Bedarf erstellt und in der Kanalliste ausgeblendet."
   create_channel:
     action: "Kanal erstellen"
     title: "Kanal erstellen"
+    type: "Kanaltyp"
     types:
       text:
         title: "Text"
+        description: "Nachrichten, Bilder, GIFs, Emojis und Meinungen senden"
+      voice:
+        title: "Sprache"
+        description: "Gemeinsam abhängen mit Sprache, Video und Bildschirmfreigabe"
       forum:
         title: "Forum"
+        description: "Einen Bereich für strukturierte Diskussionen erstellen"
+    section: "Bereich"
+    no_section: "Kein Bereich"
+    section_description: "Wähle einen Abschnitt für den Kanal aus oder gib einen neuen Namen ein, um einen zu erstellen."
     name: "Kanalname"
+    name_placeholder: "neuer-kanal"
+    private: "Privater Kanal"
+    private_description: "Nur die ausgewählten Gruppen können diesen Kanal aufrufen."
+    groups: "Wer Zugriff auf diesen Kanal hat"
+    groups_required: "Wähle mindestens eine Gruppe für einen privaten Kanal aus."
+    voice_groups_note: "Zu Sprachkanälen werden die aktuellen Mitglieder dieser Gruppen hinzugefügt. Personen, die später einer Gruppe beitreten, erhalten nicht automatisch Zugriff."
+    voice_members_capped: "Nur die ersten %{count} Mitglieder wurden zum Sprachkanal hinzugefügt."
     container_name: "Chat-Kanäle"
     submit: "Kanal erstellen"
   channel_menu:
+    title: "Kanaloptionen"
+    section_title: "Abschnittsoptionen"
     name: "Name"
+    rename: "Umbenennen"
+    rename_section: "Abschnitt umbenennen"
     move_up: "Nach oben"
     move_down: "Nach unten"
     delete: "Löschen"
+    delete_section: "Abschnitt löschen"
+    delete_section_confirm: "Abschnitt %{name} löschen? Die Kanäle bleiben erhalten und wandern an den Anfang der Liste."
+    delete_confirm: "%{name} löschen? Das kann nicht rückgängig gemacht werden."
+    mark_read: "Als gelesen markieren"
     notifications: "Benachrichtigungen"
+    all_posts: "Alle Beiträge"
     default: "Standard"
+    all_messages: "Alle Nachrichten"
+    mentions_only: "Nur Erwähnungen"
+    nothing: "Keine Benachrichtigungen"
     mute: "Stummschalten"
     copy_link: "Link kopieren"
     link_copied: "Link kopiert"
+    move_to_section: "In Abschnitt verschieben"
+    no_section: "Kein Abschnitt"
+    close_dm: "Unterhaltung schließen"
     privacy: "Datenschutz"
+    new_section: "Neuer Abschnitt …"
+    create_section: "Abschnitt erstellen"
+  channel_privacy:
+    title: "Datenschutz für %{name}"
+    shared: "Wer diesen Kanal sehen kann, wird von der Kategorie %{category} bestimmt, die auch von dem zugehörigen Forum-Kanal verwendet wird. Ändere dies in den Sicherheitseinstellungen dieser Kategorie."
+    open_category: "Kategoriesicherheit öffnen"
+    voice_groups: "Mitglieder dieser Gruppen hinzufügen"
+    required_groups: "Immer enthalten, da ihre Unterkategorien sie verwenden: %{groups}"
+    public_subcategory: "Kann nicht privat sein, solange die zugehörige Unterkategorie %{name} für alle offen ist."
+    private_parent: "Bleibt privat, da die übergeordnete Kategorie %{name} privat ist."
+    parent_groups: "Es können nur Gruppen hinzugefügt werden, die %{name} sehen können: %{groups}."
+    voice_note: "Fügt die aktuellen Mitglieder hinzu. Wer später einer Gruppe beitritt, erhält keinen Zugriff. Um jemanden zu entfernen, verwende die Mitgliederliste des Raums."
+  ai_conversations: "KI-Unterhaltungen"
+  back_to_channels: "Zurück zu allen Kanälen"
+  direct_messages:
+    title: "Direktnachrichten"
+    new: "Neue Direktnachricht oder neuer Gruppenchat"
   channel_header:
     back: "Zurück zu %{name}"
     more: "Mehr"
     threads: "Threads"
     pins: "Angeheftete Nachrichten"
+    member_list: "Mitgliederliste"
     settings: "Kanaleinstellungen"
+    exit_admin: "Administration verlassen"
   member_list:
     title: "Mitglieder"
     online: "Online"

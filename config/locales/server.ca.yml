@@ -372,10 +372,6 @@ ca:
       logged_in_users: "Usuaris que han iniciat la sessió"
     request_membership_pm:
       title: "Sol·licitud d'afiliació a @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} publicació"
-      other: "%{count} publicacions"
   activerecord:
     attributes:
       category:
@@ -385,6 +381,8 @@ ca:
         featured_link: "Enllaç destacat"
         category_id: "Categoria"
       post:
+        raw: "Cos"
+      post_localization:
         raw: "Cos"
       user_profile:
         bio_raw: "Quant a mi"
@@ -1182,7 +1180,6 @@ ca:
       host_names: "El vostre fitxer config/database.yml empra el nom d'amfitrió local per defecte. Actualitzeu-lo per a fer servir el nom del vostre lloc web."
       queue_size: "El nombre de tasques en cua és de %{queue_size}, que és elevat. Això podria indicar un problema amb un o més processos, o potser us cal afegir més treballadors de <i>Sidekiq</i>."
       ram: "El vostre servidor s'està executant amb menys d'1 GB de memòria total. Es recomana com a mínim un 1 GB de memòria."
-      image_magick: 'El servidor és configurat per a crear miniatures d''imatges grans, però ImageMagick no és instal·lat. Instal·leu ImageMagick amb el vostre gestor de paquets preferit o <a href="https://www.imagemagick.org/script/download.php" target="_blank">baixeu la versió més recent</a>.'
       failing_emails: 'Hi ha %{num_failed_jobs} tasques de correu electrònic que han fallat. Comproveu app.yml i assegureu-vos que la configuració del servidor de correu és correcta. <a href="%{base_path}/sidekiq/retries" target="_blank">Consulteu les tasques fallides en Sidekiq</a>.'
       subfolder_ends_in_slash: "La vostra configuració de subcarpeta no és correcta; DISCOURSE_RELATIVE_URL_ROOT acaba amb barra inclinada."
       email_polling_errored_recently:
@@ -1215,7 +1212,6 @@ ca:
     allow_uncategorized_topics: "Permet crear temes sense categoria. ATENCIÓ: si hi ha temes sense categoria, haureu de categoritzar-los abans de desactivar aquesta opció."
     allow_duplicate_topic_titles: "Permet temes amb títols idèntics, duplicats."
     unique_posts_mins: "Quants minuts abans que un usuari pugui fer una publicació amb el mateix contingut una altra vegada"
-    educate_until_posts: "Quan l'usuari comença a escriure les seves primeres (n) publicacions noves, mostra en l'editor la guia d'ús en menú emergent. "
     crawl_images: "Recupera imatges d'adreces URL remotes per a inserir-hi les dimensions correctes d'amplada i alçada."
     download_remote_images_threshold: "L'espai mínim necessari en el disc per a descarregar imatges remotes en local (percentatge)"
     editing_grace_period: "Durant (n) segons després de publicar, l'edició no crearà una nova versió en l'historial de publicació."
@@ -2442,7 +2438,6 @@ ca:
     store_failure: "Ha fallat la càrrega #%{upload_id} per a l'usuari #%{user_id}."
     file_missing: "Heu de facilitar un fitxer per a carregar."
     empty: "Ho sentim, però el fitxer que heu proporcionat és buit."
-    png_to_jpg_conversion_failure_message: "Hi ha hagut un error en convertir de PNG a JPG."
     attachments:
       too_large: "El fitxer que intenteu carregar és massa gran (la mida màxima és %{max_size_kb}KB)."
     images:

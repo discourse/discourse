@@ -100,6 +100,8 @@ bg:
       modals:
         select_option: "Изберете опция..."
       translations:
+        sections:
+          languages: "Езици"
         settings:
           ai_translation_category_scope:
             label: "Категории"
@@ -193,6 +195,17 @@ bg:
           list_status:
             disabled: "Деактивирани"
             active: "Активни"
+        tool_groups:
+          users: "Потребители"
+        tool_summary:
+          fewer: "Покажете по-малко"
+        tools_modal:
+          description: "Описание"
+          group: "Група"
+          selected: "избрани (%{count})"
+          all_groups: "Всички групи"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "избрани"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "
@@ -315,6 +328,8 @@ bg:
           title: "Напред"
         providers:
           fake: "По избор"
+        provider_fields:
+          region: "Регион"
       ai_helper:
         context_menu:
           cancel: "Отмени"
@@ -380,4 +395,5 @@ bg:
           tooltip:
             actions:
               disable: "Деактивиране"
+        search_placeholder: "Търсете или попитайте AI"
         search_messages: "Съобщения"

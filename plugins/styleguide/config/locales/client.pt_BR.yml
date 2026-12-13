@@ -147,6 +147,11 @@ pt_BR:
           title: "Controle giratório"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Amanhã"
+          success: "Entregou"
+          locked: "Somente leitura"
+          category_name: "Equipe"
         empty_state:
           title: "Estado vazio"
         tooltips:

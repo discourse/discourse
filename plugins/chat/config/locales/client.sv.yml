@@ -588,6 +588,7 @@ sv:
           other: "<span>%{commaSeparatedUsernames} och %{count} andra reagerade med </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Växla verktygsfält"
+        rich_text: "Formaterad text"
         italic_text: "kursiv text"
         bold_text: "fet text"
         code_text: "kod text"

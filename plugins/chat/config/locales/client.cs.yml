@@ -529,6 +529,7 @@ cs:
           other: "<span>%{commaSeparatedUsernames} a %{count} dalších reagovalo na </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Přepnout nástrojovou lištu"
+        rich_text: "Formátovaný text"
         italic_text: "text kurzívou"
         bold_text: "tučný text"
         code_text: "text kódu"

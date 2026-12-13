@@ -40,6 +40,28 @@ RSpec.describe Boards::CreateBoard do
       end
     end
 
+    it "logs only failed step names and rolls back creation when the ACL contract fails" do
+      raw["acl"] = [
+        { type: "group", id: manage_group.id, permission: "manage" },
+        { type: "user", id: outsider.id, permission: "view" },
+      ]
+      Rails
+        .logger
+        .expects(:warn)
+        .with do |message|
+          board_id = Boards::Board.find_by!(slug: raw["slug"]).id
+          message ==
+            "Failed to create ACL for board #{board_id} (2 ACL entries): failed steps: result.contract.default"
+        end
+
+      stub_const(AccessControlList, :MAX_ENTRIES, 1) do
+        expect { result }.not_to change { Boards::Board.count }
+        expect(result).to fail_a_step(:create_acl)
+        expect(AccessControlList.where(target: result[:board])).to be_empty
+        expect(Boards::BoardHistory.where(board_id: result[:board].id)).to be_empty
+      end
+    end
+
     context "when everything is valid" do
       it { is_expected.to run_successfully }
 

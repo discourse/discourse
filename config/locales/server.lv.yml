@@ -145,11 +145,6 @@ lv:
       admins: "Administratori"
       moderators: "Moderātori"
       staff: "Personāls"
-  education:
-    until_posts:
-      zero: "%{count} raksti"
-      one: "%{count} raksts"
-      other: "%{count} raksti"
   activerecord:
     attributes:
       category:
@@ -158,6 +153,8 @@ lv:
         title: "Virsraksts"
         category_id: "Sadaļa"
       post:
+        raw: "Saturs"
+      post_localization:
         raw: "Saturs"
       user_profile:
         bio_raw: "Par Mani"

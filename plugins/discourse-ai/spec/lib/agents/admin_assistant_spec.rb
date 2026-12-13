@@ -23,6 +23,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
         DiscourseAi::Agents::Tools::ChangeSiteSetting,
         DiscourseAi::Agents::Tools::ListUpcomingChanges,
         DiscourseAi::Agents::Tools::ListMcpActivity,
+        DiscourseAi::Agents::Tools::ConnectAiApp,
         DiscourseAi::Agents::Tools::ListReviewables,
         DiscourseAi::Agents::Tools::CloseTopic,
         DiscourseAi::Agents::Tools::LockPost,

@@ -194,6 +194,12 @@ ru:
     unknown_model: "Неизвестная модель AI"
     tools:
       custom_name: "%{name} (пользовательский)"
+      catalog_names:
+        create_category: "Создать категорию"
+        delete_category: "Удаление категории"
+        edit_category: "Обновить категорию"
+        list_categories: "Вывод списка категорий"
+        list_tags: "Вывод списка тегов"
       presets:
         browse_web_jina:
           name: "Просмотр веб-страниц (jina.ai)"
@@ -299,7 +305,6 @@ ru:
         reject_label: "Нет"
         empty_value: "Пустой"
       agents:
-        cannot_have_duplicate_tools: "Не может быть дублирующихся инструментов"
         admin_dashboard_highlights:
           description: "Составляет краткий отчет, отображаемый в верхней части административной панели, с объяснением изменений и моментов, заслуживающих внимания в этот период."
         github_helper:
@@ -633,6 +638,9 @@ ru:
         errors:
           tagging_disabled: "На этом сайте функция добавления тегов отключена."
       edit_category:
+        errors:
+          not_found: "Категория не найдена."
+      get_category:
         errors:
           not_found: "Категория не найдена."
       set_category_permissions:

@@ -376,6 +376,8 @@ en:
       user_will_not_have_permission_on_create: "If you create this entity with these permissions, you will not have access to it. Continue?"
 
   topic_category_changed: "From %{from} to %{to}"
+  topic_category_changed_from: "From %{from}"
+  topic_category_changed_to: "To %{to}"
   topic_tag_changed:
     added_and_removed: "Added %{added} and removed %{removed}"
     added: "Added %{added}"
@@ -478,6 +480,7 @@ en:
         other: "Value must be at most %{count} characters long."
       resolve_group_membership_requires_list: "resolve_group_membership can only be used with type: list"
       resolve_group_membership_requires_group_list: "resolve_group_membership requires list_type: group"
+      color_list_value_not_valid: "Each value must be a 6-digit hex color, such as ff0000."
       resolve_group_membership_requires_groups_property: "resolve_group_membership can only be used with type: groups in object schemas. Invalid property: %{property}"
       objects:
         invalid_objects: "Value must be an array of objects."
@@ -1077,24 +1080,6 @@ en:
         Your request to enter @%{group_name} has been accepted and you are now a member.
 
   education:
-    until_posts:
-      one: "%{count} post"
-      other: "%{count} posts"
-
-    "new-topic": |
-      Thanks for contributing to %{site_name}!
-
-      Before you post, please select a category or tag to group this topic with related discussions so that it's easy for others to find it.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
-    "new-reply": |
-      Thanks for contributing to %{site_name}!
-
-      Remember, we're all real people. Please be kind to your fellow community members.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
     dominating_topic: You've posted a lot in this topic! Consider giving others an opportunity to participate, too.
 
     get_a_room:
@@ -1115,6 +1100,8 @@ en:
         featured_link: "Featured Link"
         category_id: "Category"
       post:
+        raw: "Body"
+      post_localization:
         raw: "Body"
       user_profile:
         bio_raw: "About Me"
@@ -2241,7 +2228,6 @@ en:
       s3_upload_config: '{{setting:enable_s3_uploads}} is on, but %{missing_settings} must still be set. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">See "How to set up image uploads to S3?" to learn more</a>.'
       s3_backup_config: '{{setting:backup_location}} is set to S3, but %{missing_settings} must still be set. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">See "How to set up image uploads to S3?" to learn more</a>.'
       s3_cdn: 'The server is configured to upload files to S3, but there is no S3 CDN configured. This can lead to expensive S3 costs and slower site performance. <a href="https://meta.discourse.org/t/-/148916" target="_blank">See "Using Object Storage for Uploads" to learn more</a>.'
-      image_magick: 'The server is configured to create thumbnails of large images, but ImageMagick is not installed. Install ImageMagick using your favorite package manager or <a href="https://www.imagemagick.org/script/download.php" target="_blank">download the latest release</a>.'
       failing_emails: 'There are %{num_failed_jobs} email jobs that failed. Check your app.yml and ensure that the mail server settings are correct. <a href="%{base_path}/sidekiq/retries" target="_blank">See the failed jobs in Sidekiq</a>.'
       subfolder_ends_in_slash: "Your subfolder setup is incorrect; the DISCOURSE_RELATIVE_URL_ROOT ends in a slash."
       translation_overrides: "Some of your translation overrides are out of date. Please check your <a href='%{base_path}/admin/customize/site_texts?outdated=true'>text customizations</a>."
@@ -2321,7 +2307,7 @@ en:
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     allow_duplicate_topic_titles_category: "Allow topics with identical, duplicate titles if the category is different. {{setting:allow_duplicate_topic_titles}} must be disabled."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
+    educate_until_posts: "Wait until a user has made (n) posts before showing reply nudges in the composer, such as suggesting a personal message or pointing out they've posted a lot in a topic."
     title: "The name of this site. Visible to all visitors including anonymous users. Note that changing this title may send a prompt to users of the PWA asking them to either update or uninstall the app."
     site_description: "Describe this site in one sentence. Visible to all visitors including anonymous users."
     short_site_description: "Short description in a few words. Visible to all visitors including anonymous users."
@@ -2728,7 +2714,6 @@ en:
     composer_media_optimization_image_resize_dimensions_threshold: "Minimum image width to trigger client-side resize"
     composer_media_optimization_image_resize_width_target: "Images with widths larger than {{setting:composer_media_optimization_image_resize_dimensions_threshold}} will be resized to this width. Must be >= than {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "JPG encode quality used in the re-encode process."
-    composer_media_optimization_image_convert_enabled: "Enables client-side conversion of JXL, HEIC, and animated GIF images before upload. JXL and HEIC are converted to JPEG, animated GIFs larger than the threshold are converted to animated WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimum GIF file size in bytes to trigger client-side conversion to animated WEBP."
 
     video_conversion_enabled: "Enable video conversion for uploaded video files. This allows videos to be converted to web-compatible formats."
@@ -3394,6 +3379,7 @@ en:
     floating_dismiss_topics_on_mobile: "Shows a floating 'Dismiss...' button on mobile for the topic list for easier access and to free up space in the top of the topic list"
     rename_faq_to_guidelines: "This change renames the FAQ page to Guidelines. The FAQ page will still be available at /faq. The {{setting:faq_url}} setting works as before."
     enable_category_hashtag_cards: "Shows a floating category card when a category hashtag is hovered if the user has permission to view that category."
+    enable_composer_picker_and_rich_chat: "Let members write chat messages in the rich text editor, with an optional formatting bar, and combine the emoji and GIF pickers into one tabbed popover on the post and chat composers."
     enable_simplified_category_creation: "Enables a simplified category creation flow with fewer options and a cleaner interface."
     reporting_improvements: "Improvements to navigation, design, and usability for Discourse's admin reports."
     modernize_foundation_theme: "This change introduces design modifcations to the Foundation theme in Discourse."
@@ -3407,7 +3393,9 @@ en:
     update_whispers_allowed_groups_default: "We are updating the default for the {{setting:whispers_allowed_groups}} setting to allow staff to post whispers by default. If you have previously changed this setting, your configuration will not change unless you reset the setting."
     sidebar_user_navigation: "Moves the navigation for user pages — profile, activity, notifications, messages, invites and preferences — out of the horizontal tab bars and into a dedicated sidebar panel, the way the admin area works. On mobile the panel is served from the hamburger menu."
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
+    user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
+    enable_command_center: "Enable the Command Center keyboard shortcut (Cmd+K / Ctrl+K) to jump to routes, run contextual actions, and search Discourse."
     enable_generated_llms_txt: "Generates a concise /llms.txt when no custom file is uploaded. The document describes public discovery routes, the preferred Discourse MCP interface, and responsible agent access. To tune automated access, configure {{setting:slow_down_crawler_user_agents}} and {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Serve supported topics and topic lists as Markdown through .md URLs and requests with an Accept: text/markdown header. Normal visibility and profile privacy rules always apply."
 
@@ -3946,6 +3934,7 @@ en:
       invalid: "is invalid."
       not_allowed: "is not allowed from that email provider. Please use another email address."
       blocked: "is not allowed."
+      alias_taken: "is an alias of an address already in use."
       revoked: "Won't be sending emails to '%{email}' until %{date}."
       does_not_exist: "N/A"
     website:
@@ -4208,8 +4197,8 @@ en:
     private_topic_title: "Topic #%{id}"
     contents_hidden: "Please visit the post to see its contents."
     moderation_appeal_instructions: "To appeal this decision, contact %{email}"
-    moderation_reason: "More specifically, your post violated the following community guideline: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "More specifically, the post you replied to violated the following community guideline: **%{ground}**. %{explanation}"
+    moderation_guideline: "The moderator based this decision on the following guideline:"
+    moderation_guideline_for_responders: "The moderator based the decision to remove the original post on the following guideline:"
 
     post_hidden:
       title: "Post Hidden"
@@ -5711,7 +5700,6 @@ en:
     failed: "Sorry, but your upload failed. Please try again."
     ico_as_avatar: "Sorry, ICO images cannot be used as avatars."
     unsupported_avatar_format: "Sorry, this file format cannot be used as an avatar."
-    png_to_jpg_conversion_failure_message: "An error happened when converting from PNG to JPG."
     optimize_failure_message: "An error occurred while optimizing the uploaded image."
     download_failure: "Downloading the file from the external provider failed."
     size_mismatch_failure: "The size of the file uploaded to S3 did not match the external upload's intended size. %{additional_detail}"
@@ -6830,7 +6818,12 @@ en:
       unsafe: "Payload URL cannot be used because it's unsafe"
 
   form_templates:
+    invalid_answer: "The answer for %{field} is invalid."
+    output_unavailable: "This form's output template could not be rendered. Please contact a staff member."
     errors:
+      invalid_output_template: "is not a valid template: %{error}"
+      invalid_field: "has a field that is not a set of options"
+      invalid_field_options: "has a field whose attributes or validations are not sets of options"
       invalid_yaml: "is not a valid YAML string"
       invalid_type: "contains an invalid template type: %{type} (valid types are: %{valid_types})"
       missing_type: "is missing a field type"

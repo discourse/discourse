@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { i18n } from "discourse-i18n";
 
 function preventDecimal(event) {

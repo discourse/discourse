@@ -670,6 +670,7 @@ uk:
           other: "<span>%{commaSeparatedUsernames} і %{count} інших відреагували </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Перемикання панелі інструментів"
+        rich_text: "Форматований текст"
         italic_text: "виділення тексту курсивом"
         bold_text: "Сильне виділення тексту"
         code_text: "текст коду"

@@ -116,6 +116,11 @@ da:
           title: "Sidehoved ikoner"
         spinners:
           title: "Spinnere"
+        pill:
+          neutral: "I morgen"
+          success: "Leveret"
+          locked: "Læs kun"
+          category_name: "Personale"
         empty_state:
           title: "Tom Tilstand"
         tooltips:

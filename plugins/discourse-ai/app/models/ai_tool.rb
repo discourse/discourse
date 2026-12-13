@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class AiTool < ActiveRecord::Base
+  CUSTOM_CONTEXT_HOOK = "customContext"
+  CUSTOM_SYSTEM_MESSAGE_HOOK = "customSystemMessage"
   SECRET_ALIAS_PATTERN = /\A[a-zA-Z0-9_]+\z/
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: true
@@ -45,6 +47,12 @@ class AiTool < ActiveRecord::Base
   # Backwards compatibility: if tool_name is not set (existing custom tools), use name
   def function_call_name
     tool_name.presence || name
+  end
+
+  def deferable?
+    # keep possible prompt hooks upfront without running the script
+    script.present? && !script.include?(CUSTOM_CONTEXT_HOOK) &&
+      !script.include?(CUSTOM_SYSTEM_MESSAGE_HOOK)
   end
 
   def runner(parameters, llm:, bot_user:, context: nil, secret_bindings: nil)

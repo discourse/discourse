@@ -21,6 +21,10 @@ fr:
         go: "Valider"
       fold:
         to: "pour"
+      liquid:
+        sections:
+          tags: "étiquettes"
+          filters: "Filtres"
     user_api_key:
       title: 'Autoriser « %{application_name} »'
       authorize: "Autoriser"
@@ -76,6 +80,7 @@ fr:
         access_permission_remove: "Supprimer"
         access_permission_remove_description: "Supprimer la permission pour ce bénéficiaire"
         add_group: "Ajouter un utilisateur ou un groupe"
+        grantee_removed: "Suppression de %{name}"
         mandatory_acl_tooltip: "Cette permission est obligatoire pour %{name} et ne peut pas être supprimée."
         mandatory: "Obligatoire"
         disallowed: "Interdit"
@@ -292,7 +297,7 @@ fr:
       pt:
         name: Portugais
       pt_BR:
-        name: Portugais
+        name: Portugais brésilien
       ro:
         name: Roumain
       ru:
@@ -383,10 +388,13 @@ fr:
     skip_to_top: "Retour en haut de page"
     skip_user_nav: "Passer au contenu du profil"
     reorder:
+      actions: "Actions pour %{label}"
+      actions_description: "Utilisez les touches fléchées pour vous déplacer entre les lignes. Appuyez sur Entrée pour effectuer des actions."
       remove: "Supprimer %{label}"
       removed: "Suppression de %{label}"
       move_up: "Déplacer vers le haut"
       move_down: "Déplacer vers le bas"
+      move_to: "déplacer vers"
       position: "%{position} sur %{total}"
     emails_are_disabled: "L'e-mail sortant a été désactivé par un administrateur. Aucune notification par e-mail ne sera envoyée."
     emails_are_disabled_no_smtp: "Tous les e-mails sortants sont désactivés, car aucun serveur SMTP n'a été configuré. Aucun e-mail d'aucune sorte ne peut être envoyé."
@@ -555,11 +563,16 @@ fr:
         theme:
           title: "Choisissez un thème"
       sections:
+        colors: "Modes de couleur par défaut"
         fonts: "Polices"
         logo: "Logo"
         homepage: "Page d'accueil"
       theme:
         selected: "Sélectionné"
+      colors:
+        palette: "Palette"
+        manage_palettes_prompt: "Vous souhaitez une palette personnalisée ou contrôler les palettes que les membres peuvent choisir ?"
+        manage_palettes: "Gérer les palettes de couleurs"
       fonts:
         base_font: "Corps"
         heading_font: "Titres"
@@ -888,6 +901,8 @@ fr:
       deleted_post: "(message supprimé)"
       deleted_user: "(utilisateur supprimé)"
       user:
+        profile_header: "En-tête du profil lorsqu'il est signalé"
+        card_background: "Arrière-plan de la carte utilisateur lorsqu'elle est signalée"
         bio: "Biographie"
         website: "Site Web"
         username: "Nom d'utilisateur"
@@ -989,6 +1004,10 @@ fr:
           title: "Examinés"
         all:
           title: "Tout"
+      pending_post_approval: "Publication approuvée"
+      pending_topic_approval: "Approbation du sujet"
+      pending_account_approval: "Approbation du compte"
+      account_review: "Examen du compte"
       context_question:
         is_this_post: "Est-ce que ce %{reviewable_type} est %{reviewable_human_score_types} ?"
         delimiter: "ou"
@@ -999,6 +1018,7 @@ fr:
         approve_topic: "Approuver ce sujet ?"
       types:
         reviewable_flagged_profile:
+          title: "Profil signalé"
           noun: "profil"
         reviewable_flagged_post:
           title: "Message signalé"
@@ -1026,6 +1046,8 @@ fr:
           title: "Commentaire signalé"
           noun: "commentaire"
       flagged_as: "Signalé comme"
+      view_image: "Afficher l'image"
+      profile_flagged_as: "Profil signalé comme"
       post_flagged_as: "Publication signalée comme"
       chat_flagged_as: "Discussion signalée comme"
       queued_post_label: "Publication en file d'attente"
@@ -1146,7 +1168,9 @@ fr:
       start_of_next_business_week: "Lundi"
       start_of_next_business_week_alt: "Lundi prochain"
       start_of_next_business_week_saturday: "Samedi"
+      start_of_next_business_week_saturday_alt: "Samedi prochain"
       start_of_next_business_week_sunday: "Dimanche"
+      start_of_next_business_week_sunday_alt: "Dimanche prochain"
       next_week: "La semaine prochaine"
       two_weeks: "Dans deux semaines"
       next_month: "Le mois prochain"
@@ -1558,7 +1582,23 @@ fr:
         rate_limit_error: "Les archives du compte peuvent être téléchargées une fois par jour, veuillez réessayer demain."
       new_private_message: "Créer un message direct"
       private_message: "Message direct"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} jour"
+          other: "%{formatted_number} jours"
+        replies: "Réponses"
+        more_groups: "+%{count} autres"
+        trust_level: "Niveau de confiance"
+        featured_topic_replies:
+          one: "%{formatted_number} réponse"
+          other: "%{formatted_number} réponses"
+        featured_topic_likes:
+          one: "%{formatted_number} « j'aime »"
+          other: "%{formatted_number} « j'aime »"
+      private_message_user: "Message %{username}"
       private_messages: "Messages directs"
+      delete_user: "Supprimer %{username}"
       upcoming_changes:
         title: "Modifications à venir"
         for_user:
@@ -1591,6 +1631,7 @@ fr:
         mute_option: "En sourdine"
         mute_option_title: "Vous ne recevrez aucune notification, aucun message privé et aucun message direct de discussion de la part de cet utilisateur."
         normal_option: "Normal"
+        notification_level_for_user: "Notifications de %{username}: %{level}"
         normal_option_title: "Vous recevrez une notification si cet utilisateur vous répond, vous cite ou vous mentionne."
       notification_schedule:
         title: "Planification des notifications"
@@ -1764,6 +1805,8 @@ fr:
       unread_message_count: "Messages"
       admin_delete: "Supprimer"
       users: "Utilisateurs"
+      staff_only_setting: "Réservé au personnel. %{username} ne peut pas modifier ça."
+      self_only_setting: "Seul %{username} peut utiliser ceci."
       muted_users: "En sourdine"
       muted_users_instructions: "Ignorer toutes les notifications et tous les messages directs provenant de ces utilisateurs."
       allowed_pm_users: "Autorisés"
@@ -3077,77 +3120,9 @@ fr:
       bad_api_key: "La clé API Klipy est manquante ou invalide. Veuillez vérifier les paramètres de la clé API GIF."
       error_rate_limit: "Nous avons atteint la limite de requêtes de l'API GIF. Veuillez patienter quelques instants et réessayer."
       error_search_too_long: "Veuillez raccourcir votre requête de recherche à moins de 50 caractères et réessayer."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Recommandé"
-          properties: "Propriétés"
-          methods: "Méthodes"
-          metadata: "Métadonnées"
-          globals: "Éléments globaux"
-        methods:
-          string:
-            length: "Le nombre de caractères dans la chaîne."
-            includes: "Renvoie « true » si la chaîne contient la sous-chaîne."
-            startsWith: "Renvoie « true » si la chaîne commence par les caractères indiqués."
-            endsWith: "Renvoie « true » si la chaîne se termine par les caractères indiqués."
-            split: "Divise la chaîne en un tableau de sous-chaînes."
-            replaceAll: "Remplace toutes les occurrences d'une chaîne de recherche."
-            replace: "Remplace la première occurrence d'une chaîne de recherche."
-            trim: "Supprime les espaces aux deux extrémités de la chaîne."
-            trimStart: "Supprime les espaces au début de la chaîne."
-            trimEnd: "Supprime les espaces à la fin de la chaîne."
-            toLowerCase: "Convertit la chaîne en minuscules."
-            toUpperCase: "Convertit la chaîne en majuscules."
-            slice: "Extrait une partie de la chaîne de caractères."
-            substring: "Renvoie la partie de la chaîne située entre deux indices."
-            indexOf: "Renvoie l'index de la première occurrence, ou -1 si elle n'est pas trouvée."
-            match: "Fait correspondre la chaîne à une expression régulière."
-            concat: "Concatène une ou plusieurs chaînes de caractères."
-          number:
-            toFixed: "Formate le nombre avec un nombre fixe de décimales."
-            toString: "Renvoie une représentation sous forme de chaîne de caractères du nombre."
-            toPrecision: "Formate le nombre avec une précision spécifiée."
-            toLocaleString: "Renvoie une représentation sous forme de chaîne de caractères tenant compte des paramètres régionaux."
-          boolean:
-            toString: "Convertit « true » en « true » et « false » en « false »."
-          array:
-            length: "Le nombre d'éléments dans le tableau."
-            map: "Crée un nouveau tableau contenant les résultats de l'appel d'une fonction sur chaque élément."
-            filter: "Crée un nouveau tableau contenant les éléments qui réussissent le test."
-            find: "Renvoie le premier élément qui satisfait la fonction de test."
-            includes: "Renvoie « true » si le tableau contient la valeur indiquée."
-            join: "Rassemble tous les éléments en une seule chaîne de caractères."
-            slice: "Renvoie une copie superficielle d'une partie du tableau."
-            sort: "Trie les éléments du tableau en place."
-            reverse: "Inverse l'ordre des éléments."
-            reduce: "Réduit le tableau à une valeur unique."
-            indexOf: "Renvoie le premier index de la valeur, ou -1 s'il n'est pas trouvé."
-            concat: "Fusionne les tableaux et/ou les valeurs dans un nouveau tableau."
-          date:
-            toISOString: "Renvoie la date sous forme de chaîne ISO 8601."
-            toLocaleDateString: "Renvoie une chaîne de date tenant compte des paramètres régionaux."
-            getTime: "Renvoie le nombre de millisecondes écoulées depuis l'époque Unix."
-            getFullYear: "Renvoie l'année à quatre chiffres."
-            getMonth: "Renvoie le mois (0-11)."
-            getDate: "Renvoie le jour du mois (1-31)."
-            getHours: "Renvoie l'heure (0-23)."
-            getMinutes: "Renvoie les minutes (0-59)."
-            toLocaleString: "Renvoie une chaîne de date et d'heure tenant compte des paramètres régionaux."
-        globals:
-          Math: "Constantes et fonctions mathématiques (Math.round, Math.random, etc.)"
-          JSON: "Analyse et sérialisation JSON (JSON.parse, JSON.stringify)."
-          Object: "Utilitaires d'objets (Object.keys, Object.values, Object.entries)."
-          Array: "Utilitaires de tableaux (Array.isArray, Array.from)."
-          String: "Constructeur de chaînes et utilitaires."
-          Number: "Utilitaires numériques (Number.IsInteger, Number.ParseFloat)."
-          Date: "Constructeur de date. Utilisez new Date() pour créer des dates."
-          parseInt: "Analyse une chaîne et renvoie un entier."
-          parseFloat: "Analyse une chaîne et renvoie un nombre à virgule flottante."
-          encodeURIComponent: "Encode un composant d'URI en remplaçant les caractères spéciaux."
-          decodeURIComponent: "Décode un composant URI encodé."
-          isNaN: "Renvoie « true » si la valeur est NaN."
-          isFinite: "Renvoie « true » si la valeur est un nombre fini."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Le résultat de saisie semi-automatique sélectionné ne contient pas de nom d'utilisateur."
@@ -4855,6 +4830,7 @@ fr:
     category:
       none: "(aucune catégorie)"
       all: "Toutes les catégories"
+      choose: "Catégorie…"
       edit: "Modifier"
       edit_title: "Modifier cette catégorie"
       edit_dialog_title: "Modifier : %{categoryName}"

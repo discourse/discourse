@@ -31,11 +31,11 @@ class TopicsFilter
   private_constant :FILTER_EXTRACTION_PATTERN
 
   CATEGORY_SLUGS_PATTERN =
-    /\A(?<category_slugs>([\p{L}\p{N}\-:]+)(?<delimiter>[,])?([\p{L}\p{N}\-:]+)?(\k<delimiter>[\p{L}\p{N}\-:]+)*)\z/
+    /\A(?<category_slugs>[\p{L}\p{N}\-:]+(?:(?<delimiter>[,])[\p{L}\p{N}\-:]*(?:\k<delimiter>[\p{L}\p{N}\-:]+)*)?)\z/
   private_constant :CATEGORY_SLUGS_PATTERN
 
   TAG_NAMES_PATTERN =
-    /\A(?<tag_names>([\p{N}\p{L}\-_.]+)(?<delimiter>[,+])?([\p{N}\p{L}\-_.]+)?(\k<delimiter>[\p{N}\p{L}\-_.]+)*)\z/
+    /\A(?<tag_names>[\p{N}\p{L}\-_.]+(?:(?<delimiter>[,+])[\p{N}\p{L}\-_.]*(?:\k<delimiter>[\p{N}\p{L}\-_.]+)*)?)\z/
   private_constant :TAG_NAMES_PATTERN
 
   TOKENIZER_PATTERN =

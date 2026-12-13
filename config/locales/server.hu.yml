@@ -666,21 +666,6 @@ hu:
       body: |
         A(z) @%{group_name} csoporthoz való csatlakozási kérését elfogadtuk, és már tag.
   education:
-    until_posts:
-      one: "%{count} bejegyzés"
-      other: "%{count} bejegyzés"
-    "new-topic": |
-      Köszönjük, hogy hozzájárultál a %{site_name} témához!
-
-      Mielőtt hozzászólnál, kérlek, válassz egy kategóriát vagy címkét, hogy csoportosítsd ezt a témát a kapcsolódó beszélgetésekkel, hogy mások könnyen megtalálhassák.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
-    "new-reply": |
-      Köszönjük, hogy hozzájárultál %{site_name} oldalunkhoz!
-
-      Ne feledd, mindannyian igazi emberek vagyunk. Kérlek, légy kedves a közösség többi tagjához.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
     dominating_topic: Sok hozzászólást tettél ebbe a témába! Fontold meg, hogy másoknak is adsz lehetőséget a hozzászóláshoz
     get_a_room:
       one: 'Egyszer már válaszoltál neki: @%{reply_username} , tudtad, hogy küldhetsz neki személyes üzenetet is?'
@@ -697,6 +682,8 @@ hu:
         featured_link: "Kiemelt link"
         category_id: "Kategória"
       post:
+        raw: "Törzs"
+      post_localization:
         raw: "Törzs"
       user_profile:
         bio_raw: "Bemutatkozás"
@@ -1686,7 +1673,6 @@ hu:
       queue_size: "A sorba állított feladatok száma %{queue_size}, ami magas. Ez a Sidekiq-folyamat(ok) problémáját jelezheti, vagy több Sidekiq-kezelőt kell hozzáadni."
       ram: "A kiszolgáló kevesebb mint 1 GB memóriával rendelkezik. Legalább 1 GB memória ajánlott."
       s3_cdn: 'A szerver úgy van beállítva, hogy fájlokat töltsön fel az S3-ba, de nincs konfigurálva S3 CDN. Ez drága S3-költségekhez és lassabb webhelyteljesítményhez vezethet. <a href="https://meta.discourse.org/t/-/148916" target="_blank">További információért olvassa el az "Object Storage használata feltöltéshez" részt</a>.'
-      image_magick: 'A szerver úgy van beállítva, hogy nagyméretű képek miniatűrjeit hozza létre, de az ImageMagick nincs telepítve. Telepítse az ImageMagick-et kedvenc csomagkezelőjével, vagy <a href="https://www.imagemagick.org/script/download.php" target="_blank">töltse le a legújabb kiadást</a>.'
       failing_emails: 'Van %{num_failed_jobs} e-mail feladat, amelyek meghiúsultak. Ellenőrizze az app.yml fájlt, és győződjön meg arról, hogy a levelezőszerver beállításai helyesek. <a href="%{base_path}/sidekiq/retries" target="_blank">Tekintse meg a sikertelen feladatokat a Sidekiq</a>-ban.'
       subfolder_ends_in_slash: "Az almappa beállítása nem megfelelő; a DISCOURSE_RELATIVE_URL_ROOT perjelre végződik."
       translation_overrides: "Néhány fordítás elavult. Kérjük, ellenőrizze a <a href='%{base_path}/admin/customize/site_texts?outdated=true'>oldal szövegeit</a>."
@@ -1748,7 +1734,6 @@ hu:
     allow_uncategorized_topics: "Témák létrehozásának engedélyezése kategória nélkül. FIGYELMEZTETÉS: Ha vannak kategorizálatlan témák, újra kell kategorizálnia azokat, mielőtt kikapcsolná."
     allow_duplicate_topic_titles: "Engedélyezze az azonos, duplikált címekkel rendelkező témákat."
     unique_posts_mins: "Hány percnek kell eltelnie, mielőtt egy felhasználó újra ugyanazzal a tartalommal tehet közzé bejegyzést"
-    educate_until_posts: "Amikor a felhasználó elkezdi gépelni az első (n) új bejegyzését, mutassa meg az új felhasználói oktatópanel felugró ablakot a szerkesztőben."
     title: "A webhely neve. Minden látogató számára látható, beleértve a névtelen felhasználókat is. Vegye figyelembe, hogy a cím megváltoztatása esetén a PWA felhasználóinak egy figyelmeztetést küldhet, amely arra kéri őket, hogy frissítsék vagy távolítsák el az alkalmazást."
     site_description: "Jellemezze az oldalt egy mondatban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
     short_site_description: "Rövid leírás néhány szóban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
@@ -4109,7 +4094,6 @@ hu:
     file_missing: "Sajnáljuk, meg kell adnia egy fájlt a feltöltéshez."
     empty: "Sajnáljuk, de a megadott fájl üres."
     failed: "Sajnáljuk, de a feltöltés nem sikerült. Kérjük, próbálja újra."
-    png_to_jpg_conversion_failure_message: "Hiba történt a PNG-ről JPG-re konvertáláskor."
     optimize_failure_message: "Hiba történt a feltöltött kép optimalizálása közben."
     download_failure: "A fájl letöltése a külső szolgáltatótól nem sikerült."
     size_mismatch_failure: "Az S3-ba feltöltött fájl mérete nem egyezik a külső feltöltés tervezett méretével. %{additional_detail}"

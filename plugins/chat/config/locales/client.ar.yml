@@ -647,6 +647,7 @@ ar:
           other: "<span>لقد تفاعل %{commaSeparatedUsernames} و%{count} مستخدم آخر بالرمز التعبيري </span>:%{emoji}:"
       composer:
         toggle_toolbar: "تشغيل شريط الأدوات"
+        rich_text: "نص منسق"
         italic_text: "نص بارز"
         bold_text: "نص بارز"
         code_text: "نص رمز برمجي"

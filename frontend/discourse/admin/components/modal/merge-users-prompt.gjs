@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, get, hash } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";

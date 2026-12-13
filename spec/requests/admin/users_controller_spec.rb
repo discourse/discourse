@@ -594,6 +594,34 @@ RSpec.describe Admin::UsersController do
       include_examples "suspension of active user possible"
       include_examples "suspension of staff users"
 
+      it "emails the preset reason in the recipient's locale at delivery time" do
+        SiteSetting.allowed_user_locales = "all"
+        message = "Please follow the community guidelines."
+        reason_key = "admin_js.admin.user.suspend_reasons.combative"
+
+        put "/admin/users/#{user.id}/suspend.json",
+            params: {
+              suspend_until: 1.day.from_now,
+              reason_key: "combative",
+              message:,
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.dig("suspension", "suspend_reason")).to eq(
+          I18n.t(reason_key, locale: :en),
+        )
+        expect(user.suspend_record.details).to eq(
+          "#{I18n.t(reason_key, locale: :en)}\n\n#{message}",
+        )
+
+        user.update!(locale: "de")
+        Jobs::CriticalUserEmail.drain
+
+        email = ActionMailer::Base.deliveries.sole
+        expect(email.to).to eq([user.email])
+        expect(email.text_part.body.decoded).to include(I18n.t(reason_key, locale: :de), message)
+      end
+
       it "checks if user is suspended" do
         put "/admin/users/#{user.id}/suspend.json",
             params: {
@@ -2073,6 +2101,29 @@ RSpec.describe Admin::UsersController do
       include_examples "bulk user suspension possible" do
         let(:current_user) { admin }
       end
+
+      it "localizes permanent suspension emails for each recipient" do
+        SiteSetting.allowed_user_locales = "all"
+        user.update!(locale: "de")
+        other_user = Fabricate(:user, locale: "en")
+        enable_dsa_reporting
+
+        put "/admin/users/suspend-bulk.json",
+            params: {
+              user_ids: [user.id, other_user.id],
+              reason_key: "combative",
+              suspend_until: 101.years.from_now,
+            }
+
+        expect(response).to have_http_status(:ok)
+        Jobs::CriticalUserEmail.drain
+
+        emails = ActionMailer::Base.deliveries.index_by { |email| email.to.sole }
+        [user, other_user].each do |recipient|
+          reason = I18n.t("admin_js.admin.user.suspend_reasons.combative", locale: recipient.locale)
+          expect(emails.fetch(recipient.email).text_part.body.decoded).to include(reason)
+        end
+      end
     end
 
     context "when logged in as a moderator" do
@@ -2358,6 +2409,28 @@ RSpec.describe Admin::UsersController do
         expect(response).to have_http_status(:ok)
         notice = Topic.private_messages_for_user(reg_user).sole.first_post
         expect(notice.raw).to include("Please stop posting referral links.")
+      end
+
+      it "localizes the preset reason for each silenced user's inbox notice" do
+        SiteSetting.allowed_user_locales = "all"
+        reg_user.update!(locale: "de")
+        other_user.update!(locale: "en")
+        message = "Please follow the community guidelines."
+
+        put "/admin/users/#{reg_user.id}/silence.json",
+            params: {
+              reason_key: "combative",
+              silenced_till: 1.day.from_now,
+              other_user_ids: [other_user.id],
+              message:,
+            }
+
+        expect(response).to have_http_status(:ok)
+        [reg_user, other_user].each do |recipient|
+          reason = I18n.t("admin_js.admin.user.suspend_reasons.combative", locale: recipient.locale)
+          notice = Topic.private_messages_for_user(recipient).sole.first_post
+          expect(notice.raw).to include("#{reason}\n\n#{message}")
+        end
       end
 
       it "checks if user is silenced" do

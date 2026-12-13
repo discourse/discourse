@@ -61,7 +61,27 @@ export interface VirtualizerOptions {
   onChange: () => void;
   followOnAppend: boolean;
   scrollEndThreshold?: number;
+  /** Empty space before the first row, in pixels. Row offsets include it. */
+  paddingStart?: number;
+  /** Empty space after the last row, in pixels. The total size includes it. */
+  paddingEnd?: number;
+  /** Space reserved above a revealed row by leading sticky rows, in pixels. */
+  scrollPaddingStart?: number;
+  /** Space kept below a row revealed at the end of the viewport, in pixels. */
+  scrollPaddingEnd?: number;
   rangeExtractor?: (range: VirtualRange) => number[];
+  /**
+   * Runs before the engine takes each new viewport size: once on mount, on every
+   * resize, and on {@link remeasureViewport}. Use it to re-read anything that
+   * depends on the viewport's size.
+   */
+  onViewportMeasure?: () => void;
+  /**
+   * Whether a row the engine would align by its end aligns by its start instead.
+   * The engine asks again each time it re-aims a jump, so `size` is the row's
+   * latest measurement rather than its estimate.
+   */
+  alignToStart?: (index: number, size: number) => boolean;
 }
 
 /**
@@ -84,6 +104,11 @@ export interface VirtualizerApi {
   _willUpdate(): void;
   getTotalSize(): number;
   getVirtualItems(): VirtualItem[];
+  /** Whether the scroll offset is within `scrollEndThreshold` of the end. */
+  isAtEnd(): boolean;
+  /** The viewport as the engine last measured it. Null until it mounts. */
+  readonly scrollRect: { readonly height: number } | null;
+  readonly options: { readonly scrollEndThreshold: number };
   measure(): void;
   measureElement(element: HTMLElement | null): void;
   scrollToIndex(index: number, options?: VirtualizerScrollOptions): void;
@@ -225,12 +250,70 @@ export function keyFor(item: unknown, field?: string): VirtualKey {
  */
 const RECT_CALLBACKS = new WeakMap<object, (rect: Rect) => void>();
 
+/**
+ * The caller's `onViewportMeasure`, keyed by engine. Held here rather than handed
+ * to the engine, which has no such option.
+ */
+const VIEWPORT_MEASURE_LISTENERS = new WeakMap<object, () => void>();
+
 function observeElementRectWithHandle(
   instance: ElementEngine,
   callback: (rect: Rect) => void
 ) {
-  RECT_CALLBACKS.set(instance, callback);
-  return observeElementRect(instance, callback);
+  const measured = (rect: Rect) => {
+    VIEWPORT_MEASURE_LISTENERS.get(instance)?.();
+    callback(rect);
+  };
+  RECT_CALLBACKS.set(instance, measured);
+  return observeElementRect(instance, measured);
+}
+
+/** The caller's `alignToStart`, keyed by engine, as with the listeners above. */
+const ALIGN_TO_START = new WeakMap<
+  object,
+  (index: number, size: number) => boolean
+>();
+
+function listenForAlignToStart(
+  engine: object,
+  alignToStart?: (index: number, size: number) => boolean
+) {
+  if (alignToStart) {
+    ALIGN_TO_START.set(engine, alignToStart);
+  } else {
+    ALIGN_TO_START.delete(engine);
+  }
+}
+
+/**
+ * Routes the engine's end alignment through the caller's `alignToStart`. The
+ * engine resolves a jump's alignment once and keeps re-aiming with it, so this
+ * hooks the offset it re-aims with rather than the jump itself, and hands back
+ * the start offset under the end alignment so each re-aim decides again with the
+ * row's latest size.
+ */
+function installAlignToStart(engine: ElementEngine) {
+  const offsetForIndex = engine.getOffsetForIndex;
+  engine.getOffsetForIndex = (index, align) => {
+    const result = offsetForIndex(index, align);
+    if (result?.[1] !== "end") {
+      return result;
+    }
+    const size = engine.measurementsCache[index]?.size;
+    const start =
+      size != null && ALIGN_TO_START.get(engine)?.(index, size)
+        ? offsetForIndex(index, "start")
+        : undefined;
+    return start ? ([start[0], "end"] as const) : result;
+  };
+}
+
+function listenForViewportMeasure(engine: object, listener?: () => void) {
+  if (listener) {
+    VIEWPORT_MEASURE_LISTENERS.set(engine, listener);
+  } else {
+    VIEWPORT_MEASURE_LISTENERS.delete(engine);
+  }
 }
 
 /**
@@ -306,11 +389,38 @@ export function remeasureViewport(virtualizer: {
  * (`scrollToFn is not a function`) the moment anything asks it to move, which
  * includes prepend anchoring and every `scrollTo*` API call.
  */
+/**
+ * Engines currently measuring from inside a ResizeObserver delivery. The engine passes the
+ * observer entry only on that path; a measurement taken on mount passes none.
+ */
+const RESIZE_DELIVERIES = new WeakSet<object>();
+
+function measureElementTrackingDelivery(
+  element: HTMLElement,
+  entry: ResizeObserverEntry | undefined,
+  instance: ElementEngine
+) {
+  if (entry && !RESIZE_DELIVERIES.has(instance)) {
+    RESIZE_DELIVERIES.add(instance);
+    // One delivery measures every entry synchronously, so it ends with the current task.
+    queueMicrotask(() => RESIZE_DELIVERIES.delete(instance));
+  }
+  return measureElement(element, entry, instance);
+}
+
+/**
+ * Whether `virtualizer` is applying a size the browser just reported through a
+ * ResizeObserver. A change raised then must not mount new rows in the same delivery.
+ */
+export function isDeliveringResize(virtualizer: object | null): boolean {
+  return !!virtualizer && RESIZE_DELIVERIES.has(virtualizer);
+}
+
 const ELEMENT_ADAPTER = {
   scrollToFn: elementScroll,
   observeElementRect: observeElementRectWithHandle,
   observeElementOffset: observeElementOffsetWithHandle,
-  measureElement,
+  measureElement: measureElementTrackingDelivery,
 } satisfies Partial<
   ConstructorParameters<typeof Virtualizer<HTMLElement, HTMLElement>>[0]
 >;
@@ -342,13 +452,17 @@ const ELEMENT_ADAPTER = {
  * one of those changes — which, for a consumer following the documented
  * reactivity contract, happens on the next input change.
  *
- * @param pins - Returns extra indices to keep mounted.
+ * @param keepMounted - Returns extra indices to keep mounted.
+ * @param leading - Number of leading indices always kept mounted, even if `keepMounted` throws.
  */
-export function rangeExtractorWithPins(
-  pins: (
-    indices: readonly number[],
-    range: VirtualRange
-  ) => readonly number[] | null | undefined
+export function rangeExtractorKeepingMounted(
+  keepMounted:
+    | ((
+        indices: readonly number[],
+        range: VirtualRange
+      ) => readonly number[] | null | undefined)
+    | undefined,
+  leading = 0
 ): (range: VirtualRange) => number[] {
   return (range) => {
     const indices = defaultRangeExtractor(range);
@@ -356,11 +470,15 @@ export function rangeExtractorWithPins(
 
     let extra: readonly number[];
     try {
-      extra = pins(indices, range) ?? [];
+      extra = keepMounted?.(indices, range) ?? [];
     } catch (e) {
       // eslint-disable-next-line no-console
-      console.error("[d-virtual-list] pinnedIndices threw: ", e);
+      console.error("[d-virtual-list] keepMounted threw: ", e);
       extra = [];
+    }
+
+    for (let index = 0; index < Math.min(leading, range.count); index++) {
+      merged.add(index);
     }
 
     for (const index of extra) {
@@ -383,10 +501,15 @@ export function rangeExtractorWithPins(
 export function createElementVirtualizer(
   options: VirtualizerOptions
 ): VirtualizerApi {
-  return new Virtualizer<HTMLElement, HTMLElement>({
+  const { onViewportMeasure, alignToStart, ...engineOptions } = options;
+  const engine = new Virtualizer<HTMLElement, HTMLElement>({
     ...ELEMENT_ADAPTER,
-    ...options,
+    ...engineOptions,
   });
+  listenForViewportMeasure(engine, onViewportMeasure);
+  listenForAlignToStart(engine, alignToStart);
+  installAlignToStart(engine);
+  return engine;
 }
 
 /**
@@ -401,5 +524,11 @@ export function updateElementVirtualizer(
   virtualizer: VirtualizerApi,
   options: VirtualizerOptions
 ): void {
-  (virtualizer as ElementEngine).setOptions({ ...ELEMENT_ADAPTER, ...options });
+  const { onViewportMeasure, alignToStart, ...engineOptions } = options;
+  listenForViewportMeasure(virtualizer, onViewportMeasure);
+  listenForAlignToStart(virtualizer, alignToStart);
+  (virtualizer as ElementEngine).setOptions({
+    ...ELEMENT_ADAPTER,
+    ...engineOptions,
+  });
 }

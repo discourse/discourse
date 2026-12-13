@@ -25,6 +25,16 @@ class ReviewableQueuedPost < Reviewable
 
   after_commit :compute_user_stats, only: %i[create update]
 
+  def cooked
+    raw = payload&.[]("raw")
+    return if raw.nil?
+
+    PrettyText.cook(raw)
+  rescue MiniRacer::Error, ArgumentError => e
+    Discourse.warn_exception(e, message: "Failed to cook queued post #{id}")
+    "<pre>#{ERB::Util.html_escape(raw)}</pre>"
+  end
+
   def self.additional_args(params)
     args = ReviewableActionBuilder.penalty_args(params)
     return args if params[:revise_reason].blank?
@@ -60,13 +70,7 @@ class ReviewableQueuedPost < Reviewable
         dsa_classification_required: true,
       )
       if target_created_by.present?
-        build_action(
-          actions,
-          :revise_and_reject_post,
-          bundle: reject_bundle,
-          icon: "envelope",
-          dsa_classification_required: true,
-        )
+        build_action(actions, :revise_and_reject_post, bundle: reject_bundle, icon: "envelope")
       end
 
       build_penalty_actions(

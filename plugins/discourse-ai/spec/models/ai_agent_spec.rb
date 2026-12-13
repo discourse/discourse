@@ -16,6 +16,18 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  it "locks the agent before destroying its RAG sources" do
+    agent = Fabricate(:ai_agent)
+    source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")
+
+    queries = track_sql_queries { agent.reload.destroy! }
+
+    source_delete = queries.index { |sql| sql.include?('DELETE FROM "rag_document_sources"') }
+    expect(source_delete).to be_present
+    expect(queries.take(source_delete)).to include(/FROM "ai_agents".*FOR UPDATE/)
+    expect(RagDocumentSource.exists?(source.id)).to eq(false)
+  end
+
   describe "external bots" do
     fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
     fab!(:non_interactive_bot, :bot)
@@ -590,9 +602,9 @@ RSpec.describe AiAgent do
     expect(DiscourseAi::AiHelper::Assistant.prompt_cache[:value]).to eq("cached prompts")
   end
 
-  it "validates tools" do
-    Fabricate(:ai_tool, id: 1)
-    Fabricate(:ai_tool, id: 2, name: "Archie search", tool_name: "search")
+  it "identifies conflicting tools" do
+    custom_tool = Fabricate(:ai_tool, name: "Example")
+    custom_read = Fabricate(:ai_tool, name: "read", tool_name: "read")
 
     expect(basic_agent.valid?).to eq(true)
 
@@ -601,37 +613,43 @@ RSpec.describe AiAgent do
 
     basic_agent.tools = %w[search image_generation search]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include search more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-1", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Example (custom) more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
       "image_generation",
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
-      "Search",
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
+      "Read",
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Read and Read (custom). Both use the tool name read. Select one."],
+    )
   end
 
   describe "provider-native tools" do

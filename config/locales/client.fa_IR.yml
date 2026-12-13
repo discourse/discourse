@@ -18,6 +18,10 @@ fa_IR:
         close: "بستن"
       fold:
         to: "به"
+      liquid:
+        sections:
+          tags: "برچسب‌ها"
+          filters: "فیلترها"
     user_api_key:
       authorize: "اجازه دادن"
       deny: "لغو"
@@ -274,6 +278,7 @@ fa_IR:
     reorder:
       move_up: "انتقال به بالا"
       move_down: "انتقال به پایین"
+      move_to: "انتقال به"
       position: "%{position} از %{total}"
     emails_are_disabled: "تمام ایمیل‌های خروجی به صورت کلی توسط مدیر قطع شده است. هیچگونه ایمیل اگاه سازی ارسال نخواهد شد."
     emails_are_disabled_non_staff: "ایمیل خروجی برای کاربران غیرهمکار غیرفعال شده است."
@@ -1234,6 +1239,23 @@ fa_IR:
         rate_limit_error: "بایگانی حساب را فقط یک بار در روز می‌توان بارگیری کرد. لطفاً فردا دوباره امتحان کنید."
       new_private_message: "پیام جدید"
       private_message: "پیام"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "بازدیدها"
+        visit_days:
+          one: "%{formatted_number} روز"
+          other: "%{formatted_number} روز"
+        replies: "پاسخ‌ها"
+        more_groups: "+%{count} مورد دیگر"
+        trust_level: "سطح اعتماد"
+        featured_topic_replies:
+          one: "%{formatted_number} پاسخ"
+          other: "%{formatted_number} پاسخ"
+        featured_topic_likes:
+          one: "%{formatted_number} پسندیده"
+          other: "%{formatted_number} پسندیده"
       private_messages: "پیام‌ها"
       upcoming_changes:
         for_user:
@@ -3850,6 +3872,7 @@ fa_IR:
     category:
       none: "«بدون دسته‌بندی»"
       all: "همه‌ی دسته‌بندی‌ها"
+      choose: "دسته بندی…"
       edit: "ویرایش"
       edit_title: "ویرایش این دسته‌بندی"
       edit_dialog_title: "ویرایش: %{categoryName}"

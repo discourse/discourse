@@ -110,6 +110,11 @@ fa_IR:
           title: "نمادهای سربرگ"
         spinners:
           title: "اسپینرها"
+        pill:
+          neutral: "فردا"
+          success: "تحویل داده شد"
+          locked: "فقط خواندنی"
+          category_name: "همکاران"
         empty_state:
           title: "حالت خالی"
         tooltips:

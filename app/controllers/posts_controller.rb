@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class PostsController < ApplicationController
+  include FormTemplateSubmissions
   include TagParamLimit
 
   # Bug with Rails 7+
@@ -27,7 +28,7 @@ class PostsController < ApplicationController
 
   skip_before_action :preload_json,
                      :check_xhr,
-                     only: %i[markdown_id markdown_num short_link user_posts_feed]
+                     only: %i[markdown_id markdown_num raw_email_preview short_link user_posts_feed]
   skip_before_action :preload_json, :check_xhr, if: -> { request.format.rss? }
 
   MARKDOWN_TOPIC_PAGE_SIZE = 100
@@ -90,6 +91,8 @@ class PostsController < ApplicationController
             add_title: true,
             all_post_actions: counts,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -132,6 +135,8 @@ class PostsController < ApplicationController
             scope: guardian,
             add_excerpt: true,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -143,12 +148,23 @@ class PostsController < ApplicationController
   end
 
   def raw_email
-    params.require(:id)
-    post = Post.unscoped.find(params[:id].to_i)
-    guardian.ensure_can_see!(post)
-    guardian.ensure_can_view_raw_email!(post)
-    text, html = Email.extract_parts(post.raw_email)
-    render json: { raw_email: post.raw_email, text_part: text, html_part: html }
+    raw = raw_email_for_post
+    text, html = Email.extract_parts(raw)
+    render json: { raw_email: raw, text_part: text, html_part: html }
+  end
+
+  def raw_email_preview
+    _, html = Email.extract_parts(raw_email_for_post, for_preview: true)
+    return head :not_found if html.blank?
+
+    # Both HTML views allow embedded images and printing without contacting the sender.
+    response.headers[
+      "Content-Security-Policy"
+    ] = "sandbox allow-modals; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-DNS-Prefetch-Control"] = "off"
+    no_store
+    render body: html, content_type: "text/html"
   end
 
   def short_link
@@ -169,6 +185,13 @@ class PostsController < ApplicationController
     return if reject_too_many_tags!(:tags)
 
     manager_params = create_params
+    if params[:form_template_data].present?
+      raise Discourse::InvalidParameters.new(:topic_id) if manager_params[:topic_id].present?
+      render_form_submission(category_id: manager_params[:category]) do |raw|
+        manager_params[:raw] = raw
+      end
+      return if performed?
+    end
     manager_params[:first_post_checks] = !is_api?
     manager_params[:advance_draft] = !is_api?
 
@@ -898,6 +921,14 @@ class PostsController < ApplicationController
 
   private
 
+  def raw_email_for_post
+    params.require(:id)
+    post = Post.unscoped.find(params[:id].to_i)
+    guardian.ensure_can_see!(post)
+    guardian.ensure_can_view_raw_email!(post)
+    post.raw_email
+  end
+
   def include_unlisted_revisions?
     params[:include_unlisted] == "true"
   end
@@ -993,7 +1024,7 @@ class PostsController < ApplicationController
     if is_api?
       # php seems to be sending this incorrectly, don't fight with it
       params[:skip_validations] = params[:skip_validations].to_s == "true"
-      permitted << :skip_validations
+      permitted << :skip_validations if params[:skip_validations] && skip_validations_allowed?
 
       params[:import_mode] = params[:import_mode].to_s == "true"
       permitted << :import_mode
@@ -1104,6 +1135,16 @@ class PostsController < ApplicationController
 
     result.permit!
     result.to_h
+  end
+
+  def skip_validations_allowed?
+    return true if current_user.admin?
+
+    key =
+      request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY] ||
+        request[Auth::DefaultCurrentUserProvider::API_KEY]
+
+    ApiKey.active.with_key(key).exists?(user_id: nil)
   end
 
   def editable_topic_custom_fields(params_key)

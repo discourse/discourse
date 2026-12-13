@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
@@ -43,12 +42,16 @@ export default class AdminPenaltyReason extends Component {
     this.#updateReason();
   }
 
+  // The key is a second argument so callers that only take the text keep working.
   #updateReason() {
-    this.args.onChangeReason(
-      this.isCustomReason
-        ? this.customReason
-        : i18n(`admin.user.suspend_reasons.${this.selectedReason}`)
-    );
+    if (this.isCustomReason) {
+      this.args.onChangeReason(this.customReason, null);
+    } else {
+      this.args.onChangeReason(
+        i18n(`admin.user.suspend_reasons.${this.selectedReason}`),
+        this.selectedReason
+      );
+    }
   }
 
   <template>

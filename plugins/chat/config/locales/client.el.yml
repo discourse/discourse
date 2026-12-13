@@ -401,6 +401,7 @@ el:
           other: "<span>Οι %{commaSeparatedUsernames} και %{count} άλλοι αντέδρασαν με </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Εναλλαγή γραμμής εργαλείων"
+        rich_text: "Πλούσιο κείμενο"
         italic_text: "κείμενο σε έμφαση"
         bold_text: "έντονη γραφή"
         code_text: "κείμενο κώδικα"

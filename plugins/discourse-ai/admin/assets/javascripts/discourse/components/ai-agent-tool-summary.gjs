@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -15,6 +14,7 @@ export default class AiAgentToolSummary extends Component {
   @tracked showAllGroups = false;
   @tracked expandedGroups = new Set();
 
+  @cached
   get groups() {
     return groupAgentTools(this.args.tools).map((group) => {
       const expanded = this.expandedGroups.has(group.id);
@@ -27,6 +27,7 @@ export default class AiAgentToolSummary extends Component {
         ...group,
         expanded,
         count,
+        unavailableCount: group.tools.filter((tool) => tool.unavailable).length,
         names: new Intl.ListFormat(I18n.currentBcp47Locale, {
           type: "unit",
         }).format(tools.map((tool) => tool.name)),
@@ -34,14 +35,30 @@ export default class AiAgentToolSummary extends Component {
     });
   }
 
+  @cached
+  get selectedTools() {
+    return this.args.tools.filter((tool) => !tool.assignmentOnly);
+  }
+
+  get mcpToolCount() {
+    return this.selectedTools.filter((tool) => tool.mcpServer).length;
+  }
+
+  get localGroups() {
+    return this.groups.filter((group) => !group.mcpServer);
+  }
+
   get visibleGroups() {
-    return this.showAllGroups
-      ? this.groups
-      : this.groups.slice(0, VISIBLE_GROUPS);
+    const localGroups = this.localGroups;
+    return [
+      ...localGroups.slice(0, VISIBLE_GROUPS),
+      ...this.groups.filter((group) => group.mcpServer),
+      ...(this.showAllGroups ? localGroups.slice(VISIBLE_GROUPS) : []),
+    ];
   }
 
   get remainingGroups() {
-    return Math.max(this.groups.length - VISIBLE_GROUPS, 0);
+    return Math.max(this.localGroups.length - VISIBLE_GROUPS, 0);
   }
 
   get forcedToolNames() {
@@ -69,11 +86,19 @@ export default class AiAgentToolSummary extends Component {
   <template>
     <AdminConfigAreaCard class="ai-agent-tool-summary">
       <:header>
-        {{#if @tools.length}}
-          {{i18n
-            "discourse_ai.ai_agent.tool_summary.count"
-            count=@tools.length
-          }}
+        {{#if this.selectedTools.length}}
+          <span class="ai-agent-tool-summary__selection">
+            <span>{{i18n
+                "discourse_ai.ai_agent.tool_summary.count"
+                count=this.selectedTools.length
+              }}</span>
+            {{#if this.mcpToolCount}}
+              <span class="ai-agent-tool-summary__mcp-count">{{i18n
+                  "discourse_ai.ai_agent.tool_summary.includes_mcp"
+                  count=this.mcpToolCount
+                }}</span>
+            {{/if}}
+          </span>
         {{else}}
           {{i18n "discourse_ai.ai_agent.tool_summary.empty"}}
         {{/if}}
@@ -90,11 +115,28 @@ export default class AiAgentToolSummary extends Component {
         {{#if @tools.length}}
           <div class="ai-agent-tool-summary__groups">
             <dl class="ai-agent-tool-summary__group-list">
-              {{#each this.visibleGroups as |group|}}
+              {{#each this.visibleGroups key="id" as |group|}}
                 <div class="ai-agent-tool-summary__group">
-                  <dt>{{group.name}} · {{group.tools.length}}</dt>
+                  <dt>
+                    {{group.name}}
+                    {{#unless group.assignmentOnly}}
+                      ·
+                      {{group.tools.length}}{{/unless}}
+                  </dt>
                   <dd>
-                    {{group.names}}
+                    {{#if group.assignmentOnly}}
+                      {{i18n "discourse_ai.ai_agent.tools_modal.mcp_no_tools"}}
+                    {{else}}
+                      {{group.names}}
+                    {{/if}}
+                    {{#if group.unavailableCount}}
+                      <span>
+                        {{i18n
+                          "discourse_ai.ai_agent.tool_summary.unavailable"
+                          count=group.unavailableCount
+                        }}
+                      </span>
+                    {{/if}}
                     {{#if group.count}}
                       <DButton
                         aria-expanded={{if group.expanded "true" "false"}}
@@ -130,9 +172,10 @@ export default class AiAgentToolSummary extends Component {
               />
             {{/if}}
           </div>
+        {{/if}}
 
+        {{#if this.selectedTools.length}}
           <div class="ai-agent-tool-summary__settings">
-            {{yield to="contextCost"}}
             {{#if this.forcedToolNames}}
               <div class="ai-agent-tool-summary__forced">
                 {{i18n
@@ -159,6 +202,10 @@ export default class AiAgentToolSummary extends Component {
                 @icon="circle-question"
               />
             </div>
+          </div>
+
+          <div class="ai-agent-tool-summary__context-cost">
+            {{yield to="contextCost"}}
           </div>
         {{else}}
           {{yield to="contextCost"}}

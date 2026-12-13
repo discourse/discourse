@@ -1410,10 +1410,12 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
         expect(options.map { |option| option[:feature_name] }.first(4)).to eq(
           %w[bot context_compression context_compression bot],
         )
-        protected_request = prompts[3].messages.select { |message| message[:type] == :user }.last
-        expect(Array(protected_request[:content])).to include(
-          "Remember QUARTZ-OTTER-731 and read",
-          DiscourseAi::Agents::Bot::TOKEN_BUDGET_FINAL_ANSWER_HINT,
+        final_user_messages = prompts[3].messages.select { |message| message[:type] == :user }
+        expect(final_user_messages.last(2)).to match(
+          [
+            a_hash_including(content: "Remember QUARTZ-OTTER-731 and read"),
+            a_hash_including(content: DiscourseAi::Agents::Bot::TOKEN_BUDGET_FINAL_ANSWER_HINT),
+          ],
         )
         reply = Post.where(user_id: ai_agent.user_id).order(:id).last
         checkpoint = reply.post_custom_prompt.custom_prompt.first

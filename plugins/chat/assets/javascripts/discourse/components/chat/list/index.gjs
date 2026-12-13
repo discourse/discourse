@@ -1,25 +1,15 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
+import { action } from "@ember/object";
 import { modifier } from "ember-modifier";
 import discourseDebounce from "discourse/lib/debounce";
 import isElementInViewport from "discourse/lib/is-element-in-viewport";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
 import { CHAT_INPUT_DELAY } from "discourse/plugins/chat/discourse/lib/chat-constants";
 import EmptyState from "./empty-state.gjs";
 import Item from "./item.gjs";
 
 export default class List extends Component {
-  loadMore = modifier((element) => {
-    this.intersectionObserver = new IntersectionObserver(() =>
-      this.loadCollection()
-    );
-    this.intersectionObserver.observe(element);
-
-    return () => {
-      this.intersectionObserver.disconnect();
-    };
-  });
-
   // Re-runs when the collection is swapped (e.g. on filter change) so the new
   // one loads even if the container size stays the same.
   fill = modifier((element, [collection]) => {
@@ -48,6 +38,13 @@ export default class List extends Component {
       return filterFn(collection.items);
     } else {
       return collection.items;
+    }
+  }
+
+  @action
+  loadMore(entry) {
+    if (entry.isIntersecting) {
+      this.loadCollection();
     }
   }
 
@@ -80,7 +77,14 @@ export default class List extends Component {
         {{/each}}
       </div>
 
-      <div {{this.loadMore}}>
+      <div
+        aria-hidden="true"
+        {{dObserveIntersection
+          this.loadMore
+          threshold=0
+          isLoading=@collection.loading
+        }}
+      >
         <br />
       </div>
 

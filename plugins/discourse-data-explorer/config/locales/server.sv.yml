@@ -39,6 +39,7 @@ sv:
       draft_used: "Frågeutkastet har redan använts eller håller på att sparas. Skapa ett nytt utkast."
       generation_failed: "Frågan kunde inte genereras. Försök igen eller omformulera din begäran."
       creation_failed: "Frågan kunde inte sparas. Ingen fråga skapades."
+      unavailable_prompt: "Det går inte att skapa Data Explorer-frågor i den här konversationen. Orsak: %{reason} När en administratör ber dig skapa en Data Explorer-fråga ska du berätta den här orsaken. Säg inte bara att du saknar ett verktyg och hänvisa inte till Data Explorer utan att förklara varför."
       availability:
         available: "Det går att skapa frågor i Data Explorer. De måste godkännas innan de sparas."
         restricted: "Det går inte att skapa frågor i Data Explorer på den här webbplatsen."

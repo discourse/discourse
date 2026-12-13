@@ -564,6 +564,7 @@ ru:
           other: "<span>%{commaSeparatedUsernames} и еще %{count} отреагировали с эмодзи </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Переключить панель инструментов"
+        rich_text: "Форматированный текст"
         italic_text: "текст, выделенный курсивом"
         bold_text: "Жирный"
         code_text: "Код"

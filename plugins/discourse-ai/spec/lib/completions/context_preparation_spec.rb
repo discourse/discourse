@@ -698,6 +698,8 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
       prompt = history_prompt(repetitions: 10)
       protected_index = prompt.messages.length - 1
       prompt.push(type: :user, content: "Additional instructions")
+      retry_hint = { type: :user, content: DiscourseAi::Agents::Bot::TOOL_DISCOVERY_RETRY_HINT }
+      prompt.push(**retry_hint)
       prompt.push(type: :model, content: "I'll read the full record now.")
       prompt.push(type: :model, content: "The next step is a read.")
       prompt.push(type: :tool_call, id: "large", name: "read", content: '{"arguments":{}}')
@@ -715,7 +717,9 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
           described_class.new(llm).prepare!(prompt, protected_user_index: protected_index),
         ).to eq(:compressed)
         expect(summary_evidence(prompts)).to eq(expected_evidence)
-        expect(DiscourseAi::Completions::Prompt.text_only(prompt.messages.last)).to eq(
+        expect(prompt.messages.last).to eq(retry_hint)
+        expect(prompt.user_request_index).to eq(prompt.messages.length - 2)
+        expect(DiscourseAi::Completions::Prompt.text_only(prompt.messages[-2])).to eq(
           "What codeword?\nAdditional instructions",
         )
         expect(DiscourseAi::Completions::Prompt.new(messages: prompt.messages)).to eq(prompt)

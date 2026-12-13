@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

@@ -13,6 +13,9 @@ sq:
         close: "Mbyll"
       fold:
         to: "për"
+      liquid:
+        sections:
+          tags: "etiketat"
     user_api_key:
       authorize: "Autorizo"
       deny: "Anulo"
@@ -31,6 +34,7 @@ sq:
         access_permission_editor: "Redaktor"
         access_permission_owner: "Pronar"
         access_permission_remove: "Hiq"
+        grantee_removed: "Hequr %{name}"
     number:
       format:
         separator: "."
@@ -1154,6 +1158,22 @@ sq:
         rate_limit_error: "Arkivat e llogarisë mund të shkarkohen një herë në ditë, ju lutemi provoni sërish nesër."
       new_private_message: "Mesazh i ri"
       private_message: "Mesazh"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Vizita"
+        visit_days:
+          one: "%{formatted_number} ditë"
+          other: "%{formatted_number} ditë"
+        replies: "Përgjigjet"
+        more_groups: "+%{count} tjetër"
+        featured_topic_replies:
+          one: "%{formatted_number} përgjigje"
+          other: "%{formatted_number} përgjigje"
+        featured_topic_likes:
+          one: "%{formatted_number} pëlqim"
+          other: "%{formatted_number} pëlqime"
       private_messages: "Mesazhet"
       upcoming_changes:
         for_user:

@@ -76,14 +76,10 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_HEADLESS_SHELL: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_NODE_READ_FAST: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_REUSE_PAGE: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
-      PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
 
     strategy:
@@ -310,25 +306,21 @@ jobs:
             exit 1
           fi
 
-      - name: Install Playwright
+      - name: Prepare Chromium
         if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        run: |
-          if [[ "${{ matrix.build_type }}" == system ]]; then
-            pnpm exec playwright install chromium
-          else
-            pnpm playwright-install
-          fi
+        run: bundle exec mini_capybara_driver install chromium --headless-shell
 
       - name: Precompile the JS bundles
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'
         run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
 
-      - name: Deploy Playwright outside node_modules
+      - name: Stage the system test source map reader
         if: matrix.build_type == 'system'
         run: |
-          pnpm deploy --filter @discourse/playwright-runner --prod tmp/playwright
-          echo "PLAYWRIGHT_CLI_EXECUTABLE_PATH=$PWD/tmp/playwright/node_modules/.bin/playwright" >> $GITHUB_ENV
-          echo "NODE_PATH=$PWD/tmp/playwright/node_modules${NODE_PATH:+:$NODE_PATH}" >> $GITHUB_ENV
+          mkdir -p tmp/system-test/node_modules
+          source_map_path=$(cd frontend/discourse && node -p 'require("path").dirname(require.resolve("source-map-js/package.json"))')
+          cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
+          echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
 
       # Drop node_modules to match production
       - name: Remove node_modules
@@ -435,6 +427,7 @@ jobs:
             tmp/capybara/*.png
             tmp/capybara/*.zip
             tmp/capybara/*.webm
+            tmp/capybara/*-trace.json
 
       - name: Check for flaky tests report
         id: check-flaky-spec-report
@@ -519,7 +512,6 @@ jobs:
           fi
 
       - name: Merge failed system test artifacts
-        id: merge-failed-system-test-artifacts
         if: steps.check-artifacts.outputs.has_failed_system == 'true'
         uses: actions/upload-artifact/merge@v7
         with:
@@ -528,46 +520,9 @@ jobs:
           delete-merged: true
 
       - name: Merge flaky test reports
-        id: merge-flaky-test-reports
         if: steps.check-artifacts.outputs.has_flaky == 'true'
         uses: actions/upload-artifact/merge@v7
         with:
           name: flaky-test-reports
           pattern: flaky-test-reports-*
           delete-merged: true
-
-      - name: Notify Patch Triage about flaky tests
-        if: steps.merge-flaky-test-reports.outputs.artifact-id != ''
-        continue-on-error: true
-        env:
-          PATCH_TRIAGE_FLAKY_TEST_REPORT_URL: ${{ secrets.PATCH_TRIAGE_FLAKY_TEST_REPORT_URL }}
-          PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET: ${{ secrets.PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET }}
-          REPORT_ARTIFACT_ID: ${{ steps.merge-flaky-test-reports.outputs.artifact-id }}
-          SCREENSHOT_ARTIFACT_ID: ${{ steps.merge-failed-system-test-artifacts.outputs.artifact-id }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "$PATCH_TRIAGE_FLAKY_TEST_REPORT_URL" || -z "$PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET" ]]; then
-            echo "::warning::Patch Triage flaky-test delivery secrets are not configured; skipping notification"
-            exit 0
-          fi
-
-          payload=$(jq -nc '
-            {
-              repository: env.GITHUB_REPOSITORY,
-              workflow_run_id: (env.GITHUB_RUN_ID | tonumber),
-              run_attempt: (env.GITHUB_RUN_ATTEMPT | tonumber),
-              report_artifact_id: (env.REPORT_ARTIFACT_ID | tonumber)
-            } + if env.SCREENSHOT_ARTIFACT_ID == "" then {} else {
-              screenshot_artifact_id: (env.SCREENSHOT_ARTIFACT_ID | tonumber)
-            } end')
-
-          curl --fail-with-body \
-            --retry 3 \
-            --retry-all-errors \
-            --connect-timeout 5 \
-            --max-time 30 \
-            --header "Content-Type: application/json" \
-            --header "Authorization: Bearer $PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET" \
-            --data-binary "$payload" \
-            "$PATCH_TRIAGE_FLAKY_TEST_REPORT_URL"

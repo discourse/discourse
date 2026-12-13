@@ -245,7 +245,7 @@ class Category < ActiveRecord::Base
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
           WITH RECURSIVE ancestors(category_id) AS (
-            SELECT ?
+            SELECT ?::integer
             UNION
             SELECT parent_category_id
             FROM categories, ancestors

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-target";
 
 declare const noop: () => void;

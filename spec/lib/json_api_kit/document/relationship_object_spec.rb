@@ -38,9 +38,11 @@ RSpec.describe JsonApiKit::Document::RelationshipObject do
       topics_resource.fields(guardian:),
       type: "topics",
       namespace:,
+      addressable:,
     )
   end
   let(:namespace) { nil }
+  let(:addressable) { true }
   let(:name) { "posts" }
   let(:linkage) { JsonApiKit::Linkage::ToOne.new([record]) }
   let(:relationship_url) { "https://example.com/api/topics/#{topic.id}/relationships/posts" }
@@ -110,6 +112,22 @@ RSpec.describe JsonApiKit::Document::RelationshipObject do
           self: "https://example.com/api/data-explorer/topics/#{topic.id}/relationships/posts",
           related: "https://example.com/api/data-explorer/topics/#{topic.id}/posts",
         )
+      end
+    end
+
+    context "when the owner is not addressable" do
+      let(:addressable) { false }
+
+      it "renders only the linkage without links" do
+        expect(relationship_object.to_h).to eq(data: { type: "users", id: author.id.to_s })
+      end
+
+      context "when the to-one linkage is empty" do
+        let(:linkage) { JsonApiKit::Linkage::ToOne.new([]) }
+
+        it "keeps the null data member without links" do
+          expect(relationship_object.to_h).to eq(data: nil)
+        end
       end
     end
 

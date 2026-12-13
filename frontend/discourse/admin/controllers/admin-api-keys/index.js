@@ -4,12 +4,24 @@ import { action } from "@ember/object";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 export default class AdminApiKeysIndexController extends Controller {
+  @tracked asc = null;
+  @tracked order = null;
   @tracked username = null;
 
-  queryParams = ["username"];
+  queryParams = ["username", "order", "asc"];
+
+  get activeOrder() {
+    return this.order === "created_at" || this.order === "last_used_at"
+      ? this.order
+      : "created_at";
+  }
 
   get filteredUsername() {
     return this.username?.trim() || null;
+  }
+
+  get isAscending() {
+    return this.asc === true || this.asc === "true";
   }
 
   @action
@@ -18,6 +30,18 @@ export default class AdminApiKeysIndexController extends Controller {
       await this.model.loadMore();
     } catch (error) {
       popupAjaxError(error);
+    }
+  }
+
+  @action
+  updateSort(column) {
+    if (this.activeOrder === column) {
+      const nextAsc = !this.isAscending;
+      this.order = column === "created_at" && !nextAsc ? null : column;
+      this.asc = nextAsc ? "true" : null;
+    } else {
+      this.order = column === "created_at" ? null : column;
+      this.asc = null;
     }
   }
 }

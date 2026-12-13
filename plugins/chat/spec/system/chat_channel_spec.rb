@@ -141,7 +141,9 @@ RSpec.describe "Chat channel" do
   context "with more than one page of message history" do
     fab!(:history) do
       authors = Fabricate.times(2, :user)
-      Array.new(50) do |index|
+      # Keep some history unloaded even if the scroller prefetches a page before
+      # positioning the initial 25 newer messages around the anchor.
+      Array.new(76) do |index|
         # Keep adjacent messages ungrouped so the history fills the scroller.
         Fabricate(:chat_message, chat_channel: channel_1, user: authors[index % authors.size])
       end
@@ -153,9 +155,12 @@ RSpec.describe "Chat channel" do
       unloaded_message = Fabricate(:chat_message, chat_channel: channel_1)
       channel_1.update!(last_message: unloaded_message)
       chat_page.visit_channel(channel_1, message_id: message_1.id)
+      expect(channel_page).to have_message_in_view(message_1)
       expect(channel_page.messages).to have_no_message(id: unloaded_message.id)
 
-      channel_page.send_message
+      sent_message = channel_page.send_message
+
+      expect(channel_page.messages).to have_message(text: sent_message, persisted: true)
       expect(channel_page.messages).to have_message(id: unloaded_message.id)
     end
 
@@ -178,8 +183,8 @@ RSpec.describe "Chat channel" do
       channel_1.membership_for(current_user).update!(last_read_message: message_1)
       chat_page.visit_channel(channel_1)
 
-      expect(page).to have_css("[data-id='#{history.first.id}']")
-      expect(page).to have_no_css("[data-id='#{history.last.id}']")
+      expect(channel_page).to have_message_in_view(message_1)
+      expect(channel_page.messages).to have_no_message(id: history.last.id)
     end
 
     it "holds a new message behind the scroll-to-bottom arrow while newer history is unloaded" do

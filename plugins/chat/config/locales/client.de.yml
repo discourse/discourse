@@ -12,12 +12,17 @@ de:
           chat: Chat
         sections:
           chat_general: "Allgemein"
+          chat_access: "Zugriff und Berechtigungen"
+          chat_messages: "Nachrichten und Bearbeitung"
+          chat_moderation: "Moderation und Ratenbegrenzungen"
+          chat_retention: "Aufbewahrung und Archivierung"
         units:
           messages:
             one: "Senden"
             other: "Nachrichten"
         chat_preferred_index:
           channels: "Kanäle"
+          direct_messages: "Direktnachrichten"
           my_threads: "Meine Threads"
         chat_archive_destination_topic_status:
           archived: "Archiviert"
@@ -33,6 +38,7 @@ de:
       logs:
         staff_actions:
           actions:
+            chat_bot_discoverability_change: "Auffindbarkeit des Chat-Bots geändert"
             chat_channel_status_change: "Chat-Kanal-Status geändert"
             chat_channel_delete: "Chat-Kanal gelöscht"
             chat_auto_remove_membership: "Mitgliedschaften werden automatisch aus den Kanälen entfernt"
@@ -57,6 +63,8 @@ de:
           one: "%{formatted_number} Chat-Nachricht"
           other: "%{formatted_number} Chat-Nachrichten"
     chat:
+      new_chat: "Neuer Chat"
+      homepage_option: "Chat-Kanal"
       edit_category:
         tab_title: "Chat"
         channel: "Kanal"
@@ -86,13 +94,21 @@ de:
       pinned_messages:
         title: "Angeheftete Nachrichten"
         close: "Angeheftete Nachrichten schließen"
+        dismiss: "Angehefteten Banner für mich verwerfen"
+        show: "Angehefteten Banner anzeigen"
         pinned_by_you: "Angeheftet von dir"
         pinned_by_user: "Angeheftet von %{username}"
+        message_unpinned: "Nachricht losgelöst"
       pinned_bar:
         title: "Angeheftet"
+        jump_to_pinned: "Zur angehefteten Nachricht springen"
       no_pinned_messages: "Keine angehefteten Nachrichten in diesem Kanal."
       pin_message: "Nachricht anheften"
       unpin_message: "Nachricht loslösen"
+      broadcast_to_channel: "An #%{channelName} senden"
+      remove_broadcast_from_channel: "Aus #%{channelName} entfernen"
+      broadcast_to_dm: "Auch in Haupt-DM senden"
+      remove_broadcast_from_dm: "Aus Haupt-DM entfernen"
       pinned: "Angeheftet"
       browse_all_channels: "Alle Kanäle durchsuchen"
       see_in: "Ansehen in"
@@ -109,6 +125,7 @@ de:
           other: "Bist du sicher, dass du diese %{count} Nachrichten löschen willst?"
       channel_settings:
         title: "Kanaleinstellungen"
+        page_title: "Einstellungen für %{channel}"
         star_channel: "Kanal mit Sternchen markieren"
         unstar_channel: "Sternchen von Kanal entfernen"
         close_channel: "Kanal schließen"
@@ -119,6 +136,16 @@ de:
         delete_channel: "Kanal löschen"
         danger_zone:
           title: "Gefahrenzone"
+          archive_title: "Diesen Kanal archivieren"
+          archive_description: "Die Nachrichten dieses Kanals in ein Thema verschieben und den Kanal schreibgeschützt machen."
+          close_title: "Diesen Kanal schließen"
+          close_description: "Verhindere, dass Mitglieder neue Nachrichten senden. Du kannst den Kanal jederzeit wieder öffnen."
+          open_title: "Diesen Kanal wieder öffnen"
+          open_description: "Mitgliedern wieder erlauben, in diesem Kanal Nachrichten zu senden."
+          delete_title: "Diesen Kanal löschen"
+          delete_description: "Nach dem Löschen können dieser Kanal und alle seine Nachrichten nicht wiederhergestellt werden."
+          leave_title: "Diesen Kanal verlassen"
+          leave_description: "Du erhältst keine Nachrichten und Benachrichtigungen mehr aus diesem Kanal. Du kannst jederzeit wieder beitreten."
         join_channel: "Kanal beitreten"
         leave_channel: "Kanal verlassen"
         leave_groupchat_info: "Wenn du den Gruppenchat verlässt, hast du keinen Zugriff mehr darauf und erhältst keine Benachrichtigungen mehr. Um wieder teilzunehmen, musst du von einem Mitglied des Gruppenchats erneut eingeladen werden."
@@ -163,6 +190,8 @@ de:
       muted: "stummgeschaltet"
       joined: "beigetreten"
       empty_state:
+        direct_message_cta: "Direktnachricht oder Gruppenchat starten"
+        direct_message: "Du kannst auch eine Direktnachricht oder einen Gruppenchat mit einem oder mehreren Benutzern beginnen."
         title: "Keine Kanäle gefunden"
         my_threads: "Du hast noch keine Threads. Threads, an denen du teilnimmst, werden hier angezeigt."
       email_frequency:
@@ -316,8 +345,11 @@ de:
         read_only: "Der Kanal ist schreibgeschützt, du kannst im Moment keine neuen Nachrichten senden."
       placeholder_silenced: "Du kannst derzeit keine Nachrichten senden."
       remove_upload: "Datei löschen"
+      preview_upload: "Vorschau von %{filename} anzeigen"
       react: "Mit Emoji reagieren"
       reply: "Antworten"
+      message_actions: "Nachrichtenaktionen"
+      more_message_actions: "Weitere Nachrichtenaktionen"
       edit: "Bearbeiten"
       copy_link: "Link kopieren"
       copy_text: "Text kopieren"
@@ -325,6 +357,8 @@ de:
       message_too_long: "Nachricht ist zu lang. Nachrichten dürfen maximal %{count} Zeichen lang sein."
       retry_staged_message:
         title: "Netzwerkfehler"
+        rate_limited_title: "Zu viele Nachrichten"
+        rate_limited_waiting: "Zu viele Nachrichten, warte einen Moment"
         action: "Erneut senden?"
       bookmark_message: "Lesezeichen"
       bookmark_message_edit: "Lesezeichen bearbeiten"
@@ -344,6 +378,7 @@ de:
         other: "%{count} neue Nachrichten"
       sound:
         title: "Desktop-Chat-Benachrichtigungston"
+        preview: "Eine Vorschau des ausgewählten Sounds abspielen"
       sounds:
         none: "Keiner"
         classic: "Klassisch und schlicht"
@@ -364,6 +399,7 @@ de:
       uploaded_files:
         one: "%{count} Datei"
         other: "%{count} Dateien"
+      youtube: "YouTube"
       you_flagged: "Du hast diese Nachricht markiert"
       exit: "Chat verlassen"
       channel_status:
@@ -417,6 +453,7 @@ de:
           search: Suche
         remove_member: "Entfernen"
         members_title: "%{channel} mitglieder"
+        preferences_title: "Einstellungen für %{channel}"
       new_message_modal:
         title: Nachricht senden
         add_user_long: <kbd>Umschalt + Klick</kbd> oder <kbd>Umschalt + Eingabe</kbd><span>@%{username} hinzufügen</span>
@@ -463,6 +500,7 @@ de:
         empty_state:
           title: "Dies ist der Anfang von %{channelName}"
           joined_title: "Du bist der Erste in %{channelName}"
+          direct_message_title: "Unterhaltung mit %{name} beginnen"
           guest_tip: "Du liest als Gast mit. Die Unterhaltung beginnt in dem Moment, in dem Mitglieder Beiträge posten — mach mit, um einer von ihnen zu sein."
           joined_tip: "Sei der Erste, der einen Beitrag veröffentlicht und die Unterhaltung startet."
           members_here:
@@ -528,6 +566,11 @@ de:
         type: "Chat-Nachricht"
         message_in_channel: "Kanal"
       reactions:
+        add: "Mit %{emoji} reagieren"
+        remove: "Entferne deine %{emoji}-Reaktion"
+        counted:
+          one: "%{emoji}-Reaktion, %{count} Person"
+          other: "%{emoji}-Reaktion, %{count} Personen"
         only_you: "<span>Du hast mit reagiert mit </span>:%{emoji}:"
         you_and_single_user: "<span>Du und %{username} habt reagiert mit </span>:%{emoji}:"
         you_and_multiple_users: "<span>Du, %{commaSeparatedUsernames} und %{username} habt reagiert mit </span>:%{emoji}:"
@@ -544,15 +587,22 @@ de:
           one: "<span>%{commaSeparatedUsernames} und %{count} andere Person reagierten mit </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} und %{count} andere Personen reagierten mit </span>:%{emoji}:"
       composer:
+        formatting: "Formatierung"
         toggle_toolbar: "Symbolleiste umschalten"
+        formatting_bar: "Formatierungsleiste"
+        rich_text: "Rich Text"
         italic_text: "hervorgehobener Text"
         bold_text: "fett gedruckter Text"
         code_text: "Code-Text"
         send: "Senden"
+        broadcast_label: "Auch an #%{channelName} senden"
+        broadcast_label_dm: "Auch in der Haupt-DM senden"
       quote:
         original_channel: 'Ursprünglich gesendet in <a href="%{channelLink}">%{channel}</a>'
         copy_success: "Chat-Zitat in die Zwischenablage kopiert"
         default_thread_title: "Thread"
+        transcript_label: "Abschrift"
+        transcript_region: "Abschrift aus %{channel}"
       notification_levels:
         never: "Niemals"
         mention: "Nur für Erwähnungen"
@@ -573,6 +623,12 @@ de:
         muted_until_hint: "bis %{until}"
         mute_options:
           "off": "Aus"
+          15_minutes: "Für 15 Minuten"
+          1_hour: "Für 1 Stunde"
+          8_hours: "Für 8 Stunden"
+          24_hours: "Für 24 Stunden"
+          until_unmuted: "Bis ich die Stummschaltung aufhebe"
+          current: "Bis %{until}"
         threading_enabled: "Aktiviert"
         threading_disabled: "Deaktiviert"
         muted_on: "An"
@@ -597,6 +653,7 @@ de:
         short_title: Suche
         title: Chats durchsuchen
         aria_label: "Zur Chatsuche wechseln"
+        channel_aria_label: "Diesen Kanal durchsuchen"
         no_results: "Keine Ergebnisse gefunden"
         sort:
           relevance: "Relevanz"
@@ -607,21 +664,39 @@ de:
       direct_messages:
         title: "DN"
         aria_label: "Zu Direktnachrichten wechseln"
+        new: "Neue Direktnachricht"
         new_group: "Neuer Gruppenchat"
         create: "Los"
         leave: "Kanal verlassen"
         close: "Kanal schließen"
         cannot_create: "Du kannst leider keine Direktnachrichten senden."
       channel_list:
+        apply_filters: "Filter auf Kanäle anwenden"
         title: "Kanäle"
         aria_label: "Zur Kanalliste wechseln"
         options:
+          title: "Optionen der Kanalliste"
           filter: "Filter"
+          sort: "Sortieren"
+          current_filter: "Filter: %{filter}"
+          current_sort: "Sortierung: %{sort}"
         filter:
+          title: "Kanäle filtern nach:"
           all: "Alle Kanäle"
+          active: "Nur aktive"
+          active_description: "Neue Aktivität in den letzten %{days} Tagen"
+          unread: "Ungelesene"
           mentions: "Erwähnungen"
         sort:
+          title: "Kanäle sortieren nach:"
+          alphabetical: "Alphabetisch"
+          recent_activity: "Letzte Aktivität"
           priority: "Priorität"
+          priority_description: "Erwähnungen, dann Ungelesenes, dann letzte Aktivität, jeweils alphabetisch sortiert"
+          priority_description_dms: "Erwähnungen, dann Ungelesenes, dann letzte Aktivität"
+        empty:
+          filtered: "Keine Kanäle entsprechen diesem Filter."
+          show_all: "Alle Kanäle anzeigen"
       incoming_webhooks:
         back: "Zurück"
         channel_placeholder: "Kanal auswählen"
@@ -702,6 +777,8 @@ de:
         notify_moderators: "Diese Nachricht erfordert die Aufmerksamkeit des Teams aus einem anderen, oben nicht aufgeführten Grund."
       flagging:
         action: "Nachricht melden"
+      anonymous_flagging:
+        description: "Um illegale Inhalte zu melden, wende dich bitte an <a href='mailto:%{email}?subject=Illegaler Inhalt: %{channel_title}&body=Diese Chat-Nachricht %{url} enthält illegalen Inhalt.'>%{email}</a>"
       thread:
         title: "Titel"
         view_thread: Thread aufrufen
@@ -709,6 +786,8 @@ de:
           one: "%{count} Antwort"
           other: "%{count} Antworten"
         label: Thread
+        broadcast_also_sent_to: "Gesendet an"
+        broadcast_sent_from_thread: "Aus Thread gesendet"
         close: "Thread schließen"
         original_message:
           started_by: "Gestartet von"
@@ -763,6 +842,11 @@ de:
           direct_html: '<span>%{username}</span> <span>hat dich in „%{channel}“ erwähnt</span>'
           other_plain: 'hat %{identifier} in „%{channel}“ erwähnt'
           other_html: '<span>%{username}</span> <span>hat %{identifier} in „%{channel}“ erwähnt</span>'
+        direct_message_chat_mention:
+          direct: "hat dich in einer Direktnachricht erwähnt"
+          direct_html: "<span>%{username}</span> <span>hat dich in einer Direktnachricht erwähnt</span>"
+          other_plain: "hat %{identifier} in einer Direktnachricht erwähnt"
+          other_html: "<span>%{username}</span> <span>hat %{identifier} in einer Direktnachricht erwähnt</span>"
         chat_message: "Neue Chat-Nachricht"
         chat_quoted: "%{username} hat deine Chat-Nachricht zitiert"
       titles:
@@ -806,6 +890,7 @@ de:
           composer_bold: "%{shortcut} Fett (nur Composer)"
           composer_italic: "%{shortcut} Kursiv (nur Composer)"
           composer_code: "%{shortcut} Code (nur Composer)"
+          composer_formatting_bar: "%{shortcut} Formatierungsleiste umschalten (nur Editor)"
           drawer_toggle: "%{shortcut} Chat-Bereich öffnen/schließen"
           drawer_close: "%{shortcut} Chat-Bereich schließen"
           mark_all_channels_read: "%{shortcut} Alle Kanäle als gelesen markieren"
@@ -832,6 +917,9 @@ de:
         chat:
           title: Chat
     sidebar:
+      start_new_dm:
+        text: DM oder Gruppenchat starten
+        title: Neue Direktnachricht oder neuer Gruppenchat
       panels:
         chat:
           label: "Chat"
@@ -843,6 +931,7 @@ de:
         "action:chat_approval": "Chat-Genehmigung"
         "trigger:chat_message_created": "Chat-Nachricht erstellt"
       node_descriptions:
+        "action:send_chat_message": "Sende eine Nachricht an einen Chat-Kanal oder eine Direktnachricht an einen oder mehrere Benutzer"
         "action:chat_approval": "Eine Genehmigungsanfrage an einen Chat-Kanal senden und auf eine Antwort warten"
         "trigger:chat_message_created": "Wird ausgelöst, wenn eine neue Chat-Nachricht erstellt wird"
       chat_message_created:
@@ -852,19 +941,38 @@ de:
         target: "Senden an"
         targets:
           channel: "Kanal"
+          user: "Benutzer (je eine Direktnachricht)"
+          group: "Gruppe (eine Direktnachricht mit allen)"
         channel_id: "Kanal"
+        thread_id: "Thread-ID"
+        thread_id_description: "In diesem Thread statt im Hauptkanal antworten. Leer lassen, um im Kanal zu posten."
         target_usernames: "Empfänger"
+        target_usernames_description: "Benutzer, denen die Nachricht gesendet wird. Verwende einen Ausdruck wie $trigger.user.username, um sie aus jedem Element auszuwählen."
         message: "Nachricht"
         actor_username: "Absender"
+        actor_username_description: "Nachrichten werden als dieser Benutzer gesendet und für alle sichtbar von ihm verfasst. Beim Senden an einen Kanal muss der Benutzer Mitglied dieses Kanals sein."
       chat_approval:
         message: "Nachricht"
         buttons: "Buttons"
+        buttons_description: "Füge zwischen einer und zehn Antwortschaltflächen hinzu."
+        add_button: "Schaltfläche hinzufügen"
+        label: "Bezeichnung"
+        label_description: "Der auf der Schaltfläche angezeigte Text."
+        label_placeholder: "Bezeichnung der Schaltfläche"
         value: "Wert"
+        value_description: "Der Wert, den der Workflow zurückgibt, wenn auf diese Schaltfläche geklickt wird."
+        value_placeholder: "Zurückgegebener Wert"
         style: "Stil"
+        style_description: "Wähle einen Schaltflächenstil oder lasse das Feld leer, um das Standardaussehen der Chat-Schaltflächen beizubehalten."
+        style_none: "Kein Stil"
         style_default: "Standard"
         style_primary: "Primär"
+        style_danger: "Gefahr"
         style_success: "Erfolg"
+        style_flat: "Flach"
+        style_transparent: "Transparent"
         icon: "Symbol"
+        icon_description: "Wähle ein Symbol, das vor der Bezeichnung der Schaltfläche angezeigt wird."
         approve_label: "Bezeichnung der Schaltfläche „Genehmigen“"
         approve_label_description: "Wird standardmäßig auf „Genehmigen“ gesetzt, wenn das Feld leer bleibt."
         deny_label: "Bezeichnung der Schaltfläche „Ablehnen“"
@@ -875,5 +983,6 @@ de:
         timeout_minutes_description: "Leer lassen, wenn keine Zeitüberschreitung gewünscht ist."
         timeout_action: "Bei Zeitüberschreitung"
         timeout_action_description: "Was passiert, wenn die Zeit für die Genehmigung überschritten wird."
+        timeout_action_continue: "Workflow fortsetzen"
         timeout_action_deny: "Fortsetzen als abgelehnt"
         timeout_action_fail: "Fehlschlagen des Workflows"

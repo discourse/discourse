@@ -6,7 +6,6 @@ RSpec.describe "Admin AI agent configuration" do
   let(:form) { PageObjects::Components::FormKit.new("form") }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:agent_editor_page) { PageObjects::Pages::AdminAiAgent.new }
-  let(:mcp_tool_selector_modal) { PageObjects::Modals::AiAgentMcpToolSelector.new }
 
   include_context "with AI bot enabled"
 
@@ -346,58 +345,34 @@ RSpec.describe "Admin AI agent configuration" do
       )
 
     agent_editor_page.visit_edit(agent)
-    agent_editor_page.select_mcp_server(mcp_server)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
+    agent_editor_page.set_mcp_tool(mcp_server, "search_issues", checked: true).apply_tools
 
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tool_count", count: 2),
+    expect(agent_editor_page).to have_selected_tool("Search issues")
+    expect(page).to have_css(
+      ".ai-agent-tool-summary__mcp-count",
+      text: I18n.t("js.discourse_ai.ai_agent.tool_summary.includes_mcp", count: 1),
     )
-
-    agent_editor_page.open_mcp_tool_selector("GitHub")
-
-    expect(mcp_tool_selector_modal).to be_open
-    expect(mcp_tool_selector_modal).to have_tool_selected("search_issues")
-    expect(mcp_tool_selector_modal).to have_tool_selected("create_issue")
-
-    mcp_tool_selector_modal.toggle_tool("create_issue")
-
-    expect(mcp_tool_selector_modal).to have_selection_summary(1, 2)
-
-    mcp_tool_selector_modal.click_primary_button
-
-    expect(mcp_tool_selector_modal).to be_closed
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tools", count: 1, total: 2),
-    )
-    expect(agent_editor_page).to have_mcp_server_action(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_edit_tools"),
-    )
-
     agent_editor_page.form.submit
 
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
-    wait_for do
-      agent
-        .reload
-        .ai_agent_mcp_servers
-        .find_by!(ai_mcp_server_id: mcp_server.id)
-        .selected_tool_names == ["search_issues"]
-    end
-
     agent_editor_page.visit_edit(agent)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
 
-    expect(agent_editor_page).to have_mcp_server_summary(
-      "GitHub",
-      I18n.t("js.discourse_ai.ai_agent.mcp_server_enabled_tools", count: 1, total: 2),
-    )
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "search_issues", checked: true)
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "create_issue", checked: false)
 
-    agent_editor_page.open_mcp_tool_selector("GitHub")
+    agent_editor_page.set_mcp_tool(mcp_server, "search_issues", checked: false).apply_tools
+    agent_editor_page.form.submit
 
-    expect(mcp_tool_selector_modal).to have_tool_selected("search_issues")
-    expect(mcp_tool_selector_modal).to have_tool_unselected("create_issue")
-    expect(mcp_tool_selector_modal).to have_selection_summary(1, 2)
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(agent)
+    agent_editor_page.open_tools
+    agent_editor_page.open_mcp_group(mcp_server)
+
+    expect(agent_editor_page).to have_mcp_tool(mcp_server, "search_issues", checked: false)
   end
 
   it "renders the new agent form when MCP servers exist" do

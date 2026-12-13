@@ -722,8 +722,15 @@ class UsersController < ApplicationController
       return render json: failed_json.merge(errors: [error])
     end
 
-    if User.where(staged: false).find_by_email(email).present?
+    existing_user = User.find_by_email(email)
+    if existing_user && !existing_user.staged?
       error = User.new.errors.full_message(:email, I18n.t(:"errors.messages.taken"))
+      return render json: failed_json.merge(errors: [error])
+    end
+
+    if !existing_user && SiteSetting.normalize_emails? &&
+         UserEmail.find_by_normalized(email).present?
+      error = User.new.errors.full_message(:email, I18n.t(:"user.email.alias_taken"))
       return render json: failed_json.merge(errors: [error])
     end
 
@@ -872,25 +879,48 @@ class UsersController < ApplicationController
              )
     elsif SiteSetting.hide_email_address_taken &&
           user.errors[:primary_email]&.include?(I18n.t("errors.messages.taken"))
-      server_session["user_created_message"] = activation.success_message
+      message = activation.success_message
+      server_session["user_created_message"] = message
+      session.delete(SessionController::ACTIVATE_USER_KEY)
+      server_session.delete(:authentication)
 
       existing_user = User.find_by_email(user.primary_email&.email)
       if !existing_user && SiteSetting.normalize_emails
-        existing_user =
-          UserEmail.find_by_normalized_email(user.primary_email&.normalized_email)&.user
+        existing_user = UserEmail.find_by_normalized(user.primary_email&.email)&.user
       end
       if existing_user
         Jobs.enqueue(:critical_user_email, type: "account_exists", user_id: existing_user.id)
       end
 
-      render json: { success: true, active: false, message: activation.success_message }
+      render json: { success: true, active: false, message: message }
     else
+      taken_message = I18n.t("errors.messages.taken")
+      email_alias_taken =
+        SiteSetting.normalize_emails? && user.errors[:primary_email]&.include?(taken_message) &&
+          User.find_by_email(user.primary_email&.email).nil? &&
+          UserEmail.find_by_normalized(user.primary_email&.email).present?
+
       errors = user.errors.to_hash
       errors[:email] = errors.delete(:primary_email) if errors[:primary_email]
 
+      full_messages =
+        if email_alias_taken
+          alias_message = I18n.t("user.email.alias_taken")
+          errors[:email] = errors[:email].map { |msg| msg == taken_message ? alias_message : msg }
+          user.errors.map do |err|
+            if err.attribute == :primary_email && err.message == taken_message
+              user.errors.full_message(:email, alias_message)
+            else
+              err.full_message
+            end
+          end
+        else
+          user.errors.full_messages
+        end
+
       render json: {
                success: false,
-               message: I18n.t("login.errors", errors: user.errors.full_messages.join("\n")),
+               message: I18n.t("login.errors", errors: full_messages.join("\n")),
                errors: errors,
                values: {
                  name: user.name,
@@ -1223,9 +1253,11 @@ class UsersController < ApplicationController
 
     if session_user_id = session[SessionController::ACTIVATE_USER_KEY]
       if user = User.where(id: session_user_id.to_i).first
-        @account_created[:username] = user.username
-        @account_created[:email] = user.email
-        @account_created[:show_controls] = !user.from_staged?
+        if !user.active?
+          @account_created[:username] = user.username
+          @account_created[:email] = user.email
+          @account_created[:show_controls] = !user.from_staged?
+        end
       end
     end
 
@@ -1490,10 +1522,34 @@ class UsersController < ApplicationController
         if usernames.blank?
           Group.search_groups(term, groups: groups, sort: :auto)
         else
-          groups.where(name: usernames).limit(limit)
+          groups.where("lower(groups.name) IN (?)", usernames).limit(limit)
         end
 
-      to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      if params[:include_groups] == "true" && params[:include_messageable_groups] == "true"
+        groups = groups.to_a
+        messageable_group_ids =
+          if groups.present?
+            Group.messageable(current_user).where(id: groups.map(&:id)).pluck(:id).to_set
+          else
+            Set.new
+          end
+
+        to_render[:groups] = groups.map do |m|
+          {
+            name: m.name,
+            full_name: m.full_name,
+            messageable:
+              messageable_group_ids.include?(m.id) && (!guardian.is_silenced? || m.staff?) &&
+                !!DiscoursePluginRegistry.apply_modifier(
+                  :guardian_can_send_private_message,
+                  target: m,
+                  user: current_user,
+                ),
+          }
+        end
+      else
+        to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      end
     end
 
     render json: to_render
