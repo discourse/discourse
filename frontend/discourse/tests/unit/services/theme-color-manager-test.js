@@ -34,6 +34,42 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     });
   }
 
+  test("backdrops follow the active color scheme between presentations", function (assert) {
+    const dark = meta.cloneNode();
+    dark.content = "#333";
+    dark.media = "all";
+    meta.media = "none";
+    meta.after(dark);
+    try {
+      dim("sheet");
+      assert.strictEqual(
+        meta.content,
+        "#fff",
+        "the inactive color is untouched"
+      );
+      assert.strictEqual(dark.content, "rgb(26,26,26)", "the dark color dims");
+
+      manager.removeThemeColorDimmingOverlay("sheet");
+      clock.tick(20);
+      assert.strictEqual(
+        dark.content,
+        "rgb(51,51,51)",
+        "the dark color returns"
+      );
+
+      dark.media = "none";
+      meta.media = "all";
+      dim("sheet");
+      assert.strictEqual(
+        meta.content,
+        "rgb(128,128,128)",
+        "the light color now dims"
+      );
+    } finally {
+      dark.remove();
+    }
+  });
+
   test("stacked backdrops dim the theme color in presentation order", function (assert) {
     const bottom = dim("bottom");
     dim("top", "rgba(255, 0, 0, 1)");

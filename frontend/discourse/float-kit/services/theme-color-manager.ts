@@ -9,7 +9,7 @@ type Overlay = {
 
 /** Blends sheet backdrops into the page color displayed by the browser. */
 export default class ThemeColorManager extends Service {
-  #meta: HTMLMetaElement | null = null;
+  #meta?: HTMLMetaElement;
   #underlyingColor: number[] | null = null;
   #overlays = new Map<string, Overlay>();
 
@@ -103,15 +103,15 @@ export default class ThemeColorManager extends Service {
       this.#render();
       if (!this.#overlays.size) {
         this.#underlyingColor = null;
-        this.#meta = null;
+        this.#meta = undefined;
       }
     }, 20);
   }
 
   #ensureThemeColorMeta() {
-    this.#meta ??= document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]'
-    );
+    this.#meta ??= Array.from(
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    ).find((tag) => !tag.media || window.matchMedia(tag.media).matches);
     if (!this.#meta) {
       this.#meta = document.createElement("meta");
       this.#meta.name = "theme-color";
