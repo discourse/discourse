@@ -1290,7 +1290,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
-  test("ignores swipe-out notifications after leaving open", function (assert) {
+  function openWithDetentChanges() {
     const calls = [];
     const controller = createController();
 
@@ -1299,6 +1299,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       swipe: false,
     });
     openController(controller);
+    return { controller, calls };
+  }
+
+  test("ignores swipe-out notifications after leaving open", function (assert) {
+    const { controller, calls } = openWithDetentChanges();
 
     controller.handleSwipeOut();
     controller.handleSwipeOut();
@@ -1316,14 +1321,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
   test("reports active detents at each accepted close stage", async function (assert) {
     const frames = stubAnimationFrames();
-    const calls = [];
-    const controller = createController();
-
-    controller.configure({
-      onActiveDetentChange: (detent) => calls.push(detent),
-      swipe: false,
-    });
-    openController(controller);
+    const { controller, calls } = openWithDetentChanges();
     controller.setSegment([1, 1]);
     await Promise.resolve();
     calls.length = 0;
@@ -1337,35 +1335,33 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
     await Promise.resolve();
 
-    assert.strictEqual(
-      calls.length,
-      2,
-      "dismissal and the queued manual rest each report once"
-    );
-    assert.true(
-      calls.every((detent) => detent === 0),
-      "each accepted close stage reports the dismissed detent"
+    assert.deepEqual(
+      calls,
+      [0, 0],
+      "dismissal and the queued manual rest each report zero once"
     );
 
     await frames.settle();
 
-    assert.strictEqual(
-      calls.length,
-      3,
+    assert.deepEqual(
+      calls,
+      [0, 0, 0],
       "closing travel reports its programmatic target"
     );
   });
 
+  function travelCallbacks(assert) {
+    return {
+      onActiveDetentChange: (detent) => assert.step(`active:${detent}`),
+      onTravel: () => assert.step("travel"),
+      onTravelRangeChange: ({ start, end }) =>
+        assert.step(`range:${start}-${end}`),
+    };
+  }
+
   test("queues resting segment notifications after travel", async function (assert) {
     const controller = createController();
-    const calls = [];
-
-    controller.configure({
-      onActiveDetentChange: (detent) => calls.push(`active:${detent}`),
-      onTravel: () => calls.push("travel"),
-      onTravelRangeChange: ({ start, end }) =>
-        calls.push(`range:${start}-${end}`),
-    });
+    controller.configure(travelCallbacks(assert));
 
     controller.setSegment([1, 1]);
     controller.notifyTravel(1);
@@ -1375,26 +1371,23 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       [1, 1],
       "the internal segment updates synchronously"
     );
-    assert.deepEqual(
-      calls,
+    assert.verifySteps(
       ["travel"],
       "travel is reported before queued segment notifications"
     );
 
     await Promise.resolve();
 
-    assert.deepEqual(
-      calls,
-      ["travel", "range:1-1", "active:1"],
+    assert.verifySteps(
+      ["range:1-1", "active:1"],
       "range and resting detent changes run in the following microtask"
     );
 
     controller.setSegment([1, 1]);
     await Promise.resolve();
 
-    assert.deepEqual(
-      calls,
-      ["travel", "range:1-1", "active:1"],
+    assert.verifySteps(
+      [],
       "an unchanged segment does not repeat public notifications"
     );
   });
@@ -1429,15 +1422,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     const frames = stubAnimationFrames();
     const controller = openController();
     await frames.settle();
-    const calls = [];
-
-    controller.configure({
-      onActiveDetentChange: (detent) => calls.push(`active:${detent}`),
-      onTravel: () => calls.push("travel"),
-      onTravelRangeChange: ({ start, end }) =>
-        calls.push(`range:${start}-${end}`),
-      swipe: false,
-    });
+    controller.configure({ ...travelCallbacks(assert), swipe: false });
     controller.animationTravel.animateToDetent = (detent) => {
       controller.setSegment([detent, detent]);
       controller.notifyTravel(detent);
@@ -1447,17 +1432,15 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     await settled();
     frames.flush();
 
-    assert.deepEqual(
-      calls,
+    assert.verifySteps(
       ["active:1", "travel"],
       "the programmatic detent is reported immediately before travel"
     );
 
     await Promise.resolve();
 
-    assert.deepEqual(
-      calls,
-      ["active:1", "travel", "range:1-1"],
+    assert.verifySteps(
+      ["range:1-1"],
       "the queued destination segment consumes the immediate notification"
     );
 
@@ -1465,8 +1448,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     controller.setSegment([0, 0]);
     await Promise.resolve();
 
-    assert.deepEqual(
-      calls.slice(-3),
+    assert.verifySteps(
       ["range:0-1", "range:0-0", "active:0"],
       "manual resting changes notify before the travel lifecycle completes"
     );
@@ -1501,16 +1483,8 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   });
 
   test("a no-dimension travel retains suppression until its destination settles", async function (assert) {
-    const calls = [];
-    const controller = createController();
-
-    controller.configure({
-      onActiveDetentChange: (detent) => calls.push(detent),
-      swipe: false,
-    });
-
     const frames = stubAnimationFrames();
-    openController(controller);
+    const { controller, calls } = openWithDetentChanges();
     await frames.settle();
     controller.stepToDetent(1);
     await frames.settle();
