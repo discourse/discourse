@@ -107,6 +107,11 @@ function parseDate(date: DateArg) {
   return moment(date as MomentInput);
 }
 
+// Pikaday shows the browser-local day, so keep the date's own calendar day.
+function toPikadayDate(date: DateArg) {
+  return parseDate(date).local(true).toDate();
+}
+
 function toggleHasValueClass(input: HTMLInputElement, value: string) {
   input.classList.toggle("--has-value", !!value);
 }
@@ -151,15 +156,9 @@ export default class DDateInput extends Component<DDateInputSignature> {
         return;
       }
 
-      if (date) {
-        this.#picker.setDate(parseDate(date), true);
-      }
-
+      // Pikaday clamps the date to the current minimum.
       this.#picker.setMinDate(relativeDate);
-
-      if (!date) {
-        this.#picker.setDate(null);
-      }
+      this.#picker.setDate(date ? parseDate(date) : null, true);
     }
   );
 
@@ -191,7 +190,11 @@ export default class DDateInput extends Component<DDateInputSignature> {
   onChangeDate(event: Event) {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
-    this.#handleSelection(input.value);
+
+    // Pikaday parses committed calendar edits with the format.
+    if (this.useNativePicker || !input.value) {
+      this.#handleSelection(input.value);
+    }
   }
 
   #loadPicker(element: HTMLElement) {
@@ -224,7 +227,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdaysShort: moment.weekdaysShort(),
       },
       minDate: this.args.relativeDate
-        ? parseDate(this.args.relativeDate).toDate()
+        ? toPikadayDate(this.args.relativeDate)
         : undefined,
       onSelect: (date: Date) => this.#handleSelection(date),
     };
@@ -233,9 +236,9 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
     return {
       setDate: (date, preventOnSelect) =>
-        picker.setDate(date ? parseDate(date).toDate() : null, preventOnSelect),
+        picker.setDate(date ? toPikadayDate(date) : null, preventOnSelect),
       setMinDate: (date) =>
-        picker.setMinDate(date ? parseDate(date).toDate() : null),
+        picker.setMinDate(date ? toPikadayDate(date) : null),
       destroy: () => picker.destroy(),
     };
   }

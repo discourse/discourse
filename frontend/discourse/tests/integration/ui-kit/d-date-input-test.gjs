@@ -140,6 +140,67 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasValue("29/01/2019");
   });
 
+  test("parses calendar edits with the calendar's format", async function (assert) {
+    const changes = [];
+    const onChange = (date) => changes.push(date?.format("YYYY-MM-DD"));
+
+    await render(
+      <template>
+        <DDateInput
+          @format="YYYY-DD-MM"
+          @onChange={{onChange}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+
+    await fillIn(".date-picker", "2025-03-04");
+    await fillIn(".date-picker", "");
+
+    assert.deepEqual(changes, ["2025-04-03", undefined]);
+  });
+
+  test("shows the calendar date in timezone of input timestamp", async function (assert) {
+    const date = tracked(moment.tz("2023-05-05T01:00:00", "ETC/GMT-12"));
+
+    await render(
+      <template>
+        <DDateInput
+          @date={{date.value}}
+          @format="YYYY-MM-DD"
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+    assert.dom(".date-picker").hasValue("2023-05-05");
+
+    date.value = moment.tz("2023-05-05T23:00:00", "ETC/GMT+12");
+    await rerender();
+    assert.dom(".date-picker").hasValue("2023-05-05");
+  });
+
+  test("applies a lowered relative date before the new date", async function (assert) {
+    const date = tracked(moment("2025-06-10"));
+    const relativeDate = tracked(moment("2025-06-10"));
+
+    await render(
+      <template>
+        <DDateInput
+          @date={{date.value}}
+          @format="YYYY-MM-DD"
+          @relativeDate={{relativeDate.value}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+
+    date.value = moment("2025-06-05");
+    relativeDate.value = moment("2025-06-01");
+    await rerender();
+
+    assert.dom(".date-picker").hasValue("2025-06-05");
+  });
+
   test("always shows date in timezone of input timestamp", async function (assert) {
     const date = tracked(moment.tz("2023-05-05T10:00:00", "ETC/GMT-12"));
 
