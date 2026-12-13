@@ -46,7 +46,6 @@ export function isPushNotificationsSupported() {
 export function isPushNotificationsEnabled(user) {
   return (
     user &&
-    !user.isInDoNotDisturb() &&
     isPushNotificationsSupported() &&
     keyValueStore.getItem(userSubscriptionKey(user)) === "subscribed"
   );
@@ -92,6 +91,10 @@ export function register(user, applicationServerKey) {
         return true;
       }
 
+      if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
+        return true;
+      }
+
       const pendingKey = pendingRestoreKey(user);
       if (subscription && !isRevoked(subscription)) {
         try {
@@ -104,10 +107,6 @@ export function register(user, applicationServerKey) {
           // A failed resync can still deliver unless this browser never finished restoring push.
           return keyValueStore.getItem(pendingKey) !== "true";
         }
-      }
-
-      if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
-        return true;
       }
 
       // Other tabs and later boots can see a browser subscription before the server accepts it.
@@ -192,36 +191,49 @@ export async function getCurrentPushSubscription() {
   }
 }
 
-export function unsubscribe(user, callback) {
-  if (!isPushNotificationsSupported()) {
+export async function unsubscribe(
+  user,
+  callback,
+  { currentSession = false } = {}
+) {
+  const supported = isPushNotificationsSupported();
+  if (!supported && !currentSession) {
     return;
   }
 
   keyValueStore.remove(pendingRestoreKey(user));
   keyValueStore.setItem(userSubscriptionKey(user), "");
-  return navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
-    serviceWorkerRegistration.pushManager
-      .getSubscription()
-      .then((subscription) => {
-        if (subscription) {
-          subscription.unsubscribe().then((successful) => {
-            if (successful) {
-              ajax("/push_notifications/unsubscribe", {
-                type: "POST",
-                data: { subscription: subscription.toJSON() },
-              });
-            }
-          });
-        }
-      })
-      .catch((e) => {
-        // eslint-disable-next-line no-console
-        console.error(e);
-      });
 
-    if (callback) {
-      callback();
+  const cleanup = supported && unsubscribeBrowser(currentSession);
+  if (currentSession) {
+    // The worker may be renewing push while getSubscription() returns null.
+    await ajax("/push_notifications/unsubscribe", {
+      type: "POST",
+      data: { current_session: true },
+    });
+  }
+  await cleanup;
+  callback?.();
+  return true;
+}
+
+async function unsubscribeBrowser(currentSession) {
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      return;
     }
-    return true;
-  });
+
+    const removed = await subscription.unsubscribe();
+    if (removed && !currentSession) {
+      await ajax("/push_notifications/unsubscribe", {
+        type: "POST",
+        data: { subscription: subscription.toJSON() },
+      });
+    }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error(e);
+  }
 }

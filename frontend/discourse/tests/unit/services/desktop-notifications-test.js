@@ -10,7 +10,10 @@ import {
   register,
   userSubscriptionKey,
 } from "discourse/lib/push-notifications";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 module("Unit | Service | desktop-notifications", function (hooks) {
@@ -90,7 +93,7 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     );
   });
 
-  test("a failed restore enables alerts only for the current user and tab", async function (assert) {
+  test("a failed restore follows the current user across tabs", async function (assert) {
     sinon.stub(Notification, "permission").get(() => "granted");
     sinon
       .stub(navigator.serviceWorker, "controller")
@@ -106,6 +109,9 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     const service = this.owner.lookup("service:desktop-notifications");
     service.siteSettings.vapid_public_key_bytes = "1|2|3";
     service.setIsEnabledBrowser(false);
+    const otherTab = this.owner
+      .factoryFor("service:desktop-notifications")
+      .create();
     const browserStore = new KeyValueStore(context);
     try {
       await service.initializePush();
@@ -113,6 +119,10 @@ module("Unit | Service | desktop-notifications", function (hooks) {
       assert.true(
         service.shouldShowBrowserAlerts(this.user),
         "the current tab can show fallback alerts"
+      );
+      assert.true(
+        otherTab.shouldShowBrowserAlerts(this.user),
+        "the previously open tab can show alerts when it regains focus"
       );
       assert.strictEqual(
         browserStore.getItem("notifications-disabled"),
@@ -147,9 +157,87 @@ module("Unit | Service | desktop-notifications", function (hooks) {
         service.shouldShowBrowserAlerts(this.user),
         "a successful registration in another tab ends the fallback"
       );
+      assert.false(
+        otherTab.shouldShowBrowserAlerts(this.user),
+        "recovery clears fallback in both tabs"
+      );
     } finally {
+      otherTab.destroy();
       browserStore.remove("notifications-disabled");
     }
+  });
+
+  test("opting out invalidates pending renewal without a browser subscription", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const pushManager = { getSubscription: sinon.stub().resolves(null) };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    const requests = [];
+    pretender.post("/push_notifications/unsubscribe", (request) => {
+      requests.push(parsePostData(request.requestBody));
+      return response(204);
+    });
+    const service = this.owner.lookup("service:desktop-notifications");
+
+    await service.disable();
+    await settled();
+
+    assert.deepEqual(
+      requests,
+      [{ current_session: "true" }],
+      "opt-out reaches the server during rotation"
+    );
+    assert.false(service.isEnabledPush, "push stays off");
+  });
+
+  test("a dropped subscription recovers even when the tab opens during Do Not Disturb", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const pushManager = {
+      getSubscription: sinon.stub().resolves(null),
+      subscribe: sinon
+        .stub()
+        .resolves({ toJSON: () => ({ endpoint: "restored" }) }),
+    };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    const registrations = [];
+    pretender.post("/push_notifications/subscribe", (request) => {
+      registrations.push(
+        parsePostData(request.requestBody).subscription.endpoint
+      );
+      return response({ success: "OK" });
+    });
+    const service = this.owner.lookup("service:desktop-notifications");
+    service.siteSettings.vapid_public_key_bytes = "1|2|3";
+    this.user.updateDoNotDisturbStatus(
+      new Date(Date.now() + 60000).toISOString()
+    );
+    try {
+      await service.initializePush();
+      assert.true(
+        this.user.isInDoNotDisturb(),
+        "recovery keeps Do Not Disturb active"
+      );
+    } finally {
+      this.user.updateDoNotDisturbStatus(null);
+    }
+    assert.deepEqual(
+      registrations,
+      ["restored"],
+      "push is registered by the time alerts resume"
+    );
+    assert.false(
+      service.shouldShowBrowserAlerts(this.user),
+      "restored push handles delivery"
+    );
   });
 
   test("reports push as enabled while the permission is granted", function (assert) {

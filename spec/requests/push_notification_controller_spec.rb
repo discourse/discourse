@@ -52,6 +52,36 @@ RSpec.describe PushNotificationController do
         expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
       end
 
+      it "rejects a pending renewal after this login opted out without a browser endpoint" do
+        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
+        expect(response).to have_http_status(:no_content)
+
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to be_empty
+      end
+
+      it "removes a completed renewal while preserving another login's subscription" do
+        previous = user.push_subscriptions.sole
+        reset!
+        sign_in(user)
+        post "/push_notifications/subscribe.json", params: { subscription: replacement }
+        expect(response).to have_http_status(:ok)
+        post "/push_notifications/renew.json",
+             params: {
+               old_endpoint: replacement[:endpoint],
+               subscription: replacement.merge(endpoint: "https://push.example/rotated"),
+             },
+             as: :json
+        expect(response).to have_http_status(:no_content)
+
+        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to contain_exactly(previous)
+      end
+
       it "waits for page registration when the provider already expired the old endpoint" do
         user.push_subscriptions.sole.destroy!
         renew(replacement)

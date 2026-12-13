@@ -37,7 +37,6 @@ export default class DesktopNotificationsService extends Service {
   @tracked isEnabledBrowser = false;
   @tracked isEnabledPush = false;
 
-  #fallbackUser;
   #workerEvents = new AbortController();
 
   #onWorkerMessage = (event) => {
@@ -127,7 +126,6 @@ export default class DesktopNotificationsService extends Service {
       }
     );
 
-    this.#fallbackUser = null;
     if (!isPushNotificationsEnabled(user)) {
       if (!user.isInDoNotDisturb()) {
         await unsubscribePushNotification(user);
@@ -136,12 +134,7 @@ export default class DesktopNotificationsService extends Service {
     }
 
     if (this.isGrantedPermission) {
-      if (
-        (await register(user, this.siteSettings.vapid_public_key_bytes)) ===
-        false
-      ) {
-        this.#fallbackUser = user;
-      }
+      await register(user, this.siteSettings.vapid_public_key_bytes);
     } else if (
       pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
       "true"
@@ -153,9 +146,8 @@ export default class DesktopNotificationsService extends Service {
   shouldShowBrowserAlerts(user) {
     if (isPushNotificationsEnabled(user)) {
       return (
-        this.#fallbackUser === user &&
         pushNotificationKeyValueStore.getItem(pendingRestoreKey(user)) ===
-          "true"
+        "true"
       );
     }
     return keyValueStore.getItem("notifications-disabled") !== DISABLED;
@@ -181,7 +173,6 @@ export default class DesktopNotificationsService extends Service {
     );
 
     pushNotificationKeyValueStore.remove(pendingRestoreKey(user));
-    this.#fallbackUser = null;
     this.isEnabledPush = value;
   }
 
@@ -190,9 +181,11 @@ export default class DesktopNotificationsService extends Service {
     this.setIsEnabledBrowser(false);
     // the stored choice outlives a lost permission and would bring push back
     if (this.isEnabledPush || this.#hasStoredPushChoice) {
-      await unsubscribePushNotification(this.currentUser, () => {
-        this.setIsEnabledPush(false);
-      });
+      await unsubscribePushNotification(
+        this.currentUser,
+        () => this.setIsEnabledPush(false),
+        { currentSession: true }
+      );
     }
 
     return true;

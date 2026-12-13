@@ -32,6 +32,15 @@ class PushNotificationController < ApplicationController
   end
 
   def unsubscribe
+    if params[:current_session] == "true"
+      # Renewal may have replaced the endpoint while the browser was opting out.
+      with_authenticated_session do
+        token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
+        current_user.push_subscriptions.where(user_auth_token_id: token_id).delete_all
+      end
+      return head :no_content
+    end
+
     PushSubscription.validate_endpoint!(push_params[:endpoint])
     PushNotificationPusher.unsubscribe(current_user, push_params)
     render json: success_json
