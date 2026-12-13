@@ -22,7 +22,6 @@ type ThemedToastOptions = Partial<ToastOptions> & { data: ToastData };
  */
 export default class Toasts extends Service {
   @tracked activeToasts = trackedArray<DToastInstance>();
-  #stackOrderCounter = 0;
 
   /**
    * Render a toast.
@@ -49,7 +48,6 @@ export default class Toasts extends Service {
       this.closeByKey(instance.options.key);
     }
 
-    instance.stackOrder = this.#stackOrderCounter++;
     this.activeToasts.push(instance);
 
     return instance;

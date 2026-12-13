@@ -21,7 +21,6 @@ export default class DToastInstance {
   @tracked dismissed = false;
   @tracked height = 0;
 
-  stackOrder = 0;
   options: ToastOptions;
   id = dUniqueId();
 

@@ -22,8 +22,12 @@ export default class DToasts extends Component {
       role="status"
     >
       {{#let this.stack as |stack|}}
-        {{#each stack.mounted key="id" as |toast|}}
-          <DToast @presentedToasts={{stack.presented}} @toast={{toast}} />
+        {{#each stack.mounted key="id" as |toast index|}}
+          <DToast
+            @presentedToasts={{stack.presented}}
+            @stackIndex={{index}}
+            @toast={{toast}}
+          />
         {{/each}}
       {{/let}}
     </section>

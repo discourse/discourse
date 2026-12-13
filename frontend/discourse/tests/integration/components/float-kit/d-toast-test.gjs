@@ -1,6 +1,7 @@
 import {
   click,
   find,
+  findAll,
   render,
   triggerEvent,
   waitFor,
@@ -107,6 +108,16 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
   });
 
   test("closing the front toast brings an older notification back into view", async function (assert) {
+    function stackOrder() {
+      return findAll(".d-toast")
+        .sort((a, b) => getComputedStyle(a).zIndex - getComputedStyle(b).zIndex)
+        .map((element) =>
+          element
+            .querySelector(".fk-d-default-toast__description")
+            .textContent.trim()
+        );
+    }
+
     const toasts = this.owner.lookup("service:toasts");
     toasts.show({
       autoClose: false,
@@ -119,18 +130,22 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
 
     await render(<template><DToasts /></template>);
     await waitForSheetOpen({ count: 3 });
-    assert
-      .dom(".fk-d-toasts")
-      .doesNotIncludeText("First", "only three notifications are visible");
+    assert.deepEqual(
+      stackOrder(),
+      ["Second", "Third", "Fourth"],
+      "only the newest three are visible in order"
+    );
     assert
       .dom(FRONT_TOAST)
       .includesText("Fourth", "the newest notification is in front");
 
     await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
     await waitFor(".oldest[data-d-sheet~='staging-none']", { timeout: 5000 });
-    assert
-      .dom(".fk-d-toasts")
-      .includesText("First", "the oldest notification returns");
+    assert.deepEqual(
+      stackOrder(),
+      ["First", "Second", "Third"],
+      "the oldest notification returns behind the other two"
+    );
     assert
       .dom(FRONT_TOAST)
       .includesText(

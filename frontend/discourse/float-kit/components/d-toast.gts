@@ -57,6 +57,8 @@ interface DToastSignature {
     toast: DToastInstance;
     /** Visible toasts in stacking order, excluding those already dismissing. */
     presentedToasts?: readonly DToastInstance[];
+    /** Position among mounted toasts, including those still animating out. */
+    stackIndex?: number;
     /** Called when the sheet transitions between travel states. */
     onTravelStatusChange?: (status: string) => void;
   };
@@ -64,6 +66,10 @@ interface DToastSignature {
 
 export default class DToast extends Component<DToastSignature> {
   @tracked pointerOver = false;
+
+  setStackOrder = modifier((element: HTMLElement) => {
+    element.style.setProperty("--z-index", String(this.args.stackIndex ?? 0));
+  });
 
   measureHeight = modifier((element: HTMLElement) => {
     if (!this.isFront) {
@@ -93,13 +99,6 @@ export default class DToast extends Component<DToastSignature> {
   get isFront() {
     const front = this.args.presentedToasts?.at(-1);
     return this.presented && (!front || this.args.toast === front);
-  }
-
-  get toastStyles() {
-    const order = this.args.toast.stackOrder;
-    return trustHTML(
-      `--index: ${order}; --toasts-before: ${order}; --z-index: ${order}`
-    );
   }
 
   get innerStyles() {
@@ -221,7 +220,6 @@ export default class DToast extends Component<DToastSignature> {
             )
             @toast.options.class
           }}
-          style={{this.toastStyles}}
           @bottomColorHint={{false}}
           @contentPlacement="top"
           @enteringAnimationSettings={{this.enteringAnimationSettings}}
@@ -229,6 +227,7 @@ export default class DToast extends Component<DToastSignature> {
           @onEscapeKeyDown={{this.handleEscapeKey}}
           @onTravelStatusChange={{this.handleTravelStatusChange}}
           @sheet={{sheet}}
+          {{this.setStackOrder}}
         >
           <DSheet.Content @sheet={{sheet}} as |ContentTag|>
             <DSheet.SpecialWrapper.Root
@@ -239,7 +238,7 @@ export default class DToast extends Component<DToastSignature> {
               <DSheet.SpecialWrapper.Content
                 class="d-toast__inner-content"
                 data-front={{if this.isFront "true" "false"}}
-                data-index={{@toast.stackOrder}}
+                data-index={{@stackIndex}}
                 data-pointer-over={{if this.pointerOver "true" "false"}}
                 data-presented={{if this.presented "true" "false"}}
                 data-theme={{or @toast.options.data.theme "default"}}
