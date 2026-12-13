@@ -1,22 +1,10 @@
 import Service, { service } from "@ember/service";
 import type Controller from "discourse/float-kit/components/d-sheet/controller";
-import { getAllTabbableElements } from "discourse/float-kit/components/d-sheet/focus-utils";
+import acquireInert from "discourse/float-kit/lib/inert";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import type SheetLayerStoreService from "discourse/float-kit/services/sheet-layer-store";
 
 const FIXED_ELEMENT_SELECTOR = '[data-d-sheet~="view"]';
-
-function restoreAttribute(
-  element: Element,
-  name: string,
-  value: string | null
-): void {
-  if (value === null) {
-    element.removeAttribute(name);
-  } else {
-    element.setAttribute(name, value);
-  }
-}
 
 /** Coordinates page scrolling and accessibility across active and retained sheet views. */
 export default class SheetRegistry extends Service {
@@ -29,7 +17,7 @@ export default class SheetRegistry extends Service {
     HTMLElement,
     {
       ariaHidden: string | null;
-      tabIndexes: Map<Element, string | null>;
+      releaseInert?: () => void;
     }
   >();
   #scrollLockStyles = new Map<HTMLElement, InlineStyles>();
@@ -202,20 +190,13 @@ export default class SheetRegistry extends Service {
     }
 
     if (!this.#deactivatedViewState.has(view)) {
-      const tabIndexes = new Map<Element, string | null>();
-
-      for (const element of getAllTabbableElements(view)) {
-        tabIndexes.set(element, element.getAttribute("tabindex"));
-        element.tabIndex = -1;
-      }
-
       this.#deactivatedViewState.set(view, {
-        ariaHidden: view.getAttribute("aria-hidden"),
-        tabIndexes,
+        ariaHidden: view.ariaHidden,
+        releaseInert: acquireInert(view),
       });
     }
 
-    view.setAttribute("aria-hidden", "true");
+    view.ariaHidden = "true";
     view.removeAttribute("aria-modal");
   }
 
@@ -225,16 +206,10 @@ export default class SheetRegistry extends Service {
       return;
     }
 
-    if (view.getAttribute("aria-hidden") === "true") {
-      restoreAttribute(view, "aria-hidden", state.ariaHidden);
+    if (view.ariaHidden === "true") {
+      view.ariaHidden = state.ariaHidden;
     }
-
-    for (const [element, tabIndex] of state.tabIndexes) {
-      if (element.getAttribute("tabindex") === "-1") {
-        restoreAttribute(element, "tabindex", tabIndex);
-      }
-    }
-
+    state.releaseInert?.();
     this.#deactivatedViewState.delete(view);
   }
 

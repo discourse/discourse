@@ -10,6 +10,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
   let fixedElement;
   let registry;
   let lockingSheet;
+  let retainedSheet;
   let originalGutter;
 
   hooks.beforeEach(function () {
@@ -19,6 +20,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
     fixedElement = document.createElement("div");
     fixedElement.setAttribute("data-d-sheet", "view");
     document.body.append(fixedElement);
+    retainedSheet = { id: "retained", inertOutside: false, view: fixedElement };
   });
 
   hooks.afterEach(function () {
@@ -238,55 +240,71 @@ module("Unit | Service | sheet-registry", function (hooks) {
     );
   });
 
-  test("a removed View is hidden from accessibility until reactivated", function (assert) {
-    const button = document.createElement("button");
+  test("a closed view prevents focus without rewriting controls' tab order", function (assert) {
     const link = document.createElement("a");
     link.href = "#target";
     link.tabIndex = 3;
-    fixedElement.append(button, link);
+    fixedElement.append(link);
 
-    const controller = {
-      id: "reactivated-view",
-      inertOutside: false,
-      view: fixedElement,
-    };
+    registry.register(retainedSheet);
+    registry.unregister(retainedSheet);
 
-    registry.register(controller);
-    registry.unregister(controller);
+    assert.true(fixedElement.inert);
+    assert.dom(fixedElement).hasAttribute("aria-hidden", "true");
+    link.focus();
+    assert.dom(link).isNotFocused();
 
-    assert.strictEqual(
-      fixedElement.getAttribute("aria-hidden"),
-      "true",
-      "the pending View is hidden from assistive technology"
-    );
-    assert.strictEqual(
-      button.getAttribute("tabindex"),
-      "-1",
-      "a natively tabbable descendant is removed from the tab order"
-    );
-    assert.strictEqual(
-      link.getAttribute("tabindex"),
-      "-1",
-      "an explicit positive tab index is removed from the tab order"
-    );
+    const button = document.createElement("button");
+    fixedElement.append(button);
+    button.focus();
+    assert.dom(button).isNotFocused("new controls stay inactive");
 
-    registry.register(controller);
+    fixedElement.after(link);
+    assert.strictEqual(link.tabIndex, 3, "a moved control keeps its tab index");
+    link.remove();
 
-    assert.false(
-      fixedElement.hasAttribute("aria-hidden"),
-      "reactivation exposes the View again"
-    );
-    assert.false(
-      button.hasAttribute("tabindex"),
-      "reactivation restores the native tab order"
-    );
-    assert.strictEqual(
-      link.getAttribute("tabindex"),
-      "3",
-      "reactivation restores an explicit tab index"
-    );
+    registry.register(retainedSheet);
+    assert.false(fixedElement.inert);
+    assert.dom(fixedElement).doesNotHaveAttribute("aria-hidden");
+    button.focus();
+    assert.dom(button).isFocused();
+    registry.unregister(retainedSheet);
+  });
 
-    registry.unregister(controller);
+  test("a retained view stays inert when a covering modal closes", function (assert) {
+    const modal = document.createElement("div");
+    fixedElement.after(modal);
+    lockingSheet.view = modal;
+    registry.register(retainedSheet);
+    registry.register(lockingSheet);
+    registry.sheetLayerStore.flushInertOutside();
+    assert.true(fixedElement.inert, "the modal covers the view");
+
+    registry.unregister(retainedSheet);
+    registry.unregister(lockingSheet);
+    registry.sheetLayerStore.flushInertOutside();
+    assert.true(
+      fixedElement.inert,
+      "the closed view still owns the restriction"
+    );
+    modal.remove();
+
+    registry.register(retainedSheet);
+    assert.false(fixedElement.inert, "reopening releases the last restriction");
+    registry.unregister(retainedSheet);
+  });
+
+  test("reactivation preserves existing accessibility attributes", function (assert) {
+    fixedElement.inert = true;
+    fixedElement.ariaHidden = "false";
+
+    registry.register(retainedSheet);
+    registry.unregister(retainedSheet);
+    registry.register(retainedSheet);
+
+    assert.true(fixedElement.inert);
+    assert.dom(fixedElement).hasAttribute("aria-hidden", "false");
+    registry.unregister(retainedSheet);
   });
 
   test("enabling inert outside recovers focus through present autofocus", function (assert) {

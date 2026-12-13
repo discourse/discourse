@@ -10,6 +10,7 @@ import {
   type BehaviorHandler,
   processBehavior,
 } from "discourse/float-kit/lib/behavior-handler";
+import acquireInert from "discourse/float-kit/lib/inert";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
 
 // TODO(typescript-pending): Use Controller once the registered elements are typed beyond null.
@@ -49,7 +50,6 @@ interface FocusState {
 }
 
 const LIVE_REGION = '[aria-live], [data-live-announcer="true"]';
-const inertRefCounts = new WeakMap<Element, number>();
 
 /** Coordinates focus and dismissal across sheets and related floating layers. */
 export default class SheetLayerStore extends Service {
@@ -58,7 +58,7 @@ export default class SheetLayerStore extends Service {
     focusTarget?: Controller;
   };
   #layerFocusState = new Map<string, FocusState>();
-  #inertElements = new Set<HTMLElement>();
+  #inertElements = new Map<HTMLElement, () => void>();
   #manualAutomaticLayerElements = new Set<Element>();
   #detectedAutomaticLayerElements = new Set<Element>();
   #mutationObserver: MutationObserver | null = null;
@@ -192,9 +192,10 @@ export default class SheetLayerStore extends Service {
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
 
-    for (const element of this.#inertElements) {
-      this.#releaseInert(element);
+    for (const release of this.#inertElements.values()) {
+      release();
     }
+    this.#inertElements.clear();
 
     this.#protectedRootElements.clear();
   }
@@ -526,42 +527,19 @@ export default class SheetLayerStore extends Service {
     };
     visit(document.documentElement);
 
-    for (const element of this.#inertElements) {
-      if (!outside.has(element)) {
-        this.#releaseInert(element);
+    for (const [element, release] of this.#inertElements) {
+      if (!outside.delete(element)) {
+        release();
+        this.#inertElements.delete(element);
       }
     }
     for (const element of outside) {
-      this.#makeElementInert(element);
+      const release = acquireInert(element);
+      if (release) {
+        this.#inertElements.set(element, release);
+      }
     }
     return branches;
-  }
-
-  #makeElementInert(element: HTMLElement) {
-    if (this.#inertElements.has(element)) {
-      return;
-    }
-
-    const count = inertRefCounts.get(element) ?? 0;
-    if (count === 0) {
-      if (element.hasAttribute("inert")) {
-        return;
-      }
-      element.inert = true;
-    }
-    this.#inertElements.add(element);
-    inertRefCounts.set(element, count + 1);
-  }
-
-  #releaseInert(element: HTMLElement) {
-    this.#inertElements.delete(element);
-    const count = inertRefCounts.get(element);
-    if (count === 1) {
-      element.inert = false;
-      inertRefCounts.delete(element);
-    } else if (count !== undefined) {
-      inertRefCounts.set(element, count - 1);
-    }
   }
 
   #automaticLayerElements() {

@@ -1,5 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { click, render, triggerKeyEvent, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  triggerKeyEvent,
+  waitFor,
+} from "@ember/test-helpers";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
@@ -110,8 +116,12 @@ export function testSheetDismissal(Preset, selector) {
     await click(".dismiss-sheet");
     await assertSheetCollapsed(assert);
 
-    assert.dom(selector).hasAttribute("aria-hidden", "true");
-    assert.dom(".dismiss-sheet").hasAttribute("tabindex", "-1");
+    assert
+      .dom(selector)
+      .hasAttribute("aria-hidden", "true")
+      .hasAttribute("inert");
+    find(".dismiss-sheet").focus();
+    assert.dom(".dismiss-sheet").isNotFocused();
     assert.verifySteps([], "the callback waits until unmount is safe");
 
     await waitForSheetUnmount();
