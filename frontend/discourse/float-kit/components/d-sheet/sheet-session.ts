@@ -161,13 +161,15 @@ export default class SheetSession {
   }
 
   #beginOpening() {
-    this.#sheet.calculateDimensionsIfReady();
-    if (!this.skipOpening && !this.#sheet.elementsReady) {
+    const sheet = this.#sheet;
+    sheet.calculateDimensionsIfReady();
+    // Even an instant opening needs the mounted content's detent positions.
+    if (!sheet.elementsReady && (sheet.content || !this.skipOpening)) {
       this.#waitingForElements = true;
       return;
     }
     this.#phase.value = "opening";
-    this.#sheet.startOpeningAnimation();
+    sheet.startOpeningAnimation();
   }
 
   #finishStep(move: Move) {

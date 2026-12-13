@@ -42,6 +42,18 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     return controller;
   }
 
+  function stubOpeningLayout(controller) {
+    controller.view = document.createElement("div");
+    controller.content = document.createElement("div");
+    controller.contentWrapper = document.createElement("div");
+    controller.scrollContainer = document.createElement("div");
+    const dimensions = sheetDimensions();
+    sinon
+      .stub(DimensionCalculator.prototype, "calculateDimensions")
+      .returns(dimensions);
+    return dimensions;
+  }
+
   async function openInstantStepController(frames) {
     const controller = openSteppableController();
     controller.configure({
@@ -469,6 +481,31 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
+  test("skipping entry waits for the mounted sheet's layout before opening", async function (assert) {
+    const frames = stubAnimationFrames();
+    const controller = createController();
+    controller.configure({
+      enteringAnimationSettings: { skip: true },
+      exitingAnimationSettings: { skip: true },
+      swipe: false,
+    });
+    stubOpeningLayout(controller);
+
+    controller.open();
+    await frames.settle();
+    assert.true(controller.isOpening, "the detent marker has not mounted yet");
+
+    controller.registerDetentMarker(
+      document.querySelector("#qunit-fixture"),
+      0
+    );
+    await frames.settle();
+    assert.true(controller.isOpen);
+    assert.strictEqual(controller.activeDetent, 1);
+    controller.close();
+    assert.true(controller.isClosedPending, "the open sheet can be dismissed");
+  });
+
   test("animated opening publishes progress zero before starting travel", async function (assert) {
     const animationFrames = stubAnimationFrames();
     const calls = [];
@@ -496,14 +533,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
 
     const travel = sinon.stub(controller.animationTravel, "animateToDetent");
-    controller.view = document.createElement("div");
-    controller.content = document.createElement("div");
-    controller.contentWrapper = document.createElement("div");
-    controller.scrollContainer = document.createElement("div");
-    controller.dimensions = sheetDimensions();
-    sinon
-      .stub(DimensionCalculator.prototype, "calculateDimensions")
-      .returns(controller.dimensions);
+    controller.dimensions = stubOpeningLayout(controller);
     controller.startOpeningAnimation();
 
     assert.false(
