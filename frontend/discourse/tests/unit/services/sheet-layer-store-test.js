@@ -293,16 +293,26 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     );
   });
 
-  test("a focus recovery request is consumed once, even when flushed early", function (assert) {
-    const view = document.createElement("div");
-    fixture.append(view);
-    const sheet = registerDialog("modal", {
-      view,
-      inertOutside: true,
-      executeAutoFocusOnPresent: () => assert.step("recover"),
+  module("modal layers", function (modalHooks) {
+    let view;
+    let sheet;
+
+    modalHooks.beforeEach(function () {
+      view = document.createElement("div");
+      fixture.append(view);
+      sheet = registerDialog("modal", { view, inertOutside: true });
     });
 
-    try {
+    function dismiss() {
+      store.unregisterSheet(sheet);
+      store.flushInertOutside();
+    }
+
+    modalHooks.afterEach(dismiss);
+
+    test("a focus recovery request is consumed once, even when flushed early", function (assert) {
+      sheet.executeAutoFocusOnPresent = () => assert.step("recover");
+
       run(() => {
         store.recalculateInertOutside({ recoverFocus: true });
         store.flushInertOutside();
@@ -313,67 +323,45 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       run(() => store.recalculateInertOutside({ recoverFocus: true }));
       store.flushInertOutside();
       assert.verifySteps(["recover"], "a finished request is not replayed");
-    } finally {
-      store.unregisterSheet(sheet);
-      store.flushInertOutside();
-    }
-  });
+    });
 
-  test("a moved control is inert only while outside the active sheet", async function (assert) {
-    const control = document.createElement("button");
-    const disabled = document.createElement("button");
-    disabled.inert = true;
-    const view = document.createElement("div");
-    const sheet = { id: "inert-sheet", inertOutside: true, view };
-
-    document.body.append(control, disabled, view);
-    store.registerSheet(sheet);
-    try {
+    test("a moved control is inert only while outside the active sheet", async function (assert) {
+      const control = document.createElement("button");
+      const disabled = document.createElement("button");
+      disabled.inert = true;
+      view.before(control, disabled);
       store.flushInertOutside();
       assert.true(control.inert, "the outside control starts inert");
 
       view.append(control, disabled);
-      await Promise.resolve();
+      await settled();
       assert.false(
         control.inert,
         "the control is interactive inside the sheet"
       );
       assert.true(disabled.inert, "the sheet preserves pre-existing inert");
 
-      document.body.prepend(control);
-      await Promise.resolve();
+      view.before(control);
+      await settled();
       assert.true(control.inert, "moving it back outside makes it inert");
 
-      document.body.prepend(control);
-      await Promise.resolve();
+      fixture.prepend(control);
+      await settled();
 
-      store.unregisterSheet(sheet);
-      store.flushInertOutside();
+      dismiss();
       assert.false(
         control.inert,
         "the moved control is interactive after dismissal"
       );
-    } finally {
-      store.unregisterSheet(sheet);
-      store.flushInertOutside();
-      control.remove();
-      disabled.remove();
-      view.remove();
-    }
-  });
+    });
 
-  test("live regions stay available when added to a background container", async function (assert) {
-    const host = document.createElement("div");
-    const button = document.createElement("button");
-    const status = document.createElement("div");
-    status.setAttribute("aria-live", "polite");
-    const view = document.createElement("div");
-    const sheet = { id: "inert-sheet", inertOutside: true, view };
-
-    host.append(button);
-    document.body.append(host, view);
-    store.registerSheet(sheet);
-    try {
+    test("live regions stay available when added to a background container", async function (assert) {
+      const host = document.createElement("div");
+      const button = document.createElement("button");
+      const status = document.createElement("div");
+      status.setAttribute("aria-live", "polite");
+      host.append(button);
+      view.before(host);
       store.flushInertOutside();
       assert.true(host.inert);
       const guard = view.previousElementSibling;
@@ -407,90 +395,77 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
         guard,
         "focus guards stay in place"
       );
-    } finally {
-      store.unregisterSheet(sheet);
-      store.flushInertOutside();
-      host.remove();
-      view.remove();
-    }
-  });
+    });
 
-  test("reuses inert containment until the protected roots change", function (assert) {
-    const inertElement = document.createElement("div");
-    const layerHost = document.createElement("div");
-    const automaticLayer = document.createElement("div");
-    const view = document.createElement("div");
-    const sheet = { id: "inert-sheet", inertOutside: true, view };
-    const mutations = new MutationObserver(() => {});
-    mutations.observe(inertElement, { attributeFilter: ["inert"] });
+    test("reuses inert containment until the protected roots change", function (assert) {
+      const inertElement = document.createElement("div");
+      const layerHost = document.createElement("div");
+      const automaticLayer = document.createElement("div");
+      const mutations = new MutationObserver(() => {});
+      mutations.observe(inertElement, { attributeFilter: ["inert"] });
 
-    function assertStable() {
-      const before = view.previousElementSibling;
-      const after = view.nextElementSibling;
-      store.flushInertOutside();
+      function assertStable() {
+        const before = view.previousElementSibling;
+        const after = view.nextElementSibling;
+        store.flushInertOutside();
 
-      assert.strictEqual(
-        view.previousElementSibling,
-        before,
-        "the preceding guard is reused"
-      );
-      assert.strictEqual(
-        view.nextElementSibling,
-        after,
-        "the following guard is reused"
-      );
-      assert.strictEqual(
-        mutations.takeRecords().length,
-        0,
-        "unchanged roots leave inert untouched"
-      );
-    }
-
-    layerHost.append(automaticLayer);
-    document.body.append(inertElement, layerHost, view);
-    store.registerSheet(sheet);
-
-    try {
-      store.flushInertOutside();
-      const guard = view.previousElementSibling;
-      assert
-        .dom(guard)
-        .hasAttribute(
-          "data-d-sheet",
-          "focus-guard",
-          "focus containment is installed"
+        assert.strictEqual(
+          view.previousElementSibling,
+          before,
+          "the preceding guard is reused"
         );
-      assert.true(inertElement.inert, "the outside element is inert");
-      assert.strictEqual(
-        mutations.takeRecords().length,
-        1,
-        "inert is set once"
-      );
-      assertStable();
+        assert.strictEqual(
+          view.nextElementSibling,
+          after,
+          "the following guard is reused"
+        );
+        assert.strictEqual(
+          mutations.takeRecords().length,
+          0,
+          "unchanged roots leave inert untouched"
+        );
+      }
 
-      store.registerAutomaticLayerElement(automaticLayer);
-      store.flushInertOutside();
+      layerHost.append(automaticLayer);
+      view.before(inertElement, layerHost);
 
-      assert.notStrictEqual(
-        view.previousElementSibling,
-        guard,
-        "a new protected root rebuilds the guards"
-      );
-      assert.false(guard.isConnected, "the previous guard is removed");
-      assert.strictEqual(
-        mutations.takeRecords().length,
-        2,
-        "the rebuild restores and reapplies inert once"
-      );
-      assertStable();
-    } finally {
-      mutations.disconnect();
-      store.unregisterAutomaticLayerElement(automaticLayer);
-      store.unregisterSheet(sheet);
-      store.flushInertOutside();
-      inertElement.remove();
-      layerHost.remove();
-      view.remove();
-    }
+      try {
+        store.flushInertOutside();
+        const guard = view.previousElementSibling;
+        assert
+          .dom(guard)
+          .hasAttribute(
+            "data-d-sheet",
+            "focus-guard",
+            "focus containment is installed"
+          );
+        assert.true(inertElement.inert, "the outside element is inert");
+        assert.strictEqual(
+          mutations.takeRecords().length,
+          1,
+          "inert is set once"
+        );
+        assertStable();
+
+        store.registerAutomaticLayerElement(automaticLayer);
+        store.flushInertOutside();
+
+        assert.notStrictEqual(
+          view.previousElementSibling,
+          guard,
+          "a new protected root rebuilds the guards"
+        );
+        assert.false(guard.isConnected, "the previous guard is removed");
+        assert.strictEqual(
+          mutations.takeRecords().length,
+          2,
+          "the rebuild restores and reapplies inert once"
+        );
+        assertStable();
+      } finally {
+        mutations.disconnect();
+        store.unregisterAutomaticLayerElement(automaticLayer);
+      }
+    });
   });
 });
