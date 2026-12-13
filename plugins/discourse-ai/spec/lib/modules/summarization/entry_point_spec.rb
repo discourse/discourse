@@ -494,6 +494,32 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "drops the source gist if a silenced reply moves before post_hidden is dispatched" do
+      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
+      source = Fabricate(:post).topic
+      destination = Fabricate(:post).topic
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      reply = Fabricate(:post, topic: source, user:)
+      Fabricate(:topic_ai_gist, target: source, highest_target_number: reply.post_number)
+      destination_gist = Fabricate(:topic_ai_gist, target: destination)
+      admin = Fabricate(:admin)
+
+      # Interleave a move immediately after the hide without relying on thread timing.
+      moved = false
+      move_reply =
+        proc do
+          next if moved || !DB.query_single("SELECT hidden FROM posts WHERE id = ?", reply.id).first
+          moved = true
+          PostMover.new(source, admin, [reply.id]).to_topic(destination.id)
+        end
+      ActiveSupport::Notifications.subscribed(move_reply, "sql.active_record") do
+        UserSilencer.silence(user, admin)
+      end
+
+      expect(reply.reload.topic_id).to eq(destination.id)
+      expect(AiSummary.where(target: [source, destination])).to contain_exactly(destination_gist)
+    end
+
     describe "post_destroyed event" do
       fab!(:admin)
       fab!(:topic)

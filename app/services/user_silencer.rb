@@ -78,13 +78,14 @@ class UserSilencer
   def hide_posts
     return unless @user.trust_level == TrustLevel[0]
 
-    newly_hidden_ids =
-      DB.query_single(
+    # A reply can move before post_hidden runs. Dispatch the post as it was when hidden.
+    newly_hidden_posts =
+      DB.query_hash(
         <<~SQL,
           UPDATE posts
           SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
           WHERE user_id = :user_id AND created_at > :since AND deleted_at IS NULL AND NOT hidden
-          RETURNING id
+          RETURNING posts.*
         SQL
         user_id: @user.id,
         since: 24.hours.ago,
@@ -101,7 +102,9 @@ class UserSilencer
       CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
     end
 
-    Post.where(id: newly_hidden_ids).find_each { |post| DiscourseEvent.trigger(:post_hidden, post) }
+    newly_hidden_posts.each do |attributes|
+      DiscourseEvent.trigger(:post_hidden, Post.instantiate(attributes))
+    end
   end
 
   def unsilence
