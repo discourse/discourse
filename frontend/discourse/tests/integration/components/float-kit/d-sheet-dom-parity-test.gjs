@@ -1925,7 +1925,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("centered tracks and overshoot use the mapped geometry", async function (assert) {
+  test("centered tracks start at the top left", async function (assert) {
     await render(
       <template>
         <div
@@ -1934,16 +1934,6 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           hidden
         ></div>
         <div class="vertical-view" data-d-sheet="view vertical" hidden></div>
-        <div
-          class="left-overshoot"
-          data-d-sheet="content-wrapper overshoot-active left"
-          style="--d-sheet-travel-size: 100px; --d-sheet-content-travel-axis: 40px; --d-sheet-minimum-snap-distance: 1px; --d-sheet-content-wrapper-overshoot-offset: 10px;"
-        ></div>
-        <div
-          class="right-overshoot"
-          data-d-sheet="content-wrapper overshoot-active right"
-          style="--d-sheet-travel-size: 100px; --d-sheet-content-travel-axis: 40px; --d-sheet-minimum-snap-distance: 1px; --d-sheet-content-wrapper-overshoot-offset: 10px;"
-        ></div>
       </template>
     );
 
@@ -1960,9 +1950,43 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         `${selector} starts at the left`
       );
     }
+  });
 
-    assert.dom(".left-overshoot").hasStyle({ left: "59px", right: "10px" });
-    assert.dom(".right-overshoot").hasStyle({ right: "59px", left: "10px" });
+  test("overshoot only changes the inset opposite the active edge", async function (assert) {
+    const opposite = {
+      left: "right",
+      right: "left",
+      top: "bottom",
+      bottom: "top",
+    };
+    const edges = Object.keys(opposite);
+    await render(
+      <template>
+        <div
+          style="--d-sheet-travel-size: 100px; --d-sheet-content-travel-axis: 40px; --d-sheet-minimum-snap-distance: 1px; --d-sheet-content-wrapper-overshoot-offset: 10px;"
+        >
+          {{#each edges as |edge|}}
+            <div
+              class="active-{{edge}}"
+              data-d-sheet="content-wrapper overshoot-active {{edge}}"
+            ></div>
+            <div
+              class="inactive-{{edge}}"
+              data-d-sheet="content-wrapper overshoot-inactive {{edge}}"
+            ></div>
+          {{/each}}
+        </div>
+      </template>
+    );
+
+    for (const edge of edges) {
+      assert
+        .dom(`.active-${edge}`)
+        .hasStyle({ [edge]: "59px", [opposite[edge]]: "10px" });
+      assert
+        .dom(`.inactive-${edge}`)
+        .hasStyle({ [edge]: "59px", [opposite[edge]]: "0px" });
+    }
   });
 
   test("centered back spacers retain their measured size", async function (assert) {
