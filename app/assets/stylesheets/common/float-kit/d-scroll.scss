@@ -34,14 +34,12 @@
 }
 
 [data-d-scroll~="scroll-container"][data-d-scroll~="axis-y"] {
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  overflow: hidden auto !important;
   grid-template-rows: var(--grid-template);
 }
 
 [data-d-scroll~="scroll-container"][data-d-scroll~="axis-x"] {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
+  overflow: auto hidden !important;
   grid-template-columns: var(--grid-template);
 }
 

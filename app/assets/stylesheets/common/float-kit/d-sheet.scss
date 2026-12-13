@@ -17,14 +17,12 @@
 
 [data-d-sheet~="scroll-trap-root"][data-d-sheet~="scroll-vertical"] {
   overscroll-behavior-y: none !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  overflow: hidden auto !important;
 }
 
 [data-d-sheet~="scroll-trap-root"][data-d-sheet~="scroll-horizontal"] {
   overscroll-behavior-x: none !important;
-  overflow-y: hidden !important;
-  overflow-x: auto !important;
+  overflow: auto hidden !important;
 }
 
 [data-d-sheet~="scroll-trap-root"][data-d-sheet~="scroll-both"] {
@@ -181,7 +179,8 @@
   overflow: hidden !important;
 }
 
-[data-d-sheet~="view"][data-d-sheet~="no-pointer-events"] {
+[data-d-sheet~="view"][data-d-sheet~="no-pointer-events"],
+[data-d-sheet~="backdrop"][data-d-sheet~="no-pointer-events"] {
   pointer-events: none !important;
   user-select: none !important;
 }
@@ -192,10 +191,7 @@
 
 :where([data-d-sheet~="backdrop"]) {
   --d-sheet-defaults: initial;
-  left: var(--d-sheet-defaults, 0);
-  right: var(--d-sheet-defaults, 0);
-  top: var(--d-sheet-defaults, 0);
-  bottom: var(--d-sheet-defaults, 0);
+  inset: var(--d-sheet-defaults, 0);
   background-color: var(--d-sheet-defaults, #000);
   opacity: var(--d-sheet-defaults, 0.5);
 }
@@ -203,11 +199,6 @@
 [data-d-sheet~="backdrop"] {
   z-index: -1 !important;
   position: absolute !important;
-}
-
-[data-d-sheet~="backdrop"][data-d-sheet~="no-pointer-events"] {
-  pointer-events: none !important;
-  user-select: none !important;
 }
 
 :where([data-d-sheet~="content"]) {
@@ -338,10 +329,7 @@
 [data-d-sheet~="secondary-scroll-trap"] {
   z-index: -1;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
 }
 
 [data-d-sheet~="secondary-scroll-trap"][data-d-sheet~="no-pointer-events"] {
@@ -355,10 +343,7 @@
   place-items: center;
   display: flex;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
   scrollbar-width: none;
 }
 
@@ -369,8 +354,7 @@
   scroll-snap-type: y mandatory;
   flex-direction: column;
   width: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 
 [data-d-sheet~="scroll-container"][data-d-sheet~="left"],
@@ -380,8 +364,7 @@
   scroll-snap-type: x mandatory;
   flex-direction: row;
   height: 100%;
-  overflow-y: hidden;
-  overflow-x: auto;
+  overflow: auto hidden;
 }
 
 [data-d-sheet~="scroll-container"][data-d-sheet~="top"] {
