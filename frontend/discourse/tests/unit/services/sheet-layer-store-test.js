@@ -386,6 +386,30 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       }
     });
 
+    test("reverse tabbing from a sheet follows the current popup order", async function (assert) {
+      const control = document.createElement("button");
+      view.append(control);
+      const first = document.createElement("button");
+      const second = document.createElement("button");
+      document.body.append(first, second);
+
+      try {
+        store.flushInertOutside();
+        control.focus();
+        view.previousElementSibling.focus();
+        assert.dom(second).isFocused("Shift+Tab wraps to the last popup");
+
+        document.body.append(first);
+        await settled();
+        control.focus();
+        view.previousElementSibling.focus();
+        assert.dom(first).isFocused("Shift+Tab reaches the new last popup");
+      } finally {
+        first.remove();
+        second.remove();
+      }
+    });
+
     test("a moved control is inert only while outside the active sheet", async function (assert) {
       const control = document.createElement("button");
       const disabled = document.createElement("button");
