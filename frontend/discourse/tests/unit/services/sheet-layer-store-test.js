@@ -386,6 +386,25 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       }
     });
 
+    test("tabbing from a reinserted popup still wraps into the sheet", async function (assert) {
+      const control = document.createElement("button");
+      view.append(control);
+      const popup = document.createElement("button");
+      document.body.append(popup);
+
+      try {
+        store.flushInertOutside();
+        document.body.append(popup);
+        await settled();
+
+        popup.focus();
+        popup.nextElementSibling.focus();
+        assert.dom(control).isFocused();
+      } finally {
+        popup.remove();
+      }
+    });
+
     test("reverse tabbing from a sheet follows the current popup order", async function (assert) {
       const control = document.createElement("button");
       view.append(control);

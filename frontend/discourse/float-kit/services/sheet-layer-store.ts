@@ -480,8 +480,21 @@ export default class SheetLayerStore extends Service {
       );
     };
 
+    const removesRoot = ({ removedNodes }: MutationRecord) =>
+      [...removedNodes].some(
+        (node) => node instanceof Element && roots.includes(node)
+      );
+
     this.#mutationObserver = new MutationObserver((mutations) => {
-      if (mutations.some(affectsBoundary)) {
+      if (!mutations.some(affectsBoundary)) {
+        return;
+      }
+
+      // Reinserting a layer can leave its guards behind without changing layer order.
+      if (mutations.some(removesRoot)) {
+        this.#protectedRoots = [];
+        this.recalculateInertOutside({ recoverFocus: true });
+      } else {
         branches = this.#syncInert(roots);
       }
     });
