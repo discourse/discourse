@@ -913,6 +913,42 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-tooltip-lint").doesNotExist();
   });
 
+  test("switching from JSON to text clears JSON errors and refreshes extension warnings", async function (assert) {
+    const language = tracked("json");
+    const extensions = () =>
+      linter(({ state }) => {
+        const from = state.facet(activeLanguage)?.name === "json" ? 2 : 9;
+        return [
+          {
+            from,
+            to: from + 4,
+            severity: "warning",
+            message: "Check language",
+          },
+        ];
+      });
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value='["json","text",nope]'
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText("json");
+
+    language.value = "text";
+    await waitUntil(
+      () => find(".cm-lintRange-warning")?.textContent === "text"
+    );
+    assert.dom(".cm-lintRange-warning").exists({ count: 1 }).hasText("text");
+    assert.dom(".cm-lintRange-error").doesNotExist();
+  });
+
   test("ignores late lint results from the previous language", async function (assert) {
     const language = tracked("json");
     const pending = Promise.withResolvers();
