@@ -216,8 +216,15 @@ module TopicGuardian
   end
 
   def can_see_own_soft_deleted_topic?(topic)
-    topic&.trashed? && in_own_content_deletion_group? && is_my_own?(topic) &&
-      topic.deleted_by_id == user.id
+    return false unless topic&.trashed?
+    return false unless in_own_content_deletion_group?
+    return false unless is_my_own?(topic)
+    return false unless topic.deleted_by_id == user.id
+
+    first_post = topic.first_post_with_deleted
+
+    first_post&.trashed? && first_post.user_id == user.id && first_post.deleted_by_id == user.id &&
+      first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
   end
 
   def can_see_deleted_topics?(category)
@@ -243,7 +250,19 @@ module TopicGuardian
     if deleted == :visible && !can_delete_all_posts_and_topics?
       visible = scope.where(deleted_at: nil)
       if in_own_content_deletion_group?
-        visible = visible.or(scope.where(user_id: user.id, deleted_by_id: user.id))
+        withdrawn_topic_ids =
+          Post
+            .with_deleted
+            .where(post_number: 1, user_id: user.id, deleted_by_id: user.id)
+            .where.not(deleted_at: nil)
+            .where(
+              id:
+                PostCustomField.where(name: PostDestroyer::IMMEDIATELY_WITHDRAWN).select(:post_id),
+            )
+            .select(:topic_id)
+
+        visible =
+          visible.or(scope.where(user_id: user.id, deleted_by_id: user.id, id: withdrawn_topic_ids))
       end
       if category_group_moderation_allowed?
         visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))

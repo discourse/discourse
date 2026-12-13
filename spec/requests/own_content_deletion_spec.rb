@@ -213,6 +213,106 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     expect(response.parsed_body.dig("post_stream", "stream")).to include(reply.id)
   end
 
+  context "when an author's global deletion permission is revoked" do
+    fab!(:global_deletion_group, :group)
+
+    let(:first_post) { create_post(user: author) }
+    let(:own_topic) { first_post.topic }
+
+    before do
+      global_deletion_group.add(author)
+      SiteSetting.delete_all_posts_and_topics_allowed_groups = global_deletion_group.id.to_s
+
+      create_post(topic: own_topic, user: ordinary_user)
+
+      sign_in(author)
+
+      expect(Guardian.new(author.reload).can_delete_all_posts_and_topics?).to eq(true)
+
+      delete "/t/#{own_topic.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(own_topic.reload).to be_trashed
+      expect(first_post.reload).to be_trashed
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+
+      global_deletion_group.remove(author)
+      author.reload
+
+      expect(Guardian.new(author).can_delete_all_posts_and_topics?).to eq(false)
+      expect(Guardian.new(author).in_own_content_deletion_group?).to eq(true)
+    end
+
+    it "excludes moderation-deleted topics from author visibility scopes" do
+      guardian = Guardian.new(author)
+
+      aggregate_failures do
+        expect(guardian.can_see_topic_ids(topic_ids: [own_topic.id])).not_to include(own_topic.id)
+        expect(guardian.can_discover_topic_ids(topic_ids: [own_topic.id])).not_to include(
+          own_topic.id,
+        )
+      end
+    end
+
+    it "does not expose a topic previously deleted using global moderation permission" do
+      aggregate_failures do
+        expect(Guardian.new(author).can_see_topic?(own_topic)).to be_falsey
+
+        get "/t/#{own_topic.id}.json"
+
+        expect(response.status).to eq(404)
+      end
+    end
+
+    it "does not recover a topic previously deleted using global moderation permission" do
+      aggregate_failures do
+        expect(Guardian.new(author).can_recover_topic?(own_topic)).to be_falsey
+
+        put "/t/#{own_topic.id}/recover.json"
+
+        expect(response.status).to eq(403).or eq(404)
+        expect(own_topic.reload).to be_trashed
+      end
+    end
+
+    it "does not bypass topic recovery restrictions through the first post" do
+      aggregate_failures do
+        expect(Guardian.new(author).can_recover_post?(first_post)).to be_falsey
+
+        put "/posts/#{first_post.id}/recover.json"
+
+        expect(response.status).to eq(403).or eq(404)
+        expect(own_topic.reload).to be_trashed
+        expect(first_post.reload).to be_trashed
+      end
+    end
+  end
+
+  it "includes immediately withdrawn topics in their author's visibility scopes" do
+    first_post = create_post(user: author)
+    own_topic = first_post.topic
+
+    PostDestroyer.new(author, first_post).destroy
+
+    expect(own_topic.reload).to be_trashed
+    expect(first_post.reload.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+
+    author_guardian = Guardian.new(author)
+    ordinary_guardian = Guardian.new(ordinary_user)
+
+    expect(author_guardian.can_see_topic_ids(topic_ids: [own_topic.id])).to include(own_topic.id)
+    expect(author_guardian.can_discover_topic_ids(topic_ids: [own_topic.id])).to include(
+      own_topic.id,
+    )
+
+    expect(ordinary_guardian.can_see_topic_ids(topic_ids: [own_topic.id])).not_to include(
+      own_topic.id,
+    )
+    expect(ordinary_guardian.can_discover_topic_ids(topic_ids: [own_topic.id])).not_to include(
+      own_topic.id,
+    )
+  end
+
   it "allows an author to view and recover their personally deleted topic" do
     first_post = create_post(user: author)
     own_topic = first_post.topic

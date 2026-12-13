@@ -329,6 +329,7 @@ module PostGuardian
       return false unless post.is_first_post?
       return false unless is_my_own?(topic)
       return false unless topic.deleted_by_id == @user.id
+      return false unless post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
     end
 
     true
