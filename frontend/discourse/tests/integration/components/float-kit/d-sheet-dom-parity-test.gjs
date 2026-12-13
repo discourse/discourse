@@ -794,10 +794,16 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("Root exposes sheetRole without an implicit role", async function (assert) {
+  test("Root gives sheetRole precedence over its role alias without an implicit role", async function (assert) {
+    const role = tracked(undefined);
+    const sheetRole = tracked(undefined);
     await render(
       <template>
-        <DSheet.Root as |sheet|>
+        <DSheet.Root
+          @role={{role.value}}
+          @sheetRole={{sheetRole.value}}
+          as |sheet|
+        >
           <DSheet.View
             class="primitive-view"
             @sheet={{sheet}}
@@ -807,47 +813,20 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(".primitive-view")
-      .doesNotHaveAttribute("role", "the primitive has no default role");
+    const view = find(".primitive-view");
+    assert.dom(view).doesNotHaveAttribute("role");
 
-    await clearRender();
-    await render(
-      <template>
-        <DSheet.Root @sheetRole="dialog" as |sheet|>
-          <DSheet.View
-            class="primitive-view"
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-          />
-        </DSheet.Root>
-      </template>
-    );
+    role.value = "alertdialog";
+    await settled();
+    assert.dom(view).hasAttribute("role", "alertdialog");
 
-    assert
-      .dom(".primitive-view")
-      .hasAttribute("role", "dialog", "sheetRole configures the view role");
+    sheetRole.value = "dialog";
+    await settled();
+    assert.dom(view).hasAttribute("role", "dialog");
 
-    await clearRender();
-    await render(
-      <template>
-        <DSheet.Root @role="alertdialog" as |sheet|>
-          <DSheet.View
-            class="primitive-view"
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-          />
-        </DSheet.Root>
-      </template>
-    );
-
-    assert
-      .dom(".primitive-view")
-      .hasAttribute(
-        "role",
-        "alertdialog",
-        "the previous role argument remains an alias"
-      );
+    sheetRole.value = undefined;
+    await settled();
+    assert.dom(view).hasAttribute("role", "alertdialog");
   });
 
   test("View retains its focus outline as the fallback target", async function (assert) {
