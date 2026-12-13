@@ -28,10 +28,9 @@ module(
     setupRenderingTest(hooks);
 
     test("BleedingBackground transfers presence when its sheet changes", async function (assert) {
-      const firstChanges = [];
-      const secondChanges = [];
       const sheet = tracked({
-        setBleedingBackgroundPresent: (present) => firstChanges.push(present),
+        setBleedingBackgroundPresent: (present) =>
+          assert.step(`first: ${present}`),
       });
 
       await render(
@@ -39,101 +38,95 @@ module(
           <DSheet.BleedingBackground @sheet={{sheet.value}} />
         </template>
       );
-
-      assert.deepEqual(
-        firstChanges,
-        [true],
-        "the initial sheet owns the background presence"
-      );
+      assert.verifySteps(["first: true"]);
 
       sheet.value = {
-        setBleedingBackgroundPresent: (present) => secondChanges.push(present),
+        setBleedingBackgroundPresent: (present) =>
+          assert.step(`second: ${present}`),
       };
       await rerender();
-
-      assert.deepEqual(
-        firstChanges,
-        [true, false],
-        "the replaced sheet releases the background presence"
-      );
-      assert.deepEqual(
-        secondChanges,
-        [true],
-        "the replacement sheet receives the background presence"
-      );
+      assert.verifySteps(["first: false", "second: true"]);
 
       await clearRender();
-
-      assert.deepEqual(
-        secondChanges,
-        [true, false],
-        "the current sheet releases the background on teardown"
-      );
+      assert.verifySteps(["second: false"]);
     });
 
-    test("Title and Description transfer their registrations when the sheet changes", async function (assert) {
-      const firstSheet = createLabelSheet("first");
-      const secondSheet = createLabelSheet("second");
-      const sheet = tracked(firstSheet);
+    for (const component of ["Title", "Header"]) {
+      test(`${component} and Description transfer their registrations when the sheet changes`, async function (assert) {
+        const useHeader = component === "Header";
+        const firstSheet = createLabelSheet("first");
+        const secondSheet = createLabelSheet("second");
+        const sheet = tracked(firstSheet);
 
-      await render(
-        <template>
-          <DSheet.Title @sheet={{sheet.value}}>Title</DSheet.Title>
-          <DSheet.Description @sheet={{sheet.value}}>
-            Description
-          </DSheet.Description>
-        </template>
-      );
+        await render(
+          <template>
+            {{#if useHeader}}
+              <DSheet.Header @sheet={{sheet.value}}>
+                <:title>Header title</:title>
+              </DSheet.Header>
+            {{else}}
+              <DSheet.Title @sheet={{sheet.value}}>Title</DSheet.Title>
+            {{/if}}
+            <DSheet.Description @sheet={{sheet.value}}>
+              Description
+            </DSheet.Description>
+          </template>
+        );
 
-      const title = find("h2");
-      const description = find("p");
+        const title = find(useHeader ? ".d-sheet-header__title" : "h2");
+        const description = find("p");
 
-      assert.true(
-        firstSheet.registerTitle.calledOnceWithExactly(title),
-        "the initial sheet registers the title"
-      );
-      assert.true(
-        firstSheet.registerDescription.calledOnceWithExactly(description),
-        "the initial sheet registers the description"
-      );
+        assert.true(
+          firstSheet.registerTitle.calledOnceWithExactly(title),
+          "the initial sheet registers the title"
+        );
+        assert.true(
+          firstSheet.registerDescription.calledOnceWithExactly(description),
+          "the initial sheet registers the description"
+        );
 
-      sheet.value = secondSheet;
-      await rerender();
+        sheet.value = secondSheet;
+        await rerender();
 
-      assert.true(
-        firstSheet.unregisterTitle.calledOnceWithExactly(title),
-        "the replaced sheet unregisters the title"
-      );
-      assert.true(
-        firstSheet.unregisterDescription.calledOnceWithExactly(description),
-        "the replaced sheet unregisters the description"
-      );
-      assert.true(
-        secondSheet.registerTitle.calledOnceWithExactly(title),
-        "the replacement sheet registers the existing title"
-      );
-      assert.true(
-        secondSheet.registerDescription.calledOnceWithExactly(description),
-        "the replacement sheet registers the existing description"
-      );
-      assert
-        .dom(title)
-        .hasAttribute("id", "second-title", "the title ID updates");
-      assert
-        .dom(description)
-        .hasAttribute("id", "second-description", "the description ID updates");
+        assert.true(
+          firstSheet.unregisterTitle.calledOnceWithExactly(title),
+          "the replaced sheet unregisters the title"
+        );
+        assert.true(
+          firstSheet.unregisterDescription.calledOnceWithExactly(description),
+          "the replaced sheet unregisters the description"
+        );
+        assert.true(
+          secondSheet.registerTitle.calledOnceWithExactly(title),
+          "the replacement sheet registers the existing title"
+        );
+        assert.true(
+          secondSheet.registerDescription.calledOnceWithExactly(description),
+          "the replacement sheet registers the existing description"
+        );
+        assert
+          .dom(title)
+          .hasAttribute("id", "second-title", "the title ID updates");
+        assert
+          .dom(description)
+          .hasAttribute(
+            "id",
+            "second-description",
+            "the description ID updates"
+          );
 
-      await clearRender();
+        await clearRender();
 
-      assert.true(
-        secondSheet.unregisterTitle.calledOnceWithExactly(title),
-        "the current sheet unregisters the title on teardown"
-      );
-      assert.true(
-        secondSheet.unregisterDescription.calledOnceWithExactly(description),
-        "the current sheet unregisters the description on teardown"
-      );
-    });
+        assert.true(
+          secondSheet.unregisterTitle.calledOnceWithExactly(title),
+          "the current sheet unregisters the title on teardown"
+        );
+        assert.true(
+          secondSheet.unregisterDescription.calledOnceWithExactly(description),
+          "the current sheet unregisters the description on teardown"
+        );
+      });
+    }
 
     test("element registrations survive rerenders", async function (assert) {
       const registrationVersion = tracked(0);
@@ -166,49 +159,6 @@ module(
       assert.true(
         sheet.unregisterTitle.calledOnceWithExactly(title),
         "destroying the element unregisters it once"
-      );
-    });
-
-    test("Header transfers its title registration when the sheet changes", async function (assert) {
-      const firstSheet = createLabelSheet("first");
-      const secondSheet = createLabelSheet("second");
-      const sheet = tracked(firstSheet);
-
-      await render(
-        <template>
-          <DSheet.Header @sheet={{sheet.value}}>
-            <:title>Header title</:title>
-          </DSheet.Header>
-        </template>
-      );
-
-      const title = find(".d-sheet-header__title");
-
-      assert.true(
-        firstSheet.registerTitle.calledOnceWithExactly(title),
-        "the initial sheet registers the Header title"
-      );
-
-      sheet.value = secondSheet;
-      await rerender();
-
-      assert.true(
-        firstSheet.unregisterTitle.calledOnceWithExactly(title),
-        "the replaced sheet unregisters the Header title"
-      );
-      assert.true(
-        secondSheet.registerTitle.calledOnceWithExactly(title),
-        "the replacement sheet registers the Header title"
-      );
-      assert
-        .dom(title)
-        .hasAttribute("id", "second-title", "the Header title ID updates");
-
-      await clearRender();
-
-      assert.true(
-        secondSheet.unregisterTitle.calledOnceWithExactly(title),
-        "the current sheet unregisters the Header title on teardown"
       );
     });
 
