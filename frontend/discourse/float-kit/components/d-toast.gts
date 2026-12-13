@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { cached, tracked } from "@glimmer/tracking";
+import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
@@ -55,8 +55,8 @@ interface DToastSignature {
   Args: {
     /** The toast instance to render. */
     toast: DToastInstance;
-    /** All mounted toast instances, including ones currently dismissing. */
-    toasts?: DToastInstance[];
+    /** Visible toasts in stacking order, excluding those already dismissing. */
+    presentedToasts?: readonly DToastInstance[];
     /** Called when the sheet transitions between travel states. */
     onTravelStatusChange?: (status: string) => void;
   };
@@ -86,17 +86,12 @@ export default class DToast extends Component<DToastSignature> {
 
   #travelStatus = tracked("idleOutside");
 
-  @cached
-  get _activeToasts() {
-    return this.args.toasts?.filter((toast) => !toast.dismissed) ?? [];
-  }
-
   get presented() {
     return !this.args.toast.dismissed;
   }
 
   get isFront() {
-    const front = this._activeToasts.at(-1);
+    const front = this.args.presentedToasts?.at(-1);
     return this.presented && (!front || this.args.toast === front);
   }
 
@@ -108,17 +103,16 @@ export default class DToast extends Component<DToastSignature> {
   }
 
   get innerStyles() {
-    const active = this._activeToasts;
-    const indexInActive = active.indexOf(this.args.toast);
-
-    const distanceFromFront =
-      indexInActive === -1 ? 0 : active.length - 1 - indexInActive;
-
-    return trustHTML(`--distance-from-front: ${distanceFromFront}`);
+    const { presentedToasts, toast } = this.args;
+    const distance =
+      this.presented && presentedToasts
+        ? presentedToasts.length - 1 - presentedToasts.indexOf(toast)
+        : 0;
+    return trustHTML(`--distance-from-front: ${distance}`);
   }
 
   get clampingStyles() {
-    const height = this.isFront ? 0 : this._activeToasts.at(-1)?.height;
+    const height = this.isFront ? 0 : this.args.presentedToasts?.at(-1)?.height;
     return height
       ? trustHTML(`max-height: ${height}px; overflow: hidden;`)
       : trustHTML("");

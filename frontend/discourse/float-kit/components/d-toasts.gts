@@ -9,8 +9,9 @@ const MAX_VISIBLE_TOASTS = 3;
 export default class DToasts extends Component {
   @service declare toasts: ToastsService;
 
-  get visibleToasts() {
-    return this.toasts.activeToasts.slice(-MAX_VISIBLE_TOASTS);
+  get stack() {
+    const mounted = this.toasts.activeToasts.slice(-MAX_VISIBLE_TOASTS);
+    return { mounted, presented: mounted.filter((toast) => !toast.dismissed) };
   }
 
   <template>
@@ -20,9 +21,11 @@ export default class DToasts extends Component {
       class="fk-d-toasts"
       role="status"
     >
-      {{#each this.visibleToasts key="id" as |toast|}}
-        <DToast @toast={{toast}} @toasts={{this.toasts.activeToasts}} />
-      {{/each}}
+      {{#let this.stack as |stack|}}
+        {{#each stack.mounted key="id" as |toast|}}
+          <DToast @presentedToasts={{stack.presented}} @toast={{toast}} />
+        {{/each}}
+      {{/let}}
     </section>
   </template>
 }
