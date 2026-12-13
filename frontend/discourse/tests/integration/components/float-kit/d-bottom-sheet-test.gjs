@@ -3,6 +3,7 @@ import {
   find,
   focus,
   render,
+  rerender,
   waitFor,
   waitUntil,
 } from "@ember/test-helpers";
@@ -262,6 +263,45 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     assert
       .dom(".bottom-sheet__view")
       .isFocused("travel from the expanded detent moves focus to the View");
+  });
+
+  test("the list accepts the next swipe as soon as the sheet reaches full height", async function (assert) {
+    await render(
+      <template>
+        <DBottomSheet
+          @componentId="scroll-sheet"
+          @defaultPresented={{true}}
+          @expandable={{true}}
+          as |bs|
+        >
+          <bs.Content as |content|>
+            <input aria-label="Search" />
+            <content.ScrollArea>
+              <div style="height: 200vh;">Long list</div>
+            </content.ScrollArea>
+          </bs.Content>
+        </DBottomSheet>
+      </template>
+    );
+    await waitForSheetOpen();
+
+    const { sheet } = this.owner
+      .lookup("service:sheet-layer-store")
+      .getRootByComponentId("scroll-sheet");
+    const list = find(
+      ".bottom-sheet__scroll-view [data-d-scroll~='scroll-container']"
+    );
+    assert.dom(sheet.scrollContainer).hasStyle({ overscrollBehaviorY: "none" });
+
+    sheet.setSegment([1, 2]);
+    await rerender();
+    assert.dom(list).hasStyle({ overflowY: "hidden" });
+
+    sheet.setSegment([2, 2]);
+    await rerender();
+    assert.dom(list).hasStyle({ overflowY: "auto" });
+    list.scrollTo({ top: 100, behavior: "instant" });
+    assert.strictEqual(list.scrollTop, 100);
   });
 
   test("expandable scroll areas fill the Root layout boundary", async function (assert) {

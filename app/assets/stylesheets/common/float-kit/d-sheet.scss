@@ -403,13 +403,13 @@
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="top"],
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="bottom"],
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="vertical"] {
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: none !important;
 }
 
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="left"],
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="right"],
 [data-d-sheet~="scroll-container"][data-d-sheet~="overshoot-inactive"][data-d-sheet~="horizontal"] {
-  overscroll-behavior-x: none;
+  overscroll-behavior-x: none !important;
 }
 
 [data-d-sheet~="scroll-container"]::-webkit-scrollbar {

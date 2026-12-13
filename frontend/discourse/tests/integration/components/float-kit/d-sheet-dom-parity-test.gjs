@@ -1671,12 +1671,15 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("Content contains overscroll only on the resolved swipe-trap axis", async function (assert) {
+    const overshoot = tracked(true);
+
     await render(
       <template>
         <DSheet.Root @inertOutside={{false}} as |sheet|>
           <DSheet.View
             @sheet={{sheet}}
             @shouldRenderView={{true}}
+            @swipeOvershoot={{overshoot.value}}
             @tracks="left"
           >
             <DSheet.Content @sheet={{sheet}} as |ContentTag|>
@@ -1695,6 +1698,14 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
     assert.dom(scrollContainer).hasStyle({
       overscrollBehaviorX: "contain",
+      overscrollBehaviorY: "auto",
+    });
+
+    overshoot.value = false;
+    await settled();
+
+    assert.dom(scrollContainer).hasStyle({
+      overscrollBehaviorX: "none",
       overscrollBehaviorY: "auto",
     });
   });

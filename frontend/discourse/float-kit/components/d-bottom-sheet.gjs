@@ -45,9 +45,9 @@ class ExpandableView extends Component {
   }
 
   @action
-  handleTravelEnd() {
-    const { sheet } = this.args;
-    if (sheet.isOpen && sheet.activeDetent === 2) {
+  handleTravelRangeChange({ start, end }) {
+    // On iOS the next swipe can start while the sheet is still bouncing.
+    if (this.args.sheet.isOpen && start === 2 && end === 2) {
       this.isExpanded = true;
     }
   }
@@ -57,7 +57,7 @@ class ExpandableView extends Component {
       class="bottom-sheet__view --expandable"
       @detents={{unless this.isExpanded DETENTS}}
       @onTravel={{this.travelHandler}}
-      @onTravelEnd={{this.handleTravelEnd}}
+      @onTravelRangeChange={{this.handleTravelRangeChange}}
       @sheet={{@sheet}}
       @swipeOvershoot={{false}}
     >
