@@ -16,9 +16,19 @@ import StyleguideExample from "discourse/plugins/styleguide/discourse/components
 const ToastCustomComponent = <template>
   <div class="my-custom-component" ...attributes>
     My custom component with foo:
-    {{@toast.options.data.foo}}
+    {{@data.foo}}
   </div>
 </template>;
+
+function exampleButton(label, message) {
+  return {
+    label,
+    onClick() {
+      // eslint-disable-next-line no-alert
+      alert(message);
+    },
+  };
+}
 
 export default class Toasts extends Component {
   @service toasts;
@@ -33,57 +43,40 @@ export default class Toasts extends Component {
   @tracked cancel = false;
   @tracked icon;
 
-  @action
-  showCustomComponentToast() {
-    this.toasts.show({
+  get toastOptions() {
+    return {
       duration: this.duration,
       autoClose: this.autoClose,
       class: this.class,
+    };
+  }
+
+  @action
+  showCustomComponentToast() {
+    this.toasts.show({
+      ...this.toastOptions,
       component: ToastCustomComponent,
-      data: {
-        foo: 1,
-      },
+      data: { foo: 1 },
     });
   }
 
   @action
   showToast(theme) {
-    let toastAction;
+    const { title, message, icon } = this;
+    const data = { title, message, icon };
 
     if (this.action) {
-      toastAction = {
-        label: "Ok",
-        onClick: () => {
-          // eslint-disable-next-line no-alert
-          alert("Closing toast:" + this.title);
-        },
-      };
+      data.action = exampleButton("Ok", `Closing toast:${title}`);
     }
 
-    let cancel;
-
     if (this.cancel) {
-      cancel = {
-        label: "Cancel",
-        onClick: () => {
-          // eslint-disable-next-line no-alert
-          alert("Cancelled toast");
-        },
-      };
+      data.cancel = exampleButton("Cancel", "Cancelled toast");
     }
 
     this.toasts[theme]({
-      duration: this.duration,
-      autoClose: this.autoClose,
+      ...this.toastOptions,
       showProgressBar: this.showProgressBar,
-      class: this.class,
-      data: {
-        title: this.title,
-        message: this.message,
-        icon: this.icon,
-        action: toastAction,
-        cancel,
-      },
+      data,
     });
   }
 
