@@ -242,8 +242,8 @@ importers:
         specifier: ^4.0.5
         version: 4.0.5
       lefthook:
-        specifier: ^2.2.4
-        version: 2.2.4
+        specifier: ^2.3.1
+        version: 2.3.1
       licensee:
         specifier: ^12.0.2
         version: 12.0.2(patch_hash=566956dc682db703e899e5b01c65b129e434ad9f0848f5b9f62c3c28afd086e9)(supports-color@10.2.2)
@@ -5911,63 +5911,63 @@ packages:
     resolution: {integrity: sha512-M6T051+5QCGLBQb8id3hdvIW8+zeFV2FyBGFS9IEK5H9Wt4MueD4bW1eWikpHgZp+5xR3l5c8pZUkQsIA0BFZg==}
     engines: {node: '>=8'}
 
-  lefthook-android-arm64@2.2.4:
-    resolution: {integrity: sha512-bQX3VQiTVoWim+TkmpQVt0U9WvwrZ6UQfMnJZkWKLDafKaYus/jnFZteZUx56LqksA/iQy7qKlwq4/LjQ4MvGQ==}
+  lefthook-android-arm64@2.3.1:
+    resolution: {integrity: sha512-HOI7NXb9wgjiqd09oleSCeythyJF5zi4809H7AblRoWJfhgOSQQbqsEE99NM5Mpvk4Ec1DhYub7zhrRy7CH0AQ==}
     cpu: [arm64]
     os: [android]
 
-  lefthook-darwin-arm64@2.2.4:
-    resolution: {integrity: sha512-k3W3mwASV09oxJLD8eFAwuJMEDSZ7e9My1GH8WeM2nswqjy6jk+AdKPXEXo7QUGinQATk1vD9iatHNpVk7lbIA==}
+  lefthook-darwin-arm64@2.3.1:
+    resolution: {integrity: sha512-AN9JsOl40I/00ZKUDZMQhi7YzGzEu4gTeAWl6nAeYgg6dJgTu6G4umDdOgLp6KgZhEKG54Nk96fPvTTpMqH91g==}
     cpu: [arm64]
     os: [darwin]
 
-  lefthook-darwin-x64@2.2.4:
-    resolution: {integrity: sha512-hKJO7xIR7zsqz4XvUQhuNyGFuSIgMVqDzhebsWQSQOqRof9idXhonrIjVaPbSxBWs572RZaImxD+kLgB1DyCVg==}
+  lefthook-darwin-x64@2.3.1:
+    resolution: {integrity: sha512-VYQwBYqN/f1j5+cqc5tFnkh0hoCVkSA131NZEZFl8mCMiO+Xb/sSmWBR3+OeR+Dd+bxP03+c3FrVwi369AeX8A==}
     cpu: [x64]
     os: [darwin]
 
-  lefthook-freebsd-arm64@2.2.4:
-    resolution: {integrity: sha512-5d6uGGzdJ8QLjpIHgdqYthnuTfJqzVVh3JS7L47qP1L0pBdOMcjGTGftOBlSRoV7FnujB9V8uDBhID2SqbF1fg==}
+  lefthook-freebsd-arm64@2.3.1:
+    resolution: {integrity: sha512-N1JD0Ci/m6ic4UBB+9X19ODMhzYw9+ZIJpXzRJUn7oe8DBmJ7nXW+/U2JiCO31g8Q19RobeMOZRijKEl2wuHjg==}
     cpu: [arm64]
     os: [freebsd]
 
-  lefthook-freebsd-x64@2.2.4:
-    resolution: {integrity: sha512-7AXAYlU8GVHE4bvJMF5wUh2nEYnz97IM/+0YhZ3tT16VgxGGWrZ49IXRjoqcPp1bgYE/4gCXd8Homk7bwgIZug==}
+  lefthook-freebsd-x64@2.3.1:
+    resolution: {integrity: sha512-Z1Klq+DXy4NtXLWncdcy99t+vS7qgzASQCC9p5JTYYFygnqwdJq0L0I2ACjxc+UL8dtQtvAU3AlCnS6n2oieag==}
     cpu: [x64]
     os: [freebsd]
 
-  lefthook-linux-arm64@2.2.4:
-    resolution: {integrity: sha512-0l0JX9UDXDXHtMPEUnzn+YfKFoZPG0oLmufG5VQNfjzlmJdB8Kd1qKDFusVyeS1LrLLr4ekGA5jyvfOqvas7kg==}
+  lefthook-linux-arm64@2.3.1:
+    resolution: {integrity: sha512-3vB7rmqQFBZ99TVDdgl3Gt70hPtun6m4o4HTg/6Hdr4qNL9Uttd1jKT0shv+Rl5G9OmAq2sDDGU/+mMC/moWyQ==}
     cpu: [arm64]
     os: [linux]
 
-  lefthook-linux-x64@2.2.4:
-    resolution: {integrity: sha512-SgT8h7s8WUd9Hhl+vm6iLIyzsXue5OV4I72LGHFsnK7lY6wpRZyANx/6fwkjnGmWBtjX4XHCgGpZc9ULF+Jlvg==}
+  lefthook-linux-x64@2.3.1:
+    resolution: {integrity: sha512-sxhGDfSDvEDuBm2D/6MOjLwkOQfaAgVwUBhVTH+gG/B/ILTWVZoMJ6Js6cH6f8YAxvSEvs/h6fOAYloLC95hyA==}
     cpu: [x64]
     os: [linux]
 
-  lefthook-openbsd-arm64@2.2.4:
-    resolution: {integrity: sha512-7tcyWm3ESOAPbhipMVsFqTOgtRdeRpEGJDhxWU6mXq4CfQ4JxF9v21CB1mcL0eFS9c6uZWu9b0aDW2VlcJHT6A==}
+  lefthook-openbsd-arm64@2.3.1:
+    resolution: {integrity: sha512-ODfScQTsjI5KlmKrxkHclhZ0cUcfAifY8N7b/dPdqoaAfObFaJmyOQBdFryLoY4L8WjZ8IQO2hd94bNYTs1uUA==}
     cpu: [arm64]
     os: [openbsd]
 
-  lefthook-openbsd-x64@2.2.4:
-    resolution: {integrity: sha512-lpHAFPvXl86LfqEkdwrXBjkWGu2Gwhjyfuqw3uksGSYMhdNTxpKIN27GDArb/IoStq03AyBuOrCwuvItQQgbAg==}
+  lefthook-openbsd-x64@2.3.1:
+    resolution: {integrity: sha512-8it2a9LWreBHVzubmAF6+czUbJaEPblXGMqwBKEcC7MtIMah9huxXfAsKb1SQ7X4Nl9cSzFRWm2jxrpZEqRCeQ==}
     cpu: [x64]
     os: [openbsd]
 
-  lefthook-windows-arm64@2.2.4:
-    resolution: {integrity: sha512-Nl9QQL24G46Fjx7ioVbSmW3P8wfF1LsACaTZBvtJ6oMKQBMJ6ZHAdQUo3VvK1Aky6eQtXppdslLAj256A9DuMw==}
+  lefthook-windows-arm64@2.3.1:
+    resolution: {integrity: sha512-I9VZqBMVdfjvyrXPia/8vCqme1XyoOL5x1oCRomLzBUe8lPcMiiqfYeCGnikw/bD6nr2/4rF54iUUSgpjuH2fQ==}
     cpu: [arm64]
     os: [win32]
 
-  lefthook-windows-x64@2.2.4:
-    resolution: {integrity: sha512-WItmEGBXj4jJc0LqVwbqIuQUxETu8I3Bu76emeJBr0mX9lcGhXNiWnbjIRmY2HHBbK1iyj/ncCIClVBeiSAnNQ==}
+  lefthook-windows-x64@2.3.1:
+    resolution: {integrity: sha512-+35Jlu7kRgx7SaunqgtM73YptHEfWCWwb1aap0mhmByzkTdOqEDkT4RGYJfjZOgnPZ/ClItJdnqlIo0UwQaWqw==}
     cpu: [x64]
     os: [win32]
 
-  lefthook@2.2.4:
-    resolution: {integrity: sha512-Pjx/wovnnDq+v8UonkEhxpAeAlfHliPB5upPUi9YSP28lnd8VPtFRAMXsh1YgvRvOv6FIuKyzO9kOymdRNtORA==}
+  lefthook@2.3.1:
+    resolution: {integrity: sha512-+qC18Z0Gc/58uuECJSKboCuXV8cumW/9Q5OtlpKnj0+A6e5WvIw0RebfYEKahfEX0VluvfCNU/Gb5E6/8tzFgA==}
     hasBin: true
 
   levn@0.4.1:
@@ -14329,52 +14329,52 @@ snapshots:
     dependencies:
       invert-kv: 3.0.1
 
-  lefthook-android-arm64@2.2.4:
+  lefthook-android-arm64@2.3.1:
     optional: true
 
-  lefthook-darwin-arm64@2.2.4:
+  lefthook-darwin-arm64@2.3.1:
     optional: true
 
-  lefthook-darwin-x64@2.2.4:
+  lefthook-darwin-x64@2.3.1:
     optional: true
 
-  lefthook-freebsd-arm64@2.2.4:
+  lefthook-freebsd-arm64@2.3.1:
     optional: true
 
-  lefthook-freebsd-x64@2.2.4:
+  lefthook-freebsd-x64@2.3.1:
     optional: true
 
-  lefthook-linux-arm64@2.2.4:
+  lefthook-linux-arm64@2.3.1:
     optional: true
 
-  lefthook-linux-x64@2.2.4:
+  lefthook-linux-x64@2.3.1:
     optional: true
 
-  lefthook-openbsd-arm64@2.2.4:
+  lefthook-openbsd-arm64@2.3.1:
     optional: true
 
-  lefthook-openbsd-x64@2.2.4:
+  lefthook-openbsd-x64@2.3.1:
     optional: true
 
-  lefthook-windows-arm64@2.2.4:
+  lefthook-windows-arm64@2.3.1:
     optional: true
 
-  lefthook-windows-x64@2.2.4:
+  lefthook-windows-x64@2.3.1:
     optional: true
 
-  lefthook@2.2.4:
+  lefthook@2.3.1:
     optionalDependencies:
-      lefthook-android-arm64: 2.2.4
-      lefthook-darwin-arm64: 2.2.4
-      lefthook-darwin-x64: 2.2.4
-      lefthook-freebsd-arm64: 2.2.4
-      lefthook-freebsd-x64: 2.2.4
-      lefthook-linux-arm64: 2.2.4
-      lefthook-linux-x64: 2.2.4
-      lefthook-openbsd-arm64: 2.2.4
-      lefthook-openbsd-x64: 2.2.4
-      lefthook-windows-arm64: 2.2.4
-      lefthook-windows-x64: 2.2.4
+      lefthook-android-arm64: 2.3.1
+      lefthook-darwin-arm64: 2.3.1
+      lefthook-darwin-x64: 2.3.1
+      lefthook-freebsd-arm64: 2.3.1
+      lefthook-freebsd-x64: 2.3.1
+      lefthook-linux-arm64: 2.3.1
+      lefthook-linux-x64: 2.3.1
+      lefthook-openbsd-arm64: 2.3.1
+      lefthook-openbsd-x64: 2.3.1
+      lefthook-windows-arm64: 2.3.1
+      lefthook-windows-x64: 2.3.1
 
   levn@0.4.1:
     dependencies:
