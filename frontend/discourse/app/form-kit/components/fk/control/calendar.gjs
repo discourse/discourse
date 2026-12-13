@@ -8,12 +8,6 @@ function formatForInput(date) {
   return date ? moment(date).format("YYYY-MM-DD") : null;
 }
 
-function requiresNativePicker(bound) {
-  // The expanded picker uses new Date(year, month, day), mapping these years to 19xx.
-  const year = bound?.getFullYear();
-  return year >= 1 && year < 100;
-}
-
 export default class FKControlCalendar extends FKBaseControl {
   static controlType = "calendar";
 
@@ -47,10 +41,7 @@ export default class FKControlCalendar extends FKBaseControl {
 
   get expandedDatePicker() {
     return (
-      (this.args.expandedDatePickerOnDesktop ?? true) &&
-      this.site.desktopView &&
-      !requiresNativePicker(this.minDate) &&
-      !requiresNativePicker(this.maxDate)
+      (this.args.expandedDatePickerOnDesktop ?? true) && this.site.desktopView
     );
   }
 
@@ -121,7 +112,11 @@ export default class FKControlCalendar extends FKBaseControl {
 
   #dateForUpdate() {
     const date = this.args.field.value;
-    return isBlank(date) ? new Date() : new Date(date);
+    if (date instanceof Date) {
+      return new Date(date);
+    }
+
+    return isBlank(date) ? new Date() : moment(date).toDate();
   }
 
   <template>
@@ -130,15 +125,21 @@ export default class FKControlCalendar extends FKBaseControl {
         aria-describedby={{@field.describedBy}}
         aria-invalid={{if @field.error "true"}}
         class="form-kit__control-calendar"
+        disabled={{@field.disabled}}
         id={{@field.id}}
         name={{@field.name}}
         @containerId={{this.containerId}}
         @maxDate={{this.maxDate}}
         @minDate={{this.minDate}}
         @onSelect={{this.setDate}}
+        @scopeKeyboardInput={{true}}
         @value={{readonly @field.value}}
       />
-      <div class="date-picker-container" id={{this.containerId}}></div>
+      <div
+        class="date-picker-container"
+        id={{this.containerId}}
+        inert={{@field.disabled}}
+      ></div>
     {{else}}
       <input
         aria-describedby={{@field.describedBy}}

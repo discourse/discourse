@@ -8,6 +8,26 @@ import { on } from "@ember-decorators/object";
 import { i18n } from "discourse-i18n";
 
 const DATE_FORMAT = "YYYY-MM-DD";
+const DAY_OFFSETS = new Map([
+  ["ArrowLeft", -1],
+  ["ArrowRight", 1],
+  ["ArrowUp", -7],
+  ["ArrowDown", 7],
+]);
+
+function handleDayKeyDown(picker, event) {
+  const offset = DAY_OFFSETS.get(event.key);
+  if (!offset || !event.target.matches("td:not(.is-disabled) > .pika-day")) {
+    return;
+  }
+
+  event.preventDefault();
+  const { pikaYear, pikaMonth, pikaDay } = event.target.dataset;
+  const day = moment([Number(pikaYear), Number(pikaMonth), Number(pikaDay)]);
+  picker.setDate(day.add(offset, "days").toDate());
+  // Pikaday rebuilds the day buttons when the selection changes.
+  picker.el.querySelector("td.is-selected > .pika-day")?.focus();
+}
 
 @classNames("date-picker-wrapper")
 export default class DDatePicker extends Component {
@@ -19,6 +39,8 @@ export default class DDatePicker extends Component {
 
   /** @type {Date | null | undefined} */
   maxDate = null;
+
+  scopeKeyboardInput = false;
 
   #lastOutOfRangeBoundTime = null;
   #pickerMaxDateTime = null;
@@ -96,7 +118,7 @@ export default class DDatePicker extends Component {
     }
 
     const boundTime = bound?.getTime() ?? null;
-    if (!date && boundsChanged) {
+    if (boundsChanged) {
       const [{ year, month }] = picker.calendars;
       const monthBound = this.#outOfRangeBound(moment([year, month]), "month");
       if (monthBound) {
@@ -134,6 +156,7 @@ export default class DDatePicker extends Component {
         firstDay: 1,
         minDate: this.minDate,
         maxDate: this.maxDate,
+        keyboardInput: !this.scopeKeyboardInput,
         i18n: {
           previousMonth: i18n("dates.previous_month"),
           nextMonth: i18n("dates.next_month"),
@@ -146,6 +169,11 @@ export default class DDatePicker extends Component {
 
       const picker = new Pikaday(Object.assign(options, this._opts()));
       this._picker = picker;
+      if (this.scopeKeyboardInput) {
+        picker.el.addEventListener("keydown", (event) =>
+          handleDayKeyDown(picker, event)
+        );
+      }
       this.#syncPickerDate(picker, true);
     });
   }

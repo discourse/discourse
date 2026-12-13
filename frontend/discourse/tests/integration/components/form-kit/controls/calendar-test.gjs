@@ -99,6 +99,37 @@ module(
       }
     );
 
+    test("setting the time preserves the local day of a date-only string", async function (assert) {
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form
+            @data={{hash foo="2025-01-01"}}
+            @onSubmit={{onSubmit}}
+            as |form|
+          >
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control @expandedDatePickerOnDesktop={{false}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(".form-kit__control-date")
+        .hasValue("2025-01-01", "displays the draft as a local date");
+      await formKit().field("foo").setTime("09:15");
+      await formKit().submit();
+
+      assert.deepEqual(
+        submitted,
+        new Date(2025, 0, 1, 9, 15),
+        "submits the displayed day with the new time"
+      );
+    });
+
     test("clearing the time", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
       const mutateData = (x) => (data = x);
@@ -126,6 +157,50 @@ module(
       await formKit().submit();
 
       assert.deepEqual(data, { foo: new Date(2025, 4, 22, 0, 0) });
+    });
+
+    test("arrow keys change the date only when focused on the expanded picker", async function (assert) {
+      const date = new Date(2025, 4, 22, 9);
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+            <input aria-label="Other field" />
+          </Form>
+        </template>
+      );
+
+      for (const input of [
+        ".form-kit__control-time",
+        'input[aria-label="Other field"]',
+      ]) {
+        await focus(input);
+        await triggerKeyEvent(input, "keydown", "ArrowLeft");
+      }
+      await formKit().submit();
+      assert.deepEqual(
+        submitted,
+        date,
+        "keeps the date when editing other fields"
+      );
+
+      const selectedDay = ".date-picker-container .is-selected .pika-day";
+      await focus(selectedDay);
+      await triggerKeyEvent(selectedDay, "keydown", "ArrowLeft");
+      assert
+        .dom(selectedDay)
+        .isFocused("keeps focus on the newly selected day");
+      await formKit().submit();
+      assert.deepEqual(
+        submitted,
+        new Date(2025, 4, 21, 9),
+        "moves one day back when focused on the picker"
+      );
     });
 
     test("@includeTime", async function (assert) {
@@ -234,9 +309,71 @@ module(
       assert.deepEqual(submitted, data, "submits the original date");
     });
 
-    test("desktop uses the native picker for a range in year 2", async function (assert) {
+    test("expanded picker preserves a prefilled date in year 99", async function (assert) {
+      const date = new Date("0099-01-15T09:15:00");
       let submitted;
-      const onSubmit = (values) => (submitted = values);
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom('.is-selected > [data-pika-year="99"][data-pika-day="15"]')
+        .exists("shows the prefilled date");
+      await formKit().field("foo").setDay(16);
+      await formKit().submit();
+
+      assert.deepEqual(
+        submitted,
+        new Date("0099-01-16T09:15:00"),
+        "changes the day and keeps the year and time"
+      );
+    });
+
+    test("expanded picker can select an allowed day before year 100", async function (assert) {
+      const date = new Date("0100-01-15T09:15:00");
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
+      await render(
+        <template>
+          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation="dateBeforeOrEqual:0100-01-31"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await click(".date-picker-container .pika-prev");
+      await click(
+        'td:not(.is-disabled) > [data-pika-year="99"][data-pika-month="11"][data-pika-day="16"]'
+      );
+      await formKit().submit();
+
+      assert.deepEqual(
+        submitted,
+        new Date("0099-12-16T09:15:00"),
+        "submits the December date in year 99"
+      );
+    });
+
+    test("expanded picker respects a range in year 2", async function (assert) {
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
 
       await render(
         <template>
@@ -254,15 +391,12 @@ module(
         </template>
       );
 
-      await fillIn(".form-kit__control-date", "0002-05-22");
-      assert
-        .dom(".form-kit__control-date")
-        .hasValue("0002-05-22", "keeps the typed year in the native input");
+      await formKit().field("foo").setDay(22);
       await formKit().submit();
 
       assert.strictEqual(
-        moment(submitted.foo).format("YYYY-MM-DD"),
-        "0002-05-22",
+        moment(submitted).format("YYYY-MM-DD"),
+        "0002-12-22",
         "submits the selected day in year 2"
       );
     });
@@ -410,6 +544,38 @@ module(
       assert.strictEqual(submitted, null, "submits the blank draft");
     });
 
+    test("updated bounds keep a valid selection visible when the browsed month is excluded", async function (assert) {
+      const data = { foo: new Date(2050, 0, 15) };
+      const validation = tracked(undefined);
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="calendar"
+              @validation={{validation.value}}
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await click(".date-picker-container .pika-prev");
+      validation.value =
+        "dateAfterOrEqual:2050-01-01|dateBeforeOrEqual:2050-01-31";
+      await rerender();
+
+      assert
+        .dom(
+          '.is-selected:not(.is-disabled) > [data-pika-year="2050"][data-pika-month="0"][data-pika-day="15"]'
+        )
+        .exists("returns to January with the original day selected");
+    });
+
     test("expanded picker uses updated date bounds", async function (assert) {
       const data = { foo: new Date(1999, 0, 1) };
       const validation = tracked(
@@ -483,9 +649,13 @@ module(
     });
 
     test("when disabled", async function (assert) {
+      const date = new Date(2025, 4, 22, 9);
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
       await render(
         <template>
-          <Form as |form|>
+          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
             <form.Field
               @disabled={{true}}
               @name="foo"
@@ -499,10 +669,14 @@ module(
         </template>
       );
 
-      assert.dom(".pika-button.pika-day").hasStyle({
-        "pointer-events": "none",
-      });
       assert.dom(".form-kit__control-time").isDisabled();
+
+      const day = find(".date-picker-container .is-selected .pika-day");
+      day.focus();
+      assert.dom(day).isNotFocused("the disabled picker cannot take focus");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowRight");
+      await formKit().submit();
+      assert.deepEqual(submitted, date, "submits the unchanged disabled date");
     });
   }
 );
