@@ -29,6 +29,7 @@ import postMenu from "../components/sections/molecules/post-menu.gjs";
 import reorderableList from "../components/sections/molecules/reorderable-list.gjs";
 import rovingFocus from "../components/sections/molecules/roving-focus.gjs";
 import segmentedControl from "../components/sections/molecules/segmented-control.gjs";
+import sheets from "../components/sections/molecules/sheets.gjs";
 import signupCta from "../components/sections/molecules/signup-cta.gjs";
 import tabs from "../components/sections/molecules/tabs.gjs";
 import toasts from "../components/sections/molecules/toasts.gjs";
@@ -97,6 +98,7 @@ const SECTIONS = [
   { component: postMenu, category: "molecules", id: "post-menu" },
   { component: rovingFocus, category: "molecules", id: "roving-focus" },
   { component: tooltips, category: "molecules", id: "tooltips" },
+  { component: sheets, category: "molecules", id: "sheets" },
   { component: menus, category: "molecules", id: "menus" },
   { component: contextMenu, category: "molecules", id: "context-menu" },
   { component: multiselect, category: "molecules", id: "multi-select" },

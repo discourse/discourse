@@ -1,118 +1,118 @@
-import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
-import { render, triggerEvent } from "@ember/test-helpers";
+import { render, triggerEvent, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DToast from "discourse/float-kit/components/d-toast";
+import DToasts from "discourse/float-kit/components/d-toasts";
 import DToastInstance from "discourse/float-kit/lib/d-toast-instance";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
+import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import { forceMobile } from "discourse/lib/mobile";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-
-function createCustomToastInstance(owner, options, newClose) {
-  class CustomToastInstance extends DToastInstance {
-    constructor() {
-      super(owner, options);
-    }
-
-    @action
-    close() {
-      newClose.apply(this);
-    }
-  }
-
-  return new CustomToastInstance(owner, options);
-}
 
 module("Integration | Component | FloatKit | DToast", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("swipe up to close", async function (assert) {
-    let closing = false;
+  test("Android toasts open from the top", async function (assert) {
+    sinon.stub(capabilities, "isAndroid").value(true);
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({ autoClose: false, data: { message: "Saved" } });
+
+    await render(<template><DToasts /></template>);
+    await waitFor(".d-toast");
+
+    assert
+      .dom(".d-toast[data-d-sheet~='top']")
+      .includesText("Saved", "the toast renders on the top track");
+  });
+
+  test("a paused progress bar cannot dismiss a toast", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.success({ data: { message: "Saved" }, duration: "extra-long" });
+    await render(<template><DToasts /></template>);
+    await waitFor(
+      ".d-toast[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])",
+      { timeout: 3000 }
+    );
+
+    const content = ".d-toast__inner-content";
+    const finishProgress = () =>
+      triggerEvent(".fk-d-default-toast__progress-bar", "animationend", {
+        animationName: "d-toast-progress",
+      });
+
+    await triggerEvent(content, "pointerenter", { pointerType: "mouse" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute("data-presented", "true", "the paused toast remains open");
+
+    await triggerEvent(content, "pointerleave", { pointerType: "mouse" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute(
+        "data-presented",
+        "false",
+        "the running timer dismisses the toast"
+      );
+  });
+
+  test("touch movement without native scrolling does not close", async function (assert) {
     forceMobile();
-    const toast = createCustomToastInstance(getOwner(this), {}, () => {
-      closing = true;
-    });
+    const toasts = this.owner.lookup("service:toasts");
+    const toast = toasts.show({ autoClose: false });
 
-    await render(<template><DToast @toast={{toast}} /></template>);
+    await render(
+      <template>
+        <section class="fk-d-toasts"><DToast @toast={{toast}} /></section>
+      </template>
+    );
+    await waitFor(".d-toast");
 
-    assert.dom(".fk-d-toast").exists();
+    assert
+      .dom(".d-toast")
+      .doesNotHaveAttribute("role", "the toast preset has no sheet role");
 
-    await triggerEvent(".fk-d-toast", "touchstart", {
+    await triggerEvent(".d-toast", "touchstart", {
       touches: [{ clientX: 0, clientY: 0 }],
       changedTouches: [{ clientX: 0, clientY: 0 }],
     });
 
-    await triggerEvent(".fk-d-toast", "touchmove", {
+    await triggerEvent(".d-toast", "touchmove", {
       touches: [{ clientX: 0, clientY: -100 }],
       changedTouches: [{ clientX: 0, clientY: -100 }],
     });
 
-    await triggerEvent(".fk-d-toast", "touchend", {
+    await triggerEvent(".d-toast", "touchend", {
       touches: [{ clientX: 0, clientY: -100 }],
       changedTouches: [{ clientX: 0, clientY: -100 }],
     });
 
-    assert.true(closing);
+    assert.false(toast.dismissed, "a touch alone does not start dismissal");
+    assert.true(
+      toasts.activeToasts.includes(toast),
+      "native scrolling owns swipe dismissal"
+    );
   });
 
-  test("duration", async function (assert) {
-    let toast = new DToastInstance(getOwner(this), {
-      duration: 9999,
-      data: { message: "test" },
-    });
-    await withSilencedDeprecationsAsync(
-      "float-kit.d-toast.duration",
-      async () => await render(<template><DToast @toast={{toast}} /></template>)
-    );
+  test("duration", function (assert) {
+    const durationMs = (duration) =>
+      new DToastInstance(this.owner, { duration }).duration;
 
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "9999",
+    withSilencedDeprecations("float-kit.d-toast.duration", () => {
+      assert.strictEqual(
+        durationMs(9999),
+        9999,
         "it accepts an arbitrary duration for backwards compatibility"
       );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "short",
-      data: { message: "test" },
     });
-    await render(<template><DToast @toast={{toast}} /></template>);
 
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "3000",
-        "it `converts `short` to 3000ms"
-      );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "long",
-      data: { message: "test" },
-    });
-    await render(<template><DToast @toast={{toast}} /></template>);
-
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "5000",
-        "it `converts `long` to 5000ms"
-      );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "extra-long",
-      data: { message: "test" },
-    });
-    await render(<template><DToast @toast={{toast}} /></template>);
-
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "15000",
-        "it converts `extra-long` to 15000ms"
-      );
+    assert.strictEqual(durationMs("short"), 3000, "short lasts 3 seconds");
+    assert.strictEqual(durationMs("long"), 5000, "long lasts 5 seconds");
+    assert.strictEqual(
+      durationMs("extra-long"),
+      15000,
+      "extra-long lasts 15 seconds"
+    );
   });
 });

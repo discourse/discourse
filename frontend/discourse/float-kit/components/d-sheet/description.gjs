@@ -1,0 +1,25 @@
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import outletAnimationModifier from "./outlet-animation-modifier.js";
+import registerSheetElement from "./register-sheet-element.js";
+
+const DSheetDescription = <template>
+  <p
+    class="d-sheet__description"
+    id={{@sheet.descriptionId}}
+    ...attributes
+    {{registerSheetElement
+      @sheet.registerDescription
+      @sheet.unregisterDescription
+    }}
+    {{outletAnimationModifier @sheet @travelAnimation @stackingAnimation}}
+    {{mergeSheetAttributes
+      "outlet"
+      "description"
+      (if @sheet.isStackAnimating "animating")
+    }}
+  >
+    {{yield}}
+  </p>
+</template>;
+
+export default DSheetDescription;

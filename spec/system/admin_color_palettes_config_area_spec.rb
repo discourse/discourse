@@ -206,7 +206,7 @@ describe "Admin Color Palettes Config Area Page" do
 
       click_button(I18n.t("admin_js.admin.customize.colors.set_default_light"))
 
-      expect(page).to have_no_css(".fk-d-default-toast.-success")
+      expect(page).to have_no_css(".fk-d-default-toast--success")
     end
 
     it "shows toast when admin cannot see live preview" do

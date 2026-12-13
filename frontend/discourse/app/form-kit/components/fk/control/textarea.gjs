@@ -3,7 +3,9 @@ import { trustHTML } from "@ember/template";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import { escapeExpression } from "discourse/lib/utilities";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dElement from "discourse/ui-kit/helpers/d-element";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 
 export default class FKControlTextarea extends FKBaseControl {
   static controlType = "textarea";
@@ -23,6 +25,11 @@ export default class FKControlTextarea extends FKBaseControl {
   @action
   handleInput(event) {
     this.args.field.set(event.target.value);
+  }
+
+  @action
+  handleResize([{ target }]) {
+    this.args.onControlWidthChange(target.offsetWidth);
   }
 
   /**
@@ -49,7 +56,10 @@ export default class FKControlTextarea extends FKBaseControl {
     <this.textareaElement
       aria-describedby={{@field.describedBy}}
       aria-invalid={{if @field.error "true"}}
-      class="form-kit__control-textarea"
+      class={{dConcatClass
+        "form-kit__control-textarea"
+        (if @noResize "--no-resize")
+      }}
       disabled={{@field.disabled}}
       id={{@field.id}}
       name={{@field.name}}
@@ -58,6 +68,7 @@ export default class FKControlTextarea extends FKBaseControl {
       ...attributes
       {{on "input" this.handleInput}}
       {{on "keydown" this.onKeyDown}}
+      {{(if @onControlWidthChange (modifier dOnResize this.handleResize))}}
     />
   </template>
 }

@@ -117,6 +117,8 @@ en:
           create_example: "Create affordance"
           create_description: "With create enabled the list renders an input after the rows, so appending belongs to the same component that reorders."
           create_try_this: "Type a fruit name and press Enter."
+        sheets:
+          title: "Sheets"
         toasts:
           title: "Toasts"
         font_scale:

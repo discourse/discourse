@@ -1,24 +1,14 @@
+import type { TOC } from "@ember/component/template-only";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
+import type { ToastComponentArgs } from "discourse/float-kit/lib/constants";
 
-declare function register(element: HTMLElement): void;
-declare const shown: boolean;
-
-const Positives = <template>
-  {{! A progress bar comes with its registration callback }}
+const Positives: TOC<{ Args: ToastComponentArgs }> = <template>
   <DDefaultToast
-    @onRegisterProgressBar={{register}}
-    @showProgressBar={{true}}
-  />
-
-  {{! Without a progress bar the callback is optional }}
-  <DDefaultToast />
-  <DDefaultToast @showProgressBar={{false}} />
-  <DDefaultToast @onRegisterProgressBar={{register}} />
-
-  {{! A computed flag is fine as long as the callback is there }}
-  <DDefaultToast
-    @onRegisterProgressBar={{register}}
-    @showProgressBar={{shown}}
+    @close={{@close}}
+    @isFront={{@isFront}}
+    @onProgressComplete={{@onProgressComplete}}
+    @progressBarStyle={{@progressBarStyle}}
+    @toast={{@toast}}
   />
 </template>;
 

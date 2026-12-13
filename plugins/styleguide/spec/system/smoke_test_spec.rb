@@ -134,6 +134,12 @@ RSpec.describe "Styleguide Smoke Test" do
         body_text: "foo",
       },
       {
+        href: "/molecules/sheets",
+        title: "Sheets",
+        body: ".styleguide__component-sample button",
+        body_text: "Open Bottom Sheet",
+      },
+      {
         href: "/molecules/toasts",
         title: "Toasts",
         body: ".styleguide__component-actions button",

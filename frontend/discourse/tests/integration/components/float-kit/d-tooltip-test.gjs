@@ -343,11 +343,13 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
     );
     await hover();
 
-    // 20 is the default left + right `getPadding` inset the clamp reserves
+    // Exclude the stable scrollbar gutter and the default 10px padding on each side.
+    const availableWidth =
+      document.documentElement.getBoundingClientRect().width - 20;
     assert
       .dom(".fk-d-tooltip__content")
       .hasStyle(
-        { maxWidth: `${window.innerWidth - 20}px` },
+        { maxWidth: `${availableWidth}px` },
         "a numeric cap is clamped to the width the viewport leaves"
       );
   });

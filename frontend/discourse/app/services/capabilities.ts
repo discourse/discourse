@@ -24,7 +24,7 @@ declare global {
     /** Set by iOS Safari when the page runs from the home screen. */
     standalone?: boolean;
     /** User-Agent Client Hints, where the browser supports them. */
-    userAgentData?: { platform: string };
+    userAgentData?: { platform: string; brands?: Array<{ brand: string }> };
   }
 }
 
@@ -95,6 +95,7 @@ class _Capabilities {
         10
       ) || null
     : null;
+  isAppleMobile = this.isIOS || this.isIpadOS;
   isApple = Boolean(
     APPLE_NAVIGATOR_PLATFORMS.test(navigator.platform) ||
     (navigator.userAgentData &&
@@ -106,6 +107,13 @@ class _Capabilities {
   isChrome = !!window.chrome && !this.isOpera;
   isSafari =
     ua.includes("Safari") && !ua.includes("Chrome") && !ua.includes("Chromium");
+
+  isChromium =
+    navigator.userAgentData?.brands?.some(
+      ({ brand }) => brand === "Chromium"
+    ) || ua.includes("Chrome");
+
+  isWebKit = !this.isChromium && /Safari|iPhone/.test(ua);
 
   hasContactPicker = "contacts" in navigator && "ContactsManager" in window;
 
@@ -302,6 +310,36 @@ class _Capabilities {
       !this.isAppWebview &&
       navigator.serviceWorker.controller &&
       navigator.serviceWorker.controller.state === "activated"
+    );
+  }
+
+  get isAndroidChromiumBrowser() {
+    return (
+      this.isAndroid &&
+      this.isChromium &&
+      !window.matchMedia(
+        "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)"
+      ).matches
+    );
+  }
+
+  get isStandaloneWithBlackTranslucent() {
+    if (!window.navigator.standalone) {
+      return false;
+    }
+    const viewport = document.querySelector<HTMLMetaElement>(
+      "meta[name='viewport']"
+    );
+    const webAppCapable = document.querySelector<HTMLMetaElement>(
+      "meta[name='apple-mobile-web-app-capable']"
+    );
+    const statusBarStyle = document.querySelector<HTMLMetaElement>(
+      "meta[name='apple-mobile-web-app-status-bar-style']"
+    );
+    return (
+      viewport?.content.includes("viewport-fit=cover") &&
+      webAppCapable?.content === "yes" &&
+      statusBarStyle?.content === "black-translucent"
     );
   }
 
