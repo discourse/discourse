@@ -77,11 +77,11 @@ export interface DSelectSignature {
      * newer selection intent; newer typing and sessions keep their query.
      */
     parsePaste?: SelectHostArgs["parsePaste"];
-    /** The select's recipe or family, fixed at construction. */
+    /** The select's recipe or family. Read once, when the select is created. */
     kind?: string;
     /**
      * Declares recipe config keys and their live base values. Requires `@kind`; core keys are
-     * reserved.
+     * reserved. The keys are read once, when the select is created; their values stay live.
      */
     kindConfig?: Record<string, unknown>;
     /**
@@ -97,11 +97,12 @@ export interface DSelectSignature {
      */
     kindTexts?: SelectKindTexts;
     /**
-     * A recipe's final say over a text, run once on the result of every layer. Requires `@kind`;
-     * keys are fixed at construction, and texts that name a control can't be wrapped.
+     * A recipe's final say over a text, run once on the result of every layer. Requires `@kind`.
+     * The keys are read once, when the select is created, and texts that name a control can't be
+     * wrapped.
      */
     kindTextWrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
-    /** The call-site name used for extension and menu identity. */
+    /** The call-site name used for extension and menu identity. Read once, when the select is created. */
     identifier?: string;
     /** A recipe's own data, passed to extensions as `context.kindContext`. */
     kindContext?: object;
@@ -116,72 +117,76 @@ export interface DSelectSignature {
      * arguments, never a hash here.
      */
     options?: SelectEngineInit["options"];
-    /** Loads options for a query. See `SelectEngineInit`. */
+    /** Loads options for a query. See `SelectEngineInit`. Read once, when the select is created. */
     load?: SelectEngineInit["load"];
     /**
      * Loader inputs, compared by own keys to reload the list: arrays by their elements, other
      * values by identity.
      */
     loadContext?: SelectEngineInit["loadContext"];
-    /** The record field, or a predicate, a client list filters by. See `SelectEngineInit`. */
+    /**
+     * The record field, or a predicate, a client list filters by. See `SelectEngineInit`. Read once, when the select is created.
+     */
     filterBy?: SelectEngineInit["filterBy"];
-    /** Record field holding each option's value. Defaults to `id`. */
+    /** Record field holding each option's value. Defaults to `id`. Read once, when the select is created. */
     valueField?: string;
     /**
      * Maps an id to the key that decides identity, such as a lowercasing one for usernames. Ids
-     * match exactly without it. Read once.
+     * match exactly without it. Read once, when the select is created.
      */
     normalizeKey?: SelectEngineInit["normalizeKey"];
-    /** Record field holding each option's label. Defaults to `name`. */
+    /** Record field holding each option's label. Defaults to `name`. Read once, when the select is created. */
     labelField?: string;
     /**
      * Record field holding each option's icon name. Without it, an option has an icon only when
-     * given one.
+     * given one. Read once, when the select is created.
      */
     iconField?: string;
     /**
      * Record field holding each option's description. Without it, an option has a description only
-     * when given one.
+     * when given one. Read once, when the select is created.
      */
     descriptionField?: string;
     /** Records already resolved for the ids in `@value`. See `SelectEngineInit`. */
     valueRecords?: SelectEngineInit["valueRecords"];
-    /** Resolves one held id no source lists. See `SelectEngineInit`. */
+    /** Resolves one held id no source lists. See `SelectEngineInit`. Read once, when the select is created. */
     resolveValue?: SelectEngineInit["resolveValue"];
-    /** Resolves several held ids in one call. See `SelectEngineInit`. */
+    /** Resolves several held ids in one call. See `SelectEngineInit`. Read once, when the select is created. */
     resolveValues?: SelectEngineInit["resolveValues"];
     /** Offers the typed text as a new option. See `SelectEngineInit`. */
     allowCreate?: SelectEngineInit["allowCreate"];
-    /** Builds the record for a created option. See `SelectEngineInit`. */
+    /** Builds the record for a created option. See `SelectEngineInit`. Read once, when the select is created. */
     createOption?: SelectEngineInit["createOption"];
-    /** Builds the fallback record for a held id nothing resolved. See `SelectEngineInit`. */
+    /**
+     * Builds the fallback record for a held id nothing resolved. See `SelectEngineInit`. Read once, when the select is created.
+     */
     createUnresolvedRecord?: SelectEngineInit["createUnresolvedRecord"];
     /**
      * Options listed before the source's, or after every option with `position: "end"`; never
-     * filtered by the query or seen by content steps.
+     * filtered by the query or seen by content steps. Read once, when the select is created.
      */
     extraOptions?: SelectEngineInit["extraOptions"];
     /**
      * Groups the options: a field name or `(record, config) => key`. A group with no header
      * gets a line above it, unless `@groupDividers` is false. A `@load` source
      * groups consecutive options, so pages only append. Recomputed after filtering, so an empty
-     * group draws nothing.
+     * group draws nothing. Read once, when the select is created.
      */
     groupBy?: SelectEngineInit["groupBy"];
     /**
      * Whether a group without a header gets a line above it. Defaults to true. Pass false when
-     * groups only place footers and the list should read as one. Read once, like `@groupBy`.
+     * groups only place footers and the list should read as one. Read once, when the select is created.
      */
     groupDividers?: SelectEngineInit["groupDividers"];
     /**
      * `(key, options, config) => text | actionOption | null` builds a group's header: text
      * renders a presentational header, an option with `onSelect` a navigable action option. The
-     * `<:groupHeader>` block draws either kind.
+     * `<:groupHeader>` block draws either kind. Read once, when the select is created.
      */
     groupHeader?: SelectEngineInit["groupHeader"];
     /**
      * Builds a group's footer, like `@groupHeader`, drawn by `<:groupFooter>`. A `@load`
-     * source shows its last group's footer once no more options can load.
+     * source shows its last group's footer once no more options can load. Read once, when the select is created.
      */
     groupFooter?: SelectEngineInit["groupFooter"];
     /**
@@ -241,7 +246,7 @@ export interface DSelectSignature {
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the
      * panel; `"static"` is a short, unsearchable list (the native-`<select>` replacement)
-     * where a typed letter moves to an option starting with it.
+     * where a typed letter moves to an option starting with it. Read once, when the select is created.
      */
     variant?: SelectVariant;
     /** A leading (decorative) icon in the trigger. */
@@ -364,6 +369,7 @@ export interface DSelectSignature {
      * The overlay's placement relative to the trigger (forwarded to the menu). A list gives the
      * preferred placement first, then the ones to try in order when it doesn't fit; a single
      * placement keeps the menu's own fallbacks. A `@menuItem` defaults to opening beside its row.
+     * Read once, when the select is created.
      */
     placement?: MenuOptions["placement"] | readonly MenuOptions["placement"][];
     /**
@@ -371,22 +377,25 @@ export interface DSelectSignature {
      * menu's other items, with the caption above the value, and its list opens beside the row
      * like a submenu: the caret points that way, the arrow toward the list opens it and the one
      * back toward the row closes it (swapped in right-to-left layouts), Up and Down don't open
-     * it, and they wrap around inside the open list.
+     * it, and they wrap around inside the open list. Where the list opens is read once, when the
+     * select is created; the rest follows changes.
      */
     menuItem?: boolean;
-    /** The overlay's offset from the trigger, in pixels (forwarded to the menu). */
+    /**
+     * The overlay's offset from the trigger, in pixels (forwarded to the menu). Read once, when the select is created.
+     */
     offset?: MenuOptions["offset"];
     /**
      * Menus sharing this identifier close each other, so opening the select closes another open
      * menu of the group (forwarded to the menu as its group identifier). For a select inside a
-     * menu that opens submenus.
+     * menu that opens submenus. Read once, when the select is created.
      */
     menuGroupIdentifier?: MenuOptions["groupIdentifier"];
     /**
      * When the list opens by itself, besides a press and the keyboard. `"insert"` opens it once, as
      * the select first appears, with the focus ready to pick: for a select that is what its dialog
-     * is for. A later change neither opens nor closes it. Ignored while the select is disabled or
-     * read-only.
+     * is for. Read once, when the select is created: a later change neither opens nor closes it.
+     * Ignored while the select is disabled or read-only.
      */
     openOn?: SelectOpenOn;
     /** Called when the overlay opens; composed with the internal open handling. */

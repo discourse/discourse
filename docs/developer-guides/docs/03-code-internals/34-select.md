@@ -38,6 +38,23 @@ Give every select a name of its own: an `ariaLabel` text, a `caption` text (draw
 [Captions](#captions)), or `@ariaLabelledBy` with the id of a caption already on the page. A
 wrapping `<label>` does not name the control.
 
+### Arguments read once
+
+Some arguments are read once, when the select is created. A later change to one of them is
+ignored or only partly applied. To change one, render a new select. In development, the select
+warns the first time one of them changes.
+
+- How the list finds and reads records: `@kind`, `@identifier`, `@load`, `@normalizeKey`,
+  `@valueField`, `@labelField`, `@iconField`, `@descriptionField`, `@filterBy`, `@resolveValue`,
+  `@resolveValues`, `@createOption`, `@createUnresolvedRecord` and `@extraOptions`.
+- Grouping: `@groupBy`, `@groupDividers`, `@groupHeader` and `@groupFooter`.
+- The keys of `@kindConfig` and `@kindTextWrappers`. Their values stay live.
+- `DSelect`'s overlay: `@variant`, `@placement`, `@offset` and `@menuGroupIdentifier`.
+  `@menuItem` stays live, except for where the list opens.
+
+A function is compared by identity, so a getter that builds a new function on each read counts
+as a change. `@openOn` also acts only once, when the select first appears.
+
 ## Options and records
 
 The select lists **options**, the things the user chooses among (see
