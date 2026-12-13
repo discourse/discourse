@@ -58,6 +58,20 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("description", with: "")
   end
 
+  it "recovers only the rendered text when a category loses its form" do
+    form_template.update!(output_template: "Details: {{ answers.description }}")
+    visit "/new-topic?category_id=#{category.id}"
+    find("input[name='description']").fill_in(with: "A saved draft")
+    find("input[name='seats']").fill_in(with: "12345")
+    composer.close
+    expect(composer).to be_closed
+    category.update!(form_template_ids: [])
+    drafts_page.visit(user)
+    find(".post-list-item .resume-draft").click
+    expect(page).to have_css("textarea.d-editor-input")
+    expect(find("textarea.d-editor-input").value).to eq("Details: A saved draft")
+  end
+
   it "reopens and edits a published form using its saved definition" do
     submission =
       FormTemplate::Submission.from_template(
@@ -93,10 +107,20 @@ RSpec.describe "Editable form submissions" do
 
   it "restores a large edit draft and detects a concurrent change to an omitted answer" do
     SiteSetting.max_post_length = 90_000
+    SiteSetting.tagging_enabled = true
+    tag = Fabricate(:tag, name: "strategy")
     fields = YAML.safe_load(form_template.template)
     fields << { "id" => "notes", "type" => "textarea" }
+    fields << {
+      "id" => "genre",
+      "type" => "tag-chooser",
+      "attributes" => {
+        "multiple" => true,
+      },
+      "choices" => [{ "id" => tag.id, "name" => tag.name }],
+    }
     form_template.update!(template: fields.to_yaml, output_template: "{{ answers.description }}")
-    answers = { "description" => "A long answer. " * 5_200, "notes" => "private notes " * 1_500 }
+    answers = { "description" => "A long answer. " * 5_900, "notes" => "private notes " * 4_450 }
     submission = FormTemplate::Submission.from_template(form_template, answers:)
     form_post =
       Fabricate(
@@ -125,9 +149,43 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("seats", with: "12")
     expect(page).to have_field("notes", with: answers["notes"])
     expect(page).to have_field("description", with: answers["description"])
+    select "STRATEGY", from: "genre"
     composer.submit
     expect(page).to have_text(I18n.t("edit_conflict"))
     expect(form_post.reload.form_data.fetch("answers")).to eq(concurrent.answers)
+    expect(form_post.topic.tags).to be_empty
+    expect(Draft.where(user: user, draft_key: form_post.topic.draft_key)).to exist
+  end
+
+  it "saves the chooser and its topic tag together" do
+    SiteSetting.tagging_enabled = true
+    tag = Fabricate(:tag, name: "strategy")
+    fields = YAML.safe_load(form_template.template)
+    fields << {
+      "id" => "genre",
+      "type" => "tag-chooser",
+      "attributes" => {
+        "multiple" => true,
+      },
+      "choices" => [{ "id" => tag.id, "name" => tag.name }],
+    }
+    form_template.update!(template: fields.to_yaml, output_template: "{{ answers.description }}")
+    submission =
+      FormTemplate::Submission.from_template(
+        form_template,
+        answers: {
+          "description" => "A sufficiently long description.",
+        },
+      )
+    form_post =
+      Fabricate(:post, user:, post_number: 1, raw: submission.render, form_data: submission.to_h)
+    topic_page.visit_topic(form_post.topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    select "STRATEGY", from: "genre"
+    composer.submit
+    expect(composer).to be_closed
+    expect(form_post.reload.form_submission.answers["genre"]).to eq(["STRATEGY"])
+    expect(form_post.topic.tags).to contain_exactly(tag)
   end
 
   it "keeps a required answer when its selected tag has disappeared" do
@@ -140,6 +198,14 @@ RSpec.describe "Editable form submissions" do
       "attributes" => {
         "multiple" => false,
         "none_label" => "No game",
+      },
+      "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
+    }
+    fields << {
+      "id" => "optional",
+      "type" => "tag-chooser",
+      "attributes" => {
+        "multiple" => true,
       },
       "choices" => [tag, other].map { |choice| { "id" => choice.id, "name" => choice.name } },
     }
@@ -158,6 +224,7 @@ RSpec.describe "Editable form submissions" do
     answers = {
       "description" => "A sufficiently long description.",
       "game" => [tag.name],
+      "optional" => [tag.name],
       "single" => tag.name,
     }
     submission = FormTemplate::Submission.from_template(form_template, answers:)
@@ -175,11 +242,13 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_select("game", options: ["ALTERNATE"])
     expect(page).to have_select("single", selected: "Saved tag unavailable")
     select "No game", from: "single"
+    select "ALTERNATE", from: "optional"
+    unselect "ALTERNATE", from: "optional"
     find("input[name='description']").fill_in(with: "An updated description.")
     composer.submit
     expect(composer).to be_closed
     expect(form_post.reload.form_submission.answers).to eq(
-      answers.merge("description" => "An updated description.", "single" => ""),
+      answers.except("optional").merge("description" => "An updated description.", "single" => ""),
     )
   end
 

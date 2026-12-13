@@ -1349,6 +1349,12 @@ export default class Composer extends RestModel {
     const oldCooked = post.cooked;
     let promise: Promise<unknown> = Promise.resolve();
 
+    // Form tags must be committed by the same revision that checks the saved answers.
+    const formTags =
+      this.formTemplateData && post.post_number === 1 && this.topic?.canEditTags
+        ? serializeTags(this.tags ?? [])
+        : null;
+
     // Update the topic if we're editing the first post
     if (this.title && post.post_number === 1) {
       const topic = this.topic!;
@@ -1357,6 +1363,9 @@ export default class Composer extends RestModel {
         const topicProps = this.getProperties(
           Object.keys(_edit_topic_serializer)
         );
+        if (formTags) {
+          delete topicProps.tags;
+        }
         // user clicked "overwrite edits" button
         if (!this.editConflict) {
           topicProps.original_title = this.originalTitle;
@@ -1379,8 +1388,10 @@ export default class Composer extends RestModel {
           );
           topicProps.categoryId = topic.get("category.id");
         }
-        promise = promise.then(() => Topic.update(topic, topicProps));
-      } else if (topic.details.can_edit_tags) {
+        promise = promise.then(() =>
+          Topic.update(topic, topicProps, { fastEdit: !!this.formTemplateData })
+        );
+      } else if (topic.details.can_edit_tags && !formTags) {
         promise = promise.then(() => topic.updateTags(this.tags));
       }
     }
@@ -1392,6 +1403,18 @@ export default class Composer extends RestModel {
     };
 
     this.serialize(_update_serializer, props);
+    if (
+      formTags &&
+      !deepEqual(
+        formTags,
+        serializeTags(this.originalTags ?? this.topic?.tags ?? [])
+      )
+    ) {
+      props.form_tags = formTags;
+      if (!this.editConflict && this.originalTags) {
+        props.original_tags = serializeTags(this.originalTags);
+      }
+    }
 
     // Only send when changed; otherwise a stale composer value could
     // clobber a concurrent reply-target change by another editor.
@@ -1424,6 +1447,9 @@ export default class Composer extends RestModel {
     return promise
       .then(() => {
         return post.save(props).then((result) => {
+          if (formTags && Array.isArray(result.responseJson?.tags)) {
+            this.topic?.set("tags", result.responseJson.tags);
+          }
           // The server omits `reply_to_user` from the response when it's
           // nil, so the post's in-memory value isn't overwritten when the
           // target is cleared. Mirror the composer's final state onto the

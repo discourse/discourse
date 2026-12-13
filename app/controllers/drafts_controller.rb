@@ -39,12 +39,15 @@ class DraftsController < ApplicationController
   def create
     raise Discourse::NotFound.new if params[:draft_key].blank?
 
-    if !params[:data].is_a?(String) || params[:data].size > SiteSetting.max_draft_length
+    serialized = params[:data]
+    limit = SiteSetting.max_draft_length
+    if !serialized.is_a?(String) ||
+         serialized.size > limit + FormTemplate::RenderSubmission::MAX_PAYLOAD_SIZE
       raise Discourse::InvalidParameters.new(:data)
     end
 
     begin
-      data = JSON.parse(params[:data])
+      data = JSON.parse(serialized)
     rescue JSON::ParserError
       raise Discourse::InvalidParameters.new(:data)
     end
@@ -62,13 +65,21 @@ class DraftsController < ApplicationController
       return
     end
 
+    oversized = serialized.size > limit
+    if oversized ||
+         (data.is_a?(Hash) && data["action"] == "createTopic" && data["formTemplateDraft"])
+      prepared = FormTemplate::Draft.prepare(data, guardian:)
+      raise Discourse::InvalidParameters.new(:data) if oversized && !prepared
+      serialized = prepared || serialized
+    end
+
     sequence =
       begin
         Draft.set(
           current_user,
           params[:draft_key],
           params[:sequence].to_i,
-          params[:data],
+          serialized,
           params[:owner],
           force_save: params[:force_save],
         )
@@ -79,7 +90,7 @@ class DraftsController < ApplicationController
               current_user,
               params[:draft_key],
               DraftSequence.current(current_user, params[:draft_key]),
-              params[:data],
+              serialized,
               params[:owner],
             )
           else

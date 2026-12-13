@@ -12,9 +12,14 @@ export function initializeFormTemplateAnswers(form, fields, values) {
   if (values) {
     initialValues.set(form, {
       saved: cloneJSON(values),
+      edited: new Set(),
       displayed: collectFormTemplateAnswers(form, fields, false) ?? {},
     });
   }
+}
+
+export function markFormTemplateAnswerEdited(control) {
+  initialValues.get(control.form)?.edited.add(control.name);
 }
 
 export function collectFormTemplateAnswers(
@@ -55,7 +60,10 @@ export function collectFormTemplateAnswers(
   const initial = initialValues.get(form);
   if (initial) {
     for (const { id } of fields) {
-      if (deepEqual(answers[id], initial.displayed[id])) {
+      if (
+        !initial.edited.has(String(id)) &&
+        deepEqual(answers[id], initial.displayed[id])
+      ) {
         if (Object.hasOwn(initial.saved, id)) {
           answers[id] = initial.saved[id];
         } else {

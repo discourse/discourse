@@ -133,6 +133,34 @@ RSpec.describe PostsController do
   end
 
   describe "#update" do
+    it "commits tags with answers and leaves both alone on a stale save" do
+      SiteSetting.tagging_enabled = true
+      tag = Fabricate(:tag)
+      sign_in(Fabricate(:admin))
+      payload = { answers: answers.merge("confirmed" => true) }.to_json
+      params = {
+        post: {
+          form_template_data: payload,
+          original_form_digest: submission.digest,
+        },
+        tags: [{ id: tag.id, name: tag.name }],
+      }
+      put "/posts/#{form_post.id}.json", params: params, as: :json
+      expect(response.status).to eq(200)
+      expect(form_post.topic.reload.tags).to contain_exactly(tag)
+      expect(form_post.reload.form_submission.answers["confirmed"]).to be(true)
+      put "/posts/#{form_post.id}.json", params: params.merge(tags: []), as: :json
+      expect(response.status).to eq(409)
+      expect(form_post.topic.reload.tags).to contain_exactly(tag)
+
+      params[:post][:original_form_digest] = form_post.form_submission.digest
+      put "/posts/#{form_post.id}.json",
+          params: params.merge(tags: [], original_tags: params[:tags]),
+          as: :json
+      expect(response.status).to eq(200)
+      expect(form_post.topic.reload.tags).to be_empty
+    end
+
     it "uses the saved definition after template deletion" do
       form_template.destroy!
       changed = answers.merge("description" => "A revised sufficiently long description.")

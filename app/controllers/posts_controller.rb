@@ -275,6 +275,17 @@ class PostsController < ApplicationController
         FormTemplate::Submission.for_edit(post, payload: params[:post][:form_template_data])
       changes[:raw] = submission.render
       changes[:form_data] = submission.to_h
+      if post.is_first_post? && params.key?(:tags)
+        guardian.ensure_can_edit_tags!(post.topic)
+        return if reject_too_many_tags!(:tags, :original_tags)
+        if params.key?(:original_tags)
+          original_ids = form_edit_tags(:original_tags).pluck(:id).sort
+          if original_ids != post.topic.visible_tags(guardian).map(&:id).sort
+            return render_json_error(I18n.t("edit_conflict"), status: :conflict)
+          end
+        end
+        changes[:tags] = form_edit_tags(:tags)
+      end
     end
 
     # to stay consistent with the create api, we allow for title & category changes here
@@ -330,6 +341,11 @@ class PostsController < ApplicationController
     post_serializer.single_post_link_counts = link_counts[post.id] if link_counts.present?
 
     result = { post: post_serializer.as_json }
+    if changes.key?(:tags)
+      result[:tags] = topic
+        .visible_tags(guardian)
+        .map { |tag| { id: tag.id, name: tag.name, slug: tag.slug_for_url } }
+    end
     if revisor.category_changed.present?
       result[:category] = BasicCategorySerializer.new(
         revisor.category_changed,
@@ -1226,6 +1242,21 @@ class PostsController < ApplicationController
       end
     end
     render_post_json(post, add_form_submission: params[:version].blank?)
+  end
+
+  def form_edit_tags(key)
+    tags = params[key]
+    raise Discourse::InvalidParameters.new(key) unless tags.is_a?(Array)
+    tags.map do |tag|
+      raise Discourse::InvalidParameters.new(key) unless tag.is_a?(ActionController::Parameters)
+      if tag[:id].is_a?(Integer)
+        { id: tag[:id] }
+      elsif key == :tags && tag[:name].is_a?(String)
+        { name: tag[:name] }
+      else
+        raise Discourse::InvalidParameters.new(key)
+      end
+    end
   end
 
   def restored_form_raw(form_data)

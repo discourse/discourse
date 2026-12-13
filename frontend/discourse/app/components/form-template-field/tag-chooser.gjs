@@ -7,6 +7,7 @@ import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
+import { markFormTemplateAnswerEdited } from "discourse/lib/form-template-validation";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -125,6 +126,7 @@ export default class TagChooserField extends Component {
 
   @action
   handleInput(event) {
+    markFormTemplateAnswerEdited(event.target);
     this.#changed.value = true;
     const selectedTagNames = this.handleSelectedValues(event);
     const validTagNames = this.formattedChoices.map((choice) => choice.name);

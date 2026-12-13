@@ -400,12 +400,37 @@ RSpec.describe DraftsController do
     end
 
     context "when data is too big" do
-      let(:user) { Fabricate(:user) }
+      let(:user) { Fabricate(:user, trust_level: 2) }
       let(:data) { "a" * (SiteSetting.max_draft_length + 1) }
 
       before do
         SiteSetting.max_draft_length = 500
         sign_in(user)
+      end
+
+      it "only budgets validated answers separately from ordinary draft data" do
+        SiteSetting.enable_form_templates = true
+        template =
+          Fabricate(:form_template, template: [{ id: "details", type: "textarea" }].as_json.to_yaml)
+        category = Fabricate(:category, form_template_ids: [template.id])
+        form = { id: template.id, answers: { details: data } }
+        draft = { action: "createTopic", categoryId: category.id, formTemplateDraft: form }
+        [
+          draft.merge(title: data),
+          draft.merge(formTemplateDraft: form.merge(id: -1)),
+          draft.merge(action: "edit"),
+        ].each do |invalid|
+          post "/drafts.json",
+               params: {
+                 draft_key: "new_topic",
+                 sequence: 0,
+                 data: invalid.to_json,
+               }
+          expect(response).to have_http_status(:bad_request)
+        end
+        post "/drafts.json", params: { draft_key: "new_topic", sequence: 0, data: draft.to_json }
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(Draft.last.data)["reply"]).to include(data)
       end
 
       it "returns an error" do
