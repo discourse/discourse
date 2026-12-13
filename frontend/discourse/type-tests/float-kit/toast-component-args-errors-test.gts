@@ -3,7 +3,7 @@ import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type { ToastComponentArgs } from "discourse/float-kit/lib/constants";
 
 const Negatives: TOC<{ Args: ToastComponentArgs }> = <template>
-  {{! @glint-expect-error - progress completion must be handled even when the progress bar is hidden }}
+  {{! @glint-expect-error - a toast instance requires the progress completion handler }}
   <DDefaultToast
     @close={{@close}}
     @isFront={{@isFront}}

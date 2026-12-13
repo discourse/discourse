@@ -17,15 +17,12 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { waitForSheetOpen } from "discourse/tests/helpers/d-sheet-helper";
 
 const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
+const PROGRESS_BAR = ".fk-d-default-toast__progress-bar";
 
 function finishProgress() {
-  return triggerEvent(
-    `${FRONT_TOAST} .fk-d-default-toast__progress-bar`,
-    "animationend",
-    {
-      animationName: "d-toast-progress",
-    }
-  );
+  return triggerEvent(`${FRONT_TOAST} ${PROGRESS_BAR}`, "animationend", {
+    animationName: "d-toast-progress",
+  });
 }
 
 module("Integration | Component | FloatKit | DToast", function (hooks) {
@@ -53,11 +50,13 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       component: Body,
       data: { message: "Saved" },
       duration: "extra-long",
+      showProgressBar: true,
     });
 
     await render(<template><DToasts /></template>);
     await waitForSheetOpen();
     assert.dom(".d-toast").includesText("Saved", "the custom body is visible");
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
 
     await finishProgress();
     assert
@@ -71,9 +70,14 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
 
   test("a paused progress bar cannot dismiss a toast", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
-    toasts.success({ data: { message: "Saved" }, duration: "extra-long" });
+    toasts.success({
+      data: { message: "Saved" },
+      duration: "extra-long",
+      showProgressBar: true,
+    });
     await render(<template><DToasts /></template>);
     await waitForSheetOpen();
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).doesNotHaveClass("--hidden");
 
     const content = ".d-toast__inner-content";
 
@@ -142,6 +146,7 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     await render(<template><DToasts /></template>);
     await waitForSheetOpen({ count: 2 });
 
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
     assert
       .dom(FRONT_TOAST)
       .includesText("Second", "the newest toast starts in front");
