@@ -3,6 +3,7 @@ import { click, render, triggerKeyEvent, waitFor } from "@ember/test-helpers";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 const VIEW = "[data-d-sheet~='view']";
+const OPEN_VIEW = `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`;
 
 export function renderSheet(
   Preset,
@@ -29,11 +30,12 @@ export function renderSheet(
 }
 
 export async function waitForSheetOpen({ count } = {}) {
-  await waitFor(
-    `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`,
-    { count, timeout: 3000 }
-  );
+  await waitFor(OPEN_VIEW, { count, timeout: 3000 });
   await settledAfterFrame();
+}
+
+export function assertSheetOpen(assert, message) {
+  assert.dom(OPEN_VIEW).exists(message);
 }
 
 export async function assertSheetCollapsed(assert) {

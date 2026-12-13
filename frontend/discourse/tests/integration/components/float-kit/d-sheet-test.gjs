@@ -13,7 +13,11 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { waitForSheetOpen } from "discourse/tests/helpers/d-sheet-helper";
+import {
+  assertSheetOpen,
+  waitForSheetOpen,
+  waitForSheetUnmount,
+} from "discourse/tests/helpers/d-sheet-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
 function findSheet(owner) {
@@ -471,9 +475,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
     await click(".external-layer-button");
 
-    assert
-      .dom("[data-d-sheet~='view']")
-      .exists("clicks in registered external layers are ignored");
+    assertSheetOpen(assert, "clicks in registered external layers are ignored");
   });
 
   test("controlled swipe-out reports dismissed presentation", async function (assert) {
@@ -932,9 +934,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
       await click(externalButton);
 
-      assert
-        .dom("[data-d-sheet~='view']")
-        .exists("clicks in detected body layers are ignored");
+      assertSheetOpen(assert, "clicks in detected body layers are ignored");
     } finally {
       externalLayer?.remove();
     }
@@ -1025,14 +1025,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
 
     await click(".outside-click-target");
 
-    assert
-      .dom("[data-d-sheet~='view']")
-      .exists("the custom click-outside handler is still active");
+    assertSheetOpen(assert, "the custom click-outside handler is still active");
 
     onClickOutside.value = undefined;
     await settled();
     await click(".outside-click-target");
-    await waitUntil(() => !find("[data-d-sheet~='view']"), { timeout: 5000 });
+    await waitForSheetUnmount();
 
     assert
       .dom("[data-d-sheet~='view']")
@@ -1068,7 +1066,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     assert.dom("[data-d-sheet~='view']").exists("the sheet opens");
 
     await click(".header-close");
-    await waitUntil(() => !find("[data-d-sheet~='view']"), { timeout: 5000 });
+    await waitForSheetUnmount();
 
     assert.dom("[data-d-sheet~='view']").doesNotExist("the sheet closes");
   });
@@ -1114,7 +1112,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     assert.true(presented.value, "the controlled root opens");
 
     await click(".header-close");
-    await waitUntil(() => !find("[data-d-sheet~='view']"), { timeout: 5000 });
+    await waitForSheetUnmount();
 
     assert.false(presented.value, "the controlled root is dismissed");
     assert.deepEqual(
