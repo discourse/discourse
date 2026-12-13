@@ -46,7 +46,6 @@ export default class SheetStackRegistry extends Service {
     }
 
     this.stacks.set(id, {
-      ...stack,
       id,
       sheets: trackedArray<StackSheet>(),
       mounted: trackedSet<StackSheet>(),
@@ -132,18 +131,14 @@ export default class SheetStackRegistry extends Service {
 
   /** Move an open sheet without changing the order used for Escape and focus. */
   reparentSheet(stackId: string, controller: StackSheet): boolean {
-    if (
-      !controller ||
-      controller.stackId === stackId ||
-      !this.stacks.has(stackId)
-    ) {
+    if (controller.stackId === stackId || !this.stacks.has(stackId)) {
       return false;
     }
 
     this.unregisterSheetFromStack(controller);
     this.registerSheetWithStack(stackId, controller);
     const siblings = this.sheetsFor(stackId);
-    const index: number = this.sheetLayerStore.getStackInsertionIndex(
+    const index = this.sheetLayerStore.getStackInsertionIndex(
       controller,
       siblings
     );
