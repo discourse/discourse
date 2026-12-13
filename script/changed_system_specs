@@ -1,0 +1,81 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Lists the system spec files a change touches: changed spec files, and spec
+# files that use a changed page object or shared example (also through other
+# page objects). Used to run only those specs in the pseudo-locale.
+#
+# Usage:
+#   script/changed_system_specs [<git diff arguments>]
+#
+# Examples:
+#   script/changed_system_specs                 # changes since origin/main
+#   script/changed_system_specs HEAD^1 HEAD     # a merge commit's changes
+#
+# Run the result in the pseudo-locale:
+#   SYSTEM_SPEC_LOCALE=pseudo LOAD_PLUGINS=1 bin/rspec $(script/changed_system_specs)
+
+require "open3"
+
+ROOT = File.expand_path("..", __dir__)
+
+SPEC_ROOTS = ["spec/system", *Dir.glob("plugins/*/spec/system", base: ROOT)].freeze
+SYSTEM_SPEC = %r{\A(?:plugins/[^/]+/)?spec/system/.+_spec\.rb\z}
+PAGE_OBJECT = %r{\A(?:plugins/[^/]+/)?spec/system/page_objects/.+\.rb\z}
+SHARED_EXAMPLES = %r{\A(?:plugins/[^/]+/)?spec/(?:support|system)/.*shared_examples.*\.rb\z}
+
+def changed_files(diff_args)
+  diff_args = ["origin/main...HEAD"] if diff_args.empty?
+  out, status =
+    Open3.capture2("git", "diff", "--name-only", "--diff-filter=d", *diff_args, chdir: ROOT)
+  abort("git diff #{diff_args.join(" ")} failed") unless status.success?
+  out.lines.map(&:strip).reject(&:empty?)
+end
+
+# "PageObjects::Pages::Topic" for a file with `module PageObjects`,
+# `module Pages`, `class Topic`.
+def defined_constants(file)
+  nesting = []
+  File
+    .readlines(File.join(ROOT, file))
+    .each_with_object([]) do |line, constants|
+      next unless line =~ /\A(\s*)(module|class)\s+([A-Z][\w:]*)/
+      depth = Regexp.last_match(1).size / 2
+      nesting = nesting.first(depth) + [Regexp.last_match(3)]
+      constants << nesting.join("::") if Regexp.last_match(2) == "class"
+    end
+end
+
+def shared_example_names(file)
+  File
+    .read(File.join(ROOT, file))
+    .scan(/^\s*(?:RSpec\.)?shared_(?:examples|context)(?:_for)?\s+["']([^"']+)["']/)
+    .flatten
+end
+
+def files_using(patterns, paths)
+  return [] if patterns.empty?
+  regexp = Regexp.union(patterns)
+  paths.select { |path| File.read(File.join(ROOT, path)).match?(regexp) }
+end
+
+changed = changed_files(ARGV).select { |file| File.exist?(File.join(ROOT, file)) }
+page_objects = SPEC_ROOTS.flat_map { |root| Dir.glob("#{root}/page_objects/**/*.rb", base: ROOT) }
+spec_files = SPEC_ROOTS.flat_map { |root| Dir.glob("#{root}/**/*_spec.rb", base: ROOT) }
+
+selected = changed.grep(SYSTEM_SPEC).to_set
+
+changed_page_objects = changed.grep(PAGE_OBJECT).to_set
+pending = changed_page_objects.to_a
+until pending.empty?
+  names = pending.flat_map { |file| defined_constants(file) }.uniq
+  patterns = names.map { |name| /\b#{Regexp.escape(name)}\b/ }
+  pending = files_using(patterns, page_objects - changed_page_objects.to_a)
+  changed_page_objects.merge(pending)
+  selected.merge(files_using(patterns, spec_files))
+end
+
+names = changed.grep(SHARED_EXAMPLES).flat_map { |file| shared_example_names(file) }
+selected.merge(files_using(names.map { |name| /["']#{Regexp.escape(name)}["']/ }, spec_files))
+
+puts selected.sort
