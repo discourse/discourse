@@ -15,7 +15,10 @@ import sinon from "sinon";
 import { isInsidePreventionContainer } from "discourse/float-kit/components/d-scroll/focus-scroll-utils";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { withWebKitThemeColor } from "discourse/tests/helpers/d-sheet-helper";
+import {
+  waitForSheetOpen,
+  withWebKitThemeColor,
+} from "discourse/tests/helpers/d-sheet-helper";
 
 const SKIPPED_ANIMATION_SETTINGS = { skip: true };
 const ANIMATED_ANIMATION_SETTINGS = { skip: false };
@@ -67,12 +70,6 @@ async function renderStackedSheet(owner, { defaultPresented } = {}) {
 async function renderClosingSheet(owner) {
   const stackId = tracked("closing-stack-a");
   const exiting = { duration: 200, easing: "linear" };
-  const closing = Promise.withResolvers();
-  const onTravelStatusChange = (status) => {
-    if (status === "exiting") {
-      closing.resolve();
-    }
-  };
   const sheetLayerStore = owner.lookup("service:sheet-layer-store");
   const sheetStackRegistry = owner.lookup("service:sheet-stack-registry");
 
@@ -89,7 +86,6 @@ async function renderClosingSheet(owner) {
         <DSheet.View
           @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
           @exitingAnimationSettings={{exiting}}
-          @onTravelStatusChange={{onTravelStatusChange}}
           @sheet={{sheet}}
           @swipe={{false}}
           as |view|
@@ -103,10 +99,12 @@ async function renderClosingSheet(owner) {
   );
 
   const root = sheetLayerStore.getRootByComponentId("closing-stack-sheet");
-  await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
+  await waitForSheetOpen();
 
   root.dismiss();
-  await closing.promise;
+  await waitUntil(() => root.sheet.isClosing, {
+    timeoutMessage: "the first sheet begins closing",
+  });
   return { root, stackId, sheetStackRegistry };
 }
 
