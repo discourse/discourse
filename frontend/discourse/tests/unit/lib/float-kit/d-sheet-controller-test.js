@@ -1044,16 +1044,26 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
-  test("touch scrolling corrects a stuck end after 80ms and a frame", async function (assert) {
-    const animationFrames = stubAnimationFrames();
+  async function setupTouchCorrection() {
+    const frames = stubAnimationFrames();
     const controller = createStuckCorrectionController();
-    const correction = sinon.stub(controller.gestures, "stepToStuckPosition");
+    const correction = sinon.stub(
+      controller.animationTravel,
+      "stepToStuckPosition"
+    );
 
-    await animationFrames.settle();
+    await frames.settle();
 
     const clock = sinon.useFakeTimers({
       toFake: ["setTimeout", "clearTimeout"],
     });
+
+    return { controller, correction, clock, frames };
+  }
+
+  test("touch scrolling corrects a stuck end after 80ms and a frame", async function (assert) {
+    const { controller, correction, clock, frames } =
+      await setupTouchCorrection();
 
     controller.handleTouchStart();
     controller.gestures.startScroll();
@@ -1065,16 +1075,13 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
 
     controller.handleTouchEnd();
-    clock.tick(80);
-
+    clock.tick(79);
+    assert.strictEqual(frames.size, 0, "the full delay must elapse");
+    clock.tick(1);
     assert.false(correction.called, "the timeout preserves the frame boundary");
-    assert.strictEqual(
-      animationFrames.size,
-      1,
-      "one correction frame is pending"
-    );
+    assert.strictEqual(frames.size, 1, "one correction frame is pending");
 
-    animationFrames.flush();
+    frames.flush();
 
     assert.true(
       correction.calledOnceWithExactly("back"),
@@ -1083,22 +1090,15 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   });
 
   test("a tap skips correction and a new touch cancels a pending correction", async function (assert) {
-    const animationFrames = stubAnimationFrames();
-    const controller = createStuckCorrectionController();
-    const correction = sinon.stub(controller.gestures, "stepToStuckPosition");
-
-    await animationFrames.settle();
-
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
+    const { controller, correction, clock, frames } =
+      await setupTouchCorrection();
 
     controller.handleTouchStart();
     controller.setSegment([1, 1]);
     controller.handleTouchEnd();
     clock.tick(80);
 
-    assert.strictEqual(animationFrames.size, 0, "a tap schedules no frame");
+    assert.strictEqual(frames.size, 0, "a tap schedules no frame");
     assert.false(correction.called, "a tap performs no correction");
 
     controller.handleTouchStart();
@@ -1106,34 +1106,22 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     controller.handleTouchEnd();
     clock.tick(80);
 
-    assert.strictEqual(
-      animationFrames.size,
-      1,
-      "scrolling schedules a correction"
-    );
+    assert.strictEqual(frames.size, 1, "scrolling schedules a correction");
 
     controller.handleTouchStart();
-    assert.strictEqual(
-      animationFrames.size,
-      0,
-      "a new touch cancels the frame"
-    );
+    assert.strictEqual(frames.size, 0, "a new touch cancels the frame");
     controller.handleTouchEnd();
     clock.tick(80);
-    assert.strictEqual(
-      animationFrames.size,
-      1,
-      "the edge still needs correction"
-    );
+    assert.strictEqual(frames.size, 1, "the edge still needs correction");
 
     controller.cleanup();
 
     assert.strictEqual(
-      animationFrames.size,
+      frames.size,
       0,
       "controller cleanup cancels the pending correction"
     );
-    animationFrames.flush();
+    frames.flush();
     assert.false(correction.called, "the cancelled frame cannot travel");
   });
 
