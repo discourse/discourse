@@ -35,7 +35,7 @@ export default class SheetSession {
     return this.#step.value !== null;
   }
 
-  get #current() {
+  get #isCurrent() {
     return !this.#sheet.isDestroying && this.#sheet.session === this;
   }
 
@@ -62,9 +62,6 @@ export default class SheetSession {
   }
 
   finishOpening() {
-    if (this.phase !== "opening" && this.phase !== "mounting") {
-      return;
-    }
     this.#cancelFrame?.();
     this.#phase.value = "open";
     this.#afterPaint(() => this.#sheet.setupIntersectionObserver());
@@ -98,7 +95,7 @@ export default class SheetSession {
         return;
       }
       this.#sheet.updateTravelStatus("stepping");
-      if (this.#current && this.#step.value === move) {
+      if (this.#step.value === move) {
         this.travelTo(move.target, () => this.#finishStep(move));
       }
     });
@@ -113,27 +110,29 @@ export default class SheetSession {
   }
 
   travelTo(detent: number, onFinish: () => void) {
-    if (!this.#current) {
+    if (!this.#isCurrent) {
       return;
     }
 
     const phase = this.phase;
     this.programmaticDetent = detent;
     this.#sheet.onActiveDetentChange?.(detent);
-    if (this.#current && this.phase === phase) {
-      this.#sheet.animationTravel.animateToDetent(detent, {
-        runOnTravelStart: !this.#sheet.isOpening || this.skipOpening,
-        onFinish: () => {
-          if (this.#current && this.phase === phase) {
-            onFinish();
-          }
-        },
-      });
+    if (!this.#isCurrent || this.phase !== phase) {
+      return;
     }
+
+    this.#sheet.animationTravel.animateToDetent(detent, {
+      runOnTravelStart: !this.#sheet.isOpening || this.skipOpening,
+      onFinish: () => {
+        if (this.#isCurrent && this.phase === phase) {
+          onFinish();
+        }
+      },
+    });
   }
 
   close(swipedOut = false) {
-    if (!this.#current || this.phase !== "open") {
+    if (!this.#isCurrent || this.phase !== "open") {
       return;
     }
     const sheet = this.#sheet;
@@ -172,7 +171,7 @@ export default class SheetSession {
   }
 
   #finishStep(move: Move) {
-    if (!this.#current || this.#step.value !== move) {
+    if (!this.#isCurrent || this.#step.value !== move) {
       return;
     }
     this.#step.value = null;
@@ -181,12 +180,12 @@ export default class SheetSession {
   }
 
   #afterRender(callback: () => void) {
-    if (!this.#current) {
+    if (!this.#isCurrent) {
       return;
     }
     const task = schedule("afterRender", () => {
       this.#cancelFrame = undefined;
-      if (this.#current) {
+      if (this.#isCurrent) {
         callback();
       }
     });
@@ -194,12 +193,12 @@ export default class SheetSession {
   }
 
   #nextFrame(callback: () => void) {
-    if (!this.#current) {
+    if (!this.#isCurrent) {
       return;
     }
     const frame = requestAnimationFrame(() => {
       this.#cancelFrame = undefined;
-      if (this.#current) {
+      if (this.#isCurrent) {
         callback();
       }
     });

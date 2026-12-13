@@ -19,8 +19,9 @@ export default class DToastInstance {
   @service declare toasts: ToastsService;
 
   @tracked dismissed = false;
-  @tracked stackOrder = 0;
+  @tracked height = 0;
 
+  stackOrder = 0;
   options: ToastOptions;
   id = dUniqueId();
 

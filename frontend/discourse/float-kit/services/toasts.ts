@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { trackedArray, trackedMap } from "@ember/reactive/collections";
+import { trackedArray } from "@ember/reactive/collections";
 import Service from "@ember/service";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type {
@@ -22,17 +22,7 @@ type ThemedToastOptions = Partial<ToastOptions> & { data: ToastData };
  */
 export default class Toasts extends Service {
   @tracked activeToasts = trackedArray<DToastInstance>();
-  heights = trackedMap<string, number>();
   #stackOrderCounter = 0;
-
-  get frontToast() {
-    return this.activeToasts.findLast((toast) => !toast.dismissed);
-  }
-
-  get frontToastHeight() {
-    const front = this.frontToast;
-    return front ? (this.heights.get(front.id) ?? 0) : 0;
-  }
 
   /**
    * Render a toast.

@@ -2,52 +2,50 @@ import { settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ObserverManager from "discourse/float-kit/components/d-sheet/observer-manager";
+import { stubAnimationFrames } from "discourse/tests/helpers/d-sheet-animation";
+
+function stubResizeObserver() {
+  const observed = [];
+  const unobserved = [];
+  const observer = sinon.stub(window, "ResizeObserver").returns({
+    observe(element) {
+      observed.push(element);
+    },
+    unobserve(element) {
+      unobserved.push(element);
+    },
+    disconnect() {},
+  });
+
+  return {
+    observed,
+    unobserved,
+    resize(...targets) {
+      const [callback] = observer.firstCall.args;
+      callback(targets.map((target) => ({ target })));
+    },
+  };
+}
 
 module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
   let observerManager;
-  let originalIntersectionObserver;
-  let originalResizeObserver;
-
-  hooks.beforeEach(function () {
-    originalIntersectionObserver = window.IntersectionObserver;
-    originalResizeObserver = window.ResizeObserver;
-  });
 
   hooks.afterEach(function () {
     observerManager?.cleanup();
     observerManager = null;
     sinon.restore();
-    window.IntersectionObserver = originalIntersectionObserver;
-    window.ResizeObserver = originalResizeObserver;
   });
 
-  test("repeated swipe-out observations keep one owned frame and wheel sequence", async function (assert) {
-    const frames = new Map();
-    const cancelledFrames = [];
-    let intersectionCallback;
-    let nextFrameId = 1;
-    let swipeOutCount = 0;
-
-    sinon.stub(window, "requestAnimationFrame").callsFake((callback) => {
-      const frameId = nextFrameId++;
-      frames.set(frameId, callback);
-      return frameId;
-    });
-    sinon.stub(window, "cancelAnimationFrame").callsFake((frameId) => {
-      cancelledFrames.push(frameId);
-      frames.delete(frameId);
-    });
+  test("repeated swipe-out observations replace the pending frame and wheel listener", async function (assert) {
+    const frames = stubAnimationFrames();
+    const intersectionObserver = sinon
+      .stub(window, "IntersectionObserver")
+      .callsFake(() => ({
+        disconnect() {},
+        observe() {},
+      }));
     const addEventListener = sinon.spy(window, "addEventListener");
     const removeEventListener = sinon.spy(window, "removeEventListener");
-
-    window.IntersectionObserver = class {
-      constructor(callback) {
-        intersectionCallback = callback;
-      }
-
-      disconnect() {}
-      observe() {}
-    };
 
     const controller = {
       content: document.createElement("div"),
@@ -55,9 +53,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
         disableScrollSnap() {},
         hideForSwipeOut() {},
       },
-      handleSwipeOut() {
-        swipeOutCount++;
-      },
+      handleSwipeOut: sinon.spy(),
       isDestroyed: false,
       isDestroying: false,
       isOpen: true,
@@ -67,7 +63,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
     };
     observerManager = new ObserverManager(controller);
     observerManager.setupIntersectionObserver();
-    const previousCallback = intersectionCallback;
+    const [previousCallback] = intersectionObserver.firstCall.args;
     observerManager.setupIntersectionObserver();
     previousCallback([{ isIntersecting: false }]);
     assert.strictEqual(
@@ -78,40 +74,32 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
 
     window.dispatchEvent(new Event("wheel"));
 
-    const observeSwipeOut = () => {
+    const [intersectionCallback] = intersectionObserver.lastCall.args;
+    const observeSwipeOut = () =>
       intersectionCallback([{ isIntersecting: false }]);
-    };
-    const flushFrame = () => {
-      const [frameId, callback] = frames.entries().next().value;
-      frames.delete(frameId);
-      callback(0);
-    };
     const blockingWheelListeners = () =>
       addEventListener
         .getCalls()
         .filter(({ args }) => args[0] === "wheel" && args[2]?.passive === false)
         .map(({ args }) => args[1]);
     const listenerWasRemoved = (listener) =>
-      removeEventListener
-        .getCalls()
-        .some(({ args }) => args[0] === "wheel" && args[1] === listener);
+      removeEventListener.calledWith("wheel", listener);
 
     observeSwipeOut();
-    const firstFrame = frames.keys().next().value;
+    const firstFrame = window.requestAnimationFrame.firstCall.returnValue;
     observeSwipeOut();
 
-    assert.deepEqual(
-      cancelledFrames,
-      [firstFrame],
+    assert.true(
+      window.cancelAnimationFrame.calledOnceWithExactly(firstFrame),
       "a replacement observation cancels the previous frame"
     );
-    assert.strictEqual(frames.size, 1, "only the latest frame remains owned");
+    assert.strictEqual(frames.size, 1, "only the latest frame is pending");
 
-    flushFrame();
+    frames.flush();
     const firstWheelListener = blockingWheelListeners()[0];
 
     observeSwipeOut();
-    flushFrame();
+    frames.flush();
     const secondWheelListener = blockingWheelListeners()[1];
 
     assert.true(
@@ -121,9 +109,8 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
 
     await settled();
 
-    assert.strictEqual(
-      swipeOutCount,
-      1,
+    assert.true(
+      controller.handleSwipeOut.calledOnce,
       "only the replacement wheel timer can trigger swipe-out"
     );
     assert.true(
@@ -132,46 +119,36 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
     );
 
     observeSwipeOut();
-    flushFrame();
+    frames.flush();
     const cleanupWheelListener = blockingWheelListeners()[2];
     observeSwipeOut();
-    const cleanupFrame = frames.keys().next().value;
+    assert.strictEqual(
+      frames.size,
+      1,
+      "the last observation schedules a frame"
+    );
 
     observerManager.cleanup();
     observerManager = null;
     await settled();
 
-    assert.true(
-      cancelledFrames.includes(cleanupFrame),
+    assert.strictEqual(
+      frames.size,
+      0,
       "cleanup cancels the pending replacement frame"
     );
     assert.true(
       listenerWasRemoved(cleanupWheelListener),
       "cleanup releases the active wheel listener"
     );
-    assert.strictEqual(
-      swipeOutCount,
-      1,
+    assert.true(
+      controller.handleSwipeOut.calledOnce,
       "cleanup cancels the active wheel timer"
     );
   });
 
   test("detached resize targets are unobserved", function (assert) {
-    const observed = [];
-    const unobserved = [];
-
-    window.ResizeObserver = class {
-      disconnect() {}
-
-      observe(element) {
-        observed.push(element);
-      }
-
-      unobserve(element) {
-        unobserved.push(element);
-      }
-    };
-
+    const { observed, unobserved } = stubResizeObserver();
     const view = document.createElement("div");
     const content = document.createElement("div");
     const manager = new ObserverManager({ content, view });
@@ -189,26 +166,8 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
   });
 
   test("distinguishes initial observations from resize corrections", function (assert) {
-    let observerCallback;
+    const { observed, unobserved, resize } = stubResizeObserver();
     const events = [];
-    const observed = [];
-    const unobserved = [];
-
-    window.ResizeObserver = class {
-      constructor(callback) {
-        observerCallback = callback;
-      }
-
-      disconnect() {}
-      observe(target) {
-        observed.push(target);
-      }
-
-      unobserve(target) {
-        unobserved.push(target);
-      }
-    };
-
     const view = document.createElement("div");
     const content = document.createElement("div");
     const manager = new ObserverManager({ content, view });
@@ -222,7 +181,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
       },
     });
 
-    observerCallback([{ target: view }, { target: content }]);
+    resize(view, content);
 
     assert.deepEqual(
       events,
@@ -230,7 +189,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
       "the view is skipped and content is measured on their first delivery"
     );
 
-    observerCallback([{ target: view }, { target: content }]);
+    resize(view, content);
 
     assert.deepEqual(
       events,
@@ -251,7 +210,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
       "reset observes both targets again to request a fresh delivery"
     );
 
-    observerCallback([{ target: view }, { target: content }]);
+    resize(view, content);
 
     assert.deepEqual(
       events,
@@ -259,7 +218,7 @@ module("Unit | FloatKit | d-sheet observer manager", function (hooks) {
       "a reset treats the next geometry delivery as an initial observation"
     );
 
-    observerCallback([{ target: view }, { target: content }]);
+    resize(view, content);
 
     assert.deepEqual(
       events,

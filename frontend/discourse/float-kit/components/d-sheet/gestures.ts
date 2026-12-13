@@ -17,7 +17,6 @@ const WEBKIT_SMALL_SPACER_TRANSFORMS: Record<string, string> = {
 
 /** Owns native input for one presentation, including its deferred snap corrections. */
 export default class SheetGestures {
-  /** Drives the scroll sampling modifier until the sheet settles on a detent. */
   @tracked isScrolling = false;
   @tracked stuck: Edge | null = null;
 
@@ -64,17 +63,14 @@ export default class SheetGestures {
     this.#cancelPaint();
     this.#pendingRender = schedule("afterRender", () => {
       this.#pendingRender = null;
-      if (this.#disposed || this.isScrolling) {
-        return;
-      }
-
       this.#controller.timeoutManager.scheduleAnimationFrame(
         "scrollPaint",
         () => {
-          if (!this.#disposed && this.#controller.isOpen && !this.isScrolling) {
-            this.isReadyToStep = true;
-            this.#controller.session?.flushPendingStep();
+          if (this.#disposed || this.isScrolling || !this.#controller.isOpen) {
+            return;
           }
+          this.isReadyToStep = true;
+          this.#controller.session?.flushPendingStep();
         }
       );
     });
@@ -98,12 +94,14 @@ export default class SheetGestures {
       () => this.#settle(),
       200
     );
-    if (!programmatic) {
-      this.startScroll();
-      if (!this.stuck) {
-        this.isMoving = true;
-        this.startSwipe();
-      }
+    if (programmatic) {
+      return;
+    }
+
+    this.startScroll();
+    if (!this.stuck) {
+      this.isMoving = true;
+      this.startSwipe();
     }
   }
 
@@ -192,21 +190,15 @@ export default class SheetGestures {
 
     const { timeoutManager } = this.#controller;
     const correct = () => {
-      if (
-        !this.#disposed &&
-        this.#controller.isOpen &&
-        this.stuck &&
-        this.#shouldCorrectEdge
-      ) {
+      if (this.#controller.isOpen && this.stuck && this.#shouldCorrectEdge) {
         this.stepToStuckPosition(this.stuck);
       }
     };
-    const queueCorrection = () => {
-      if (!this.#disposed) {
-        timeoutManager.scheduleAnimationFrame("stuckPosition", correct);
-      }
-    };
-    timeoutManager.scheduleNative("stuckPosition", queueCorrection, 80);
+    timeoutManager.scheduleNative(
+      "stuckPosition",
+      () => timeoutManager.scheduleAnimationFrame("stuckPosition", correct),
+      80
+    );
   }
 
   updateStuckPosition(segment: [number, number]): void {
@@ -313,7 +305,6 @@ export default class SheetGestures {
     }
   }
 
-  /** Release input before reusing the controller for a new presentation. */
   dispose(): void {
     if (this.#disposed) {
       return;

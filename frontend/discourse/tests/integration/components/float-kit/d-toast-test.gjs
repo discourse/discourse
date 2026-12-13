@@ -1,4 +1,4 @@
-import { render, triggerEvent, waitFor } from "@ember/test-helpers";
+import { find, render, triggerEvent, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DToast from "discourse/float-kit/components/d-toast";
@@ -47,6 +47,14 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .hasAttribute("data-presented", "true", "the paused toast remains open");
 
     await triggerEvent(content, "pointerleave", { pointerType: "mouse" });
+    assert.dom(content).hasAttribute("data-pointer-over", "false");
+    await triggerEvent(content, "pointerdown", { pointerType: "touch" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute("data-presented", "true", "holding the toast pauses it");
+
+    await triggerEvent(content, "pointercancel", { pointerType: "touch" });
     await finishProgress();
     assert
       .dom(content)
@@ -55,6 +63,50 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
         "false",
         "the running timer dismisses the toast"
       );
+  });
+
+  test("auto-close promotes the previous toast as soon as dismissal starts", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({ autoClose: false, data: { message: "First" } });
+    toasts.show({ duration: "extra-long", data: { message: "Second" } });
+    await render(<template><DToasts /></template>);
+    await waitFor(".d-toast[data-d-sheet~='staging-none']", {
+      count: 2,
+      timeout: 3000,
+    });
+
+    const front = ".d-toast__inner-content[data-front='true']";
+    assert
+      .dom(front)
+      .includesText("Second", "the newest toast starts in front");
+    const first = find(
+      ".d-toast__inner-content[data-front='false'] .fk-d-default-toast"
+    );
+    const second = find(`${front} .fk-d-default-toast`);
+    assert.strictEqual(
+      first.style.maxHeight,
+      `${second.offsetHeight}px`,
+      "the front toast limits the height of the one behind it"
+    );
+    await triggerEvent(
+      `${front} .fk-d-default-toast__progress-bar`,
+      "animationend",
+      {
+        animationName: "d-toast-progress",
+      }
+    );
+
+    assert
+      .dom(".d-toast")
+      .exists({ count: 2 }, "the outgoing toast is still mounted");
+    assert
+      .dom(front)
+      .includesText("First", "the earlier toast is interactive again");
+    assert.strictEqual(
+      first.style.maxHeight,
+      "",
+      "the front toast can grow to its full height"
+    );
   });
 
   test("touch movement without native scrolling does not close", async function (assert) {

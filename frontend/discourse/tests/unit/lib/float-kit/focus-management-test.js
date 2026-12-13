@@ -5,7 +5,7 @@ import FocusManagement from "discourse/float-kit/components/d-sheet/focus-manage
 module("Unit | Lib | float-kit | focus-management", function (hooks) {
   setupTest(hooks);
 
-  test("present autofocus uses source-literal falsey behavior", function (assert) {
+  test("a null focus option preserves focus when the sheet opens", function (assert) {
     const outside = document.createElement("button");
     const view = document.createElement("div");
     const inside = document.createElement("button");

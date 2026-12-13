@@ -10,93 +10,104 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { waitForSheetOpen } from "discourse/tests/helpers/d-sheet-helper";
+import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
-module("Integration | Component | FloatKit | d-sheet", function (hooks) {
+function findSheet(owner) {
+  return owner
+    .lookup("service:sheet-layer-store")
+    .findContainingSheet(find("[data-d-sheet~='view']"));
+}
+
+function stubResizeObserver() {
+  const callbacks = new Map();
+  sinon.stub(window, "ResizeObserver").callsFake((callback) => ({
+    observe(element) {
+      callbacks.set(element, callback);
+    },
+    unobserve(element) {
+      callbacks.delete(element);
+    },
+    disconnect() {},
+  }));
+
+  return (element) => callbacks.get(element)([{ target: element }]);
+}
+
+function assertInlineStyles(assert, element, expected, message) {
+  for (const [property, value] of Object.entries(expected)) {
+    assert.strictEqual(
+      element.style.getPropertyValue(property),
+      value,
+      `${message} (${property})`
+    );
+  }
+}
+
+module("Integration | Component | FloatKit | DSheet", function (hooks) {
   setupRenderingTest(hooks);
+  hooks.afterEach(() => sinon.restore());
 
   test("an opened sheet remains presented after travel settles", async function (assert) {
-    const OriginalResizeObserver = window.ResizeObserver;
-    let sheetController;
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+    stubResizeObserver();
 
-    window.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
+    await render(
+      <template>
+        <DSheet.Root @defaultPresented={{true}} as |sheet|>
+          <DSheet.Portal @sheet={{sheet}}>
+            <DSheet.View @sheet={{sheet}}>
+              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+                <ContentTag>Content</ContentTag>
+              </DSheet.Content>
+            </DSheet.View>
+          </DSheet.Portal>
+        </DSheet.Root>
+      </template>
+    );
 
-    try {
-      await render(
-        <template>
-          <DSheet.Root @defaultPresented={{true}} as |sheet|>
-            <div hidden {{didInsert captureSheet sheet}}></div>
-            <DSheet.Portal @sheet={{sheet}}>
-              <DSheet.View @sheet={{sheet}}>
-                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                  <ContentTag>Content</ContentTag>
-                </DSheet.Content>
-              </DSheet.View>
-            </DSheet.Portal>
-          </DSheet.Root>
-        </template>
-      );
+    await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
 
-      await waitUntil(() => sheetController?.isOpen, {
-        timeout: 3000,
-      });
-      await waitForSheetOpen();
+    assert.true(
+      sheetController.dimensions.view.travelAxis.unitless > 1,
+      "the first measurement uses the presented view geometry"
+    );
+    assert.true(
+      sheetController.isOpen,
+      "the settled travel does not trigger a spurious swipe-out"
+    );
+    assert.dom("[data-d-sheet~='view']").exists();
 
-      assert.true(
-        sheetController.dimensions.view.travelAxis.unitless > 1,
-        "the first measurement uses the presented view geometry"
-      );
-      assert.true(
-        sheetController.isOpen,
-        "the settled travel does not trigger a spurious swipe-out"
-      );
-      assert.dom("[data-d-sheet~='view']").exists();
-
-      const view = find("[data-d-sheet~='view']");
-      const viewRect = view.getBoundingClientRect();
-      const contentRect = find(
-        "[data-d-sheet~='content']"
-      ).getBoundingClientRect();
-      const contentIntersectsView =
-        contentRect.bottom > viewRect.top && contentRect.top < viewRect.bottom;
-      assert.true(
-        contentIntersectsView,
-        `the settled content intersects its view (${JSON.stringify({
-          content: contentRect.toJSON(),
-          view: viewRect.toJSON(),
-        })})`
-      );
-      assert.false(
-        view.dataset.dSheet.split(" ").includes("hidden"),
-        "the settled view no longer has the staging visibility token"
-      );
-      assert.notStrictEqual(
-        getComputedStyle(view).opacity,
-        "0",
-        "the settled view remains visible"
-      );
-    } finally {
-      window.ResizeObserver = OriginalResizeObserver;
-    }
+    const view = find("[data-d-sheet~='view']");
+    const viewRect = view.getBoundingClientRect();
+    const contentRect = find(
+      "[data-d-sheet~='content']"
+    ).getBoundingClientRect();
+    const contentIntersectsView =
+      contentRect.bottom > viewRect.top && contentRect.top < viewRect.bottom;
+    assert.true(
+      contentIntersectsView,
+      "the settled content intersects its view"
+    );
+    assert.false(
+      view.dataset.dSheet.split(" ").includes("hidden"),
+      "the settled view no longer has the staging visibility token"
+    );
+    assert.notStrictEqual(
+      getComputedStyle(view).opacity,
+      "0",
+      "the settled view remains visible"
+    );
   });
 
   test("opening rerenders do not hide an active travel", async function (assert) {
     const renderCount = tracked(0);
     const hiddenSamples = [];
     const observedRenders = new Set();
-    let sheetController;
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+
     const onTravel = () => {
       const view = find("[data-d-sheet~='view']");
       if (!view) {
@@ -111,7 +122,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     await render(
       <template>
         <DSheet.Root @defaultPresented={{true}} as |sheet|>
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View
               data-render-count={{renderCount.value}}
@@ -127,10 +137,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await waitUntil(() => sheetController?.isOpen, {
-      timeout: 3000,
-    });
-    await settled();
+    await waitForSheetOpen();
 
     assert.true(
       observedRenders.size > 1,
@@ -149,16 +156,11 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
   test("a dismiss click during an opening rerender does not interrupt opening", async function (assert) {
     const renderCount = tracked(0);
-    const frameSamples = [];
-    let sheetController;
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+    const hiddenSamples = [];
+
     const onTravel = () => {
       const view = find("[data-d-sheet~='view']");
-      frameSamples.push({
-        hidden: view?.dataset.dSheet.split(" ").includes("hidden"),
-      });
+      hiddenSamples.push(view?.dataset.dSheet.split(" ").includes("hidden"));
 
       if (renderCount.value < 8) {
         renderCount.value++;
@@ -168,7 +170,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     await render(
       <template>
         <DSheet.Root @defaultPresented={{true}} as |sheet|>
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View
               data-render-count={{renderCount.value}}
@@ -192,7 +193,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await waitUntil(() => frameSamples.length >= 3, { timeout: 3000 });
+    await waitUntil(() => hiddenSamples.length >= 3, { timeout: 3000 });
+    const sheetController = findSheet(this.owner);
     assert.true(
       sheetController.isOpening,
       "the click occurs while the opening travel is active"
@@ -204,7 +206,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     });
 
     assert.false(
-      frameSamples.some(({ hidden }) => hidden),
+      hiddenSamples.some(Boolean),
       "opening rerenders remain visible throughout the request"
     );
     assert.false(
@@ -218,108 +220,61 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   });
 
   test("a resize correction completes before closing travel", async function (assert) {
-    const OriginalResizeObserver = window.ResizeObserver;
-    const resizeObserverCallbacks = new Map();
-    let sheetController;
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+    const resize = stubResizeObserver();
 
-    window.ResizeObserver = class {
-      constructor(callback) {
-        this.callback = callback;
-      }
+    await render(
+      <template>
+        <DSheet.Root @defaultPresented={{true}} as |sheet|>
+          <DSheet.Portal @sheet={{sheet}}>
+            <DSheet.View @sheet={{sheet}} @swipe={{false}}>
+              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+                <ContentTag>
+                  <DSheet.Trigger
+                    class="resize-race-close"
+                    @action="dismiss"
+                    @sheet={{sheet}}
+                  >
+                    Close
+                  </DSheet.Trigger>
+                </ContentTag>
+              </DSheet.Content>
+            </DSheet.View>
+          </DSheet.Portal>
+        </DSheet.Root>
+      </template>
+    );
 
-      observe(element) {
-        resizeObserverCallbacks.set(element, this.callback);
-      }
+    await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
 
-      unobserve(element) {
-        if (resizeObserverCallbacks.get(element) === this.callback) {
-          resizeObserverCallbacks.delete(element);
-        }
-      }
+    const travel = sinon.spy(
+      sheetController.animationTravel,
+      "recalculateAndTravel"
+    );
+    const { content } = sheetController;
 
-      disconnect() {
-        for (const [element, callback] of resizeObserverCallbacks) {
-          if (callback === this.callback) {
-            resizeObserverCallbacks.delete(element);
-          }
-        }
-      }
-    };
+    resize(content);
+    assert.false(
+      travel.called,
+      "initial content observation only refreshes geometry"
+    );
 
-    try {
-      await render(
-        <template>
-          <DSheet.Root @defaultPresented={{true}} as |sheet|>
-            <div hidden {{didInsert captureSheet sheet}}></div>
-            <DSheet.Portal @sheet={{sheet}}>
-              <DSheet.View @sheet={{sheet}} @swipe={{false}}>
-                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                  <ContentTag>
-                    <DSheet.Trigger
-                      class="resize-race-close"
-                      @action="dismiss"
-                      @sheet={{sheet}}
-                    >
-                      Close
-                    </DSheet.Trigger>
-                  </ContentTag>
-                </DSheet.Content>
-              </DSheet.View>
-            </DSheet.Portal>
-          </DSheet.Root>
-        </template>
-      );
+    resize(content);
+    assert.true(
+      travel.calledOnce,
+      "resize corrects the position before exit travel"
+    );
 
-      await waitUntil(() => sheetController?.isOpen, {
-        timeout: 3000,
-      });
+    find(".resize-race-close").click();
 
-      let staleResizeTravelCount = 0;
-      const recalculateAndTravel =
-        sheetController.animationTravel.recalculateAndTravel.bind(
-          sheetController.animationTravel
-        );
-      sheetController.animationTravel.recalculateAndTravel = (...args) => {
-        staleResizeTravelCount++;
-        return recalculateAndTravel(...args);
-      };
+    await waitUntil(() => sheetController.isClosedPending, {
+      timeout: 3000,
+    });
 
-      resizeObserverCallbacks.get(sheetController.content)([
-        { target: sheetController.content },
-      ]);
-
-      assert.strictEqual(
-        staleResizeTravelCount,
-        0,
-        "the initial content observation only refreshes geometry"
-      );
-
-      resizeObserverCallbacks.get(sheetController.content)([
-        { target: sheetController.content },
-      ]);
-
-      assert.strictEqual(
-        staleResizeTravelCount,
-        1,
-        "the synchronous resize correction runs before the exit travel"
-      );
-
-      find(".resize-race-close").click();
-
-      await waitUntil(() => sheetController.isClosedPending, {
-        timeout: 3000,
-      });
-
-      assert.true(
-        sheetController.isClosedPending,
-        "the exit travel reaches the pending closed state"
-      );
-    } finally {
-      window.ResizeObserver = OriginalResizeObserver;
-    }
+    assert.true(
+      sheetController.isClosedPending,
+      "the exit travel reaches the pending closed state"
+    );
   });
 
   test("exports title and description components", async function (assert) {
@@ -398,10 +353,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     const detents = ["30vh", "60vh"];
     const changes = [];
 
-    const setSecondDetent = () => {
-      activeDetent.value = 2;
-    };
-
     const onActiveDetentChange = (detent) => {
       changes.push(detent);
     };
@@ -417,15 +368,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View @detents={{detents}} @sheet={{sheet}}>
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <button
-                    class="set-second-detent"
-                    type="button"
-                    {{on "click" setSecondDetent}}
-                  >
-                    Expand
-                  </button>
-                </ContentTag>
+                <ContentTag>Content</ContentTag>
               </DSheet.Content>
             </DSheet.View>
           </DSheet.Portal>
@@ -436,7 +379,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     await click(".btn");
     await waitForSheetOpen();
     changes.length = 0;
-    await click(".set-second-detent");
+    activeDetent.value = 2;
+    await settled();
     await waitUntil(() => changes.includes(2), { timeout: 3000 });
 
     assert.deepEqual(
@@ -449,29 +393,15 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   test("uses the latest default active detent on first presentation", async function (assert) {
     const defaultActiveDetent = tracked(1);
     const detents = ["30vh"];
-    let sheetController;
-
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
-    const updateDefaultActiveDetent = () => {
-      defaultActiveDetent.value = 2;
-    };
+    const layers = this.owner.lookup("service:sheet-layer-store");
 
     await render(
       <template>
         <DSheet.Root
+          @componentId="default-detent"
           @defaultActiveDetent={{defaultActiveDetent.value}}
           as |sheet|
         >
-          <div hidden {{didInsert captureSheet sheet}}></div>
-          <button
-            class="update-default-active-detent"
-            type="button"
-            {{on "click" updateDefaultActiveDetent}}
-          >
-            Update default detent
-          </button>
           <DSheet.Trigger class="open-updated-default-sheet" @sheet={{sheet}}>
             Open
           </DSheet.Trigger>
@@ -486,22 +416,21 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await click(".update-default-active-detent");
+    defaultActiveDetent.value = 2;
+    await settled();
 
+    const { sheet } = layers.getRootByComponentId("default-detent");
     assert.strictEqual(
-      sheetController.targetDetent,
+      sheet.targetDetent,
       2,
-      "the closed Controller receives the updated opening detent"
+      "the closed sheet receives the updated opening detent"
     );
 
     await click(".open-updated-default-sheet");
-    await waitUntil(
-      () => sheetController.isOpen && sheetController.activeDetent === 2,
-      { timeout: 3000 }
-    );
+    await waitForSheetOpen();
 
     assert.strictEqual(
-      sheetController.activeDetent,
+      sheet.activeDetent,
       2,
       "the first presentation settles at the latest default detent"
     );
@@ -548,11 +477,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   });
 
   test("controlled swipe-out reports dismissed presentation", async function (assert) {
-    let sheetController;
     const presentedChanges = [];
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+
     const onPresentedChange = (presented) => {
       presentedChanges.push(presented);
     };
@@ -564,7 +490,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
           @presented={{true}}
           as |sheet|
         >
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View @sheet={{sheet}} @swipe={{false}}>
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
@@ -578,9 +503,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    await waitUntil(() => sheetController?.isOpen, {
-      timeout: 3000,
-    });
+    await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
 
     sheetController.handleSwipeOut();
 
@@ -644,7 +568,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
           >
             <button class="allowed-layer-button" type="button">Layer</button>
           </div>
-
           <DSheet.Root @defaultPresented={{true}} as |sheet|>
             <DSheet.Portal @sheet={{sheet}}>
               <DSheet.View @sheet={{sheet}}>
@@ -695,14 +618,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
 
   test("remaps to the closest detent when detents change", async function (assert) {
     const detents = tracked(["30vh"]);
-    let sheetController;
-
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
-    const updateDetents = () => {
-      detents.value = undefined;
-    };
 
     await render(
       <template>
@@ -711,19 +626,10 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
           @defaultPresented={{true}}
           as |sheet|
         >
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View @detents={{detents.value}} @sheet={{sheet}}>
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <button
-                    class="update-detents"
-                    type="button"
-                    {{on "click" updateDetents}}
-                  >
-                    Update detents
-                  </button>
-                </ContentTag>
+                <ContentTag>Content</ContentTag>
               </DSheet.Content>
             </DSheet.View>
           </DSheet.Portal>
@@ -732,12 +638,14 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     );
 
     await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
     await waitUntil(() => sheetController.activeDetent === 2, {
       timeout: 3000,
     });
 
     const initialDimensions = sheetController.dimensions;
-    await click(".update-detents");
+    detents.value = undefined;
+    await settled();
     await waitUntil(
       () =>
         sheetController.dimensions !== initialDimensions &&
@@ -766,12 +674,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   });
 
   test("keeps the open lifecycle active and reopens during the pending window", async function (assert) {
-    let sheetController;
     const detentChanges = [];
 
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
     const onActiveDetentChange = (detent) => {
       detentChanges.push(detent);
     };
@@ -779,7 +683,6 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     await render(
       <template>
         <DSheet.Root @onActiveDetentChange={{onActiveDetentChange}} as |sheet|>
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Trigger class="open-sheet" @sheet={{sheet}}>
             Open
           </DSheet.Trigger>
@@ -802,11 +705,10 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       </template>
     );
 
-    const initialController = sheetController;
     await click(".open-sheet");
-    await waitUntil(() => sheetController.isOpen, {
-      timeout: 3000,
-    });
+    await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
+
     await waitUntil(() => detentChanges.includes(1), { timeout: 3000 });
     detentChanges.length = 0;
 
@@ -843,13 +745,12 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     );
 
     await click(".open-sheet");
-    await waitUntil(() => sheetController.isOpen, {
-      timeout: 3000,
-    });
+    await waitForSheetOpen();
 
     assert.strictEqual(
+      findSheet(this.owner),
       sheetController,
-      initialController,
+
       "a rapid reopen reuses the pending controller"
     );
     assert.notStrictEqual(
@@ -867,262 +768,128 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
   });
 
   test("reopens after a scroll dismissal during the pending window", async function (assert) {
-    const OriginalIntersectionObserver = window.IntersectionObserver;
-    const OriginalRequestAnimationFrame = window.requestAnimationFrame;
-    const OriginalCancelAnimationFrame = window.cancelAnimationFrame;
-    const intersectionObservers = new Set();
-    let sheetController;
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
+    const observations = stubIntersectionObserver();
 
-    window.IntersectionObserver = class {
-      constructor(callback, options) {
-        this.callback = callback;
-        this.options = options;
-      }
+    await render(
+      <template>
+        <DSheet.Root as |sheet|>
+          <DSheet.Trigger
+            class="open-after-scroll-dismiss"
+            @sheet={{sheet}}
+          >Open</DSheet.Trigger>
+          <DSheet.Portal @sheet={{sheet}}>
+            <DSheet.View @sheet={{sheet}}>
+              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+                <ContentTag>Content</ContentTag>
+              </DSheet.Content>
+            </DSheet.View>
+          </DSheet.Portal>
+        </DSheet.Root>
+      </template>
+    );
 
-      observe(target) {
-        this.target = target;
-        intersectionObservers.add(this);
-      }
+    await click(".open-after-scroll-dismiss");
+    await waitForSheetOpen();
 
-      unobserve() {
-        intersectionObservers.delete(this);
-      }
+    const view = find("[data-d-sheet~='view']");
+    const content = find("[data-d-sheet~='content']");
+    const scrollContainer = find("[data-d-sheet~='scroll-container']");
+    const sheet = findSheet(this.owner);
+    const observation = await waitUntil(
+      () => observations.findLast(({ options }) => options?.root === view),
+      { timeoutMessage: "the view starts observing dismissal after paint" }
+    );
+    assert.strictEqual(
+      observation.element,
+      content,
+      "scroll dismissal observes the sheet content"
+    );
 
-      disconnect() {
-        intersectionObservers.delete(this);
-      }
-    };
+    const dismissal = observation.trigger({ isIntersecting: false });
+    assert.true(sheet.isOpen, "dismissal waits for the next frame");
+    assertInlineStyles(
+      assert,
+      content,
+      { "pointer-events": "none" },
+      "outgoing content ignores pointer events"
+    );
+    assertInlineStyles(
+      assert,
+      scrollContainer,
+      {
+        "clip-path": "inset(0px)",
+        height: "1px",
+        width: "1px",
+      },
+      "the outgoing scroll container collapses"
+    );
+    assertInlineStyles(
+      assert,
+      view,
+      {
+        left: "-100px",
+        top: "-100px",
+        opacity: "0",
+        "pointer-events": "none",
+        position: "fixed",
+      },
+      "the outgoing view moves offscreen"
+    );
 
-    try {
-      await render(
-        <template>
-          <DSheet.Root as |sheet|>
-            <div hidden {{didInsert captureSheet sheet}}></div>
-            <DSheet.Trigger class="open-after-scroll-dismiss" @sheet={{sheet}}>
-              Open
-            </DSheet.Trigger>
-            <DSheet.Portal @sheet={{sheet}}>
-              <DSheet.View @sheet={{sheet}}>
-                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                  <ContentTag>Content</ContentTag>
-                </DSheet.Content>
-              </DSheet.View>
-            </DSheet.Portal>
-          </DSheet.Root>
-        </template>
-      );
+    await dismissal;
+    await waitUntil(() => sheet.isClosedPending, { timeout: 3000 });
+    assert.strictEqual(
+      find("[data-d-sheet~='view']"),
+      view,
+      "the concealed view stays mounted during retention"
+    );
+    assert.strictEqual(
+      scrollContainer.style.scrollSnapType,
+      "none",
+      "the dismissal frame disables snapping"
+    );
 
-      await click(".open-after-scroll-dismiss");
-      await waitUntil(
-        () => sheetController.isOpen && sheetController.staging === "none",
-        {
-          timeout: 3000,
-          timeoutMessage: "the initial sheet finishes opening",
-        }
-      );
-      await settled();
+    await click(".open-after-scroll-dismiss");
+    await waitForSheetOpen();
 
-      const initialController = sheetController;
-      const concealedView = find("[data-d-sheet~='view']");
-      const concealedContent = find("[data-d-sheet~='content']");
-      const concealedScrollContainer = find(
-        "[data-d-sheet~='scroll-container']"
-      );
-      const intersectionObserver = await waitUntil(
-        () =>
-          [...intersectionObservers].find(
-            ({ options }) => options?.root === concealedView
-          ),
-        { timeoutMessage: "the view starts observing dismissal after paint" }
-      );
-
-      assert.strictEqual(
-        intersectionObserver.target,
-        concealedContent,
-        "the open sheet observes content visibility for scroll dismissal"
-      );
-
-      let swipeOutFrame;
-      window.requestAnimationFrame = (callback) => {
-        swipeOutFrame = callback;
-        return -1;
-      };
-      window.cancelAnimationFrame = () => {
-        swipeOutFrame = undefined;
-      };
-
-      try {
-        intersectionObserver.callback([{ isIntersecting: false }]);
-      } finally {
-        window.requestAnimationFrame = OriginalRequestAnimationFrame;
-        window.cancelAnimationFrame = OriginalCancelAnimationFrame;
-      }
-
-      assert.strictEqual(
-        concealedContent.style.getPropertyValue("pointer-events"),
-        "none",
-        "the outgoing content ignores pointer events"
-      );
-      assert.strictEqual(
-        concealedScrollContainer.style.getPropertyValue("clip-path"),
-        "inset(0px)",
-        "the outgoing scroll container is clipped"
-      );
-      assert.strictEqual(
-        concealedScrollContainer.style.getPropertyValue("height"),
-        "1px",
-        "the outgoing scroll container is collapsed vertically"
-      );
-      assert.strictEqual(
-        concealedScrollContainer.style.getPropertyValue("width"),
-        "1px",
-        "the outgoing scroll container is collapsed horizontally"
-      );
-      assert.strictEqual(
-        concealedView.style.getPropertyValue("left"),
-        "-100px",
-        "the outgoing view is moved beyond the left edge"
-      );
-      assert.strictEqual(
-        concealedView.style.getPropertyValue("opacity"),
-        "0",
-        "the outgoing view is transparent"
-      );
-      assert.strictEqual(
-        concealedView.style.getPropertyValue("pointer-events"),
-        "none",
-        "the outgoing view ignores pointer events"
-      );
-      assert.strictEqual(
-        concealedView.style.getPropertyValue("position"),
-        "fixed",
-        "the outgoing view is removed from its scrolling layout"
-      );
-      assert.strictEqual(
-        concealedView.style.getPropertyValue("top"),
-        "-100px",
-        "the outgoing view is moved beyond the top edge"
-      );
-      assert.strictEqual(
-        typeof swipeOutFrame,
-        "function",
-        "the observer queues its swipe-out frame"
-      );
-
-      swipeOutFrame();
-
-      await waitUntil(() => sheetController.isClosedPending, {
-        timeout: 3000,
-        timeoutMessage: "the observer-triggered swipe reaches closed pending",
-      });
-
-      assert.strictEqual(
-        find("[data-d-sheet~='view']"),
-        concealedView,
-        "the pending window keeps the concealed View mounted"
-      );
-      assert.true(
-        concealedView.isConnected,
-        "the concealed View remains connected during the pending window"
-      );
-      assert.strictEqual(
-        concealedScrollContainer.style.getPropertyValue("scroll-snap-type"),
-        "none",
-        "the observer frame disables scroll snapping"
-      );
-
-      await click(".open-after-scroll-dismiss");
-      await waitUntil(
-        () => sheetController.isOpen && sheetController.staging === "none",
-        {
-          timeout: 3000,
-          timeoutMessage: "the pending sheet finishes reopening",
-        }
-      );
-
-      const reopenedView = find("[data-d-sheet~='view']");
-      const reopenedContent = find("[data-d-sheet~='content']");
-      const reopenedScrollContainer = find(
-        "[data-d-sheet~='scroll-container']"
-      );
-
-      assert.strictEqual(
-        sheetController,
-        initialController,
-        "the pending lifecycle reuses its controller"
-      );
-      assert.notStrictEqual(
-        reopenedView,
-        concealedView,
-        "the pending flush remounts the concealed View"
-      );
-      assert.false(
-        concealedView.isConnected,
-        "the pending flush disconnects the concealed View"
-      );
-      assert.true(reopenedView.isConnected, "the reopened View is connected");
-      assert.strictEqual(
-        reopenedContent.style.getPropertyValue("pointer-events"),
-        "",
-        "the reopened content restores pointer events"
-      );
-      assert.strictEqual(
-        reopenedScrollContainer.style.getPropertyValue("clip-path"),
-        "",
-        "the reopened scroll container is not clipped"
-      );
-      assert.strictEqual(
-        reopenedScrollContainer.style.getPropertyValue("height"),
-        "",
-        "the reopened scroll container has no forced height"
-      );
-      assert.strictEqual(
-        reopenedScrollContainer.style.getPropertyValue("width"),
-        "",
-        "the reopened scroll container has no forced width"
-      );
-      assert.strictEqual(
-        reopenedScrollContainer.style.getPropertyValue("scroll-snap-type"),
-        "",
-        "the reopened scroll container restores scroll snapping"
-      );
-      assert.strictEqual(
-        reopenedView.style.getPropertyValue("left"),
-        "",
-        "the reopened View has no forced horizontal offset"
-      );
-      assert.strictEqual(
-        reopenedView.style.getPropertyValue("opacity"),
-        "",
-        "the reopened View has no forced opacity"
-      );
-      assert.strictEqual(
-        reopenedView.style.getPropertyValue("pointer-events"),
-        "",
-        "the reopened View restores pointer events"
-      );
-      assert.strictEqual(
-        reopenedView.style.getPropertyValue("position"),
-        "",
-        "the reopened View has no forced position"
-      );
-      assert.strictEqual(
-        reopenedView.style.getPropertyValue("top"),
-        "",
-        "the reopened View has no forced vertical offset"
-      );
-      assert.true(
-        sheetController.isOpen,
-        "the remounted sheet completes its open lifecycle"
-      );
-    } finally {
-      window.IntersectionObserver = OriginalIntersectionObserver;
-      window.requestAnimationFrame = OriginalRequestAnimationFrame;
-      window.cancelAnimationFrame = OriginalCancelAnimationFrame;
-    }
+    const reopened = find("[data-d-sheet~='view']");
+    assert.strictEqual(
+      findSheet(this.owner),
+      sheet,
+      "the new view reuses the controller"
+    );
+    assert.notStrictEqual(reopened, view, "the concealed view was replaced");
+    assert.false(view.isConnected, "the old view is disconnected");
+    assert.true(sheet.isOpen, "the remounted sheet completes its opening");
+    assertInlineStyles(
+      assert,
+      find("[data-d-sheet~='content']"),
+      { "pointer-events": "" },
+      "content accepts pointer events again"
+    );
+    assertInlineStyles(
+      assert,
+      find("[data-d-sheet~='scroll-container']"),
+      {
+        "clip-path": "",
+        height: "",
+        width: "",
+        "scroll-snap-type": "",
+      },
+      "the scroll container restores sizing and snapping"
+    );
+    assertInlineStyles(
+      assert,
+      reopened,
+      {
+        left: "",
+        top: "",
+        opacity: "",
+        "pointer-events": "",
+        position: "",
+      },
+      "the reopened view has no dismissal styles"
+    );
   });
 
   test("detects body layers added after an inert sheet", async function (assert) {
@@ -1174,30 +941,12 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     const swipe = tracked(false);
     const tracks = tracked("right");
     const onClickOutside = tracked({ dismiss: false });
-    let sheetController;
-
-    const captureSheet = (_element, [sheet]) => {
-      sheetController = sheet;
-    };
-
-    const resetSwipe = () => {
-      swipe.value = undefined;
-    };
-
-    const resetOnClickOutside = () => {
-      onClickOutside.value = undefined;
-    };
-
-    const resetTracks = () => {
-      tracks.value = undefined;
-    };
 
     await render(
       <template>
         <button class="outside-click-target" type="button">Outside</button>
 
         <DSheet.Root @defaultPresented={{true}} as |sheet|>
-          <div hidden {{didInsert captureSheet sheet}}></div>
           <DSheet.Portal @sheet={{sheet}}>
             <DSheet.View
               @inertOutside={{false}}
@@ -1208,27 +957,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
             >
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
                 <ContentTag>
-                  <button
-                    class="reset-swipe"
-                    type="button"
-                    {{on "click" resetSwipe}}
-                  >
-                    Reset swipe
-                  </button>
-                  <button
-                    class="reset-tracks"
-                    type="button"
-                    {{on "click" resetTracks}}
-                  >
-                    Reset tracks
-                  </button>
-                  <button
-                    class="reset-click-outside"
-                    type="button"
-                    {{on "click" resetOnClickOutside}}
-                  >
-                    Reset click outside
-                  </button>
+                  Content
                 </ContentTag>
               </DSheet.Content>
             </DSheet.View>
@@ -1238,6 +967,7 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
     );
 
     await waitForSheetOpen();
+    const sheetController = findSheet(this.owner);
 
     assert
       .dom("[data-d-sheet~='scroll-container']")
@@ -1259,23 +989,15 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       "initial horizontal dimensions are measured from the rendered track"
     );
 
-    await click(".reset-swipe");
-    await waitUntil(
-      () =>
-        !find("[data-d-sheet~='scroll-container']")
-          ?.dataset.dSheet.split(" ")
-          .includes("swipe-disabled")
-    );
-
-    assert.false(
-      find("[data-d-sheet~='scroll-container']")
-        ?.dataset.dSheet.split(" ")
-        .includes("swipe-disabled"),
-      "undefined swipe args return to the default"
-    );
+    swipe.value = undefined;
+    await settled();
+    assert
+      .dom("[data-d-sheet~='scroll-container'][data-d-sheet~='swipe-disabled']")
+      .doesNotExist("undefined swipe restores the default");
 
     const horizontalDimensions = sheetController.dimensions;
-    await click(".reset-tracks");
+    tracks.value = undefined;
+    await settled();
     await waitUntil(
       () =>
         find("[data-d-sheet~='view']")
@@ -1304,7 +1026,8 @@ module("Integration | Component | FloatKit | d-sheet", function (hooks) {
       .dom("[data-d-sheet~='view']")
       .exists("the custom click-outside handler is still active");
 
-    await click(".reset-click-outside");
+    onClickOutside.value = undefined;
+    await settled();
     await click(".outside-click-target");
     await waitUntil(() => !find("[data-d-sheet~='view']"), { timeout: 5000 });
 

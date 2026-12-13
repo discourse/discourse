@@ -543,7 +543,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     controller.cleanup();
   });
 
-  module("manual scroll parity", function () {
+  module("manual scrolling", function () {
     test("programmatic scroll refreshes the end debounce without starting manual state", function (assert) {
       const controller = new Controller();
 
@@ -1118,7 +1118,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.strictEqual(
       animationFrames.size,
       1,
-      "one correction frame is owned"
+      "one correction frame is pending"
     );
 
     animationFrames.flush();
@@ -1131,7 +1131,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     controller.cleanup();
   });
 
-  test("touch end without scrolling neither schedules nor leaks correction", async function (assert) {
+  test("a tap skips correction and a new touch cancels a pending correction", async function (assert) {
     const animationFrames = stubAnimationFrames();
     const controller = createStuckCorrectionController();
     const correction = sinon.stub(controller.gestures, "stepToStuckPosition");
@@ -1158,7 +1158,21 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.strictEqual(
       animationFrames.size,
       1,
-      "a scrolled touch owns its frame"
+      "scrolling schedules a correction"
+    );
+
+    controller.handleTouchStart();
+    assert.strictEqual(
+      animationFrames.size,
+      0,
+      "a new touch cancels the frame"
+    );
+    controller.handleTouchEnd();
+    clock.tick(80);
+    assert.strictEqual(
+      animationFrames.size,
+      1,
+      "the edge still needs correction"
     );
 
     controller.cleanup();
@@ -1166,7 +1180,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.strictEqual(
       animationFrames.size,
       0,
-      "controller cleanup cancels the owned correction frame"
+      "controller cleanup cancels the pending correction"
     );
     animationFrames.flush();
     assert.false(correction.called, "the cancelled frame cannot travel");

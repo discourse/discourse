@@ -2,12 +2,10 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import type { ComponentLike } from "@glint/template";
 import { modifier } from "ember-modifier";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
-import type ToastsService from "discourse/float-kit/services/toasts";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSheetUntyped from "./d-sheet.js";
 import type SheetController from "./d-sheet/controller.js";
@@ -63,30 +61,25 @@ interface DToastSignature {
   };
 }
 
-/**
- * Renders a toast as a sheet so its entry, dismissal, and stacked position share
- * the sheet animation lifecycle.
- */
 export default class DToast extends Component<DToastSignature> {
-  @service declare toasts: ToastsService;
-
   @tracked pointerOver = false;
-  @tracked presented = true;
 
   measureHeight = modifier((element: HTMLElement) => {
     if (!this.isFront) {
       return;
     }
 
-    const { id } = this.args.toast;
-    const measure = () => this.toasts.heights.set(id, element.offsetHeight);
+    const { toast } = this.args;
+    const measure = () => {
+      toast.height = element.offsetHeight;
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     measure();
 
     return () => {
       observer.disconnect();
-      this.toasts.heights.delete(id);
+      toast.height = 0;
     };
   });
 
@@ -97,13 +90,13 @@ export default class DToast extends Component<DToastSignature> {
     return this.args.toasts?.filter((toast) => !toast.dismissed) ?? [];
   }
 
-  get isFront() {
-    if (this.args.toast.dismissed) {
-      return false;
-    }
+  get presented() {
+    return !this.args.toast.dismissed;
+  }
 
+  get isFront() {
     const front = this._activeToasts.at(-1);
-    return !front || this.args.toast === front;
+    return this.presented && (!front || this.args.toast === front);
   }
 
   get toastStyles() {
@@ -124,13 +117,10 @@ export default class DToast extends Component<DToastSignature> {
   }
 
   get clampingStyles() {
-    if (!this.isFront && this.toasts.frontToastHeight > 0) {
-      return trustHTML(
-        `max-height: ${this.toasts.frontToastHeight}px; overflow: hidden;`
-      );
-    }
-
-    return trustHTML("");
+    const height = this.isFront ? 0 : this._activeToasts.at(-1)?.height;
+    return height
+      ? trustHTML(`max-height: ${height}px; overflow: hidden;`)
+      : trustHTML("");
   }
 
   get enteringAnimationSettings() {
@@ -145,8 +135,7 @@ export default class DToast extends Component<DToastSignature> {
     return (
       !this.isFront ||
       this.pointerOver ||
-      this.#travelStatus.value !== "idleInside" ||
-      !this.presented
+      this.#travelStatus.value !== "idleInside"
     );
   }
 
@@ -179,7 +168,7 @@ export default class DToast extends Component<DToastSignature> {
       this.args.toast.options.autoClose &&
       !this.#isPaused
     ) {
-      this.presented = false;
+      this.handlePresentedChange(false);
     }
   }
 
@@ -195,40 +184,22 @@ export default class DToast extends Component<DToastSignature> {
   }
 
   @action
-  handlePointerDown(event: PointerEvent) {
+  handleTouch(event: PointerEvent) {
     if (event.pointerType === "touch") {
-      this.pointerOver = true;
+      this.pointerOver = event.type === "pointerdown";
     }
   }
 
   @action
-  handlePointerUp(event: PointerEvent) {
-    if (event.pointerType === "touch") {
-      this.pointerOver = false;
-    }
-  }
-
-  @action
-  handlePointerEnter(event: PointerEvent) {
+  handleHover(event: PointerEvent) {
     if (event.pointerType === "mouse") {
-      this.pointerOver = true;
-    }
-  }
-
-  @action
-  handlePointerLeave(event: PointerEvent) {
-    if (event.pointerType === "mouse") {
-      this.pointerOver = false;
+      this.pointerOver = event.type === "pointerenter";
     }
   }
 
   @action
   handlePresentedChange(presented: boolean) {
-    this.presented = presented;
-
-    if (!presented) {
-      this.args.toast.dismissed = true;
-    }
+    this.args.toast.dismissed = !presented;
   }
 
   <template>
@@ -273,11 +244,11 @@ export default class DToast extends Component<DToastSignature> {
                 data-presented={{if this.presented "true" "false"}}
                 data-theme={{or @toast.options.data.theme "default"}}
                 style={{this.innerStyles}}
-                {{on "pointerenter" this.handlePointerEnter}}
-                {{on "pointerleave" this.handlePointerLeave}}
-                {{on "pointerdown" this.handlePointerDown}}
-                {{on "pointerup" this.handlePointerUp}}
-                {{on "pointercancel" this.handlePointerUp}}
+                {{on "pointerenter" this.handleHover}}
+                {{on "pointerleave" this.handleHover}}
+                {{on "pointerdown" this.handleTouch}}
+                {{on "pointerup" this.handleTouch}}
+                {{on "pointercancel" this.handleTouch}}
               >
                 <@toast.options.component
                   style={{this.clampingStyles}}
