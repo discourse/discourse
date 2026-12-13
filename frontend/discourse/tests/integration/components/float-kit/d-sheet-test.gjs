@@ -130,7 +130,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("opening rerenders do not hide an active travel", async function (assert) {
+  async function renderOpeningSheet({ withDismissButton = false } = {}) {
     const renderCount = tracked(0);
     const hiddenSamples = [];
     const observedRenders = new Set();
@@ -141,7 +141,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         return;
       }
 
-      hiddenSamples.push(view.dataset.dSheet.split(" ").includes("hidden"));
+      hiddenSamples.push(view.matches("[data-d-sheet~='hidden']"));
       observedRenders.add(view.dataset.renderCount);
       renderCount.value++;
     };
@@ -156,7 +156,17 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
               @sheet={{sheet}}
             >
               <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>Content</ContentTag>
+                <ContentTag>
+                  {{#if withDismissButton}}
+                    <DSheet.Trigger
+                      class="dismiss-during-opening"
+                      @action="dismiss"
+                      @sheet={{sheet}}
+                    >Close</DSheet.Trigger>
+                  {{else}}
+                    Content
+                  {{/if}}
+                </ContentTag>
               </DSheet.Content>
             </DSheet.View>
           </DSheet.Portal>
@@ -164,6 +174,11 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
+    return { hiddenSamples, observedRenders };
+  }
+
+  test("opening rerenders do not hide an active travel", async function (assert) {
+    const { hiddenSamples, observedRenders } = await renderOpeningSheet();
     await waitForSheetOpen();
 
     assert.true(
@@ -182,45 +197,10 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("a dismiss click during an opening rerender does not interrupt opening", async function (assert) {
-    const renderCount = tracked(0);
-    const hiddenSamples = [];
-
-    const onTravel = () => {
-      const view = find("[data-d-sheet~='view']");
-      hiddenSamples.push(view?.dataset.dSheet.split(" ").includes("hidden"));
-
-      if (renderCount.value < 8) {
-        renderCount.value++;
-      }
-    };
-
-    await render(
-      <template>
-        <DSheet.Root @defaultPresented={{true}} as |sheet|>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View
-              data-render-count={{renderCount.value}}
-              @onTravel={{onTravel}}
-              @sheet={{sheet}}
-            >
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>
-                  <DSheet.Trigger
-                    class="dismiss-during-opening"
-                    @action="dismiss"
-                    @sheet={{sheet}}
-                  >
-                    Close
-                  </DSheet.Trigger>
-                </ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
-        </DSheet.Root>
-      </template>
-    );
-
-    await waitUntil(() => hiddenSamples.length >= 3, { timeout: 3000 });
+    const { hiddenSamples, observedRenders } = await renderOpeningSheet({
+      withDismissButton: true,
+    });
+    await waitUntil(() => observedRenders.size > 1, { timeout: 3000 });
     const sheetController = findSheet(this.owner);
     assert.true(
       sheetController.isOpening,
