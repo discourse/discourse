@@ -344,18 +344,26 @@ export default class ChatComposer extends Component {
 
   @action
   uploadRecording(file, metadata, { send }) {
-    this.#recordingToSend = send ? file : null;
+    this.#recordingToSend = send
+      ? { file, draft: this.draft, replyToId: this.draft.inReplyTo?.id }
+      : null;
     return this.#uploadsApi?.addRecording(file, metadata) ?? false;
   }
 
   @action
   sendUploadedRecording(file) {
-    if (file !== this.#recordingToSend) {
+    const pending = this.#recordingToSend;
+    if (file !== pending?.file) {
       return;
     }
 
     this.#recordingToSend = null;
-    if (this.draft.uploads?.length === 1 && !this.draft.message) {
+    if (
+      this.draft === pending.draft &&
+      this.draft.inReplyTo?.id === pending.replyToId &&
+      this.draft.uploads?.length === 1 &&
+      !this.draft.message
+    ) {
       this.onSend();
     }
   }

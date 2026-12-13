@@ -16,8 +16,9 @@ RSpec.describe "Recording a chat voice message" do
     sign_in(current_user)
   end
 
-  def start_recording
+  def start_recording(reply_to: nil)
     chat.visit_channel(channel)
+    channel_page.reply_to(reply_to) if reply_to
     expect(page).to have_css(".chat-voice-recorder__start")
     page.execute_script(<<~JS)
       navigator.mediaDevices.getUserMedia = async () => {
@@ -159,6 +160,42 @@ RSpec.describe "Recording a chat voice message" do
     within(".chat-message") do
       expect(page).to have_css(".chat-audio-player")
       expect(page).to have_css(".chat-img-upload")
+    end
+  end
+
+  it "sends a voice reply to the selected message when the target stays the same" do
+    original = Fabricate(:chat_message, chat_channel: channel)
+    start_recording(reply_to: original)
+    find(".chat-voice-recorder__send").click
+
+    expect(page).to have_css(".chat-message .chat-audio-player")
+    try_until_success do
+      expect(channel.chat_messages.where(user: current_user).pluck(:in_reply_to_id)).to eq(
+        [original.id],
+      )
+    end
+  end
+
+  it "keeps the recording as a draft when the reply target changes during upload" do
+    original = Fabricate(:chat_message, chat_channel: channel)
+    replacement = Fabricate(:chat_message, chat_channel: channel)
+    start_recording(reply_to: original)
+
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do |request|
+      find(".chat-voice-recorder__send").click
+      request.wait
+      channel_page.reply_to(replacement)
+      expect(channel_page.composer.message_details).to be_replying_to(replacement)
+    end
+
+    expect(page).to have_css(".chat-composer-upload:not(.chat-composer-upload--in-progress)")
+    expect(page).to have_no_css(".chat-message .chat-audio-player")
+    channel_page.click_send_message
+    expect(page).to have_css(".chat-message .chat-audio-player")
+    try_until_success do
+      expect(channel.chat_messages.where(user: current_user).pluck(:in_reply_to_id)).to eq(
+        [replacement.id],
+      )
     end
   end
 
