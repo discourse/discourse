@@ -67,8 +67,6 @@ interface DToastSignature {
 }
 
 export default class DToast extends Component<DToastSignature> {
-  @tracked pointerOver = false;
-
   setStackOrder = modifier((element: HTMLElement) => {
     element.style.setProperty("--z-index", String(this.args.stackIndex ?? 0));
   });
@@ -92,6 +90,7 @@ export default class DToast extends Component<DToastSignature> {
     };
   });
 
+  #pointerOver = tracked(false);
   #travelStatus = tracked("idleOutside");
 
   get presented() {
@@ -130,7 +129,7 @@ export default class DToast extends Component<DToastSignature> {
   get #isPaused() {
     return (
       !this.isFront ||
-      this.pointerOver ||
+      this.#pointerOver.value ||
       this.#travelStatus.value !== "idleInside"
     );
   }
@@ -165,7 +164,7 @@ export default class DToast extends Component<DToastSignature> {
     this.#travelStatus.value = status;
 
     if (status === "idleOutside") {
-      this.pointerOver = false;
+      this.#pointerOver.value = false;
     }
 
     this.args.onTravelStatusChange?.(status);
@@ -174,14 +173,14 @@ export default class DToast extends Component<DToastSignature> {
   @action
   handleTouch(event: PointerEvent) {
     if (event.pointerType === "touch") {
-      this.pointerOver = event.type === "pointerdown";
+      this.#pointerOver.value = event.type === "pointerdown";
     }
   }
 
   @action
   handleHover(event: PointerEvent) {
     if (event.pointerType === "mouse") {
-      this.pointerOver = event.type === "pointerenter";
+      this.#pointerOver.value = event.type === "pointerenter";
     }
   }
 
@@ -231,10 +230,7 @@ export default class DToast extends Component<DToastSignature> {
               <DSheet.SpecialWrapper.Content
                 class="d-toast__inner-content"
                 data-front={{if this.isFront "true" "false"}}
-                data-index={{@stackIndex}}
-                data-pointer-over={{if this.pointerOver "true" "false"}}
                 data-presented={{if this.presented "true" "false"}}
-                data-theme={{or @toast.options.data.theme "default"}}
                 style={{this.innerStyles}}
                 {{on "pointerenter" this.handleHover}}
                 {{on "pointerleave" this.handleHover}}

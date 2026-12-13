@@ -84,20 +84,24 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     const content = ".d-toast__inner-content";
 
     await triggerEvent(content, "pointerenter", { pointerType: "mouse" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "paused" });
     await finishProgress();
     assert
       .dom(content)
       .hasAttribute("data-presented", "true", "the paused toast remains open");
 
     await triggerEvent(content, "pointerleave", { pointerType: "mouse" });
-    assert.dom(content).hasAttribute("data-pointer-over", "false");
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "running" });
+
     await triggerEvent(content, "pointerdown", { pointerType: "touch" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "paused" });
     await finishProgress();
     assert
       .dom(content)
       .hasAttribute("data-presented", "true", "holding the toast pauses it");
 
     await triggerEvent(content, "pointercancel", { pointerType: "touch" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "running" });
     await finishProgress();
     assert
       .dom(content)
