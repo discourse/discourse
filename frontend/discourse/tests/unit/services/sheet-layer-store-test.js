@@ -147,6 +147,46 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     }
   });
 
+  test("an alert dialog shields the sheet below from Escape and outside clicks", function (assert) {
+    const outside = document.createElement("button");
+    const view = document.createElement("div");
+    fixture.append(outside, view);
+    const underlying = registerDialog("underlying", { view });
+    const alert = registerDialog("alert", { role: "alertdialog", view });
+
+    const event = pressEscape();
+    store.consumeClickOutside({ target: outside });
+
+    assert.true(event.defaultPrevented, "the alert consumes Escape");
+    assert.false(
+      alert.requestDismiss.called,
+      "the alert requires an explicit action"
+    );
+    assert.false(
+      underlying.requestDismiss.called,
+      "neither event dismisses the underlying sheet"
+    );
+  });
+
+  test("an outside click can pass through a sheet without dismissing it", function (assert) {
+    const outside = document.createElement("button");
+    const view = document.createElement("div");
+    fixture.append(outside, view);
+    const underlying = registerDialog("underlying", { view });
+    const top = registerDialog("top", {
+      view,
+      onClickOutside: { dismiss: false, stopOverlayPropagation: false },
+    });
+
+    outside.click();
+
+    assert.false(top.requestDismiss.called, "the top sheet stays open");
+    assert.true(
+      underlying.requestDismiss.calledOnce,
+      "the click reaches the underlying sheet"
+    );
+  });
+
   function setupDismissFocus() {
     const trigger = document.createElement("button");
     const view = document.createElement("div");

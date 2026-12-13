@@ -1,33 +1,52 @@
 import { action } from "@ember/object";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
+import type Controller from "discourse/float-kit/components/d-sheet/controller";
 import setupFocusContainment from "discourse/float-kit/components/d-sheet/focus-containment";
+import type Root from "discourse/float-kit/components/d-sheet/root";
 import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
 
-const inertRefCounts = new WeakMap();
+// TODO(typescript-pending): Use Controller once the registered elements are typed beyond null.
+interface LayerElements {
+  view: HTMLElement | null;
+  rootElement: HTMLElement | null;
+  backdrop: HTMLElement | null;
+  scrollContainer: HTMLElement | null;
+}
 
+interface FocusState {
+  previousElement?: Element | null;
+  focusWasInside?: boolean;
+}
+
+const inertRefCounts = new WeakMap<Element, number>();
+
+/** Coordinates focus and dismissal across sheets and related floating layers. */
 export default class SheetLayerStore extends Service {
-  rootsByComponentId = new Map();
-  recalculateInertTimeout = null;
-  #layerFocusState = new Map();
-  #inertElements = new Set();
-  #manualAutomaticLayerElements = new Set();
-  #detectedAutomaticLayerElements = new Set();
-  #mutationObserver = null;
-  #automaticLayerDetectionObserver = null;
-  #automaticLayerDetectionView = null;
-  #recoverFocusOnNextRecalculation = false;
-  #focusContainmentCleanup = null;
-  #focusContainmentLastElement = null;
-  #controllers = new Map();
-  #pointerDownTarget = null;
-  #protectedRootElements = new Set();
-  #globalListeners = null;
+  /** Mounted roots addressable by a trigger outside the sheet. */
+  rootsByComponentId = new Map<string, Root>();
 
-  willDestroy() {
+  /** Pending work that a newly mounted sheet can flush before moving focus. */
+  recalculateInertTimeout: ReturnType<typeof schedule> | null = null;
+  #layerFocusState = new Map<string, FocusState>();
+  #inertElements = new Set<HTMLElement>();
+  #manualAutomaticLayerElements = new Set<Element>();
+  #detectedAutomaticLayerElements = new Set<Element>();
+  #mutationObserver: MutationObserver | null = null;
+  #automaticLayerDetectionObserver: MutationObserver | null = null;
+  #automaticLayerDetectionView: Element | null = null;
+  #recoverFocusOnNextRecalculation = false;
+  #focusContainmentCleanup: (() => void) | null = null;
+  #focusContainmentLastElement: Element | null = null;
+  #controllers = new Map<string, Controller>();
+  #pointerDownTarget: EventTarget | null = null;
+  #protectedRootElements = new Set<Element>();
+  #globalListeners: AbortController | null = null;
+
+  willDestroy(): void {
     super.willDestroy();
-    cancel(this.recalculateInertTimeout);
+    cancel(this.recalculateInertTimeout!);
     this.recalculateInertTimeout = null;
     this.#recoverFocusOnNextRecalculation = false;
     this.cleanupInert();
@@ -35,7 +54,8 @@ export default class SheetLayerStore extends Service {
     this.#focusContainmentLastElement = null;
   }
 
-  registerSheet(controller) {
+  /** Add a sheet in presentation order. */
+  registerSheet(controller: Controller): void {
     if (!controller?.id) {
       return;
     }
@@ -44,7 +64,8 @@ export default class SheetLayerStore extends Service {
     this.#syncGlobalListeners();
   }
 
-  hasSheet(controllerOrId) {
+  /** A replaced controller no longer owns its registration. */
+  hasSheet(controllerOrId: Controller | string): boolean {
     if (typeof controllerOrId === "string") {
       return this.#controllers.has(controllerOrId);
     }
@@ -56,7 +77,10 @@ export default class SheetLayerStore extends Service {
   }
 
   /** Reparenting must preserve the layer order used for focus and Escape. */
-  getStackInsertionIndex(controller, siblings) {
+  getStackInsertionIndex(
+    controller: Pick<Controller, "id">,
+    siblings: readonly Pick<Controller, "id">[]
+  ): number {
     let index = 0;
     for (const layer of this.#controllers.values()) {
       if (layer === controller) {
@@ -69,7 +93,11 @@ export default class SheetLayerStore extends Service {
     return siblings.length;
   }
 
-  findContainingSheet(element, excludedController) {
+  /** Find the topmost other sheet containing a nested root or view. */
+  findContainingSheet(
+    element: Element | null,
+    excludedController?: Controller
+  ): Controller | null {
     if (!element) {
       return null;
     }
@@ -80,8 +108,8 @@ export default class SheetLayerStore extends Service {
       }
 
       if (
-        controller.view?.contains(element) ||
-        controller.rootElement?.contains(element)
+        (controller as LayerElements).view?.contains(element) ||
+        (controller as LayerElements).rootElement?.contains(element)
       ) {
         return controller;
       }
@@ -90,7 +118,8 @@ export default class SheetLayerStore extends Service {
     return null;
   }
 
-  unregisterSheet(controllerOrId) {
+  /** Release the sheet and detach document listeners after the last dismissal. */
+  unregisterSheet(controllerOrId: Controller | string): void {
     if (!this.hasSheet(controllerOrId)) {
       return;
     }
@@ -101,7 +130,8 @@ export default class SheetLayerStore extends Service {
     this.#syncGlobalListeners();
   }
 
-  registerRoot(componentId, rootComponent) {
+  /** Make a root available to external triggers. */
+  registerRoot(componentId: string, rootComponent: Root): void {
     if (!componentId) {
       return;
     }
@@ -109,7 +139,8 @@ export default class SheetLayerStore extends Service {
     this.rootsByComponentId.set(componentId, rootComponent);
   }
 
-  unregisterRoot(componentId, rootComponent) {
+  /** Remove a root without disturbing a replacement using the same ID. */
+  unregisterRoot(componentId: string, rootComponent?: Root): void {
     if (!componentId) {
       return;
     }
@@ -124,27 +155,31 @@ export default class SheetLayerStore extends Service {
     this.rootsByComponentId.delete(componentId);
   }
 
-  getRootByComponentId(componentId) {
+  /** Look up a root by its public component ID. */
+  getRootByComponentId(componentId: string): Root | undefined {
     return this.rootsByComponentId.get(componentId);
   }
 
+  /** Allow a portaled layer to receive focus while the sheet is modal. */
   @action
-  registerAutomaticLayerElement(element) {
+  registerAutomaticLayerElement(element: Element): void {
     if (element && !this.#manualAutomaticLayerElements.has(element)) {
       this.#manualAutomaticLayerElements.add(element);
       this.recalculateInertOutside({ recoverFocus: true });
     }
   }
 
+  /** Remove a portaled layer from the allowed focus area. */
   @action
-  unregisterAutomaticLayerElement(element) {
+  unregisterAutomaticLayerElement(element: Element): void {
     if (element && this.#manualAutomaticLayerElements.delete(element)) {
       this.recalculateInertOutside({ recoverFocus: true });
     }
   }
 
-  recalculateInertOutside({ recoverFocus = false } = {}) {
-    cancel(this.recalculateInertTimeout);
+  /** Reconcile modal boundaries after rendering, optionally bringing focus back inside. */
+  recalculateInertOutside({ recoverFocus = false } = {}): void {
+    cancel(this.recalculateInertTimeout!);
     this.#recoverFocusOnNextRecalculation = recoverFocus;
 
     this.recalculateInertTimeout = schedule("afterRender", () => {
@@ -154,15 +189,17 @@ export default class SheetLayerStore extends Service {
     });
   }
 
-  flushInertOutside() {
+  /** Apply pending focus restrictions immediately. */
+  flushInertOutside(): void {
     const recoverFocus = this.#recoverFocusOnNextRecalculation;
-    cancel(this.recalculateInertTimeout);
+    cancel(this.recalculateInertTimeout!);
     this.recalculateInertTimeout = null;
     this.#recoverFocusOnNextRecalculation = false;
     this.#runInertOutsideRecalculation(recoverFocus);
   }
 
-  cleanupInert() {
+  /** Restore the elements made inert by this store. */
+  cleanupInert(): void {
     this.#focusContainmentCleanup?.();
     this.#focusContainmentCleanup = null;
 
@@ -183,7 +220,8 @@ export default class SheetLayerStore extends Service {
     this.#protectedRootElements.clear();
   }
 
-  consumeEscapeKey(event) {
+  /** Offer Escape to the front sheet before any layers below it. */
+  consumeEscapeKey(event: KeyboardEvent): void {
     for (const sheet of this.#sheetsTopFirst()) {
       if (!sheet.canAcceptDismissRequest) {
         return;
@@ -213,8 +251,9 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  consumeClickOutside(event) {
-    const target = event.target;
+  /** Dispatch an outside click until a sheet consumes it. */
+  consumeClickOutside(event: MouseEvent): void {
+    const target = event.target as Node | null;
     const targetElement =
       target instanceof Element ? target : target?.parentElement;
 
@@ -233,7 +272,8 @@ export default class SheetLayerStore extends Service {
         break;
       }
 
-      const { view, rootElement, scrollContainer, backdrop } = sheet;
+      const { view, rootElement, scrollContainer, backdrop } =
+        sheet as LayerElements;
       if (rootElement?.contains(target) && !view?.contains(target)) {
         break;
       }
@@ -264,19 +304,28 @@ export default class SheetLayerStore extends Service {
     this.#pointerDownTarget = null;
   }
 
-  setLayerFocusedLastBeforeShowing(sheetId, element) {
+  /** Remember the trigger that should regain focus on dismissal. */
+  setLayerFocusedLastBeforeShowing(
+    sheetId: string,
+    element: Element | null
+  ): void {
     if (sheetId) {
       this.#focusStateFor(sheetId).previousElement = element ?? null;
     }
   }
 
-  captureLayerFocusedLastBeforeShowingFromActive(sheetId) {
+  /** Use the active element when no trigger was recorded. */
+  captureLayerFocusedLastBeforeShowingFromActive(sheetId: string): void {
     if (sheetId) {
       this.#focusStateFor(sheetId).previousElement ??= document.activeElement;
     }
   }
 
-  captureLayerFocusWasInsideOnClose(sheetId, viewElement) {
+  /** Remember whether dismissal started with focus inside the sheet. */
+  captureLayerFocusWasInsideOnClose(
+    sheetId: string,
+    viewElement: Element | null
+  ): void {
     if (sheetId) {
       this.#focusStateFor(sheetId).focusWasInside = viewElement?.contains(
         document.activeElement
@@ -284,7 +333,18 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  executeLayerDismissAutoFocus({ sheetId, viewElement, onDismissAutoFocus }) {
+  /** Restore focus unless it has already moved outside the closing sheet. */
+  executeLayerDismissAutoFocus({
+    sheetId,
+    viewElement,
+    onDismissAutoFocus,
+  }: {
+    sheetId: string;
+    viewElement: Element | null;
+    onDismissAutoFocus?: Parameters<
+      typeof processBehavior<"focus", null>
+    >[0]["handler"];
+  }): void {
     const state = this.#layerFocusState.get(sheetId);
     this.clearLayerFocusState(sheetId);
 
@@ -304,22 +364,23 @@ export default class SheetLayerStore extends Service {
     });
 
     if (behavior.focus) {
-      const target = document.contains(state.previousElement)
+      const target = document.contains(state.previousElement!)
         ? state.previousElement
         : document.body;
-      target.focus({ preventScroll: true });
+      (target as HTMLElement).focus({ preventScroll: true });
     }
   }
 
-  clearLayerFocusState(sheetId) {
+  /** Discard focus history for a released sheet. */
+  clearLayerFocusState(sheetId: string): void {
     this.#layerFocusState.delete(sheetId);
   }
 
-  #focusStateFor(sheetId) {
+  #focusStateFor(sheetId: string): FocusState {
     if (!this.#layerFocusState.has(sheetId)) {
       this.#layerFocusState.set(sheetId, {});
     }
-    return this.#layerFocusState.get(sheetId);
+    return this.#layerFocusState.get(sheetId)!;
   }
 
   #sheetsTopFirst() {
@@ -371,8 +432,10 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  #collectFocusContainmentState(sheets) {
-    const rootElements = new Set();
+  #collectFocusContainmentState(
+    sheets: readonly (Pick<Controller, "inertOutside"> & LayerElements)[]
+  ) {
+    const rootElements = new Set<Element>();
     let viewElement = null;
 
     for (const sheet of sheets) {
@@ -395,14 +458,17 @@ export default class SheetLayerStore extends Service {
     return { rootElements, viewElement };
   }
 
-  #collectProtectedRootElements(rootElements) {
+  #collectProtectedRootElements(rootElements: Set<Element>) {
     return new Set([
       ...rootElements,
       ...document.querySelectorAll("[aria-live]"),
     ]);
   }
 
-  #setupFocusContainment(rootElements, viewElement) {
+  #setupFocusContainment(
+    rootElements: Set<Element>,
+    viewElement: Element | null
+  ) {
     const { cleanup, guardElements } = setupFocusContainment({
       rootElements: [...rootElements],
       viewElement,
@@ -416,7 +482,7 @@ export default class SheetLayerStore extends Service {
     return guardElements;
   }
 
-  #targetIsInAutomaticLayer(target) {
+  #targetIsInAutomaticLayer(target: Node | null) {
     if (!(target instanceof Node)) {
       return false;
     }
@@ -430,7 +496,7 @@ export default class SheetLayerStore extends Service {
     return false;
   }
 
-  #moveFocusIfNecessary(rootElements, topmostSheet) {
+  #moveFocusIfNecessary(rootElements: Set<Element>, topmostSheet?: Controller) {
     const activeElement = document.activeElement;
     if (!activeElement) {
       return;
@@ -449,14 +515,14 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  #applyInert(rootElements) {
+  #applyInert(rootElements: Set<Element>) {
     const rootElementsArray = [...rootElements];
 
     const treeWalker = document.createTreeWalker(
       document,
       NodeFilter.SHOW_ELEMENT,
       {
-        acceptNode: (node) => {
+        acceptNode: (node: Element) => {
           if (
             node instanceof HTMLElement &&
             node.dataset.liveAnnouncer === "true"
@@ -488,14 +554,14 @@ export default class SheetLayerStore extends Service {
 
     let node = treeWalker.nextNode();
     while (node) {
-      this.#makeElementInert(node);
+      this.#makeElementInert(node as HTMLElement);
       node = treeWalker.nextNode();
     }
 
     this.#setupMutationObserver(rootElements);
   }
 
-  #makeElementInert(element) {
+  #makeElementInert(element: HTMLElement) {
     if (this.#inertElements.has(element)) {
       return;
     }
@@ -511,7 +577,7 @@ export default class SheetLayerStore extends Service {
     inertRefCounts.set(element, count + 1);
   }
 
-  #setupMutationObserver(rootElements) {
+  #setupMutationObserver(rootElements: Set<Element>) {
     this.#mutationObserver = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         if (mutation.type !== "childList" || mutation.addedNodes.length === 0) {
@@ -550,7 +616,7 @@ export default class SheetLayerStore extends Service {
     ]);
   }
 
-  #setupAutomaticLayerDetection(viewElement) {
+  #setupAutomaticLayerDetection(viewElement: Element) {
     this.#automaticLayerDetectionView = viewElement;
     this.#scanAutomaticLayerElements(viewElement);
 
@@ -575,8 +641,8 @@ export default class SheetLayerStore extends Service {
     this.#detectedAutomaticLayerElements.clear();
   }
 
-  #scanAutomaticLayerElements(viewElement) {
-    const detectedElements = new Set();
+  #scanAutomaticLayerElements(viewElement: Element) {
+    const detectedElements = new Set<Element>();
     const topLevelElement = this.#bodyChildForElement(viewElement);
     let candidate = topLevelElement
       ? topLevelElement.nextElementSibling
@@ -598,8 +664,12 @@ export default class SheetLayerStore extends Service {
     return changed;
   }
 
-  #bodyChildForElement(element) {
-    for (let parent = element; parent; parent = parent.parentElement) {
+  #bodyChildForElement(element: Element) {
+    for (
+      let parent: Element | null = element;
+      parent;
+      parent = parent.parentElement
+    ) {
       if (parent.parentElement === document.body) {
         return parent;
       }
@@ -608,7 +678,7 @@ export default class SheetLayerStore extends Service {
     return null;
   }
 
-  #isIgnoredAutomaticLayerElement(element) {
+  #isIgnoredAutomaticLayerElement(element: Element) {
     return (
       element.tagName === "SCRIPT" ||
       element.matches("[data-d-sheet]") ||
@@ -616,7 +686,7 @@ export default class SheetLayerStore extends Service {
     );
   }
 
-  #setsAreEqual(first, second) {
+  #setsAreEqual(first: Set<Element>, second: Set<Element>) {
     if (first.size !== second.size) {
       return false;
     }
@@ -640,17 +710,17 @@ export default class SheetLayerStore extends Service {
       return;
     }
 
-    const handlePointerDown = (event) => {
+    const handlePointerDown = (event: PointerEvent) => {
       run(() => {
         this.#pointerDownTarget = event.target;
       });
     };
 
-    const handleClick = (event) => {
+    const handleClick = (event: MouseEvent) => {
       run(() => this.consumeClickOutside(event));
     };
 
-    const handleKeyDown = (event) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         run(() => this.consumeEscapeKey(event));
       }
