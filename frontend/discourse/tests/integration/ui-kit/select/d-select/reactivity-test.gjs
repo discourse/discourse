@@ -396,29 +396,113 @@ module(
         .hasText("Remote result", "@load wins");
     });
 
-    test("static engine fields remain static by contract", async function (assert) {
-      const state = testState();
-      state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
+    test("a read-once argument keeps its first value and warns once when it changes", async function (assert) {
+      const warn = sinon.stub(console, "warn");
+      const ignored = (key) =>
+        warn
+          .getCalls()
+          .filter((call) => String(call.args[0]).includes(`@${key} changed`))
+          .length;
+      try {
+        const state = testState();
+        state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
 
-      await render(
-        <template>
-          <DSelect
-            @labelField={{state.labelField}}
-            @options={{state.items}}
-            @variant="button"
-          />
-        </template>
-      );
-      await click(".d-select__trigger");
+        await render(
+          <template>
+            <DSelect
+              @labelField={{state.labelField}}
+              @options={{state.items}}
+              @variant="button"
+            />
+          </template>
+        );
+        await click(".d-select__trigger");
+        assert
+          .dom("[role='option']")
+          .hasText("Pomme", "the engine captures the initial field");
 
-      assert
-        .dom("[role='option']")
-        .hasText("Pomme", "the engine captures the initial static field");
+        state.labelField = "name";
+        await settled();
+        assert.dom("[role='option']").hasText("Pomme", "the change is ignored");
+        assert.strictEqual(ignored("labelField"), 1, "and reported");
 
-      state.labelField = "name";
-      await settled();
-      // Deliberately no post-change assertion: @labelField is static-by-contract, so consumers
-      // must not rely on a runtime update even if another rendering layer happens to reflect it.
+        state.labelField = "id";
+        await settled();
+        assert.strictEqual(ignored("labelField"), 1, "only once");
+      } finally {
+        warn.restore();
+      }
+    });
+
+    test("each read-once argument reports a change, and leaving one out never does", async function (assert) {
+      const warn = sinon.stub(console, "warn");
+      const ignored = (key) =>
+        warn
+          .getCalls()
+          .filter((call) => String(call.args[0]).includes(`@${key} changed`))
+          .length;
+      const bySection = (record) => record.section;
+      const byName = (record) => record.name[0];
+      try {
+        for (const [key, first, second, reports] of [
+          ["groupBy", bySection, byName, 1],
+          ["placement", "bottom-start", "top-start", 1],
+          ["kindConfig", { tone: "warm" }, { tone: "warm", size: "big" }, 1],
+          ["variant", "button", "static", 1],
+          ["labelField", undefined, "title", 1],
+          ["labelField", undefined, "name", 0],
+        ]) {
+          warn.resetHistory();
+          const state = trackedObject({ value: first });
+          // Only the argument under test follows `state`; the others stay out.
+          const passed = Object.fromEntries(
+            ["groupBy", "kindConfig", "labelField", "placement", "variant"].map(
+              (name) => [name, name === key]
+            )
+          );
+          const kind = passed.kindConfig ? "probe" : undefined;
+          await render(
+            <template>
+              <DSelect
+                @groupBy={{if passed.groupBy state.value}}
+                @kind={{kind}}
+                @kindConfig={{if passed.kindConfig state.value}}
+                @labelField={{if passed.labelField state.value}}
+                @options={{INITIAL_ITEMS}}
+                @placement={{if passed.placement state.value}}
+                @variant={{if passed.variant state.value}}
+              />
+            </template>
+          );
+
+          assert.strictEqual(ignored(key), 0, `${key}: no report at first`);
+
+          state.value = second;
+          await settled();
+          assert.strictEqual(
+            ignored(key),
+            reports,
+            `${key}: ${String(first)} to ${String(second)}`
+          );
+        }
+
+        warn.resetHistory();
+        await render(
+          <template><DSelect @options={{INITIAL_ITEMS}} /></template>
+        );
+        await click(".d-select__trigger");
+        await triggerKeyEvent(".d-select__trigger", "keydown", "Escape");
+        assert.strictEqual(
+          warn
+            .getCalls()
+            .filter((call) => String(call.args[0]).includes("changed after"))
+            .length,
+          0,
+          "a select with defaulted fields never reports"
+        );
+      } finally {
+        warn.restore();
+      }
     });
   }
 );

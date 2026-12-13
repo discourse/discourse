@@ -857,6 +857,12 @@ export default class DSelect extends Component<DSelectSignature> {
         this.interaction.emptyTriggers
       }}
       {{this.host.dataAttributes}}
+      {{this.host.watchReadOnce
+        "placement"
+        "offset"
+        "menuGroupIdentifier"
+        "variant"
+      }}
       {{on "keydown" this.interaction.handleControllerKeydown capture=true}}
       {{on "keydown" this.interaction.handleTriggerRootKeydown}}
       {{on "focusout" this.interaction.handleTriggerRootFocusOut}}

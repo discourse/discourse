@@ -722,36 +722,32 @@ module(
           name: "A held value much longer than the field it sits in, which is only 400 pixels wide",
         },
       ];
-      const variant = tracked("static");
-      const multiple = tracked(false);
-      const value = tracked(1);
-      await render(
-        <template>
-          <div class="field" style="width: 400px">
-            <DSelect
-              @identifier="test-select"
-              @multiple={{multiple.value}}
-              @options={{items}}
-              @value={{value.value}}
-              @variant={{variant.value}}
-            />
-          </div>
-        </template>
-      );
-      const field = find(".field").offsetWidth;
       const width = () => find(".d-select__trigger").offsetWidth;
+      // The variant is read once, so each one gets its own select.
+      const renderSelect = (variant, value, multiple = false) =>
+        render(
+          <template>
+            <div class="field" style="width: 400px">
+              <DSelect
+                @identifier="test-select"
+                @multiple={{multiple}}
+                @options={{items}}
+                @value={{value}}
+                @variant={{variant}}
+              />
+            </div>
+          </template>
+        );
 
       for (const name of ["static", "button"]) {
-        variant.value = name;
-        value.value = 1;
-        await settled();
+        await renderSelect(name, 1);
+        const field = find(".field").offsetWidth;
         assert.true(
           width() < field / 2,
           `a ${name} trigger fits a short value (${width()}px of ${field}px)`
         );
 
-        value.value = 2;
-        await settled();
+        await renderSelect(name, 2);
         assert.strictEqual(
           width(),
           field,
@@ -759,16 +755,11 @@ module(
         );
       }
 
-      variant.value = "typeahead";
-      value.value = 1;
-      await settled();
-      assert.strictEqual(width(), field, "a typeahead fills the field");
+      await renderSelect("typeahead", 1);
+      assert.strictEqual(width(), 400, "a typeahead fills the field");
 
-      variant.value = "static";
-      multiple.value = true;
-      value.value = [1];
-      await settled();
-      assert.strictEqual(width(), field, "a multiple static fills the field");
+      await renderSelect("static", [1], true);
+      assert.strictEqual(width(), 400, "a multiple static fills the field");
     });
 
     test("a call site's own width rule still sizes a static trigger", async function (assert) {
