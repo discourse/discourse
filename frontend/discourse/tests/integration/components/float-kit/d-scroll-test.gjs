@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { find, render, settled } from "@ember/test-helpers";
+import { find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DScroll from "discourse/float-kit/components/d-scroll";
@@ -50,26 +50,6 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     this.originalScrollbarThickness =
       document.body.style.getPropertyValue(SCROLLBAR_THICKNESS);
-
-    this.observations = stubIntersectionObserver();
-    this.observedElements = new Set();
-    const { observedElements } = this;
-
-    sinon.stub(window, "ResizeObserver").value(
-      class {
-        observe(element) {
-          observedElements.add(element);
-        }
-
-        unobserve(element) {
-          observedElements.delete(element);
-        }
-
-        disconnect() {
-          observedElements.clear();
-        }
-      }
-    );
   });
 
   hooks.afterEach(function () {
@@ -202,7 +182,12 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await render(
       <template>
         <this.ScrollRoot as |scroll|>
-          <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
+          <DSheet.Scroll.View
+            style="width: 120px;"
+            @axis="x"
+            @controller={{scroll}}
+            @safeArea="none"
+          >
             {{#if showContent.value}}
               <DSheet.Scroll.Content
                 class="mirrored-scroll-content"
@@ -246,8 +231,8 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
         "only data-d-scroll is mirrored"
       );
 
-    this.scrollController.overflowX = true;
-    await settled();
+    content.style.width = "240px";
+    await waitFor(`${SCROLL_CONTAINER}[tabindex='0']`);
 
     assert.true(
       hasToken("overflow-x"),
@@ -263,7 +248,8 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
 
     contentToken.value = "consumer-content-initial overflow-x";
-    this.scrollController.overflowX = false;
+    content.style.width = "60px";
+    this.scrollController.updateOverflowState();
     await settled();
 
     assert.true(
@@ -521,15 +507,11 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   });
 
   test("observes the view, content, and spacers for overflow changes", async function (assert) {
+    const observe = sinon.spy(ResizeObserver.prototype, "observe");
+
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View @controller={{scroll}}>
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView><p>Content</p></ScrollView>
       </template>
     );
 
@@ -540,7 +522,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       "end-spacer",
     ]) {
       assert.true(
-        this.observedElements.has(find(`[data-d-scroll~='${token}']`)),
+        observe.calledWith(find(`[data-d-scroll~='${token}']`)),
         `${token} is observed`
       );
     }
@@ -686,6 +668,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   });
 
   test("reconnects asymmetric gesture observers when trap values change", async function (assert) {
+    const observations = stubIntersectionObserver();
     const scrollGestureTrap = tracked({ yStart: false, yEnd: true });
 
     await render(
@@ -699,12 +682,12 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     const startSpy = find("[data-d-scroll~='spy-start']");
     const endSpy = find("[data-d-scroll~='spy-end']");
 
-    this.observations.length = 0;
+    observations.length = 0;
     scrollGestureTrap.value = { yStart: true, yEnd: false };
     await settled();
 
-    const start = this.observations.find(({ element }) => element === startSpy);
-    const end = this.observations.find(({ element }) => element === endSpy);
+    const start = observations.find(({ element }) => element === startSpy);
+    const end = observations.find(({ element }) => element === endSpy);
     assert.notStrictEqual(
       start,
       undefined,
@@ -725,6 +708,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   });
 
   test("waits for both gesture spies before treating content as fitting", async function (assert) {
+    const observations = stubIntersectionObserver();
     await render(
       <template>
         <ScrollView @scrollGestureTrap={{hash yStart=true yEnd=false}}>
@@ -734,7 +718,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
 
     const startSpy = find("[data-d-scroll~='spy-start']");
-    const start = this.observations.find(({ element }) => element === startSpy);
+    const start = observations.find(({ element }) => element === startSpy);
 
     await start.trigger();
 
@@ -1043,6 +1027,10 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     const oldView = this.scrollController.viewElement;
     const oldContent = this.scrollController.contentElement;
+    const unobserve = sinon.spy(
+      this.scrollController.resizeObserver,
+      "unobserve"
+    );
 
     showScroll.value = false;
     await settled();
@@ -1057,12 +1045,12 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       null,
       "the removed content is unregistered"
     );
-    assert.false(
-      this.observedElements.has(oldView),
+    assert.true(
+      unobserve.calledWith(oldView),
       "the removed view is no longer observed"
     );
-    assert.false(
-      this.observedElements.has(oldContent),
+    assert.true(
+      unobserve.calledWith(oldContent),
       "the removed content is no longer observed"
     );
 
