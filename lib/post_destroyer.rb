@@ -305,8 +305,11 @@ class PostDestroyer
 
     feature_users_in_the_topic if @post.topic
     if @post.topic
-      change_options = immediately_withdrawn ? { immediately_withdrawn: true } : {}
-      @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted, change_options)
+      if immediately_withdrawn
+        DB.after_commit { @post.publish_change_to_clients!(:deleted, immediately_withdrawn: true) }
+      else
+        @post.publish_change_to_clients!(permanent? ? :destroyed : :deleted)
+      end
     end
     if @post.topic && @post.post_number == 1
       TopicTrackingState.send(permanent? ? :publish_destroy : :publish_delete, @post.topic)

@@ -507,6 +507,68 @@ RSpec.describe PostDestroyer do
       expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
     end
 
+    it "defers the immediate withdrawal event until the surrounding transaction commits" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      Post.transaction(requires_new: true) do
+        messages =
+          MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).destroy }
+
+        expect(reply.reload).to be_trashed
+
+        withdrawals =
+          messages.select do |message|
+            message.data[:type] == :deleted && message.data[:id] == reply.id
+          end
+
+        expect(withdrawals).to be_empty
+      end
+    end
+
+    it "publishes the immediate withdrawal event after the surrounding transaction commits" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) { PostDestroyer.new(trusted_author, reply).destroy }
+        end
+
+      withdrawals =
+        messages.select do |message|
+          message.data[:type] == :deleted && message.data[:id] == reply.id
+        end
+
+      expect(withdrawals.size).to eq(1)
+      expect(withdrawals.first.data[:immediately_withdrawn]).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal event when the surrounding transaction rolls back" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            PostDestroyer.new(trusted_author, reply).destroy
+
+            expect(reply.reload).to be_trashed
+
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(reply.reload).not_to be_trashed
+
+      withdrawals =
+        messages.select do |message|
+          message.data[:type] == :deleted && message.data[:id] == reply.id
+        end
+
+      expect(withdrawals).to be_empty
+    end
+
     it "publishes the immediate withdrawal indicator on deletion and recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
       channel = "/topic/#{reply.topic_id}"
