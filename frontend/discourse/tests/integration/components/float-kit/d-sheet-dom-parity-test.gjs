@@ -32,6 +32,38 @@ function createBackdropSheet(overrides = {}) {
   };
 }
 
+async function renderStackedSheet(owner, { defaultPresented } = {}) {
+  const stackId = tracked("dynamic-stack-a");
+  const sheetLayerStore = owner.lookup("service:sheet-layer-store");
+  const sheetStackRegistry = owner.lookup("service:sheet-stack-registry");
+
+  await render(
+    <template>
+      <DSheet.Stack.Root @componentId="dynamic-stack-a" />
+      <DSheet.Stack.Root @componentId="dynamic-stack-b" />
+      <DSheet.Root
+        @componentId="dynamic-stack-sheet"
+        @defaultPresented={{defaultPresented}}
+        @forComponent={{stackId.value}}
+        as |sheet|
+      >
+        <DSheet.View
+          @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
+          @sheet={{sheet}}
+          @shouldRenderView={{true}}
+          @swipe={{false}}
+          as |view|
+        >
+          <view.Content>Content</view.Content>
+        </DSheet.View>
+      </DSheet.Root>
+    </template>
+  );
+
+  const root = sheetLayerStore.getRootByComponentId("dynamic-stack-sheet");
+  return { root, stackId, sheetStackRegistry };
+}
+
 async function renderClosingSheet(owner) {
   const stackId = tracked("closing-stack-a");
   const exiting = { duration: 200, easing: "linear" };
@@ -121,36 +153,10 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("Root reparents an open sheet when forComponent changes", async function (assert) {
-    const stackId = tracked("dynamic-stack-a");
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-    const sheetStackRegistry = this.owner.lookup(
-      "service:sheet-stack-registry"
+    const { root, stackId, sheetStackRegistry } = await renderStackedSheet(
+      this.owner,
+      { defaultPresented: true }
     );
-
-    await render(
-      <template>
-        <DSheet.Stack.Root @componentId="dynamic-stack-a" />
-        <DSheet.Stack.Root @componentId="dynamic-stack-b" />
-        <DSheet.Root
-          @componentId="dynamic-stack-sheet"
-          @defaultPresented={{true}}
-          @forComponent={{stackId.value}}
-          as |sheet|
-        >
-          <DSheet.View
-            @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-            @swipe={{false}}
-            as |view|
-          >
-            <view.Content>Content</view.Content>
-          </DSheet.View>
-        </DSheet.Root>
-      </template>
-    );
-
-    const root = sheetLayerStore.getRootByComponentId("dynamic-stack-sheet");
     await waitUntil(() => root.sheet.isOpen && root.sheet.staging === "none");
 
     const controller = root.sheet;
@@ -206,38 +212,13 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("a pending open follows the latest forComponent target", async function (assert) {
-    const targetStackId = tracked("pending-stack-a");
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-    const sheetStackRegistry = this.owner.lookup(
-      "service:sheet-stack-registry"
+    const { root, stackId, sheetStackRegistry } = await renderStackedSheet(
+      this.owner
     );
-    await render(
-      <template>
-        <DSheet.Stack.Root @componentId="pending-stack-a" />
-        <DSheet.Stack.Root @componentId="pending-stack-b" />
-        <DSheet.Root
-          @componentId="pending-stack-sheet"
-          @forComponent={{targetStackId.value}}
-          as |sheet|
-        >
-          <DSheet.View
-            @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-            @swipe={{false}}
-            as |view|
-          >
-            <view.Content>Content</view.Content>
-          </DSheet.View>
-        </DSheet.Root>
-      </template>
-    );
-
-    const root = sheetLayerStore.getRootByComponentId("pending-stack-sheet");
     const parentA = { phase: "opening" };
     const parentB = { phase: "opening" };
-    sheetStackRegistry.registerSheetWithStack("pending-stack-a", parentA);
-    sheetStackRegistry.registerSheetWithStack("pending-stack-b", parentB);
+    sheetStackRegistry.registerSheetWithStack("dynamic-stack-a", parentA);
+    sheetStackRegistry.registerSheetWithStack("dynamic-stack-b", parentB);
     sheetStackRegistry.activate(parentA);
     sheetStackRegistry.activate(parentB);
 
@@ -248,7 +229,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "opening waits for the source stack to settle"
     );
 
-    targetStackId.value = "pending-stack-b";
+    stackId.value = "dynamic-stack-b";
     await settled();
     sheetStackRegistry.unregisterSheetFromStack(parentA);
     await settled();
@@ -258,7 +239,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "releasing the old parent leaves the target wait intact"
     );
     assert.deepEqual(
-      sheetStackRegistry.sheetsFor("pending-stack-a"),
+      sheetStackRegistry.sheetsFor("dynamic-stack-a"),
       [],
       "the waiting sheet cannot open in the old stack"
     );
@@ -267,7 +248,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await waitUntil(() => root.sheet.isOpen);
 
     assert.strictEqual(
-      sheetStackRegistry.getTopmostSheetInStack("pending-stack-b"),
+      sheetStackRegistry.getTopmostSheetInStack("dynamic-stack-b"),
       root.sheet,
       "the sheet opens in the latest target stack"
     );
