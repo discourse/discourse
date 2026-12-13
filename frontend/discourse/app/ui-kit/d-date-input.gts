@@ -219,6 +219,11 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysShort(),
       },
+      // Lenient parsing alone rejects or misreads ISO dates.
+      parse: (value: string, format: string) => {
+        const date = moment(value, [format, moment.ISO_8601]);
+        return date.isValid() ? date.toDate() : null;
+      },
       onSelect: (date: Date) => this.#handleSelection(date),
       // Pikaday replaces the field's label with this on every draw.
       ...(this.args.ariaLabel && { ariaLabel: this.args.ariaLabel }),
