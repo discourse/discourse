@@ -66,6 +66,16 @@ module("Unit | Service | theme-color-manager", function (hooks) {
     }
   });
 
+  test("percentage and space-separated RGB colors dim like their numeric equivalents", function (assert) {
+    meta.content = "rgb(100%, 0%, 0%)";
+    dim("sheet", "rgb(0 0 255 / 100%)");
+    assert.strictEqual(meta.content, "rgb(128,0,128)");
+
+    manager.removeThemeColorDimmingOverlay("sheet");
+    clock.tick(20);
+    assert.strictEqual(meta.content, "rgb(100%, 0%, 0%)");
+  });
+
   test("the last backdrop restores the page color including its alpha", function (assert) {
     meta.content = "rgba(80, 120, 160, 0.5)";
     dim("sheet");

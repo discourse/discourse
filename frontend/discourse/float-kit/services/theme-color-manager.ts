@@ -1,5 +1,4 @@
 import Service from "@ember/service";
-import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 
 type Overlay = {
   color: number[] | null;
@@ -154,28 +153,11 @@ export default class ThemeColorManager extends Service {
     meta.content = `rgb(${result.map(Math.round).join(",")})`;
   }
 
-  #parseColor(colorStr: string): number[] | null {
-    if (!colorStr) {
-      return null;
-    }
-
-    if (!colorStr.startsWith("#")) {
-      const match = /^rgba?\((.*)\)$/.exec(colorStr);
-      const channels = match?.[1].split(",").slice(0, 3).map(parseFloat);
-      return channels?.length === 3 && channels.every(Number.isFinite)
-        ? channels
-        : null;
-    }
-
-    if (!isValidHex(colorStr)) {
-      return null;
-    }
-
-    const hex = normalizeHex(colorStr);
-    return [
-      parseInt(hex.slice(0, 2), 16),
-      parseInt(hex.slice(2, 4), 16),
-      parseInt(hex.slice(4, 6), 16),
-    ];
+  #parseColor(color: string): number[] | null {
+    // CSSOM serializes hex and RGB colors to numeric rgb() or rgba() channels.
+    const { style } = document.createElement("span");
+    style.color = color;
+    const match = /^rgba?\((\d+), (\d+), (\d+)[,)]/.exec(style.color);
+    return match ? match.slice(1).map(Number) : null;
   }
 }
