@@ -37,6 +37,88 @@ RSpec.describe ReviewablePost do
       expect(Guardian.new(admin).can_recover_post?(reply)).to eq(true)
       expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
     end
+
+    it "prevents author recovery after reject_and_silence on a withdrawn post" do
+      reply = create_post(topic: create_post.topic, user: author)
+
+      SiteSetting.review_every_post = true
+      reviewable = described_class.queue_for_review(reply)
+
+      UserSilencer.silence(author, admin, post_id: reply.id)
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reviewable.reload).to be_pending
+
+      UserSilencer.unsilence(author, admin)
+
+      expect(reviewable.reload).to be_pending
+      expect(Guardian.new(author.reload).can_recover_post?(reply.reload)).to eq(true)
+
+      expect(reviewable.actions_for(admin.guardian).to_a.map(&:server_action)).to include(
+        "reject_and_silence",
+      )
+
+      expect(
+        reviewable.perform(
+          admin,
+          :reject_and_silence,
+          reason: "spam",
+          silenced_till: 2.days.from_now,
+        ),
+      ).to be_success
+
+      expect(reviewable.reload).to be_rejected
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reply.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED]).to be_truthy
+
+      expect(Guardian.new(admin).can_recover_post?(reply)).to eq(true)
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
+    end
+
+    it "prevents author recovery after reject_and_suspend on a withdrawn post" do
+      reply = create_post(topic: create_post.topic, user: author)
+
+      SiteSetting.review_every_post = true
+      reviewable = described_class.queue_for_review(reply)
+
+      UserSilencer.silence(author, admin, post_id: reply.id)
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reviewable.reload).to be_pending
+
+      UserSilencer.unsilence(author, admin)
+
+      expect(reviewable.reload).to be_pending
+      expect(Guardian.new(author.reload).can_recover_post?(reply.reload)).to eq(true)
+
+      expect(reviewable.actions_for(admin.guardian).to_a.map(&:server_action)).to include(
+        "reject_and_suspend",
+      )
+
+      expect(
+        reviewable.perform(
+          admin,
+          :reject_and_suspend,
+          reason: "spam",
+          suspend_until: 2.days.from_now,
+        ),
+      ).to be_success
+
+      expect(reviewable.reload).to be_rejected
+      expect(reply.reload).to be_trashed
+      expect(reply.deleted_by_id).to eq(author.id)
+      expect(reply.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED]).to be_truthy
+
+      expect(Guardian.new(admin).can_recover_post?(reply)).to eq(true)
+      expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
+    end
   end
 
   describe "#actions_for" do
