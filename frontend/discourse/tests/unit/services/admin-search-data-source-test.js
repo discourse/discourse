@@ -277,6 +277,37 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     assert.strictEqual(results[0].label, "Plugins > Tools");
   });
 
+  test("search - matches whole words in non-Latin scripts", async function (assert) {
+    this.subject.componentDataSourceItems = [];
+    this.subject.reportDataSourceItems = [];
+    this.subject.themeDataSourceItems = [];
+    this.subject.upcomingChangeDataSourceItems = [];
+    this.subject.pageDataSourceItems = [];
+    this.subject.settingDataSourceItems = [
+      {
+        description: "Стиль отображения тегов",
+        icon: "gear",
+        keywords: "tag_style стиль тегов теги",
+        label: "Теги > Стиль тегов",
+        type: "setting",
+        url: "/admin/config/content?filter=tag_style",
+      },
+      {
+        description: "Другая настройка",
+        icon: "gear",
+        keywords: "другая настройка",
+        label: "Другая настройка",
+        type: "setting",
+        url: "/admin/other",
+      },
+    ];
+
+    const results = this.subject.search("теги стиль");
+
+    assert.strictEqual(results.length, 1);
+    assert.strictEqual(results[0].label, "Теги > Стиль тегов");
+  });
+
   test("search - prioritize pages", async function (assert) {
     this.subject.componentDataSourceItems = [];
     this.subject.reportDataSourceItems = [];
