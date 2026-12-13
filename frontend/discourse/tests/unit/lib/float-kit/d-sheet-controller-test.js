@@ -799,11 +799,13 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     test("WebKit small-spacer correction is restored on mode exit and cleanup", function (assert) {
       let smallSpacerMode = true;
       const controller = createController();
+      const wrapper = document.createElement("div");
+      wrapper.style.setProperty("transform", "scale(0.9)", "important");
 
       sinon
         .stub(controller, "webkitSmallSpacerMode")
         .get(() => smallSpacerMode);
-      controller.contentWrapper = document.createElement("div");
+      controller.contentWrapper = wrapper;
       controller.dimensions = scrollDimensions([0, 1]);
       sinon
         .stub(controller.scrollProgressCalculator, "calculateProgress")
@@ -814,7 +816,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
       controller.processScrollFrame();
       assert.strictEqual(
-        controller.contentWrapper.style.transform,
+        wrapper.style.transform,
         "translateY(-2px)",
         "small-spacer mode owns the correction"
       );
@@ -822,21 +824,31 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       smallSpacerMode = false;
       controller.processScrollFrame();
       assert.strictEqual(
-        controller.contentWrapper.style.transform,
-        "",
-        "leaving the mode restores the content wrapper"
+        wrapper.style.transform,
+        "scale(0.9)",
+        "leaving the mode restores the original transform"
+      );
+      assert.strictEqual(
+        wrapper.style.getPropertyPriority("transform"),
+        "important",
+        "the original priority is restored"
       );
 
       smallSpacerMode = true;
       controller.lastProcessedProgress = null;
       controller.processScrollFrame();
-      const contentWrapper = controller.contentWrapper;
+      assert.strictEqual(
+        wrapper.style.transform,
+        "translateY(-2px)",
+        "the correction is active again"
+      );
+      wrapper.style.transform = "scale(0.8)";
       controller.cleanup();
 
       assert.strictEqual(
-        contentWrapper.style.transform,
-        "",
-        "controller cleanup restores its owned transform"
+        wrapper.style.transform,
+        "scale(0.8)",
+        "cleanup preserves a newer transform"
       );
     });
 

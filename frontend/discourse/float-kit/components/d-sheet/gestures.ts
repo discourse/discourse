@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { cancel, schedule } from "@ember/runloop";
+import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.js";
 import type Controller from "./controller.js";
@@ -31,7 +32,7 @@ export default class SheetGestures {
   #programmaticScrollPending = false;
   #scrollOccurred = false;
   #smoothProgress?: (progress: number) => number;
-  #webkitSpacerApplied = false;
+  #webkitSpacerStyles?: InlineStyles;
 
   constructor(controller: Controller) {
     this.#controller = controller;
@@ -299,10 +300,8 @@ export default class SheetGestures {
   }
 
   resetWebkitSmallSpacerTransform(): void {
-    if (this.#webkitSpacerApplied) {
-      this.#controller.contentWrapper?.style.removeProperty("transform");
-      this.#webkitSpacerApplied = false;
-    }
+    this.#webkitSpacerStyles?.restore("transform");
+    this.#webkitSpacerStyles = undefined;
   }
 
   dispose(): void {
@@ -355,15 +354,20 @@ export default class SheetGestures {
   }
 
   #updateWebkitSpacer(progress: number): void {
-    if (progress > 0 && progress < 1 && !this.#webkitSpacerApplied) {
-      const { contentWrapper, tracks } = this.#controller;
-      const transform = WEBKIT_SMALL_SPACER_TRANSFORMS[tracks];
-      if (transform && contentWrapper) {
-        contentWrapper.style.setProperty("transform", transform);
-        this.#webkitSpacerApplied = true;
-      }
-    } else if (progress > 1 || progress <= 0) {
+    if (progress > 1 || progress <= 0) {
       this.resetWebkitSmallSpacerTransform();
+      return;
+    }
+
+    if (progress === 1 || this.#webkitSpacerStyles) {
+      return;
+    }
+
+    const { contentWrapper, tracks } = this.#controller;
+    const transform = WEBKIT_SMALL_SPACER_TRANSFORMS[tracks];
+    if (transform && contentWrapper) {
+      this.#webkitSpacerStyles = new InlineStyles(contentWrapper.style);
+      this.#webkitSpacerStyles.set("transform", transform);
     }
   }
 }
