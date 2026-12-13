@@ -23,7 +23,7 @@ export default class SheetRegistry extends Service {
   @service declare sheetLayerStore: SheetLayerStoreService;
 
   #scrollLocks = new Set<string>();
-  #scrollLockCleanup?: () => void;
+  #scrollLockListeners?: AbortController;
   #scrollbarCompensation?: { x: string; y: string };
   #deactivatedViewState = new WeakMap<
     HTMLElement,
@@ -154,28 +154,21 @@ export default class SheetRegistry extends Service {
       this.#applyScrollbarCompensation(element);
     }
 
-    let resizeTimeout: ReturnType<typeof setTimeout> | undefined;
+    this.#scrollLockListeners = new AbortController();
+    const { signal } = this.#scrollLockListeners;
+    let resumeAt = 0;
     const handleResize = () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(() => {
-        resizeTimeout = undefined;
-      }, 50);
+      resumeAt = performance.now() + 50;
     };
 
     const handleScroll = () => {
-      if (resizeTimeout === undefined) {
+      if (performance.now() >= resumeAt) {
         window.scrollTo(scrollX, scrollY);
       }
     };
 
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("scroll", handleScroll, { passive: false });
-
-    this.#scrollLockCleanup = () => {
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("scroll", handleScroll);
-      clearTimeout(resizeTimeout);
-    };
+    window.addEventListener("resize", handleResize, { signal });
+    window.addEventListener("scroll", handleScroll, { signal });
   }
 
   #disableScrollLock() {
@@ -184,8 +177,8 @@ export default class SheetRegistry extends Service {
     }
     this.#scrollLockStyles.clear();
     this.#scrollbarCompensation = undefined;
-    this.#scrollLockCleanup?.();
-    this.#scrollLockCleanup = undefined;
+    this.#scrollLockListeners?.abort();
+    this.#scrollLockListeners = undefined;
   }
 
   #syncView(view: HTMLElement | null, inertOutside: boolean) {

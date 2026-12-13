@@ -412,14 +412,15 @@ module("Unit | Service | sheet-registry", function (hooks) {
     registry.unregister(second);
   });
 
-  test("re-enables scroll enforcement after closing during resize", function (assert) {
+  test("scroll enforcement resumes 50ms after the last resize", function (assert) {
     const scrollTo = sinon.stub(window, "scrollTo");
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
+    const clock = sinon.useFakeTimers({ toFake: ["performance"] });
 
     registry.register(lockingSheet);
     window.dispatchEvent(new Event("resize"));
+    clock.tick(40);
+    window.dispatchEvent(new Event("resize"));
+    clock.tick(49);
     window.dispatchEvent(new Event("scroll"));
 
     assert.false(
@@ -427,13 +428,16 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "scroll enforcement pauses during the resize"
     );
 
-    registry.unregister(lockingSheet);
+    clock.tick(1);
+    window.dispatchEvent(new Event("scroll"));
+    assert.true(scrollTo.calledOnceWithExactly(window.scrollX, window.scrollY));
+  });
 
-    assert.strictEqual(
-      clock.countTimers(),
-      0,
-      "closing cancels the resize timer"
-    );
+  test("re-enables scroll enforcement after closing during resize", function (assert) {
+    const scrollTo = sinon.stub(window, "scrollTo");
+    registry.register(lockingSheet);
+    window.dispatchEvent(new Event("resize"));
+    registry.unregister(lockingSheet);
 
     const { scrollX, scrollY } = window;
     registry.register(lockingSheet);
@@ -447,9 +451,6 @@ module("Unit | Service | sheet-registry", function (hooks) {
 
   test("service destruction fully releases an active scroll lock", function (assert) {
     const scrollTo = sinon.stub(window, "scrollTo");
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
     document.body.style.setProperty("overflow", "auto", "important");
     document.body.style.setProperty("padding-right", "5px", "important");
     fixedElement.style.setProperty(
@@ -459,7 +460,6 @@ module("Unit | Service | sheet-registry", function (hooks) {
     );
 
     registry.register(lockingSheet);
-    window.dispatchEvent(new Event("resize"));
 
     run(() => registry.destroy());
 
@@ -480,12 +480,6 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "",
       "destruction removes the vertical compensation"
     );
-    assert.strictEqual(
-      clock.countTimers(),
-      0,
-      "destruction cancels the resize timer"
-    );
-
     window.dispatchEvent(new Event("scroll"));
 
     assert.false(scrollTo.called, "destruction removes the scroll listener");
