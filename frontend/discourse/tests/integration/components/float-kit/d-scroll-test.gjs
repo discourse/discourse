@@ -1154,52 +1154,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
   });
 
-  test("scroll end repaints the active text input on iOS", async function (assert) {
-    sinon.stub(capabilities, "isIOS").get(() => true);
-    await render(
-      <template>
-        <ScrollView>
-          <input data-test-input style="opacity: 0.75 !important" />
-        </ScrollView>
-      </template>
-    );
-
-    const clock = sinon.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-    });
-    const inputElement = find("[data-test-input]");
-    const opacity = () => [
-      inputElement.style.opacity,
-      inputElement.style.getPropertyPriority("opacity"),
-    ];
-    const container = find(SCROLL_CONTAINER);
-    inputElement.focus();
-    container.dispatchEvent(new Event("scrollend"));
-
-    assert.deepEqual(
-      opacity(),
-      ["0.9999", "important"],
-      "the repaint overrides the input opacity"
-    );
-    clock.tick(55);
-    assert.deepEqual(
-      opacity(),
-      ["0.75", "important"],
-      "the original opacity and priority are restored"
-    );
-
-    container.dispatchEvent(new Event("scrollend"));
-    inputElement.style.setProperty("opacity", "0.5");
-    clock.tick(55);
-
-    assert.deepEqual(
-      opacity(),
-      ["0.5", ""],
-      "a consumer update to opacity and priority is preserved"
-    );
-  });
-
-  test("destroying View restores a pending iOS repaint", async function (assert) {
+  async function renderIOSInput() {
     sinon.stub(capabilities, "isIOS").get(() => true);
     const hidden = tracked(false);
 
@@ -1211,10 +1166,58 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clock = sinon.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout"],
+    });
     const inputElement = find("[data-test-input]");
+    const container = find(SCROLL_CONTAINER);
     inputElement.focus();
-    find(SCROLL_CONTAINER).dispatchEvent(new Event("scrollend"));
+    const scrollEnd = () => container.dispatchEvent(new Event("scrollend"));
+    return { clock, hidden, inputElement, scrollEnd };
+  }
+
+  test("scroll end repaints the active text input on iOS", async function (assert) {
+    const { clock, inputElement, scrollEnd } = await renderIOSInput();
+    inputElement.style.setProperty("opacity", "0.75", "important");
+    const opacity = () => [
+      inputElement.style.opacity,
+      inputElement.style.getPropertyPriority("opacity"),
+    ];
+
+    scrollEnd();
+    assert.deepEqual(
+      opacity(),
+      ["0.9999", "important"],
+      "the repaint overrides the input opacity"
+    );
+    clock.tick(54);
+    scrollEnd();
+    clock.tick(1);
+    assert.strictEqual(
+      inputElement.style.opacity,
+      "0.9999",
+      "the second scroll extends the repaint"
+    );
+    clock.tick(54);
+    assert.deepEqual(
+      opacity(),
+      ["0.75", "important"],
+      "the original opacity and priority are restored"
+    );
+
+    scrollEnd();
+    inputElement.style.setProperty("opacity", "0.5");
+    clock.tick(55);
+    assert.deepEqual(
+      opacity(),
+      ["0.5", ""],
+      "a consumer update to opacity and priority is preserved"
+    );
+  });
+
+  test("destroying View restores a pending iOS repaint", async function (assert) {
+    const { hidden, inputElement, scrollEnd } = await renderIOSInput();
+    scrollEnd();
     assert.strictEqual(
       inputElement.style.opacity,
       "0.9999",
