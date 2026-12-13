@@ -1,4 +1,8 @@
-type Behavior<Key extends string> = Record<Key, boolean | null | undefined>;
+/** Event options after applying a handler's overrides to its defaults. */
+export type Behavior<Key extends string> = Record<
+  Key,
+  boolean | null | undefined
+>;
 
 type BehaviorEvent<Key extends string, NativeEvent> = Behavior<Key> & {
   nativeEvent: NativeEvent;

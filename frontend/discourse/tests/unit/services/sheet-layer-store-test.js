@@ -147,6 +147,29 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     }
   });
 
+  test("a body click only dismisses when the pointer started on the body", function (assert) {
+    const view = document.createElement("div");
+    fixture.append(view);
+    const sheet = registerDialog("body-click", { view });
+
+    view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    document.body.click();
+    assert.false(
+      sheet.requestDismiss.called,
+      "a drag out of the sheet is ignored"
+    );
+
+    document.body.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true })
+    );
+    document.body.click();
+    document.body.click();
+    assert.true(
+      sheet.requestDismiss.calledOnce,
+      "the pointer down only applies to the next click"
+    );
+  });
+
   test("an alert dialog shields the sheet below from Escape and outside clicks", function (assert) {
     const outside = document.createElement("button");
     const view = document.createElement("div");

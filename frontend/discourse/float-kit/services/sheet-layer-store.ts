@@ -1,10 +1,13 @@
 import { action } from "@ember/object";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
-import type Controller from "discourse/float-kit/components/d-sheet/controller";
+import Controller from "discourse/float-kit/components/d-sheet/controller";
 import setupFocusContainment from "discourse/float-kit/components/d-sheet/focus-containment";
 import type Root from "discourse/float-kit/components/d-sheet/root";
-import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
+import {
+  type Behavior,
+  processBehavior,
+} from "discourse/float-kit/lib/behavior-handler";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
 
 // TODO(typescript-pending): Use Controller once the registered elements are typed beyond null.
@@ -13,6 +16,29 @@ interface LayerElements {
   rootElement: HTMLElement | null;
   backdrop: HTMLElement | null;
   scrollContainer: HTMLElement | null;
+}
+
+function containsElement(
+  { view, rootElement }: LayerElements,
+  element: Element
+) {
+  return view?.contains(element) || rootElement?.contains(element);
+}
+
+function isOutsideClick(
+  { view, rootElement, scrollContainer, backdrop }: LayerElements,
+  target: Node
+) {
+  const insideView = view?.contains(target);
+  if (!insideView && rootElement?.contains(target)) {
+    return false;
+  }
+
+  return (
+    target === scrollContainer ||
+    target === backdrop ||
+    (Boolean(view) && !insideView)
+  );
 }
 
 interface FocusState {
@@ -40,7 +66,7 @@ export default class SheetLayerStore extends Service {
   #focusContainmentCleanup: (() => void) | null = null;
   #focusContainmentLastElement: Element | null = null;
   #controllers = new Map<string, Controller>();
-  #pointerDownTarget: EventTarget | null = null;
+  #pointerDownOnBody = false;
   #protectedRootElements = new Set<Element>();
   #globalListeners: AbortController | null = null;
 
@@ -102,20 +128,12 @@ export default class SheetLayerStore extends Service {
       return null;
     }
 
-    for (const controller of this.#sheetsTopFirst()) {
-      if (controller === excludedController) {
-        continue;
-      }
-
-      if (
-        (controller as LayerElements).view?.contains(element) ||
-        (controller as LayerElements).rootElement?.contains(element)
-      ) {
-        return controller;
-      }
-    }
-
-    return null;
+    return (
+      this.#sheetsTopFirst().find(
+        (sheet) =>
+          sheet !== excludedController && containsElement(sheet, element)
+      ) ?? null
+    );
   }
 
   /** Release the sheet and detach document listeners after the last dismissal. */
@@ -222,86 +240,50 @@ export default class SheetLayerStore extends Service {
 
   /** Offer Escape to the front sheet before any layers below it. */
   consumeEscapeKey(event: KeyboardEvent): void {
-    for (const sheet of this.#sheetsTopFirst()) {
-      if (!sheet.canAcceptDismissRequest) {
-        return;
-      }
-
+    this.#dispatchDismissal((sheet) => {
       const behavior = processBehavior({
         handler: sheet.onEscapeKeyDown,
-        defaultBehavior: {
-          nativePreventDefault: true,
-          dismiss: true,
-          stopOverlayPropagation: true,
-        },
+        defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onEscapeKeyDown,
         nativeEvent: event,
       });
 
       if (behavior.nativePreventDefault) {
         event.preventDefault();
       }
-
-      if (behavior.dismiss && sheet.role !== "alertdialog") {
-        sheet.requestDismiss();
-      }
-
-      if (behavior.stopOverlayPropagation) {
-        return;
-      }
-    }
+      return behavior;
+    });
   }
 
   /** Dispatch an outside click until a sheet consumes it. */
   consumeClickOutside(event: MouseEvent): void {
-    const target = event.target as Node | null;
-    const targetElement =
-      target instanceof Element ? target : target?.parentElement;
+    const { target } = event;
+    const startedOnBody = this.#pointerDownOnBody;
+    this.#pointerDownOnBody = false;
 
-    if (
-      targetElement?.matches('[data-d-sheet~="pass-through"] *') ||
-      !target?.isConnected ||
-      (target === document.body && this.#pointerDownTarget !== document.body) ||
-      this.#targetIsInAutomaticLayer(target)
-    ) {
-      this.#pointerDownTarget = null;
+    if (!(target instanceof Node) || !target.isConnected) {
       return;
     }
 
-    for (const sheet of this.#sheetsTopFirst()) {
-      if (!sheet.canAcceptDismissRequest) {
-        break;
-      }
-
-      const { view, rootElement, scrollContainer, backdrop } =
-        sheet as LayerElements;
-      if (rootElement?.contains(target) && !view?.contains(target)) {
-        break;
-      }
-
-      const isClickOutside =
-        target === scrollContainer ||
-        target === backdrop ||
-        (view && !view.contains(target));
-      if (!isClickOutside) {
-        break;
-      }
-
-      const behavior = processBehavior({
-        handler: sheet.onClickOutside,
-        defaultBehavior: { dismiss: true, stopOverlayPropagation: true },
-        nativeEvent: event,
-      });
-
-      if (behavior.dismiss && sheet.role !== "alertdialog") {
-        sheet.requestDismiss();
-      }
-
-      if (behavior.stopOverlayPropagation) {
-        break;
-      }
+    const element = target instanceof Element ? target : target.parentElement;
+    if (
+      (target === document.body && !startedOnBody) ||
+      element?.matches('[data-d-sheet~="pass-through"] *') ||
+      this.#targetIsInAutomaticLayer(target)
+    ) {
+      return;
     }
 
-    this.#pointerDownTarget = null;
+    this.#dispatchDismissal((sheet) => {
+      if (!isOutsideClick(sheet, target)) {
+        return;
+      }
+
+      return processBehavior({
+        handler: sheet.onClickOutside,
+        defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onClickOutside,
+        nativeEvent: event,
+      });
+    });
   }
 
   /** Remember the trigger that should regain focus on dismissal. */
@@ -359,7 +341,7 @@ export default class SheetLayerStore extends Service {
 
     const behavior = processBehavior({
       nativeEvent: null,
-      defaultBehavior: { focus: true },
+      defaultBehavior: Controller.EVENT_HANDLER_DEFAULTS.onDismissAutoFocus,
       handler: onDismissAutoFocus,
     });
 
@@ -385,6 +367,29 @@ export default class SheetLayerStore extends Service {
 
   #sheetsTopFirst() {
     return [...this.#controllers.values()].reverse();
+  }
+
+  #dispatchDismissal(
+    resolve: (
+      sheet: Controller
+    ) => Behavior<"dismiss" | "stopOverlayPropagation"> | undefined
+  ) {
+    for (const sheet of this.#sheetsTopFirst()) {
+      if (!sheet.canAcceptDismissRequest) {
+        return;
+      }
+
+      const behavior = resolve(sheet);
+      if (!behavior) {
+        return;
+      }
+      if (behavior.dismiss && sheet.role !== "alertdialog") {
+        sheet.requestDismiss();
+      }
+      if (behavior.stopOverlayPropagation) {
+        return;
+      }
+    }
   }
 
   #runInertOutsideRecalculation(recoverFocus = false) {
@@ -482,11 +487,7 @@ export default class SheetLayerStore extends Service {
     return guardElements;
   }
 
-  #targetIsInAutomaticLayer(target: Node | null) {
-    if (!(target instanceof Node)) {
-      return false;
-    }
-
+  #targetIsInAutomaticLayer(target: Node) {
     for (const element of this.#automaticLayerElements()) {
       if (element.isConnected && element.contains(target)) {
         return true;
@@ -711,9 +712,7 @@ export default class SheetLayerStore extends Service {
     }
 
     const handlePointerDown = (event: PointerEvent) => {
-      run(() => {
-        this.#pointerDownTarget = event.target;
-      });
+      this.#pointerDownOnBody = event.target === document.body;
     };
 
     const handleClick = (event: MouseEvent) => {
@@ -740,6 +739,6 @@ export default class SheetLayerStore extends Service {
     this.#cleanupAutomaticLayerDetection();
     this.#globalListeners?.abort();
     this.#globalListeners = null;
-    this.#pointerDownTarget = null;
+    this.#pointerDownOnBody = false;
   }
 }
