@@ -34,92 +34,73 @@ module("Unit | Service | sheet-registry", function (hooks) {
     sinon.restore();
   });
 
-  function setScrollbarGutter(gutter) {
-    document.documentElement.style.scrollbarGutter = gutter;
+  function setScrollbarGutter(gutter, horizontalHeight = 12) {
+    const root = document.documentElement;
+    root.style.scrollbarGutter = gutter;
+    sinon.stub(root, "clientWidth").get(() => window.innerWidth - 14);
     sinon
-      .stub(document.documentElement, "clientWidth")
-      .get(() => window.innerWidth - 14);
+      .stub(root, "clientHeight")
+      .get(() => window.innerHeight - horizontalHeight);
   }
 
-  test("keeps the existing body padding when the scrollbar gutter is stable", function (assert) {
-    setScrollbarGutter("stable");
+  function bodyStyles() {
+    const { overflow, paddingRight, paddingBottom } = document.body.style;
+    return { overflow, paddingRight, paddingBottom };
+  }
+
+  function compensation() {
+    const { style } = fixedElement;
+    return {
+      x: style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
+      y: style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
+    };
+  }
+
+  test("keeps body padding when the scrollbar gutter is stable", function (assert) {
+    setScrollbarGutter("stable", 0);
     document.body.style.paddingRight = "7px";
+    document.body.style.paddingBottom = "9px";
 
     registry.register(lockingSheet);
 
-    assert.strictEqual(
-      document.body.style.paddingRight,
-      "7px",
-      "the reserved gutter needs no extra padding"
+    assert.deepEqual(
+      bodyStyles(),
+      { overflow: "hidden", paddingRight: "7px", paddingBottom: "9px" },
+      "neither axis needs extra padding"
     );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "0px",
-      "the sheet does not compensate for a scrollbar that retains its space"
+    assert.deepEqual(
+      compensation(),
+      { x: "0px", y: "0px" },
+      "the reserved gutter stays in place"
     );
   });
 
   test("compensates for collapsed scrollbars while locked", function (assert) {
     setScrollbarGutter("auto");
-    const xScrollbarThickness = "14px";
-    const yScrollbarThickness = `${
-      window.innerHeight - document.documentElement.clientHeight
-    }px`;
-
     registry.register(lockingSheet);
 
-    assert.strictEqual(
-      document.body.style.getPropertyValue("overflow"),
-      "hidden",
-      "body scrolling is disabled"
+    assert.deepEqual(
+      bodyStyles(),
+      { overflow: "hidden", paddingRight: "14px", paddingBottom: "12px" },
+      "body padding replaces the collapsed scrollbars"
     );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      xScrollbarThickness,
-      "the body compensates for the collapsed vertical scrollbar"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-bottom"),
-      yScrollbarThickness,
-      "the body compensates for the collapsed horizontal scrollbar"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      xScrollbarThickness,
-      "fixed sheet elements receive the horizontal compensation"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
-      yScrollbarThickness,
-      "fixed sheet elements receive the vertical compensation"
+    assert.deepEqual(
+      compensation(),
+      { x: "14px", y: "12px" },
+      "fixed elements receive both offsets"
     );
 
     registry.unregister(lockingSheet);
 
-    assert.strictEqual(
-      document.body.style.getPropertyValue("overflow"),
-      "",
-      "body scrolling is restored"
+    assert.deepEqual(
+      bodyStyles(),
+      { overflow: "", paddingRight: "", paddingBottom: "" },
+      "unlocking restores the original body styles"
     );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      "",
-      "the body horizontal compensation is removed"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-bottom"),
-      "",
-      "the body vertical compensation is removed"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "",
-      "the fixed-element horizontal compensation is removed"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
-      "",
-      "the fixed-element vertical compensation is removed"
+    assert.deepEqual(
+      compensation(),
+      { x: "", y: "" },
+      "unlocking clears both offsets"
     );
   });
 
@@ -143,7 +124,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
     const body = {
       overflow: "auto",
       "padding-right": "7px",
-      "padding-bottom": "9px",
+      "padding-bottom": "8px",
     };
     const sheet = {
       "--x-collapsed-scrollbar-thickness": "11px",
@@ -157,6 +138,16 @@ module("Unit | Service | sheet-registry", function (hooks) {
     }
 
     registry.register(lockingSheet);
+    assert.deepEqual(
+      bodyStyles(),
+      { overflow: "hidden", paddingRight: "21px", paddingBottom: "20px" },
+      "scrollbar compensation adds to existing padding"
+    );
+    assert.deepEqual(
+      compensation(),
+      { x: "14px", y: "12px" },
+      "fixed elements only receive the scrollbar sizes"
+    );
     registry.unregister(lockingSheet);
 
     assertImportantStyles(assert, document.body, body);
@@ -205,11 +196,6 @@ module("Unit | Service | sheet-registry", function (hooks) {
 
   test("compensates a view registered after locking", function (assert) {
     setScrollbarGutter("auto");
-    const xScrollbarThickness = "14px";
-    const yScrollbarThickness = `${
-      window.innerHeight - document.documentElement.clientHeight
-    }px`;
-
     const controller = { id: "late-view", inertOutside: true };
 
     fixedElement.remove();
@@ -220,15 +206,10 @@ module("Unit | Service | sheet-registry", function (hooks) {
     document.body.append(fixedElement);
     registry.viewRegistered(controller, fixedElement);
 
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      xScrollbarThickness,
-      "the late view receives the active horizontal compensation"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
-      yScrollbarThickness,
-      "the late view receives the active vertical compensation"
+    assert.deepEqual(
+      compensation(),
+      { x: "14px", y: "12px" },
+      "the late view receives both offsets"
     );
     assert.strictEqual(
       fixedElement.getAttribute("aria-modal"),

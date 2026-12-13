@@ -127,17 +127,27 @@ export default class SheetRegistry extends Service {
       y: `${yScrollbarThickness}px`,
     };
 
+    const { paddingRight, paddingBottom } = getComputedStyle(document.body);
     const bodyStyles = this.#scrollLockStylesFor(document.body);
     bodyStyles.set("overflow", "hidden");
-    document
-      .querySelectorAll<HTMLElement>(FIXED_ELEMENT_SELECTOR)
-      .forEach((element) => {
-        this.#applyScrollbarCompensation(element);
-      });
     if (xScrollbarThickness > 0) {
-      bodyStyles.set("padding-right", this.#scrollbarCompensation.x);
+      bodyStyles.set(
+        "padding-right",
+        `${parseFloat(paddingRight) + xScrollbarThickness}px`
+      );
     }
-    bodyStyles.set("padding-bottom", this.#scrollbarCompensation.y);
+    if (yScrollbarThickness > 0) {
+      bodyStyles.set(
+        "padding-bottom",
+        `${parseFloat(paddingBottom) + yScrollbarThickness}px`
+      );
+    }
+
+    for (const element of document.querySelectorAll<HTMLElement>(
+      FIXED_ELEMENT_SELECTOR
+    )) {
+      this.#applyScrollbarCompensation(element);
+    }
 
     let resizeTimeout: ReturnType<typeof setTimeout> | undefined;
     const handleResize = () => {
