@@ -10,7 +10,8 @@ function createGuard() {
   return guard;
 }
 
-function tryFocus(
+/** Attempt to focus a sheet or trigger without scrolling the page. */
+export function tryFocus(
   element?: Element & { focus?: HTMLElement["focus"] }
 ): boolean {
   element?.focus?.({ preventScroll: true });

@@ -2,7 +2,9 @@ import { action } from "@ember/object";
 import { cancel, run, schedule } from "@ember/runloop";
 import Service from "@ember/service";
 import Controller from "discourse/float-kit/components/d-sheet/controller";
-import setupFocusContainment from "discourse/float-kit/components/d-sheet/focus-containment";
+import setupFocusContainment, {
+  tryFocus,
+} from "discourse/float-kit/components/d-sheet/focus-containment";
 import type Root from "discourse/float-kit/components/d-sheet/root";
 import {
   type Behavior,
@@ -318,12 +320,12 @@ export default class SheetLayerStore extends Service {
     const state = this.#layerFocusState.get(sheetId);
     this.clearLayerFocusState(sheetId);
 
-    const activeElement = document.activeElement;
-    if (
-      !state?.focusWasInside ||
-      (!viewElement?.contains(activeElement) &&
-        document.contains(activeElement))
-    ) {
+    if (!state?.focusWasInside) {
+      return;
+    }
+
+    const active = document.activeElement;
+    if (active && active !== document.body && !viewElement?.contains(active)) {
       return;
     }
 
@@ -334,10 +336,8 @@ export default class SheetLayerStore extends Service {
     });
 
     if (behavior.focus) {
-      const target = document.contains(state.previousElement!)
-        ? state.previousElement
-        : document.body;
-      (target as HTMLElement).focus({ preventScroll: true });
+      const { previousElement } = state;
+      tryFocus(previousElement?.isConnected ? previousElement : document.body);
     }
   }
 
@@ -347,10 +347,12 @@ export default class SheetLayerStore extends Service {
   }
 
   #focusStateFor(sheetId: string): FocusState {
-    if (!this.#layerFocusState.has(sheetId)) {
-      this.#layerFocusState.set(sheetId, {});
+    let state = this.#layerFocusState.get(sheetId);
+    if (!state) {
+      state = {};
+      this.#layerFocusState.set(sheetId, state);
     }
-    return this.#layerFocusState.get(sheetId)!;
+    return state;
   }
 
   #sheetsTopFirst() {

@@ -221,8 +221,20 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     inside.focus();
     store.captureLayerFocusWasInsideOnClose("focus-sheet", view);
 
-    return { view, inside };
+    return { view, inside, trigger };
   }
+
+  test("dismissal returns focus to the trigger if the focused control was removed", function (assert) {
+    const { view, inside, trigger } = setupDismissFocus();
+    inside.remove();
+
+    store.executeLayerDismissAutoFocus({
+      sheetId: "focus-sheet",
+      viewElement: view,
+    });
+
+    assert.dom(trigger).isFocused();
+  });
 
   test("dismiss autofocus preserves newer connected outside focus", function (assert) {
     const { view } = setupDismissFocus();
