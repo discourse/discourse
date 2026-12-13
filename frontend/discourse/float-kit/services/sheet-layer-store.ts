@@ -230,7 +230,7 @@ export default class SheetLayerStore extends Service {
     if (
       (target === document.body && !startedOnBody) ||
       element?.matches('[data-d-sheet~="pass-through"] *') ||
-      this.#targetIsInAutomaticLayer(target)
+      this.#automaticLayerElements().some((layer) => layer.contains(target))
     ) {
       return;
     }
@@ -426,33 +426,19 @@ export default class SheetLayerStore extends Service {
     return guardElements;
   }
 
-  #targetIsInAutomaticLayer(target: Node) {
-    for (const element of this.#automaticLayerElements()) {
-      if (element.isConnected && element.contains(target)) {
-        return true;
+  #moveFocusIfNecessary(rootElements: Set<Element>, topmostSheet: Controller) {
+    const activeElement = document.activeElement;
+    if (!activeElement || !topmostSheet.canAcceptDismissRequest) {
+      return;
+    }
+
+    for (const root of rootElements) {
+      if (root.contains(activeElement)) {
+        return;
       }
     }
 
-    return false;
-  }
-
-  #moveFocusIfNecessary(rootElements: Set<Element>, topmostSheet: Controller) {
-    const activeElement = document.activeElement;
-    if (!activeElement) {
-      return;
-    }
-
-    const focusInRoot = [...rootElements].some((root) =>
-      root.contains(activeElement)
-    );
-
-    if (focusInRoot) {
-      return;
-    }
-
-    if (topmostSheet.canAcceptDismissRequest) {
-      topmostSheet.executeAutoFocusOnPresent();
-    }
+    topmostSheet.executeAutoFocusOnPresent();
   }
 
   #observeInertOutside(roots: readonly Element[]) {
@@ -543,10 +529,10 @@ export default class SheetLayerStore extends Service {
   }
 
   #automaticLayerElements() {
-    return new Set([
+    return [
       ...this.#manualAutomaticLayerElements,
       ...this.#detectedAutomaticLayerElements,
-    ]);
+    ];
   }
 
   #setupAutomaticLayerDetection(viewElement: Element) {
