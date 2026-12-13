@@ -112,9 +112,10 @@ class AssertiveGuard {
 }
 
 /**
- * What a region has taken from the service and not shown yet. The parent keeps it, because the
- * regions are rendered anew whenever an open modal dialog takes them or gives them back, and the
- * service may already have cleared a message that is still waiting.
+ * What a region has taken from the service and not shown yet, and which of the service's writes
+ * and empty announcements it has handled. The parent keeps it, because the regions are rendered
+ * anew whenever an open modal dialog takes them or gives them back. The service may already have
+ * cleared a message that is still waiting, or still hold one that was already shown.
  */
 class PendingMessage {
   text = null;
@@ -122,6 +123,8 @@ class PendingMessage {
   clearDelay = 0;
   expireAfterFill = false;
   assertiveWaiting = false;
+  handledEmpties = null;
+  handledWrites = null;
 }
 
 /** One live element of a region and the text it holds. */
@@ -154,11 +157,12 @@ class LiveRegion extends Component {
    * message does not, and is put off until the message has been shown for its clear delay.
    */
   sync = modifier((element, [writeCount, text, emptyCount, clearDelay]) => {
-    const isWrite = writeCount !== this.#handledWrites;
+    const isWrite = writeCount !== this.#pending.handledWrites;
     const isEmptied =
-      this.#handledEmpties !== null && emptyCount !== this.#handledEmpties;
-    this.#handledWrites = writeCount;
-    this.#handledEmpties = emptyCount;
+      this.#pending.handledEmpties !== null &&
+      emptyCount !== this.#pending.handledEmpties;
+    this.#pending.handledWrites = writeCount;
+    this.#pending.handledEmpties = emptyCount;
     if (!this.#isPolite) {
       this.args.guard.assertiveSeen(writeCount);
     }
@@ -179,8 +183,6 @@ class LiveRegion extends Component {
   #filled = null;
   #filledAt = 0;
   #fillTimer = null;
-  #handledEmpties = null;
-  #handledWrites = null;
   #expiryTimer = null;
   #stopListening = null;
 
@@ -403,8 +405,8 @@ class LiveRegion extends Component {
    */
   #hasUnseenChange() {
     return (
-      this.args.writeCount !== this.#handledWrites ||
-      this.args.emptyCount !== this.#handledEmpties
+      this.args.writeCount !== this.#pending.handledWrites ||
+      this.args.emptyCount !== this.#pending.handledEmpties
     );
   }
 

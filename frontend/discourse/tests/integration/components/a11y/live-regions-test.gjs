@@ -1184,6 +1184,84 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
       );
     });
 
+    // The service keeps a message until its clear delay has passed, so a modal can take the
+    // regions while it still holds one that was already shown. The new regions must not show
+    // it again.
+    REGIONS.forEach(({ type, selector }) => {
+      test(`a ${type} message already shown is not shown again when a modal opens or closes`, async function (assert) {
+        disableClearA11yAnnouncementsInTests();
+        const open = tracked(false);
+
+        await render(
+          <template>
+            <A11yLiveRegions />
+            {{#if open.value}}
+              <DModal
+                class="outer"
+                @inline={{true}}
+                @title="Outer"
+              >Body</DModal>
+            {{/if}}
+          </template>
+        );
+        await new Promise((resolve) =>
+          setTimeout(resolve, MIN_ELEMENT_AGE + 100)
+        );
+
+        // Each live element that ever held the text counts as one showing.
+        const seen = new WeakSet();
+        const shown = [];
+        const observer = new MutationObserver(() => {
+          for (const element of document.querySelectorAll(`${selector} > *`)) {
+            const text = spoken(element.textContent);
+            if (text && !seen.has(element)) {
+              seen.add(element);
+              shown.push(
+                `${text} in the ${element.closest("[aria-modal]") ? "modal" : "page"}`
+              );
+            }
+          }
+        });
+        observer.observe(this.element, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+        observers.push(observer);
+
+        getOwner(this).lookup("service:a11y").announce("Saved", type);
+        await waitUntil(() => shown.length > 0, { timeout: 5000 });
+        assert.deepEqual(shown, ["Saved in the page"], "the message is shown");
+
+        open.value = true;
+        await settled();
+        await new Promise((resolve) =>
+          setTimeout(resolve, MIN_ELEMENT_AGE + POLITE_HOLD + 200)
+        );
+        await settled();
+        assert
+          .dom(`.outer ${selector}`)
+          .exists("the region is inside the modal");
+        assert.deepEqual(
+          shown,
+          ["Saved in the page"],
+          "opening the modal does not show it again"
+        );
+
+        open.value = false;
+        await settled();
+        await new Promise((resolve) =>
+          setTimeout(resolve, MIN_ELEMENT_AGE + POLITE_HOLD + 200)
+        );
+        await settled();
+        assert.deepEqual(
+          shown,
+          ["Saved in the page"],
+          "closing the modal does not show it again"
+        );
+      });
+    });
+
     // An empty announcement and the modal closing in the same flush: the regions in the modal
     // never see the clear, and the new ones in the page must still honour it.
     test("an empty announcement made as the modal closes still drops the waiting message", async function (assert) {
