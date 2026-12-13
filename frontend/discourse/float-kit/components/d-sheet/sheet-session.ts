@@ -185,12 +185,7 @@ export default class SheetSession {
     if (!this.#isCurrent) {
       return;
     }
-    const task = schedule("afterRender", () => {
-      this.#cancelFrame = undefined;
-      if (this.#isCurrent) {
-        callback();
-      }
-    });
+    const task = schedule("afterRender", this, this.#runScheduled, callback);
     this.#cancelFrame = () => cancel(task);
   }
 
@@ -198,13 +193,15 @@ export default class SheetSession {
     if (!this.#isCurrent) {
       return;
     }
-    const frame = requestAnimationFrame(() => {
-      this.#cancelFrame = undefined;
-      if (this.#isCurrent) {
-        callback();
-      }
-    });
+    const frame = requestAnimationFrame(() => this.#runScheduled(callback));
     this.#cancelFrame = () => cancelAnimationFrame(frame);
+  }
+
+  #runScheduled(callback: () => void) {
+    this.#cancelFrame = undefined;
+    if (this.#isCurrent) {
+      callback();
+    }
   }
 
   #afterPaint(callback: () => void) {
