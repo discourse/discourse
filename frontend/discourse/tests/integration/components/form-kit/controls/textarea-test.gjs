@@ -1,4 +1,4 @@
-import { render, settled } from "@ember/test-helpers";
+import { find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -33,6 +33,32 @@ module(
       await formKit().submit();
 
       assert.deepEqual(data, { foo: "bar" });
+    });
+
+    test("reports the textarea width when resizing is disabled", async function (assert) {
+      let width;
+      const onWidthChange = (value) => (width = value);
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="foo" @title="Foo" @type="textarea" as |field|>
+              <field.Control
+                @noResize={{true}}
+                @onControlWidthChange={{onWidthChange}}
+              />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await waitUntil(() => width !== undefined);
+      const textarea = find(".form-kit__control-textarea");
+      assert.strictEqual(
+        width,
+        textarea.offsetWidth,
+        "reports the rendered width"
+      );
+      assert.dom(textarea).hasClass("--no-resize", "disables manual resizing");
     });
 
     test("when disabled", async function (assert) {

@@ -22,7 +22,7 @@ declare global {
     /** Set by iOS Safari when the page runs from the home screen. */
     standalone?: boolean;
     /** User-Agent Client Hints, where the browser supports them. */
-    userAgentData?: { platform: string };
+    userAgentData?: { platform: string; brands?: Array<{ brand: string }> };
   }
 }
 
@@ -30,9 +30,20 @@ declare global {
 export type ViewportBreakpoint = "sm" | "md" | "lg" | "xl" | "2xl";
 
 const ua = navigator.userAgent;
+const hasChromiumToken = ua.includes("Chrome") || ua.includes("Chromium");
 
 const anyPointerCoarseQuery = new TrackedMediaQuery("(any-pointer: coarse)");
 const pointerCoarseQuery = new TrackedMediaQuery("(pointer: coarse)");
+const appDisplayModeQuery = new TrackedMediaQuery(
+  "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)"
+);
+
+function metaContent(name: string) {
+  return (
+    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ??
+    ""
+  );
+}
 
 /**
  * The primary pointer, not `any-pointer`: a phone with stylus support reports
@@ -93,6 +104,7 @@ class _Capabilities {
         10
       ) || null
     : null;
+  isAppleMobile = this.isIOS || this.isIpadOS;
   isApple = Boolean(
     APPLE_NAVIGATOR_PLATFORMS.test(navigator.platform) ||
     (navigator.userAgentData &&
@@ -102,8 +114,14 @@ class _Capabilities {
   isOpera = !!window.opera || ua.includes(" OPR/");
   isFirefox = ua.includes("Firefox");
   isChrome = !!window.chrome && !this.isOpera;
-  isSafari =
-    ua.includes("Safari") && !ua.includes("Chrome") && !ua.includes("Chromium");
+  isSafari = ua.includes("Safari") && !hasChromiumToken;
+
+  isChromium =
+    navigator.userAgentData?.brands?.some(
+      ({ brand }) => brand === "Chromium"
+    ) || hasChromiumToken;
+
+  isWebKit = !this.isChromium && /Safari|iPhone/.test(ua);
 
   hasContactPicker = "contacts" in navigator && "ContactsManager" in window;
 
@@ -286,6 +304,23 @@ class _Capabilities {
       !this.isAppWebview &&
       navigator.serviceWorker.controller &&
       navigator.serviceWorker.controller.state === "activated"
+    );
+  }
+
+  /** Android Chromium in a browser tab, where vertical overscroll is native. */
+  get isAndroidChromiumBrowser() {
+    return this.isAndroid && this.isChromium && !appDisplayModeQuery.matches;
+  }
+
+  get isStandaloneWithBlackTranslucent() {
+    if (!window.navigator.standalone) {
+      return false;
+    }
+    return (
+      metaContent("viewport").includes("viewport-fit=cover") &&
+      metaContent("apple-mobile-web-app-capable") === "yes" &&
+      metaContent("apple-mobile-web-app-status-bar-style") ===
+        "black-translucent"
     );
   }
 

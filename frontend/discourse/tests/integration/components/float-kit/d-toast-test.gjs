@@ -1,118 +1,337 @@
-import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
-import { render, triggerEvent } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  findAll,
+  focus,
+  render,
+  triggerEvent,
+  triggerKeyEvent,
+  waitFor,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DToast from "discourse/float-kit/components/d-toast";
+import DToasts from "discourse/float-kit/components/d-toasts";
 import DToastInstance from "discourse/float-kit/lib/d-toast-instance";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
+import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import { forceMobile } from "discourse/lib/mobile";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import {
+  waitForSheetOpen,
+  waitForSheetUnmount,
+} from "discourse/tests/helpers/d-sheet-helper";
 
-function createCustomToastInstance(owner, options, newClose) {
-  class CustomToastInstance extends DToastInstance {
-    constructor() {
-      super(owner, options);
-    }
+const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
+const PROGRESS_BAR = ".fk-d-default-toast__progress-bar";
 
-    @action
-    close() {
-      newClose.apply(this);
-    }
-  }
-
-  return new CustomToastInstance(owner, options);
+function finishProgress() {
+  return triggerEvent(`${FRONT_TOAST} ${PROGRESS_BAR}`, "animationend", {
+    animationName: "d-toast-progress",
+  });
 }
 
 module("Integration | Component | FloatKit | DToast", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("swipe up to close", async function (assert) {
-    let closing = false;
-    forceMobile();
-    const toast = createCustomToastInstance(getOwner(this), {}, () => {
-      closing = true;
+  test("Android toasts open from the top", async function (assert) {
+    sinon.stub(capabilities, "isAndroid").value(true);
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({ autoClose: false, data: { message: "Saved" } });
+
+    await render(<template><DToasts /></template>);
+    await waitFor(".d-toast");
+
+    assert
+      .dom(".d-toast[data-d-sheet~='top']")
+      .includesText("Saved", "the toast renders on the top track");
+  });
+
+  test("an incoming toast leaves focus in the current input", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    await render(
+      <template>
+        <input type="text" />
+        <DToasts />
+      </template>
+    );
+    await focus("input");
+
+    toasts.success({ data: { message: "Saved" }, duration: "extra-long" });
+    await waitForSheetOpen();
+    assert
+      .dom("input")
+      .isFocused("typing can continue while the toast is visible");
+
+    await finishProgress();
+    await waitForSheetUnmount();
+    assert.dom("input").isFocused("auto-close leaves the input focused");
+  });
+
+  test("a custom body can auto-close without rendering a progress bar", async function (assert) {
+    const Body = <template>
+      <div ...attributes>{{@data.message}}</div>
+    </template>;
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({
+      component: Body,
+      data: { message: "Saved" },
+      duration: "extra-long",
+      showProgressBar: true,
     });
 
-    await render(<template><DToast @toast={{toast}} /></template>);
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen();
+    assert.dom(".d-toast").includesText("Saved", "the custom body is visible");
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
 
-    assert.dom(".fk-d-toast").exists();
+    await finishProgress();
+    assert
+      .dom(".d-toast__inner-content")
+      .hasAttribute(
+        "data-presented",
+        "false",
+        "the timer dismisses the custom body"
+      );
+  });
 
-    await triggerEvent(".fk-d-toast", "touchstart", {
+  test("a paused progress bar cannot dismiss a toast", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.success({
+      data: { message: "Saved" },
+      duration: "extra-long",
+      showProgressBar: true,
+    });
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen();
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).doesNotHaveClass("--hidden");
+
+    const content = ".d-toast__inner-content";
+
+    await triggerEvent(content, "pointerenter", { pointerType: "mouse" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "paused" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute("data-presented", "true", "the paused toast remains open");
+
+    await triggerEvent(content, "pointerleave", { pointerType: "mouse" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "running" });
+
+    await triggerEvent(content, "pointerdown", { pointerType: "touch" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "paused" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute("data-presented", "true", "holding the toast pauses it");
+
+    await triggerEvent(content, "pointercancel", { pointerType: "touch" });
+    assert.dom(PROGRESS_BAR).hasStyle({ animationPlayState: "running" });
+    await finishProgress();
+    assert
+      .dom(content)
+      .hasAttribute(
+        "data-presented",
+        "false",
+        "the running timer dismisses the toast"
+      );
+  });
+
+  test("closing the front toast brings an older notification back into view", async function (assert) {
+    function stackOrder() {
+      return findAll(".d-toast")
+        .sort((a, b) => getComputedStyle(a).zIndex - getComputedStyle(b).zIndex)
+        .map((element) =>
+          element
+            .querySelector(".fk-d-default-toast__description")
+            .textContent.trim()
+        );
+    }
+
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({
+      autoClose: false,
+      class: "oldest",
+      data: { message: "First" },
+    });
+    for (const message of ["Second", "Third", "Fourth"]) {
+      toasts.show({ autoClose: false, data: { message } });
+    }
+
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 3 });
+    assert.deepEqual(
+      stackOrder(),
+      ["Second", "Third", "Fourth"],
+      "only the newest three are visible in order"
+    );
+    assert
+      .dom(FRONT_TOAST)
+      .includesText("Fourth", "the newest notification is in front");
+
+    await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    await waitFor(".oldest[data-d-sheet~='staging-none']", { timeout: 5000 });
+    assert.deepEqual(
+      stackOrder(),
+      ["First", "Second", "Third"],
+      "the oldest notification returns behind the other two"
+    );
+    assert
+      .dom(FRONT_TOAST)
+      .includesText(
+        "Third",
+        "the next most recent notification takes the front"
+      );
+
+    await triggerKeyEvent(document, "keydown", "Escape");
+    assert
+      .dom(FRONT_TOAST)
+      .includesText(
+        "Second",
+        "Escape dismisses the visible front notification"
+      );
+    assert
+      .dom(".oldest .d-toast__inner-content")
+      .hasAttribute("data-presented", "true", "the oldest stays open");
+  });
+
+  test("a covered toast action can only receive focus once it reaches the front", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({
+      autoClose: false,
+      data: { message: "Saved", action: { label: "Undo" } },
+    });
+    toasts.show({ autoClose: false, data: { message: "Updated" } });
+
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 2 });
+    const undo = find(".fk-d-default-toast__action-btn");
+    const view = undo.closest(".d-toast");
+    assert.dom(view).hasAttribute("inert");
+    undo.focus();
+    assert.dom(undo).isNotFocused("the newer toast covers Undo");
+
+    await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    assert.dom(view).doesNotHaveAttribute("inert");
+    undo.focus();
+    assert.dom(undo).isFocused("Undo is available on the front toast");
+  });
+
+  test("a burst of notifications releases a displaced closing toast", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    const show = (message) =>
+      toasts.show({ autoClose: false, data: { message } });
+    const previous = show("Previous");
+    const outgoing = show("Exiting");
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 2 });
+    await click(`${FRONT_TOAST} .fk-d-default-toast__close-btn`);
+    assert.true(outgoing.dismissed);
+
+    const incoming = ["A", "B", "C"].map(show);
+    await waitForSheetOpen({ count: 3 });
+    assert.dom(".d-toast").exists({ count: 3 });
+    for (const toast of incoming) {
+      toast.close();
+    }
+    await waitForSheetOpen();
+
+    assert.strictEqual(toasts.activeToasts.length, 1);
+    assert.strictEqual(toasts.activeToasts[0], previous);
+    assert.dom(FRONT_TOAST).includesText("Previous");
+  });
+
+  test("auto-close promotes the previous toast as soon as dismissal starts", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({ autoClose: false, data: { message: "First" } });
+    toasts.show({ duration: "extra-long", data: { message: "Second" } });
+    await render(<template><DToasts /></template>);
+    await waitForSheetOpen({ count: 2 });
+
+    assert.dom(PROGRESS_BAR).exists({ count: 1 }).hasClass("--hidden");
+    assert
+      .dom(FRONT_TOAST)
+      .includesText("Second", "the newest toast starts in front");
+    const first = find(
+      ".d-toast__inner-content[data-front='false'] .fk-d-default-toast"
+    );
+    const second = find(`${FRONT_TOAST} .fk-d-default-toast`);
+    assert.strictEqual(
+      first.style.maxHeight,
+      `${second.offsetHeight}px`,
+      "the front toast limits the height of the one behind it"
+    );
+    await finishProgress();
+
+    assert
+      .dom(".d-toast")
+      .exists({ count: 2 }, "the outgoing toast is still mounted");
+    assert
+      .dom(FRONT_TOAST)
+      .includesText("First", "the earlier toast is interactive again");
+    assert.strictEqual(
+      first.style.maxHeight,
+      "",
+      "the front toast can grow to its full height"
+    );
+  });
+
+  test("touch movement without native scrolling does not close", async function (assert) {
+    forceMobile();
+    const toasts = this.owner.lookup("service:toasts");
+    const toast = toasts.show({ autoClose: false });
+
+    await render(
+      <template>
+        <section class="fk-d-toasts"><DToast @toast={{toast}} /></section>
+      </template>
+    );
+    await waitFor(".d-toast");
+
+    assert
+      .dom(".d-toast")
+      .doesNotHaveAttribute("role", "the toast preset has no sheet role");
+
+    await triggerEvent(".d-toast", "touchstart", {
       touches: [{ clientX: 0, clientY: 0 }],
       changedTouches: [{ clientX: 0, clientY: 0 }],
     });
 
-    await triggerEvent(".fk-d-toast", "touchmove", {
+    await triggerEvent(".d-toast", "touchmove", {
       touches: [{ clientX: 0, clientY: -100 }],
       changedTouches: [{ clientX: 0, clientY: -100 }],
     });
 
-    await triggerEvent(".fk-d-toast", "touchend", {
+    await triggerEvent(".d-toast", "touchend", {
       touches: [{ clientX: 0, clientY: -100 }],
       changedTouches: [{ clientX: 0, clientY: -100 }],
     });
 
-    assert.true(closing);
+    assert.false(toast.dismissed, "a touch alone does not start dismissal");
+    assert.true(
+      toasts.activeToasts.includes(toast),
+      "native scrolling owns swipe dismissal"
+    );
   });
 
-  test("duration", async function (assert) {
-    let toast = new DToastInstance(getOwner(this), {
-      duration: 9999,
-      data: { message: "test" },
-    });
-    await withSilencedDeprecationsAsync(
-      "float-kit.d-toast.duration",
-      async () => await render(<template><DToast @toast={{toast}} /></template>)
-    );
+  test("duration", function (assert) {
+    const durationMs = (duration) =>
+      new DToastInstance(this.owner, { duration }).duration;
 
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "9999",
+    withSilencedDeprecations("float-kit.d-toast.duration", () => {
+      assert.strictEqual(
+        durationMs(9999),
+        9999,
         "it accepts an arbitrary duration for backwards compatibility"
       );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "short",
-      data: { message: "test" },
     });
-    await render(<template><DToast @toast={{toast}} /></template>);
 
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "3000",
-        "it `converts `short` to 3000ms"
-      );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "long",
-      data: { message: "test" },
-    });
-    await render(<template><DToast @toast={{toast}} /></template>);
-
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "5000",
-        "it `converts `long` to 5000ms"
-      );
-
-    toast = new DToastInstance(getOwner(this), {
-      duration: "extra-long",
-      data: { message: "test" },
-    });
-    await render(<template><DToast @toast={{toast}} /></template>);
-
-    assert
-      .dom(".fk-d-toast")
-      .hasAttribute(
-        "data-test-duration",
-        "15000",
-        "it converts `extra-long` to 15000ms"
-      );
+    assert.strictEqual(durationMs("short"), 3000, "short lasts 3 seconds");
+    assert.strictEqual(durationMs("long"), 5000, "long lasts 5 seconds");
+    assert.strictEqual(
+      durationMs("extra-long"),
+      15000,
+      "extra-long lasts 15 seconds"
+    );
   });
 });

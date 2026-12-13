@@ -2,19 +2,32 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import DToast from "discourse/float-kit/components/d-toast";
 import type ToastsService from "discourse/float-kit/services/toasts";
+import { i18n } from "discourse-i18n";
 
-/**
- * The app-root host for toasts, mounted once. It renders a `DToast` for every
- * toast currently active in the `toasts` service, stacked in a fixed container.
- */
 export default class DToasts extends Component {
   @service declare toasts: ToastsService;
 
+  get stack() {
+    const mounted = this.toasts.mountedToasts;
+    return { mounted, presented: mounted.filter((toast) => !toast.dismissed) };
+  }
+
   <template>
-    <section class="fk-d-toasts">
-      {{#each this.toasts.activeToasts as |toast|}}
-        <DToast @toast={{toast}} />
-      {{/each}}
+    <section
+      aria-label={{i18n "user.notifications"}}
+      aria-live="polite"
+      class="fk-d-toasts"
+      role="status"
+    >
+      {{#let this.stack as |stack|}}
+        {{#each stack.mounted key="id" as |toast index|}}
+          <DToast
+            @presentedToasts={{stack.presented}}
+            @stackIndex={{index}}
+            @toast={{toast}}
+          />
+        {{/each}}
+      {{/let}}
     </section>
   </template>
 }

@@ -1,0 +1,102 @@
+import { settled } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import AnimationTravel from "discourse/float-kit/components/d-sheet/animation-travel";
+import { travelToDetent } from "discourse/float-kit/components/d-sheet/travel";
+import {
+  FakeAnimation,
+  sheetDimensions,
+  stubAnimationFrames,
+} from "discourse/tests/helpers/d-sheet-animation";
+
+const animationConfig = { duration: 10, easing: "linear" };
+
+function setupTravel() {
+  const animations = [];
+  const contentWrapper = document.createElement("div");
+  const outlet = document.createElement("div");
+  const view = document.createElement("div");
+
+  contentWrapper.getBoundingClientRect = () => ({ left: 0, top: 60 });
+  view.getBoundingClientRect = () => ({ left: 0, top: 0 });
+
+  for (const target of [contentWrapper, outlet]) {
+    target.animate = () => {
+      const animation = new FakeAnimation();
+      animations.push(animation);
+      return animation;
+    };
+  }
+
+  const sheet = {
+    belowSheetsInStack: [],
+    contentPlacement: "bottom",
+    contentWrapper,
+    dimensions: sheetDimensions(),
+    scrollContainer: { scrollTo() {} },
+    setSegment() {},
+    tracks: "bottom",
+    travelAnimations: [{ config: { opacity: [0, 1] }, target: outlet }],
+    view,
+  };
+
+  return { animations, outlet, sheet };
+}
+
+module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
+  hooks.afterEach(() => sinon.restore());
+
+  test("cancellation owns queued frames and Web Animations", async function (assert) {
+    const frames = stubAnimationFrames();
+    const onTravelEnd = sinon.spy();
+    const { animations, outlet, sheet } = setupTravel();
+    const cancel = travelToDetent({
+      ...sheet,
+      animationConfig,
+      currentDetent: 0,
+      destinationDetent: 1,
+      onTravelEnd,
+    });
+
+    frames.flush(0, 1);
+
+    assert.strictEqual(animations.length, 2, "both animation channels start");
+    assert.strictEqual(frames.size, 1, "the progress loop owns one frame");
+
+    cancel();
+    for (const animation of animations) {
+      animation.finish();
+    }
+    await settled();
+
+    assert.deepEqual(
+      animations.map((animation) => animation.cancelCount),
+      [1, 1],
+      "content and outlet animations are cancelled"
+    );
+    assert.strictEqual(frames.size, 0, "the progress frame is cancelled");
+    assert.strictEqual(
+      outlet.style.opacity,
+      "",
+      "a cancelled outlet cannot persist its final keyframe"
+    );
+    assert.false(onTravelEnd.called, "cancelled travel does not report an end");
+  });
+
+  test("AnimationTravel cancels its owned travel", function (assert) {
+    const frames = stubAnimationFrames();
+    const { animations, sheet } = setupTravel();
+    const animationTravel = new AnimationTravel({ ...sheet, activeDetent: 0 });
+
+    animationTravel.animateToDetent(1, { animationConfig });
+    frames.flush(0, 1);
+    animationTravel.cancelActiveTravel();
+
+    assert.deepEqual(
+      animations.map((animation) => animation.cancelCount),
+      [1, 1],
+      "the travel owner cancels both Web Animations"
+    );
+    assert.strictEqual(frames.size, 0, "the owner cancels the progress frame");
+  });
+});

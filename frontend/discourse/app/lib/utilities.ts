@@ -741,6 +741,19 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Whether the on-screen keyboard appears to have reduced the visual viewport. */
+export function isKeyboardVisible(): boolean {
+  const visualHeight = window.visualViewport?.height ?? window.innerHeight;
+  return window.innerHeight - 200 > visualHeight;
+}
+
+/** The scroll behavior for focus changes inside a scroll view. */
+export function getScrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() || capabilities.isAndroid
+    ? "instant"
+    : "smooth";
+}
+
 /**
  * Posts a message to the mobile app, when the page runs in its webview.
  *

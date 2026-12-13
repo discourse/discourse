@@ -6,12 +6,29 @@ import { TOAST } from "discourse/float-kit/lib/constants";
 import withEventValue from "discourse/helpers/with-event-value";
 import DButton from "discourse/ui-kit/d-button";
 import DIconGridPicker from "discourse/ui-kit/d-icon-grid-picker";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
-import DummyComponent from "discourse/plugins/styleguide/discourse/components/dummy-component";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import Controls from "discourse/plugins/styleguide/discourse/components/styleguide/controls";
 import Row from "discourse/plugins/styleguide/discourse/components/styleguide/controls/row";
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
+
+const ToastCustomComponent = <template>
+  <div class="my-custom-component" ...attributes>
+    My custom component with foo:
+    {{@data.foo}}
+  </div>
+</template>;
+
+function exampleButton(label, message) {
+  return {
+    label,
+    onClick() {
+      // eslint-disable-next-line no-alert
+      alert(message);
+    },
+  };
+}
 
 export default class Toasts extends Component {
   @service toasts;
@@ -23,54 +40,54 @@ export default class Toasts extends Component {
   @tracked showProgressBar = TOAST.options.showProgressBar;
   @tracked class;
   @tracked action = true;
+  @tracked cancel = false;
   @tracked icon;
+
+  get toastOptions() {
+    return {
+      duration: this.duration,
+      autoClose: this.autoClose,
+      class: this.class,
+    };
+  }
 
   @action
   showCustomComponentToast() {
     this.toasts.show({
-      duration: this.duration,
-      autoClose: this.autoClose,
-      class: this.class,
-      component: DummyComponent,
-      data: {
-        foo: 1,
-      },
+      ...this.toastOptions,
+      component: ToastCustomComponent,
+      data: { foo: 1 },
     });
   }
 
   @action
   showToast(theme) {
-    const actions = [];
+    const { title, message, icon } = this;
+    const data = { title, message, icon };
 
     if (this.action) {
-      actions.push({
-        label: "Ok",
-        class: "btn-primary",
-        action: (args) => {
-          // eslint-disable-next-line no-alert
-          alert("Closing toast:" + args.data.title);
-          args.close();
-        },
-      });
+      data.action = exampleButton("Ok", `Closing toast:${title}`);
+    }
+
+    if (this.cancel) {
+      data.cancel = exampleButton("Cancel", "Cancelled toast");
     }
 
     this.toasts[theme]({
-      duration: this.duration,
-      autoClose: this.autoClose,
+      ...this.toastOptions,
       showProgressBar: this.showProgressBar,
-      class: this.class,
-      data: {
-        title: this.title,
-        message: this.message,
-        icon: this.icon,
-        actions,
-      },
+      data,
     });
   }
 
   @action
   toggleAction() {
     this.action = !this.action;
+  }
+
+  @action
+  toggleCancel() {
+    this.cancel = !this.cancel;
   }
 
   @action
@@ -153,12 +170,18 @@ export default class Toasts extends Component {
           />
         </Row>
         {{#if this.autoClose}}
-          <Row @name="[@options.duration] ms">
-            <input
-              type="number"
-              value={{this.duration}}
-              {{on "input" (withEventValue (fn (mut this.duration)))}}
-            />
+          <Row @name="[@options.duration]">
+            <DNativeSelect
+              aria-label="[@options.duration]"
+              @includeNone={{false}}
+              @onChange={{fn (mut this.duration)}}
+              @value={{this.duration}}
+              as |select|
+            >
+              {{#each (array "short" "long" "extra-long") as |duration|}}
+                <select.Option @value={{duration}}>{{duration}}</select.Option>
+              {{/each}}
+            </DNativeSelect>
           </Row>
         {{/if}}
         <Row @name="[@options.class]">
@@ -195,6 +218,12 @@ export default class Toasts extends Component {
           <DToggleSwitch
             @state={{this.action}}
             {{on "click" this.toggleAction}}
+          />
+        </Row>
+        <Row @name="With a cancel">
+          <DToggleSwitch
+            @state={{this.cancel}}
+            {{on "click" this.toggleCancel}}
           />
         </Row>
       </Controls>
