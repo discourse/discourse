@@ -1,4 +1,3 @@
-import { getOwner } from "@ember/owner";
 import { run } from "@ember/runloop";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -10,13 +9,13 @@ module("Unit | Service | sheet-registry", function (hooks) {
 
   let fixedElement;
   let registry;
-  let sandbox;
+  let lockingSheet;
   let originalGutter;
 
   hooks.beforeEach(function () {
-    sandbox = sinon.createSandbox();
+    lockingSheet = { id: "modal", inertOutside: true };
     originalGutter = document.documentElement.style.scrollbarGutter;
-    registry = getOwner(this).lookup("service:sheet-registry");
+    registry = this.owner.lookup("service:sheet-registry");
     fixedElement = document.createElement("div");
     fixedElement.setAttribute("data-d-sheet", "view");
     document.body.append(fixedElement);
@@ -24,9 +23,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
 
   hooks.afterEach(function () {
     if (!registry.isDestroying) {
-      while (registry.scrollLockCount > 0) {
-        registry.removeScrollLock();
-      }
+      registry.unregister(lockingSheet);
     }
 
     fixedElement.remove();
@@ -34,12 +31,12 @@ module("Unit | Service | sheet-registry", function (hooks) {
     document.body.style.removeProperty("overflow");
     document.body.style.removeProperty("padding-right");
     document.body.style.removeProperty("padding-bottom");
-    sandbox.restore();
+    sinon.restore();
   });
 
   function setScrollbarGutter(gutter) {
     document.documentElement.style.scrollbarGutter = gutter;
-    sandbox
+    sinon
       .stub(document.documentElement, "clientWidth")
       .get(() => window.innerWidth - 14);
   }
@@ -48,7 +45,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
     setScrollbarGutter("stable");
     document.body.style.paddingRight = "7px";
 
-    registry.applyScrollLock();
+    registry.register(lockingSheet);
 
     assert.strictEqual(
       document.body.style.paddingRight,
@@ -69,7 +66,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
       window.innerHeight - document.documentElement.clientHeight
     }px`;
 
-    registry.applyScrollLock();
+    registry.register(lockingSheet);
 
     assert.strictEqual(
       document.body.style.getPropertyValue("overflow"),
@@ -97,7 +94,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "fixed sheet elements receive the vertical compensation"
     );
 
-    registry.removeScrollLock();
+    registry.unregister(lockingSheet);
 
     assert.strictEqual(
       document.body.style.getPropertyValue("overflow"),
@@ -126,82 +123,49 @@ module("Unit | Service | sheet-registry", function (hooks) {
     );
   });
 
+  function assertImportantStyles(assert, element, expected) {
+    for (const [property, value] of Object.entries(expected)) {
+      assert.strictEqual(
+        element.style.getPropertyValue(property),
+        value,
+        property
+      );
+      assert.strictEqual(
+        element.style.getPropertyPriority(property),
+        "important",
+        `${property} retains its priority`
+      );
+    }
+  }
+
   test("restores preexisting scroll-lock styles and priorities", function (assert) {
-    document.body.style.setProperty("overflow", "auto", "important");
-    document.body.style.setProperty("padding-right", "7px", "important");
-    document.body.style.setProperty("padding-bottom", "9px", "important");
-    fixedElement.style.setProperty(
-      "--x-collapsed-scrollbar-thickness",
-      "11px",
-      "important"
-    );
-    fixedElement.style.setProperty(
-      "--y-collapsed-scrollbar-thickness",
-      "13px",
-      "important"
-    );
+    setScrollbarGutter("auto");
+    const body = {
+      overflow: "auto",
+      "padding-right": "7px",
+      "padding-bottom": "9px",
+    };
+    const sheet = {
+      "--x-collapsed-scrollbar-thickness": "11px",
+      "--y-collapsed-scrollbar-thickness": "13px",
+    };
+    for (const [property, value] of Object.entries(body)) {
+      document.body.style.setProperty(property, value, "important");
+    }
+    for (const [property, value] of Object.entries(sheet)) {
+      fixedElement.style.setProperty(property, value, "important");
+    }
 
-    registry.applyScrollLock();
-    registry.removeScrollLock();
+    registry.register(lockingSheet);
+    registry.unregister(lockingSheet);
 
-    assert.strictEqual(
-      document.body.style.getPropertyValue("overflow"),
-      "auto",
-      "the original body overflow is restored"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("overflow"),
-      "important",
-      "the original body overflow priority is restored"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      "7px",
-      "the original body right padding is restored"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("padding-right"),
-      "important",
-      "the original body right padding priority is restored"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-bottom"),
-      "9px",
-      "the original body bottom padding is restored"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("padding-bottom"),
-      "important",
-      "the original body bottom padding priority is restored"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "11px",
-      "the original horizontal compensation value is restored"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyPriority(
-        "--x-collapsed-scrollbar-thickness"
-      ),
-      "important",
-      "the original horizontal compensation priority is restored"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
-      "13px",
-      "the original vertical compensation value is restored"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyPriority(
-        "--y-collapsed-scrollbar-thickness"
-      ),
-      "important",
-      "the original vertical compensation priority is restored"
-    );
+    assertImportantStyles(assert, document.body, body);
+    assertImportantStyles(assert, fixedElement, sheet);
   });
 
   test("preserves consumer style changes made while locked", function (assert) {
-    registry.applyScrollLock();
+    setScrollbarGutter("auto");
+    registry.register(lockingSheet);
 
     document.body.style.setProperty("overflow", "scroll", "important");
     document.body.style.setProperty("padding-right", "17px", "important");
@@ -210,65 +174,33 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "19px",
       "important"
     );
+    registry.unregister(lockingSheet);
 
-    registry.removeScrollLock();
-
+    assertImportantStyles(assert, document.body, {
+      overflow: "scroll",
+      "padding-right": "17px",
+    });
+    assertImportantStyles(assert, fixedElement, {
+      "--x-collapsed-scrollbar-thickness": "19px",
+    });
     assert.strictEqual(
-      document.body.style.getPropertyValue("overflow"),
-      "scroll",
-      "consumer overflow is not replaced during cleanup"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("overflow"),
-      "important",
-      "consumer overflow priority is retained"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      "17px",
-      "consumer padding is not replaced during cleanup"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("padding-right"),
-      "important",
-      "consumer padding priority is retained"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "19px",
-      "consumer compensation is not replaced during cleanup"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyPriority(
-        "--x-collapsed-scrollbar-thickness"
-      ),
-      "important",
-      "consumer compensation priority is retained"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-bottom"),
+      document.body.style.paddingBottom,
       "",
-      "an untouched body compensation is removed"
+      "untouched body padding is removed"
     );
     assert.strictEqual(
       fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
       "",
-      "an untouched fixed-element compensation is removed"
+      "untouched vertical compensation is removed"
     );
 
-    registry.applyScrollLock();
-    registry.removeScrollLock();
+    registry.register(lockingSheet);
+    registry.unregister(lockingSheet);
 
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      "17px",
-      "a reopened lock snapshots the current consumer padding"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "19px",
-      "a reopened lock snapshots the current consumer compensation"
-    );
+    assertImportantStyles(assert, document.body, { "padding-right": "17px" });
+    assertImportantStyles(assert, fixedElement, {
+      "--x-collapsed-scrollbar-thickness": "19px",
+    });
   });
 
   test("compensates a view registered after locking", function (assert) {
@@ -310,7 +242,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
   test("a rendered inactive view is not exposed as modal", function (assert) {
     const controller = { id: "inactive-view", inertOutside: true };
 
-    registry.applyScrollLock();
+    registry.register(lockingSheet);
     fixedElement.setAttribute("aria-modal", "true");
     registry.viewRegistered(controller, fixedElement);
 
@@ -379,7 +311,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
   test("enabling inert outside recovers focus through present autofocus", function (assert) {
     const outside = document.createElement("button");
     const inside = document.createElement("button");
-    const onPresentAutoFocus = sandbox.spy();
+    const onPresentAutoFocus = sinon.spy();
     const controller = {
       canAcceptDismissRequest: true,
       id: "dynamic-inert-view",
@@ -423,7 +355,7 @@ module("Unit | Service | sheet-registry", function (hooks) {
   });
 
   test("initial layer registration leaves autofocus to the opening lifecycle", function (assert) {
-    const executeAutoFocusOnPresent = sandbox.spy();
+    const executeAutoFocusOnPresent = sinon.spy();
     const controller = {
       canAcceptDismissRequest: true,
       executeAutoFocusOnPresent,
@@ -447,54 +379,65 @@ module("Unit | Service | sheet-registry", function (hooks) {
     }
   });
 
-  test("controller replacement keeps one identity-scoped scroll lock", function (assert) {
-    const view = document.createElement("div");
-    const originalController = {
-      id: "stable-controller-id",
+  test("only the current controller can release a sheet's scroll lock", function (assert) {
+    const original = {
+      id: "stable-id",
       inertOutside: true,
-      view,
+      view: fixedElement,
     };
-    const replacementController = {
-      id: "stable-controller-id",
-      inertOutside: true,
-      view,
-    };
+    const replacement = { ...original };
 
-    registry.register(originalController);
-    registry.register(replacementController);
+    registry.register(original);
+    registry.register(replacement);
+    registry.unregister(original);
 
     assert.strictEqual(
-      registry.scrollLockCount,
-      1,
-      "replacement does not acquire a duplicate body lock"
-    );
-
-    registry.unregister(originalController);
-
-    assert.strictEqual(
-      registry.scrollLockCount,
-      1,
-      "stale cleanup cannot release the replacement's lock"
+      document.body.style.overflow,
+      "hidden",
+      "stale cleanup leaves scrolling locked"
     );
     assert.strictEqual(
-      view.getAttribute("aria-modal"),
+      fixedElement.getAttribute("aria-modal"),
       "true",
-      "stale cleanup cannot alter the replacement's modal semantics"
+      "the replacement stays modal"
     );
 
-    registry.unregister(replacementController);
-
+    registry.unregister(replacement);
     assert.strictEqual(
-      registry.scrollLockCount,
-      0,
-      "the owning controller releases the lock"
+      document.body.style.overflow,
+      "",
+      "the replacement releases the only lock"
     );
   });
 
-  test("re-enables scroll enforcement after closing during resize", function (assert) {
-    const scrollTo = sandbox.stub(window, "scrollTo");
+  test("scrolling stays locked until the last modal sheet releases it", function (assert) {
+    const second = { id: "second", inertOutside: true };
+    registry.register(lockingSheet);
+    registry.register(second);
+    registry.updateInertOutside(second, true);
+    registry.unregister(lockingSheet);
 
-    registry.applyScrollLock();
+    assert.strictEqual(
+      document.body.style.overflow,
+      "hidden",
+      "the second sheet still holds the lock"
+    );
+    registry.updateInertOutside(second, false);
+    assert.strictEqual(
+      document.body.style.overflow,
+      "",
+      "the remaining sheet is no longer modal"
+    );
+    registry.unregister(second);
+  });
+
+  test("re-enables scroll enforcement after closing during resize", function (assert) {
+    const scrollTo = sinon.stub(window, "scrollTo");
+    const clock = sinon.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout"],
+    });
+
+    registry.register(lockingSheet);
     window.dispatchEvent(new Event("resize"));
     window.dispatchEvent(new Event("scroll"));
 
@@ -503,29 +446,29 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "scroll enforcement pauses during the resize"
     );
 
-    registry.removeScrollLock();
+    registry.unregister(lockingSheet);
 
     assert.strictEqual(
-      registry.resizeTimeout,
-      null,
-      "closing clears the pending resize reset"
-    );
-    assert.false(
-      registry.isResizing,
-      "closing clears the transient resize state"
+      clock.countTimers(),
+      0,
+      "closing cancels the resize timer"
     );
 
-    registry.applyScrollLock();
+    const { scrollX, scrollY } = window;
+    registry.register(lockingSheet);
     window.dispatchEvent(new Event("scroll"));
 
     assert.true(
-      scrollTo.calledOnceWithExactly(...registry.savedScrollPosition),
+      scrollTo.calledOnceWithExactly(scrollX, scrollY),
       "the reopened lock immediately restores the saved scroll position"
     );
   });
 
   test("service destruction fully releases an active scroll lock", function (assert) {
-    const scrollTo = sandbox.stub(window, "scrollTo");
+    const scrollTo = sinon.stub(window, "scrollTo");
+    const clock = sinon.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout"],
+    });
     document.body.style.setProperty("overflow", "auto", "important");
     document.body.style.setProperty("padding-right", "5px", "important");
     fixedElement.style.setProperty(
@@ -534,59 +477,33 @@ module("Unit | Service | sheet-registry", function (hooks) {
       "important"
     );
 
-    registry.applyScrollLock();
+    registry.register(lockingSheet);
     window.dispatchEvent(new Event("resize"));
 
     run(() => registry.destroy());
 
+    assertImportantStyles(assert, document.body, {
+      overflow: "auto",
+      "padding-right": "5px",
+    });
+    assertImportantStyles(assert, fixedElement, {
+      "--x-collapsed-scrollbar-thickness": "7px",
+    });
     assert.strictEqual(
-      document.body.style.getPropertyValue("overflow"),
-      "auto",
-      "destruction restores the original body overflow"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("overflow"),
-      "important",
-      "destruction restores the original body overflow priority"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-right"),
-      "5px",
-      "destruction restores the original body right padding"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyPriority("padding-right"),
-      "important",
-      "destruction restores the original body right padding priority"
-    );
-    assert.strictEqual(
-      document.body.style.getPropertyValue("padding-bottom"),
+      document.body.style.paddingBottom,
       "",
-      "destruction removes the body vertical compensation"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyValue("--x-collapsed-scrollbar-thickness"),
-      "7px",
-      "destruction restores the original horizontal compensation"
-    );
-    assert.strictEqual(
-      fixedElement.style.getPropertyPriority(
-        "--x-collapsed-scrollbar-thickness"
-      ),
-      "important",
-      "destruction restores the horizontal compensation priority"
+      "destruction removes the body padding"
     );
     assert.strictEqual(
       fixedElement.style.getPropertyValue("--y-collapsed-scrollbar-thickness"),
       "",
-      "destruction removes the fixed-element vertical compensation"
+      "destruction removes the vertical compensation"
     );
     assert.strictEqual(
-      registry.resizeTimeout,
-      null,
-      "destruction cancels the resize reset"
+      clock.countTimers(),
+      0,
+      "destruction cancels the resize timer"
     );
-    assert.false(registry.isResizing, "destruction clears the resize state");
 
     window.dispatchEvent(new Event("scroll"));
 

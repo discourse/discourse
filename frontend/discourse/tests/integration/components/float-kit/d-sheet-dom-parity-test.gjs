@@ -1726,22 +1726,15 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
 
     const scrollContainer = find("[data-d-sheet~='scroll-container']");
-    const style = getComputedStyle(scrollContainer);
 
     assert.false(
       scrollContainer.dataset.dSheet.split(" ").includes("overscroll-contain"),
       "there is no unconditional vertical containment token"
     );
-    assert.strictEqual(
-      style.overscrollBehaviorX,
-      "contain",
-      "the horizontal swipe axis is contained"
-    );
-    assert.strictEqual(
-      style.overscrollBehaviorY,
-      "auto",
-      "the orthogonal axis retains native overscroll"
-    );
+    assert.dom(scrollContainer).hasStyle({
+      overscrollBehaviorX: "contain",
+      overscrollBehaviorY: "auto",
+    });
   });
 
   test("centered tracks retain effective overshoot when swipe overshoot is disabled", async function (assert) {
@@ -1954,51 +1947,22 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    const horizontalStyle = getComputedStyle(find(".horizontal-view"));
-    const verticalStyle = getComputedStyle(find(".vertical-view"));
-    const leftOvershootStyle = getComputedStyle(find(".left-overshoot"));
-    const rightOvershootStyle = getComputedStyle(find(".right-overshoot"));
+    for (const selector of [".horizontal-view", ".vertical-view"]) {
+      const style = getComputedStyle(find(selector));
+      assert.strictEqual(
+        style.getPropertyValue("--d-sheet-default-top").trim(),
+        "0",
+        `${selector} starts at the top`
+      );
+      assert.strictEqual(
+        style.getPropertyValue("--d-sheet-default-left").trim(),
+        "0",
+        `${selector} starts at the left`
+      );
+    }
 
-    assert.strictEqual(
-      horizontalStyle.getPropertyValue("--d-sheet-default-top").trim(),
-      "0",
-      "the horizontal track starts at the top"
-    );
-    assert.strictEqual(
-      horizontalStyle.getPropertyValue("--d-sheet-default-left").trim(),
-      "0",
-      "the horizontal track starts at the left"
-    );
-    assert.strictEqual(
-      verticalStyle.getPropertyValue("--d-sheet-default-top").trim(),
-      "0",
-      "the vertical track starts at the top"
-    );
-    assert.strictEqual(
-      verticalStyle.getPropertyValue("--d-sheet-default-left").trim(),
-      "0",
-      "the vertical track starts at the left"
-    );
-    assert.strictEqual(
-      leftOvershootStyle.left,
-      "59px",
-      "left overshoot retains its resting inset"
-    );
-    assert.strictEqual(
-      leftOvershootStyle.right,
-      "10px",
-      "left overshoot applies the overshoot inset"
-    );
-    assert.strictEqual(
-      rightOvershootStyle.right,
-      "59px",
-      "right overshoot retains its resting inset"
-    );
-    assert.strictEqual(
-      rightOvershootStyle.left,
-      "10px",
-      "right overshoot applies the overshoot inset"
-    );
+    assert.dom(".left-overshoot").hasStyle({ left: "59px", right: "10px" });
+    assert.dom(".right-overshoot").hasStyle({ right: "59px", left: "10px" });
   });
 
   test("centered back spacers retain their measured size", async function (assert) {
@@ -2017,29 +1981,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    const horizontalStyle = getComputedStyle(find(".horizontal-back-spacer"));
-    const verticalStyle = getComputedStyle(find(".vertical-back-spacer"));
-
-    assert.strictEqual(
-      horizontalStyle.width,
-      "73px",
-      "the horizontal spacer uses the measured travel-axis size"
-    );
-    assert.strictEqual(
-      horizontalStyle.height,
-      "1px",
-      "the horizontal spacer remains one pixel on the cross axis"
-    );
-    assert.strictEqual(
-      verticalStyle.height,
-      "61px",
-      "the vertical spacer uses the measured travel-axis size"
-    );
-    assert.strictEqual(
-      verticalStyle.width,
-      "1px",
-      "the vertical spacer remains one pixel on the cross axis"
-    );
+    assert
+      .dom(".horizontal-back-spacer")
+      .hasStyle({ width: "73px", height: "1px" });
+    assert
+      .dom(".vertical-back-spacer")
+      .hasStyle({ height: "61px", width: "1px" });
   });
 
   test("stack animation suppresses sheet scroll ports without changing snap ownership", async function (assert) {
@@ -2058,24 +2005,11 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    const wrapperStyle = getComputedStyle(find(".stack-special-wrapper"));
-    const scrollerStyle = getComputedStyle(find(".stack-content-scroller"));
-
-    assert.strictEqual(
-      wrapperStyle.overflowX,
-      "clip",
-      "SpecialWrapper scrolling is clipped during stack animation"
-    );
-    assert.strictEqual(
-      scrollerStyle.overflowY,
-      "hidden",
-      "the main Content scroller is hidden during stack animation"
-    );
-    assert.strictEqual(
-      scrollerStyle.scrollSnapType,
-      "y mandatory",
-      "animation-state CSS leaves explicit snap disabling to its owner"
-    );
+    assert.dom(".stack-special-wrapper").hasStyle({ overflowX: "clip" });
+    assert.dom(".stack-content-scroller").hasStyle({
+      overflowY: "hidden",
+      scrollSnapType: "y mandatory",
+    });
   });
 
   test("secondary scroll traps cover transitions for standalone and stacked sheets", async function (assert) {
@@ -2108,55 +2042,13 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    const standaloneStyle = getComputedStyle(
-      find(".standalone-secondary-trap")
-    );
-    const idleStyle = getComputedStyle(find(".idle-secondary-trap"));
-    const passThroughStyle = getComputedStyle(
-      find(".pass-through-secondary-trap")
-    );
-    const stackStyle = getComputedStyle(find(".stack-secondary-trap"));
+    const active = { zIndex: "1", pointerEvents: "auto" };
+    const inactive = { zIndex: "-1", pointerEvents: "none" };
 
-    assert.strictEqual(
-      standaloneStyle.zIndex,
-      "1",
-      "standalone staging raises its containment layer"
-    );
-    assert.strictEqual(
-      standaloneStyle.pointerEvents,
-      "auto",
-      "standalone staging activates the containment layer"
-    );
-    assert.strictEqual(
-      idleStyle.zIndex,
-      "-1",
-      "an idle standalone sheet leaves the containment layer behind content"
-    );
-    assert.strictEqual(
-      idleStyle.pointerEvents,
-      "none",
-      "an idle standalone sheet leaves the containment layer inactive"
-    );
-    assert.strictEqual(
-      passThroughStyle.zIndex,
-      "-1",
-      "pass-through staging leaves the containment layer behind content"
-    );
-    assert.strictEqual(
-      passThroughStyle.pointerEvents,
-      "none",
-      "pass-through staging leaves outside interactions available"
-    );
-    assert.strictEqual(
-      stackStyle.zIndex,
-      "1",
-      "stack staging raises the same containment layer"
-    );
-    assert.strictEqual(
-      stackStyle.pointerEvents,
-      "auto",
-      "stack staging activates the same containment layer"
-    );
+    assert.dom(".standalone-secondary-trap").hasStyle(active);
+    assert.dom(".stack-secondary-trap").hasStyle(active);
+    assert.dom(".idle-secondary-trap").hasStyle(inactive);
+    assert.dom(".pass-through-secondary-trap").hasStyle(inactive);
   });
 
   test("content wrapper anchoring follows the active vertical track", async function (assert) {
@@ -2175,27 +2067,12 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       </template>
     );
 
-    const topTrackStyle = getComputedStyle(find(".top-track-end-placement"));
-    const bottomTrackStyle = getComputedStyle(
-      find(".bottom-track-start-placement")
-    );
-
-    assert.strictEqual(topTrackStyle.top, "59px", "the top track sets top");
-    assert.strictEqual(
-      topTrackStyle.alignItems,
-      "flex-end",
-      "the end placement independently controls alignment"
-    );
-    assert.strictEqual(
-      bottomTrackStyle.bottom,
-      "59px",
-      "the bottom track sets bottom"
-    );
-    assert.strictEqual(
-      bottomTrackStyle.alignItems,
-      "flex-start",
-      "the start placement independently controls alignment"
-    );
+    assert
+      .dom(".top-track-end-placement")
+      .hasStyle({ top: "59px", alignItems: "flex-end" });
+    assert
+      .dom(".bottom-track-start-placement")
+      .hasStyle({ bottom: "59px", alignItems: "flex-start" });
   });
 
   test("sheet structure does not reset consumer margins", async function (assert) {
@@ -2306,49 +2183,53 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
   });
 
   test("each Backdrop owns an independent theme-color overlay", async function (assert) {
-    const themeColorManager = this.owner.lookup("service:theme-color-manager");
-    const overlayUpdates = [];
+    const animations = [];
     const sheet = createBackdropSheet({
       isPresented: true,
+      registerTravelAnimation({ callback }) {
+        animations.push(callback);
+        return () => {};
+      },
     });
-
-    sinon
-      .stub(themeColorManager, "getAndStoreUnderlyingThemeColorAsRGBArray")
-      .returns(true);
-    sinon
-      .stub(themeColorManager, "updateThemeColorDimmingOverlay")
-      .callsFake((options) => {
-        overlayUpdates.push(options);
-        return options;
-      });
-    sinon.stub(themeColorManager, "updateThemeColorDimmingOverlayAlphaValue");
-    sinon.stub(themeColorManager, "removeThemeColorDimmingOverlay");
+    const travelAnimation = { opacity: [0, 0.5] };
     sinon.stub(capabilities, "isWebKit").value(true);
     sinon
       .stub(capabilities, "isStandaloneWithBlackTranslucent")
       .get(() => false);
 
-    await render(
-      <template>
-        <DSheet.Backdrop
-          class="first-dimming-backdrop"
-          @sheet={{sheet}}
-          @themeColorDimming="auto"
-        />
-        <DSheet.Backdrop
-          class="second-dimming-backdrop"
-          @sheet={{sheet}}
-          @themeColorDimming="auto"
-        />
-      </template>
-    );
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = "#fff";
+    document.head.prepend(meta);
+    try {
+      await render(
+        <template>
+          <DSheet.Backdrop
+            style="background-color: black;"
+            @sheet={{sheet}}
+            @themeColorDimming="auto"
+            @travelAnimation={{travelAnimation}}
+          />
+          <DSheet.Backdrop
+            style="background-color: black;"
+            @sheet={{sheet}}
+            @themeColorDimming="auto"
+            @travelAnimation={{travelAnimation}}
+          />
+        </template>
+      );
 
-    assert.strictEqual(overlayUpdates.length, 2, "both overlays register");
-    assert.notStrictEqual(
-      overlayUpdates[0].dimmingOverlayId,
-      overlayUpdates[1].dimmingOverlayId,
-      "sibling Backdrops cannot replace each other's overlay"
-    );
+      for (const animate of animations) {
+        animate(1);
+      }
+      assert.strictEqual(
+        meta.content,
+        "rgb(64,64,64)",
+        "each backdrop halves the brightness"
+      );
+    } finally {
+      meta.remove();
+    }
   });
 
   test("View applies native focus scroll prevention dynamically", async function (assert) {

@@ -396,56 +396,26 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap")).scrollbarWidth,
-      "none",
-      "a trapped axis without overflow hides its scrollbar"
+    assert.dom(".x-trap").hasStyle(
+      {
+        scrollbarWidth: "none",
+        overscrollBehaviorX: "none",
+        overflowX: "auto",
+      },
+      "the structural no-overflow token wins over a conflicting consumer token"
     );
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap-with-overflow")).scrollbarWidth,
-      "auto",
-      "overflow keeps the native scrollbar behavior"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap"), "::before").content,
-      '""',
-      "an x trap without overflow renders the horizontal shim"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".y-trap"), "::after").content,
-      '""',
-      "a y trap without overflow renders the vertical shim"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap-with-overflow"), "::before").content,
-      "none",
-      "overflow on either axis suppresses the horizontal shim"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".y-trap-with-overflow"), "::after").content,
-      "none",
-      "overflow on either axis suppresses the vertical shim"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap")).overscrollBehaviorX,
-      "none",
-      "structural no-overflow wins a colliding positive consumer token"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".y-trap")).overscrollBehaviorY,
-      "none",
-      "a trapped y axis without overflow prevents gesture propagation"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".x-trap")).overflowX,
-      "auto",
-      "a trapped x axis becomes a gesture-capable scroll container"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".y-trap")).overflowY,
-      "auto",
-      "a trapped y axis becomes a gesture-capable scroll container"
-    );
+    assert
+      .dom(".y-trap")
+      .hasStyle({ overscrollBehaviorY: "none", overflowY: "auto" });
+    assert.dom(".x-trap").hasPseudoElementStyle("::before", { content: '""' });
+    assert.dom(".y-trap").hasPseudoElementStyle("::after", { content: '""' });
+    assert
+      .dom(".x-trap-with-overflow")
+      .hasStyle({ scrollbarWidth: "auto" })
+      .hasPseudoElementStyle("::before", { content: "none" });
+    assert
+      .dom(".y-trap-with-overflow")
+      .hasPseudoElementStyle("::after", { content: "none" });
   });
 
   test("sheet animation temporarily disables nested scroll ports", async function (assert) {
@@ -460,17 +430,10 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const style = getComputedStyle(find(".nested-scroll-port"));
-    assert.strictEqual(
-      style.overflowY,
-      "hidden",
-      "the nested scroll port is disabled during sheet animation"
-    );
-    assert.strictEqual(
-      style.overflowAnchor,
-      "none",
-      "the nested scroll port does not anchor during sheet animation"
-    );
+    assert.dom(".nested-scroll-port").hasStyle({
+      overflowY: "hidden",
+      overflowAnchor: "none",
+    });
   });
 
   test("temporarily hidden scrollbars keep their layout space", async function (assert) {
@@ -518,57 +481,34 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    assert.strictEqual(
-      getComputedStyle(find(".animated-horizontal-scroll-port")).paddingBottom,
-      "13px",
-      "sheet animation reserves horizontal scrollbar space"
-    );
-    assert.strictEqual(
-      getComputedStyle(
-        find(".animated-horizontal-scroll-port-without-scrollbar")
-      ).paddingBottom,
-      "0px",
-      "animation does not reserve an intentionally hidden horizontal scrollbar"
-    );
-    assert.strictEqual(
-      getComputedStyle(
-        find(".animated-horizontal-scroll-port-with-null-scrollbar")
-      ).paddingBottom,
-      "0px",
-      "a null scrollbar variant does not reserve horizontal space"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".standalone-animated-horizontal-scroll-port"))
-        .paddingBottom,
-      "13px",
-      "standalone staging reserves horizontal scrollbar space"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".standalone-animated-horizontal-scroll-port"))
-        .overflowX,
-      "hidden",
-      "standalone staging suppresses the nested scroll port"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".animated-vertical-scroll-port")).paddingRight,
-      "13px",
-      "sheet animation reserves vertical scrollbar space"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".disabled-horizontal-scroll-port")).paddingBottom,
-      "13px",
-      "disabled gestures reserve horizontal scrollbar space"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".disabled-vertical-scroll-port")).paddingRight,
-      "13px",
-      "disabled gestures reserve vertical scrollbar space"
-    );
-    assert.strictEqual(
-      getComputedStyle(find(".disabled-rtl-scroll-port")).paddingLeft,
-      "13px",
-      "vertical scrollbar compensation follows writing direction"
-    );
+    assert
+      .dom(".animated-horizontal-scroll-port")
+      .hasStyle({ paddingBottom: "13px" });
+    assert
+      .dom(".animated-horizontal-scroll-port-without-scrollbar")
+      .hasStyle({ paddingBottom: "0px" });
+    assert
+      .dom(".animated-horizontal-scroll-port-with-null-scrollbar")
+      .hasStyle({ paddingBottom: "0px" });
+    assert.dom(".standalone-animated-horizontal-scroll-port").hasStyle({
+      paddingBottom: "13px",
+      overflowX: "hidden",
+    });
+    assert
+      .dom(".animated-vertical-scroll-port")
+      .hasStyle({ paddingRight: "13px" });
+    assert
+      .dom(".disabled-horizontal-scroll-port")
+      .hasStyle({ paddingBottom: "13px" });
+    assert
+      .dom(".disabled-vertical-scroll-port")
+      .hasStyle({ paddingRight: "13px" });
+    assert
+      .dom(".disabled-rtl-scroll-port")
+      .hasStyle(
+        { paddingLeft: "13px" },
+        "vertical scrollbar compensation follows writing direction"
+      );
   });
 
   test("observes the view, content, and spacers for overflow changes", async function (assert) {
@@ -584,22 +524,17 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    assert.true(
-      this.observedElements.has(find("[data-d-scroll~='scroll-container']")),
-      "the scroll container is observed"
-    );
-    assert.true(
-      this.observedElements.has(find("[data-d-scroll~='content']")),
-      "the content is observed"
-    );
-    assert.true(
-      this.observedElements.has(find("[data-d-scroll~='start-spacer']")),
-      "the start spacer is observed"
-    );
-    assert.true(
-      this.observedElements.has(find("[data-d-scroll~='end-spacer']")),
-      "the end spacer is observed"
-    );
+    for (const token of [
+      "scroll-container",
+      "content",
+      "start-spacer",
+      "end-spacer",
+    ]) {
+      assert.true(
+        this.observedElements.has(find(`[data-d-scroll~='${token}']`)),
+        `${token} is observed`
+      );
+    }
   });
 
   test("keeps gesture overshoot independent from gesture trapping", async function (assert) {
@@ -629,19 +564,12 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     assert
       .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
       .doesNotExist("the y axis remains untrapped");
-    const scrollContainerStyle = getComputedStyle(
-      find("[data-d-scroll~='scroll-container']")
-    );
-    assert.strictEqual(
-      scrollContainerStyle.overscrollBehaviorY,
-      "none",
-      "overshoot is disabled on the scroll axis"
-    );
-    assert.strictEqual(
-      scrollContainerStyle.overscrollBehaviorX,
-      "auto",
-      "the cross axis keeps its native overshoot behavior"
-    );
+    assert
+      .dom("[data-d-scroll~='scroll-container']")
+      .hasStyle(
+        { overscrollBehaviorY: "none", overscrollBehaviorX: "auto" },
+        "overshoot is disabled only on the scroll axis"
+      );
   });
 
   test("disables the native scroll gesture outside auto mode", async function (assert) {
@@ -875,26 +803,13 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const startSpyStyle = getComputedStyle(
-      find("[data-d-scroll~='spy-start']")
-    );
-    const endSpyStyle = getComputedStyle(find("[data-d-scroll~='spy-end']"));
-
-    assert.strictEqual(
-      startSpyStyle.gridColumnStart,
-      "-1",
-      "the start spy occupies the final explicit grid line"
-    );
-    assert.strictEqual(
-      endSpyStyle.gridColumnStart,
-      "auto",
-      "the end spy auto-places at the opposing edge"
-    );
-    assert.strictEqual(
-      endSpyStyle.marginLeft,
-      "-2px",
-      "the end spy overlaps the edge by two pixels"
-    );
+    assert
+      .dom("[data-d-scroll~='spy-start']")
+      .hasStyle({ gridColumnStart: "-1" });
+    assert.dom("[data-d-scroll~='spy-end']").hasStyle({
+      gridColumnStart: "auto",
+      marginLeft: "-2px",
+    });
   });
 
   test("keeps controller configuration in sync with view arguments", async function (assert) {
@@ -1079,8 +994,10 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
   test("owns the document scroll listener while page scrolling", async function (assert) {
     const pageScroll = tracked(false);
-    this.scrollEvents = [];
-    this.handleScroll = (event) => this.scrollEvents.push(event);
+    const onScroll = sinon.spy();
+    const view = "[data-d-scroll~='view']";
+    const container = "[data-d-scroll~='scroll-container']";
+    const spacer = "[data-d-scroll~='start-spacer']";
 
     await render(
       <template>
@@ -1088,7 +1005,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
           <DSheet.Scroll.View
             style="height: 100px;"
             @controller={{scroll}}
-            @onScroll={{this.handleScroll}}
+            @onScroll={{onScroll}}
             @pageScroll={{pageScroll.value}}
             @safeArea="none"
             @scrollAnchoring={{false}}
@@ -1105,124 +1022,62 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     );
 
     document.dispatchEvent(new Event("scroll"));
-    assert.strictEqual(
-      this.scrollEvents.length,
-      0,
-      "document scrolling is ignored when page scrolling is disabled"
-    );
+    assert.false(onScroll.called, "local scrolling ignores document events");
 
-    const initialDocumentStyle = {
-      overflowAnchor: getComputedStyle(document.documentElement).overflowAnchor,
-      overscrollBehaviorY: getComputedStyle(document.documentElement)
-        .overscrollBehaviorY,
-      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
-      scrollSnapType: getComputedStyle(document.documentElement).scrollSnapType,
-    };
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='view']")).height,
-      "100px",
-      "local scrolling preserves the consumer's view height"
-    );
+    const root = document.documentElement;
+    const {
+      overflowAnchor,
+      overscrollBehaviorY,
+      scrollBehavior,
+      scrollSnapType,
+    } = getComputedStyle(root);
+    assert.dom(view).hasStyle({ height: "100px" });
 
     pageScroll.value = true;
     await settled();
 
+    assert.dom(`${view}[data-d-scroll~='page-scroll']`).exists();
     assert
-      .dom("[data-d-scroll~='view'][data-d-scroll~='page-scroll']")
-      .exists("the view exposes native page-scroll layout state");
-    assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='page-scroll']")
-      .exists("the scroll container exposes native page-scroll layout state");
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='scroll-container']")).overflowY,
-      "visible",
-      "native page scrolling removes the internal overflow port"
-    );
+      .dom(`${container}[data-d-scroll~='page-scroll']`)
+      .hasStyle({ overflowY: "visible" });
     assert.notStrictEqual(
-      getComputedStyle(find("[data-d-scroll~='view']")).height,
+      getComputedStyle(find(view)).height,
       "100px",
       "native page scrolling lets the view grow with its content"
     );
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='start-spacer']")).width,
-      "0px",
-      "native page scrolling collapses the safe-area spacer"
-    );
-    assert.strictEqual(
-      getComputedStyle(document.documentElement).overscrollBehaviorY,
-      "none",
-      "native page scrolling applies overshoot behavior to the page"
-    );
-    assert.strictEqual(
-      getComputedStyle(document.documentElement).scrollBehavior,
-      "auto",
-      "native page scrolling applies animation behavior to the page"
-    );
-    assert.strictEqual(
-      getComputedStyle(document.documentElement).overflowAnchor,
-      "none",
-      "native page scrolling applies anchoring behavior to the page"
-    );
-    assert.strictEqual(
-      getComputedStyle(document.documentElement).scrollSnapType,
-      "y mandatory",
-      "native page scrolling applies snap behavior to the page"
-    );
+    assert.dom(spacer).hasStyle({ width: "0px" });
+    assert.dom(root).hasStyle({
+      overflowAnchor: "none",
+      overscrollBehaviorY: "none",
+      scrollBehavior: "auto",
+      scrollSnapType: "y mandatory",
+    });
 
     const pageScrollEvent = new Event("scroll");
     document.dispatchEvent(pageScrollEvent);
-
-    assert.strictEqual(
-      this.scrollEvents.length,
-      1,
+    assert.true(
+      onScroll.calledOnce,
       "document scrolling invokes onScroll once"
     );
-    assert.strictEqual(
-      this.scrollEvents[0].nativeEvent,
-      pageScrollEvent,
-      "onScroll receives the document scroll event"
-    );
+    assert.strictEqual(onScroll.firstCall.args[0].nativeEvent, pageScrollEvent);
 
     pageScroll.value = false;
     await settled();
 
+    assert.dom(`${view}[data-d-scroll~='page-scroll']`).doesNotExist();
+    assert.dom(container).hasStyle({ overflowY: "auto" });
+    assert.dom(view).hasStyle({ height: "100px" });
+    assert.dom(spacer).hasStyle({ width: "1px" });
     assert
-      .dom("[data-d-scroll~='view'][data-d-scroll~='page-scroll']")
-      .doesNotExist("disabling page scrolling restores the local layout");
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='scroll-container']")).overflowY,
-      "auto",
-      "disabling page scrolling restores the internal overflow port"
-    );
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='view']")).height,
-      "100px",
-      "disabling page scrolling restores the consumer's view height"
-    );
-    assert.strictEqual(
-      getComputedStyle(find("[data-d-scroll~='start-spacer']")).width,
-      "1px",
-      "disabling page scrolling restores the safe-area spacer geometry"
-    );
-    assert.deepEqual(
-      {
-        overflowAnchor: getComputedStyle(document.documentElement)
-          .overflowAnchor,
-        overscrollBehaviorY: getComputedStyle(document.documentElement)
-          .overscrollBehaviorY,
-        scrollBehavior: getComputedStyle(document.documentElement)
-          .scrollBehavior,
-        scrollSnapType: getComputedStyle(document.documentElement)
-          .scrollSnapType,
-      },
-      initialDocumentStyle,
-      "disabling page scrolling restores the document's scroll styles"
-    );
-    document.dispatchEvent(new Event("scroll"));
+      .dom(root)
+      .hasStyle(
+        { overflowAnchor, overscrollBehaviorY, scrollBehavior, scrollSnapType },
+        "disabling page scrolling restores the document's scroll styles"
+      );
 
-    assert.strictEqual(
-      this.scrollEvents.length,
-      1,
+    document.dispatchEvent(new Event("scroll"));
+    assert.true(
+      onScroll.calledOnce,
       "disabling page scrolling removes the document listener"
     );
   });
