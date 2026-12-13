@@ -31,7 +31,10 @@ export default class DDefaultToast extends Component<DDefaultToastSignature> {
   }
 
   get progress() {
-    if (this.args.toast?.options.autoClose) {
+    if (
+      this.args.toast?.options.autoClose &&
+      this.args.toast.options.showProgressBar
+    ) {
       return this.args;
     }
   }
@@ -52,29 +55,18 @@ export default class DDefaultToast extends Component<DDefaultToastSignature> {
         "fk-d-default-toast"
         (concat "-" (or this.data.theme "default"))
         (if this.data.theme (concat "fk-d-default-toast--" this.data.theme))
-        (if
-          this.progress.toast.options.showProgressBar
-          "fk-d-default-toast--has-progress"
-        )
+        (if this.progress "fk-d-default-toast--has-progress")
       }}
       ...attributes
     >
       {{#if this.progress}}
-        {{#if this.progress.toast.options.showProgressBar}}
-          <div class="fk-d-default-toast__progress-wrapper">
-            <div
-              class="fk-d-default-toast__progress-bar"
-              style={{this.progress.progressBarStyle}}
-              {{on "animationend" this.progress.onProgressComplete}}
-            ></div>
-          </div>
-        {{else}}
+        <div class="fk-d-default-toast__progress-wrapper">
           <div
-            class="fk-d-default-toast__progress-bar --hidden"
+            class="fk-d-default-toast__progress-bar"
             style={{this.progress.progressBarStyle}}
             {{on "animationend" this.progress.onProgressComplete}}
           ></div>
-        {{/if}}
+        </div>
       {{/if}}
 
       {{#if this.showCloseButton}}

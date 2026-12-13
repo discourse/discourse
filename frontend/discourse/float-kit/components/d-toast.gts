@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import type { ComponentLike } from "@glint/template";
 import { modifier } from "ember-modifier";
+import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSheetUntyped from "./d-sheet.js";
@@ -139,6 +140,11 @@ export default class DToast extends Component<DToastSignature> {
     );
   }
 
+  get needsHiddenTimer() {
+    const { autoClose, component, showProgressBar } = this.args.toast.options;
+    return autoClose && (!showProgressBar || component !== DDefaultToast);
+  }
+
   get progressBarStyle() {
     const styles = [
       `animation-duration: ${this.args.toast.duration}ms`,
@@ -250,6 +256,13 @@ export default class DToast extends Component<DToastSignature> {
                 {{on "pointerup" this.handleTouch}}
                 {{on "pointercancel" this.handleTouch}}
               >
+                {{#if this.needsHiddenTimer}}
+                  <div
+                    class="fk-d-default-toast__progress-bar --hidden"
+                    style={{this.progressBarStyle}}
+                    {{on "animationend" this.handleProgressComplete}}
+                  ></div>
+                {{/if}}
                 <@toast.options.component
                   style={{this.clampingStyles}}
                   @close={{sheet.requestDismiss}}

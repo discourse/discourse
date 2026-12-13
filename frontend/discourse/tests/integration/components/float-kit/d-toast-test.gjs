@@ -25,6 +25,33 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
       .includesText("Saved", "the toast renders on the top track");
   });
 
+  test("a custom body can auto-close without rendering a progress bar", async function (assert) {
+    const Body = <template>
+      <div ...attributes>{{@data.message}}</div>
+    </template>;
+    const toasts = this.owner.lookup("service:toasts");
+    toasts.show({
+      component: Body,
+      data: { message: "Saved" },
+      duration: "extra-long",
+    });
+
+    await render(<template><DToasts /></template>);
+    await waitFor(".d-toast[data-d-sheet~='staging-none']", { timeout: 3000 });
+    assert.dom(".d-toast").includesText("Saved", "the custom body is visible");
+
+    await triggerEvent(".fk-d-default-toast__progress-bar", "animationend", {
+      animationName: "d-toast-progress",
+    });
+    assert
+      .dom(".d-toast__inner-content")
+      .hasAttribute(
+        "data-presented",
+        "false",
+        "the timer dismisses the custom body"
+      );
+  });
+
   test("a paused progress bar cannot dismiss a toast", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
     toasts.success({ data: { message: "Saved" }, duration: "extra-long" });
