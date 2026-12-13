@@ -74,23 +74,34 @@ module("Unit | Lib | float-kit | focus-containment", function (hooks) {
     assert.dom(last).isFocused("Shift+Tab wraps to the last visible button");
   });
 
-  test("cleanup cancels a deferred focus wrap", function (assert) {
+  test("wrapping a single tab stop preserves a newer focus choice", function (assert) {
     const frames = stubAnimationFrames();
-    const focus = sinon.spy(button, "focus");
+    const [before, after] = containment.guardElements;
+    button.focus();
 
-    button.dispatchEvent(
-      new FocusEvent("focusout", {
-        bubbles: true,
-        relatedTarget: containment.guardElements[1],
-      })
-    );
+    after.focus();
+    assert.dom(button).isFocused("Tab wraps to the only button");
+    before.focus();
+    assert.dom(button).isFocused("Shift+Tab wraps to the only button");
 
-    assert.strictEqual(frames.size, 1, "focus wrapping waits for one frame");
+    const next = document.createElement("button");
+    root.append(next);
+    next.focus();
+    frames.flush();
+    assert.dom(next).isFocused("the next frame leaves the new control focused");
+  });
 
+  test("cleanup removes the guards and releases focus", function (assert) {
+    const outside = document.createElement("input");
+    root.after(outside);
+    button.focus();
     containment.cleanup();
 
-    assert.strictEqual(frames.size, 0, "cleanup cancels the pending frame");
-    assert.false(focus.called, "cleaned-up containment cannot reclaim focus");
+    outside.focus();
+    assert.dom(outside).isFocused();
+    for (const guard of containment.guardElements) {
+      assert.false(guard.isConnected);
+    }
   });
 
   test("ignores the temporary DScroll focus clone", function (assert) {

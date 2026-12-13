@@ -37,7 +37,6 @@ export default function setupFocusContainment({
     roots.includes(element) || (contains(element) && isFocusable(element));
   const fallback = viewElement ?? roots[0];
   const directions = new Map<EventTarget | null, -1 | 1>();
-  const focusFrames = new Set<number>();
 
   const guardElements = roots.flatMap((rootElement) => {
     const before = createGuard();
@@ -102,20 +101,10 @@ export default function setupFocusContainment({
       return;
     }
 
-    const target = candidates[index];
-    if (!target) {
+    // With only one tab stop, focusin on the guard restores it.
+    if (index === -1) {
       tryFocus(fallback);
-      return;
     }
-
-    // A single tab stop can only regain focus after the guard has received it.
-    event.preventDefault();
-    event.stopPropagation();
-    const frame = requestAnimationFrame(() => {
-      focusFrames.delete(frame);
-      tryFocus(target);
-    });
-    focusFrames.add(frame);
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -141,10 +130,6 @@ export default function setupFocusContainment({
     guardElements,
     cleanup() {
       listeners.abort();
-      for (const frame of focusFrames) {
-        cancelAnimationFrame(frame);
-      }
-      focusFrames.clear();
       for (const guard of guardElements) {
         guard.remove();
       }
