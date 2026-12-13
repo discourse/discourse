@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
@@ -27,7 +28,7 @@ export interface DDateInputDate {
 type DateArg = DDateInputDate | Date | string | null | undefined;
 
 interface DateInputPicker {
-  setDate(date: DDateInputDate | null, preventOnSelect?: boolean): void;
+  setDate(date: DateArg, preventOnSelect?: boolean): void;
   setMinDate(date: DateArg): void;
   destroy(): void;
 }
@@ -109,7 +110,11 @@ function parseDate(date: DateArg) {
 
 // Pikaday shows the browser-local day, so keep the date's own calendar day.
 function toPikadayDate(date: DateArg) {
-  return parseDate(date).local(true).toDate();
+  return date ? parseDate(date).local(true).toDate() : null;
+}
+
+function toIsoDay(date: DateArg) {
+  return date ? parseDate(date).format("YYYY-MM-DD") : "";
 }
 
 function toggleHasValueClass(input: HTMLInputElement, value: string) {
@@ -125,7 +130,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
   useNativePicker = this.args.useNativePicker ?? isInputDateSupported();
 
-  // Mount-only, as syncPicker applies later changes to the args.
+  // Mount-only, as syncPicker applies the args.
   setupPicker = modifier((element: HTMLElement) => {
     let destroyed = false;
 
@@ -136,33 +141,26 @@ export default class DDateInput extends Component<DDateInputSignature> {
         return;
       }
 
-      this.#picker = picker;
-
-      if (this.args.date) {
-        picker.setDate(parseDate(this.args.date), true);
-      }
+      this.#picker.value = picker;
     });
 
     return () => {
       destroyed = true;
-      this.#picker?.destroy();
-      this.#picker = null;
+      this.#picker.value?.destroy();
     };
   });
 
   syncPicker = modifier(
     (_element: HTMLElement, [date, relativeDate]: [DateArg, DateArg]) => {
-      if (!this.#picker) {
-        return;
-      }
+      const picker = this.#picker.value;
 
-      // Pikaday clamps the date to the current minimum.
-      this.#picker.setMinDate(relativeDate);
-      this.#picker.setDate(date ? parseDate(date) : null, true);
+      // Set the minimum first, as Pikaday clamps the date to it.
+      picker?.setMinDate(relativeDate);
+      picker?.setDate(date, true);
     }
   );
 
-  #picker: DateInputPicker | null = null;
+  #picker = tracked<DateInputPicker | null>(null);
 
   get placeholder() {
     if (this.args.placeholder) {
@@ -191,7 +189,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
 
-    // Pikaday parses committed calendar edits with the format.
+    // Pikaday reports committed calendar edits via onSelect, so only forward clears.
     if (this.useNativePicker || !input.value) {
       this.#handleSelection(input.value);
     }
@@ -213,7 +211,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
   ): Promise<DateInputPicker> {
     const { default: Pikaday } = await waitForPromise(import("pikaday"));
 
-    const defaultOptions = {
+    const picker = new Pikaday({
       field: element.querySelector(".date-picker"),
       container: container || element.querySelector(".picker-container"),
       bound: container === null,
@@ -226,19 +224,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysShort(),
       },
-      minDate: this.args.relativeDate
-        ? toPikadayDate(this.args.relativeDate)
-        : undefined,
       onSelect: (date: Date) => this.#handleSelection(date),
-    };
-
-    const picker = new Pikaday(defaultOptions);
+    });
 
     return {
       setDate: (date, preventOnSelect) =>
-        picker.setDate(date ? toPikadayDate(date) : null, preventOnSelect),
-      setMinDate: (date) =>
-        picker.setMinDate(date ? toPikadayDate(date) : null),
+        picker.setDate(toPikadayDate(date), preventOnSelect),
+      setMinDate: (date) => picker.setMinDate(toPikadayDate(date)),
       destroy: () => picker.destroy(),
     };
   }
@@ -252,13 +244,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
     )!;
     input.onchange = () => this.#handleSelection(input.value);
 
-    const picker: DateInputPicker = {
+    return Promise.resolve({
       setDate: (date) => {
-        input.value = date ? parseDate(date).format("YYYY-MM-DD") : "";
+        input.value = toIsoDay(date);
         toggleHasValueClass(input, input.value);
       },
       setMinDate: (date) => {
-        const min = date ? parseDate(date).format("YYYY-MM-DD") : "";
+        const min = toIsoDay(date);
 
         // Assigning `min`, even to its current value, resets the browser's
         // in-progress segment typing, so a year typed digit by digit would be
@@ -268,13 +260,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         }
       },
       destroy: () => {},
-    };
-
-    if (this.args.relativeDate) {
-      picker.setMinDate(this.args.relativeDate);
-    }
-
-    return Promise.resolve(picker);
+    });
   }
 
   #handleSelection(value: Date | string) {

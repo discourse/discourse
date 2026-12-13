@@ -1,11 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import {
-  fillIn,
-  render,
-  rerender,
-  settled,
-  triggerEvent,
-} from "@ember/test-helpers";
+import { fillIn, render, rerender, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
@@ -75,14 +69,14 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("min", "2019-01-20", "the bound is applied on load");
 
     relativeDate.value = moment("2019-01-25");
-    await settled();
+    await rerender();
 
     assert
       .dom(".date-picker")
       .hasAttribute("min", "2019-01-25", "the bound tracks the relative date");
 
     relativeDate.value = null;
-    await settled();
+    await rerender();
 
     assert
       .dom(".date-picker")
@@ -96,7 +90,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert.dom(".date-picker").hasValue("2019-01-29");
 
     date.value = null;
-    await settled();
+    await rerender();
 
     assert.dom(".date-picker").hasNoValue();
   });
@@ -110,6 +104,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
           @id="wrapper"
           @inputId="input"
           @name="post-date"
+          @tabindex={{3}}
         />
       </template>
     );
@@ -118,7 +113,8 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert
       .dom(".date-picker#input")
       .hasAttribute("aria-label", "Post date")
-      .hasAttribute("name", "post-date");
+      .hasAttribute("name", "post-date")
+      .hasAttribute("tabindex", "3");
   });
 
   test("shows the date in the calendar's format", async function (assert) {
@@ -127,7 +123,6 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
         <DDateInput
           @date={{DEFAULT_DATE}}
           @format="DD/MM/YYYY"
-          @tabindex={{3}}
           @useNativePicker={{false}}
         />
       </template>
@@ -136,7 +131,6 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert
       .dom(".date-picker")
       .hasAttribute("type", "text")
-      .hasAttribute("tabindex", "3")
       .hasValue("29/01/2019");
   });
 
@@ -158,25 +152,6 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await fillIn(".date-picker", "");
 
     assert.deepEqual(changes, ["2025-04-03", undefined]);
-  });
-
-  test("shows the calendar date in timezone of input timestamp", async function (assert) {
-    const date = tracked(moment.tz("2023-05-05T01:00:00", "ETC/GMT-12"));
-
-    await render(
-      <template>
-        <DDateInput
-          @date={{date.value}}
-          @format="YYYY-MM-DD"
-          @useNativePicker={{false}}
-        />
-      </template>
-    );
-    assert.dom(".date-picker").hasValue("2023-05-05");
-
-    date.value = moment.tz("2023-05-05T23:00:00", "ETC/GMT+12");
-    await rerender();
-    assert.dom(".date-picker").hasValue("2023-05-05");
   });
 
   test("applies a lowered relative date before the new date", async function (assert) {
@@ -202,14 +177,26 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
   });
 
   test("always shows date in timezone of input timestamp", async function (assert) {
-    const date = tracked(moment.tz("2023-05-05T10:00:00", "ETC/GMT-12"));
+    const date = tracked(moment.tz("2023-05-05T01:00:00", "ETC/GMT-12"));
 
-    await render(<template><DDateInput @date={{date.value}} /></template>);
-    assert.dom(".date-picker").hasValue("2023-05-05");
+    await render(
+      <template>
+        <DDateInput class="native" @date={{date.value}} />
+        <DDateInput
+          class="calendar"
+          @date={{date.value}}
+          @format="YYYY-MM-DD"
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+    assert.dom(".native .date-picker").hasValue("2023-05-05");
+    assert.dom(".calendar .date-picker").hasValue("2023-05-05");
 
-    date.value = moment.tz("2023-05-05T10:00:00", "ETC/GMT+12");
+    date.value = moment.tz("2023-05-05T23:00:00", "ETC/GMT+12");
     await rerender();
-    assert.dom(".date-picker").hasValue("2023-05-05");
+    assert.dom(".native .date-picker").hasValue("2023-05-05");
+    assert.dom(".calendar .date-picker").hasValue("2023-05-05");
   });
 
   test("shows a sample date placeholder on Android", async function (assert) {
