@@ -175,29 +175,30 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
 
     const controlledSheetId =
       find(".open-nested").getAttribute("aria-controls");
-    const nestedRegistration = [...sheetLayerStore.rootsByComponentId].find(
-      ([componentId, root]) =>
-        componentId !== "registered-parent-stack" &&
-        root.sheet.id === controlledSheetId
-    );
+    await click(".open-nested");
+    await waitForSheetOpen({ count: 2 });
 
+    const previousController = sheetLayerStore.findContainingSheet(
+      find(".close-nested")
+    );
+    const nestedRoot = previousController.rootComponent;
+    const { componentId } = nestedRoot.args;
+    assert.strictEqual(
+      previousController.id,
+      controlledSheetId,
+      "the trigger opens its target"
+    );
     assert.notStrictEqual(
-      nestedRegistration,
-      undefined,
-      "the nested trigger resolves a registered root"
+      componentId,
+      "registered-parent-stack",
+      "the nested sheet has its own ID"
     );
-
-    const [componentId, nestedRoot] = nestedRegistration;
-    const previousController = nestedRoot.sheet;
-
     assert.strictEqual(
       sheetLayerStore.getRootByComponentId(componentId),
       nestedRoot,
       "the nested component ID resolves through sheet-layer-store"
     );
 
-    await click(".open-nested");
-    await waitForSheetOpen({ count: 2 });
     await click(".close-nested");
     await waitFor(".d-stack__view", { count: 1, timeout: 5000 });
 

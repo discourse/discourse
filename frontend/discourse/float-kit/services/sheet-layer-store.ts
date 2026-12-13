@@ -53,9 +53,6 @@ const inertRefCounts = new WeakMap<Element, number>();
 
 /** Coordinates focus and dismissal across sheets and related floating layers. */
 export default class SheetLayerStore extends Service {
-  /** Mounted roots addressable by a trigger outside the sheet. */
-  rootsByComponentId = new Map<string, Root>();
-
   #pendingInertUpdate?: {
     task: ReturnType<typeof schedule>;
     focusTarget?: Controller;
@@ -70,6 +67,7 @@ export default class SheetLayerStore extends Service {
   #focusContainmentCleanup: (() => void) | null = null;
   #focusContainmentLastElement: Element | null = null;
   #controllers = new Map<string, Controller>();
+  #rootsByComponentId = new Map<string, Root>();
   #pointerDownOnBody = false;
   #protectedRootElements = new Set<Element>();
   #globalListeners: AbortController | null = null;
@@ -152,32 +150,19 @@ export default class SheetLayerStore extends Service {
 
   /** Make a root available to external triggers. */
   registerRoot(componentId: string, rootComponent: Root): void {
-    if (!componentId) {
-      return;
-    }
-
-    this.rootsByComponentId.set(componentId, rootComponent);
+    this.#rootsByComponentId.set(componentId, rootComponent);
   }
 
   /** Remove a root without disturbing a replacement using the same ID. */
-  unregisterRoot(componentId: string, rootComponent?: Root): void {
-    if (!componentId) {
-      return;
+  unregisterRoot(componentId: string, rootComponent: Root): void {
+    if (this.#rootsByComponentId.get(componentId) === rootComponent) {
+      this.#rootsByComponentId.delete(componentId);
     }
-
-    if (
-      rootComponent &&
-      this.rootsByComponentId.get(componentId) !== rootComponent
-    ) {
-      return;
-    }
-
-    this.rootsByComponentId.delete(componentId);
   }
 
   /** Look up a root by its public component ID. */
   getRootByComponentId(componentId: string): Root | undefined {
-    return this.rootsByComponentId.get(componentId);
+    return this.#rootsByComponentId.get(componentId);
   }
 
   /** Allow a portaled layer to receive focus while the sheet is modal. */
