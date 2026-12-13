@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { find, render, settled, waitFor } from "@ember/test-helpers";
+import { click, find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DScroll from "discourse/float-kit/components/d-scroll";
@@ -1270,6 +1270,40 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       focusEvent,
       "the callback receives the native focus event"
     );
+  });
+
+  test("a custom trigger forwards a relative scroll and respects cancellation", async function (assert) {
+    const scrollBy = sinon.spy();
+    const onClick = sinon.spy();
+    let enabled = true;
+    const onPress = ({ changeDefault }) => {
+      changeDefault({ runAction: enabled });
+    };
+
+    await render(
+      <template>
+        <DScroll.Trigger
+          @action={{hash type="scroll-by" progress=0.5}}
+          @asChild={{true}}
+          @controller={{hash scrollBy=scrollBy}}
+          @onClick={{onClick}}
+          @onPress={{onPress}}
+          as |trigger|
+        >
+          <button type="button" {{on "click" trigger.handlePress}}>More</button>
+        </DScroll.Trigger>
+      </template>
+    );
+
+    assert.dom("button").exists({ count: 1 });
+    await click("button");
+    assert.true(scrollBy.calledOnceWith(sinon.match({ progress: 0.5 })));
+    assert.false(onClick.called);
+
+    enabled = false;
+    await click("button");
+    assert.true(scrollBy.calledOnce, "the cancelled press does not scroll");
+    assert.true(onClick.calledOnce, "the caller handles the cancelled press");
   });
 
   test("scroll triggers focus before running an action", async function (assert) {
