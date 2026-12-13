@@ -1938,6 +1938,29 @@ RSpec.describe ApplicationController do
     end
   end
 
+  describe "record invalid errors" do
+    fab!(:admin)
+
+    it "are in the user's language" do
+      SiteSetting.default_locale = "de"
+      sign_in(admin)
+
+      post "/admin/customize/watched_words.json",
+           params: {
+             action_key: "block",
+             words: ["a" * 101],
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["error_type"]).to eq("record_invalid")
+      expect(response.parsed_body["errors"]).to include(
+        I18n.with_locale(:de) do
+          WatchedWord.new(word: "a" * 101).tap(&:valid?).errors.full_messages_for(:word).first
+        end,
+      )
+    end
+  end
+
   describe "Discourse-Rate-Limit-Error-Code header" do
     fab!(:admin)
 
