@@ -88,6 +88,17 @@ export default class DDatePicker extends Component {
   #syncPickerBounds(picker, initialize) {
     const minDateTime = this.minDate?.getTime() ?? null;
     const maxDateTime = this.maxDate?.getTime() ?? null;
+
+    // The picker constructor discards both bounds when the range is inverted.
+    if (
+      initialize &&
+      minDateTime !== null &&
+      maxDateTime !== null &&
+      minDateTime > maxDateTime
+    ) {
+      return false;
+    }
+
     const minChanged = !initialize && minDateTime !== this.#pickerMinDateTime;
     const maxChanged = !initialize && maxDateTime !== this.#pickerMaxDateTime;
 

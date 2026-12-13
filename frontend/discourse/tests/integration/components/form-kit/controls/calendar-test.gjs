@@ -616,6 +616,27 @@ module(
         .exists("disables days past the new maximum");
     });
 
+    test("expanded picker restores the minimum when the maximum makes the range valid", async function (assert) {
+      const validation = tracked(
+        "dateAfterOrEqual:2050-07-15|dateBeforeOrEqual:2049-12-31"
+      );
+
+      await render(
+        <template><CalendarForm @validation={{validation.value}} /></template>
+      );
+
+      validation.value =
+        "dateAfterOrEqual:2050-07-15|dateBeforeOrEqual:2050-12-31";
+      await rerender();
+
+      assert
+        .dom('td.is-disabled > [data-pika-day="14"][data-pika-month="6"]')
+        .exists("disables the day before the minimum");
+      assert
+        .dom('td:not(.is-disabled) > [data-pika-day="15"][data-pika-month="6"]')
+        .exists("allows the minimum day");
+    });
+
     test("dateAfterOrEqual validation when entering a time without a date", async function (assert) {
       const date = moment().add(1, "day");
       const validation = `dateAfterOrEqual:${date.format("YYYY-MM-DD")}`;
