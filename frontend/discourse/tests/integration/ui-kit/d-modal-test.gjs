@@ -378,6 +378,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
         <DModal @inline={{true}}>
           <:body>
             <input class="body-input" type="text" />
+            <input aria-autocomplete="list" class="plain-input" type="text" />
           </:body>
           <:footer>
             <DButton
@@ -397,6 +398,13 @@ module("Integration | ui-kit | DModal", function (hooks) {
     await triggerKeyEvent(".body-input", "keydown", "Enter");
 
     assert.true(actionCalled, "pressing enter triggers the default button");
+
+    // `aria-autocomplete` alone doesn't make a field a select's search.
+    actionCalled = false;
+    await focus(".plain-input");
+    await triggerKeyEvent(".plain-input", "keydown", "Enter");
+
+    assert.true(actionCalled, "an input with `aria-autocomplete` submits too");
   });
 
   test("enter with nothing focusable in the body is left to the autofocused button", async function (assert) {
@@ -1214,19 +1222,25 @@ module("Integration | ui-kit | DModal", function (hooks) {
       );
     });
 
-    test("a plain text field with text does not hold Escape", async function (assert) {
+    test("a plain text field with text does not hold Escape, with or without `aria-autocomplete`", async function (assert) {
       await render(
         <template>
           <DModal @closeModal={{this.closeModal}} @inline={{true}}>
-            <:body><input class="plain" type="text" /></:body>
+            <:body>
+              <input class="plain" type="text" />
+              <input aria-autocomplete="list" class="plain-ac" type="text" />
+            </:body>
           </DModal>
         </template>
       );
 
       await fillIn(".plain", "draft");
       await triggerKeyEvent(".plain", "keydown", "Escape");
+      assert.strictEqual(this.closed, 1, "a plain field");
 
-      assert.strictEqual(this.closed, 1);
+      await fillIn(".plain-ac", "draft");
+      await triggerKeyEvent(".plain-ac", "keydown", "Escape");
+      assert.strictEqual(this.closed, 2, "a field with `aria-autocomplete`");
     });
 
     test("Escape during IME composition does not close the modal", async function (assert) {

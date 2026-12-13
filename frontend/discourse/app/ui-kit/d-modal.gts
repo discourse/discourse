@@ -566,9 +566,12 @@ export default class DModal extends Component<DModalSignature> {
     ) {
       return null;
     }
-    // A search with no listbox (one that matched nothing, or is below a minimum length) still
-    // owns its keys.
-    if (field.getAttribute("role") !== "combobox") {
+    // A select's search with no listbox (one that matched nothing, or is below a minimum
+    // length) still owns its keys.
+    if (
+      field.classList.contains("d-select__input") &&
+      field.getAttribute("role") !== "combobox"
+    ) {
       return field;
     }
 
