@@ -14,8 +14,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { isInsidePreventionContainer } from "discourse/float-kit/components/d-scroll/focus-scroll-utils";
 import DSheet from "discourse/float-kit/components/d-sheet";
-import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { withWebKitThemeColor } from "discourse/tests/helpers/d-sheet-helper";
 
 const SKIPPED_ANIMATION_SETTINGS = { skip: true };
 const ANIMATED_ANIMATION_SETTINGS = { skip: false };
@@ -2216,16 +2216,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       },
     });
     const travelAnimation = { opacity: [0, 0.5] };
-    sinon.stub(capabilities, "isWebKit").value(true);
-    sinon
-      .stub(capabilities, "isStandaloneWithBlackTranslucent")
-      .get(() => false);
-
-    const meta = document.createElement("meta");
-    meta.name = "theme-color";
-    meta.content = "#fff";
-    document.head.prepend(meta);
-    try {
+    await withWebKitThemeColor(async (meta) => {
       await render(
         <template>
           <DSheet.Backdrop
@@ -2251,9 +2242,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
         "rgb(64,64,64)",
         "each backdrop halves the brightness"
       );
-    } finally {
-      meta.remove();
-    }
+    });
   });
 
   test("View applies native focus scroll prevention dynamically", async function (assert) {

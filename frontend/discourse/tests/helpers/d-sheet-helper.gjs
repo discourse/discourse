@@ -1,9 +1,26 @@
 import { tracked } from "@glimmer/tracking";
 import { click, render, triggerKeyEvent, waitFor } from "@ember/test-helpers";
+import sinon from "sinon";
+import { capabilities } from "discourse/services/capabilities";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 const VIEW = "[data-d-sheet~='view']";
 const OPEN_VIEW = `${VIEW}[data-d-sheet~='staging-none']:not([data-d-sheet~='closed'])`;
+
+export async function withWebKitThemeColor(callback) {
+  sinon.stub(capabilities, "isWebKit").value(true);
+  sinon.stub(capabilities, "isStandaloneWithBlackTranslucent").get(() => false);
+
+  const meta = document.createElement("meta");
+  meta.name = "theme-color";
+  meta.content = "#fff";
+  document.head.prepend(meta);
+  try {
+    await callback(meta);
+  } finally {
+    meta.remove();
+  }
+}
 
 export function renderSheet(
   Preset,

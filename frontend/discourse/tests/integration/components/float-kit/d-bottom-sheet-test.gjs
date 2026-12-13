@@ -7,11 +7,9 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
 import DBottomSheet from "discourse/float-kit/components/d-bottom-sheet";
 import DCard from "discourse/float-kit/components/d-card";
 import DStack from "discourse/float-kit/components/d-stack";
-import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
@@ -20,6 +18,7 @@ import {
   testSheetDismissal,
   testSheetEscape,
   waitForSheetOpen,
+  withWebKitThemeColor,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
@@ -36,6 +35,7 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     assert
       .dom("[data-d-sheet~='view']")
       .isVisible("the settled bottom sheet remains visible");
+    assert.dom("[data-d-sheet~='backdrop']").isVisible();
     assert.notStrictEqual(
       getComputedStyle(find(".bottom-sheet__view")).opacity,
       "0",
@@ -136,41 +136,25 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     testSheetEscape(DBottomSheet, ".bottom-sheet__view")
   );
 
-  test("renders backdrop when open", async function (assert) {
-    await renderSheet(DBottomSheet);
+  test("the WebKit backdrop dims the theme color until dismissal", async function (assert) {
+    await withWebKitThemeColor(async (meta) => {
+      await renderSheet(DBottomSheet);
+      await click(".open-sheet");
+      await waitForSheetOpen();
 
-    await click(".open-sheet");
-    await waitFor(".bottom-sheet__view");
+      assert.strictEqual(
+        meta.content,
+        "rgb(171,171,171)",
+        "the backdrop dims white by a third"
+      );
 
-    assert.dom(".bottom-sheet__view").exists("the sheet opens");
-    assert.dom("[data-d-sheet~='backdrop']").exists("the backdrop renders");
-  });
-
-  test("uses automatic theme-color dimming", async function (assert) {
-    const themeColorManager = this.owner.lookup("service:theme-color-manager");
-    const captureUnderlyingColor = sinon
-      .stub(themeColorManager, "getAndStoreUnderlyingThemeColorAsRGBArray")
-      .returns(false);
-
-    sinon.stub(capabilities, "isWebKit").value(true);
-    sinon
-      .stub(capabilities, "isStandaloneWithBlackTranslucent")
-      .get(() => false);
-
-    await render(
-      <template>
-        <DBottomSheet @defaultPresented={{true}} as |bs|>
-          <bs.Content>Content</bs.Content>
-        </DBottomSheet>
-      </template>
-    );
-
-    await waitUntil(() => captureUnderlyingColor.called, { timeout: 3000 });
-
-    assert.true(
-      captureUnderlyingColor.calledOnce,
-      "the preset enables the WebKit theme-color dimming overlay"
-    );
+      await click(".dismiss-sheet");
+      await assertSheetCollapsed(assert);
+      await waitUntil(() => meta.content === "rgb(255,255,255)", {
+        timeoutMessage:
+          "dismissal should restore the original white theme color",
+      });
+    });
   });
 
   test("@expandable shows expandable sheet", async function (assert) {
