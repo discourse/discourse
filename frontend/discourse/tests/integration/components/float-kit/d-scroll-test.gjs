@@ -9,6 +9,7 @@ import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 
+const SCROLLBAR_THICKNESS = "--d-scroll-ua-scrollbar-thickness";
 const SCROLL_CONTAINER = "[data-d-scroll~='scroll-container']";
 
 const ScrollView = <template>
@@ -37,12 +38,18 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    this.captureController = (controller) => {
+    const captureController = (controller) => {
       this.scrollController = controller;
     };
-    this.originalScrollbarThickness = document.body.style.getPropertyValue(
-      "--d-scroll-ua-scrollbar-thickness"
-    );
+    this.ScrollRoot = <template>
+      <DSheet.Scroll.Root as |scroll|>
+        <span {{didInsert (fn captureController scroll)}}></span>
+        {{yield scroll}}
+      </DSheet.Scroll.Root>
+    </template>;
+
+    this.originalScrollbarThickness =
+      document.body.style.getPropertyValue(SCROLLBAR_THICKNESS);
 
     this.observations = stubIntersectionObserver();
     this.observedElements = new Set();
@@ -68,11 +75,11 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   hooks.afterEach(function () {
     if (this.originalScrollbarThickness) {
       document.body.style.setProperty(
-        "--d-scroll-ua-scrollbar-thickness",
+        SCROLLBAR_THICKNESS,
         this.originalScrollbarThickness
       );
     } else {
-      document.body.style.removeProperty("--d-scroll-ua-scrollbar-thickness");
+      document.body.style.removeProperty(SCROLLBAR_THICKNESS);
     }
     sinon.restore();
   });
@@ -194,8 +201,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
             {{#if showContent.value}}
               <DSheet.Scroll.Content
@@ -208,7 +214,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
               </DSheet.Scroll.Content>
             {{/if}}
           </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
@@ -321,8 +327,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
             {{#if showContent.value}}
               <DSheet.Scroll.Content @controller={{scroll}}>
@@ -330,7 +335,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
               </DSheet.Scroll.Content>
             {{/if}}
           </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
@@ -363,26 +368,16 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   });
 
   test("View measures the user-agent scrollbar thickness", async function (assert) {
-    document.body.style.removeProperty("--d-scroll-ua-scrollbar-thickness");
+    document.body.style.removeProperty(SCROLLBAR_THICKNESS);
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              Content
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView>Content</ScrollView>
       </template>
     );
 
     assert.true(
-      /^\d+px$/.test(
-        document.body.style.getPropertyValue(
-          "--d-scroll-ua-scrollbar-thickness"
-        )
-      ),
+      /^\d+px$/.test(document.body.style.getPropertyValue(SCROLLBAR_THICKNESS)),
       "the measured thickness is exposed to scroll ports"
     );
     assert.dom("[data-d-scroll~='scrollbar-measurer']").doesNotExist();
@@ -777,8 +772,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           <DSheet.Scroll.View
             @axis={{axis.value}}
             @controller={{scroll}}
@@ -790,7 +784,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
               <p>Content</p>
             </DSheet.Scroll.Content>
           </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
@@ -845,8 +839,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   test("preserves explicit null View arguments", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           <DSheet.Scroll.View
             @axis={{null}}
             @controller={{scroll}}
@@ -867,7 +860,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
               <p>Content</p>
             </DSheet.Scroll.Content>
           </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
@@ -913,14 +906,13 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   test("treats a null safe area as the layout viewport", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           <DSheet.Scroll.View @controller={{scroll}} @safeArea={{null}}>
             <DSheet.Scroll.Content @controller={{scroll}}>
               <p>Content</p>
             </DSheet.Scroll.Content>
           </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
@@ -1043,8 +1035,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <span {{didInsert (fn this.captureController scroll)}}></span>
+        <this.ScrollRoot as |scroll|>
           {{#if showScroll.value}}
             <DSheet.Scroll.View @controller={{scroll}} @safeArea="none">
               <DSheet.Scroll.Content @controller={{scroll}}>
@@ -1052,7 +1043,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
               </DSheet.Scroll.Content>
             </DSheet.Scroll.View>
           {{/if}}
-        </DSheet.Scroll.Root>
+        </this.ScrollRoot>
       </template>
     );
 
