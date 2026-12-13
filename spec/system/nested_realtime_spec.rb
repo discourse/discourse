@@ -332,6 +332,235 @@ RSpec.describe "Nested view real-time updates" do
       expect(page.evaluate_script('Discourse.lookup("controller:nested").page')).to eq(1)
     end
 
+    it "preserves a manually expanded branch during withdrawal and recovery" do
+      unrelated_root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+
+      unrelated_child =
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: unrelated_root.post_number)
+
+      nested_view.visit_nested(topic, query: "sort=old&collapse_replies=true")
+
+      expect(nested_view).to have_no_post(child_reply)
+      expect(nested_view).to have_no_post(unrelated_child)
+
+      nested_view.click_replies_toggle(root_reply)
+      nested_view.click_replies_toggle(unrelated_root)
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_post(unrelated_child)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(child_reply)
+      expect(nested_view).to have_post(unrelated_child)
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_post(unrelated_child)
+    end
+
+    it "preserves a manually collapsed branch during withdrawal and recovery" do
+      unrelated_root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+
+      unrelated_child =
+        Fabricate(:post, topic: topic, user: user, reply_to_post_number: unrelated_root.post_number)
+
+      nested_view.visit_nested(topic, query: "sort=old")
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_post(unrelated_child)
+
+      nested_view.click_depth_line(unrelated_root)
+
+      expect(nested_view).to have_collapsed_bar_for(unrelated_root)
+      expect(nested_view).to have_no_post(unrelated_child)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(child_reply)
+      expect(nested_view).to have_collapsed_bar_for(unrelated_root)
+      expect(nested_view).to have_no_post(unrelated_child)
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_collapsed_bar_for(unrelated_root)
+      expect(nested_view).to have_no_post(unrelated_child)
+
+      nested_view.click_collapsed_bar(unrelated_root)
+
+      expect(nested_view).to have_post(unrelated_child)
+    end
+
+    it "preserves loaded child pages after withdrawal in an unrelated branch" do
+      unrelated_root =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: user,
+          raw: "Unrelated branch containing paginated children",
+          reply_to_post_number: nil,
+        )
+
+      children =
+        4.times.map do |index|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: user,
+            reply_to_post_number: unrelated_root.post_number,
+            raw: "Unrelated surviving child #{index}",
+          )
+        end
+
+      10.times do |index|
+        Fabricate(
+          :post,
+          topic: topic,
+          user: user,
+          raw: "Trailing root reply #{index}",
+          reply_to_post_number: nil,
+        )
+      end
+
+      nested_view.visit_nested(topic, query: "sort=old")
+
+      expect(nested_view).to have_post(child_reply)
+      expect(nested_view).to have_load_more_children_for(unrelated_root)
+
+      nested_view.click_load_more_children(unrelated_root)
+
+      children.each { |child| expect(nested_view).to have_post(child) }
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      anchor = children.last
+      selector = ".nested-post [data-post-number='#{anchor.post_number}']"
+
+      wait_for_browser_condition(<<~JS, selector)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          if (!element) {
+            return false;
+          }
+
+          const offset = element.getBoundingClientRect().top;
+
+          if (Math.abs(offset - 10) > 2) {
+            window.scrollTo({
+              top: window.scrollY + offset - 10,
+              behavior: "instant",
+            });
+            return false;
+          }
+
+          return window.scrollY > 100;
+        })()
+      JS
+
+      expected_offset =
+        page.evaluate_script(
+          "document.querySelector(arguments[0]).getBoundingClientRect().top",
+          selector,
+        )
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(child_reply)
+      expect(nested_view).to have_post(unrelated_root)
+
+      children.each { |child| expect(nested_view).to have_post(child) }
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, child_reply.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(child_reply)
+      children.each { |child| expect(nested_view).to have_post(child) }
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+    end
+
     it "does not reuse stale fetched children after withdrawal and recovery" do
       siblings =
         3.times.map do |index|

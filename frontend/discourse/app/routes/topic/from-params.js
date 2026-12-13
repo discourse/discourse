@@ -20,7 +20,9 @@ import {
 } from "discourse/lib/nested-view-cache-snapshot";
 import resolvePermalink from "discourse/lib/permalink-check";
 import PreloadStore from "discourse/lib/preload-store";
-import { registerPostInTopicPostStream } from "discourse/lib/process-node";
+import processNode, {
+  registerPostInTopicPostStream,
+} from "discourse/lib/process-node";
 import DiscourseURL from "discourse/lib/url";
 import Draft from "discourse/models/draft";
 import Topic, { isNestedTopicResponse } from "discourse/models/topic";
@@ -391,13 +393,20 @@ export default class TopicFromParams extends DiscourseRoute {
 
     await Topic.applyTransformations([params._nested.topic]);
 
+    const liveRefresh =
+      this.controllerFor("nested").viewStateForRefresh(cacheKey);
     const scrollAnchor =
-      this.controllerFor("nested").scrollAnchorForRefresh(cacheKey) ??
-      this.#loadScrollAnchor(cacheKey);
-    if (scrollAnchor) {
+      liveRefresh?.scrollAnchor ?? this.#loadScrollAnchor(cacheKey);
+
+    if (liveRefresh || scrollAnchor) {
       this._restoringFromCache = {
-        expansionState: new Map(),
-        fetchedChildrenCache: new Map(),
+        expansionState: liveRefresh?.expansionState ?? new Map(),
+        fetchedChildrenCache: liveRefresh
+          ? await this.#refreshFetchedChildren(
+              params._nested,
+              liveRefresh.childPages
+            )
+          : new Map(),
         scrollAnchor,
       };
     }
@@ -407,6 +416,76 @@ export default class TopicFromParams extends DiscourseRoute {
     );
 
     return params;
+  }
+
+  async #refreshFetchedChildren(model, childPages) {
+    const cache = new Map();
+
+    if (!childPages.size) {
+      return cache;
+    }
+
+    const refreshNode = async (node, depth) => {
+      if (depth >= this.siteSettings.nested_replies_max_depth) {
+        return;
+      }
+
+      const key = `${model.topic.id}:${node.post.post_number}`;
+      let children = [...(node.children || [])];
+
+      if (childPages.has(key)) {
+        const lastPage = childPages.get(key);
+        const seen = new Set(children.map((child) => child.post.post_number));
+        let hasMore = false;
+        let fetchedPage = 0;
+
+        // Preserve freshly preloaded subtrees while refetching the
+        // child pagination range. Never reuse the outgoing post objects.
+        for (let page = 0; page <= lastPage; page++) {
+          const query = nestedQueryString({
+            page,
+            sort: model.effectiveSort,
+            depth: depth + 1,
+          });
+
+          const data = await ajax(
+            `/n/${model.topic.slug}/${model.topic.id}/children/${node.post.post_number}.json?${query}`
+          );
+
+          for (const child of data.children || []) {
+            if (
+              String(child.topic_id) !== String(model.topic.id) ||
+              seen.has(child.post_number)
+            ) {
+              continue;
+            }
+
+            seen.add(child.post_number);
+            children.push(processNode(this.store, model.topic, child));
+          }
+
+          fetchedPage = data.page ?? page;
+          hasMore = data.has_more || false;
+
+          if (!hasMore) {
+            break;
+          }
+        }
+
+        cache.set(key, {
+          childNodes: children,
+          page: fetchedPage,
+          hasMore,
+          fetchedFromServer: true,
+        });
+      }
+
+      await Promise.all(children.map((child) => refreshNode(child, depth + 1)));
+    };
+
+    await Promise.all(model.rootNodes.map((root) => refreshNode(root, 0)));
+
+    return cache;
   }
 
   async #loadNestedModel(topic, params, queryParams) {

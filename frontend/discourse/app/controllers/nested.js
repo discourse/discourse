@@ -769,9 +769,9 @@ export default class NestedController extends Controller {
     }
   }
 
-  scrollAnchorForRefresh(cacheKey) {
+  viewStateForRefresh(cacheKey) {
     const request = this.#rootRefreshRequest;
-    return request?.cacheKey === cacheKey ? request.scrollAnchor : null;
+    return request?.cacheKey === cacheKey ? request : null;
   }
 
   rootPageForRefresh(topicId, sort) {
@@ -1077,6 +1077,12 @@ export default class NestedController extends Controller {
         page: this.contextMode ? 0 : this.page,
         cacheKey: this.#cacheKey(),
         scrollAnchor,
+        expansionState: new Map(this.expansionState),
+        childPages: new Map(
+          [...this.fetchedChildrenCache]
+            .filter(([, entry]) => entry.fetchedFromServer)
+            .map(([key, entry]) => [key, entry.page])
+        ),
       };
 
       this.#rootRefreshRequest = request;
