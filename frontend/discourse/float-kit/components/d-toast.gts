@@ -11,6 +11,8 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSheetUntyped from "./d-sheet.js";
 import type SheetController from "./d-sheet/controller.js";
 
+type DismissOptions = { dismiss: boolean; stopOverlayPropagation: boolean };
+
 type SheetPart<Args = object, Block extends unknown[] = []> = ComponentLike<{
   Args: Args;
   Element: HTMLDivElement;
@@ -36,8 +38,8 @@ const DSheet = DSheetUntyped as unknown as {
     bottomColorHint: boolean;
     contentPlacement: string;
     enteringAnimationSettings: DToast["enteringAnimationSettings"];
-    onClickOutside: { dismiss: boolean; stopOverlayPropagation: boolean };
-    onEscapeKeyDown: DToast["handleEscapeKey"];
+    onClickOutside: DismissOptions;
+    onEscapeKeyDown: DismissOptions;
     onTravelStatusChange: DToast["handleTravelStatusChange"];
     sheet: SheetController;
   }>;
@@ -148,19 +150,6 @@ export default class DToast extends Component<DToastSignature> {
   }
 
   @action
-  handleEscapeKey(event: {
-    changeDefault(options: {
-      dismiss: boolean;
-      stopOverlayPropagation: boolean;
-    }): void;
-  }) {
-    event.changeDefault({
-      dismiss: this.isFront,
-      stopOverlayPropagation: this.isFront,
-    });
-  }
-
-  @action
   handleProgressComplete(event: AnimationEvent) {
     if (
       event.animationName === "d-toast-progress" &&
@@ -224,7 +213,10 @@ export default class DToast extends Component<DToastSignature> {
           @contentPlacement="top"
           @enteringAnimationSettings={{this.enteringAnimationSettings}}
           @onClickOutside={{hash dismiss=false stopOverlayPropagation=false}}
-          @onEscapeKeyDown={{this.handleEscapeKey}}
+          @onEscapeKeyDown={{hash
+            dismiss=this.isFront
+            stopOverlayPropagation=this.isFront
+          }}
           @onTravelStatusChange={{this.handleTravelStatusChange}}
           @sheet={{sheet}}
           {{this.setStackOrder}}

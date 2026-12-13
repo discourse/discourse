@@ -4,6 +4,7 @@ import {
   findAll,
   render,
   triggerEvent,
+  triggerKeyEvent,
   waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -152,6 +153,17 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
         "Third",
         "the next most recent notification takes the front"
       );
+
+    await triggerKeyEvent(document, "keydown", "Escape");
+    assert
+      .dom(FRONT_TOAST)
+      .includesText(
+        "Second",
+        "Escape dismisses the visible front notification"
+      );
+    assert
+      .dom(".oldest .d-toast__inner-content")
+      .hasAttribute("data-presented", "true", "the oldest stays open");
   });
 
   test("auto-close promotes the previous toast as soon as dismissal starts", async function (assert) {
