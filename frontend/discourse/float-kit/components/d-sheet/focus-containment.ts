@@ -33,6 +33,8 @@ export default function setupFocusContainment({
   const roots = rootElements.filter((element) => element?.isConnected);
   const contains = (element: Element) =>
     roots.some((root) => root.contains(element));
+  const canFocus = (element: Element) =>
+    roots.includes(element) || (contains(element) && isFocusable(element));
   const fallback = viewElement ?? roots[0];
   const directions = new Map<EventTarget | null, -1 | 1>();
   const focusFrames = new Set<number>();
@@ -49,17 +51,13 @@ export default function setupFocusContainment({
   });
 
   const initialFocus = document.activeElement;
-  if (initialFocus && contains(initialFocus)) {
+  if (initialFocus && canFocus(initialFocus)) {
     setElementFocusedLast(initialFocus);
   }
 
   const focusFallback = () => {
     const focusedLast = getElementFocusedLast();
-    if (
-      focusedLast?.isConnected &&
-      contains(focusedLast) &&
-      tryFocus(focusedLast)
-    ) {
+    if (focusedLast && canFocus(focusedLast) && tryFocus(focusedLast)) {
       return;
     }
 
@@ -77,7 +75,7 @@ export default function setupFocusContainment({
       return;
     }
 
-    if (roots.includes(target) || (contains(target) && isFocusable(target))) {
+    if (canFocus(target)) {
       setElementFocusedLast(target);
       return;
     }

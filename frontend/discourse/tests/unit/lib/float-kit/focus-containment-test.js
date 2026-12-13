@@ -30,19 +30,24 @@ module("Unit | Lib | float-kit | focus-containment", function (hooks) {
     sinon.restore();
   });
 
-  test("focus recovery skips a control disabled since it was focused", function (assert) {
-    const next = document.createElement("button");
-    const outside = document.createElement("input");
-    root.append(next);
-    root.after(outside);
+  test.each(
+    "focus recovery skips a control that became unavailable",
+    ["disabled", "aria-hidden"],
+    function (assert, attribute) {
+      const next = document.createElement("button");
+      const outside = document.createElement("input");
+      root.append(next);
+      root.after(outside);
 
-    button.focus();
-    assert.dom(button).isFocused("the first control takes focus");
-    button.disabled = true;
-    outside.focus();
+      button.focus();
+      assert.dom(button).isFocused();
+      button.blur();
+      button.setAttribute(attribute, "true");
+      outside.focus();
 
-    assert.dom(next).isFocused("focus returns to the available control");
-  });
+      assert.dom(next).isFocused("focus returns to the available control");
+    }
+  );
 
   test("focus recovery falls back to the view when no control can take focus", function (assert) {
     const outside = document.createElement("input");
