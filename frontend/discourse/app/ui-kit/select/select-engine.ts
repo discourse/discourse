@@ -1603,6 +1603,7 @@ export default class SelectEngine {
     }).disabled;
   }
 
+  /** The held keys `@lockedValues` locks. Its problems are worded only in development. */
   #checkLockedKeys(): LockedKeys {
     const locked = this.#args.live.lockedValues;
     if (locked == null) {
@@ -1611,7 +1612,9 @@ export default class SelectEngine {
     if (!Array.isArray(locked)) {
       return {
         ...NO_LOCKED_KEYS,
-        problem: "DSelect: `@lockedValues` must be an array of held ids.",
+        problem: DEBUG
+          ? "DSelect: `@lockedValues` must be an array of held ids."
+          : undefined,
       };
     }
     if (locked.length === 0) {
@@ -1620,7 +1623,9 @@ export default class SelectEngine {
     if (!this.#args.multiple) {
       return {
         ...NO_LOCKED_KEYS,
-        problem: "DSelect: `@lockedValues` needs `@multiple`.",
+        problem: DEBUG
+          ? "DSelect: `@lockedValues` needs `@multiple`."
+          : undefined,
       };
     }
     const held = this.#heldKeys;
@@ -1637,10 +1642,10 @@ export default class SelectEngine {
     return {
       keys,
       problem:
-        unheld.length === 0
-          ? undefined
-          : `DSelect: the locked value "${String(unheld[0])}" is not in \`@value\`. ` +
-            "`@lockedValues` must be a subset of `@value`.",
+        DEBUG && unheld.length > 0
+          ? `DSelect: the locked value "${String(unheld[0])}" is not in \`@value\`. ` +
+            "`@lockedValues` must be a subset of `@value`."
+          : undefined,
     };
   }
 
