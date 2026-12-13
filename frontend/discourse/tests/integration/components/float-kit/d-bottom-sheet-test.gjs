@@ -1,4 +1,3 @@
-import { tracked } from "@glimmer/tracking";
 import {
   click,
   find,
@@ -17,8 +16,10 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  testControlledSheet,
+  testSheetDismissal,
+  testSheetEscape,
   waitForSheetOpen,
-  waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
@@ -56,20 +57,6 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
     assert
       .dom("[data-d-sheet~='view']")
       .hasAttribute("role", "dialog", "the bottom-sheet preset is a dialog");
-  });
-
-  test("closes when dismiss trigger is clicked", async function (assert) {
-    await renderSheet(DBottomSheet);
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
-
-    assert
-      .dom(".bottom-sheet__view")
-      .doesNotExist("the dismissed sheet unmounts");
   });
 
   test("opens and closes with other sheet roots mounted", async function (assert) {
@@ -134,6 +121,21 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       .exists("another sheet can be opened during the closed pending window");
   });
 
+  test(
+    "controlled mode with @presented and @onPresentedChange",
+    testControlledSheet(DBottomSheet, ".bottom-sheet__view")
+  );
+
+  test(
+    "the dismiss trigger collapses the sheet and calls @onClosed after unmount",
+    testSheetDismissal(DBottomSheet, ".bottom-sheet__view")
+  );
+
+  test(
+    "closes on escape key",
+    testSheetEscape(DBottomSheet, ".bottom-sheet__view")
+  );
+
   test("renders backdrop when open", async function (assert) {
     await renderSheet(DBottomSheet);
 
@@ -169,34 +171,6 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       captureUnderlyingColor.calledOnce,
       "the preset enables the WebKit theme-color dimming overlay"
     );
-  });
-
-  test("controlled mode with @presented and @onPresentedChange", async function (assert) {
-    const presented = tracked(false);
-    const onPresentedChange = (value) => (presented.value = value);
-
-    await renderSheet(DBottomSheet, { presented, onPresentedChange });
-
-    assert.dom(".bottom-sheet__view").doesNotExist("the sheet starts closed");
-    assert.false(presented.value, "rendering does not request presentation");
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-
-    assert.true(presented.value, "the trigger requests presentation");
-    assert.dom(".bottom-sheet__view").exists("the controlled sheet opens");
-
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.false(presented.value, "the controlled state is dismissed");
-
-    await waitForSheetUnmount();
-
-    assert.false(presented.value, "the sheet stays dismissed after unmount");
-    assert
-      .dom(".bottom-sheet__view")
-      .doesNotExist("the dismissed sheet unmounts");
   });
 
   test("@expandable shows expandable sheet", async function (assert) {
@@ -331,20 +305,5 @@ module("Integration | Component | FloatKit | DBottomSheet", function (hooks) {
       rootHeight,
       "the Scroll View fills its Root boundary"
     );
-  });
-
-  test("@onClosed is called when sheet closes", async function (assert) {
-    await renderSheet(DBottomSheet, { onClosed: () => assert.step("closed") });
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.verifySteps([], "the callback waits until unmount is safe");
-
-    await waitForSheetUnmount();
-
-    assert.verifySteps(["closed"], "the sheet calls @onClosed once");
   });
 });

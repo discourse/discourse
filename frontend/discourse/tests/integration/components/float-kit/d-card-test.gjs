@@ -1,18 +1,13 @@
-import { tracked } from "@glimmer/tracking";
-import {
-  click,
-  find,
-  render,
-  triggerKeyEvent,
-  waitFor,
-  waitUntil,
-} from "@ember/test-helpers";
+import { click, find, render, waitFor, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DCard from "discourse/float-kit/components/d-card";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  testControlledSheet,
+  testSheetDismissal,
+  testSheetEscape,
   waitForSheetOpen,
   waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
@@ -61,33 +56,17 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
     );
   });
 
-  test("closes when dismiss trigger is clicked", async function (assert) {
-    await renderSheet(DCard);
+  test(
+    "controlled mode with @presented and @onPresentedChange",
+    testControlledSheet(DCard, ".d-card")
+  );
 
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
+  test(
+    "the dismiss trigger collapses the sheet and calls @onClosed after unmount",
+    testSheetDismissal(DCard, ".d-card")
+  );
 
-    assert
-      .dom(".d-card")
-      .hasAttribute(
-        "aria-hidden",
-        "true",
-        "the pending card is hidden from assistive technology"
-      );
-    assert
-      .dom(".dismiss-sheet")
-      .hasAttribute(
-        "tabindex",
-        "-1",
-        "pending card actions are removed from the tab order"
-      );
-
-    await waitForSheetUnmount();
-
-    assert.dom(".d-card").doesNotExist("the dismissed card unmounts");
-  });
+  test("closes on escape key", testSheetEscape(DCard, ".d-card"));
 
   test("renders backdrop when open", async function (assert) {
     await renderSheet(DCard);
@@ -105,41 +84,6 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
         { opacity: "0.4" },
         "the card applies its configured backdrop animation"
       );
-  });
-
-  test("controlled mode with @presented and @onPresentedChange", async function (assert) {
-    const presented = tracked(false);
-    const changes = [];
-    const onPresentedChange = (value) => {
-      changes.push(value);
-      presented.value = value;
-    };
-
-    await renderSheet(DCard, { presented, onPresentedChange });
-
-    assert.dom(".d-card").doesNotExist("the card starts closed");
-    assert.false(presented.value, "rendering does not request presentation");
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-
-    assert.true(presented.value, "the trigger requests presentation");
-    assert.dom(".d-card").exists("the controlled card opens");
-
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.false(presented.value, "the controlled state is dismissed");
-
-    await waitForSheetUnmount();
-
-    assert.false(presented.value, "the card stays dismissed after unmount");
-    assert.dom(".d-card").doesNotExist("the dismissed card unmounts");
-    assert.deepEqual(
-      changes,
-      [true, false],
-      "controlled mode emits a single change for each state transition"
-    );
   });
 
   test("yielded actions open and close through the root lifecycle", async function (assert) {
@@ -169,36 +113,6 @@ module("Integration | Component | FloatKit | DCard", function (hooks) {
     assert
       .dom(".d-card")
       .doesNotExist("the yielded dismiss action closes the card");
-  });
-
-  test("closes on escape key", async function (assert) {
-    await renderSheet(DCard);
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-
-    assert.dom(".d-card").exists("the card opens");
-
-    await triggerKeyEvent(document, "keydown", "Escape");
-    await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
-
-    assert.dom(".d-card").doesNotExist("Escape closes the card");
-  });
-
-  test("@onClosed is called when sheet closes", async function (assert) {
-    await renderSheet(DCard, { onClosed: () => assert.step("closed") });
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.verifySteps([], "the callback waits until unmount is safe");
-
-    await waitForSheetUnmount();
-
-    assert.verifySteps(["closed"], "the card calls @onClosed once");
   });
 
   test("uses top track by default", async function (assert) {

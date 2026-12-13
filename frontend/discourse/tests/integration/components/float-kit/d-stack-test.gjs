@@ -4,7 +4,6 @@ import {
   find,
   render,
   rerender,
-  triggerKeyEvent,
   waitFor,
   waitUntil,
 } from "@ember/test-helpers";
@@ -16,8 +15,10 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   assertSheetCollapsed,
   renderSheet,
+  testControlledSheet,
+  testSheetDismissal,
+  testSheetEscape,
   waitForSheetOpen,
-  waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
 
 function isStackVisible(content) {
@@ -114,17 +115,17 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       .hasAttribute("role", "dialog", "the stack preset is a dialog");
   });
 
-  test("closes when dismiss trigger is clicked", async function (assert) {
-    await renderSheet(DStack);
+  test(
+    "controlled mode with @presented and @onPresentedChange",
+    testControlledSheet(DStack, ".d-stack__view")
+  );
 
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
+  test(
+    "the dismiss trigger collapses the sheet and calls @onClosed after unmount",
+    testSheetDismissal(DStack, ".d-stack__view")
+  );
 
-    assert.dom(".d-stack__view").doesNotExist("the dismissed stack unmounts");
-  });
+  test("closes on escape key", testSheetEscape(DStack, ".d-stack__view"));
 
   test("renders backdrop when open", async function (assert) {
     await renderSheet(DStack);
@@ -134,62 +135,6 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
 
     assert.dom(".d-stack__view").exists("the stack opens");
     assert.dom("[data-d-sheet~='backdrop']").exists("the backdrop renders");
-  });
-
-  test("controlled mode with @presented and @onPresentedChange", async function (assert) {
-    const presented = tracked(false);
-    const onPresentedChange = (value) => (presented.value = value);
-
-    await renderSheet(DStack, { presented, onPresentedChange });
-
-    assert.dom(".d-stack__view").doesNotExist("the stack starts closed");
-    assert.false(presented.value, "rendering does not request presentation");
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-
-    assert.true(presented.value, "the trigger requests presentation");
-    assert.dom(".d-stack__view").exists("the controlled stack opens");
-
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.false(presented.value, "the controlled state is dismissed");
-
-    await waitForSheetUnmount();
-
-    assert.false(presented.value, "the stack stays dismissed after unmount");
-    assert.dom(".d-stack__view").doesNotExist("the dismissed stack unmounts");
-  });
-
-  test("closes on escape key", async function (assert) {
-    await renderSheet(DStack);
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-
-    assert.dom(".d-stack__view").exists("the stack opens");
-
-    await triggerKeyEvent(document, "keydown", "Escape");
-    await assertSheetCollapsed(assert);
-    await waitForSheetUnmount();
-
-    assert.dom(".d-stack__view").doesNotExist("Escape closes the stack");
-  });
-
-  test("@onClosed is called when sheet closes", async function (assert) {
-    await renderSheet(DStack, { onClosed: () => assert.step("closed") });
-
-    await click(".open-sheet");
-    await waitForSheetOpen();
-    await click(".dismiss-sheet");
-    await assertSheetCollapsed(assert);
-
-    assert.verifySteps([], "the callback waits until unmount is safe");
-
-    await waitForSheetUnmount();
-
-    assert.verifySteps(["closed"], "the stack calls @onClosed once");
   });
 
   test("tracks based on viewport width", async function (assert) {

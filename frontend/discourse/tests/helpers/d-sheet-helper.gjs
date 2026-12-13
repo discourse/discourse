@@ -1,4 +1,5 @@
-import { render, waitFor } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { click, render, triggerKeyEvent, waitFor } from "@ember/test-helpers";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 
 const VIEW = "[data-d-sheet~='view']";
@@ -46,4 +47,73 @@ export async function assertSheetCollapsed(assert) {
 
 export function waitForSheetUnmount() {
   return waitFor(VIEW, { count: 0, timeout: 5000 });
+}
+
+export function testControlledSheet(Preset, selector) {
+  return async function (assert) {
+    const presented = tracked(false);
+    const changes = [];
+    await renderSheet(Preset, {
+      presented,
+      onPresentedChange(value) {
+        changes.push(value);
+        presented.value = value;
+      },
+    });
+
+    assert.dom(selector).doesNotExist();
+    assert.false(presented.value, "rendering does not request presentation");
+
+    await click(".open-sheet");
+    await waitForSheetOpen();
+
+    assert.true(presented.value, "the trigger requests presentation");
+    assert.dom(selector).exists();
+
+    await click(".dismiss-sheet");
+    await assertSheetCollapsed(assert);
+    assert.false(presented.value, "the controlled state is dismissed");
+
+    await waitForSheetUnmount();
+
+    assert.false(presented.value, "the sheet stays dismissed after unmount");
+    assert.dom(selector).doesNotExist();
+    assert.deepEqual(changes, [true, false], "one change per transition");
+  };
+}
+
+export function testSheetDismissal(Preset, selector) {
+  return async function (assert) {
+    await renderSheet(Preset, { onClosed: () => assert.step("closed") });
+
+    await click(".open-sheet");
+    await waitForSheetOpen();
+    await click(".dismiss-sheet");
+    await assertSheetCollapsed(assert);
+
+    assert.dom(selector).hasAttribute("aria-hidden", "true");
+    assert.dom(".dismiss-sheet").hasAttribute("tabindex", "-1");
+    assert.verifySteps([], "the callback waits until unmount is safe");
+
+    await waitForSheetUnmount();
+
+    assert.dom(selector).doesNotExist();
+    assert.verifySteps(["closed"], "the sheet calls @onClosed once");
+  };
+}
+
+export function testSheetEscape(Preset, selector) {
+  return async function (assert) {
+    await renderSheet(Preset);
+    await click(".open-sheet");
+    await waitForSheetOpen();
+
+    assert.dom(selector).exists();
+
+    await triggerKeyEvent(document, "keydown", "Escape");
+    await assertSheetCollapsed(assert);
+    await waitForSheetUnmount();
+
+    assert.dom(selector).doesNotExist("Escape closes the sheet");
+  };
 }
