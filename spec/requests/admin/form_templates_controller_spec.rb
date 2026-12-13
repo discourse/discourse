@@ -71,7 +71,7 @@ RSpec.describe Admin::FormTemplatesController do
                template: form_template.template,
                output_template: output,
              }
-        expect(response.status).to eq(200)
+        expect(response.status).to eq(201)
         created = FormTemplate.find(response.parsed_body["form_template"]["id"])
         expect(created.output_template).to eq(output)
         expect(response.parsed_body["form_template"]["output_template"]).to eq(output)
@@ -305,7 +305,7 @@ RSpec.describe Admin::FormTemplatesController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.fetch("form_template")).to eq(
-        english_template.slice(:id, :name, :template, :locale).merge(
+        english_template.slice(:id, :name, :template, :output_template, :locale).merge(
           "localizations" => [french_localization.slice(:id, :locale, :translations)],
         ),
       )
@@ -346,6 +346,7 @@ RSpec.describe Admin::FormTemplatesController do
         "name",
         "locale",
         "template",
+        "output_template",
       )
       created = FormTemplate.find(response.parsed_body.dig("form_template", "id"))
       expect(created.locale).to eq("en")
@@ -430,6 +431,65 @@ RSpec.describe Admin::FormTemplatesController do
       expect(response.status).to eq(200)
       expect(english_template.reload.locale).to eq("fr")
       expect(english_template.localizations).to be_empty
+    end
+
+    it "allows clearing the source language only when the same request removes every translation" do
+      put edit_path, params: { name: "Changed name", locale: nil }, as: :json
+
+      expect(response.status).to eq(422)
+      expect(english_template.reload).to have_attributes(name: "Bug Report", locale: "en")
+      expect(english_template.localizations.pluck(:id)).to eq([french_localization.id])
+
+      put edit_path,
+          params: {
+            locale: nil,
+            localizations: [{ id: french_localization.id, _destroy: true }],
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(english_template.reload.locale).to be_nil
+      expect(english_template.localizations).to be_empty
+    end
+
+    it "preserves stale copy on a source edit and identifies the invalid path until it is repaired" do
+      put edit_path,
+          params: {
+            template: "- type: dropdown\n  id: priority\n  choices: [High, Low]\n",
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(french_localization.reload.translations).to eq("summary" => { "label" => "Résumé" })
+
+      update = {
+        id: french_localization.id,
+        locale: "fr",
+        translations: {
+          priority: {
+            choices: {
+              Old: "Ancienne",
+            },
+          },
+        },
+      }
+      put edit_path, params: { localizations: [update] }, as: :json
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].join).to include("fr", '"priority"."choices"."Old"')
+      expect(french_localization.reload.translations).to eq("summary" => { "label" => "Résumé" })
+
+      update[:translations] = { priority: { choices: { High: "Élevée" } } }
+      put edit_path, params: { localizations: [update] }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(french_localization.reload.translations).to eq(
+        "priority" => {
+          "choices" => {
+            "High" => "Élevée",
+          },
+        },
+      )
     end
 
     it "rejects malformed and duplicate deltas without changing the source or stored rows" do

@@ -98,15 +98,60 @@ class FormTemplateLocalization < ActiveRecord::Base
 
     max_length = SiteSetting.max_form_template_content_length
     if translations.to_json.length > max_length
-      errors.add(:translations, :too_long, count: max_length)
+      errors.add(
+        :translations,
+        :too_long,
+        message:
+          I18n.t(
+            "form_templates.errors.translations_too_long",
+            language: locale.to_s.truncate(20),
+            count: max_length,
+          ),
+      )
       return
     end
 
-    if translations != translations_for(form_template&.parsed_fields)
-      errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
+    valid = translations_for(form_template&.parsed_fields)
+    paths = invalid_translation_paths(valid).take(3)
+    if paths.present?
+      errors.add(
+        :translations,
+        I18n.t(
+          "form_templates.errors.invalid_translation_paths",
+          language: locale.to_s.truncate(20),
+          paths: paths.join(", "),
+        ),
+      )
     end
   rescue Psych::Exception
     errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
+  end
+
+  def invalid_translation_paths(valid)
+    Enumerator.new do |paths|
+      translations.each do |id, copy|
+        field = valid[id]
+        if !copy.is_a?(Hash) || copy.empty?
+          paths << id.truncate(40).inspect
+          next
+        end
+
+        copy.each do |key, value|
+          accepted = field&.[](key)
+          next if accepted == value && field&.key?(key)
+
+          path = "#{id.truncate(40).inspect}.#{key.truncate(40).inspect}"
+          if key == "choices" && value.is_a?(Hash) && value.present?
+            value.each do |choice, label|
+              next if accepted&.key?(choice) && accepted[choice] == label
+              paths << "#{path}.#{choice.truncate(40).inspect}"
+            end
+          else
+            paths << path
+          end
+        end
+      end
+    end
   end
 end
 

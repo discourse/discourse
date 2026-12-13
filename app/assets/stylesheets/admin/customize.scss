@@ -938,6 +938,8 @@
   }
 
   &__localization-text {
+    box-sizing: border-box;
+    inline-size: 100%;
     font-family: monospace;
   }
 

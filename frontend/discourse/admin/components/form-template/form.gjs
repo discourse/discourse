@@ -15,7 +15,6 @@ import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 import Localizations, { baseLocale } from "./localizations.gjs";
 
-const MAX_TRANSLATION_LENGTH = 150_000;
 const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
 const TRANSLATABLE_COPY = ["label", "description", "placeholder", "none_label"];
 
@@ -30,6 +29,52 @@ function hasEntries(value) {
 
 function isNonBlankString(value) {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+function translationStarter(fields) {
+  if (!Array.isArray(fields)) {
+    return "";
+  }
+
+  const overlay = Object.fromEntries(
+    fields.flatMap((field) => {
+      if (!isNonBlankString(field?.id)) {
+        return [];
+      }
+
+      const choiceField = ["dropdown", "multi-select"].includes(field.type);
+      const keys = ["label", "description"];
+      if (["input", "textarea", "composer"].includes(field.type)) {
+        keys.push("placeholder");
+      }
+      if (choiceField || field.type === "tag-chooser") {
+        keys.push("none_label");
+      }
+
+      const copy = Object.fromEntries(
+        keys
+          .map((key) => [key, field.attributes?.[key]])
+          .filter(([, value]) => isNonBlankString(value))
+      );
+      if (choiceField && !field.tag_group && Array.isArray(field.choices)) {
+        const choices = Object.fromEntries(
+          field.choices
+            .filter(
+              (value) =>
+                isNonBlankString(value) ||
+                Number.isFinite(value) ||
+                typeof value === "boolean"
+            )
+            .map((value) => [String(value), String(value)])
+        );
+        if (hasEntries(choices)) {
+          copy.choices = choices;
+        }
+      }
+      return hasEntries(copy) ? [[field.id, copy]] : [];
+    })
+  );
+  return hasEntries(overlay) ? JSON.stringify(overlay, null, 2) : "";
 }
 
 function isTranslationOverlay(value) {
@@ -164,10 +209,22 @@ export default class FormTemplateForm extends Component {
   }
 
   @action
-  addLocalization() {
+  async addLocalization() {
+    const { load } = await import("js-yaml");
+    if (this.isDestroying) {
+      return;
+    }
+
+    let text = "";
+    try {
+      text = translationStarter(load(this.templateContent));
+    } catch {
+      // A template being edited may not be valid YAML yet.
+    }
+
     this.localizationRows = [
       ...this.localizationRows,
-      { key: `new-${this.#nextLocalizationKey++}`, locale: null, text: "" },
+      { key: `new-${this.#nextLocalizationKey++}`, locale: null, text },
     ];
   }
 
@@ -302,13 +359,6 @@ export default class FormTemplateForm extends Component {
         original?.locale === locale &&
         text === JSON.stringify(original.translations, null, 2)
       ) {
-        continue;
-      }
-
-      if (text.length > MAX_TRANSLATION_LENGTH) {
-        errors[key] = i18n("admin.form_templates.localizations.too_long", {
-          count: MAX_TRANSLATION_LENGTH,
-        });
         continue;
       }
 

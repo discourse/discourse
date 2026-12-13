@@ -9,12 +9,6 @@ import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-const EXAMPLE = JSON.stringify(
-  { priority: { label: "Priorité", choices: { High: "Élevée" } } },
-  null,
-  2
-);
-
 export function baseLocale(locale) {
   return (locale ?? "").toLowerCase().split(/[-_]/)[0];
 }
@@ -22,8 +16,6 @@ export function baseLocale(locale) {
 export default class FormTemplateLocalizations extends Component {
   @service languageNameLookup;
   @service siteSettings;
-
-  example = EXAMPLE;
 
   targetLocales = (row) => {
     const supported =
@@ -96,10 +88,9 @@ export default class FormTemplateLocalizations extends Component {
       />
 
       {{#if @localizations.length}}
-        <div id="form-template-localization-example">
-          <p>{{i18n "admin.form_templates.localizations.example"}}</p>
-          <pre><code>{{this.example}}</code></pre>
-        </div>
+        <p id="form-template-localization-instructions">
+          {{i18n "admin.form_templates.localizations.instructions"}}
+        </p>
       {{/if}}
 
       {{#each @localizations key="key" as |row|}}
@@ -133,7 +124,7 @@ export default class FormTemplateLocalizations extends Component {
               {{i18n "admin.form_templates.localizations.translation_text"}}
             </label>
             <DExpandingTextArea
-              aria-describedby="form-template-localization-example {{if
+              aria-describedby="form-template-localization-instructions {{if
                 error
                 row.key
               }}"

@@ -96,6 +96,7 @@ RSpec.describe FormTemplateLocalization do
 
     expect(localization).not_to be_valid
     expect(localization.errors.of_kind?(:translations, :too_long)).to eq(true)
+    expect(localization.errors[:translations].join).to include("fr", "50")
   end
 
   it "is destroyed together with its form template" do

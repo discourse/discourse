@@ -270,7 +270,7 @@ describe "Admin Customize Form Templates" do
     it "lets the admin set a legacy form’s source language and add, edit, and remove translations" do
       form_template_page.visit_edit(legacy_template)
       expect(form_template_page).to have_unknown_source_locale
-      expect(code_editor).to have_value(legacy_template.template)
+      expect(structure_editor).to have_value(legacy_template.template)
 
       form_template_page.select_source_locale("de")
       form_template_page.click_add_localization
@@ -301,7 +301,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_source_locale("de")
       expect(form_template_page).to have_localization_text("en", "Localized summary")
       expect(form_template_page).to have_localization_text("fr", "Résumé")
-      expect(code_editor).to have_value(legacy_template.template)
+      expect(structure_editor).to have_value(legacy_template.template)
 
       form_template_page.fill_in_localization("fr", "")
       form_template_page.click_save_button
@@ -311,7 +311,7 @@ describe "Admin Customize Form Templates" do
       form_template_page.fill_in_localization("fr", { summary: { label: "Synthèse" } }.to_json)
       form_template_page.type_in_localization("fr", " ")
       expect(form_template_page).to have_focused_localization_text("fr")
-      code_editor.set_input(<<~YAML)
+      structure_editor.set_input(<<~YAML)
         - type: input
           id: summary
           attributes:
@@ -330,6 +330,38 @@ describe "Admin Customize Form Templates" do
       form_template_page.visit_edit(legacy_template)
       expect(form_template_page).to have_localization_text("fr", "Synthèse")
       expect(form_template_page).to have_no_localization_row("en")
+    end
+
+    it "starts a new translation with only the text from the current YAML" do
+      form_template_page.visit_edit(legacy_template)
+      form_template_page.select_source_locale("en")
+      structure_editor.set_input(<<~YAML)
+        - type: dropdown
+          id: severity
+          attributes:
+            label: Severity
+            none_label: Select a severity
+          choices: [High, Low]
+          validations:
+            required: true
+      YAML
+
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("fr")
+
+      expect(form_template_page).to have_localization_text(
+        "fr",
+        JSON.pretty_generate(
+          severity: {
+            label: "Severity",
+            none_label: "Select a severity",
+            choices: {
+              High: "High",
+              Low: "Low",
+            },
+          },
+        ),
+      )
     end
 
     it "hides the translations section when content localization is disabled" do

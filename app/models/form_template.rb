@@ -49,7 +49,7 @@ class FormTemplate < ActiveRecord::Base
       save!
 
       apply_localization_changes!(changes) if changes.present?
-      validate_source_locale_change! if saved_change_to_locale? && locale.present?
+      validate_source_locale_change! if saved_change_to_locale?
     end
   end
 
@@ -64,6 +64,10 @@ class FormTemplate < ActiveRecord::Base
   end
 
   def processed_template(guardian, fields: parsed_fields)
+    YAML.dump(fields_for(guardian, fields:))
+  end
+
+  def fields_for(guardian, fields: self.fields)
     tag_group_names =
       fields
         .filter_map { |field| field["tag_group"]&.downcase if field["type"] == "tag-chooser" }
@@ -79,34 +83,32 @@ class FormTemplate < ActiveRecord::Base
           .index_by { |group| group.name.downcase }
       end
 
-    YAML.dump(
-      fields.map do |field|
-        next field if field["type"] != "tag-chooser" || field["tag_group"].blank?
+    fields.map do |field|
+      next field if field["type"] != "tag-chooser" || field["tag_group"].blank?
 
-        group = tag_groups[field["tag_group"]&.downcase]
-        tags =
-          (group&.base_tags || []).sort_by do |tag|
-            tag.description.presence || tag.name.tr("-", " ").upcase
-          end
-        attributes =
-          (field["attributes"] || {}).merge(
-            "tag_group" => group&.name,
-            "tag_choices" =>
-              tags.filter_map { |tag| [tag.name, tag.description] if tag.description }.to_h,
-          )
-
-        processed_field =
-          field.merge(
-            "choices" => tags.map { |tag| { "id" => tag.id, "name" => tag.name } },
-            "attributes" => attributes,
-          )
-        # An unavailable group must not make the form impossible to submit.
-        if !group && field["validations"].is_a?(Hash)
-          processed_field["validations"] = field["validations"].except("required")
+      group = tag_groups[field["tag_group"]&.downcase]
+      tags =
+        (group&.base_tags || []).sort_by do |tag|
+          tag.description.presence || tag.name.tr("-", " ").upcase
         end
-        processed_field
-      end,
-    )
+      attributes =
+        (field["attributes"] || {}).merge(
+          "tag_group" => group&.name,
+          "tag_choices" =>
+            tags.filter_map { |tag| [tag.name, tag.description] if tag.description }.to_h,
+        )
+
+      processed_field =
+        field.merge(
+          "choices" => tags.map { |tag| { "id" => tag.id, "name" => tag.name } },
+          "attributes" => attributes,
+        )
+      # An unavailable group must not make the form impossible to submit.
+      if !group && field["validations"].is_a?(Hash)
+        processed_field["validations"] = field["validations"].except("required")
+      end
+      processed_field
+    end
   end
 
   def field_translations(fields: parsed_fields)
@@ -133,13 +135,17 @@ class FormTemplate < ActiveRecord::Base
   end
 
   def validate_source_locale_change!
-    if localizations
-         .reorder(nil)
-         .pluck(:locale)
-         .any? { |target| LocaleNormalizer.is_same?(locale, target) }
-      errors.add(:locale, I18n.t("form_templates.errors.source_locale_has_translation"))
-      raise ActiveRecord::RecordInvalid.new(self)
-    end
+    targets = localizations.reorder(nil).pluck(:locale)
+    error =
+      if locale.nil? && targets.present?
+        "source_locale_required_with_translations"
+      elsif locale.present? && targets.any? { |target| LocaleNormalizer.is_same?(locale, target) }
+        "source_locale_has_translation"
+      end
+    return if !error
+
+    errors.add(:locale, I18n.t("form_templates.errors.#{error}"))
+    raise ActiveRecord::RecordInvalid.new(self)
   end
 
   def validate_output_template
