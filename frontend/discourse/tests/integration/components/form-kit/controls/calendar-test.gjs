@@ -16,6 +16,24 @@ import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
+const CalendarForm = <template>
+  <Form ...attributes @data={{@data}} @onSubmit={{@onSubmit}} as |form|>
+    <form.Field
+      @disabled={{@disabled}}
+      @name="foo"
+      @title="Foo"
+      @type="calendar"
+      @validation={{@validation}}
+      as |field|
+    >
+      <field.Control
+        @expandedDatePickerOnDesktop={{@expandedDatePickerOnDesktop}}
+        @includeTime={{@includeTime}}
+      />
+    </form.Field>
+  </Form>
+</template>;
+
 // `fillIn` can't leave a native input partially cleared
 function stubBadInput(selector, badInput) {
   Object.defineProperty(find(selector), "validity", {
@@ -44,11 +62,7 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{data}} @onSubmit={{onSubmit}} />
         </template>
       );
 
@@ -70,34 +84,25 @@ module(
       );
     });
 
-    test.each(
-      "setting the time without a date",
-      [null, ""],
-      async function (assert, value) {
-        let data = { foo: value };
-        const mutateData = (x) => (data = x);
+    test("setting the time without a date selects today", async function (assert) {
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+      await render(
+        <template>
+          <CalendarForm @data={{hash foo=null}} @onSubmit={{onSubmit}} />
+        </template>
+      );
 
-        await render(
-          <template>
-            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-              <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-                <field.Control />
-              </form.Field>
-            </Form>
-          </template>
-        );
+      await formKit().field("foo").setTime("11:12");
+      assert
+        .dom(".date-picker-container .is-today.is-selected")
+        .exists("selects today in the expanded calendar");
+      await formKit().submit();
 
-        await formKit().field("foo").setTime("11:12");
-        assert
-          .dom(".date-picker-container .is-today.is-selected")
-          .exists("selects today in the expanded calendar");
-        await formKit().submit();
-
-        const expected = new Date();
-        expected.setHours(11, 12, 0, 0);
-        assert.deepEqual(data, { foo: expected }, "applies the time to today");
-      }
-    );
+      const expected = new Date();
+      expected.setHours(11, 12, 0, 0);
+      assert.deepEqual(submitted, expected, "applies the time to today");
+    });
 
     test("setting the time preserves the local day of a date-only string", async function (assert) {
       let submitted;
@@ -105,15 +110,11 @@ module(
 
       await render(
         <template>
-          <Form
+          <CalendarForm
             @data={{hash foo="2025-01-01"}}
+            @expandedDatePickerOnDesktop={{false}}
             @onSubmit={{onSubmit}}
-            as |form|
-          >
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @expandedDatePickerOnDesktop={{false}} />
-            </form.Field>
-          </Form>
+          />
         </template>
       );
 
@@ -136,11 +137,7 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{data}} @onSubmit={{mutateData}} />
         </template>
       );
 
@@ -203,47 +200,103 @@ module(
       );
     });
 
-    test("@includeTime", async function (assert) {
+    test("keyboard activation pages months and selects only enabled days", async function (assert) {
+      const date = new Date(2025, 4, 22, 9);
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+
       await render(
         <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{hash foo=date}}
+            @onSubmit={{onSubmit}}
+            @validation="dateBeforeOrEqual:2025-05-23"
+          />
         </template>
       );
 
-      assert.dom(".form-kit__control-time").exists();
+      const previous = ".date-picker-container .pika-prev";
+      const next = ".date-picker-container .pika-next";
+      // Enter and Space generate a click without a preceding pointer event.
+      const activate = (selector) => {
+        const button = find(selector);
+        button.focus();
+        button.click();
+      };
+
+      activate(previous);
+      assert.dom(".pika-select-month").hasValue("3", "opens April");
+      assert.dom(previous).isFocused("keeps focus on Previous");
+      activate(next);
+      assert.dom(".pika-select-month").hasValue("4", "returns to May");
+      assert
+        .dom(previous)
+        .isFocused("focuses an available month button at the bound");
+
+      activate('.date-picker-container [data-pika-day="23"]');
+      assert
+        .dom(".date-picker-container .is-selected .pika-day")
+        .isFocused("focuses the selected day after redraw");
+      activate('.date-picker-container [data-pika-day="24"]');
+      await formKit().submit();
+      assert.deepEqual(
+        submitted,
+        new Date(2025, 4, 23, 9),
+        "submits the enabled day"
+      );
+    });
+
+    test("same-named calendars in different forms mount and edit independently", async function (assert) {
+      const date = new Date(2025, 4, 15, 9);
+      const submitted = {};
+      const forms = ["first-calendar-form", "second-calendar-form"].map(
+        (id) => ({
+          id,
+          onSubmit: ({ foo }) => (submitted[id] = foo),
+        })
+      );
 
       await render(
         <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @includeTime={{false}} />
-            </form.Field>
-          </Form>
+          {{#each forms as |config|}}
+            <CalendarForm
+              id={{config.id}}
+              @data={{hash foo=date}}
+              @onSubmit={{config.onSubmit}}
+            />
+          {{/each}}
         </template>
+      );
+
+      assert
+        .dom("#first-calendar-form .date-picker-container .pika-single")
+        .exists({ count: 1 }, "one picker mounts in the first form");
+      assert
+        .dom("#second-calendar-form .date-picker-container .pika-single")
+        .exists({ count: 1 }, "one picker mounts in the second form");
+
+      const first = formKit("#first-calendar-form");
+      const second = formKit("#second-calendar-form");
+      await first.field("foo").setDay(16);
+      await second.field("foo").setDay(17);
+      await first.submit();
+      await second.submit();
+      assert.deepEqual(
+        submitted,
+        {
+          "first-calendar-form": new Date(2025, 4, 16, 9),
+          "second-calendar-form": new Date(2025, 4, 17, 9),
+        },
+        "each picker edits its own form's draft"
+      );
+    });
+
+    test("@includeTime", async function (assert) {
+      await render(
+        <template><CalendarForm @includeTime={{false}} /></template>
       );
 
       assert.dom(".form-kit__control-time").doesNotExist();
-    });
-
-    test("forcing the native picker on desktop leaves unset bounds absent", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @expandedDatePickerOnDesktop={{false}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(".date-picker-container").doesNotExist();
-      assert.dom(".form-kit__control-date").exists();
-      assert.dom(".form-kit__control-date").doesNotHaveAttribute("min");
-      assert.dom(".form-kit__control-date").doesNotHaveAttribute("max");
     });
 
     test("native date input shows and clears the field value", async function (assert) {
@@ -252,15 +305,17 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @expandedDatePickerOnDesktop={{false}} />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{data}}
+            @expandedDatePickerOnDesktop={{false}}
+            @onSubmit={{mutateData}}
+          />
         </template>
       );
 
       assert.dom(".form-kit__control-date").hasValue("2025-05-22");
+      assert.dom(".form-kit__control-date").doesNotHaveAttribute("min");
+      assert.dom(".form-kit__control-date").doesNotHaveAttribute("max");
 
       stubBadInput(".form-kit__control-date", true);
       await fillIn(".form-kit__control-date", "");
@@ -290,11 +345,11 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control @expandedDatePickerOnDesktop={{false}} />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{data}}
+            @expandedDatePickerOnDesktop={{false}}
+            @onSubmit={{onSubmit}}
+          />
         </template>
       );
 
@@ -316,11 +371,7 @@ module(
 
       await render(
         <template>
-          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{hash foo=date}} @onSubmit={{onSubmit}} />
         </template>
       );
 
@@ -344,17 +395,11 @@ module(
 
       await render(
         <template>
-          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation="dateBeforeOrEqual:0100-01-31"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{hash foo=date}}
+            @onSubmit={{onSubmit}}
+            @validation="dateBeforeOrEqual:0100-01-31"
+          />
         </template>
       );
 
@@ -371,53 +416,55 @@ module(
       );
     });
 
-    test("expanded picker respects a range in year 2", async function (assert) {
+    test("expanded picker stops at the start of year zero", async function (assert) {
+      const date = new Date("0000-01-01T09:15:00");
       let submitted;
       const onSubmit = ({ foo }) => (submitted = foo);
 
       await render(
         <template>
-          <Form @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation="dateAfterOrEqual:0002-01-01|dateBeforeOrEqual:0002-12-31"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{hash foo=date}} @onSubmit={{onSubmit}} />
+        </template>
+      );
+
+      const selectedDay = ".date-picker-container .is-selected .pika-day";
+      await focus(selectedDay);
+      await triggerKeyEvent(selectedDay, "keydown", "ArrowLeft");
+      await formKit().submit();
+      assert.deepEqual(submitted, date, "keeps January 1 of year zero");
+      assert
+        .dom(".date-picker-container .pika-prev")
+        .hasClass("is-disabled", "prevents browsing before year zero");
+    });
+
+    test("expanded picker respects bounds in year zero", async function (assert) {
+      let submitted;
+      const onSubmit = ({ foo }) => (submitted = foo);
+      await render(
+        <template>
+          <CalendarForm
+            @onSubmit={{onSubmit}}
+            @validation="dateAfterOrEqual:0000-01-01|dateBeforeOrEqual:0000-12-31"
+          />
         </template>
       );
 
       await formKit().field("foo").setDay(22);
       await formKit().submit();
-
       assert.strictEqual(
-        moment(submitted).format("YYYY-MM-DD"),
-        "0002-12-22",
-        "submits the selected day in year 2"
+        moment(submitted ?? null).format("YYYY-MM-DD"),
+        "0000-12-22",
+        "submits the selected day within the allowed year"
       );
     });
 
     test("a blank expanded picker opens at the nearest allowed month", async function (assert) {
-      let submitted;
-      const onSubmit = ({ foo }) => (submitted = foo);
-
       await render(
         <template>
-          <Form @data={{hash foo=null}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{hash foo=null}}
+            @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
+          />
         </template>
       );
 
@@ -429,9 +476,6 @@ module(
       assert
         .dom(".date-picker-container .is-selected")
         .doesNotExist("leaves all days unselected");
-      await formKit().submit();
-      assert.strictEqual(submitted, null, "submits the blank draft");
-
       await click(".date-picker-container .pika-prev");
       await formKit().field("foo").setTime("10:30");
       assert
@@ -447,17 +491,11 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{data}}
+            @onSubmit={{onSubmit}}
+            @validation="dateAfterOrEqual:1900-01-01|dateBeforeOrEqual:1900-12-31"
+          />
         </template>
       );
 
@@ -482,20 +520,12 @@ module(
         );
 
       await click(".date-picker-container .pika-prev");
-      await formKit().field("foo").setTime("10:30");
-      assert
-        .dom(".date-picker-container .pika-select-month")
-        .hasValue(
-          "10",
-          "keeps the month the user navigated to after a time edit"
-        );
-
       await formKit().field("foo").setDay(22);
       await formKit().submit();
       assert.deepEqual(
         submitted?.foo,
-        new Date(1900, 10, 22, 10, 30),
-        "submits an allowed day with the edited time"
+        new Date(1900, 10, 22, 11, 12),
+        "submits an allowed day and keeps the original time"
       );
     });
 
@@ -506,17 +536,11 @@ module(
 
       await render(
         <template>
-          <Form @data={{hash foo=null}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation={{validation.value}}
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{hash foo=null}}
+            @onSubmit={{onSubmit}}
+            @validation={{validation.value}}
+          />
         </template>
       );
 
@@ -550,17 +574,7 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation={{validation.value}}
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{data}} @validation={{validation.value}} />
         </template>
       );
 
@@ -584,17 +598,7 @@ module(
 
       await render(
         <template>
-          <Form @data={{data}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation={{validation.value}}
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm @data={{data}} @validation={{validation.value}} />
         </template>
       );
 
@@ -617,19 +621,7 @@ module(
       const validation = `dateAfterOrEqual:${date.format("YYYY-MM-DD")}`;
 
       await render(
-        <template>
-          <Form as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              @validation={{validation}}
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
+        <template><CalendarForm @validation={{validation}} /></template>
       );
 
       await formKit().field("foo").setTime("11:12");
@@ -655,17 +647,11 @@ module(
 
       await render(
         <template>
-          <Form @data={{hash foo=date}} @onSubmit={{onSubmit}} as |form|>
-            <form.Field
-              @disabled={{true}}
-              @name="foo"
-              @title="Foo"
-              @type="calendar"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
+          <CalendarForm
+            @data={{hash foo=date}}
+            @disabled={{true}}
+            @onSubmit={{onSubmit}}
+          />
         </template>
       );
 

@@ -1,5 +1,5 @@
 diff --git a/pikaday.js b/pikaday.js
-index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7b941e021 100755
+index 61642454d18999d9f9ea53702b0e98cbb93a6b53..dd6aeb4493f5e608a7a0ad4802995daa7658a152 100755
 --- a/pikaday.js
 +++ b/pikaday.js
 @@ -12,8 +12,7 @@
@@ -18,7 +18,7 @@ index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7
 
 +    createDate = function(year, month, day)
 +    {
-+        if (year > 0 && year < 100) {
++        if (year >= 0 && year < 100) {
 +            // The multi-argument constructor adds 1900 to these years.
 +            var date = new Date(2000, 0, 1);
 +            date.setFullYear(year, month, day);
@@ -57,7 +57,48 @@ index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7
                      if (opts.bound) {
                          sto(function() {
                              self.hide();
-@@ -876,8 +886,8 @@
+@@ -523,6 +533,29 @@
+             }
+         };
+
++        self._onKeyboardClick = function(e)
++        {
++            // Pointer and touch activation already run through _onMouseDown.
++            if (e.detail !== 0 || !e.target.matches('.pika-day, .pika-prev, .pika-next')) {
++                return;
++            }
++
++            var target = e.target;
++            self._onMouseDown(e);
++            if (self.el.contains(target)) {
++                return;
++            }
++
++            // Redrawing removes the activated button. At a month bound, focus the other direction.
++            var selector = hasClass(target, 'pika-day') ? 'td.is-selected > .pika-day' :
++                    hasClass(target, 'pika-prev') ? '.pika-prev:not(.is-disabled)' : '.pika-next:not(.is-disabled)',
++                button = self.el.querySelector(selector) ||
++                    self.el.querySelector('.pika-prev:not(.is-disabled), .pika-next:not(.is-disabled)');
++            if (button) {
++                button.focus();
++            }
++        };
++
+         self._onChange = function(e)
+         {
+             e = e || window.event;
+@@ -660,6 +693,10 @@
+         addEvent(self.el, 'touchend', self._onMouseDown, true);
+         addEvent(self.el, 'change', self._onChange);
+
++        if (!opts.bound) {
++            addEvent(self.el, 'click', self._onKeyboardClick);
++        }
++
+         if (opts.keyboardInput) {
+             addEvent(document, 'keydown', self._onKeyChange);
+         }
+@@ -876,8 +913,8 @@
              }
 
              if (this.calendars) {
@@ -68,7 +109,7 @@ index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7
                      visibleDate = date.getTime();
                  // get the end of the month
                  lastVisibleDate.setMonth(lastVisibleDate.getMonth()+1);
-@@ -1136,7 +1146,7 @@
+@@ -1136,7 +1173,7 @@
              var opts   = this._o,
                  now    = new Date(),
                  days   = getDaysInMonth(year, month),
@@ -77,7 +118,7 @@ index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7
                  data   = [],
                  row    = [];
              setToStartOfDay(now);
-@@ -1160,7 +1170,7 @@
+@@ -1160,7 +1197,7 @@
              var isWeekSelected = false;
              for (var i = 0, r = 0; i < cells; i++)
              {
@@ -86,3 +127,11 @@ index 61642454d18999d9f9ea53702b0e98cbb93a6b53..8a0eeeb6748cdfb263856eac38fc70f7
                      isSelected = isDate(this._d) ? compareDates(day, this._d) : false,
                      isToday = compareDates(day, now),
                      hasEvent = opts.events.indexOf(day.toDateString()) !== -1 ? true : false,
+@@ -1276,6 +1313,7 @@
+             removeEvent(this.el, 'mousedown', this._onMouseDown, true);
+             removeEvent(this.el, 'touchend', this._onMouseDown, true);
+             removeEvent(this.el, 'change', this._onChange);
++            removeEvent(this.el, 'click', this._onKeyboardClick);
+             if (opts.keyboardInput) {
+                 removeEvent(document, 'keydown', this._onKeyChange);
+             }

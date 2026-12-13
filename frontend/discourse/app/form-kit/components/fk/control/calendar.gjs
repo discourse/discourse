@@ -4,6 +4,9 @@ import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
+// FormKit's date rules and date edits expect an unsigned year.
+const EARLIEST_EXPANDED_DATE = new Date("0000-01-01T00:00:00");
+
 function formatForInput(date) {
   return date ? moment(date).format("YYYY-MM-DD") : null;
 }
@@ -14,7 +17,7 @@ export default class FKControlCalendar extends FKBaseControl {
   @service site;
 
   get containerId() {
-    return `${this.args.field.name}-container`;
+    return `${this.args.field.id}-container`;
   }
 
   get date() {
@@ -37,6 +40,11 @@ export default class FKControlCalendar extends FKBaseControl {
 
   get maxDate() {
     return this.args.field.rules?.dateBeforeOrEqual?.date;
+  }
+
+  get expandedMinDate() {
+    const minDate = this.minDate;
+    return minDate >= EARLIEST_EXPANDED_DATE ? minDate : EARLIEST_EXPANDED_DATE;
   }
 
   get expandedDatePicker() {
@@ -130,7 +138,7 @@ export default class FKControlCalendar extends FKBaseControl {
         name={{@field.name}}
         @containerId={{this.containerId}}
         @maxDate={{this.maxDate}}
-        @minDate={{this.minDate}}
+        @minDate={{this.expandedMinDate}}
         @onSelect={{this.setDate}}
         @scopeKeyboardInput={{true}}
         @value={{readonly @field.value}}
