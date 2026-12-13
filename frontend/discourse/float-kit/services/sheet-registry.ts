@@ -122,7 +122,8 @@ export default class SheetRegistry extends Service {
 
     const { paddingRight, paddingBottom } = getComputedStyle(document.body);
     const bodyStyles = this.#scrollLockStylesFor(document.body);
-    bodyStyles.set("overflow", "hidden");
+    bodyStyles.set("overflow-x", "hidden");
+    bodyStyles.set("overflow-y", "hidden");
     if (xScrollbarThickness > 0) {
       bodyStyles.set(
         "padding-right",

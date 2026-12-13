@@ -156,6 +156,23 @@ module("Unit | Service | sheet-registry", function (hooks) {
     assertImportantStyles(assert, fixedElement, sheet);
   });
 
+  test("releasing a lock restores each overflow axis independently", function (assert) {
+    const { style } = document.body;
+    style.setProperty("overflow-x", "clip", "important");
+
+    registry.register(lockingSheet);
+    assert.strictEqual(style.overflow, "hidden");
+    style.overflowY = "scroll";
+    registry.unregister(lockingSheet);
+
+    assertImportantStyles(assert, document.body, { "overflow-x": "clip" });
+    assert.strictEqual(
+      style.overflowY,
+      "scroll",
+      "the newer vertical style survives"
+    );
+  });
+
   test("preserves consumer style changes made while locked", function (assert) {
     setScrollbarGutter("auto");
     registry.register(lockingSheet);
