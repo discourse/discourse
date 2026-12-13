@@ -1001,83 +1001,57 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
-  test("View inherits dynamic Root inertOutside configuration", async function (assert) {
-    const inertOutside = tracked(true);
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
+  test("View inherits changes to Root inertOutside unless it has an override", async function (assert) {
+    const rootInert = tracked(true);
+    const viewInert = tracked(undefined);
 
     await render(
       <template>
+        <button class="background" type="button">Background</button>
         <DSheet.Root
-          @componentId="inherited-inert-sheet"
-          @inertOutside={{inertOutside.value}}
+          @defaultPresented={{true}}
+          @inertOutside={{rootInert.value}}
           as |sheet|
         >
           <DSheet.View
-            class="inherited-inert-view"
+            @enteringAnimationSettings={{SKIPPED_ANIMATION_SETTINGS}}
+            @inertOutside={{viewInert.value}}
             @sheet={{sheet}}
-            @shouldRenderView={{true}}
-          />
+            as |view|
+          >
+            <view.Content as |ContentTag|>
+              <ContentTag>Content</ContentTag>
+            </view.Content>
+          </DSheet.View>
         </DSheet.Root>
       </template>
     );
+    await waitForSheetOpen();
 
-    const { sheet } = sheetLayerStore.getRootByComponentId(
-      "inherited-inert-sheet"
-    );
+    const view = find("[data-d-sheet~='view']");
+    const background = find(".background");
+    assert.dom(view).hasAttribute("aria-modal", "true");
+    assert.true(background.inert, "the sheet initially blocks the background");
 
-    assert.true(sheet.inertOutside, "the initial Root option is inherited");
+    rootInert.value = false;
+    await settled();
+    assert.dom(view).doesNotHaveAttribute("aria-modal");
+    assert.dom(view).hasAttribute("data-d-sheet", /no-pointer-events/);
+    assert.false(background.inert, "the View follows the Root");
 
-    inertOutside.value = false;
+    viewInert.value = true;
+    rootInert.value = true;
+    await settled();
+    rootInert.value = false;
     await settled();
 
-    assert.false(sheet.inertOutside, "the inherited option remains reactive");
-    assert
-      .dom(".inherited-inert-view")
-      .hasAttribute(
-        "data-d-sheet",
-        /no-pointer-events/,
-        "the View renders the updated inherited behavior"
-      );
-  });
+    assert.dom(view).hasAttribute("aria-modal", "true");
+    assert.false(view.matches("[data-d-sheet~='no-pointer-events']"));
+    assert.true(background.inert, "the View override wins");
 
-  test("explicit View inertOutside outranks later Root changes", async function (assert) {
-    const inertOutside = tracked(true);
-    const sheetLayerStore = this.owner.lookup("service:sheet-layer-store");
-
-    await render(
-      <template>
-        <DSheet.Root
-          @componentId="explicit-inert-sheet"
-          @inertOutside={{inertOutside.value}}
-          as |sheet|
-        >
-          <DSheet.View
-            class="explicit-inert-view"
-            @inertOutside={{true}}
-            @sheet={{sheet}}
-            @shouldRenderView={{true}}
-          />
-        </DSheet.Root>
-      </template>
-    );
-
-    const { sheet } = sheetLayerStore.getRootByComponentId(
-      "explicit-inert-sheet"
-    );
-
-    inertOutside.value = false;
+    viewInert.value = undefined;
     await settled();
-
-    assert.true(
-      sheet.inertOutside,
-      "the unchanged explicit View option remains authoritative"
-    );
-    assert.false(
-      find(".explicit-inert-view").matches(
-        "[data-d-sheet~='no-pointer-events']"
-      ),
-      "the explicit View behavior is preserved"
-    );
+    assert.false(background.inert, "inheritance resumes");
   });
 
   test("sheet primitives preserve consumer data tokens", async function (assert) {
