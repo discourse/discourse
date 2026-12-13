@@ -143,6 +143,7 @@ acceptance("Event onebox", function (needs) {
     assert
       .dom(".onebox-wrapper .discourse-post-event-widget .name")
       .hasText(event.name);
+    assert.dom(".onebox-wrapper .going-button").doesNotExist();
     assert.strictEqual(
       eventRequests,
       1,

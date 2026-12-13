@@ -494,7 +494,9 @@ export function parseEventAttrs(
     endsAt: attrs.end ? moment.tz(attrs.end, tz) : null,
     reminders: parseReminders(attrs.reminders),
     recurrence: attrs.recurrence || null,
-    recurrenceUntil: attrs.recurrenceUntil || null,
+    recurrenceUntil: attrs.recurrenceUntil
+      ? moment.tz(attrs.recurrenceUntil, tz).toISOString()
+      : null,
     showLocalTime: attrs.showLocalTime === "true",
     chatEnabled: attrs.chatEnabled === "true",
     livestream: attrs.livestream === "true",

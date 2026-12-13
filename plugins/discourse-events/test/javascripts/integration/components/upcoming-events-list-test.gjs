@@ -538,7 +538,7 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
       .hasText("Awesome Event", "displays the event name");
   });
 
-  test("shows recurring icon for recurring events", async function (assert) {
+  test("links recurring entries to their date and one-off entries to their topic", async function (assert) {
     pretender.get("/discourse-post-event/events", () => {
       return response({
         events: [
@@ -546,7 +546,8 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
             id: 67509,
             starts_at: tomorrowAllDay,
             ends_at: null,
-            timezone: "UTC",
+            timezone: "Australia/Brisbane",
+            show_local_time: true,
             post: {
               id: 67509,
               post_number: 1,
@@ -556,6 +557,7 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
             name: "Weekly Standup",
             category_id: 1,
             recurrence: "every_week",
+            occurrence_key: "0:2100-02-02",
           },
           {
             id: 67510,
@@ -580,6 +582,13 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
     await waitFor(".loading-container .spinner", { count: 0 });
 
     const events = findAll(".upcoming-events-list__event-name");
+
+    const recurringUrl = new URL(events[0].closest("a").href);
+    assert.strictEqual(
+      recurringUrl.searchParams.get("event_occurrence"),
+      "67509_0:2100-02-02"
+    );
+    assert.strictEqual(new URL(events[1].closest("a").href).search, "");
 
     assert
       .dom(events[0].querySelector(".d-icon-arrows-rotate"))

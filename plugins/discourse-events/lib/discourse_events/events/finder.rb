@@ -9,8 +9,7 @@ module DiscourseEvents
         build_base_query(guardian, user, params)
           .then { |query| filter_by_post_id(query, params) }
           .then { |query| filter_by_topic_id(query, params) }
-          .then { |query| filter_by_attending_user(query, params, guardian, user) }
-          .then { |query| filter_by_dates(query, params) }
+          .then { |query| filter_by_attendance_and_dates(query, params, guardian, user) }
           .then { |query| filter_by_category(query, params) }
           .then { |query| filter_by_tags(query, params, guardian) }
           .then { |query| filter_by_search(query, params) }
@@ -88,31 +87,38 @@ module DiscourseEvents
         events.where(topics: { id: params[:topic_id] })
       end
 
-      def self.filter_by_attending_user(events, params, guardian, user)
-        return events if params[:attending_user].blank?
+      def self.filter_by_attendance_and_dates(events, params, guardian, user)
+        scheduled = filter_by_dates(events, params)
+        return scheduled if params[:attending_user].blank?
 
         attending_user = User.find_by(username_lower: params[:attending_user].downcase)
         return events.none if !attending_user
 
-        statuses = [DiscourseEvents::Events::Invitee.statuses[:going]]
-        if params[:include_interested].present? &&
-             can_include_interested?(guardian, user, attending_user)
-          statuses << DiscourseEvents::Events::Invitee.statuses[:interested]
-        end
-
+        statuses = attendance_statuses(attending_user, guardian, params)
+        invitees = Invitee.where(user: attending_user)
+        current = invitees.where(status: statuses)
+        responses = OccurrenceResponse.where(status: statuses)
+        after = time_param(params[:after], :after)
+        before = time_param(params[:before], :before)
+        responses = responses.where(starts_at: after..) if after
+        responses = responses.where(starts_at: ...before) if before
+        series =
+          invitees.where(recurring: true).or(invitees.where(id: responses.select(:invitee_id)))
         events =
-          events.joins(:invitees).where(
-            discourse_post_event_invitees: {
-              user_id: attending_user.id,
-              status: statuses,
-            },
+          scheduled.where(id: current.select(:post_id)).or(
+            scheduled.where.not(recurrence: [nil, ""]).where(id: series.select(:post_id)),
           )
 
         guardian.is_admin? ? events : apply_privacy_restrictions(events, user)
       end
 
-      def self.can_include_interested?(guardian, user, attending_user)
-        guardian.is_admin? || user&.id == attending_user.id
+      def self.attendance_statuses(attending_user, guardian, params)
+        statuses = [Invitee.statuses[:going]]
+        if params[:include_interested].present? &&
+             (guardian.is_admin? || guardian.user == attending_user)
+          statuses << Invitee.statuses[:interested]
+        end
+        statuses
       end
 
       def self.apply_privacy_restrictions(events, user)

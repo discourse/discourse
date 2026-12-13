@@ -394,7 +394,9 @@ after_initialize do
     if SiteSetting.discourse_post_event_enabled
       topic_view.instance_variable_set(
         :@posts,
-        topic_view.posts.includes(event: [:image_upload, :event_dates, { event_hosts: :user }]),
+        topic_view.posts.includes(
+          event: [:image_upload, :event_dates, :post_generation, { event_hosts: :user }],
+        ),
       )
     end
   end
@@ -987,6 +989,21 @@ after_initialize do
 
   register_anonymous_action("rsvp_event") do |user, params|
     event_id = params["event_id"]
+    occurrence_key = params["occurrence_key"].presence
+    if occurrence_key || params["occurrence_starts_at"].present?
+      event = DiscourseEvents::Events::Event.find_by(id: event_id)
+      next unless event
+      starts_at =
+        DiscourseEvents::Events::Finder.time_param(params["occurrence_starts_at"], :starts_at)
+      DiscourseEvents::Events::OccurrenceResponse.respond!(
+        event:,
+        guardian: user.guardian,
+        starts_at:,
+        occurrence_key:,
+        status: params["status"],
+      )
+      next
+    end
     recurring = ActiveModel::Type::Boolean.new.cast(params["recurring"])
     existing_invitee = DiscourseEvents::Events::Invitee.find_by(post_id: event_id, user_id: user.id)
 
@@ -997,6 +1014,7 @@ after_initialize do
           invitee_id: existing_invitee.id,
           status: params["status"],
           recurring: recurring,
+          current_occurrence_key: params["current_occurrence_key"],
         },
         guardian: user.guardian,
       )
@@ -1006,6 +1024,7 @@ after_initialize do
           event_id: event_id,
           status: params["status"],
           recurring: recurring,
+          current_occurrence_key: params["current_occurrence_key"],
           user_id: user.id,
         },
         guardian: user.guardian,

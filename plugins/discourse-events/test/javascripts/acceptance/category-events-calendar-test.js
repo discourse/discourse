@@ -13,18 +13,38 @@ acceptance("Category Events Calendar", function (needs) {
   });
 
   needs.pretender((server, helper) => {
+    const occurrences = [1, 2].map((days) => {
+      const start = moment
+        .tz("Asia/Calcutta")
+        .add(days, "days")
+        .startOf("day")
+        .hour(15)
+        .minute(14);
+      return {
+        starts_at: start.toISOString(),
+        ends_at: start.clone().add(1, "hour").toISOString(),
+      };
+    });
+
+    server.get("/discourse-post-event/events/67501/occurrences", () =>
+      helper.response({
+        occurrences: occurrences.map((date, i) => ({
+          ...date,
+          current: i === 0,
+          status: null,
+          going: 0,
+          interested: 0,
+          at_capacity: false,
+          sample_users: [],
+        })),
+      })
+    );
+
     server.get("/discourse-post-event/events/:id", () => {
       return helper.response({
         event: {
           id: 67501,
-          starts_at: moment()
-            .tz("Asia/Calcutta")
-            .add(1, "days")
-            .format("YYYY-MM-DDT15:14:00.000Z"),
-          ends_at: moment()
-            .tz("Asia/Calcutta")
-            .add(1, "days")
-            .format("YYYY-MM-DDT16:14:00.000Z"),
+          ...occurrences[0],
           timezone: "Asia/Calcutta",
           post: {
             id: 67501,
@@ -49,14 +69,7 @@ acceptance("Category Events Calendar", function (needs) {
         events: [
           {
             id: 67501,
-            starts_at: moment()
-              .tz("Asia/Calcutta")
-              .add(1, "days")
-              .format("YYYY-MM-DDT15:14:00.000Z"),
-            ends_at: moment()
-              .tz("Asia/Calcutta")
-              .add(1, "days")
-              .format("YYYY-MM-DDT16:14:00.000Z"),
+            ...occurrences[0],
             timezone: "Asia/Calcutta",
             post: {
               id: 67501,
@@ -70,28 +83,7 @@ acceptance("Category Events Calendar", function (needs) {
             name: "Awesome Event",
             recurrence: "every_day",
             rrule: `DTSTART:${moment().format("YYYYMMDDTHHmmss")}Z\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=${moment().add(2, "days").format("YYYYMMDD")}`,
-            occurrences: [
-              {
-                starts_at: moment()
-                  .tz("Asia/Calcutta")
-                  .add(1, "days")
-                  .format("YYYY-MM-DDT15:14:00.000Z"),
-                ends_at: moment()
-                  .tz("Asia/Calcutta")
-                  .add(1, "days")
-                  .format("YYYY-MM-DDT16:14:00.000Z"),
-              },
-              {
-                starts_at: moment()
-                  .tz("Asia/Calcutta")
-                  .add(2, "days")
-                  .format("YYYY-MM-DDT15:14:00.000Z"),
-                ends_at: moment()
-                  .tz("Asia/Calcutta")
-                  .add(2, "days")
-                  .format("YYYY-MM-DDT16:14:00.000Z"),
-              },
-            ],
+            occurrences,
           },
           {
             id: 67502,
@@ -284,5 +276,8 @@ acceptance("Category Events Calendar", function (needs) {
     assert
       .dom(".event-recurrence")
       .hasText("Every day", "recurrence section shows the correct label");
+    assert
+      .dom(".event-occurrences__date")
+      .exists({ count: 2 }, "both dates can be selected");
   });
 });

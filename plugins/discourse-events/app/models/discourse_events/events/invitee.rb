@@ -28,7 +28,8 @@ module DiscourseEvents
               )
             end
 
-      before_save :clear_recurring_unless_going
+      before_save :clear_recurring_unless_going,
+                  if: -> { will_save_change_to_status? || will_save_change_to_recurring? }
       after_destroy :reset_topic_tracking!
       after_commit :sync_chat_channel_members
 
@@ -36,22 +37,26 @@ module DiscourseEvents
         @statuses ||= Enum.new(going: 0, interested: 1, not_going: 2)
       end
 
-      def self.create_attendance!(user_id, post_id, status, recurring: false, acting_user: nil)
+      def self.create_attendance!(
+        user_id,
+        post_id,
+        status,
+        recurring: false,
+        acting_user: nil,
+        current_occurrence_key: nil
+      )
         status = status.to_sym
         event = Event.find(post_id)
 
         invitee =
           event.with_lock(requires_new: true) do
-            if status == :going && event.at_capacity?
-              existing_invitee = find_by(post_id:, user_id:)
-              return existing_invitee if existing_invitee&.going?
-
-              raise EventFullError
-            end
-
-            create!(post_id:, user_id:, status: statuses[status], recurring:)
+            event.ensure_current_occurrence!(current_occurrence_key)
+            existing = find_by(post_id:, user_id:)
+            return existing if existing&.status && !recurring
+            invitee = existing || new(event:, user_id:)
+            invitee.persist_attendance!(status, recurring:)
+            invitee
           end
-
         invitee.publish_attendance_change!(acting_user:)
         invitee
       rescue ActiveRecord::RecordNotUnique
@@ -59,19 +64,35 @@ module DiscourseEvents
         find_by(post_id:, user_id:)
       end
 
-      def update_attendance!(status, recurring: false, acting_user: nil)
+      def update_attendance!(
+        status,
+        recurring: false,
+        acting_user: nil,
+        current_occurrence_key: nil
+      )
         status = status&.to_sym
         event = self.event
 
         event.with_lock do
+          event.ensure_current_occurrence!(current_occurrence_key)
           reload
-          raise EventFullError if status == :going && !going? && event.at_capacity?
-
-          update!(status: self.class.statuses[status], recurring:)
+          persist_attendance!(status, recurring:)
         end
-
         publish_attendance_change!(acting_user:)
         self
+      end
+
+      # The caller holds the event row lock across invitee lookup and this write.
+      def persist_attendance!(status, recurring:)
+        recurring = recurring && status == :going
+        OccurrenceResponse.ensure_series_capacity!(event, user_id) if recurring && !recurring?
+        raise EventFullError if status == :going && !going? && event.at_capacity?
+
+        existing = persisted?
+        update!(status: self.class.statuses[status], recurring:)
+        if existing && event.recurring?
+          OccurrenceResponse.where(invitee: self, starts_at: event.starts_at).delete_all
+        end
       end
 
       def going?

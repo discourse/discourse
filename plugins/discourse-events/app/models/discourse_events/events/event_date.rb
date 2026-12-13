@@ -69,12 +69,20 @@ module DiscourseEvents
         end
       end
 
+      def withdrawn?
+        finished_at && finished_at < (ends_at || starts_at.end_of_day)
+      end
+
       def started?
         starts_at <= Time.current
       end
 
-      def ended?
+      def self.ended?(starts_at, ends_at)
         (ends_at || starts_at.end_of_day) <= Time.current
+      end
+
+      def ended?
+        self.class.ended?(starts_at, ends_at)
       end
     end
   end

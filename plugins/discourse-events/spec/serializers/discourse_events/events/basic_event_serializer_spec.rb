@@ -20,6 +20,18 @@ describe DiscourseEvents::Events::BasicEventSerializer do
     expect(json[:custom_fields]["team"]).to eq("rocket")
   end
 
+  it "uses the nominal weekday in the calendar rule for an all-day event" do
+    event.update!(
+      recurrence: "every_week",
+      all_day: true,
+      timezone: "America/New_York",
+      original_starts_at: Time.utc(2027, 3, 8),
+    )
+
+    json = described_class.new(event, scope: Guardian.new, root: false).as_json
+    expect(json.fetch(:rrule)).to include("BYDAY=MO")
+  end
+
   it "returns the topic's category_id" do
     json = described_class.new(event, scope: Guardian.new).as_json
     expect(json[:basic_event][:category_id]).to eq(category.id)

@@ -155,7 +155,7 @@ describe DiscourseEvents::Events::RRuleConfigurator do
             starts_at: time,
             recurrence_until:,
           )
-        expect(rule).to eq("FREQ=DAILY;UNTIL=20210812T163200")
+        expect(rule).to eq("FREQ=DAILY;UNTIL=20210812T163200Z")
       end
     end
   end

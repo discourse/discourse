@@ -8,10 +8,12 @@ import { exportEntity } from "discourse/lib/export-csv";
 import { cook } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import DButton from "discourse/ui-kit/d-button";
+import DCopyButton from "discourse/ui-kit/d-copy-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import addEventToCalendar from "../../lib/add-event-to-calendar.js";
+import { occurrenceLink } from "../../lib/occurrence-link.js";
 import { buildParams, replaceRaw } from "../../lib/raw-event-helper.js";
 import { showPostEventEditor } from "../../lib/show-post-event-editor.js";
 import PostEventBulkInvite from "../modal/post-event-bulk-invite.gjs";
@@ -41,6 +43,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
   // visitor on an ended event passes none of them.
   get hasItems() {
     return [
+      this.dateLink,
       this.canAddToCalendar,
       this.canSendPmToCreator,
       this.canInvite,
@@ -48,6 +51,15 @@ export default class DiscoursePostEventMoreMenu extends Component {
       this.shouldShowParticipants,
       this.canActOnEvent,
     ].some(Boolean);
+  }
+
+  get dateLink() {
+    if (this.args.occurrence && this.args.event.post?.url) {
+      return occurrenceLink(
+        this.args.event,
+        this.args.occurrence.occurrence_key ?? this.args.occurrence.starts_at
+      );
+    }
   }
 
   get canAddToCalendar() {
@@ -59,6 +71,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
       "discourse-calendar-event-more-menu-should-show-participants",
       this.canActOnEvent &&
         !this.args.isStandaloneEvent &&
+        !this.args.occurrence?.ended &&
         this.args.event.stats?.invited > 0,
       {
         event: this.args.event,
@@ -97,10 +110,12 @@ export default class DiscoursePostEventMoreMenu extends Component {
   }
 
   @action
-  addToCalendar() {
+  addToCalendar(occurrence) {
     this.menuApi.close();
 
-    addEventToCalendar(this.args.event);
+    addEventToCalendar(this.args.event, occurrence, {
+      series: !!this.args.occurrence && !occurrence,
+    });
   }
 
   @action
@@ -225,6 +240,8 @@ export default class DiscoursePostEventMoreMenu extends Component {
       model: {
         event: this.args.event,
         isRecurring: Boolean(this.args.event.recurrence),
+        occurrenceKey: this.args.occurrence?.occurrence_key,
+        dateLabel: this.args.dateLabel,
         title: this.args.event.title,
         extraClass: this.args.event.extraClass,
       },
@@ -274,9 +291,11 @@ export default class DiscoursePostEventMoreMenu extends Component {
   <template>
     {{#if this.hasItems}}
       <DMenu
+        @ariaLabel={{i18n "more_options"}}
         @icon="ellipsis"
         @identifier="discourse-post-event-more-menu"
         @onRegisterApi={{this.registerMenuApi}}
+        @title={{i18n "more_options"}}
         @triggerClass={{dConcatClass
           "more-dropdown"
           "btn-small"
@@ -286,12 +305,40 @@ export default class DiscoursePostEventMoreMenu extends Component {
       >
         <:content>
           <DDropdownMenu as |dropdown|>
+            {{#if this.dateLink}}
+              <dropdown.item>
+                <DCopyButton
+                  @copyClass="btn-transparent event-occurrences__copy"
+                  @icon="link"
+                  @translatedLabel={{i18n
+                    "discourse_post_event.occurrences.copy_link"
+                  }}
+                  @translatedLabelAfterCopy={{i18n
+                    "discourse_post_event.occurrences.link_copied"
+                  }}
+                  @value={{this.dateLink}}
+                />
+              </dropdown.item>
+            {{/if}}
             {{#if this.canAddToCalendar}}
+              {{#if @occurrence}}
+                <dropdown.item class="add-occurrence-to-calendar">
+                  <DButton
+                    @action={{fn this.addToCalendar @occurrence}}
+                    @icon="calendar-day"
+                    @label="discourse_post_event.occurrences.add_date_to_calendar"
+                  />
+                </dropdown.item>
+              {{/if}}
               <dropdown.item class="add-to-calendar">
                 <DButton
-                  @action={{this.addToCalendar}}
+                  @action={{fn this.addToCalendar null}}
                   @icon="file"
-                  @label="discourse_post_event.add_to_calendar"
+                  @label={{if
+                    @occurrence
+                    "discourse_post_event.occurrences.add_series_to_calendar"
+                    "discourse_post_event.add_to_calendar"
+                  }}
                 />
               </dropdown.item>
             {{/if}}

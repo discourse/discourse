@@ -62,6 +62,7 @@ export default class DiscoursePostEventOneboxNodeView extends Component {
   <template>
     <DiscoursePostEventOneboxPreview
       @fallbackHtml={{@node.attrs.html}}
+      @readOnly={{true}}
       @topicId={{this.topicId}}
     />
   </template>

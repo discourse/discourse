@@ -11,6 +11,7 @@ module DiscourseEvents
       params do
         attribute :post_id, :integer
         attribute :filter, :string
+        attribute :occurrence_key, :string
         attribute :occurrence_starts_at, :datetime
         attribute :recurrence_scope, :string, default: "this_event"
         attribute :type, :symbol
@@ -22,6 +23,7 @@ module DiscourseEvents
 
       model :event
       policy :can_see_event
+      only_if(:specific_occurrence?) { model :occurrence }
       model :invitees, optional: true
       model :suggested_users, optional: true
 
@@ -35,28 +37,51 @@ module DiscourseEvents
         guardian.can_see?(event.post) && guardian.can_display_invitee_details?(event)
       end
 
+      def specific_occurrence?(event:, params:)
+        params.recurrence_scope == "this_event" &&
+          (params.occurrence_key.present? || (event.recurring? && params.occurrence_starts_at))
+      end
+
+      def fetch_occurrence(event:, params:)
+        event.resolve_occurrence(
+          key: params.occurrence_key.presence,
+          starts_at: params.occurrence_starts_at,
+        )
+      end
+
       def fetch_invitees(event:, params:)
         invitees = event.invitees
-        invitees = invitees.with_status(params.type) if params.type.present?
-        if event.recurring? && params.type == :going
+        if occurrence = context[:occurrence]
+          effective = OccurrenceResponse.attendance(event, occurrence.fetch(:starts_at))
           invitees =
-            case params.recurrence_scope
-            when "first_event_only"
-              invitees.where(recurring: false)
-            when "this_and_following"
-              invitees.where(recurring: true)
-            else
-              occurrence_starts_at = params.occurrence_starts_at
-              if occurrence_starts_at && event.starts_at&.to_i != occurrence_starts_at.to_i
-                invitees.where(recurring: true)
-              else
-                invitees
-              end
-            end
+            invitees
+              .except(:includes)
+              .preload(:user)
+              .with(attendance: effective.select("effective.*"))
+              .joins(
+                "INNER JOIN attendance ON attendance.user_id = discourse_post_event_invitees.user_id",
+              )
+              .select("discourse_post_event_invitees.*, attendance.status AS status")
+          invitees = invitees.order("attendance.status, users.username_lower")
+          invitees =
+            invitees.where(
+              "attendance.status = ?",
+              Invitee.statuses[params.type],
+            ) if params.type.present?
+        elsif event.recurring? && params.type == :going &&
+              params.recurrence_scope == "this_and_following"
+          invitees = invitees.where(recurring: true)
+        else
+          invitees = invitees.with_status(params.type) if params.type.present?
+          if event.recurring? && params.type == :going &&
+               params.recurrence_scope == "first_event_only"
+            invitees = invitees.where(recurring: false)
+          end
         end
 
         invitees = invitees.matching_username(params.filter) if params.filter.present?
-        invitees.order(%i[status username_lower]).limit(MAX_INVITEES)
+        invitees = invitees.order(%i[status username_lower]) if invitees.order_values.empty?
+        invitees.limit(MAX_INVITEES)
       end
 
       def fetch_suggested_users(guardian:, event:, params:)

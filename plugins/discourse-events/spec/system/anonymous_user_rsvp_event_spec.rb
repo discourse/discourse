@@ -35,6 +35,54 @@ describe "Anonymous user RSVPing to an event" do
     expect(post_event_page).to have_going_status
   end
 
+  it "honors the selected meeting when its time changes during login" do
+    event = DiscourseEvents::Events::Event.find(topic.first_post.id)
+    event.update!(recurrence: "every_week")
+    start = event.starts_at + 1.week
+
+    visit(topic.url)
+    post_event_page.select_occurrence(2)
+    post_event_page.going
+    expect(login_page).to be_open
+
+    event.update!(original_starts_at: event.original_starts_at + 1.hour)
+    login_page.fill(username: user.username, password: "supersecurepassword").click_login
+    expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}})
+
+    response =
+      DiscourseEvents::Events::OccurrenceResponse
+        .joins(:invitee)
+        .where(invitee: { post_id: event.id, user_id: user.id })
+        .sole
+    expect(response.starts_at).to eq_time(start + 1.hour)
+    expect(response.status).to eq(DiscourseEvents::Events::Invitee.statuses[:going])
+  end
+
+  it "does not apply a deferred series RSVP to a replacement event" do
+    post = topic.first_post
+    event = DiscourseEvents::Events::Event.find(post.id)
+    event.update!(recurrence: "every_week")
+    visit(topic.url)
+    post_event_page.going_all_following
+    expect(login_page).to be_open
+
+    start = event.starts_at
+    event.destroy!
+    replacement = Fabricate(:event, post:, original_starts_at: start, recurrence: "every_week")
+    invitee =
+      Fabricate(
+        :invitee,
+        event: replacement,
+        user:,
+        status: DiscourseEvents::Events::Invitee.statuses[:interested],
+      )
+    login_page.fill(username: user.username, password: "supersecurepassword").click_login
+    expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}})
+
+    expect(invitee.reload).not_to be_recurring
+    expect(invitee.status).to eq(DiscourseEvents::Events::Invitee.statuses[:interested])
+  end
+
   it "overwrites an existing RSVP when an anon clicks a different status and logs in" do
     event = DiscourseEvents::Events::Event.find(topic.first_post.id)
     DiscourseEvents::Events::Invitee.create_attendance!(user.id, event.id, :not_going)

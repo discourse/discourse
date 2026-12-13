@@ -66,11 +66,39 @@ export default class DiscoursePostEventApi extends Service {
       return occurrences.map((occurrence) => {
         return DiscoursePostEventEvent.create({
           ...eventData,
-          starts_at: occurrence.starts_at,
-          ends_at: occurrence.ends_at,
+          ...occurrence,
         });
       });
     });
+  }
+
+  async occurrences(event, startsAt, occurrenceKey) {
+    const data = occurrenceKey
+      ? { occurrence_key: occurrenceKey }
+      : { starts_at: startsAt };
+    const result = await this.#getRequest(
+      `/events/${event.id}/occurrences`,
+      data
+    );
+    return result.occurrences;
+  }
+
+  async respondToOccurrence(event, occurrence, status, firstOccurrence) {
+    const result = await this.#putRequest(`/events/${event.id}/occurrences`, {
+      starts_at: occurrence.starts_at,
+      occurrence_key: occurrence.occurrence_key,
+      status,
+      window_starts_at: firstOccurrence.starts_at,
+      window_occurrence_key: firstOccurrence.occurrence_key,
+    });
+    return result.occurrences;
+  }
+
+  occurrenceParticipants(eventId, data) {
+    return this.#getRequest(
+      `/events/${eventId}/occurrences/participants`,
+      data
+    );
   }
 
   /**

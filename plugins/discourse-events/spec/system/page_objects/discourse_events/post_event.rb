@@ -80,16 +80,24 @@ module PageObjects
         end
 
         def has_going_count?(count)
-          has_css?(".event-invitees-icon .going", text: count.to_s)
+          has_css?(
+            ".event-occurrences__attendance",
+            text: I18n.t("js.discourse_post_event.models.invitee.status.going_count", count:),
+          )
         end
 
         def open_invitees_modal
-          find(".event-invitees-icon").click
+          find(".event-occurrences__attendance button").click
+          self
+        end
+
+        def open_series_invitees
+          open_more_menu { locator(".show-all-participants button").click }
           self
         end
 
         def has_invitee_avatar?(username)
-          has_css?(".event-invitees-avatars [data-user-card='#{username}']")
+          has_css?(".event-occurrences__attendance [data-user-card='#{username}']")
         end
 
         def has_hosts?(hosts, cohosted: false)
@@ -120,7 +128,7 @@ module PageObjects
         end
 
         def has_no_invitee_avatar?(username)
-          has_no_css?(".event-invitees-avatars [data-user-card='#{username}']")
+          has_no_css?(".event-occurrences__attendance [data-user-card='#{username}']")
         end
 
         def has_popup_title?(title)
@@ -149,6 +157,13 @@ module PageObjects
           self
         end
 
+        def select_occurrence(position)
+          toggle = find(".event-occurrences-picker__toggle")
+          toggle.click if toggle["aria-expanded"] == "false"
+          find(".event-occurrences__date:nth-child(#{position})").click
+          self
+        end
+
         def going_this_event
           open_going_menu
           locator(".discourse-post-event-going-menu-content .going-once").click
@@ -166,8 +181,8 @@ module PageObjects
           self
         end
 
-        def has_title_link_href?(href)
-          has_css?(".event-info .name a[href='#{href}']")
+        def follow_title_link
+          find(".event-info .name a").click
         end
 
         def open_invite_user_or_group_modal
@@ -226,8 +241,9 @@ module PageObjects
           self
         end
 
-        def add_to_calendar
-          open_more_menu { locator(".add-to-calendar .btn").click }
+        def add_to_calendar(occurrence: false)
+          selector = occurrence ? ".add-occurrence-to-calendar" : ".add-to-calendar"
+          open_more_menu { locator("#{selector} .btn").click }
           self
         end
 

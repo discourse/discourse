@@ -19,7 +19,7 @@ export default class EventStatus extends Component {
   }
 
   <template>
-    {{#if @event.isExpired}}
+    {{#if (or @ended @event.isExpired)}}
       <span class="status expired">
         {{i18n "discourse_post_event.models.event.expired"}}
       </span>

@@ -701,3 +701,91 @@ $show-interested: inherit;
     @include ellipsis;
   }
 }
+
+.discourse-post-event :where(.discourse-post-event-widget.--selectable-dates) {
+  .event-dates.--occurrence {
+    height: auto;
+    color: var(--primary-high);
+
+    button {
+      justify-self: start;
+      text-align: start;
+    }
+  }
+}
+
+.event-occurrences-picker {
+  &__toggle.btn {
+    gap: var(--space-1);
+    margin-inline-start: var(--space-3);
+    min-height: 2rem;
+    font-size: var(--font-down-1);
+
+    .d-icon {
+      font-size: 0.75em;
+    }
+
+    &[aria-expanded="true"] .d-icon {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+
+    &.is-open {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  &__clip {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__panel {
+      transition: grid-template-rows 160ms ease-out;
+    }
+
+    &__toggle .d-icon {
+      transition: transform 160ms ease-out;
+    }
+  }
+}
+
+.event-occurrences {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-3);
+
+  &__date.btn {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-half);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--d-border-radius-large);
+
+    &[aria-pressed="true"] {
+      background: var(--tertiary-very-low);
+
+      .event-occurrences__day {
+        font-weight: var(--token-font-weight-bold);
+      }
+    }
+  }
+
+  &__day {
+    font-size: var(--font-up-1);
+    font-weight: var(--token-font-weight-semibold);
+  }
+
+  &__weekday {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+}

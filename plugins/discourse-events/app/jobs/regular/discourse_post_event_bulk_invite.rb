@@ -82,29 +82,18 @@ module Jobs
         return
       end
 
-      post_id = @event.post.id
-
       users.each do |user_id|
-        event_invitee =
+        record =
           @event.with_lock do
-            attendee = DiscourseEvents::Events::Invitee.find_or_initialize_by(user_id:, post_id:)
-
-            if attendance_status_name == "going" && @event.at_capacity? && !attendee.going?
-              save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
-              @failed += 1
-              next
-            end
-
-            attendee.notified = false
-            attendee.status = status
-            attendee.recurring = @recurring && attendee.going?
-            attendee.save!
-            attendee
+            participant = @event.invitees.find_or_initialize_by(user_id:)
+            participant.notified = false
+            participant.persist_attendance!(attendance_status_name.to_sym, recurring: @recurring)
+            participant
           end
-
-        if event_invitee&.saved_change_to_status?
-          event_invitee.publish_status_changed!(acting_user: @current_user)
-        end
+        record.publish_status_changed!(acting_user: @current_user) if record.saved_change_to_status?
+      rescue DiscourseEvents::Events::Invitee::EventFullError
+        save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
+        @failed += 1
       end
 
       @processed += 1

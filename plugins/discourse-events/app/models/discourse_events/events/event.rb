@@ -30,6 +30,7 @@ module DiscourseEvents
       self.table_name = "discourse_post_event_events"
       self.ignored_columns = %w[starts_at ends_at]
 
+      has_one :post_generation, foreign_key: :post_id
       has_many :event_dates, dependent: :destroy
       # this is a cross plugin dependency, only called if chat is enabled
       belongs_to :chat_channel, class_name: "Chat::Channel"
@@ -45,6 +46,8 @@ module DiscourseEvents
 
       before_validation :reset_invalid_livestream
       before_save :chat_channel_sync
+      before_update :remember_occurrence_schedule
+      after_update :apply_schedule_edit
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
       after_save :sync_hosts
@@ -180,7 +183,8 @@ module DiscourseEvents
 
       def create_or_update_event_date
         return unless dates_changed?
-        return set_next_recurrent_event_date if advancing_recurrence?
+        return if saved_change_to_schedule_history?
+        return set_next_recurrent_event_date(rescheduling: true) if recurring?
         return unless sync_event_date
 
         reset_non_going_invitees
@@ -188,10 +192,21 @@ module DiscourseEvents
         publish_update!
       end
 
-      def set_next_recurrent_event_date
-        return unless sync_event_date
-
-        reset_invitees_for_next_occurrence
+      def set_next_recurrent_event_date(rescheduling: false)
+        self.class.transaction do
+          if rescheduling
+            self.class.lock.where(id:).pick(:id)
+          else
+            reload(lock: true)
+            return unless recurring?
+          end
+          previous = current_event_date&.starts_at
+          return unless sync_event_date
+          event_dates.reset
+          if previous && (!rescheduling || previous != starts_at || original_occurrence_just_ended?)
+            reset_invitees_for_next_occurrence(previous)
+          end
+        end
         DB.after_commit do
           notify_if_new_event
           publish_update!
@@ -280,6 +295,59 @@ module DiscourseEvents
 
       def starts_at
         current_event_date&.starts_at || original_starts_at
+      end
+
+      def occurrence_namespace
+        "r#{post_generation.generation}" if post_generation
+      end
+
+      def occurrence_identity(starts_at)
+        occurrence_schedule.identity(starts_at)
+      end
+
+      def occurrence_key(starts_at)
+        occurrence_identity(starts_at).first
+      end
+
+      def ensure_current_occurrence!(key)
+        return if key.nil? || (recurring? && key == occurrence_key(starts_at))
+        raise Discourse::InvalidParameters.new(:current_occurrence_key)
+      end
+
+      def resolve_occurrence(key: nil, starts_at: nil, include_past: false)
+        return occurrence_schedule.resolve(key, include_past:) if key
+        return if !starts_at || occurrence_namespace
+
+        date = occurrence_at(starts_at, include_past:)
+        date if date && !occurrence_schedule.ambiguous_start?(date[:starts_at])
+      end
+
+      def attendance_for_occurrences(first, *following)
+        if first[:starts_at] < starts_at || first[:event_date]&.finished_at ||
+             EventDate.ended?(first[:starts_at], first[:ends_at])
+          return
+        end
+
+        OccurrenceResponse.attendance(self, first.fetch(:starts_at), *following.pluck(:starts_at))
+      end
+
+      def occurrence_at(start, include_past: false)
+        return unless recurring? && start && starts_at
+        if starts_at.utc.floor(3) == start || start == starts_at
+          current = current_event_date
+          return if current&.withdrawn?
+          return { starts_at: starts_at, ends_at: ends_at, event_date: current }
+        end
+        if start < starts_at
+          return unless include_past && start <= Time.current
+          stored = event_dates.detect { |date| date.starts_at.utc.floor(3) == start }
+          if stored && !stored.withdrawn?
+            return { starts_at: stored.starts_at, ends_at: stored.ends_at, event_date: stored }
+          end
+        end
+        return unless start.between?(original_starts_at, starts_at + 10.years)
+        date = recurring_occurrences(after: start, limit: 1).first
+        date if date && date[:starts_at] == start
       end
 
       def notification_pause_ends_at
@@ -460,8 +528,11 @@ module DiscourseEvents
       end
 
       def at_capacity?
-        going_count >=
-          [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
+        going_count >= effective_max_attendees
+      end
+
+      def effective_max_attendees
+        [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
       end
 
       def self.statuses
@@ -571,6 +642,10 @@ module DiscourseEvents
         user_in_invited_group?(user, group_names:)
       end
 
+      def can_update_current_attendance?(user)
+        can_user_update_attendance?(user) && !(recurring? && EventDate.ended?(starts_at, ends_at))
+      end
+
       def can_user_update_attendance?(user, group_names: nil)
         return false if user.blank? || closed || expired?
         return true if public?
@@ -662,6 +737,7 @@ module DiscourseEvents
       end
 
       def calculate_next_date
+        return if recurring? && recurrence_until && original_starts_at > recurrence_until
         if recurrence.blank? || original_starts_at > Time.current
           return original_starts_at, original_ends_at
         end
@@ -693,6 +769,7 @@ module DiscourseEvents
       def each_recurring_occurrence(after:, before: nil)
         return enum_for(__method__, after:, before:) unless block_given?
         return if recurrence.blank?
+        return if recurrence_until && original_starts_at > recurrence_until
 
         if original_starts_at >= after
           return if before && original_starts_at >= before
@@ -700,12 +777,12 @@ module DiscourseEvents
           after = original_starts_at + 1.second
         end
 
-        after_in_tz = after.in_time_zone(timezone)
-        before_in_tz = before&.in_time_zone(timezone)
+        after_in_tz = after.in_time_zone(rrule_timezone)
+        before_in_tz = before&.in_time_zone(rrule_timezone)
         rule = recurrence_rule
         interval_days = { "every_two_weeks" => 14, "every_four_weeks" => 28 }[recurrence]
         if interval_days
-          original = original_starts_at.in_time_zone(timezone)
+          original = original_starts_at.in_time_zone(rrule_timezone)
           cycles = [(after_in_tz.to_date - original.to_date).to_i / interval_days, 0].max
           rebased = original + (cycles * interval_days).days
           while rebased.to_date != original.to_date + cycles * interval_days ||
@@ -719,7 +796,7 @@ module DiscourseEvents
               RRuleConfigurator.rule(
                 recurrence:,
                 starts_at: original,
-                recurrence_until: recurrence_until&.in_time_zone(timezone),
+                recurrence_until: recurrence_until&.in_time_zone(rrule_timezone),
               ),
               dtstart: rebased,
               tzid: rrule_timezone,
@@ -745,7 +822,7 @@ module DiscourseEvents
       end
 
       def rrule_timezone
-        timezone || DEFAULT_TIMEZONE
+        all_day ? DEFAULT_TIMEZONE : (timezone || DEFAULT_TIMEZONE)
       end
 
       def livestream_url
@@ -821,8 +898,72 @@ module DiscourseEvents
         Invitee.reset_topic_tracking!(user_ids: invitees.pluck(:user_id), topic_id:)
       end
 
+      def occurrence_schedule
+        @occurrence_schedule ||= OccurrenceSchedule.new(self)
+      end
+
+      def remember_occurrence_schedule
+        fields = OccurrenceSchedule::ATTRIBUTES
+        return if (changes_to_save.keys & fields).empty?
+        return unless recurring? || recurrence_in_database.present?
+
+        previous = self.class.lock.find(id)
+        fields.each do |field|
+          self[field] = previous[field] unless will_save_change_to_attribute?(field)
+        end
+        return if previous.attributes.slice(*fields) == attributes.slice(*fields)
+
+        snapshot =
+          fields.index_with do |field|
+            value = previous[field]
+            value.respond_to?(:iso8601) ? value.utc.iso8601(6) : value
+          end
+        @previous_schedule = previous
+        self.schedule_history =
+          previous.schedule_history + [snapshot.merge("changed_at" => Time.current.utc.iso8601(6))]
+      end
+
+      def apply_schedule_edit
+        previous = @previous_schedule
+        @previous_schedule = nil
+        return unless previous
+
+        previous_date = previous.current_event_date
+        has_next_date = sync_event_date
+        event_dates.reset
+
+        schedule = occurrence_schedule
+        if recurring? && previous_date &&
+             (
+               !has_next_date || previous_date.withdrawn? ||
+                 schedule.nominal_day(previous, previous_date.starts_at) !=
+                   schedule.nominal_day(self, starts_at)
+             )
+          reset_invitees_for_next_occurrence(previous_date.starts_at)
+        end
+        schedule.reconcile_responses!(previous, previous_date)
+        if recurring?
+          apply_occurrence_responses
+        else
+          reset_non_going_invitees
+        end
+        DB.after_commit do
+          notify_if_new_event
+          publish_update!
+        end
+      end
+
       def dates_changed?
-        saved_change_to_original_starts_at || saved_change_to_original_ends_at
+        saved_change_to_original_starts_at || saved_change_to_original_ends_at ||
+          saved_change_to_schedule_history?
+      end
+
+      def original_occurrence_just_ended?
+        unless saved_change_to_original_ends_at? && original_ends_at &&
+                 original_ends_at <= Time.current
+          return false
+        end
+        original_ends_at_before_last_save.nil? || original_ends_at_before_last_save > Time.current
       end
 
       def advancing_recurrence?
@@ -835,7 +976,7 @@ module DiscourseEvents
         next_date_result = calculate_next_date
 
         if next_date_result.nil?
-          event_dates.update_all(finished_at: Time.current)
+          event_dates.where(finished_at: nil).update_all(finished_at: Time.current)
           return false
         end
 
@@ -888,13 +1029,36 @@ module DiscourseEvents
           .update_all(status: nil, notified: false, recurring: false)
       end
 
-      def reset_invitees_for_next_occurrence
-        # Keep the columns qualified: PostgreSQL updates a joined relation through an alias, so an
-        # unqualified name matches two copies of the table.
-        invitees
-          .where.not(status: Invitee.statuses[:going])
-          .or(invitees.where(recurring: false))
-          .update_all(status: nil, notified: false, recurring: false)
+      def reset_invitees_for_next_occurrence(previous)
+        # Remove the previous date's projection before applying the existing
+        # rollover rules to standing and legacy RSVPs.
+        DB.exec(<<~SQL, post_id: id, previous:, going: Invitee.statuses[:going])
+          UPDATE discourse_post_event_invitees AS invitee
+             SET status = CASE WHEN invitee.recurring THEN :going END
+            FROM discourse_event_occurrence_responses AS response
+           WHERE invitee.post_id = :post_id AND response.invitee_id = invitee.id
+             AND response.starts_at = :previous
+        SQL
+        if advancing_recurrence?
+          invitees
+            .where.not(status: Invitee.statuses[:going])
+            .or(invitees.where(recurring: false))
+            .update_all(status: nil, notified: false, recurring: false)
+        else
+          reset_non_going_invitees
+        end
+
+        apply_occurrence_responses
+      end
+
+      def apply_occurrence_responses
+        DB.exec(<<~SQL, post_id: id, starts_at:)
+          UPDATE discourse_post_event_invitees AS invitee
+             SET status = response.status
+            FROM discourse_event_occurrence_responses AS response
+           WHERE invitee.post_id = :post_id AND response.invitee_id = invitee.id
+             AND response.starts_at = :starts_at
+        SQL
       end
 
       def notify_if_new_event
@@ -905,8 +1069,8 @@ module DiscourseEvents
       end
 
       def calculate_next_recurring_date
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
-        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
+        timezone_starts_at = original_starts_at.in_time_zone(rrule_timezone)
+        timezone_recurrence_until = recurrence_until&.in_time_zone(rrule_timezone)
 
         DiscourseEvents::Events::RRuleGenerator.generate(
           starts_at: timezone_starts_at,
@@ -918,7 +1082,7 @@ module DiscourseEvents
       end
 
       def calculate_next_recurring_date_from(from_time)
-        from_time_in_tz = from_time.in_time_zone(timezone)
+        from_time_in_tz = from_time.in_time_zone(rrule_timezone)
 
         recurrence_rule
           .between(from_time_in_tz - 1.hour, from_time_in_tz + 1.year)
@@ -926,8 +1090,8 @@ module DiscourseEvents
       end
 
       def recurrence_rule
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
-        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
+        timezone_starts_at = original_starts_at.in_time_zone(rrule_timezone)
+        timezone_recurrence_until = recurrence_until&.in_time_zone(rrule_timezone)
 
         RRule::Rule.new(
           DiscourseEvents::Events::RRuleConfigurator.rule(
@@ -967,6 +1131,7 @@ end
 #  recurrence                 :string
 #  recurrence_until           :datetime
 #  reminders                  :string
+#  schedule_history           :jsonb            not null
 #  show_local_time            :boolean          default(FALSE), not null
 #  status                     :integer          default(0), not null
 #  timezone                   :string
