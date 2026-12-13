@@ -53,8 +53,10 @@ export default class SheetLayerStore extends Service {
   /** Mounted roots addressable by a trigger outside the sheet. */
   rootsByComponentId = new Map<string, Root>();
 
-  /** Pending work that a newly mounted sheet can flush before moving focus. */
-  recalculateInertTimeout: ReturnType<typeof schedule> | null = null;
+  #pendingInertUpdate?: {
+    task: ReturnType<typeof schedule>;
+    recoverFocus: boolean;
+  };
   #layerFocusState = new Map<string, FocusState>();
   #inertElements = new Set<HTMLElement>();
   #manualAutomaticLayerElements = new Set<Element>();
@@ -62,7 +64,6 @@ export default class SheetLayerStore extends Service {
   #mutationObserver: MutationObserver | null = null;
   #automaticLayerDetectionObserver: MutationObserver | null = null;
   #automaticLayerDetectionView: Element | null = null;
-  #recoverFocusOnNextRecalculation = false;
   #focusContainmentCleanup: (() => void) | null = null;
   #focusContainmentLastElement: Element | null = null;
   #controllers = new Map<string, Controller>();
@@ -72,9 +73,7 @@ export default class SheetLayerStore extends Service {
 
   willDestroy(): void {
     super.willDestroy();
-    cancel(this.recalculateInertTimeout!);
-    this.recalculateInertTimeout = null;
-    this.#recoverFocusOnNextRecalculation = false;
+    this.#cancelInertUpdate();
     this.cleanupInert();
     this.#cleanupGlobalListeners();
     this.#focusContainmentLastElement = null;
@@ -197,22 +196,18 @@ export default class SheetLayerStore extends Service {
 
   /** Reconcile modal boundaries after rendering, optionally bringing focus back inside. */
   recalculateInertOutside({ recoverFocus = false } = {}): void {
-    cancel(this.recalculateInertTimeout!);
-    this.#recoverFocusOnNextRecalculation = recoverFocus;
-
-    this.recalculateInertTimeout = schedule("afterRender", () => {
-      this.recalculateInertTimeout = null;
-      this.#recoverFocusOnNextRecalculation = false;
+    this.#cancelInertUpdate();
+    const task = schedule("afterRender", () => {
+      this.#pendingInertUpdate = undefined;
       this.#runInertOutsideRecalculation(recoverFocus);
     });
+    this.#pendingInertUpdate = { task, recoverFocus };
   }
 
   /** Apply pending focus restrictions immediately. */
   flushInertOutside(): void {
-    const recoverFocus = this.#recoverFocusOnNextRecalculation;
-    cancel(this.recalculateInertTimeout!);
-    this.recalculateInertTimeout = null;
-    this.#recoverFocusOnNextRecalculation = false;
+    const recoverFocus = this.#pendingInertUpdate?.recoverFocus;
+    this.#cancelInertUpdate();
     this.#runInertOutsideRecalculation(recoverFocus);
   }
 
@@ -392,10 +387,14 @@ export default class SheetLayerStore extends Service {
     }
   }
 
+  #cancelInertUpdate() {
+    cancel(this.#pendingInertUpdate?.task);
+    this.#pendingInertUpdate = undefined;
+  }
+
   #runInertOutsideRecalculation(recoverFocus = false) {
     const sheets = this.#sheetsTopFirst();
-    let { rootElements, viewElement } =
-      this.#collectFocusContainmentState(sheets);
+    const { rootElements, viewElement } = this.#collectSheetViews(sheets);
 
     if (!viewElement) {
       this.cleanupInert();
@@ -404,21 +403,27 @@ export default class SheetLayerStore extends Service {
       return;
     }
 
-    let protectedRootElements =
-      this.#collectProtectedRootElements(rootElements);
-    const rootsChanged =
-      this.#automaticLayerDetectionView !== viewElement ||
-      !this.#setsAreEqual(this.#protectedRootElements, protectedRootElements);
-
-    if (rootsChanged) {
-      this.cleanupInert();
+    const viewChanged = this.#automaticLayerDetectionView !== viewElement;
+    if (viewChanged) {
       this.#cleanupAutomaticLayerDetection();
       this.#setupAutomaticLayerDetection(viewElement);
+    }
 
-      ({ rootElements, viewElement } =
-        this.#collectFocusContainmentState(sheets));
-      protectedRootElements = this.#collectProtectedRootElements(rootElements);
+    for (const element of this.#automaticLayerElements()) {
+      if (element.isConnected) {
+        rootElements.add(element);
+      }
+    }
 
+    const protectedRootElements = new Set([
+      ...rootElements,
+      ...document.querySelectorAll("[aria-live]"),
+    ]);
+    if (
+      viewChanged ||
+      !this.#setsAreEqual(this.#protectedRootElements, protectedRootElements)
+    ) {
+      this.cleanupInert();
       const guardElements = this.#setupFocusContainment(
         rootElements,
         viewElement
@@ -437,7 +442,7 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  #collectFocusContainmentState(
+  #collectSheetViews(
     sheets: readonly (Pick<Controller, "inertOutside"> & LayerElements)[]
   ) {
     const rootElements = new Set<Element>();
@@ -454,26 +459,10 @@ export default class SheetLayerStore extends Service {
       }
     }
 
-    for (const element of this.#automaticLayerElements()) {
-      if (element.isConnected) {
-        rootElements.add(element);
-      }
-    }
-
     return { rootElements, viewElement };
   }
 
-  #collectProtectedRootElements(rootElements: Set<Element>) {
-    return new Set([
-      ...rootElements,
-      ...document.querySelectorAll("[aria-live]"),
-    ]);
-  }
-
-  #setupFocusContainment(
-    rootElements: Set<Element>,
-    viewElement: Element | null
-  ) {
+  #setupFocusContainment(rootElements: Set<Element>, viewElement: Element) {
     const { cleanup, guardElements } = setupFocusContainment({
       rootElements: [...rootElements],
       viewElement,

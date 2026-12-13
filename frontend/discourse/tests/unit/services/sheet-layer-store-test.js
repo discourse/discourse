@@ -280,14 +280,30 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     );
   });
 
-  test("clears its scheduled inert recalculation after it runs", function (assert) {
-    run(() => store.recalculateInertOutside());
+  test("a focus recovery request is consumed once, even when flushed early", function (assert) {
+    const view = document.createElement("div");
+    fixture.append(view);
+    const sheet = registerDialog("modal", {
+      view,
+      inertOutside: true,
+      executeAutoFocusOnPresent: () => assert.step("recover"),
+    });
 
-    assert.strictEqual(
-      store.recalculateInertTimeout,
-      null,
-      "the completed schedule is no longer retained"
-    );
+    try {
+      run(() => {
+        store.recalculateInertOutside({ recoverFocus: true });
+        store.flushInertOutside();
+        assert.verifySteps(["recover"], "flushing recovers focus immediately");
+      });
+      assert.verifySteps([], "the scheduled callback was cancelled");
+
+      run(() => store.recalculateInertOutside({ recoverFocus: true }));
+      store.flushInertOutside();
+      assert.verifySteps(["recover"], "a finished request is not replayed");
+    } finally {
+      store.unregisterSheet(sheet);
+      store.flushInertOutside();
+    }
   });
 
   test("moving an outside control does not leave it inert after dismissal", async function (assert) {
