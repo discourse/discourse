@@ -32,9 +32,20 @@ declare global {
 export type ViewportBreakpoint = "sm" | "md" | "lg" | "xl" | "2xl";
 
 const ua = navigator.userAgent;
+const hasChromiumToken = ua.includes("Chrome") || ua.includes("Chromium");
 
 const anyPointerCoarseQuery = new TrackedMediaQuery("(any-pointer: coarse)");
 const pointerCoarseQuery = new TrackedMediaQuery("(pointer: coarse)");
+const appDisplayModeQuery = new TrackedMediaQuery(
+  "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)"
+);
+
+function metaContent(name: string) {
+  return (
+    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ??
+    ""
+  );
+}
 
 /**
  * The primary pointer, not `any-pointer`: a phone with stylus support reports
@@ -105,13 +116,12 @@ class _Capabilities {
   isOpera = !!window.opera || ua.includes(" OPR/");
   isFirefox = ua.includes("Firefox");
   isChrome = !!window.chrome && !this.isOpera;
-  isSafari =
-    ua.includes("Safari") && !ua.includes("Chrome") && !ua.includes("Chromium");
+  isSafari = ua.includes("Safari") && !hasChromiumToken;
 
   isChromium =
     navigator.userAgentData?.brands?.some(
       ({ brand }) => brand === "Chromium"
-    ) || ua.includes("Chrome");
+    ) || hasChromiumToken;
 
   isWebKit = !this.isChromium && /Safari|iPhone/.test(ua);
 
@@ -313,33 +323,20 @@ class _Capabilities {
     );
   }
 
+  /** Android Chromium in a browser tab, where vertical overscroll is native. */
   get isAndroidChromiumBrowser() {
-    return (
-      this.isAndroid &&
-      this.isChromium &&
-      !window.matchMedia(
-        "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)"
-      ).matches
-    );
+    return this.isAndroid && this.isChromium && !appDisplayModeQuery.matches;
   }
 
   get isStandaloneWithBlackTranslucent() {
     if (!window.navigator.standalone) {
       return false;
     }
-    const viewport = document.querySelector<HTMLMetaElement>(
-      "meta[name='viewport']"
-    );
-    const webAppCapable = document.querySelector<HTMLMetaElement>(
-      "meta[name='apple-mobile-web-app-capable']"
-    );
-    const statusBarStyle = document.querySelector<HTMLMetaElement>(
-      "meta[name='apple-mobile-web-app-status-bar-style']"
-    );
     return (
-      viewport?.content.includes("viewport-fit=cover") &&
-      webAppCapable?.content === "yes" &&
-      statusBarStyle?.content === "black-translucent"
+      metaContent("viewport").includes("viewport-fit=cover") &&
+      metaContent("apple-mobile-web-app-capable") === "yes" &&
+      metaContent("apple-mobile-web-app-status-bar-style") ===
+        "black-translucent"
     );
   }
 
