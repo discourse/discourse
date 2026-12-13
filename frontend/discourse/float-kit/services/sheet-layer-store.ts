@@ -220,16 +220,9 @@ export default class SheetLayerStore extends Service {
     this.#mutationObserver = null;
 
     for (const element of this.#inertElements) {
-      const count = inertRefCounts.get(element);
-      if (count === 1) {
-        element.inert = false;
-        inertRefCounts.delete(element);
-      } else if (count !== undefined) {
-        inertRefCounts.set(element, count - 1);
-      }
+      this.#releaseInert(element);
     }
 
-    this.#inertElements.clear();
     this.#protectedRootElements.clear();
   }
 
@@ -567,19 +560,53 @@ export default class SheetLayerStore extends Service {
     inertRefCounts.set(element, count + 1);
   }
 
+  #releaseInert(element: HTMLElement) {
+    if (!this.#inertElements.delete(element)) {
+      return;
+    }
+
+    const count = inertRefCounts.get(element);
+    if (count === 1) {
+      element.inert = false;
+      inertRefCounts.delete(element);
+    } else if (count !== undefined) {
+      inertRefCounts.set(element, count - 1);
+    }
+  }
+
+  #insideProtectedBranch(target: Node, rootElements: Set<Element>) {
+    for (
+      let node: Node | null = target;
+      node instanceof Element;
+      node = node.parentElement
+    ) {
+      if (
+        rootElements.has(node) ||
+        (node instanceof HTMLElement && this.#inertElements.has(node))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   #setupMutationObserver(rootElements: Set<Element>) {
     this.#mutationObserver = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (mutation.type !== "childList" || mutation.addedNodes.length === 0) {
+      for (const { addedNodes, removedNodes, target } of mutations) {
+        for (const node of removedNodes) {
+          if (node instanceof HTMLElement) {
+            this.#releaseInert(node);
+          }
+        }
+
+        if (
+          !addedNodes.length ||
+          this.#insideProtectedBranch(target, rootElements)
+        ) {
           continue;
         }
 
-        const allProtected = [...rootElements, ...this.#inertElements];
-        if (allProtected.some((el) => el.contains(mutation.target))) {
-          continue;
-        }
-
-        for (const addedNode of mutation.addedNodes) {
+        for (const addedNode of addedNodes) {
           if (!(addedNode instanceof HTMLElement)) {
             continue;
           }

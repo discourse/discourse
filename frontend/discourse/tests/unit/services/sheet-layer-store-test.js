@@ -306,16 +306,30 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
     }
   });
 
-  test("moving an outside control does not leave it inert after dismissal", async function (assert) {
+  test("a moved control is inert only while outside the active sheet", async function (assert) {
     const control = document.createElement("button");
+    const disabled = document.createElement("button");
+    disabled.inert = true;
     const view = document.createElement("div");
     const sheet = { id: "inert-sheet", inertOutside: true, view };
 
-    document.body.append(control, view);
+    document.body.append(control, disabled, view);
     store.registerSheet(sheet);
     try {
       store.flushInertOutside();
       assert.true(control.inert, "the outside control starts inert");
+
+      view.append(control, disabled);
+      await Promise.resolve();
+      assert.false(
+        control.inert,
+        "the control is interactive inside the sheet"
+      );
+      assert.true(disabled.inert, "the sheet preserves pre-existing inert");
+
+      document.body.prepend(control);
+      await Promise.resolve();
+      assert.true(control.inert, "moving it back outside makes it inert");
 
       document.body.prepend(control);
       await Promise.resolve();
@@ -330,6 +344,7 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       store.unregisterSheet(sheet);
       store.flushInertOutside();
       control.remove();
+      disabled.remove();
       view.remove();
     }
   });
