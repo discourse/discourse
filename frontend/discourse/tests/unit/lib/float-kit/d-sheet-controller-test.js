@@ -83,6 +83,20 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     };
   }
 
+  function setupScroll(controller, progress = [0, 0.5, 1]) {
+    controller.scrollContainer = { scrollTop: 0 };
+    controller.dimensions = {
+      ...scrollDimensions(progress),
+      content: { travelAxis: { unitless: 100 } },
+    };
+  }
+
+  function startScrollWithDeferredEnd(controller) {
+    const schedule = sinon.stub(controller.timeoutManager, "schedule");
+    controller.handleScrollStateChange();
+    return schedule.firstCall.args[1];
+  }
+
   function createStuckCorrectionController() {
     const controller = createController();
 
@@ -92,6 +106,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       swipeOvershoot: false,
     });
     openController(controller);
+    setupScroll(controller);
     controller.currentSegment = [0, 1];
 
     return controller;
@@ -678,23 +693,14 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     });
 
     test("scroll end resolves from the last processed progress", function (assert) {
-      const controller = createController();
-      let finishScroll;
-
-      openController(controller);
-      controller.scrollContainer = {};
-      controller.dimensions = {
-        progressValueAtDetents: [{ exact: 0 }, { exact: 0.5 }, { exact: 1 }],
-      };
+      const controller = openController();
+      setupScroll(controller);
       controller.lastProcessedProgress = 0.5;
       const calculateProgress = sinon
         .stub(controller.scrollProgressCalculator, "calculateProgress")
         .returns({ clampedProgress: 0.8 });
-      sinon
-        .stub(controller.timeoutManager, "schedule")
-        .callsFake((_key, callback) => (finishScroll = callback));
 
-      controller.handleScrollStateChange();
+      const finishScroll = startScrollWithDeferredEnd(controller);
       finishScroll();
 
       assert.false(
@@ -883,21 +889,22 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     });
 
     test("scroll smoothing starts from processed progress or the segment end", function (assert) {
-      for (const previous of [0.72, null]) {
+      for (const [previous, expected] of [
+        [0.75, 0.65],
+        [null, 0.8],
+      ]) {
         const controller = openController();
-        controller.dimensions = scrollDimensions([0, 0.4, 0.9]);
-        controller.setSegment([1, 1]);
+        setupScroll(controller, [0, 0.4, 0.9]);
+        controller.scrollContainer.scrollTop = 60;
         controller.currentSegment = [1, 2];
         controller.lastProcessedProgress = previous;
-        const smoother = sinon.spy(
-          controller.gestures,
-          "createProgressSmoother"
-        );
 
-        controller.gestures.startScroll();
+        controller.handleScrollStateChange();
+        controller.processScrollFrame();
 
-        assert.true(
-          smoother.calledOnceWithExactly(previous ?? 0.9),
+        assert.strictEqual(
+          controller.lastProcessedProgress,
+          expected,
           previous === null
             ? "a new gesture starts at the segment end"
             : "smoothing continues from the processed frame"
@@ -929,7 +936,9 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     await frames.settle();
     const travel = sinon.stub(controller.animationTravel, "animateToDetent");
 
-    controller.gestures.startScroll();
+    setupScroll(controller, [0, 0.25, 0.5, 1]);
+    controller.lastProcessedProgress = 0.25;
+    const finishScroll = startScrollWithDeferredEnd(controller);
     controller.stepToDetent(2);
     controller.stepToDetent(3);
 
@@ -939,7 +948,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "no programmatic travel starts while scrolling"
     );
 
-    controller.gestures.endScroll();
+    finishScroll();
     assert.false(travel.called, "scroll end waits for paint");
     await frames.settle();
 
@@ -1031,8 +1040,9 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       onActiveDetentChange: (detent) => changes.push(detent),
     });
 
+    setupScroll(controller, [0, 0.25, 0.5, 1]);
     controller.handleTouchStart();
-    controller.gestures.startScroll();
+    controller.handleScrollStateChange();
     controller.stepToDetent(3);
     controller.handleSwipeOut();
     controller.open();
@@ -1063,9 +1073,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
   test("wheel scrolling corrects a newly stuck end immediately", function (assert) {
     const controller = createStuckCorrectionController();
-    const correction = sinon.stub(controller.gestures, "stepToStuckPosition");
+    const correction = sinon.stub(
+      controller.animationTravel,
+      "stepToStuckPosition"
+    );
 
-    controller.gestures.startScroll();
+    controller.handleScrollStateChange();
     controller.setSegment([1, 1]);
 
     assert.true(
@@ -1096,7 +1109,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       await setupTouchCorrection();
 
     controller.handleTouchStart();
-    controller.gestures.startScroll();
+    controller.handleScrollStateChange();
     controller.setSegment([1, 1]);
 
     assert.false(
@@ -1123,7 +1136,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     const { controller, correction, clock, frames } =
       await setupTouchCorrection();
     controller.handleTouchStart();
-    controller.gestures.startScroll();
+    controller.handleScrollStateChange();
     controller.handleTouchEnd();
 
     controller.setSegment([1, 1]);
@@ -1154,7 +1167,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.false(correction.called, "a tap performs no correction");
 
     controller.handleTouchStart();
-    controller.gestures.startScroll();
+    controller.handleScrollStateChange();
     controller.handleTouchEnd();
     clock.tick(80);
 
@@ -1179,7 +1192,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
   test("stuck correction applies the overflow workaround only on WebKit", function (assert) {
     let isWebKit = false;
-    const controller = openController();
+    const controller = createStuckCorrectionController();
     const travel = sinon.stub(
       controller.animationTravel,
       "stepToStuckPosition"
@@ -1191,11 +1204,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
     sinon.stub(capabilities, "isWebKit").get(() => isWebKit);
 
-    controller.gestures.stepToStuckPosition("back");
+    controller.setSegment([1, 1]);
     assert.false(hideOverflow.called, "other engines retain native overflow");
 
     isWebKit = true;
-    controller.gestures.stepToStuckPosition("front");
+    controller.setSegment([2, 2]);
 
     assert.true(
       travel.calledTwice,
@@ -1596,23 +1609,20 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   test("manual travel updates stacked progress only once at its exact end", function (assert) {
     const controller = createController();
     const calls = [];
-    const frameProgress = [0.55, 0.6, 0.7];
     openController(controller);
     controller.configure({
       onTravelStart: () => calls.push("start"),
       onTravelEnd: () => calls.push("end"),
     });
     sinon.spy(controller.stackingAdapter, "updateTravelProgress");
-    controller.dimensions = scrollDimensions([0, 0.5, 1]);
+    setupScroll(controller);
     controller.currentSegment = [1, 1];
-    controller.scrollProgressCalculator.calculateProgress = () => ({
-      clampedProgress: frameProgress.shift(),
-    });
 
-    controller.gestures.startSwipe();
-    controller.gestures.processScrollProgress();
-    controller.gestures.processScrollProgress();
-    controller.gestures.processScrollProgress();
+    const finishScroll = startScrollWithDeferredEnd(controller);
+    for (const scrollTop of [55, 53, 50.1]) {
+      controller.scrollContainer.scrollTop = scrollTop;
+      controller.processScrollFrame();
+    }
 
     assert.deepEqual(
       calls,
@@ -1624,7 +1634,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.stackingAdapter.updateTravelProgress.called,
       "intermediate frames do not publish resting progress"
     );
-    controller.gestures.endSwipe();
+    finishScroll();
 
     assert.deepEqual(calls, ["start", "end"], "manual travel ends once");
     assert.true(
@@ -1650,17 +1660,14 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       swipe: false,
     });
     openController(controller);
-    controller.dimensions = {
-      exactProgressValueAtDetents: [0, 0.5, 1],
-    };
+    setupScroll(controller);
     controller.currentSegment = [1, 1];
     controller.stackingAdapter.updateTravelProgress = (progress) =>
       calls.push(`registry:${progress}`);
 
-    const { gestures } = controller;
-    gestures.startSwipe();
+    const finishScroll = startScrollWithDeferredEnd(controller);
     controller.handleSwipeOut();
-    gestures.endSwipe();
+    finishScroll();
 
     assert.deepEqual(
       calls,
@@ -1677,7 +1684,8 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     openController(controller);
     controller.cleanupIntersectionObserver = () => cleanupCount++;
     const { gestures } = controller;
-    gestures.startSwipe();
+    setupScroll(controller, [0, 1]);
+    controller.handleScrollStateChange();
 
     controller.handleSwipeOut();
 

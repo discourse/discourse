@@ -99,77 +99,10 @@ export default class SheetGestures {
       return;
     }
 
-    this.startScroll();
+    this.#startScroll();
     if (!this.stuck) {
       this.isMoving = true;
-      this.startSwipe();
-    }
-  }
-
-  startScroll(): void {
-    if (this.#disposed || this.isScrolling) {
-      return;
-    }
-
-    this.#cancelPaint();
-    this.isReadyToStep = false;
-    this.isScrolling = true;
-    this.#scrollOccurred = true;
-    const { currentSegment, dimensions, lastProcessedProgress } =
-      this.#controller;
-    this.#smoothProgress = this.createProgressSmoother(
-      lastProcessedProgress ??
-        dimensions?.progressValueAtDetents?.[currentSegment[1]]?.exact ??
-        0
-    );
-  }
-
-  endScroll(): void {
-    if (!this.isScrolling) {
-      return;
-    }
-
-    this.isScrolling = false;
-    this.#smoothProgress = undefined;
-    this.afterPaint();
-  }
-
-  startSwipe(): void {
-    if (this.#disposed || this.isSwiping) {
-      return;
-    }
-
-    this.isSwiping = true;
-    this.#controller.onTravelStart?.();
-    if (this.isSwiping) {
-      this.#controller.updateTravelStatus("stepping");
-    }
-  }
-
-  endSwipe(): void {
-    if (!this.isSwiping) {
-      return;
-    }
-
-    this.isSwiping = false;
-    const controller = this.#controller;
-    if (controller.isDestroying) {
-      return;
-    }
-
-    const exact =
-      controller.dimensions?.exactProgressValueAtDetents?.[
-        controller.currentSegment[0]
-      ];
-    controller.onTravelEnd?.();
-
-    if (
-      exact !== undefined &&
-      !controller.isDestroying &&
-      controller.gestures === this
-    ) {
-      controller.lastProcessedProgress = exact;
-      controller.stackingAdapter.updateTravelProgress(exact);
+      this.#startSwipe();
     }
   }
 
@@ -192,7 +125,7 @@ export default class SheetGestures {
     const { timeoutManager } = this.#controller;
     const correct = () => {
       if (this.#controller.isOpen && this.stuck && this.#shouldCorrectEdge) {
-        this.stepToStuckPosition(this.stuck);
+        this.#stepToStuckPosition(this.stuck);
       }
     };
     timeoutManager.scheduleNative(
@@ -214,26 +147,15 @@ export default class SheetGestures {
     this.stuck = edge;
     if (edge && this.#shouldCorrectEdge && !this.isTouching) {
       this.#controller.timeoutManager.clear("stuckPosition");
-      this.stepToStuckPosition(edge);
+      this.#stepToStuckPosition(edge);
     }
-  }
-
-  stepToStuckPosition(edge: Edge): void {
-    this.#controller.animationTravel.stepToStuckPosition(edge);
-    if (capabilities.isWebKit) {
-      const delay = CSS.supports("overscroll-behavior", "none") ? 1 : 10;
-      this.#controller.domAttributes.temporarilyHideOverflow(delay);
-    }
-    this.#scrollOccurred = false;
   }
 
   processScrollFrame(): void {
-    if (this.#canSample) {
-      this.processScrollProgress();
+    if (!this.#canSample) {
+      return;
     }
-  }
 
-  processScrollProgress(): void {
     const controller = this.#controller;
     const calculator = controller.scrollProgressCalculator;
     const sample = calculator.calculateProgress();
@@ -275,7 +197,106 @@ export default class SheetGestures {
     }
   }
 
-  createProgressSmoother(
+  resetWebkitSmallSpacerTransform(): void {
+    this.#webkitSpacerStyles?.restore("transform");
+    this.#webkitSpacerStyles = undefined;
+  }
+
+  dispose(): void {
+    if (this.#disposed) {
+      return;
+    }
+
+    this.#disposed = true;
+    this.#cancelPaint();
+    this.#controller.timeoutManager.clear("scrollEnd");
+    this.#controller.timeoutManager.clear("stuckPosition");
+    this.resetWebkitSmallSpacerTransform();
+    this.isReadyToStep = false;
+    this.isMoving = false;
+    this.isTouching = false;
+    this.isScrolling = false;
+    this.stuck = null;
+    this.#endSwipe();
+  }
+
+  #startScroll(): void {
+    if (this.isScrolling) {
+      return;
+    }
+
+    this.#cancelPaint();
+    this.isReadyToStep = false;
+    this.isScrolling = true;
+    this.#scrollOccurred = true;
+    const { currentSegment, dimensions, lastProcessedProgress } =
+      this.#controller;
+    this.#smoothProgress = this.#createProgressSmoother(
+      lastProcessedProgress ??
+        dimensions?.progressValueAtDetents?.[currentSegment[1]]?.exact ??
+        0
+    );
+  }
+
+  #endScroll(): void {
+    if (!this.isScrolling) {
+      return;
+    }
+
+    this.isScrolling = false;
+    this.#smoothProgress = undefined;
+    this.afterPaint();
+  }
+
+  #startSwipe(): void {
+    if (this.isSwiping) {
+      return;
+    }
+
+    this.isSwiping = true;
+    this.#controller.onTravelStart?.();
+    if (this.isSwiping) {
+      this.#controller.updateTravelStatus("stepping");
+    }
+  }
+
+  #endSwipe(): void {
+    if (!this.isSwiping) {
+      return;
+    }
+
+    this.isSwiping = false;
+    const controller = this.#controller;
+    if (controller.isDestroying) {
+      return;
+    }
+
+    const exact =
+      controller.dimensions?.exactProgressValueAtDetents?.[
+        controller.currentSegment[0]
+      ];
+    controller.onTravelEnd?.();
+
+    if (
+      exact !== undefined &&
+      !controller.isDestroying &&
+      controller.gestures === this
+    ) {
+      controller.lastProcessedProgress = exact;
+      controller.stackingAdapter.updateTravelProgress(exact);
+    }
+  }
+
+  #stepToStuckPosition(edge: Edge): void {
+    this.#controller.animationTravel.stepToStuckPosition(edge);
+    if (capabilities.isWebKit) {
+      const delay = CSS.supports("overscroll-behavior", "none") ? 1 : 10;
+      this.#controller.domAttributes.temporarilyHideOverflow(delay);
+    }
+    this.#scrollOccurred = false;
+  }
+
+  #createProgressSmoother(
     initialProgress: number
   ): (progress: number) => number {
     let lastValue = initialProgress;
@@ -298,29 +319,6 @@ export default class SheetGestures {
       lastDelta = delta;
       return lastValue;
     };
-  }
-
-  resetWebkitSmallSpacerTransform(): void {
-    this.#webkitSpacerStyles?.restore("transform");
-    this.#webkitSpacerStyles = undefined;
-  }
-
-  dispose(): void {
-    if (this.#disposed) {
-      return;
-    }
-
-    this.#disposed = true;
-    this.#cancelPaint();
-    this.#controller.timeoutManager.clear("scrollEnd");
-    this.#controller.timeoutManager.clear("stuckPosition");
-    this.resetWebkitSmallSpacerTransform();
-    this.isReadyToStep = false;
-    this.isMoving = false;
-    this.isTouching = false;
-    this.isScrolling = false;
-    this.stuck = null;
-    this.endSwipe();
   }
 
   #cancelPaint(): void {
@@ -347,8 +345,8 @@ export default class SheetGestures {
       return;
     }
 
-    this.endScroll();
-    this.endSwipe();
+    this.#endScroll();
+    this.#endSwipe();
     if (!this.#disposed && controller.isOpen && !controller.isStepping) {
       controller.updateTravelStatus("idleInside");
     }
