@@ -89,18 +89,15 @@ export default class DDatePicker extends Component {
     const minDateTime = this.minDate?.getTime() ?? null;
     const maxDateTime = this.maxDate?.getTime() ?? null;
 
-    // The picker constructor discards both bounds when the range is inverted.
-    if (
-      initialize &&
-      minDateTime !== null &&
-      maxDateTime !== null &&
-      minDateTime > maxDateTime
-    ) {
-      return false;
-    }
-
-    const minChanged = !initialize && minDateTime !== this.#pickerMinDateTime;
-    const maxChanged = !initialize && maxDateTime !== this.#pickerMaxDateTime;
+    // The constructor discards inverted bounds. Applying them individually disables every day.
+    const applyBounds =
+      !initialize ||
+      (this.containerId &&
+        minDateTime !== null &&
+        maxDateTime !== null &&
+        minDateTime > maxDateTime);
+    const minChanged = applyBounds && minDateTime !== this.#pickerMinDateTime;
+    const maxChanged = applyBounds && maxDateTime !== this.#pickerMaxDateTime;
 
     if (minChanged) {
       picker.setMinDate(minDateTime === null ? null : new Date(minDateTime));
@@ -114,8 +111,22 @@ export default class DDatePicker extends Component {
     return minChanged || maxChanged;
   }
 
+  #syncPickerMonth(picker, { year, month } = picker.calendars[0]) {
+    const viewed = moment([year, month]);
+    const target = this.#outOfRangeBound(viewed, "month") ?? viewed.toDate();
+    const current = picker.calendars[0];
+    if (
+      current.year !== target.getFullYear() ||
+      current.month !== target.getMonth()
+    ) {
+      picker.gotoDate(target);
+    }
+  }
+
   #syncPickerDate(picker, initialize = false) {
     const boundsChanged = this.#syncPickerBounds(picker, initialize);
+    // Restoring a selection with setDate also navigates to its month.
+    const browsedMonth = picker.calendars[0];
 
     const date = this.value ? moment(this.value) : null;
     const bound = this.#outOfRangeBound(date ?? moment());
@@ -130,11 +141,7 @@ export default class DDatePicker extends Component {
 
     const boundTime = bound?.getTime() ?? null;
     if (boundsChanged) {
-      const [{ year, month }] = picker.calendars;
-      const monthBound = this.#outOfRangeBound(moment([year, month]), "month");
-      if (monthBound) {
-        picker.gotoDate(monthBound);
-      }
+      this.#syncPickerMonth(picker, browsedMonth);
     } else if (
       bound &&
       (initialize || date) &&
@@ -180,6 +187,13 @@ export default class DDatePicker extends Component {
 
       const picker = new Pikaday(Object.assign(options, this._opts()));
       this._picker = picker;
+      if (container) {
+        picker.el.addEventListener("change", (event) => {
+          if (event.target.matches(".pika-select-year")) {
+            this.#syncPickerMonth(picker);
+          }
+        });
+      }
       if (this.scopeKeyboardInput) {
         picker.el.addEventListener("keydown", (event) =>
           handleDayKeyDown(picker, event)

@@ -7,6 +7,7 @@ import {
   focus,
   render,
   rerender,
+  select,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -616,7 +617,7 @@ module(
         .exists("disables days past the new maximum");
     });
 
-    test("expanded picker restores the minimum when the maximum makes the range valid", async function (assert) {
+    test("expanded picker disables all days until the range becomes valid", async function (assert) {
       const validation = tracked(
         "dateAfterOrEqual:2050-07-15|dateBeforeOrEqual:2049-12-31"
       );
@@ -624,6 +625,10 @@ module(
       await render(
         <template><CalendarForm @validation={{validation.value}} /></template>
       );
+
+      assert
+        .dom("td:not(.is-disabled) > .pika-day")
+        .doesNotExist("no day satisfies the inverted range");
 
       validation.value =
         "dateAfterOrEqual:2050-07-15|dateBeforeOrEqual:2050-12-31";
@@ -635,6 +640,43 @@ module(
       assert
         .dom('td:not(.is-disabled) > [data-pika-day="15"][data-pika-month="6"]')
         .exists("allows the minimum day");
+    });
+
+    test("restoring an allowed selection keeps the browsed month", async function (assert) {
+      const data = { foo: new Date(2050, 0, 15) };
+      const validation = tracked("dateAfterOrEqual:2050-02-01");
+      await render(
+        <template>
+          <CalendarForm @data={{data}} @validation={{validation.value}} />
+        </template>
+      );
+
+      await click(".pika-next");
+      validation.value = "dateAfterOrEqual:2050-01-01";
+      await rerender();
+      assert.dom(".pika-select-month").hasValue("2", "keeps March visible");
+
+      await select(".pika-select-month", "0");
+      assert
+        .dom(".is-selected > .pika-day")
+        .hasText("15", "restores January 15");
+    });
+
+    test("changing years moves to a selectable month in the boundary year", async function (assert) {
+      const data = { foo: new Date(2051, 0, 1) };
+      await render(
+        <template>
+          <CalendarForm
+            @data={{data}}
+            @validation="dateAfterOrEqual:2050-07-15|dateBeforeOrEqual:2051-06-30"
+          />
+        </template>
+      );
+
+      await select(".pika-select-year", "2050");
+      assert.dom(".pika-select-month").hasValue("6", "moves forward to July");
+      await select(".pika-select-year", "2051");
+      assert.dom(".pika-select-month").hasValue("5", "moves back to June");
     });
 
     test("dateAfterOrEqual validation when entering a time without a date", async function (assert) {
