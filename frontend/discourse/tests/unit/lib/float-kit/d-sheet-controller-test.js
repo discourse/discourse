@@ -10,59 +10,84 @@ import {
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
 
-function openController(controller = new Controller()) {
-  controller.open();
-  controller.finishOpening();
-  return controller;
-}
-
-function openSteppableController() {
-  const controller = new Controller();
-  controller.detents = ["25vh", "50vh"];
-  openController(controller);
-  controller.setSegment([1, 1]);
-  return controller;
-}
-
-async function openInstantStepController(frames) {
-  const controller = openSteppableController();
-  controller.configure({
-    steppingAnimationSettings: { skip: true },
-    swipe: false,
-  });
-  await frames.settle();
-  controller.view = document.createElement("div");
-  controller.contentWrapper = document.createElement("div");
-  controller.scrollContainer = {
-    scrollLeft: 0,
-    scrollTop: 0,
-    scrollTo() {},
-  };
-  controller.dimensions = sheetDimensions([25, 50, 100]);
-  return controller;
-}
-
-function createStuckCorrectionController() {
-  const controller = new Controller();
-
-  controller.configure({
-    detents: ["50vh"],
-    swipeDismissal: false,
-    swipeOvershoot: false,
-  });
-  openController(controller);
-  controller.currentSegment = [0, 1];
-
-  return controller;
-}
-
 module("Unit | FloatKit | d-sheet controller", function (hooks) {
   setupTest(hooks);
-  hooks.afterEach(() => sinon.restore());
+  const controllers = [];
+
+  hooks.afterEach(function () {
+    for (const controller of controllers) {
+      controller.cleanup();
+    }
+    controllers.length = 0;
+    sinon.restore();
+  });
+
+  function createController() {
+    const controller = new Controller();
+    controllers.push(controller);
+    return controller;
+  }
+
+  function openController(controller = createController()) {
+    controller.open();
+    controller.finishOpening();
+    return controller;
+  }
+
+  function openSteppableController() {
+    const controller = createController();
+    controller.detents = ["25vh", "50vh"];
+    openController(controller);
+    controller.setSegment([1, 1]);
+    return controller;
+  }
+
+  async function openInstantStepController(frames) {
+    const controller = openSteppableController();
+    controller.configure({
+      steppingAnimationSettings: { skip: true },
+      swipe: false,
+    });
+    await frames.settle();
+    controller.view = document.createElement("div");
+    controller.contentWrapper = document.createElement("div");
+    controller.scrollContainer = {
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollTo() {},
+    };
+    controller.dimensions = sheetDimensions([25, 50, 100]);
+    return controller;
+  }
+
+  function scrollDimensions(progress) {
+    return {
+      exactProgressValueAtDetents: progress,
+      progressValueAtDetents: progress.map((exact) => ({
+        before: exact - 0.01,
+        exact,
+        after: exact + 0.01,
+      })),
+    };
+  }
+
+  function createStuckCorrectionController() {
+    const controller = createController();
+
+    controller.configure({
+      detents: ["50vh"],
+      swipeDismissal: false,
+      swipeOvershoot: false,
+    });
+    openController(controller);
+    controller.currentSegment = [0, 1];
+
+    return controller;
+  }
 
   test("opening and closing use the latest animation settings", async function (assert) {
     const frames = stubAnimationFrames();
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       enteringAnimationSettings: { skip: false },
@@ -86,13 +111,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isClosedPending,
       "the latest exiting setting closes immediately"
     );
-    controller.cleanup();
   });
 
   for (const skip of [false, true]) {
     test(`cleanup cancels a deferred ${skip ? "skipped" : "animated"} opening`, async function (assert) {
       const frames = stubAnimationFrames();
-      const controller = new Controller();
+      const controller = createController();
       const travelEnd = sinon.spy();
       controller.configure({
         enteringAnimationSettings: { skip },
@@ -138,7 +162,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   });
 
   test("the Root receives presentation changes when opening and closing", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const presentedChanges = [];
     const rootComponent = {
       effectivePresented: false,
@@ -175,12 +199,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       [true, false],
       "the Root receives one notification for each accepted change"
     );
-    controller.cleanup();
   });
 
   test("opening suppresses outside and Escape dismissal handlers", function (assert) {
     const store = this.owner.lookup("service:sheet-layer-store");
-    const controller = new Controller();
+    const controller = createController();
     const outside = document.createElement("div");
     const clickOutside = sinon.spy();
     const escapeKeyDown = sinon.spy();
@@ -212,7 +235,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     } finally {
       store.unregisterSheet(controller);
       outside.remove();
-      controller.cleanup();
     }
   });
 
@@ -220,7 +242,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     sinon.stub(Controller, "browserSupportsRequiredFeatures").get(() => true);
     sinon.stub(capabilities, "isWebKit").value(true);
 
-    const sheetWithoutDetents = new Controller();
+    const sheetWithoutDetents = createController();
     sheetWithoutDetents.configure({
       swipeDismissal: false,
       swipeOvershoot: true,
@@ -240,7 +262,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "the detent-specific restriction stays disabled without detents"
     );
 
-    const sheetWithDetents = new Controller();
+    const sheetWithDetents = createController();
     sheetWithDetents.configure({
       detents: ["50vh"],
       swipeDismissal: false,
@@ -257,15 +279,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       sheetWithDetents.swipeOutDisabledWithDetent,
       "swipe-out is constrained at the first detent"
     );
-
-    sheetWithoutDetents.cleanup();
-    sheetWithDetents.cleanup();
   });
 
   test("explicit null disables swipe", function (assert) {
     sinon.stub(Controller, "browserSupportsRequiredFeatures").get(() => true);
 
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({ swipe: null });
     openController(controller);
@@ -274,12 +293,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.swipeDisabled,
       "a falsy explicit swipe option disables interaction while presented"
     );
-
-    controller.cleanup();
   });
 
   test("geometry invalidation resets resize observation delivery", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
 
     sinon.spy(controller.observerManager, "resetResizeObservationCycle");
     controller.configure({ tracks: "top" });
@@ -296,12 +313,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       1,
       "an unchanged geometry option keeps the current observation cycle"
     );
-
-    controller.cleanup();
   });
 
   test("resize remaps the resting segment to the nearest physical detent", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const newDimensions = {
       content: { travelAxis: { unitless: 100 } },
       exactProgressValueAtDetents: [0, 0.6, 0.95],
@@ -347,8 +362,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.animationTravel.recalculateAndTravel.calledOnceWithExactly(1),
       "the correction travels to the remapped index"
     );
-
-    controller.cleanup();
   });
 
   test("a resize during a step does not cancel the accepted destination", async function (assert) {
@@ -372,11 +385,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
     assert.false(controller.isStepping, "the sheet accepts further steps");
     assert.verifySteps(["finished"]);
-    controller.cleanup();
   });
 
   test("clears persisted outlet styles when the sheet closes", async function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const target = document.createElement("div");
     let restoreCount = 0;
 
@@ -422,7 +434,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
   test("entering skip completes the skipped opening lifecycle", async function (assert) {
     const animationFrames = stubAnimationFrames();
-    const controller = new Controller();
+    const controller = createController();
     const statuses = [];
 
     controller.configure({
@@ -455,14 +467,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["idleInside"],
       "skipped entry only reports the open resting state"
     );
-
-    controller.cleanup();
   });
 
   test("animated opening publishes progress zero before starting travel", async function (assert) {
     const animationFrames = stubAnimationFrames();
     const calls = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       onTravel: ({ progress, range }) =>
@@ -508,7 +518,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
   test("travel status follows the open, step, and close lifecycle", async function (assert) {
     const frames = stubAnimationFrames();
     const statuses = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       detents: ["50vh"],
@@ -539,15 +549,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ],
       "each transition ends with its corresponding idle status"
     );
-
-    controller.cleanup();
   });
 
   module("manual scrolling", function () {
     test("programmatic scroll refreshes the end debounce without starting manual state", function (assert) {
-      const controller = new Controller();
-
-      openController(controller);
+      const controller = openController();
       controller.scrollContainer = {};
       controller.dimensions = { progressValueAtDetents: [] };
       const scheduleScrollEnd = sinon.stub(
@@ -580,8 +586,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         200,
         "the native scroll quiet period is preserved"
       );
-
-      controller.cleanup();
     });
 
     test("scroll events remain active while a detent step is staged", async function (assert) {
@@ -607,12 +611,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         controller.gestures.isMoving,
         "manual move state is not gated by staging"
       );
-
-      controller.cleanup();
     });
 
     test("native scroll progress travels before swipe-out", function (assert) {
-      const controller = new Controller();
+      const controller = createController();
       const travelProgress = [];
 
       controller.configure({
@@ -621,14 +623,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       openController(controller);
       controller.scrollContainer = { scrollTop: 110 };
       controller.dimensions = {
+        ...scrollDimensions([0, 1]),
         content: { travelAxis: { unitless: 100 } },
         scroll: { travelAxis: { unitless: 200 } },
         snapOutAccelerator: { travelAxis: { unitless: 10 } },
-        exactProgressValueAtDetents: [0, 1],
-        progressValueAtDetents: [
-          { before: -0.01, exact: 0, after: 0.01 },
-          { before: 0.99, exact: 1, after: 1.01 },
-        ],
       };
       sinon.stub(controller.timeoutManager, "schedule");
 
@@ -647,12 +645,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         controller.isOpen,
         "pre-threshold scrolling leaves swipe-out to the intersection observer"
       );
-
-      controller.cleanup();
     });
 
     test("scroll end resolves from the last processed progress", function (assert) {
-      const controller = new Controller();
+      const controller = createController();
       let finishScroll;
 
       openController(controller);
@@ -687,23 +683,14 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         controller.gestures.isMoving,
         "the quiet period always ends movement"
       );
-
-      controller.cleanup();
     });
 
     test("manual progress publishes before sharing one tween with outlets", function (assert) {
       const calls = [];
       const tweens = [];
-      const controller = new Controller();
+      const controller = createController();
 
-      controller.dimensions = {
-        exactProgressValueAtDetents: [0, 0.5, 1],
-        progressValueAtDetents: [
-          { before: -0.01, exact: 0, after: 0.01 },
-          { before: 0.49, exact: 0.5, after: 0.51 },
-          { before: 0.99, exact: 1, after: 1.01 },
-        ],
-      };
+      controller.dimensions = scrollDimensions([0, 0.5, 1]);
       controller.configure({
         onTravel: () => calls.push("travel"),
       });
@@ -748,8 +735,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         tweens[0],
         "all outlets share the frame's tween function"
       );
-
-      controller.cleanup();
     });
 
     test("WebKit small-spacer progress uses the directional correction only", function (assert) {
@@ -766,17 +751,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
       for (const [track, expectedTransform] of Object.entries(transforms)) {
         const callbacks = [];
-        const controller = new Controller();
+        const controller = createController();
 
         controller.tracks = track;
         controller.contentWrapper = document.createElement("div");
-        controller.dimensions = {
-          exactProgressValueAtDetents: [0, 1],
-          progressValueAtDetents: [
-            { before: -0.01, exact: 0, after: 0.01 },
-            { before: 0.99, exact: 1, after: 1.01 },
-          ],
-        };
+        controller.dimensions = scrollDimensions([0, 1]);
         controller.configure({
           onTravel: () => callbacks.push("travel"),
         });
@@ -814,25 +793,18 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
           "",
           `${track} removes the correction at progress zero`
         );
-
-        controller.cleanup();
       }
     });
 
     test("WebKit small-spacer correction is restored on mode exit and cleanup", function (assert) {
       let smallSpacerMode = true;
-      const controller = new Controller();
+      const controller = createController();
 
       sinon
         .stub(controller, "webkitSmallSpacerMode")
         .get(() => smallSpacerMode);
       controller.contentWrapper = document.createElement("div");
-      controller.dimensions = {
-        progressValueAtDetents: [
-          { before: -0.01, exact: 0, after: 0.01 },
-          { before: 0.99, exact: 1, after: 1.01 },
-        ],
-      };
+      controller.dimensions = scrollDimensions([0, 1]);
       sinon
         .stub(controller.scrollProgressCalculator, "calculateProgress")
         .returns({ clampedProgress: 0.5 });
@@ -869,53 +841,30 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     });
 
     test("scroll smoothing starts from processed progress or the segment end", function (assert) {
-      const processedController = new Controller();
+      for (const previous of [0.72, null]) {
+        const controller = openController();
+        controller.dimensions = scrollDimensions([0, 0.4, 0.9]);
+        controller.setSegment([1, 1]);
+        controller.currentSegment = [1, 2];
+        controller.lastProcessedProgress = previous;
+        const smoother = sinon.spy(
+          controller.gestures,
+          "createProgressSmoother"
+        );
 
-      openController(processedController);
-      processedController.dimensions = {
-        progressValueAtDetents: [{ exact: 0 }, { exact: 0.4 }, { exact: 0.9 }],
-      };
-      processedController.setSegment([1, 1]);
-      processedController.currentSegment = [1, 2];
-      processedController.lastProcessedProgress = 0.72;
-      const processedSmoother = sinon
-        .stub(processedController.gestures, "createProgressSmoother")
-        .returns((progress) => progress);
+        controller.gestures.startScroll();
 
-      processedController.gestures.startScroll();
-
-      assert.true(
-        processedSmoother.calledOnceWithExactly(0.72),
-        "the prior processed frame continues smoothly"
-      );
-
-      const segmentController = new Controller();
-
-      openController(segmentController);
-      segmentController.dimensions = {
-        progressValueAtDetents: [{ exact: 0 }, { exact: 0.4 }, { exact: 0.9 }],
-      };
-      segmentController.setSegment([1, 1]);
-      segmentController.currentSegment = [1, 2];
-      const segmentSmoother = sinon
-        .stub(segmentController.gestures, "createProgressSmoother")
-        .returns((progress) => progress);
-
-      segmentController.gestures.startScroll();
-
-      assert.true(
-        segmentSmoother.calledOnceWithExactly(0.9),
-        "the segment end seeds a gesture without processed history"
-      );
-
-      processedController.cleanup();
-      segmentController.cleanup();
+        assert.true(
+          smoother.calledOnceWithExactly(previous ?? 0.9),
+          previous === null
+            ? "a new gesture starts at the segment end"
+            : "smoothing continues from the processed frame"
+        );
+      }
     });
 
     test("leaving open clears the pending scroll-end task", function (assert) {
-      const controller = new Controller();
-
-      openController(controller);
+      const controller = openController();
       controller.timeoutManager.scheduleNative("scrollEnd", () => {}, 10_000);
 
       assert.true(
@@ -929,8 +878,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         controller.timeoutManager.tasks.has("scrollEnd"),
         "the open-state cleanup cancels the debounce"
       );
-
-      controller.cleanup();
     });
   });
 
@@ -968,7 +915,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       1,
       "an in-flight step cannot overlap a second travel"
     );
-    controller.cleanup();
   });
 
   for (const [label, interrupt] of [
@@ -998,7 +944,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         [3],
         "only the accepted destination is reported"
       );
-      controller.cleanup();
     });
   }
 
@@ -1033,7 +978,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isStepping,
       "only the current completion settles the step"
     );
-    controller.cleanup();
   });
 
   test("reopening discards a pending step and the previous touch", async function (assert) {
@@ -1073,7 +1017,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     controller.stepToDetent(2);
     await frames.settle();
     assert.strictEqual(changes.at(-1), 2, "the new sheet accepts a step");
-    controller.cleanup();
   });
 
   test("wheel scrolling corrects a newly stuck end immediately", function (assert) {
@@ -1087,8 +1030,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       correction.calledOnceWithExactly("back"),
       "touch-ended wheel input does not wait for scroll-end debounce"
     );
-
-    controller.cleanup();
   });
 
   test("touch scrolling corrects a stuck end after 80ms and a frame", async function (assert) {
@@ -1127,8 +1068,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       correction.calledOnceWithExactly("back"),
       "the current stuck end is corrected on the next frame"
     );
-
-    controller.cleanup();
   });
 
   test("a tap skips correction and a new touch cancels a pending correction", async function (assert) {
@@ -1214,14 +1153,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       hideOverflow.calledOnce,
       "only WebKit receives the temporary overflow workaround"
     );
-
-    controller.cleanup();
   });
 
   test("exiting skip runs immediate close effects exactly once", async function (assert) {
     const animationFrames = stubAnimationFrames();
     const calls = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       enteringAnimationSettings: { skip: true },
@@ -1271,8 +1208,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "travel ends before the final stack progress update"
     );
     assert.true(release.calledOnce, "the parent is uncovered once");
-
-    controller.cleanup();
   });
 
   test("reduced motion skips both opening and closing lifecycles", async function (assert) {
@@ -1280,7 +1215,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     sinon.stub(window, "matchMedia").callsFake((query) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
     }));
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({ swipe: false });
 
@@ -1301,13 +1236,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isClosedPending,
       "reduced-motion closing reaches pending without animation"
     );
-
-    controller.cleanup();
   });
 
   test("ignores swipe-out notifications after leaving open", function (assert) {
     const calls = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       onActiveDetentChange: (detent) => calls.push(detent),
@@ -1327,14 +1260,12 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isClosedPending,
       "a stale swipe-out leaves the pending lifecycle unchanged"
     );
-
-    controller.cleanup();
   });
 
   test("reports active detents at each accepted close stage", async function (assert) {
     const frames = stubAnimationFrames();
     const calls = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       onActiveDetentChange: (detent) => calls.push(detent),
@@ -1371,12 +1302,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       3,
       "closing travel reports its programmatic target"
     );
-
-    controller.cleanup();
   });
 
   test("queues resting segment notifications after travel", async function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const calls = [];
 
     controller.configure({
@@ -1416,12 +1345,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["travel", "range:1-1", "active:1"],
       "an unchanged segment does not repeat public notifications"
     );
-
-    controller.cleanup();
   });
 
   test("reports no range without a newly detected segment", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const progressAtDetents = [0, 0.5, 1];
     let payload;
 
@@ -1444,8 +1371,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       },
       "travel preserves the absence of a range and includes detent progress"
     );
-
-    controller.cleanup();
   });
 
   test("releases programmatic detent suppression at the destination segment", async function (assert) {
@@ -1493,8 +1418,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["range:0-1", "range:0-0", "active:0"],
       "manual resting changes notify before the travel lifecycle completes"
     );
-
-    controller.cleanup();
   });
 
   test("instant travel releases programmatic detent suppression", async function (assert) {
@@ -1523,13 +1446,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       [2, 0],
       "instant travel releases suppression after its segment settles"
     );
-
-    controller.cleanup();
   });
 
   test("a no-dimension travel retains suppression until its destination settles", async function (assert) {
     const calls = [];
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       onActiveDetentChange: (detent) => calls.push(detent),
@@ -1557,12 +1478,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     await Promise.resolve();
 
     assert.deepEqual(calls, [1, 0], "later manual resting changes notify");
-
-    controller.cleanup();
   });
 
   test("resolves opening detents from integer configuration", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       activeDetent: 3,
@@ -1598,7 +1517,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "a fractional controlled value is not an animation destination"
     );
 
-    const controllerWithoutInitialDetent = new Controller();
+    const controllerWithoutInitialDetent = createController();
     controllerWithoutInitialDetent.configure({ activeDetent: undefined });
     controllerWithoutInitialDetent.configure({ activeDetent: 2 });
     assert.strictEqual(
@@ -1623,9 +1542,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       0,
       "integer defaults accept zero"
     );
-
-    controller.cleanup();
-    controllerWithoutInitialDetent.cleanup();
   });
 
   test("controlled detent echoes do not repeat an in-flight step", async function (assert) {
@@ -1649,12 +1565,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       travel.calledOnceWith(2),
       "echoing the controlled value does not enqueue the same step"
     );
-
-    controller.cleanup();
   });
 
   test("manual travel updates stacked progress only once at its exact end", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const calls = [];
     const frameProgress = [0.55, 0.6, 0.7];
     openController(controller);
@@ -1663,14 +1577,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       onTravelEnd: () => calls.push("end"),
     });
     sinon.spy(controller.stackingAdapter, "updateTravelProgress");
-    controller.dimensions = {
-      exactProgressValueAtDetents: [0, 0.5, 1],
-      progressValueAtDetents: [
-        { before: -0.01, exact: 0, after: 0.01 },
-        { before: 0.49, exact: 0.5, after: 0.51 },
-        { before: 0.99, exact: 1, after: 1.01 },
-      ],
-    };
+    controller.dimensions = scrollDimensions([0, 0.5, 1]);
     controller.currentSegment = [1, 1];
     controller.scrollProgressCalculator.calculateProgress = () => ({
       clampedProgress: frameProgress.shift(),
@@ -1705,12 +1612,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       0.5,
       "the next gesture starts from the exact resting progress"
     );
-
-    controller.cleanup();
   });
 
   test("swipe-out finalizes ongoing manual travel once", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const calls = [];
 
     controller.configure({
@@ -1736,12 +1641,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["start", "end", "registry:0.5"],
       "leaving open ends the discarded swipe state without duplicate finalization"
     );
-
-    controller.cleanup();
   });
 
   test("leaving open cleans up swipe-out observation", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     let cleanupCount = 0;
 
     controller.configure({ swipe: false });
@@ -1758,12 +1661,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "the open-state exit releases its observer and wheel listeners"
     );
     assert.false(gestures.isSwiping, "dismissal ends the active swipe");
-
-    controller.cleanup();
   });
 
   test("controlled dismiss waits for presentation synchronization", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const presentedChanges = [];
 
     controller.configure({ swipe: false });
@@ -1786,12 +1687,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isOpen,
       "the open lifecycle waits for the presented value to synchronize"
     );
-
-    controller.cleanup();
   });
 
   test("focus inside uses a View-wide behavior event", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const view = document.createElement("div");
     const nativeEvent = { target: view };
     let behaviorEvent;
@@ -1814,12 +1713,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       behaviorEvent.handled,
       "changeDefault updates the behavior event"
     );
-
-    controller.cleanup();
   });
 
   test("autofocus skips a nested scroll container", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const view = document.createElement("div");
     const scrollContainer = document.createElement("div");
     const button = document.createElement("button");
@@ -1837,12 +1734,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       button,
       "the first actionable control wins over the scroll region"
     );
-
-    controller.cleanup();
   });
 
   test("normalized detents keep stable identity until configuration changes", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const initialDetents = controller.detents;
 
     assert.strictEqual(
@@ -1863,12 +1758,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["50vh", "var(--d-sheet-content-travel-axis)"],
       "the content-size detent still comes last"
     );
-
-    controller.cleanup();
   });
 
   test("a rejected controlled close restores presented state", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
     const presentedChanges = [];
 
     controller.configure({ swipe: false });
@@ -1892,12 +1785,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.isOpen,
       "the sheet remains open at a non-closeable boundary"
     );
-
-    controller.cleanup();
   });
 
   test("defaults only undefined view options", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
 
     assert.strictEqual(
       controller.role,
@@ -1938,12 +1829,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         `${option} restores its default for undefined`
       );
     }
-
-    controller.cleanup();
   });
 
   test("treats an empty detents string as absent", function (assert) {
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({ detents: "" });
 
@@ -1952,63 +1841,50 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       ["var(--d-sheet-content-travel-axis)"],
       "an empty string keeps only the content detent"
     );
-
-    controller.cleanup();
   });
 
   test("resolves swipe trap defaults by travel axis", function (assert) {
-    let isAppleMobile = false;
-    let isAndroidChromiumBrowser = false;
-    sinon.stub(capabilities, "isAppleMobile").get(() => isAppleMobile);
-    sinon
-      .stub(capabilities, "isAndroidChromiumBrowser")
-      .get(() => isAndroidChromiumBrowser);
-    const controller = new Controller();
+    sinon.stub(capabilities, "isAppleMobile").value(false);
+    sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => false);
+    const controller = createController();
 
     assert.strictEqual(
       controller.resolvedSwipeTrap,
       "vertical",
-      "an omitted trap defaults to the vertical travel axis"
+      "the default track is vertical"
     );
+    controller.configure({ tracks: "right" });
+    for (const [swipeTrap, expected] of [
+      [null, "horizontal"],
+      [{ x: false, y: true }, "vertical"],
+      [true, "both"],
+      [false, "none"],
+    ]) {
+      controller.configure({ swipeTrap });
+      assert.strictEqual(
+        controller.resolvedSwipeTrap,
+        expected,
+        `swipeTrap=${JSON.stringify(swipeTrap)} on the right track`
+      );
+    }
+  });
 
-    controller.configure({ swipeTrap: null, tracks: "right" });
-    assert.strictEqual(
-      controller.resolvedSwipeTrap,
-      "horizontal",
-      "a null trap defaults to the horizontal travel axis"
-    );
-
-    controller.configure({ swipeTrap: { x: false, y: true } });
-    assert.strictEqual(
-      controller.resolvedSwipeTrap,
-      "vertical",
-      "an explicit axis object is preserved"
-    );
-
-    controller.configure({ swipeTrap: true });
-    assert.strictEqual(
-      controller.resolvedSwipeTrap,
-      "both",
-      "true traps both axes"
-    );
-
-    controller.configure({ swipeTrap: false });
-    assert.strictEqual(
-      controller.resolvedSwipeTrap,
-      "none",
-      "false traps neither axis"
-    );
-
+  test("Android Chromium disables the default vertical trap", function (assert) {
+    sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => true);
+    sinon.stub(capabilities, "isAppleMobile").value(false);
+    const controller = createController();
     controller.configure({ swipeTrap: undefined, tracks: "bottom" });
-    isAndroidChromiumBrowser = true;
     assert.strictEqual(
       controller.resolvedSwipeTrap,
       "none",
-      "Android Chromium disables the primary vertical trap"
+      "vertical scrolling stays native"
     );
+  });
 
-    isAndroidChromiumBrowser = false;
-    isAppleMobile = true;
+  test("inert Apple sheets avoid duplicating an ancestor's vertical trap", function (assert) {
+    sinon.stub(capabilities, "isAppleMobile").value(true);
+    sinon.stub(capabilities, "isAndroidChromiumBrowser").get(() => false);
+    const controller = createController();
     controller.configure({ inertOutside: true, swipeTrap: false });
     assert.strictEqual(
       controller.resolvedSwipeTrap,
@@ -2028,13 +1904,11 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       "none",
       "an ancestor Y-axis trap suppresses the nested Apple fallback"
     );
-
-    controller.cleanup();
   });
 
   test("reapplies dynamic inertOutside changes while presented", function (assert) {
     const updateInertOutside = sinon.spy();
-    const controller = new Controller();
+    const controller = createController();
 
     controller.configure({
       inertOutside: false,
@@ -2060,7 +1934,5 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       1,
       "an unchanged value does not recalculate the layer"
     );
-
-    controller.cleanup();
   });
 });
