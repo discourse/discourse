@@ -1,4 +1,6 @@
+import { DEBUG } from "@glimmer/env";
 import { cached, tracked } from "@glimmer/tracking";
+import { warn } from "@ember/debug";
 import { associateDestroyableChild, isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
@@ -13,6 +15,7 @@ import type {
   SelectPresenterArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
+import { readOnceArgs } from "discourse/ui-kit/select/-internals/engine/select-args";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectEngine, {
   type SelectChangeHandler,
@@ -103,6 +106,46 @@ export interface SelectHostInit {
 }
 
 /**
+ * Builds the development-only modifier that reports a read-once argument changing after the
+ * select was created.
+ *
+ * @param getArgs - Reads the call site's arguments.
+ * @returns The modifier. It keeps the first values it saw and the keys it reported.
+ */
+function readOnceWatcher(getArgs: () => SelectHostArgs) {
+  let first: Record<string, unknown> | undefined;
+  const reported = new Set<string>();
+  return modifier((_element: Element, ownKeys: string[]) => {
+    const args = getArgs();
+    // Reading every argument subscribes the modifier to it. Only the keys of the two kind
+    // objects are read once; their values stay live.
+    const current: Record<string, unknown> = {
+      ...readOnceArgs(args),
+      kindConfig: Object.keys(args.kindConfig ?? {}).join(),
+      kindTextWrappers: Object.keys(args.kindTextWrappers ?? {}).join(),
+      ...Object.fromEntries(
+        ownKeys.map((key) => [key, (args as Record<string, unknown>)[key]])
+      ),
+    };
+    if (!first) {
+      first = current;
+      return;
+    }
+    for (const [key, value] of Object.entries(current)) {
+      if (value !== first[key] && !reported.has(key)) {
+        reported.add(key);
+        warn(
+          `DSelect: @${key} changed after the select was created. The select reads it once, ` +
+            `so it may not follow the change. Render a new select to change it.`,
+          false,
+          { id: "discourse.d-select.read-once-arg-changed" }
+        );
+      }
+    }
+  });
+}
+
+/**
  * The part both components share: it builds the engine and the helpers around it, announces each
  * change before forwarding it to `@onChange`, and adapts engine calls for the templates.
  */
@@ -168,6 +211,13 @@ export default class SelectHost {
     });
     return () => cancel(check);
   });
+
+  /**
+   * Reports, in development, a read-once argument that changed after the select was created.
+   * The select may not follow the change. Positional arguments name the component's own read-once
+   * arguments. `undefined` in production, which a template skips.
+   */
+  watchReadOnce = DEBUG ? readOnceWatcher(() => this.#init.args) : undefined;
 
   #init: SelectHostInit;
 

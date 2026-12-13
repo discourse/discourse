@@ -238,6 +238,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
       ...attributes
       {{this.interaction.registerRoot}}
       {{this.host.dataAttributes}}
+      {{this.host.watchReadOnce}}
       {{this.host.watchLoadContext}}
       {{this.interaction.watchCursor}}
       {{didInsert

@@ -66,6 +66,27 @@ export type SelectFixedArgs = Pick<
 };
 
 /**
+ * The read-once arguments as the engine reads them, with defaults applied.
+ *
+ * @param live - The call site's arguments.
+ * @returns Each read-once argument by name.
+ */
+export function readOnceArgs(
+  live: SelectEngineInit
+): Omit<SelectFixedArgs, "isAsync" | "valueRecordsDeclared"> {
+  const values: Record<string, unknown> = {};
+  for (const key of FIXED_KEYS) {
+    values[key] = live[key];
+  }
+  return {
+    ...(values as Pick<SelectEngineInit, (typeof FIXED_KEYS)[number]>),
+    valueField: live.valueField ?? "id",
+    labelField: live.labelField ?? "name",
+    groupDividers: live.groupDividers ?? true,
+  };
+}
+
+/**
  * The engine's view of its inputs. Getters exist only where a read defaults, normalizes or
  * asserts. It also holds the helpers that read `valueField` and `labelField` (`valueKey`,
  * `recordValue`, `recordLabel`, `dedupeValues`), so every part of the engine reads them the
@@ -128,11 +149,8 @@ export default class SelectArgsView {
   constructor(live: SelectEngineInit = {}, hooks: SelectEngineHooks = {}) {
     this.live = live;
     this.hooks = hooks;
-    const fixed: Record<string, unknown> = {};
-    for (const key of FIXED_KEYS) {
-      fixed[key] = live[key];
-    }
-    const valueField = live.valueField ?? "id";
+    const fixed = readOnceArgs(live);
+    const { valueField } = fixed;
     // Values are unique by contract (selection identity, row keys), so grouping by the value
     // field deterministically yields one group per row. This certain misuse fails loudly; a
     // function `groupBy` can express the same mapping, but its outcome has no static tell.
@@ -142,10 +160,7 @@ export default class SelectArgsView {
       typeof live.groupBy !== "string" || live.groupBy !== valueField
     );
     this.fixed = Object.freeze({
-      ...(fixed as Pick<SelectEngineInit, (typeof FIXED_KEYS)[number]>),
-      valueField,
-      labelField: live.labelField ?? "name",
-      groupDividers: live.groupDividers ?? true,
+      ...fixed,
       isAsync: typeof live.load === "function",
       valueRecordsDeclared: "valueRecords" in live,
     });
