@@ -94,9 +94,11 @@ class PostDestroyer
     should_reset_bumped_at = @post.is_last_reply? && !@post.whisper?
 
     if delete_removed_posts_after < 1 || post_is_reviewable? || can_moderate_this_topic? ||
-         can_immediately_delete_own_content? || permanent?
+         immediate_author_withdrawal? || permanent?
       perform_delete
     elsif @user.id == @post.user_id
+      return if @post.user_deleted?
+
       mark_for_deletion(delete_removed_posts_after)
     end
 

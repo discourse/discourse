@@ -416,6 +416,55 @@ RSpec.describe PostDestroyer do
       expect(Guardian.new(trusted_author).can_recover_post?(first_post)).to eq(false)
     end
 
+    it "preserves delayed author deletion when a timer is cancelled before a second deletion" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      original_raw = first_post.raw
+
+      timer =
+        Fabricate(
+          :topic_timer,
+          topic: topic,
+          user: moderator,
+          status_type: TopicTimer.types[:delete],
+          execute_at: 1.hour.from_now,
+        )
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(true)
+      expect(topic.reload).to be_closed
+
+      deletion_stub = first_post.raw
+      expect(deletion_stub).not_to eq(original_raw)
+
+      timer.finish!(:cancelled, by_user: moderator)
+
+      destroyer = PostDestroyer.new(trusted_author, first_post.reload)
+
+      expect(destroyer.immediate_author_withdrawal?).to eq(false)
+
+      destroyer.destroy
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(true)
+      expect(first_post.raw).to eq(deletion_stub)
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.user_deleted?).to eq(false)
+      expect(first_post.raw).to eq(original_raw)
+      expect(topic.reload).not_to be_closed
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(first_post.reload).to be_trashed
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+    end
+
     it "allows immediate author withdrawal after a deletion timer is cancelled" do
       first_post = create_post(user: trusted_author)
 
