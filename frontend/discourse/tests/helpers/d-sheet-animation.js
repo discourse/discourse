@@ -1,6 +1,19 @@
 import { settled } from "@ember/test-helpers";
 import sinon from "sinon";
 
+export class FakeAnimation extends EventTarget {
+  cancelCount = 0;
+
+  cancel() {
+    this.cancelCount++;
+    this.dispatchEvent(new Event("cancel"));
+  }
+
+  finish() {
+    this.dispatchEvent(new Event("finish"));
+  }
+}
+
 export function stubAnimationFrames() {
   const callbacks = new Map();
   let nextId = 1;
@@ -19,10 +32,12 @@ export function stubAnimationFrames() {
       return callbacks.size;
     },
 
-    flush(timestamp = 0) {
-      for (const [id, callback] of [...callbacks]) {
-        if (callbacks.delete(id)) {
-          callback(timestamp);
+    flush(first = 0, ...rest) {
+      for (const timestamp of [first, ...rest]) {
+        for (const [id, callback] of [...callbacks]) {
+          if (callbacks.delete(id)) {
+            callback(timestamp);
+          }
         }
       }
     },

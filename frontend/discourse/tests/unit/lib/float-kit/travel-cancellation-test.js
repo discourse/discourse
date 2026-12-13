@@ -1,47 +1,17 @@
+import { settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AnimationTravel from "discourse/float-kit/components/d-sheet/animation-travel";
 import { travelToDetent } from "discourse/float-kit/components/d-sheet/travel";
 import {
+  FakeAnimation,
   sheetDimensions,
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
 
-class FakeAnimation {
-  cancelCount = 0;
-  #listeners = new Map();
+const animationConfig = { duration: 10, easing: "linear" };
 
-  addEventListener(type, callback) {
-    this.#listeners.set(type, callback);
-  }
-
-  removeEventListener(type, callback) {
-    if (this.#listeners.get(type) === callback) {
-      this.#listeners.delete(type);
-    }
-  }
-
-  cancel() {
-    this.cancelCount++;
-    this.#listeners.get("cancel")?.();
-  }
-
-  finish() {
-    this.#listeners.get("finish")?.();
-  }
-}
-
-function dimensions() {
-  return {
-    ...sheetDimensions(),
-    progressValueAtDetents: [
-      { after: 0, before: 0, exact: 0 },
-      { after: 1, before: 1, exact: 1 },
-    ],
-  };
-}
-
-function startTravel({ onTravelEnd = null } = {}) {
+function setupTravel() {
   const animations = [];
   const contentWrapper = document.createElement("div");
   const outlet = document.createElement("div");
@@ -58,32 +28,19 @@ function startTravel({ onTravelEnd = null } = {}) {
     };
   }
 
-  const cancel = travelToDetent({
-    animationConfig: { duration: 10, easing: "linear" },
+  const sheet = {
     belowSheetsInStack: [],
     contentPlacement: "bottom",
     contentWrapper,
-    currentDetent: 0,
-    destinationDetent: 1,
-    dimensions: dimensions(),
-    hasOppositeTracks: false,
-    onTravelEnd,
-    scrollContainer: {
-      scrollTo() {},
-    },
+    dimensions: sheetDimensions(),
+    scrollContainer: { scrollTo() {} },
     setSegment() {},
-    swipeOutDisabledWithDetent: false,
     tracks: "bottom",
-    travelAnimations: [
-      {
-        config: { opacity: [0, 1] },
-        target: outlet,
-      },
-    ],
+    travelAnimations: [{ config: { opacity: [0, 1] }, target: outlet }],
     view,
-  });
+  };
 
-  return { animations, cancel, outlet };
+  return { animations, outlet, sheet };
 }
 
 module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
@@ -92,10 +49,16 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
   test("cancellation owns queued frames and Web Animations", async function (assert) {
     const frames = stubAnimationFrames();
     const onTravelEnd = sinon.spy();
-    const { animations, cancel, outlet } = startTravel({ onTravelEnd });
+    const { animations, outlet, sheet } = setupTravel();
+    const cancel = travelToDetent({
+      ...sheet,
+      animationConfig,
+      currentDetent: 0,
+      destinationDetent: 1,
+      onTravelEnd,
+    });
 
-    frames.flush();
-    frames.flush(1);
+    frames.flush(0, 1);
 
     assert.strictEqual(animations.length, 2, "both animation channels start");
     assert.strictEqual(frames.size, 1, "the progress loop owns one frame");
@@ -104,7 +67,7 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
     for (const animation of animations) {
       animation.finish();
     }
-    await Promise.resolve();
+    await settled();
 
     assert.deepEqual(
       animations.map((animation) => animation.cancelCount),
@@ -122,44 +85,11 @@ module("Unit | Lib | float-kit | travel-cancellation", function (hooks) {
 
   test("AnimationTravel cancels its owned travel", function (assert) {
     const frames = stubAnimationFrames();
-    const animations = [new FakeAnimation(), new FakeAnimation()];
-    const outlet = document.createElement("div");
-    const controller = {
-      activeDetent: 0,
-      belowSheetsInStack: [],
-      contentPlacement: "bottom",
-      contentWrapper: null,
-      dimensions: dimensions(),
-      edgeAlignedNoOvershoot: false,
-      enteringAnimationSettings: null,
-      exitingAnimationSettings: null,
-      scrollContainer: { scrollTo() {} },
-      setSegment() {},
-      steppingAnimationSettings: null,
-      tracks: "bottom",
-      travelAnimations: [],
-      view: null,
-    };
-    const contentWrapper = document.createElement("div");
-    const view = document.createElement("div");
+    const { animations, sheet } = setupTravel();
+    const animationTravel = new AnimationTravel({ ...sheet, activeDetent: 0 });
 
-    contentWrapper.getBoundingClientRect = () => ({ left: 0, top: 60 });
-    view.getBoundingClientRect = () => ({ left: 0, top: 0 });
-    contentWrapper.animate = () => animations[0];
-    outlet.animate = () => animations[1];
-    controller.contentWrapper = contentWrapper;
-    controller.view = view;
-    controller.travelAnimations.push({
-      config: { opacity: [0, 1] },
-      target: outlet,
-    });
-
-    const animationTravel = new AnimationTravel(controller);
-    animationTravel.animateToDetent(1, {
-      animationConfig: { duration: 10, easing: "linear" },
-    });
-    frames.flush();
-    frames.flush(1);
+    animationTravel.animateToDetent(1, { animationConfig });
+    frames.flush(0, 1);
     animationTravel.cancelActiveTravel();
 
     assert.deepEqual(

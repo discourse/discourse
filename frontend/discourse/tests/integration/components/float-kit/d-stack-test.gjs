@@ -2,7 +2,6 @@ import { tracked } from "@glimmer/tracking";
 import {
   click,
   find,
-  findAll,
   render,
   rerender,
   triggerKeyEvent,
@@ -21,26 +20,24 @@ import {
   waitForSheetUnmount,
 } from "discourse/tests/helpers/d-sheet-helper";
 
-function stackFrame(view, content) {
+function isStackVisible(content) {
+  const view = content?.closest(".d-stack__view");
+  if (
+    !view?.isConnected ||
+    view.matches("[data-d-sheet~='closed']") ||
+    getComputedStyle(view).opacity === "0"
+  ) {
+    return false;
+  }
+
   const viewRect = view.getBoundingClientRect();
   const contentRect = content.getBoundingClientRect();
-  const intersects =
+  return (
     Math.max(contentRect.left, viewRect.left) <
       Math.min(contentRect.right, viewRect.right) &&
     Math.max(contentRect.top, viewRect.top) <
-      Math.min(contentRect.bottom, viewRect.bottom);
-
-  return {
-    contentRect,
-    viewRect,
-    viewTokens: view.dataset.dSheet,
-    visible:
-      view.isConnected &&
-      content.isConnected &&
-      !view.matches("[data-d-sheet~='closed']") &&
-      getComputedStyle(view).opacity !== "0" &&
-      intersects,
-  };
+      Math.min(contentRect.bottom, viewRect.bottom)
+  );
 }
 
 async function openParentStack({ componentId, defaultPresented } = {}) {
@@ -75,7 +72,7 @@ async function openParentStack({ componentId, defaultPresented } = {}) {
 
   const parentView = find(".d-stack__view");
   const parentContent = find(".d-stack__content");
-  await waitUntil(() => stackFrame(parentView, parentContent).visible, {
+  await waitUntil(() => isStackVisible(parentContent), {
     timeout: 3000,
   });
 
@@ -299,41 +296,40 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
       .dom(".open-nested", parentContent)
       .exists("the nested trigger remains inside the parent content");
 
-    let failedFrame;
+    let disappeared;
     let nestedWasVisible = false;
     let monitorFrame;
     const checkFrame = () => {
-      const parent = stackFrame(parentView, parentContent);
-      if (!parent.visible || !parentScrollContainer.isConnected) {
-        failedFrame = { parent, scrollLeft: parentScrollContainer.scrollLeft };
+      if (
+        !parentScrollContainer.isConnected ||
+        !isStackVisible(parentContent)
+      ) {
+        disappeared = "parent";
         return;
       }
 
-      const nestedView = findAll(".d-stack__view")[1];
-      const nestedContent = nestedView?.querySelector(".d-stack__content");
-      if (nestedContent) {
-        const nested = stackFrame(nestedView, nestedContent);
-        if (nestedWasVisible && !nested.visible) {
-          failedFrame = { nested };
-          return;
-        }
-        nestedWasVisible ||= nested.visible;
+      const visible = isStackVisible(
+        find(".close-nested")?.closest(".d-stack__content")
+      );
+      if (nestedWasVisible && !visible) {
+        disappeared = "nested";
+        return;
       }
-
+      nestedWasVisible ||= visible;
       monitorFrame = requestAnimationFrame(checkFrame);
     };
 
     monitorFrame = requestAnimationFrame(checkFrame);
     try {
       await click(".open-nested");
-      await waitFor(".close-nested");
       await waitForSheetOpen({ count: 2 });
     } finally {
       cancelAnimationFrame(monitorFrame);
     }
 
+    assert.true(nestedWasVisible, "the nested content comes into view");
     assert.strictEqual(
-      failedFrame,
+      disappeared,
       undefined,
       "neither stack disappears during nested opening"
     );
@@ -528,16 +524,8 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     assert
       .dom(".vertical-scroll-port")
       .hasStyle(
-        { overflowY: "hidden" },
-        "the scroll port is disabled during stack animation"
-      )
-      .hasStyle(
-        { overflowAnchor: "none" },
-        "the scroll port does not anchor during stack animation"
-      )
-      .hasStyle(
-        { paddingRight: "13px" },
-        "the hidden vertical scrollbar keeps its layout space"
+        { overflowY: "hidden", overflowAnchor: "none", paddingRight: "13px" },
+        "the vertical port stops scrolling and anchoring but keeps its scrollbar space"
       );
     assert
       .dom(".horizontal-scroll-port")

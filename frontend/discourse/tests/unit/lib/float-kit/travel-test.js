@@ -5,9 +5,12 @@ import {
   travelToDetent,
 } from "discourse/float-kit/components/d-sheet/travel";
 import {
+  FakeAnimation,
   sheetDimensions,
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
+
+const spring = { damping: 44, easing: "spring", mass: 1, stiffness: 520 };
 
 function scrollContainer() {
   return {
@@ -43,6 +46,9 @@ function startSmoothTravel(overrides) {
     travelOptions({
       animationConfig: { contentMove: false, duration: 2, easing: "linear" },
       contentWrapper: {
+        animate() {
+          return new FakeAnimation();
+        },
         getBoundingClientRect() {
           return { left: 0, top: 60 };
         },
@@ -74,59 +80,31 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     );
   });
 
-  test("short spring travel passes valid easing to Web Animations", async function (assert) {
-    let timestamp = 0;
-    const animationOptions = [];
-    const animation = {
-      addEventListener(type, callback) {
-        if (type === "finish") {
-          queueMicrotask(callback);
-        }
-      },
-      removeEventListener() {},
-    };
-    const contentWrapper = {
-      animate(_keyframes, options) {
-        animationOptions.push(options);
-        return animation;
-      },
-      getBoundingClientRect() {
-        return { left: 0, top: 60.5 };
-      },
-    };
-
+  test("short spring travel passes valid easing to Web Animations", function (assert) {
+    const frames = stubAnimationFrames();
+    const animate = sinon.stub().returns(new FakeAnimation());
     sinon.stub(CSS, "supports").returns(true);
-    sinon.stub(window, "requestAnimationFrame").callsFake((callback) => {
-      callback(timestamp++);
-      return timestamp;
+
+    const cancelTravel = startSmoothTravel({
+      animationConfig: spring,
+      contentWrapper: {
+        animate,
+        getBoundingClientRect() {
+          return { left: 0, top: 60.5 };
+        },
+      },
+      currentDetent: 1,
+      destinationDetent: 0,
     });
+    frames.flush(0, 1);
 
-    travelToDetent(
-      travelOptions({
-        animationConfig: {
-          damping: 44,
-          easing: "spring",
-          mass: 1,
-          stiffness: 520,
-        },
-        contentWrapper,
-        currentDetent: 1,
-        destinationDetent: 0,
-        view: {
-          getBoundingClientRect() {
-            return { left: 0, top: 0 };
-          },
-        },
-      })
-    );
-
-    await Promise.resolve();
-
-    assert.deepEqual(
-      animationOptions.map(({ easing }) => easing),
-      ["linear"],
+    assert.true(animate.calledOnce, "the content animates once");
+    assert.strictEqual(
+      animate.firstCall.args[1].easing,
+      "linear",
       "Element.animate never receives a one-stop linear() easing"
     );
+    cancelTravel();
   });
 
   test("smooth travel positions the scroll container once", function (assert) {
@@ -141,8 +119,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       },
     });
 
-    frames.flush(0);
-    frames.flush(1);
+    frames.flush(0, 1);
 
     assert.deepEqual(
       scrollCalls,
@@ -161,7 +138,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       target: {
         animate(keyframes) {
           samples.push(keyframes.map((frame) => frame["--stack-progress"]));
-          return Object.assign(new EventTarget(), { cancel() {} });
+          return new FakeAnimation();
         },
       },
     };
@@ -172,8 +149,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
         { stackingAnimations: [outlet], travelProgress: 0.25 },
       ],
     });
-    frames.flush(0);
-    frames.flush(1);
+    frames.flush(0, 1);
 
     assert.deepEqual(
       samples,
@@ -205,9 +181,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       onTravel,
     });
 
-    frames.flush(0);
-    frames.flush(1);
-    frames.flush(2);
+    frames.flush(0, 1, 2);
 
     assert.true(
       onTravel.notCalled,
@@ -255,9 +229,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       "programmatic scroll is marked before travel starts"
     );
 
-    frames.flush(0);
-    frames.flush(1);
-    frames.flush(2);
+    frames.flush(0, 1, 2);
 
     assert.deepEqual(
       calls,
@@ -293,10 +265,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       ],
     });
 
-    frames.flush(0);
-    frames.flush(1);
-    frames.flush(2);
-    frames.flush(20);
+    frames.flush(0, 1, 2, 20);
     await travelEnded.promise;
 
     assert.deepEqual(calls, [
@@ -376,28 +345,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       },
     };
 
-    travelToDetent(
-      travelOptions({
-        animationConfig: {
-          damping: 44,
-          easing: "spring",
-          mass: 1,
-          stiffness: 520,
-        },
-        contentWrapper: {
-          animate() {
-            return {
-              addEventListener() {},
-              removeEventListener() {},
-            };
-          },
-          getBoundingClientRect() {
-            return { left: 0, top: 60 };
-          },
-        },
-        view,
-      })
-    );
+    const cancelTravel = startSmoothTravel({ animationConfig: spring, view });
 
     assert.true(
       view.dataset.dSheet.split(" ").includes("hidden"),
@@ -418,6 +366,7 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       "view bottom staging-opening",
       "the view is revealed after its final scroll position is applied"
     );
+    cancelTravel();
   });
 
   test("instant travel reveals an opening view", function (assert) {

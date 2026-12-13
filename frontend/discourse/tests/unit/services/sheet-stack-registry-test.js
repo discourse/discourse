@@ -311,6 +311,25 @@ module("Unit | Service | sheet-stack-registry", function (hooks) {
     assert.verifySteps(["third"], "the remaining request runs once");
   });
 
+  test("an open requested inside a callback waits for the new top sheet", function (assert) {
+    const parent = registerSheet("parent", stackId, "opening");
+    let child;
+    registry.whenReady(stackId, () => {
+      assert.step("first");
+      registry.whenReady(stackId, () => assert.step("third"));
+      child = registerSheet("child", stackId, "opening");
+    });
+    registry.whenReady(stackId, () => assert.step("second"));
+
+    parent.phase = "open";
+    parent.stackingAdapter.settle();
+    assert.verifySteps(["first"], "the first callback gets to mount its sheet");
+
+    child.phase = "open";
+    child.stackingAdapter.settle();
+    assert.verifySteps(["second", "third"], "requests run in arrival order");
+  });
+
   test("a pending open waits for a programmatic step to finish", function (assert) {
     const sheet = registerSheet("first");
     sheet.isStepping = true;
