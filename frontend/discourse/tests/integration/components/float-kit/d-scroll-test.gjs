@@ -3,6 +3,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DScroll from "discourse/float-kit/components/d-scroll";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -11,9 +12,9 @@ import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-
 const SCROLL_CONTAINER = "[data-d-scroll~='scroll-container']";
 
 const ScrollView = <template>
-  <DSheet.Scroll.Root as |scroll|>
+  <DScroll.Root as |scroll|>
     {{#unless @hidden}}
-      <DSheet.Scroll.View
+      <DScroll.View
         @axis={{@axis}}
         @controller={{scroll}}
         @nativeFocusScrollPrevention={{@nativeFocusScrollPrevention}}
@@ -24,12 +25,12 @@ const ScrollView = <template>
         @scrollGestureOvershoot={{@scrollGestureOvershoot}}
         @scrollGestureTrap={{@scrollGestureTrap}}
       >
-        <DSheet.Scroll.Content @controller={{scroll}}>
+        <DScroll.Content @controller={{scroll}}>
           {{yield}}
-        </DSheet.Scroll.Content>
-      </DSheet.Scroll.View>
+        </DScroll.Content>
+      </DScroll.View>
     {{/unless}}
-  </DSheet.Scroll.Root>
+  </DScroll.Root>
 </template>;
 
 module("Integration | Component | FloatKit | DScroll", function (hooks) {
