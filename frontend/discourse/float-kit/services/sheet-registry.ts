@@ -63,7 +63,7 @@ export default class SheetRegistry extends Service {
 
     this.#deactivateView(controller.view);
     this.#updateScrollLock(controller.id, false);
-    this.sheetLayerStore.unregisterSheet(controller.id);
+    this.sheetLayerStore.unregisterSheet(controller);
     this.sheetLayerStore.recalculateInertOutside();
   }
 

@@ -82,24 +82,13 @@ export default class SheetLayerStore extends Service {
 
   /** Add a sheet in presentation order. */
   registerSheet(controller: Controller): void {
-    if (!controller?.id) {
-      return;
-    }
-
     this.#controllers.set(controller.id, controller);
     this.#syncGlobalListeners();
   }
 
   /** A replaced controller no longer owns its registration. */
-  hasSheet(controllerOrId: Controller | string): boolean {
-    if (typeof controllerOrId === "string") {
-      return this.#controllers.has(controllerOrId);
-    }
-
-    return (
-      !!controllerOrId &&
-      this.#controllers.get(controllerOrId.id) === controllerOrId
-    );
+  hasSheet(controller: Controller): boolean {
+    return this.#controllers.get(controller.id) === controller;
   }
 
   /** Reparenting must preserve the layer order used for focus and Escape. */
@@ -137,14 +126,12 @@ export default class SheetLayerStore extends Service {
   }
 
   /** Release the sheet and detach document listeners after the last dismissal. */
-  unregisterSheet(controllerOrId: Controller | string): void {
-    if (!this.hasSheet(controllerOrId)) {
+  unregisterSheet(controller: Controller): void {
+    if (!this.hasSheet(controller)) {
       return;
     }
 
-    const id =
-      typeof controllerOrId === "string" ? controllerOrId : controllerOrId.id;
-    this.#controllers.delete(id);
+    this.#controllers.delete(controller.id);
     this.#syncGlobalListeners();
   }
 
