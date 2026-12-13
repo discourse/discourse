@@ -207,7 +207,10 @@ export function isCoreTextKey(key: string): key is SelectCoreTextKey {
 export class SelectTextNotices {
   #given = new Set<string>();
 
-  /** Warns once per id and key for this select. */
+  /**
+   * Warns once per id and key for this select, in development only. Callers build the message
+   * inside `if (DEBUG)` too, so production doesn't ship it.
+   */
   warn(message: string, id: string, key: string): void {
     if (DEBUG && this.#once(`warn:${id}:${key}`)) {
       warn(message, false, { id });
@@ -582,11 +585,13 @@ export function renderSelectText(
 ): string {
   let resolver = selectTextResolver(options);
   if (!resolver) {
-    forAllTextNotices().warn(
-      "DSelect: renderSelectText needs a resolved config snapshot; using the engine defaults",
-      "discourse.d-select.texts-no-snapshot",
-      ""
-    );
+    if (DEBUG) {
+      forAllTextNotices().warn(
+        "DSelect: renderSelectText needs a resolved config snapshot; using the engine defaults",
+        "discourse.d-select.texts-no-snapshot",
+        ""
+      );
+    }
     defaultResolver ??= new SelectTextResolver({
       layers: [],
       kind: undefined,

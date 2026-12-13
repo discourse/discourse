@@ -460,7 +460,9 @@ export default class SelectArgsView {
     if (isSelectOption(entry)) {
       return entry as SelectOption;
     }
-    this.#warnUnwrapped(entry);
+    if (DEBUG) {
+      this.#warnUnwrapped(entry);
+    }
     return selectOption(entry as SelectRecord);
   }
 
@@ -552,7 +554,7 @@ export default class SelectArgsView {
 
   /** A bare record shaped like an option almost always means one that should have been wrapped. */
   #warnUnwrapped(entry: SelectOptionLike): void {
-    if (!DEBUG || this.#warnedUnwrapped) {
+    if (this.#warnedUnwrapped) {
       return;
     }
     const record = entry as SelectRecord;

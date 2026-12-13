@@ -270,7 +270,8 @@ export default class ListComposer {
             runs
           )
         : undefined;
-    const extending = runs ? this.#trackExtension(filter, rawCount) : false;
+    const extending =
+      DEBUG && runs ? this.#trackExtension(filter, rawCount) : false;
 
     const createCandidate = this.#createOption(options, filter, callerExtra);
     const hideSelected = this.#args.hideSelected;
@@ -1119,9 +1120,6 @@ export default class ListComposer {
    * longer than the old list can warn about a boundary its new data changed.
    */
   #trackExtension(filter: string, rowCount: number): boolean {
-    if (!DEBUG) {
-      return false;
-    }
     const sameQuery = filter === this.#boundaryQuery;
     if (!sameQuery || rowCount < this.#boundaryRows) {
       this.#boundaryKinds.clear();
