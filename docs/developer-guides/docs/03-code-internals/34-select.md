@@ -852,6 +852,11 @@ the text as usual, or an array of records or options to add them with `selectMan
 array clears the query. The parser may return a promise; until it settles, the list shows its
 loading state and one placeholder chip, and a selection made meanwhile cancels the paste.
 
+The parser decides which pasted names are valid, since it may name values the list hasn't loaded.
+Leave out a value that can't be picked, or return it as an option with `disabled: true`. The chips
+show the records the parser returns. The select also refuses a disabled option it has loaded, but
+it doesn't look values up on its own.
+
 Without `@parsePaste`, a multi-select parses pastes itself. Two or more `|`-separated names are
 matched against the options the source knows, by value or by label ignoring case. A name with no
 option is created where `@allowCreate` and `@createOption` allow it, and skipped otherwise. A
