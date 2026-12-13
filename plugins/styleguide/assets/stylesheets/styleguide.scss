@@ -457,6 +457,13 @@
   }
 }
 
+.bottom-sheet__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 35px;
+  padding-inline: var(--space-4);
+}
+
 .styleguide-drag-and-drop {
   display: flex;
   flex-direction: column;
