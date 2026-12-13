@@ -40,6 +40,7 @@ const DSheet = DSheetUntyped as unknown as {
     enteringAnimationSettings: DToast["enteringAnimationSettings"];
     onClickOutside: DismissOptions;
     onEscapeKeyDown: DismissOptions;
+    onPresentAutoFocus: { focus: boolean };
     onTravelStatusChange: DToast["handleTravelStatusChange"];
     sheet: SheetController;
   }>;
@@ -217,6 +218,7 @@ export default class DToast extends Component<DToastSignature> {
             dismiss=this.isFront
             stopOverlayPropagation=this.isFront
           }}
+          @onPresentAutoFocus={{hash focus=false}}
           @onTravelStatusChange={{this.handleTravelStatusChange}}
           @sheet={{sheet}}
           {{this.setStackOrder}}

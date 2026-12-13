@@ -2,6 +2,7 @@ import {
   click,
   find,
   findAll,
+  focus,
   render,
   triggerEvent,
   triggerKeyEvent,
@@ -16,7 +17,10 @@ import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import { forceMobile } from "discourse/lib/mobile";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { waitForSheetOpen } from "discourse/tests/helpers/d-sheet-helper";
+import {
+  waitForSheetOpen,
+  waitForSheetUnmount,
+} from "discourse/tests/helpers/d-sheet-helper";
 
 const FRONT_TOAST = ".d-toast__inner-content[data-front='true']";
 const PROGRESS_BAR = ".fk-d-default-toast__progress-bar";
@@ -41,6 +45,27 @@ module("Integration | Component | FloatKit | DToast", function (hooks) {
     assert
       .dom(".d-toast[data-d-sheet~='top']")
       .includesText("Saved", "the toast renders on the top track");
+  });
+
+  test("an incoming toast leaves focus in the current input", async function (assert) {
+    const toasts = this.owner.lookup("service:toasts");
+    await render(
+      <template>
+        <input type="text" />
+        <DToasts />
+      </template>
+    );
+    await focus("input");
+
+    toasts.success({ data: { message: "Saved" }, duration: "extra-long" });
+    await waitForSheetOpen();
+    assert
+      .dom("input")
+      .isFocused("typing can continue while the toast is visible");
+
+    await finishProgress();
+    await waitForSheetUnmount();
+    assert.dom("input").isFocused("auto-close leaves the input focused");
   });
 
   test("a custom body can auto-close without rendering a progress bar", async function (assert) {
