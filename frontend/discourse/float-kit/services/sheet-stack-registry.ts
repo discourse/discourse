@@ -112,37 +112,32 @@ export default class SheetStackRegistry extends Service {
       return;
     }
 
-    stack.mounted.add(controller);
-    controller.stackId = stackId;
+    this.#mountSheet(stack, controller);
   }
 
   unregisterSheetFromStack(controller: StackSheet): void {
     const stack = this.stacks.get(controller.stackId);
     controller.stackId = null;
-    if (!stack?.mounted.delete(controller)) {
-      return;
-    }
-
-    if (!stack.mounted.size) {
-      this.#restoreOutletStyles(stack);
-    }
-    this.#removeSheet(stack, controller);
+    this.#releaseSheet(stack, controller);
   }
 
   /** Move an open sheet without changing the order used for Escape and focus. */
   reparentSheet(stackId: string, controller: StackSheet): boolean {
-    if (controller.stackId === stackId || !this.stacks.has(stackId)) {
+    const target = this.stacks.get(stackId);
+    if (!target || controller.stackId === stackId) {
       return false;
     }
 
-    this.unregisterSheetFromStack(controller);
-    this.registerSheetWithStack(stackId, controller);
-    const siblings = this.sheetsFor(stackId);
+    const source = this.stacks.get(controller.stackId);
     const index = this.sheetLayerStore.getStackInsertionIndex(
       controller,
-      siblings
+      target.sheets
     );
-    siblings.splice(index, 0, controller);
+    this.#mountSheet(target, controller);
+    target.sheets.splice(index, 0, controller);
+
+    // Releasing the old stack can immediately run a queued open.
+    this.#releaseSheet(source, controller);
     return true;
   }
 
@@ -162,7 +157,7 @@ export default class SheetStackRegistry extends Service {
   }
 
   /** Active sheets in back-to-front order. */
-  sheetsFor(stackId: string): StackSheet[] {
+  sheetsFor(stackId: string): readonly StackSheet[] {
     return this.stacks.get(stackId)?.sheets ?? [];
   }
 
@@ -211,6 +206,22 @@ export default class SheetStackRegistry extends Service {
     } finally {
       stack.flushing = false;
     }
+  }
+
+  #mountSheet(stack: Stack, controller: StackSheet) {
+    stack.mounted.add(controller);
+    controller.stackId = stack.id;
+  }
+
+  #releaseSheet(stack: Stack | undefined, controller: StackSheet) {
+    if (!stack?.mounted.delete(controller)) {
+      return;
+    }
+
+    if (!stack.mounted.size) {
+      this.#restoreOutletStyles(stack);
+    }
+    this.#removeSheet(stack, controller);
   }
 
   #removeSheet(stack: Stack, controller: StackSheet) {

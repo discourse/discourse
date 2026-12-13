@@ -87,6 +87,22 @@ module("Unit | Service | sheet-stack-registry", function (hooks) {
     );
   });
 
+  test("a queued open in the old stack sees the completed move", function (assert) {
+    const target = registry.registerStack({ id: "target" });
+    const moving = registerSheet("moving", stackId, "opening");
+    registry.whenReady(stackId, () => {
+      assert.step("open");
+      assert.false(registry.hasMountedSheets(stackId));
+      assert.strictEqual(moving.stackId, target);
+      assert.strictEqual(registry.getTopmostSheetInStack(target), moving);
+    });
+
+    moving.phase = "open";
+    registry.reparentSheet(target, moving);
+
+    assert.verifySteps(["open"]);
+  });
+
   test("reparenting keeps the newest layer in front for Escape", function (assert) {
     const layers = this.owner.lookup("service:sheet-layer-store");
     const target = registry.registerStack({ id: "target" });
