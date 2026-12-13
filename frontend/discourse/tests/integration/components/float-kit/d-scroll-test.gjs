@@ -788,21 +788,18 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const scrollContainer = find(SCROLL_CONTAINER);
-    const scrollCalls = [];
-    scrollContainer.scrollTo = (options) => scrollCalls.push(options);
-
+    const scrollTo = sinon.stub(find(SCROLL_CONTAINER), "scrollTo");
     this.scrollController.scrollTo({
       distance: 10,
       animationSettings: { skip: true },
     });
 
-    assert.deepEqual(
-      scrollCalls[0],
-      { top: 10, behavior: "instant" },
+    assert.true(
+      scrollTo.calledOnceWithExactly({ top: 10, behavior: "instant" }),
       "the initial axis configures vertical controller methods"
     );
 
+    scrollTo.resetHistory();
     axis.value = "x";
     await settled();
 
@@ -811,9 +808,8 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       animationSettings: { skip: true },
     });
 
-    assert.deepEqual(
-      scrollCalls[1],
-      { left: 20, behavior: "instant" },
+    assert.true(
+      scrollTo.calledOnceWithExactly({ left: 20, behavior: "instant" }),
       "changing the axis updates controller methods"
     );
 
@@ -889,16 +885,14 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     assert.dom("[data-d-scroll~='start-spacer']").doesNotExist();
     assert.dom("[data-d-scroll~='end-spacer']").doesNotExist();
 
-    const scrollCalls = [];
-    scrollContainer.scrollTo = (options) => scrollCalls.push(options);
+    const scrollTo = sinon.stub(scrollContainer, "scrollTo");
     this.scrollController.scrollTo({
       distance: 10,
       animationSettings: { skip: true },
     });
 
-    assert.deepEqual(
-      scrollCalls,
-      [{ left: 10, behavior: "instant" }],
+    assert.true(
+      scrollTo.calledOnceWithExactly({ left: 10, behavior: "instant" }),
       "a null axis scrolls horizontally"
     );
   });
