@@ -626,6 +626,49 @@ RSpec.describe PostDestroyer do
       )
     end
 
+    it "restores pending reviewables when a moderator recovers an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      expect(reviewable).to be_pending
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload).to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_truthy
+      expect(reviewable.reload).to be_ignored
+      expect(reviewable.reviewable_scores.first.reviewed_by_id).to eq(Discourse.system_user.id)
+
+      PostDestroyer.new(moderator, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_scores).to all(
+        have_attributes(status: "pending", reviewed_by_id: nil, reviewed_at: nil),
+      )
+    end
+
+    it "preserves previously ignored reviewables when a moderator recovers an author-withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      reviewable.perform(Discourse.system_user, :ignore_and_do_nothing)
+
+      expect(reviewable.reload).to be_ignored
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(reply.reload).to be_trashed
+
+      PostDestroyer.new(moderator, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+      expect(reviewable.reload).to be_ignored
+    end
+
     it "preserves reviewables ignored by the system before immediate author deletion" do
       reply = create_post(topic: post.topic, user: trusted_author)
       reviewable = PostActionCreator.spam(coding_horror, reply).reviewable

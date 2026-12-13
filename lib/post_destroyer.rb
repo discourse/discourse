@@ -138,10 +138,17 @@ class PostDestroyer
     soft_delete_recovery = staff_recovery || own_soft_delete_recovery
     user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
 
-    author_deleted_at = @post.deleted_at if own_soft_delete_recovery
+    author_deleted_at =
+      if own_soft_delete_recovery ||
+           (
+             staff_recovery && @post.deleted_by_id == @post.user_id &&
+               @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+           )
+        @post.deleted_at
+      end
 
     staff_recovered if soft_delete_recovery
-    restore_reviewables_for_author_recovery(author_deleted_at) if own_soft_delete_recovery
+    restore_reviewables_for_author_recovery(author_deleted_at) if author_deleted_at
     user_recovered if user_recovery
 
     @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
@@ -700,10 +707,14 @@ class PostDestroyer
           )
       next if restored_scores.zero?
 
-      reviewable.reviewable_notes.create!(
-        user: Discourse.system_user,
-        content: I18n.t("reviewables.post_restored_by_author"),
-      )
+      note =
+        if @user.id == @post.user_id
+          I18n.t("reviewables.post_restored_by_author")
+        else
+          I18n.t("reviewables.post_restored_after_author_withdrawal")
+        end
+
+      reviewable.reviewable_notes.create!(user: Discourse.system_user, content: note)
 
       reviewable.transition_to(:pending, Discourse.system_user)
     end
