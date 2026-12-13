@@ -55,18 +55,13 @@
   overflow: visible !important;
 }
 
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-x"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-x"] {
-  overscroll-behavior-x: none !important;
-}
-
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-y"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-y"] {
-  overscroll-behavior-y: none !important;
+@each $axis in x, y {
+  html:has(
+    [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-#{$axis}"]
+  ),
+  [data-d-scroll~="scroll-container"][data-d-scroll~="no-overshoot"][data-d-scroll~="axis-#{$axis}"] {
+    overscroll-behavior-#{$axis}: none !important;
+  }
 }
 
 html:has(
@@ -103,55 +98,28 @@ html:has(
   overflow-anchor: none;
 }
 
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="snap-proximity"][data-d-scroll~="axis-y"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="snap-proximity"][data-d-scroll~="axis-y"] {
-  scroll-snap-type: y proximity;
-}
-
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="snap-proximity"][data-d-scroll~="axis-x"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="snap-proximity"][data-d-scroll~="axis-x"] {
-  scroll-snap-type: x proximity;
-}
-
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="snap-mandatory"][data-d-scroll~="axis-y"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="snap-mandatory"][data-d-scroll~="axis-y"] {
-  scroll-snap-type: y mandatory;
-}
-
-html:has(
-  [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="snap-mandatory"][data-d-scroll~="axis-x"]
-),
-[data-d-scroll~="scroll-container"][data-d-scroll~="snap-mandatory"][data-d-scroll~="axis-x"] {
-  scroll-snap-type: x mandatory;
-}
-
-[data-d-scroll~="scroll-container"][data-d-scroll~="trap-x"] {
-  overscroll-behavior-x: contain !important;
-
-  &[data-d-scroll~="no-overflow-x"] {
-    overscroll-behavior-x: none !important;
-  }
-
-  &[data-d-scroll~="no-overflow-x"][data-d-scroll~="no-overflow-y"] {
-    overflow-x: auto !important;
+@each $strictness in proximity, mandatory {
+  @each $axis in y, x {
+    html:has(
+      [data-d-scroll~="scroll-container"][data-d-scroll~="page-scroll"][data-d-scroll~="snap-#{$strictness}"][data-d-scroll~="axis-#{$axis}"]
+    ),
+    [data-d-scroll~="scroll-container"][data-d-scroll~="snap-#{$strictness}"][data-d-scroll~="axis-#{$axis}"] {
+      scroll-snap-type: $axis $strictness;
+    }
   }
 }
 
-[data-d-scroll~="scroll-container"][data-d-scroll~="trap-y"] {
-  overscroll-behavior-y: contain !important;
+@each $axis in x, y {
+  [data-d-scroll~="scroll-container"][data-d-scroll~="trap-#{$axis}"] {
+    overscroll-behavior-#{$axis}: contain !important;
 
-  &[data-d-scroll~="no-overflow-y"] {
-    overscroll-behavior-y: none !important;
-  }
+    &[data-d-scroll~="no-overflow-#{$axis}"] {
+      overscroll-behavior-#{$axis}: none !important;
+    }
 
-  &[data-d-scroll~="no-overflow-x"][data-d-scroll~="no-overflow-y"] {
-    overflow-y: auto !important;
+    &[data-d-scroll~="no-overflow-x"][data-d-scroll~="no-overflow-y"] {
+      overflow-#{$axis}: auto !important;
+    }
   }
 }
 
