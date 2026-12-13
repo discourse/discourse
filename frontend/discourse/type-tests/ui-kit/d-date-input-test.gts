@@ -8,22 +8,24 @@ const Positives = <template>
   {{! Every arg is optional }}
   <DDateInput />
 
+  <DDateInput @date="2019-01-29" />
+  <DDateInput @date={{null}} />
   <DDateInput
-    aria-describedby="hint"
+    class="date"
     @ariaLabel="Date"
-    @date="2019-01-29"
+    @containerId="container"
+    @date={{date}}
+    @format="DD/MM/YYYY"
+    @id="wrapper"
     @inputId="date"
     @name="date"
     @onChange={{onChange}}
     @placeholder="From"
-  />
-  <DDateInput
-    @date={{date}}
     @relativeDate={{date}}
+    @tabindex={{1}}
     @useGlobalPickerContainer={{true}}
+    @useNativePicker={{false}}
   />
-  <DDateInput @containerId="container" @date={{null}} @id="wrapper" />
-  <DDateInput @format="DD/MM/YYYY" @tabindex={{1}} @useNativePicker={{false}} />
 </template>;
 
 export default Positives;

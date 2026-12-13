@@ -28,8 +28,7 @@ export interface DDateInputDate {
 type DateArg = DDateInputDate | Date | string | null | undefined;
 
 interface DateInputPicker {
-  setDate(date: DateArg, preventOnSelect?: boolean): void;
-  setMinDate(date: DateArg): void;
+  sync(date: DateArg, minDate: DateArg): void;
   destroy(): void;
 }
 
@@ -108,13 +107,13 @@ function parseDate(date: DateArg) {
   return moment(date as MomentInput);
 }
 
-// Pikaday shows the browser-local day, so keep the date's own calendar day.
-function toPikadayDate(date: DateArg) {
-  return date ? parseDate(date).local(true).toDate() : null;
-}
-
 function toIsoDay(date: DateArg) {
   return date ? parseDate(date).format("YYYY-MM-DD") : "";
+}
+
+// Pikaday shows the browser-local day, so keep the date's own calendar day.
+function toPikadayDate(date: DateArg) {
+  return date ? moment(toIsoDay(date)).toDate() : null;
 }
 
 function toggleHasValueClass(input: HTMLInputElement, value: string) {
@@ -152,13 +151,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
   syncPicker = modifier(
     (_element: HTMLElement, [date, relativeDate]: [DateArg, DateArg]) => {
-      const picker = this.#picker.value;
-
-      // Pikaday clamps the date to the minimum, so lift it while setting the
-      // date to keep showing @date as the native input does.
-      picker?.setMinDate(null);
-      picker?.setDate(date, true);
-      picker?.setMinDate(relativeDate);
+      this.#picker.value?.sync(date, relativeDate);
     }
   );
 
@@ -203,7 +196,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
       : null;
 
     return this.useNativePicker
-      ? this.#loadNativePicker(element, container)
+      ? this.#loadNativePicker(element)
       : this.#loadPikadayPicker(element, container);
   }
 
@@ -227,42 +220,47 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdaysShort: moment.weekdaysShort(),
       },
       onSelect: (date: Date) => this.#handleSelection(date),
+      // Pikaday replaces the field's label with this on every draw.
+      ...(this.args.ariaLabel && { ariaLabel: this.args.ariaLabel }),
     });
 
     return {
-      setDate: (date, preventOnSelect) => {
-        // Clearing dispatches a change event, so skip it when already empty.
-        if (date || picker.getDate()) {
-          picker.setDate(toPikadayDate(date), preventOnSelect);
+      sync: (date, minDate) => {
+        const day = toPikadayDate(date);
+
+        // Setting a date dispatches a change event and shows its month.
+        if (day?.getTime() !== picker.getDate()?.getTime()) {
+          // Pikaday clamps the date to the minimum, so lift it to keep
+          // showing @date as the native input does.
+          picker.setMinDate(null);
+          picker.setDate(day, true);
         }
+
+        picker.setMinDate(toPikadayDate(minDate));
       },
-      setMinDate: (date) => picker.setMinDate(toPikadayDate(date)),
       destroy: () => picker.destroy(),
     };
   }
 
-  #loadNativePicker(
-    element: HTMLElement,
-    container: HTMLElement | null
-  ): Promise<DateInputPicker> {
-    const input = (container || element).querySelector<HTMLInputElement>(
-      "input.date-picker"
-    )!;
+  #loadNativePicker(element: HTMLElement): Promise<DateInputPicker> {
+    const input = element.querySelector<HTMLInputElement>("input.date-picker")!;
     input.onchange = () => this.#handleSelection(input.value);
 
     return Promise.resolve({
-      setDate: (date) => {
-        input.value = toIsoDay(date);
-        toggleHasValueClass(input, input.value);
-      },
-      setMinDate: (date) => {
-        const min = toIsoDay(date);
+      sync: (date, minDate) => {
+        const min = toIsoDay(minDate);
+        const value = toIsoDay(date);
 
-        // Assigning `min`, even to its current value, resets the browser's
-        // in-progress segment typing, so a year typed digit by digit would be
-        // cut short by the update each keystroke triggers.
+        // Assigning `min` or `value`, even unchanged, resets the browser's
+        // in-progress segment typing, e.g. cutting short a year typed digit by
+        // digit or wiping the other segments when one is cleared.
         if (input.min !== min) {
           input.min = min;
+        }
+
+        if (input.value !== value) {
+          input.value = value;
+          toggleHasValueClass(input, value);
         }
       },
       destroy: () => {},

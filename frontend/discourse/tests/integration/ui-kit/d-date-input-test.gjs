@@ -1,5 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { fillIn, render, rerender, triggerEvent } from "@ember/test-helpers";
+import {
+  fillIn,
+  focus,
+  render,
+  rerender,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
@@ -121,17 +127,20 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await render(
       <template>
         <DDateInput
+          @ariaLabel="End date"
           @date={{DEFAULT_DATE}}
           @format="DD/MM/YYYY"
           @useNativePicker={{false}}
         />
       </template>
     );
+    await focus(".date-picker");
 
     assert
       .dom(".date-picker")
       .hasAttribute("type", "text")
       .hasAttribute("autocomplete", "off")
+      .hasAttribute("aria-label", "End date", "opening keeps the label")
       .hasValue("29/01/2019");
   });
 
@@ -155,44 +164,82 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert.deepEqual(changes, ["2025-04-03", undefined]);
   });
 
-  test("keeps the calendar date when the relative date changes", async function (assert) {
-    const date = tracked(moment("2025-06-10"));
-    const relativeDate = tracked(moment("2025-06-10"));
+  test("assigns only changed native values", async function (assert) {
+    const date = tracked(DEFAULT_DATE);
+    const relativeDate = tracked(DEFAULT_DATE);
 
     await render(
       <template>
         <DDateInput
           @date={{date.value}}
-          @format="YYYY-MM-DD"
           @relativeDate={{relativeDate.value}}
-          @useNativePicker={{false}}
+          @useNativePicker={{true}}
         />
       </template>
     );
 
-    relativeDate.value = moment("2025-06-15");
-    await rerender();
-    assert.dom(".date-picker").hasValue("2025-06-10", "a raised bound");
+    // Assigning a native date input's value or min resets in-progress typing.
+    const writes = [];
+    const input = document.querySelector(".date-picker");
+    for (const name of ["min", "value"]) {
+      const { get, set } = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        name
+      );
+      Object.defineProperty(input, name, {
+        get,
+        set(value) {
+          writes.push(name);
+          set.call(this, value);
+        },
+      });
+    }
 
-    date.value = moment("2025-06-05");
-    relativeDate.value = moment("2025-06-01");
+    date.value = moment("2019-02-02");
     await rerender();
-    assert.dom(".date-picker").hasValue("2025-06-05", "a lowered bound");
+    assert.deepEqual(writes, ["value"], "a date change");
+
+    writes.length = 0;
+    relativeDate.value = moment("2019-01-02");
+    await rerender();
+    assert.deepEqual(writes, ["min"], "a bound change");
   });
 
-  test("dispatches no change event when mounting the calendar empty", async function (assert) {
+  test("follows date and bound changes in the calendar", async function (assert) {
+    const date = tracked(null);
+    const relativeDate = tracked(null);
     let changes = 0;
     const onChange = () => changes++;
 
     await render(
       <template>
         <div {{on "change" onChange}}>
-          <DDateInput @useNativePicker={{false}} />
+          <DDateInput
+            @date={{date.value}}
+            @format="YYYY-MM-DD"
+            @relativeDate={{relativeDate.value}}
+            @useNativePicker={{false}}
+          />
         </div>
       </template>
     );
+    assert.strictEqual(changes, 0, "an empty mount dispatches no change");
 
-    assert.strictEqual(changes, 0);
+    date.value = moment("2025-06-10");
+    await rerender();
+    assert.strictEqual(changes, 1, "a new date dispatches a change");
+
+    relativeDate.value = moment("2025-06-15");
+    await rerender();
+    assert
+      .dom(".date-picker")
+      .hasValue("2025-06-10", "a raised bound keeps it");
+    assert.strictEqual(changes, 1, "a bound change dispatches no change");
+
+    date.value = moment("2025-06-05");
+    relativeDate.value = moment("2025-06-01");
+    await rerender();
+    assert.dom(".date-picker").hasValue("2025-06-05", "a lowered bound");
   });
 
   test("always shows date in timezone of input timestamp", async function (assert) {
