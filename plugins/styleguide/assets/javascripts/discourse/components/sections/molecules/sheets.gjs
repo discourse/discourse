@@ -10,17 +10,17 @@ import { i18n } from "discourse-i18n";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
 
+const scrollItems = Array.from({ length: 100 }, (_, i) => i + 1);
+
 export default class Sheets extends Component {
   @service toasts;
 
   @tracked controlledSheetPresented = false;
 
-  scrollItems = Array.from({ length: 100 }, (_, i) => i + 1);
-
   @action
   exampleToastAction() {
     // eslint-disable-next-line no-alert
-    alert("exampleToastAction");
+    alert(i18n("styleguide.sections.sheets.action_message"));
   }
 
   @action
@@ -30,11 +30,11 @@ export default class Sheets extends Component {
       data: {
         cancel: { label: i18n("cancel") },
         action: {
-          label: "Action",
+          label: i18n("styleguide.sections.sheets.toast_action"),
           onClick: this.exampleToastAction,
         },
-        title: "Hello",
-        message: "This is a toast",
+        title: i18n("styleguide.sections.sheets.toast_title"),
+        message: i18n("styleguide.sections.sheets.toast_message"),
       },
     });
   }
@@ -45,104 +45,127 @@ export default class Sheets extends Component {
   }
 
   <template>
-    <StyleguideExample @title="Sheets">
-      <StyleguideComponent @tag="bottom">
-        <:sample>
-          <DBottomSheet as |bs|>
-            <bs.Trigger>Open Bottom Sheet</bs.Trigger>
-            <bs.Content as |content|>
-              <p>Bottom sheet content here</p>
-              <content.Trigger @action="dismiss">Close</content.Trigger>
-            </bs.Content>
-          </DBottomSheet>
-        </:sample>
+    <StyleguideExample @title={{i18n "styleguide.sections.sheets.title"}}>
+      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.bottom"}}>
+        <DBottomSheet as |bs|>
+          <bs.Trigger>
+            {{i18n "styleguide.sections.sheets.open_bottom"}}
+          </bs.Trigger>
+          <bs.Content as |content|>
+            <p>{{i18n "styleguide.sections.sheets.bottom_content"}}</p>
+            <content.Trigger @action="dismiss">
+              {{i18n "close"}}
+            </content.Trigger>
+          </bs.Content>
+        </DBottomSheet>
       </StyleguideComponent>
 
-      <StyleguideComponent @tag="controlled">
-        <:sample>
-          <DButton
-            class="btn-default"
-            @action={{fn this.setControlledSheetPresented true}}
-          >Open Controlled Bottom Sheet</DButton>
-          <DBottomSheet
-            @onPresentedChange={{this.setControlledSheetPresented}}
-            @presented={{this.controlledSheetPresented}}
-            as |bs|
-          >
-            <bs.Content as |content|>
-              <p>Controlled bottom sheet content here</p>
-              <content.Trigger @action="dismiss">Close</content.Trigger>
-            </bs.Content>
-          </DBottomSheet>
-        </:sample>
+      <StyleguideComponent
+        @tag={{i18n "styleguide.sections.sheets.controlled"}}
+      >
+        <DButton
+          class="btn-default"
+          @action={{fn this.setControlledSheetPresented true}}
+          @label="styleguide.sections.sheets.open_controlled"
+        />
+        <DBottomSheet
+          @onPresentedChange={{this.setControlledSheetPresented}}
+          @presented={{this.controlledSheetPresented}}
+          as |bs|
+        >
+          <bs.Content as |content|>
+            <p>{{i18n "styleguide.sections.sheets.controlled_content"}}</p>
+            <content.Trigger @action="dismiss">
+              {{i18n "close"}}
+            </content.Trigger>
+          </bs.Content>
+        </DBottomSheet>
       </StyleguideComponent>
 
-      <StyleguideComponent @tag="expandable">
-        <:sample>
-          <DBottomSheet @expandable={{true}} as |bs|>
-            <bs.Trigger>Open Expandable Bottom Sheet</bs.Trigger>
-            <bs.Content as |content|>
-              <input
-                class="bottom-sheet__input"
-                placeholder="Focus to expand..."
-                {{on "focus" content.expand}}
-              />
+      <StyleguideComponent
+        @tag={{i18n "styleguide.sections.sheets.expandable"}}
+      >
+        <DBottomSheet @expandable={{true}} as |bs|>
+          <bs.Trigger>
+            {{i18n "styleguide.sections.sheets.open_expandable"}}
+          </bs.Trigger>
+          <bs.Content as |content|>
+            <input
+              aria-label={{i18n "styleguide.sections.sheets.expand_input"}}
+              class="bottom-sheet__input"
+              placeholder={{i18n "styleguide.sections.sheets.expand_input"}}
+              {{on "focus" content.expand}}
+            />
 
-              <content.ScrollArea>
-                <ul>
-                  {{#each this.scrollItems as |item|}}
-                    <li>Item {{item}}</li>
-                  {{/each}}
-                </ul>
-              </content.ScrollArea>
-            </bs.Content>
-          </DBottomSheet>
-        </:sample>
+            <content.ScrollArea>
+              <ul>
+                {{#each scrollItems as |item|}}
+                  <li>
+                    {{i18n "styleguide.sections.sheets.item" number=item}}
+                  </li>
+                {{/each}}
+              </ul>
+            </content.ScrollArea>
+          </bs.Content>
+        </DBottomSheet>
       </StyleguideComponent>
 
-      <StyleguideComponent @tag="card">
-        <:sample>
-          <DCard as |card|>
-            <card.Trigger>Open Card</card.Trigger>
-            <card.Content as |content|>
-              <p>Card content here</p>
-              <content.Trigger @action="dismiss">Close</content.Trigger>
-            </card.Content>
-          </DCard>
-        </:sample>
+      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.card"}}>
+        <DCard as |card|>
+          <card.Trigger>
+            {{i18n "styleguide.sections.sheets.open_card"}}
+          </card.Trigger>
+          <card.Content as |content|>
+            <p>{{i18n "styleguide.sections.sheets.card_content"}}</p>
+            <content.Trigger @action="dismiss">
+              {{i18n "close"}}
+            </content.Trigger>
+          </card.Content>
+        </DCard>
       </StyleguideComponent>
 
-      <StyleguideComponent @tag="toast">
-        <:sample>
-          <DButton class="btn-default" @action={{this.showToast}}>Show toast</DButton>
-        </:sample>
+      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.toast"}}>
+        <DButton
+          class="btn-default"
+          @action={{this.showToast}}
+          @label="styleguide.sections.sheets.show_toast"
+        />
       </StyleguideComponent>
 
-      <StyleguideComponent @tag="stacks">
-        <:sample>
-          <DStack as |stack|>
-            <stack.Trigger>Open Stack</stack.Trigger>
-            <stack.Content as |content|>
-              <p>First level content</p>
-              <content.Stack as |nested|>
-                <nested.Trigger>Open Nested</nested.Trigger>
-                <nested.Content as |nestedContent|>
-                  <p>Second level content</p>
-                  <nestedContent.Stack as |deepNested|>
-                    <deepNested.Trigger>Open Deep Nested</deepNested.Trigger>
-                    <deepNested.Content as |deepNestedContent|>
-                      <p>Third level content</p>
-                      <deepNestedContent.Trigger @action="dismiss">Close Deep
-                        Nested</deepNestedContent.Trigger>
-                    </deepNested.Content>
-                  </nestedContent.Stack>
-                  <nestedContent.Trigger @action="dismiss">Close Nested</nestedContent.Trigger>
-                </nested.Content>
-              </content.Stack>
-              <content.Trigger @action="dismiss">Close</content.Trigger>
-            </stack.Content>
-          </DStack>
-        </:sample>
+      <StyleguideComponent @tag={{i18n "styleguide.sections.sheets.stacks"}}>
+        <DStack as |stack|>
+          <stack.Trigger>
+            {{i18n "styleguide.sections.sheets.open_stack"}}
+          </stack.Trigger>
+          <stack.Content as |content|>
+            <p>{{i18n "styleguide.sections.sheets.level" level=1}}</p>
+            <content.Stack as |nested|>
+              <nested.Trigger>
+                {{i18n "styleguide.sections.sheets.open_nested"}}
+              </nested.Trigger>
+              <nested.Content as |nestedContent|>
+                <p>{{i18n "styleguide.sections.sheets.level" level=2}}</p>
+                <nestedContent.Stack as |deepNested|>
+                  <deepNested.Trigger>
+                    {{i18n "styleguide.sections.sheets.open_deep"}}
+                  </deepNested.Trigger>
+                  <deepNested.Content as |deepNestedContent|>
+                    <p>{{i18n "styleguide.sections.sheets.level" level=3}}</p>
+                    <deepNestedContent.Trigger @action="dismiss">
+                      {{i18n "styleguide.sections.sheets.close_deep"}}
+                    </deepNestedContent.Trigger>
+                  </deepNested.Content>
+                </nestedContent.Stack>
+                <nestedContent.Trigger @action="dismiss">
+                  {{i18n "styleguide.sections.sheets.close_nested"}}
+                </nestedContent.Trigger>
+              </nested.Content>
+            </content.Stack>
+            <content.Trigger @action="dismiss">
+              {{i18n "close"}}
+            </content.Trigger>
+          </stack.Content>
+        </DStack>
       </StyleguideComponent>
     </StyleguideExample>
   </template>
