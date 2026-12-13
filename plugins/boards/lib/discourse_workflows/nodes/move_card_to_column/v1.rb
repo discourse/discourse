@@ -190,6 +190,7 @@ if defined?(DiscourseWorkflows)
                 verify_column_visibility
                 verify_column_tags
                 verify_board_constraints
+                verify_column_retention
               ].each do |step_name|
                 on_failed_step(step_name) { |step| raise_node_error!(step.error, item_index:) }
               end

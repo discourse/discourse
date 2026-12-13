@@ -43,6 +43,7 @@ en:
       ambiguous_topic_card: "This topic has multiple cards on the board. Provide a card ID to choose which card to move."
       unlisted_topic_in_tagged_column: "Unlisted topics cannot be moved to columns with a tag."
       column_tags_not_applied: "The destination column's tag rules could not be applied to this topic."
+      topic_outside_column_retention_limit: "The destination column keeps only the most recently active topics, and this topic falls outside that limit."
       move_card_failed: "Could not move the card to this column."
       notes_too_long:
         one: "Notes can't be longer than %{count} character."

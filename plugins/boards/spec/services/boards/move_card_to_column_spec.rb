@@ -513,6 +513,31 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_a_step(:verify_board_constraints) }
     end
 
+    context "when repairing a card already in the destination would hide its topic" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        board.update!(category_ids: [private_category.id])
+      end
+
+      it "rejects the repair and preserves the topic category and existing card" do
+        original_category_id = topic.category_id
+        original_position = card.position
+
+        aggregate_failures do
+          expect(result).to fail_a_policy(:can_see_topic)
+          expect(topic.reload.category_id).to eq(original_category_id)
+          expect(destination.cards.sole).to eq(card)
+          expect(card.reload.position).to eq(original_position)
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+    end
+
     context "when an unlisted topic already has the destination column's tag" do
       fab!(:column_tag, :tag)
 
@@ -535,6 +560,38 @@ RSpec.describe Boards::MoveCardToColumn do
       it "allows the placement" do
         expect(result).to run_successfully
         expect(destination.cards.sole.topic).to eq(topic)
+      end
+    end
+
+    context "when newer matching topics fill the tagged destination's retention limit" do
+      fab!(:column_tag, :tag)
+      fab!(:first_newer_topic) do
+        Fabricate(:topic, category: topic.category, tags: [column_tag], bumped_at: 2.days.ago)
+      end
+      fab!(:second_newer_topic) do
+        Fabricate(:topic, category: topic.category, tags: [column_tag], bumped_at: 1.day.ago)
+      end
+      fab!(:first_card) do
+        Fabricate(:boards_topic_card, board:, column: destination, topic: first_newer_topic)
+      end
+      fab!(:second_card) do
+        Fabricate(:boards_topic_card, board:, column: destination, topic: second_newer_topic)
+      end
+
+      before do
+        SiteSetting.tagging_enabled = true
+        topic.update!(bumped_at: 3.days.ago, tags: [column_tag])
+        board.update!(category_ids: [topic.category_id])
+        destination.update!(tag: column_tag)
+      end
+
+      it "rejects the older topic and retains the newer cards" do
+        stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 2) { result }
+
+        aggregate_failures do
+          expect(result).to fail_a_step(:verify_column_retention)
+          expect(destination.cards).to contain_exactly(first_card, second_card)
+        end
       end
     end
 

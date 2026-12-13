@@ -63,10 +63,11 @@ module Boards
         only_if(:reconcile_loose_card_tags?) { step :apply_column_tags_to_loose_card }
         only_if(:topic_card?) do
           step :refresh_topic_placement
-          policy :can_see_topic
           only_if(:reconcile_topic_placement?) { step :apply_topic_placement }
+          policy :can_see_topic
           step :verify_column_tags
           step :verify_board_constraints
+          step :verify_column_retention
         end
         step :record_placement_change
       end
@@ -248,6 +249,12 @@ module Boards
     def verify_board_constraints(topic:, board:)
       if board.has_constraints? && !board.topic_matches?(topic)
         fail!(I18n.t("boards.errors.topic_does_not_match_constraints"))
+      end
+    end
+
+    def verify_column_retention(topic:, column:)
+      if column.tag_id.present? && !TopicSync.retains_topic_in_tagged_column?(topic:, column:)
+        fail!(I18n.t("boards.errors.topic_outside_column_retention_limit"))
       end
     end
 

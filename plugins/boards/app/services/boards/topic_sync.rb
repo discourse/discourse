@@ -8,6 +8,11 @@ module Boards
       column_tag_id.blank? || topic.visible?
     end
 
+    def self.retains_topic_in_tagged_column?(topic:, column:)
+      retained_topics = retained_column_topics(listable_board_topics(column.board), column)
+      Topic.where(id: retained_topics.select(:id)).exists?(topic.id)
+    end
+
     def self.backfill_board(board)
       return unless SiteSetting.boards_enabled?
 
@@ -435,36 +440,35 @@ module Boards
     end
 
     def self.build_column_topic_map(board, columns)
-      result = {}
-      scope_base =
-        Topic
-          .listable_topics
-          .visible
-          .where.not(id: Category.where.not(topic_id: nil).select(:topic_id))
-          .order(bumped_at: :desc)
-
-      # Apply board-level category filter
-      scope_base = scope_base.where(category_id: board.category_ids) if board.category_ids.present?
-
-      # Apply board-level tag filter
-      if board.tag_ids.present?
-        scope_base = scope_base.where(id: TopicTag.where(tag_id: board.tag_ids).select(:topic_id))
-      end
-
-      columns.each do |col|
-        if col.tag_id.present?
-          ids =
-            scope_base
-              .where(id: TopicTag.where(tag_id: col.tag_id).select(:topic_id))
-              .limit(MAX_CARDS_PER_COLUMN)
-              .pluck(:id)
-              .to_set
-          result[col.id] = ids
+      topics = listable_board_topics(board)
+      columns.each_with_object({}) do |column, result|
+        if column.tag_id.present?
+          result[column.id] = retained_column_topics(topics, column).pluck(:id).to_set
         end
       end
-
-      result
     end
+
+    def self.listable_board_topics(board)
+      topics =
+        Topic.listable_topics.visible.where.not(
+          id: Category.where.not(topic_id: nil).select(:topic_id),
+        )
+
+      topics = topics.where(category_id: board.category_ids) if board.category_ids.present?
+      if board.tag_ids.present?
+        topics = topics.where(id: TopicTag.where(tag_id: board.tag_ids).select(:topic_id))
+      end
+      topics
+    end
+    private_class_method :listable_board_topics
+
+    def self.retained_column_topics(topics, column)
+      topics
+        .where(id: TopicTag.where(tag_id: column.tag_id).select(:topic_id))
+        .order(bumped_at: :desc, id: :desc)
+        .limit(MAX_CARDS_PER_COLUMN)
+    end
+    private_class_method :retained_column_topics
 
     def self.apply_bulk_changes(board, to_create:, to_delete:)
       return if to_create.empty? && to_delete.empty?
