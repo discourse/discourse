@@ -199,13 +199,8 @@ export default class SelectHost {
         value.slice();
       }
     }
-    const session = this.#init.session();
     const check = schedule("afterRender", () => {
-      if (
-        !isDestroying(this) &&
-        this.#init.isLive() &&
-        this.#init.session() === session
-      ) {
+      if (!isDestroying(this) && this.#init.isLive()) {
         this.engine.reloadIfContextChanged();
       }
     });

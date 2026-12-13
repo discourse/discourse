@@ -251,7 +251,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("lifecycle and reload", function () {
-    test("DSelectList reloads when its load context changes, focused or not", async function (assert) {
+    test("DSelectList reloads when its load context changes, focused or not, and as focus leaves", async function (assert) {
       const held = tracked([]);
       const context = tracked({ scope: "a" });
       const calls = [];
@@ -269,6 +269,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @texts={{hash ariaLabel="Fruit"}}
             @value={{held.value}}
           />
+          <button class="elsewhere" type="button">Elsewhere</button>
         </template>
       );
 
@@ -280,6 +281,12 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       context.value = { scope: "c" };
       await settled();
       assert.strictEqual(calls.at(-1), "c", "reloaded while focused");
+
+      // One action moves focus out of the list and changes the context.
+      document.querySelector(".elsewhere").focus();
+      context.value = { scope: "d" };
+      await settled();
+      assert.strictEqual(calls.at(-1), "d", "reloaded as focus left");
     });
 
     test("DSelectList footer state has no close", async function (assert) {
