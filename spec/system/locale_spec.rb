@@ -37,7 +37,8 @@ RSpec.describe "Locale choice" do
     expect(page.evaluate_script("I18n._mfMessages.locale")).to eq("pl-PL")
   end
 
-  context "with test locales" do
+  # Checks which locale each text comes from, so it needs unmarked English texts.
+  context "with test locales", :english_only do
     before do
       JsLocaleHelper.clear_cache!
       ExtraLocalesController.clear_cache!(all_sites: true)
@@ -134,7 +135,8 @@ RSpec.describe "Locale choice" do
       ExtraLocalesController.clear_cache!
     end
 
-    it "works for english" do
+    # Expects the English text, also as the fallback for French.
+    it "works for english", :english_only do
       SiteSetting.default_locale = "en"
       visit "/"
 
@@ -150,7 +152,7 @@ RSpec.describe "Locale choice" do
       ).to eq("OVERRIDEN")
     end
 
-    it "works for other locales" do
+    it "works for other locales", :english_only do
       SiteSetting.default_locale = "fr"
       visit "/"
 

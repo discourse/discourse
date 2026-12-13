@@ -244,7 +244,7 @@ RSpec.describe "Finish Installation" do
 
         mail = ActionMailer::Base.deliveries.first
         expect(mail.to).to contain_exactly("admin@example.com")
-        activation_link = mail.body.to_s[%r{/u/activate-account/\S+}]
+        activation_link = mail.body.to_s[%r{/u/activate-account/[\w-]+}]
 
         activate_account_page = PageObjects::Pages::ActivateAccount.new
         visit activation_link

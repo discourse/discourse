@@ -22,7 +22,8 @@ describe "Admin Watched Words" do
     ww_page.visit
     ww_page.add_word "a" * 101
 
-    expect(ww_page).to have_error("Word is too long (maximum is 100 characters)")
+    error = WatchedWord.new(word: "a" * 101).tap(&:valid?).errors.full_messages_for(:word).first
+    expect(ww_page).to have_error(error)
   end
 
   it "shows the 'outputs HTML' option when action=replace" do

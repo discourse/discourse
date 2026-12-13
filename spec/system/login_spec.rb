@@ -24,11 +24,11 @@ shared_examples "login scenarios" do
     mail = ActionMailer::Base.deliveries.last
     expect(mail.to).to contain_exactly(user.email)
     if type == :reset_password
-      mail.body.to_s[%r{/u/password-reset/\S+}]
+      mail.body.to_s[%r{/u/password-reset/[\w-]+}]
     elsif type == :activation
-      mail.body.to_s[%r{/u/activate-account/\S+}]
+      mail.body.to_s[%r{/u/activate-account/[\w-]+}]
     elsif type == :email_login
-      mail.body.to_s[%r{/session/email-login/\S+}]
+      mail.body.to_s[%r{/session/email-login/[\w-]+}]
     end
   end
 

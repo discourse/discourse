@@ -32,10 +32,12 @@ module PageObjects
       end
 
       def has_expiry_notice?(application_name:)
-        has_css?(
-          ".authorize-api-key__expiry",
-          text: I18n.t("js.user_api_key.device.expiry_notice", expires_at: "").strip,
-        )
+        before, after =
+          I18n
+            .t("js.user_api_key.device.expiry_notice", expires_at: "%{date}")
+            .split("%{date}")
+            .map { |part| Regexp.escape(part.strip) }
+        has_css?(".authorize-api-key__expiry", text: /#{before}.+#{after}/)
       end
 
       def enter_code(code)

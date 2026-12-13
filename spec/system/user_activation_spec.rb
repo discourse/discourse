@@ -24,7 +24,7 @@ describe "Account activation" do
     mail = ActionMailer::Base.deliveries.last
     expect(mail.to).to contain_exactly(user.email)
 
-    activate_link = mail.body.to_s[%r{/u/activate-account/\S+}, 0]
+    activate_link = mail.body.to_s[%r{/u/activate-account/[\w-]+}, 0]
 
     visit activate_link
 

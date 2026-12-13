@@ -27,7 +27,7 @@ shared_examples "signup scenarios" do
 
       mail = ActionMailer::Base.deliveries.first
       expect(mail.to).to contain_exactly(email)
-      activation_link = mail.body.to_s[%r{/u/activate-account/\S+}]
+      activation_link = mail.body.to_s[%r{/u/activate-account/[\w-]+}]
 
       visit activation_link
 
@@ -62,7 +62,7 @@ shared_examples "signup scenarios" do
 
       mail = ActionMailer::Base.deliveries.first
       expect(mail.to).to contain_exactly(invite.email)
-      activation_link = mail.body.to_s[%r{/u/activate-account/\S+}]
+      activation_link = mail.body.to_s[%r{/u/activate-account/[\w-]+}]
 
       visit activation_link
 
@@ -89,7 +89,7 @@ shared_examples "signup scenarios" do
       expect(page).to have_current_path("/u/account-created")
 
       mail = ActionMailer::Base.deliveries.first
-      activation_link = mail.body.to_s[%r{/u/activate-account/\S+}]
+      activation_link = mail.body.to_s[%r{/u/activate-account/[\w-]+}]
 
       visit activation_link
 
@@ -248,7 +248,7 @@ shared_examples "signup scenarios" do
 
         mail = ActionMailer::Base.deliveries.first
         expect(mail.to).to contain_exactly(email)
-        activation_link = mail.body.to_s[%r{\S+/u/activate-account/\S+}]
+        activation_link = mail.body.to_s[%r{\S+/u/activate-account/[\w-]+}]
 
         visit activation_link
 

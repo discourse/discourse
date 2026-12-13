@@ -15,13 +15,16 @@ describe "Simplified Category Creation" do
 
   describe "Selecting category type when setting up a new category" do
     it "checks stored names under each parent even when the site displays translations" do
-      SiteSetting.content_localization_supported_locales = "en|fr"
+      locale = SiteSetting.default_locale
+      source = locale == "fr" ? "en" : "fr"
+      default_name = I18n.t("category_types.discussion.name")
+      SiteSetting.content_localization_supported_locales = "#{locale}|#{source}"
       SiteSetting.content_localization_enabled = true
       SiteSetting.lazy_load_categories_groups = ""
-      parent = Fabricate(:category, name: "Discussion", locale: "fr")
-      Fabricate(:category_localization, category: parent, name: "General Chat", locale: "en")
-      child = Fabricate(:category, parent_category: parent, name: "Débat", locale: "fr")
-      Fabricate(:category_localization, category: child, name: "Discussion", locale: "en")
+      parent = Fabricate(:category, name: default_name, locale: source)
+      Fabricate(:category_localization, category: parent, name: "General Chat", locale:)
+      child = Fabricate(:category, parent_category: parent, name: "Débat", locale: source)
+      Fabricate(:category_localization, category: child, name: default_name, locale:)
 
       category_page.visit_new_category
 
@@ -31,12 +34,12 @@ describe "Simplified Category Creation" do
       parent_chooser.expand
       parent_chooser.select_row_by_value(parent.id)
       expect(parent_chooser).to have_selected_name("General Chat")
-      expect(form.field("name")).to have_value("Discussion")
+      expect(form.field("name")).to have_value(default_name)
     end
 
     it "leaves the name blank when a category with that name has not been loaded" do
       SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
-      Fabricate(:category, name: "discussion")
+      Fabricate(:category, name: I18n.t("category_types.discussion.name").downcase)
 
       category_page.visit_new_category
 

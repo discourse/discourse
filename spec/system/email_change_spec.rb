@@ -35,7 +35,7 @@ describe "Changing email" do
     mail = ActionMailer::Base.deliveries.last
     expect(mail.to).to contain_exactly(type == :new ? new_email : user.email)
 
-    mail.body.to_s[%r{/u/confirm-#{type}-email/\S+}, 0]
+    mail.body.to_s[%r{/u/confirm-#{type}-email/[\w-]+}, 0]
   end
 
   it "allows regular user to change their email" do

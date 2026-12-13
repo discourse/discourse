@@ -423,13 +423,9 @@ describe "Sign up via email code" do
 
     expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
     approval_email = ActionMailer::Base.deliveries.last
-    login_prompt =
-      I18n.t("user_notifications.signup_after_approval.text_body_template")[
-        /^(.+)\n%\{login_url\}/,
-        1
-      ]
-    expect(approval_email.body.to_s).to include(login_prompt)
-    expect(approval_email.body.to_s).not_to include("request a fresh login code")
+    expect(approval_email.to).to contain_exactly(email)
+    expect(approval_email.text_part.decoded.split).to include(Discourse.base_url)
+    expect(approval_email.body.to_s).not_to include("/login?mode=code")
 
     user_menu = PageObjects::Components::UserMenu.new
     user_menu.open.click_profile_tab

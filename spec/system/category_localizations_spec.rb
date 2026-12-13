@@ -161,7 +161,7 @@ describe "Category Localizations" do
             page.all(".form-kit__collection .form-kit__control-select option.--selected").map(
               &:text
             ),
-          ).to contain_exactly("Spanish (Español)", "Japanese (日本語)")
+          ).to contain_exactly(LanguageNames.label("es"), LanguageNames.label("ja"))
 
           page.find(".edit-category-tab-localizations .remove-localization", match: :first).click
           category_page.save_settings

@@ -68,9 +68,9 @@ describe "Content localization language switcher" do
 
     page.refresh
     switcher.expand
-    expect(switcher).to have_content("English")
-    expect(switcher).to have_content("Japanese (日本語)")
-    expect(switcher).to have_content("Spanish (Español)")
+    expect(switcher).to have_content(LanguageNames.label("en"))
+    expect(switcher).to have_content(LanguageNames.label("ja"))
+    expect(switcher).to have_content(LanguageNames.label("es"))
 
     SiteSetting.content_localization_supported_locales = "ja"
     visit("/")

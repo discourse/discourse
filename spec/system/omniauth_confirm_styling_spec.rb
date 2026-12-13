@@ -17,8 +17,10 @@ RSpec.describe "OmniAuth Confirm Page" do
 
       expect(omniauth_confirm_page).to have_logo
       expect(omniauth_confirm_page).to have_card
-      expect(omniauth_confirm_page).to have_title_for_provider("Google")
-      expect(omniauth_confirm_page).to have_provider_info("Google")
+      expect(omniauth_confirm_page).to have_title_for_provider(
+        I18n.t("js.login.google_oauth2.name"),
+      )
+      expect(omniauth_confirm_page).to have_provider_info(I18n.t("js.login.google_oauth2.name"))
       expect(omniauth_confirm_page).to have_continue_button
       expect(omniauth_confirm_page).to have_site_name_in_footer("My Awesome Community")
     end
@@ -36,8 +38,8 @@ RSpec.describe "OmniAuth Confirm Page" do
 
       expect(omniauth_confirm_page).to have_logo
       expect(omniauth_confirm_page).to have_card
-      expect(omniauth_confirm_page).to have_title_for_provider("Discourse ID")
-      expect(omniauth_confirm_page).to have_provider_info("Discourse ID")
+      expect(omniauth_confirm_page).to have_title_for_provider(I18n.t("js.login.discourse_id.name"))
+      expect(omniauth_confirm_page).to have_provider_info(I18n.t("js.login.discourse_id.name"))
       expect(omniauth_confirm_page).to have_continue_button
       expect(omniauth_confirm_page).to have_site_name_in_footer("My Awesome Community")
     end

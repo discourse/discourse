@@ -258,13 +258,15 @@ describe "Admin Customize Form Templates" do
     let(:translations_page) { PageObjects::Pages::FormTemplateTranslations.new }
     let(:dialog) { PageObjects::Components::Dialog.new }
 
-    fab!(:bug_report) { Fabricate(:form_template, name: "Bug report", template: <<~YAML) }
+    fab!(:bug_report) do
+      Fabricate(:form_template, name: "Bug report", locale: "en", template: <<~YAML)
           - type: dropdown
             id: platform
             attributes:
               label: Platform
             choices: [PC]
         YAML
+    end
 
     before do
       SiteSetting.content_localization_enabled = true
@@ -281,7 +283,15 @@ describe "Admin Customize Form Templates" do
       expect(translations_page).to have_preview_label("Plateforme")
 
       translations_page.close_preview.save
-      expect(translations_page).to have_language_option("2 of 3")
+      language = LanguageNames.label("fr")
+      expect(translations_page).to have_language_option(
+        I18n.t(
+          "admin_js.admin.form_templates.translations.locale_progress",
+          language:,
+          translated: 2,
+          total: 3,
+        ),
+      )
 
       bug_report.update!(template: bug_report.template.sub("label: Platform", "label: Device"))
       page.refresh
@@ -298,7 +308,7 @@ describe "Admin Customize Form Templates" do
         I18n.t(
           "admin_js.admin.form_templates.translation_removal_confirm",
           count: 1,
-          languages: "French (Français)",
+          languages: language,
         ),
       )
       dialog.click_yes
