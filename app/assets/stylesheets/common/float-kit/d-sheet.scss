@@ -168,9 +168,7 @@
 }
 
 [data-d-sheet~="view"][data-d-sheet~="closed"] {
-  /* stylelint-disable-next-line property-no-deprecated -- fallback for older browsers */
-  clip: rect(0 0 0 0) !important;
-  clip-path: inset(0) !important;
+  clip-path: inset(50%) !important;
   white-space: nowrap !important;
   border: 0 !important;
   width: 1px !important;
@@ -766,34 +764,6 @@
     100% + (var(--d-sheet-travel-size) - var(--d-sheet-marker-current)) / 2
   );
   left: calc(var(--d-sheet-marker-index) * 10px);
-}
-
-@supports not (scroll-margin-bottom: 1px) {
-  [data-d-sheet~="detent-marker"][data-d-sheet~="top"] {
-    /* stylelint-disable-next-line property-no-deprecated -- fallback for older browsers */
-    scroll-snap-margin-bottom: var(--d-sheet-detent-marker-scroll-margin);
-  }
-}
-
-@supports not (scroll-margin-top: 1px) {
-  [data-d-sheet~="detent-marker"][data-d-sheet~="bottom"] {
-    /* stylelint-disable-next-line property-no-deprecated -- fallback for older browsers */
-    scroll-snap-margin-top: var(--d-sheet-detent-marker-scroll-margin);
-  }
-}
-
-@supports not (scroll-margin-right: 1px) {
-  [data-d-sheet~="detent-marker"][data-d-sheet~="left"] {
-    /* stylelint-disable-next-line property-no-deprecated -- fallback for older browsers */
-    scroll-snap-margin-right: var(--d-sheet-detent-marker-scroll-margin);
-  }
-}
-
-@supports not (scroll-margin-left: 1px) {
-  [data-d-sheet~="detent-marker"][data-d-sheet~="right"] {
-    /* stylelint-disable-next-line property-no-deprecated -- fallback for older browsers */
-    scroll-snap-margin-left: var(--d-sheet-detent-marker-scroll-margin);
-  }
 }
 
 [data-d-sheet~="detent-marker"]:not(:only-child):last-child,
