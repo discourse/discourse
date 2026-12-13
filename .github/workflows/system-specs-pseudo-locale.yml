@@ -1,0 +1,185 @@
+name: System specs in the pseudo-locale
+
+# Runs the system specs a pull request adds or changes (and those using a
+# changed page object or shared example) with every translated text marked,
+# see spec/support/system/pseudo_locale.rb. A spec that compares against
+# English text instead of using `I18n.t` fails here. Runs next to the regular
+# test jobs and is skipped when no system spec is affected.
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select system specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      files: ${{ steps.select.outputs.files }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its first parent, the base branch.
+          fetch-depth: 2
+
+      - name: Select changed system specs
+        id: select
+        shell: bash
+        run: |
+          files="$(script/changed_system_specs HEAD^1 HEAD | paste -sd' ' -)"
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          if [ -n "$files" ]; then
+            echo "Selected system specs:"
+            echo "$files" | tr ' ' '\n'
+          else
+            echo "No system specs affected."
+          fi
+
+  run:
+    name: System specs (pseudo-locale)
+    needs: select
+    if: needs.select.outputs.files != ''
+    runs-on: ${{ github.repository_owner == 'discourse' && 'cdck-linux-8-core' || 'ubuntu-latest' }}
+    container: discourse/discourse_test:release
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      RAILS_ENV: test
+      RUBY_YJIT_ENABLE: "1"
+      PGUSER: discourse
+      PGPASSWORD: discourse
+      USES_PARALLEL_DATABASES: true
+      CAPYBARA_DEFAULT_MAX_WAIT_TIME: 20
+      DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS: "1"
+      DISCOURSE_CI_MINIFY: "1"
+      DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: "1"
+      LOAD_PLUGINS: "1"
+      SYSTEM_SPEC_LOCALE: pseudo
+      SPEC_FILES: ${{ needs.select.outputs.files }}
+
+    steps:
+      - name: Set working directory owner
+        run: chown root:root .
+
+      - name: Set PARALLEL_TEST_PROCESSORS
+        run: echo "PARALLEL_TEST_PROCESSORS=$(($(nproc) / 2 + 2))" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+        timeout-minutes: 5
+        with:
+          fetch-depth: 1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
+
+      - name: Setup Git
+        run: |
+          git config --global user.email "ci@ci.invalid"
+          git config --global user.name "Discourse CI"
+
+      - name: Start redis
+        run: redis-server /etc/redis/redis.conf --daemonize yes --logfile ""
+
+      - name: Start Postgres
+        run: |
+          chown -R postgres /var/run/postgresql
+          sudo -E -u postgres script/start_test_db.rb
+          sudo -u postgres psql -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
+
+      - name: Symlink vendor/bundle from image
+        run: ln -s /var/www/discourse/vendor/bundle vendor/bundle
+
+      - parallel:
+          - name: Setup gems
+            run: |
+              bundle config --local path vendor/bundle
+              bundle config --local deployment true
+              bundle config --local without development
+              bundle install --jobs $(($(nproc) - 1))
+              bundle clean
+
+          - name: pnpm install
+            run: pnpm install --frozen-lockfile
+
+      - name: Symlinking plugin gems from image
+        run: |
+          for dir in /var/www/discourse/plugins/*/gems; do
+            plugin_dir="plugins/$(basename "$(dirname "$dir")")"
+            if [ -d "$plugin_dir" ] && [ ! -d "$plugin_dir/gems" ]; then
+              ln -s "$dir" "$plugin_dir/gems"
+            fi
+          done
+
+      - name: Create databases
+        run: bin/rake db:create
+
+      - parallel:
+          - name: Migrate database
+            env:
+              RAISE_SEED_ERRORS: "1"
+            run: bin/rake db:migrate
+
+          - name: Ember Build
+            run: script/assemble_ember_build.rb
+
+      - name: Clone databases for parallel tests
+        run: bin/rake parallel:clone
+
+      - name: Prepare Chromium
+        run: bundle exec mini_capybara_driver install chromium --headless-shell
+
+      - name: Precompile the JS bundles
+        run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
+
+      - name: Remove node_modules
+        run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
+
+      - name: System specs in the pseudo-locale
+        env:
+          CHECKOUT_TIMEOUT: 10
+        run: |
+          # Core specs run without plugins, like in the regular test jobs.
+          core_files="$(tr ' ' '\n' <<< "$SPEC_FILES" | grep '^spec/' || true)"
+          plugin_files="$(tr ' ' '\n' <<< "$SPEC_FILES" | grep '^plugins/' || true)"
+          failed=0
+
+          if [ -n "$core_files" ]; then
+            # shellcheck disable=SC2086
+            LOAD_PLUGINS=0 LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format documentation $core_files || failed=1
+          fi
+          if [ -n "$plugin_files" ]; then
+            # shellcheck disable=SC2086
+            LOAD_PLUGINS=1 LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format documentation $plugin_files || failed=1
+          fi
+
+          if [ "$failed" = 1 ]; then
+            echo
+            echo "::error::Some system specs fail when every translated text is marked (⟦…⟧)."
+            echo "They probably compare against English text: use I18n.t(\"js.…\") instead,"
+            echo "or tag an example that really tests English with english_only."
+            echo "To reproduce locally, run a failed example listed above with:"
+            echo "  SYSTEM_SPEC_LOCALE=pseudo LOAD_PLUGINS=0 bin/rspec spec/system/…_spec.rb:123"
+            echo "  SYSTEM_SPEC_LOCALE=pseudo LOAD_PLUGINS=1 bin/rspec plugins/…/spec/system/…_spec.rb:123"
+            exit 1
+          fi
+
+      - name: Upload failed system test artifacts
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: failed-system-test-artifacts-pseudo-locale
+          if-no-files-found: ignore
+          path: |
+            tmp/capybara/*.png
+            tmp/capybara/*.zip

@@ -101,11 +101,14 @@ module SystemHelpers
     # `I18n.t` for interface texts then expect the translated text. Examples
     # tagged `english_only` check English wording or formats and stay in English.
     # Seeded categories, topics and automatic groups get their names in that
-    # language, like on a site that was set up in it.
+    # language, like on a site that was set up in it. `pseudo` keeps English
+    # and marks every translated text, see `PseudoLocale`.
     if (locale = ENV["SYSTEM_SPEC_LOCALE"]).present? &&
          !RSpec.current_example&.metadata&.[](:english_only)
-      SiteSetting.default_locale = locale
-      I18n.locale = locale
+      if !PseudoLocale.enabled?
+        SiteSetting.default_locale = locale
+        I18n.locale = locale
+      end
       SeedData::Categories.with_default_locale.update
       # A site set up in that language has no redirect from the English slug.
       Permalink.where(category_id: SiteSetting.uncategorized_category_id).delete_all
