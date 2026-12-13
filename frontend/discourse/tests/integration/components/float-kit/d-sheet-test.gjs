@@ -37,6 +37,16 @@ const FocusSheet = <template>
   </DSheet.Root>
 </template>;
 
+const DetentView = <template>
+  <DSheet.Portal @sheet={{@sheet}}>
+    <DSheet.View @detents={{@detents}} @sheet={{@sheet}}>
+      <DSheet.Content @sheet={{@sheet}} as |ContentTag|>
+        <ContentTag>Content</ContentTag>
+      </DSheet.Content>
+    </DSheet.View>
+  </DSheet.Portal>
+</template>;
+
 const AllowedLayer = <template>
   <div class="allowed-layer" {{registerSheetLayer}}>
     <button class="allowed-layer-button" type="button">Layer</button>
@@ -120,7 +130,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the settled content intersects its view"
     );
     assert.false(
-      view.dataset.dSheet.split(" ").includes("hidden"),
+      view.matches("[data-d-sheet~='hidden']"),
       "the settled view no longer has the staging visibility token"
     );
     assert.notStrictEqual(
@@ -352,13 +362,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           as |sheet|
         >
           <DSheet.Trigger @sheet={{sheet}}>Open</DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @detents={{detents}} @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>Content</ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
+          <DetentView @detents={{detents}} @sheet={{sheet}} />
         </DSheet.Root>
       </template>
     );
@@ -392,13 +396,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           <DSheet.Trigger class="open-updated-default-sheet" @sheet={{sheet}}>
             Open
           </DSheet.Trigger>
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @detents={{detents}} @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>Content</ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
+          <DetentView @detents={{detents}} @sheet={{sheet}} />
         </DSheet.Root>
       </template>
     );
@@ -564,13 +562,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
           @defaultPresented={{true}}
           as |sheet|
         >
-          <DSheet.Portal @sheet={{sheet}}>
-            <DSheet.View @detents={{detents.value}} @sheet={{sheet}}>
-              <DSheet.Content @sheet={{sheet}} as |ContentTag|>
-                <ContentTag>Content</ContentTag>
-              </DSheet.Content>
-            </DSheet.View>
-          </DSheet.Portal>
+          <DetentView @detents={{detents.value}} @sheet={{sheet}} />
         </DSheet.Root>
       </template>
     );
@@ -918,9 +910,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await settled();
     await waitUntil(
       () =>
-        find("[data-d-sheet~='view']")
-          ?.dataset.dSheet.split(" ")
-          .includes("bottom") &&
+        find("[data-d-sheet~='view'][data-d-sheet~='bottom']") &&
         sheetController.dimensions?.view &&
         sheetController.dimensions !== horizontalDimensions
     );

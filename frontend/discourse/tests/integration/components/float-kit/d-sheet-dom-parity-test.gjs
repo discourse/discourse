@@ -1073,10 +1073,9 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the unchanged explicit View option remains authoritative"
     );
     assert.false(
-      find(".explicit-inert-view")
-        .getAttribute("data-d-sheet")
-        .split(" ")
-        .includes("no-pointer-events"),
+      find(".explicit-inert-view").matches(
+        "[data-d-sheet~='no-pointer-events']"
+      ),
       "the explicit View behavior is preserved"
     );
   });
@@ -1648,7 +1647,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const content = find(".background-aware-content");
 
     assert.false(
-      content.dataset.dSheet.split(" ").includes("bleeding-background-present"),
+      content.matches("[data-d-sheet~='bleeding-background-present']"),
       "the absent state keeps Content's default fill"
     );
     assert.strictEqual(
@@ -1661,7 +1660,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     await settled();
 
     assert.true(
-      content.dataset.dSheet.split(" ").includes("bleeding-background-present"),
+      content.matches("[data-d-sheet~='bleeding-background-present']"),
       "Content marks the bleeding background as present"
     );
     assert.strictEqual(
@@ -1691,7 +1690,7 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const scrollContainer = find("[data-d-sheet~='scroll-container']");
 
     assert.false(
-      scrollContainer.dataset.dSheet.split(" ").includes("overscroll-contain"),
+      scrollContainer.matches("[data-d-sheet~='overscroll-contain']"),
       "there is no unconditional vertical containment token"
     );
     assert.dom(scrollContainer).hasStyle({
@@ -1723,11 +1722,11 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     const contentWrapper = find("[data-d-sheet~='content-wrapper']");
 
     assert.false(
-      scrollContainer.dataset.dSheet.split(" ").includes("overshoot-inactive"),
+      scrollContainer.matches("[data-d-sheet~='overshoot-inactive']"),
       "the centered scroll port does not disable browser overshoot"
     );
     assert.true(
-      contentWrapper.dataset.dSheet.split(" ").includes("overshoot-active"),
+      contentWrapper.matches("[data-d-sheet~='overshoot-active']"),
       "the wrapper reflects the controller's effective overshoot"
     );
     assert.strictEqual(
