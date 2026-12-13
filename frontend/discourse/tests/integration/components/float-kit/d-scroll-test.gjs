@@ -14,11 +14,15 @@ const ScrollView = <template>
   <DSheet.Scroll.Root as |scroll|>
     {{#unless @hidden}}
       <DSheet.Scroll.View
+        @axis={{@axis}}
         @controller={{scroll}}
         @nativeFocusScrollPrevention={{@nativeFocusScrollPrevention}}
         @onFocusInside={{@onFocusInside}}
         @onScrollStart={{@onScrollStart}}
         @safeArea="none"
+        @scrollGesture={{@scrollGesture}}
+        @scrollGestureOvershoot={{@scrollGestureOvershoot}}
+        @scrollGestureTrap={{@scrollGestureTrap}}
       >
         <DSheet.Scroll.Content @controller={{scroll}}>
           {{yield}}
@@ -207,40 +211,39 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       </template>
     );
 
-    const initialScrollContainer = find(SCROLL_CONTAINER);
-    const initialContent = find(".mirrored-scroll-content");
+    const port = find(SCROLL_CONTAINER);
+    const content = find(".mirrored-scroll-content");
+    const hasToken = (token) => port.matches(`[data-d-scroll~='${token}']`);
 
     assert.true(
-      initialScrollContainer.dataset.dScroll
-        .split(" ")
-        .includes("consumer-content-initial"),
+      hasToken("consumer-content-initial"),
       "the initial consumer token is mirrored to the scrolling port"
     );
     assert.true(
-      initialContent.dataset.dScroll
-        .split(" ")
-        .includes("consumer-content-initial"),
+      content.matches("[data-d-scroll~='consumer-content-initial']"),
       "the consumer token remains on Content"
     );
     assert.notStrictEqual(
-      initialScrollContainer,
-      initialContent,
+      port,
+      content,
       "the scrolling port and Content remain distinct elements"
     );
-    assert.false(
-      initialScrollContainer.classList.contains("mirrored-scroll-content"),
-      "Content's class is not mirrored"
-    );
-    assert.false(
-      initialScrollContainer.hasAttribute("data-consumer-attribute"),
-      "other consumer attributes remain on Content"
-    );
+    assert
+      .dom(port)
+      .doesNotHaveClass(
+        "mirrored-scroll-content",
+        "Content's class is not mirrored"
+      )
+      .doesNotHaveAttribute(
+        "data-consumer-attribute",
+        "only data-d-scroll is mirrored"
+      );
 
     this.scrollController.overflowX = true;
     await settled();
 
     assert.true(
-      initialScrollContainer.dataset.dScroll.split(" ").includes("overflow-x"),
+      hasToken("overflow-x"),
       "the consumer token can become an outer structural token"
     );
 
@@ -248,7 +251,7 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await settled();
 
     assert.true(
-      initialScrollContainer.dataset.dScroll.split(" ").includes("overflow-x"),
+      hasToken("overflow-x"),
       "removing the consumer token preserves its structural replacement"
     );
 
@@ -257,65 +260,57 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await settled();
 
     assert.true(
-      initialScrollContainer.dataset.dScroll.split(" ").includes("overflow-x"),
+      hasToken("overflow-x"),
       "the mirror claims a consumer token when structural ownership ends"
     );
     assert.true(
-      initialScrollContainer.dataset.dScroll
-        .split(" ")
-        .includes("no-overflow-x"),
+      hasToken("no-overflow-x"),
       "the structural no-overflow state remains alongside the consumer token"
     );
 
     contentToken.value = "consumer-content-updated";
     await settled();
 
-    const updatedOuterTokens =
-      initialScrollContainer.dataset.dScroll.split(" ");
     assert.false(
-      updatedOuterTokens.includes("consumer-content-initial"),
+      hasToken("consumer-content-initial"),
       "the previous mirrored token is removed"
     );
     assert.true(
-      updatedOuterTokens.includes("consumer-content-updated"),
+      hasToken("consumer-content-updated"),
       "the updated consumer token is mirrored"
     );
     assert.true(
-      updatedOuterTokens.includes("scroll-container"),
+      hasToken("scroll-container"),
       "the outer structural token is preserved"
     );
     assert.false(
-      updatedOuterTokens.includes("overflow-x"),
+      hasToken("overflow-x"),
       "the claimed token is removed when neither consumer nor structure needs it"
     );
     assert.true(
-      updatedOuterTokens.includes("no-overflow-x"),
+      hasToken("no-overflow-x"),
       "removing the collision preserves the structural no-overflow token"
     );
 
     showContent.value = false;
     await settled();
 
-    const detachedOuterTokens =
-      initialScrollContainer.dataset.dScroll.split(" ");
     assert.false(
-      detachedOuterTokens.includes("consumer-content-updated"),
+      hasToken("consumer-content-updated"),
       "teardown removes the token owned by the mirror"
     );
 
     showContent.value = true;
     await settled();
 
-    const replacementScrollContainer = find(SCROLL_CONTAINER);
+    const replacement = find(SCROLL_CONTAINER);
     assert.notStrictEqual(
-      replacementScrollContainer,
-      initialScrollContainer,
+      replacement,
+      port,
       "the replacement Content owns a new scrolling port"
     );
     assert.true(
-      replacementScrollContainer.dataset.dScroll
-        .split(" ")
-        .includes("consumer-content-updated"),
+      replacement.matches("[data-d-scroll~='consumer-content-updated']"),
       "the current consumer token is mirrored to the replacement port"
     );
   });
@@ -558,29 +553,23 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
   test("keeps gesture overshoot independent from gesture trapping", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureOvershoot={{false}}
-            @scrollGestureTrap={{false}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView
+          @scrollGestureOvershoot={{false}}
+          @scrollGestureTrap={{false}}
+        >
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='no-overshoot']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='no-overshoot']`)
       .exists("overshoot is disabled");
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-x']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-x']`)
       .doesNotExist("the x axis remains untrapped");
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .doesNotExist("the y axis remains untrapped");
     assert
       .dom(SCROLL_CONTAINER)
@@ -595,59 +584,38 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGesture={{scrollGesture.value}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @scrollGesture={{scrollGesture.value}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
     assert
-      .dom(
-        "[data-d-scroll~='scroll-container'][data-d-scroll~='no-scroll-gesture']"
-      )
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='no-scroll-gesture']`)
       .exists("snap mode disables the native scroll gesture");
 
     scrollGesture.value = "auto";
     await settled();
 
     assert
-      .dom(
-        "[data-d-scroll~='scroll-container'][data-d-scroll~='no-scroll-gesture']"
-      )
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='no-scroll-gesture']`)
       .doesNotExist("auto mode restores the native scroll gesture");
   });
 
   test("resolves explicit axis gesture traps independently", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @axis="y"
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureTrap={{hash x=true y=false}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @axis="y" @scrollGestureTrap={{hash x=true y=false}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-x']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-x']`)
       .exists("the explicit x trap is applied");
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .doesNotExist("the explicit y value remains untrapped");
   });
 
@@ -656,29 +624,21 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureTrap={{scrollGestureTrap.value}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @scrollGestureTrap={{scrollGestureTrap.value}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .doesNotExist("the initial gesture trap is disabled");
 
     scrollGestureTrap.value = true;
     await settled();
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .exists("the updated gesture trap is enabled");
   });
 
@@ -734,17 +694,9 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
 
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureTrap={{scrollGestureTrap.value}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @scrollGestureTrap={{scrollGestureTrap.value}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
@@ -772,24 +724,16 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await end.trigger();
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .doesNotExist("the replacement observer uses the updated end trap");
   });
 
   test("waits for both gesture spies before treating content as fitting", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureTrap={{hash yStart=true yEnd=false}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView @scrollGestureTrap={{hash yStart=true yEnd=false}}>
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
@@ -799,25 +743,19 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
     await start.trigger();
 
     assert
-      .dom("[data-d-scroll~='scroll-container'][data-d-scroll~='trap-y']")
+      .dom(`${SCROLL_CONTAINER}[data-d-scroll~='trap-y']`)
       .exists("the unseen end spy is not assumed to be intersecting");
   });
 
   test("horizontal gesture spies occupy opposing grid edges", async function (assert) {
     await render(
       <template>
-        <DSheet.Scroll.Root as |scroll|>
-          <DSheet.Scroll.View
-            @axis="x"
-            @controller={{scroll}}
-            @safeArea="none"
-            @scrollGestureTrap={{hash xStart=true xEnd=false}}
-          >
-            <DSheet.Scroll.Content @controller={{scroll}}>
-              <p>Content</p>
-            </DSheet.Scroll.Content>
-          </DSheet.Scroll.View>
-        </DSheet.Scroll.Root>
+        <ScrollView
+          @axis="x"
+          @scrollGestureTrap={{hash xStart=true xEnd=false}}
+        >
+          <p>Content</p>
+        </ScrollView>
       </template>
     );
 
