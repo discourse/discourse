@@ -1,4 +1,5 @@
 import { run } from "@ember/runloop";
+import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -357,6 +358,59 @@ module("Unit | Service | sheet-layer-store", function (hooks) {
       store.flushInertOutside();
       control.remove();
       disabled.remove();
+      view.remove();
+    }
+  });
+
+  test("live regions stay available when added to a background container", async function (assert) {
+    const host = document.createElement("div");
+    const button = document.createElement("button");
+    const status = document.createElement("div");
+    status.setAttribute("aria-live", "polite");
+    const view = document.createElement("div");
+    const sheet = { id: "inert-sheet", inertOutside: true, view };
+
+    host.append(button);
+    document.body.append(host, view);
+    store.registerSheet(sheet);
+    try {
+      store.flushInertOutside();
+      assert.true(host.inert);
+      const guard = view.previousElementSibling;
+
+      host.append(status);
+      await settled();
+      assert.strictEqual(
+        status.closest("[inert]"),
+        null,
+        "announcements are exposed"
+      );
+      assert.true(button.inert, "other background controls stay inert");
+
+      status.removeAttribute("aria-live");
+      await settled();
+      assert.true(host.inert, "the region is no longer live");
+
+      status.dataset.liveAnnouncer = "true";
+      await settled();
+      assert.strictEqual(
+        status.closest("[inert]"),
+        null,
+        "announcers are exposed"
+      );
+
+      status.remove();
+      await settled();
+      assert.true(host.inert, "the background container is inert again");
+      assert.strictEqual(
+        view.previousElementSibling,
+        guard,
+        "focus guards stay in place"
+      );
+    } finally {
+      store.unregisterSheet(sheet);
+      store.flushInertOutside();
+      host.remove();
       view.remove();
     }
   });

@@ -48,6 +48,7 @@ interface FocusState {
   focusWasInside?: boolean;
 }
 
+const LIVE_REGION = '[aria-live], [data-live-announcer="true"]';
 const inertRefCounts = new WeakMap<Element, number>();
 
 /** Coordinates focus and dismissal across sheets and related floating layers. */
@@ -410,26 +411,17 @@ export default class SheetLayerStore extends Service {
       }
     }
 
-    const protectedRootElements = new Set([
-      ...rootElements,
-      ...document.querySelectorAll("[aria-live]"),
-    ]);
     if (
       viewChanged ||
-      !this.#setsAreEqual(this.#protectedRootElements, protectedRootElements)
+      !this.#setsAreEqual(this.#protectedRootElements, rootElements)
     ) {
       this.cleanupInert();
       const guardElements = this.#setupFocusContainment(
         rootElements,
         viewElement
       );
-      const inertRootElements = new Set([
-        ...protectedRootElements,
-        ...guardElements,
-      ]);
-
-      this.#applyInert(inertRootElements);
-      this.#protectedRootElements = protectedRootElements;
+      this.#observeInertOutside([...rootElements, ...guardElements]);
+      this.#protectedRootElements = rootElements;
     }
 
     if (recoverFocus) {
@@ -500,50 +492,87 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  #applyInert(rootElements: Set<Element>) {
-    const rootElementsArray = [...rootElements];
+  #observeInertOutside(roots: readonly Element[]) {
+    let branches = this.#syncInert(roots);
 
-    const treeWalker = document.createTreeWalker(
-      document,
-      NodeFilter.SHOW_ELEMENT,
-      {
-        acceptNode: (node: Element) => {
-          if (
-            node instanceof HTMLElement &&
-            node.dataset.liveAnnouncer === "true"
-          ) {
-            rootElements.add(node);
-          }
-
-          if (
-            node.tagName === "HEAD" ||
-            node.tagName === "SCRIPT" ||
-            rootElements.has(node) ||
-            (node.parentElement && this.#inertElements.has(node.parentElement))
-          ) {
-            return NodeFilter.FILTER_REJECT;
-          }
-
-          if (
-            (node instanceof HTMLElement &&
-              node.getAttribute("role") === "row") ||
-            rootElementsArray.some((root) => node.contains(root))
-          ) {
-            return NodeFilter.FILTER_SKIP;
-          }
-
-          return NodeFilter.FILTER_ACCEPT;
-        },
+    const affectsBoundary = ({
+      type,
+      target,
+      addedNodes,
+      removedNodes,
+    }: MutationRecord) => {
+      if (roots.some((root) => root.contains(target))) {
+        return false;
       }
-    );
 
-    let node = treeWalker.nextNode();
-    while (node) {
-      this.#makeElementInert(node as HTMLElement);
-      node = treeWalker.nextNode();
+      if (type === "attributes") {
+        return true;
+      }
+
+      if (target instanceof Element && branches.has(target)) {
+        return [...addedNodes, ...removedNodes].some(
+          (node) => node instanceof Element
+        );
+      }
+
+      // A new announcement can expose a path through an otherwise inert subtree.
+      return [...addedNodes].some(
+        (node) =>
+          node instanceof Element &&
+          (node.matches(LIVE_REGION) || node.querySelector(LIVE_REGION))
+      );
+    };
+
+    this.#mutationObserver = new MutationObserver((mutations) => {
+      if (mutations.some(affectsBoundary)) {
+        branches = this.#syncInert(roots);
+      }
+    });
+    this.#mutationObserver.observe(document, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["aria-live", "data-live-announcer"],
+    });
+  }
+
+  #syncInert(roots: readonly Element[]) {
+    const protectedRoots = [
+      ...roots,
+      ...document.querySelectorAll(LIVE_REGION),
+    ];
+    const branches = new Set<Element>();
+    const outside = new Set<HTMLElement>();
+
+    const visit = (element: Element) => {
+      if (protectedRoots.includes(element) || element.matches("head, script")) {
+        return;
+      }
+
+      if (
+        element instanceof HTMLElement &&
+        element.getAttribute("role") !== "row" &&
+        !protectedRoots.some((root) => element.contains(root))
+      ) {
+        outside.add(element);
+        return;
+      }
+
+      branches.add(element);
+      for (const child of element.children) {
+        visit(child);
+      }
+    };
+    visit(document.documentElement);
+
+    for (const element of this.#inertElements) {
+      if (!outside.has(element)) {
+        this.#releaseInert(element);
+      }
     }
-
-    this.#setupMutationObserver(rootElements);
+    for (const element of outside) {
+      this.#makeElementInert(element);
+    }
+    return branches;
   }
 
   #makeElementInert(element: HTMLElement) {
@@ -563,10 +592,7 @@ export default class SheetLayerStore extends Service {
   }
 
   #releaseInert(element: HTMLElement) {
-    if (!this.#inertElements.delete(element)) {
-      return;
-    }
-
+    this.#inertElements.delete(element);
     const count = inertRefCounts.get(element);
     if (count === 1) {
       element.inert = false;
@@ -574,58 +600,6 @@ export default class SheetLayerStore extends Service {
     } else if (count !== undefined) {
       inertRefCounts.set(element, count - 1);
     }
-  }
-
-  #insideProtectedBranch(target: Node, rootElements: Set<Element>) {
-    for (
-      let node: Node | null = target;
-      node instanceof Element;
-      node = node.parentElement
-    ) {
-      if (
-        rootElements.has(node) ||
-        (node instanceof HTMLElement && this.#inertElements.has(node))
-      ) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  #setupMutationObserver(rootElements: Set<Element>) {
-    this.#mutationObserver = new MutationObserver((mutations) => {
-      for (const { addedNodes, removedNodes, target } of mutations) {
-        for (const node of removedNodes) {
-          if (node instanceof HTMLElement) {
-            this.#releaseInert(node);
-          }
-        }
-
-        if (
-          !addedNodes.length ||
-          this.#insideProtectedBranch(target, rootElements)
-        ) {
-          continue;
-        }
-
-        for (const addedNode of addedNodes) {
-          if (!(addedNode instanceof HTMLElement)) {
-            continue;
-          }
-
-          if (addedNode.dataset.liveAnnouncer === "true") {
-            rootElements.add(addedNode);
-          } else {
-            this.#makeElementInert(addedNode);
-          }
-        }
-      }
-    });
-
-    this.#mutationObserver.observe(document, {
-      childList: true,
-      subtree: true,
-    });
   }
 
   #automaticLayerElements() {
