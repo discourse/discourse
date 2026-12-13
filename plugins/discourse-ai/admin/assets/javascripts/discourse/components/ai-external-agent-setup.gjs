@@ -310,7 +310,7 @@ export default class AiExternalAgentSetup extends Component {
                   class="ai-external-agent-setup__generated-key"
                   {{dScrollIntoView @generatedApiKey (hash block="nearest")}}
                 >
-                  <GeneratedApiKey @apiKey={{@generatedApiKey}} />
+                  <GeneratedApiKey @apiKey={{hash key=@generatedApiKey}} />
                 </div>
               {{/if}}
             </:below>

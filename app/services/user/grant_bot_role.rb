@@ -2,6 +2,7 @@
 
 class User::GrantBotRole
   include Service::Base
+  include User::BotRoleAccess
 
   params do
     attribute :bot_id, :integer
@@ -24,8 +25,6 @@ class User::GrantBotRole
   policy :confirmed_admin_grant
 
   transaction do
-    # Lock bot (id <= 0) then human actor (id > 0) in ascending ID order,
-    # matching ApiKey.with_authorized_target! and expiry locks.
     model :bot, :lock_bot
     model :actor, :lock_actor, optional: true
     policy :actor_can_administer_bot_roles
@@ -43,30 +42,9 @@ class User::GrantBotRole
 
   private
 
-  def can_administer_bot_roles(guardian:)
-    guardian.can_manage_bot_roles?
-  end
-
   def confirmed_admin_grant(params:, options:)
     !admin_role?(params:) ||
       (options.confirmation.in?(%w[email two_factor]) && options.confirmation_token.present?)
-  end
-
-  def lock_bot(params:)
-    User.uncached { User.bot_users.lock.find_by(id: params.bot_id) }
-  end
-
-  def lock_actor(guardian:)
-    User.uncached { User.human_users.lock.find_by(id: guardian.user.id) }
-  end
-
-  def actor_can_administer_bot_roles(actor:, guardian:)
-    actor.present? && !guardian.user.is_impersonating &&
-      Guardian.new(actor, guardian.request).can_manage_bot_roles?
-  end
-
-  def fetch_existing_grant(bot:, params:)
-    bot.bot_role_grants.find_by(role: params.role)
   end
 
   def matches_expected_grant(params:, bot:, existing_grant:)

@@ -12,7 +12,7 @@ class BotAdminConfirmation
 
   def self.publish!(bot:, guardian:, attributes:, method:)
     token = SecureRandom.hex
-    intent =
+    intent, primary_email =
       bot.with_lock do
         intent = BotRoleGrant::Intent.prepare_locked(bot:, role: "admin", guardian:, attributes:)
         ttl =
@@ -35,16 +35,20 @@ class BotAdminConfirmation
           generation: generation_for(bot.id),
           expires_at: expires_at.utc.iso8601(6),
         }
+        if method == "email"
+          primary_email = UserEmail.lock.find_by!(user_id: guardian.user.id, primary: true)
+          payload[:email_credential] = email_credential(primary_email)
+        end
         Discourse.redis.multi do |redis|
           redis.setex(token_key(token), ttl.to_i, payload.to_json)
           redis.setex(latest_key(bot.id), ttl.to_i, token)
         end
-        intent
+        [intent, primary_email]
       end
-    if method == "email"
+    if primary_email
       Jobs.enqueue(
         :bot_admin_confirmation_email,
-        to_address: guardian.user.email,
+        to_address: primary_email.email,
         username: bot.username,
         token:,
         timeframe: intent[:timeframe],
@@ -87,7 +91,7 @@ class BotAdminConfirmation
   end
 
   def self.ensure_latest!(bot_id, token, method:)
-    data = latest_payload(bot_id)
+    data = latest_payload(bot_id, lock_email: true)
     raise Expired unless data && data.fetch(:token) == token && data.fetch(:method) == method
   end
 
@@ -124,18 +128,29 @@ class BotAdminConfirmation
   end
   private_class_method :current_payload?
 
-  def self.latest_payload(bot_id)
+  def self.latest_payload(bot_id, lock_email: false)
     token = Discourse.redis.get(latest_key(bot_id))
-    data = read_payload(token) if token
+    data = read_payload(token, lock_email:) if token
     data if data && current_payload?(bot_id, data)
   end
   private_class_method :latest_payload
 
-  def self.read_payload(token)
+  def self.email_credential(primary_email)
+    Digest::SHA256.hexdigest("#{primary_email.cache_key_with_version}:#{primary_email.email}")
+  end
+  private_class_method :email_credential
+
+  def self.read_payload(token, lock_email: false)
     payload = Discourse.redis.get(token_key(token))
     return if !payload
     data = JSON.parse(payload, symbolize_names: true)
-    data.merge(token:) if Time.iso8601(data.fetch(:expires_at)) > Time.current
+    return if Time.iso8601(data.fetch(:expires_at)) <= Time.current
+    if data[:method] == "email"
+      primary_email =
+        UserEmail.lock(lock_email).find_by(user_id: data.fetch(:actor_id), primary: true)
+      return unless primary_email && data[:email_credential] == email_credential(primary_email)
+    end
+    data.merge(token:)
   end
   private_class_method :read_payload
 

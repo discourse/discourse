@@ -522,9 +522,7 @@ class AiAgent < ActiveRecord::Base
     return true if !user.staff?
     return false if !external_bot? || new_record? || will_save_change_to_user_id?
 
-    managed_roles = user.bot_role_grants.map(&:role)
-    (!user.admin? || managed_roles.include?("admin")) &&
-      (!user.moderator? || managed_roles.include?("moderator"))
+    BotRoleGrant.manages_all_staff_roles?(user)
   end
 
   def needs_user?

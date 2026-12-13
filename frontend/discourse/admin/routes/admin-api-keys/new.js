@@ -9,9 +9,7 @@ export default class AdminApiKeysNewRoute extends Route {
 
   async model({ username }, transition) {
     const generatedApiKey = transition.data.generatedApiKey;
-    const generatedApiKeyDetails = transition.data.generatedApiKeyDetails;
     delete transition.data.generatedApiKey;
-    delete transition.data.generatedApiKeyDetails;
     const filteredUsername = username?.trim() || null;
     let user;
     if (filteredUsername) {
@@ -33,7 +31,6 @@ export default class AdminApiKeysNewRoute extends Route {
       username: filteredUsername,
       user,
       generatedApiKey,
-      generatedApiKeyDetails,
     };
   }
 

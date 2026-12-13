@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -97,14 +98,7 @@ export default class AiExternalAgentEditor extends Component {
       this.#updateAgent(ai_agent);
       this.apiKey = generated_api_key;
     } catch (error) {
-      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
-      if (nonce) {
-        this.router.transitionTo("second-factor-auth", {
-          queryParams: { nonce },
-        });
-      } else {
-        popupAjaxError(error);
-      }
+      handleApiKeyError(error, this.router);
     } finally {
       this.generatingKey = false;
     }

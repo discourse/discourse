@@ -68,8 +68,13 @@ describe "Admin API Keys Page" do
   it "returns to the new key screen with the one-time key after two-factor verification" do
     factor = Fabricate(:user_second_factor_totp, user: current_user)
     description = "Verified integration"
-    api_keys_page.visit_page
-    api_keys_page.add_api_key(description:)
+    visit "/admin/api/keys/new"
+    form = PageObjects::Components::FormKit.new(".form-kit")
+    form.field("description").fill_in(description)
+    form.field("scope_mode").select("granular")
+    form.field("scopes.private_messages.0.enabled").check
+    form.field("scopes.private_messages.0.params.username").fill_in(current_user.username)
+    form.submit
 
     expect(page).to have_content(I18n.t("second_factor_auth.actions.create_api_key.all_users"))
     expect(ApiKey.exists?(description:)).to eq(false)
@@ -78,6 +83,10 @@ describe "Admin API Keys Page" do
     expect(page).to have_current_path("/admin/api/keys/new")
     expect(api_keys_page).to have_generated_api_key
     expect(api_keys_page).to have_copy_button
+    expect(page).to have_css(
+      ".generated-api-key__scope-badge",
+      text: "private_messages:list (username: #{current_user.username})",
+    )
     expect(ApiKey.where(description:).count).to eq(1)
 
     page.refresh

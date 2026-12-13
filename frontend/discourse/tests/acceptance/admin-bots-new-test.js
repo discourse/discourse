@@ -124,6 +124,7 @@ acceptance("Admin - New bot", function (needs) {
           ...(payload.key && {
             key: {
               key: "generated-secret-key",
+              scope_mode: payload.key.scope_mode,
               description: payload.bot.username,
             },
           }),
@@ -405,6 +406,12 @@ acceptance("Admin - New bot", function (needs) {
     assert
       .dom(".generated-api-key")
       .hasText("generated-secret-key", "the new key is shown");
+    assert
+      .dom(".generated-api-key__details")
+      .includesText(
+        i18n("admin.api.scopes.read_only"),
+        "the scope mode is shown"
+      );
     assert.strictEqual(
       currentURL(),
       "/admin/users/bots/new",

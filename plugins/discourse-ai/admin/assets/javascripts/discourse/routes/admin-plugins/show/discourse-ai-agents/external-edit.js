@@ -7,7 +7,7 @@ export default class ExternalAgentEditRoute extends DiscourseRoute {
   @service router;
 
   async model({ id }, transition) {
-    const generatedApiKey = transition.data.generatedApiKey;
+    const generatedApiKey = transition.data.generatedApiKey?.key;
     delete transition.data.generatedApiKey;
     const agents = this.modelFor("adminPlugins.show.discourse-ai-agents");
     const [{ ai_agent: agent, ai_bot_feature: feature }, groups] =

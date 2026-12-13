@@ -7,6 +7,10 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFormRow from "discourse/admin/components/admin-form-row";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
+import {
+  formatApiKeyExpiry,
+  handleApiKeyError,
+} from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -22,13 +26,6 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   @tracked editingDescription = false;
   newDescription = "";
 
-  get expiresAt() {
-    const expiresAt = this.args.apiKey.expires_at;
-    return expiresAt
-      ? moment(expiresAt).format("lll")
-      : i18n("admin.api.never_expires");
-  }
-
   @action
   async revokeKey(key) {
     try {
@@ -43,14 +40,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
     try {
       await key.undoRevoke();
     } catch (error) {
-      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
-      if (nonce) {
-        this.router.transitionTo("second-factor-auth", {
-          queryParams: { nonce },
-        });
-      } else {
-        popupAjaxError(error);
-      }
+      handleApiKeyError(error, this.router);
     }
   }
 
@@ -169,7 +159,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
       </AdminFormRow>
 
       <AdminFormRow @label="admin.api.expires">
-        {{this.expiresAt}}
+        {{formatApiKeyExpiry @apiKey.expires_at}}
         {{#if @apiKey.expired}}
           ({{i18n "admin.api.expired"}})
         {{/if}}

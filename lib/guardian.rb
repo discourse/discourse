@@ -755,12 +755,7 @@ class Guardian
   end
 
   def bot_role_target_eligible?(bot, role, grants:)
-    return false if !bot_role_target?(bot, role)
-
-    managed_roles = (grants || bot.bot_role_grants).map(&:role)
-    BotRoleGrant.roles.keys.none? do |staff_role|
-      bot.public_send("#{staff_role}?") && !managed_roles.include?(staff_role)
-    end
+    bot_role_target?(bot, role) && BotRoleGrant.manages_all_staff_roles?(bot, grants:)
   end
 
   def is_my_own?(obj)

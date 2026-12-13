@@ -15,6 +15,18 @@ RSpec.describe BotAdminConfirmation do
     ).last
   end
 
+  it "invalidates even a loaded confirmation when the requesting admin changes email" do
+    token = request_confirmation
+    confirmation = described_class.find!(token)
+
+    admin.primary_email.update!(email: "new-admin@example.com")
+
+    expect(described_class.pending_for(bot)).to be_nil
+    expect { described_class.find!(token) }.to raise_error(described_class::Expired)
+    expect { confirmation.confirm! }.to raise_error(described_class::Expired)
+    expect(bot.reload).not_to be_admin
+  end
+
   it "preserves the confirmation if the transaction invalidating it rolls back" do
     token = request_confirmation
     bot.with_lock(requires_new: true) do

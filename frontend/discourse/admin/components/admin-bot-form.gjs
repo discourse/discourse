@@ -8,7 +8,6 @@ import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import {
   buildScopesFormData,
   scopesPayload,
-  selectedScopes,
   validateGranularScopes,
 } from "discourse/admin/lib/api-key-scopes";
 import { createBotUsernameSuggester } from "discourse/admin/lib/bot-username-suggester";
@@ -30,7 +29,6 @@ export default class AdminBotForm extends Component {
   @service toasts;
 
   @tracked generatedApiKey;
-  @tracked createdKeyData;
   @tracked createdBot;
 
   #formApi;
@@ -129,13 +127,7 @@ export default class AdminBotForm extends Component {
 
     this.createdBot = result.user;
     if (result.key) {
-      this.generatedApiKey = result.key.key;
-      this.createdKeyData = {
-        description: result.key.description,
-        scopeMode: data.scope_mode,
-        scopes:
-          data.scope_mode === "granular" ? selectedScopes(data.scopes) : null,
-      };
+      this.generatedApiKey = result.key;
     } else {
       await this.router.transitionTo(
         "adminUser",
@@ -165,10 +157,7 @@ export default class AdminBotForm extends Component {
 
   <template>
     {{#if this.generatedApiKey}}
-      <GeneratedApiKey
-        @apiKey={{this.generatedApiKey}}
-        @details={{this.createdKeyData}}
-      >
+      <GeneratedApiKey @apiKey={{this.generatedApiKey}}>
         <p>{{i18n
             "admin.bot_roles.new_bot_hint"
             username=this.createdBot.username

@@ -282,8 +282,10 @@ export default class SecondFactorAuthController extends Controller {
       if (callbackResponse.generated_api_key) {
         // A generated key is only available in this response. Keep it out of the URL and browser storage.
         const transition = this.router.transitionTo(withoutPrefix(destination));
-        transition.data.generatedApiKey = callbackResponse.generated_api_key;
-        transition.data.generatedApiKeyDetails = callbackResponse.key;
+        transition.data.generatedApiKey = {
+          ...callbackResponse.key,
+          key: callbackResponse.generated_api_key,
+        };
         await transition;
       } else if (callbackResponse.reload) {
         DiscourseURL.redirectTo(destination);

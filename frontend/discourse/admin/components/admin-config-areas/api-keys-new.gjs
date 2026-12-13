@@ -8,9 +8,9 @@ import {
   buildScopesFormData,
   loadApiKeyScopes,
   scopesPayload,
-  selectedScopes,
   validateGranularScopes,
 } from "discourse/admin/lib/api-key-scopes";
+import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -19,15 +19,8 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import { i18n } from "discourse-i18n";
 
-/** @import { ApiKeyScopeDefinition, SelectedApiKeyScope } from "discourse/admin/lib/api-key-scopes" */
-/**
- * @typedef {{
- *   description: string,
- *   scopeMode: "global" | "read_only" | "granular",
- *   scopes: SelectedApiKeyScope[] | null,
- *   expiresAt: string | null
- * }} CreatedApiKeyData
- */
+/** @import { ApiKeyScopeDefinition } from "discourse/admin/lib/api-key-scopes" */
+/** @import { ApiKeyFields } from "discourse/admin/models/api-key" */
 
 const EXPIRY_PRESETS = {
   one_month: [1, "months"],
@@ -57,11 +50,8 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
   @tracked scopes = null;
 
-  /** @type {string | null} */
+  /** @type {ApiKeyFields | null} */
   @tracked generatedApiKey = this.args.generatedApiKey ?? null;
-
-  /** @type {CreatedApiKeyData | null} */
-  @tracked createdKeyData = null;
 
   userModes = [
     { id: "all", name: i18n("admin.api.all_users") },
@@ -82,26 +72,6 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     if (!this.generatedApiKey) {
       this.#loadScopes();
     }
-  }
-
-  get keyDetails() {
-    const key = this.args.generatedApiKeyDetails;
-    if (!key) {
-      return this.createdKeyData;
-    }
-    return {
-      description: key.description,
-      scopeMode: key.scope_mode,
-      expiresAt: key.expires_at,
-      scopes:
-        key.scope_mode === "granular"
-          ? key.api_key_scopes.map((scope) => ({
-              scope_id: `${scope.resource}:${scope.key}`,
-              params: scope.parameters,
-              ...scope.allowed_parameters,
-            }))
-          : null,
-    };
   }
 
   @cached
@@ -158,23 +128,9 @@ export default class AdminConfigAreasApiKeysNew extends Component {
 
     try {
       const result = await this.store.createRecord("api-key").save(payload);
-      this.generatedApiKey = result.payload.key;
-      this.createdKeyData = {
-        description: data.description,
-        scopeMode: data.scope_mode,
-        scopes:
-          data.scope_mode === "granular" ? selectedScopes(data.scopes) : null,
-        expiresAt: payload.expires_at,
-      };
+      this.generatedApiKey = result.payload;
     } catch (error) {
-      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
-      if (nonce) {
-        this.router.transitionTo("second-factor-auth", {
-          queryParams: { nonce },
-        });
-      } else {
-        popupAjaxError(error);
-      }
+      handleApiKeyError(error, this.router);
     }
   }
 
@@ -214,10 +170,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       <div class="admin-config-area__primary-content">
         <div class="admin-config-area-card">
           {{#if this.generatedApiKey}}
-            <GeneratedApiKey
-              @apiKey={{this.generatedApiKey}}
-              @details={{this.keyDetails}}
-            >
+            <GeneratedApiKey @apiKey={{this.generatedApiKey}}>
               <DButton
                 class="continue btn-default"
                 @label="admin.api_keys.continue"

@@ -30,6 +30,11 @@ class BotRoleGrant < ActiveRecord::Base
           )
         end
 
+  def self.manages_all_staff_roles?(bot, grants: nil)
+    managed_roles = (grants || bot.bot_role_grants).map(&:role)
+    roles.each_key.all? { |role| !bot.public_send("#{role}?") || managed_roles.include?(role) }
+  end
+
   def self.deadline(timeframe, custom_deadline, now: Time.current)
     case timeframe
     when "day"

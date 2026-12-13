@@ -2,6 +2,10 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import {
+  formatApiKeyExpiry,
+  handleApiKeyError,
+} from "discourse/admin/lib/api-keys";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -28,13 +32,6 @@ export default class ApiKeyItem extends Component {
     return i18n(`admin.api.scopes.${this.args.apiKey.scope_mode}`);
   }
 
-  get expiresAt() {
-    const expiresAt = this.args.apiKey.expires_at;
-    return expiresAt
-      ? moment(expiresAt).format("ll")
-      : i18n("admin.api.never_expires");
-  }
-
   @action
   onRegisterApi(api) {
     this.dMenu = api;
@@ -59,14 +56,7 @@ export default class ApiKeyItem extends Component {
       });
       await this.dMenu.close();
     } catch (error) {
-      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
-      if (nonce) {
-        this.router.transitionTo("second-factor-auth", {
-          queryParams: { nonce },
-        });
-      } else {
-        popupAjaxError(error);
-      }
+      handleApiKeyError(error, this.router);
     }
   }
 
@@ -139,7 +129,7 @@ export default class ApiKeyItem extends Component {
       </td>
       <td class="d-table__cell --detail key-expires">
         <div class="d-table__mobile-label">{{i18n "admin.api.expires"}}</div>
-        {{this.expiresAt}}
+        {{formatApiKeyExpiry @apiKey.expires_at "ll"}}
       </td>
       <td class="d-table__cell --controls key-controls">
         <div class="d-table__cell-actions">
