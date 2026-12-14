@@ -41,6 +41,47 @@ module("Unit | Lib | float-kit | animation", function () {
     assert.throws(() => createCubicBezierEasing(-1, 0, 1, 1), /bezier x/);
   });
 
+  test.each(
+    "short and fractional timing curves reach their destination",
+    {
+      "one millisecond": { easing: "linear", duration: 1 },
+      "fractional linear": { easing: "linear", duration: 4.5 },
+      "fractional eased": { easing: "ease", duration: 4.5 },
+    },
+    function (assert, animationConfig) {
+      const { progressValuesArray, duration } = generateAnimationConfig({
+        animationConfig,
+      });
+      assert.strictEqual(duration, animationConfig.duration);
+      assert.strictEqual(progressValuesArray[0], 0);
+      assert.strictEqual(progressValuesArray.at(-1), 1);
+    }
+  );
+
+  test("zero duration skips an eased animation", function (assert) {
+    const config = generateAnimationConfig({
+      animationConfig: { duration: 0, easing: "ease-in" },
+    });
+    assert.deepEqual(config.progressValuesArray, []);
+  });
+
+  test.each(
+    "springs that cannot settle finish immediately",
+    {
+      "no damping": { damping: 0 },
+      "no restoring force": { stiffness: 0 },
+      "invalid mass": { mass: 0 },
+    },
+    function (assert, animationConfig) {
+      const config = generateAnimationConfig({
+        animationConfig,
+        destination: 200,
+      });
+      assert.strictEqual(config.duration, 0);
+      assert.deepEqual(config.progressValuesArray, []);
+    }
+  );
+
   test("a spring already at its destination has no frames", function (assert) {
     const config = generateAnimationConfig({ origin: 20, destination: 20 });
     assert.deepEqual(config.progressValuesArray, []);

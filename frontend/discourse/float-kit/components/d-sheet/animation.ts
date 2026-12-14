@@ -15,6 +15,7 @@ const SPRING_STIFFNESS_DEFAULT = 300;
 const SPRING_DAMPING_DEFAULT = 34;
 const SPRING_MASS_DEFAULT = 1;
 const SPRING_PRECISION_DEFAULT = 0.1;
+const MAX_SPRING_SAMPLES = 10_000;
 
 const SPRING_CONSTANT_SCALE = 0.000001;
 const DAMPING_CONSTANT_SCALE = 0.001;
@@ -192,6 +193,14 @@ function calculateSpringAnimation(
     velocity += acceleration;
     position += velocity;
 
+    // Custom springs may never settle. Finish instantly instead of blocking the UI.
+    if (
+      !Number.isFinite(position) ||
+      progressValues.length >= MAX_SPRING_SAMPLES
+    ) {
+      return [];
+    }
+
     progressValues.push(position / distance);
   } while (
     Math.abs(velocity) > velocityThreshold ||
@@ -238,10 +247,19 @@ export function generateAnimationConfig(config: {
   const duration = animationConfig.duration ?? DEFAULT_ANIMATION_DURATION;
   const progressValues = [];
 
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return {
+      progressValuesArray: [],
+      duration: 0,
+      easing: "linear",
+      delay: animationConfig.delay ?? 0,
+    };
+  }
+
   if (easing === "linear") {
-    const step = duration === 1 ? 0 : 1 / (duration - 1);
-    for (let i = 0; i < duration; i++) {
-      progressValues.push(i * step);
+    const steps = Math.max(1, Math.ceil(duration) - 1);
+    for (let i = 0; i <= steps; i++) {
+      progressValues.push(i / steps);
     }
   } else {
     const points =
@@ -249,8 +267,9 @@ export function generateAnimationConfig(config: {
       parseCubicBezier(easing) ??
       STANDARD_EASINGS.ease;
     const interpolate = createCubicBezierEasing(...points);
-    for (let i = 0; i <= duration; i++) {
-      progressValues.push(interpolate(i / duration));
+    const steps = Math.ceil(duration);
+    for (let i = 0; i <= steps; i++) {
+      progressValues.push(interpolate(i / steps));
     }
   }
 
