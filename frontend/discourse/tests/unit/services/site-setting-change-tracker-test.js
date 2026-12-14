@@ -1,4 +1,5 @@
 import { getOwner } from "@ember/owner";
+import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -191,6 +192,52 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.false(allowlist.isSaving, "does not leave the setting stuck saving");
     assert.strictEqual(this.tracker.count, 2, "keeps both changes pending");
   });
+
+  for (const confirm of [false, true]) {
+    test(`bulk save ${confirm ? "submits when confirmed" : "cancels when the dialog is dismissed"}`, async function (assert) {
+      let writes = 0;
+      pretender.get("/admin/api/keys.json", () =>
+        response({ total_keys_using_default: 2 })
+      );
+      pretender.put("/admin/site_settings/bulk_update.json", () => {
+        writes++;
+        return response({ success: "OK" });
+      });
+      const setting = stubHandle({
+        setting: "api_key_default_allowed_ips",
+        definition: { type: "list", list_type: "ip_address" },
+        pendingValue: "192.0.2.1",
+        requiresConfirmation: true,
+      });
+      this.tracker.add(setting);
+
+      const saving = this.tracker.save();
+      const dialog = this.tracker.dialog;
+      await waitUntil(() => dialog.show);
+      if (confirm) {
+        await dialog.buttons[0].action();
+      }
+      dialog.hide();
+      await waitUntil(() => !setting.isSaving);
+      await saving;
+
+      assert.strictEqual(
+        writes,
+        confirm ? 1 : 0,
+        "only confirmation sends the update"
+      );
+      assert.strictEqual(
+        setting.committed,
+        confirm,
+        "only confirmation commits the setting"
+      );
+      assert.strictEqual(
+        this.tracker.count,
+        confirm ? 0 : 1,
+        "a dismissed draft remains pending"
+      );
+    });
+  }
 
   test("IP confirmation uses the full affected count or falls back without using visible rows", async function (assert) {
     let count = 0;

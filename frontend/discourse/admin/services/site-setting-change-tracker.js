@@ -171,6 +171,7 @@ export default class SiteSettingChangeTracker extends Service {
       // prompt/confirm defined.
       this.dialog.alert({
         message,
+        didCancel: () => resolve(false),
         buttons: [
           {
             label: i18n(`${prefix}.${settingKey}.confirm`, {
