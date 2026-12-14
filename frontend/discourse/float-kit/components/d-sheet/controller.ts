@@ -740,6 +740,10 @@ export default class Controller {
 
   handleOpeningTravelStart() {
     this.onTravelStart?.();
+    if (!this.isOpening) {
+      return;
+    }
+
     this.notifyTravel(0, [0, 0]);
 
     const tween = createTweenFunction(0);
@@ -783,6 +787,10 @@ export default class Controller {
   beginDismissal() {
     this.focusManagement.captureFocusWasInsideOnClose();
     this.onActiveDetentChange?.(0);
+    if (!this.isClosing) {
+      return;
+    }
+
     this.ensureDismissed();
     this.updateTravelStatus("exiting");
   }
@@ -1529,12 +1537,14 @@ export default class Controller {
 
       this.updateTravelRange(start, end);
 
-      if (start === end) {
-        if (!session || session.programmaticDetent === null) {
-          this.onActiveDetentChange?.(end);
-        } else if (start === session.programmaticDetent) {
-          session.programmaticDetent = null;
-        }
+      if (start !== end || this.isDestroying || session !== this.session) {
+        return;
+      }
+
+      if (!session || session.programmaticDetent === null) {
+        this.onActiveDetentChange?.(end);
+      } else if (start === session.programmaticDetent) {
+        session.programmaticDetent = null;
       }
     });
   }

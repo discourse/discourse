@@ -1361,6 +1361,52 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
+  test("cleanup during dismissal stops an instant exit", function (assert) {
+    const controller = openSteppableController();
+    const animate = sinon.spy(controller.animationTravel, "animateToDetent");
+    const onTravelStatusChange = sinon.spy();
+    controller.configure({
+      exitingAnimationSettings: { skip: true },
+      onActiveDetentChange: () => controller.cleanup(),
+      onTravelStatusChange,
+    });
+
+    controller.close();
+    assert.true(controller.isDestroyed);
+    assert.false(animate.called);
+    assert.false(onTravelStatusChange.called);
+  });
+
+  test("cleanup during a range change stops the pending detent notification", async function (assert) {
+    const controller = openController();
+    const onActiveDetentChange = sinon.spy();
+    controller.configure({
+      onTravelRangeChange: () => controller.cleanup(),
+      onActiveDetentChange,
+    });
+
+    controller.setSegment([1, 1]);
+    await Promise.resolve();
+    assert.true(controller.isDestroyed);
+    assert.false(onActiveDetentChange.called);
+  });
+
+  test("cleanup during opening stops the initial progress notification", async function (assert) {
+    const frames = stubAnimationFrames();
+    const controller = createController();
+    const onTravel = sinon.spy();
+    controller.configure({
+      enteringAnimationSettings: { skip: false },
+      onTravelStart: () => controller.cleanup(),
+      onTravel,
+    });
+
+    controller.open();
+    await frames.settle();
+    assert.true(controller.isDestroyed);
+    assert.false(onTravel.called);
+  });
+
   test("reports active detents at each accepted close stage", async function (assert) {
     const frames = stubAnimationFrames();
     const { controller, calls } = openWithDetentChanges();

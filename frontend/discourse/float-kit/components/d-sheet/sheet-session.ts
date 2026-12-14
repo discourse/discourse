@@ -144,6 +144,10 @@ export default class SheetSession {
     sheet.animationTravel.cancelActiveTravel();
     sheet.cleanupIntersectionObserver();
     sheet.beginDismissal();
+    if (!this.#isCurrent) {
+      return;
+    }
+
     this.gestures.dispose();
 
     if (swipedOut) {
