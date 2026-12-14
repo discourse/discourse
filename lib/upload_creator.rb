@@ -42,6 +42,8 @@ class UploadCreator
     use
   ].each(&:freeze)
 
+  MAX_FILENAME_LENGTH = 255
+
   # Available options
   #  - type (string)
   #  - origin (string)
@@ -54,7 +56,7 @@ class UploadCreator
   #  - skip_validations (boolean)
   def initialize(file, filename, opts = {})
     @file = file
-    @filename = (filename || "").gsub(/[^[:print:]]/, "")
+    @filename = truncate_filename((filename || "").gsub(/[^[:print:]]/, ""))
     @upload = Upload.new(original_filename: @filename, filesize: 0)
     @opts = opts
     @filesize = @opts[:filesize] if @opts[:external_upload_too_big]
@@ -674,5 +676,17 @@ class UploadCreator
 
   def generate_fake_sha1_hash
     SecureRandom.hex(20)
+  end
+
+  def truncate_filename(filename)
+    return filename if filename.length <= MAX_FILENAME_LENGTH
+
+    extension = File.extname(filename)
+    if extension.present? && extension.length < MAX_FILENAME_LENGTH
+      basename_limit = MAX_FILENAME_LENGTH - extension.length
+      "#{File.basename(filename, extension)[0...basename_limit]}#{extension}"
+    else
+      filename[0...MAX_FILENAME_LENGTH]
+    end
   end
 end

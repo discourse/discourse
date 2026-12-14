@@ -30,8 +30,13 @@ class UsernameValidator
 
   WATCHED_WORD_ACTIONS = %i[block censor require_approval flag silence].freeze
 
+  def self.max_input_bytes
+    [SiteSetting.max_username_length * 12, 512].max
+  end
+
   def initialize(username, skip_length_validation: false, skip_watched_words: false, object: nil)
-    @username = username&.unicode_normalize
+    @exceeded_input_bytes = username.is_a?(String) && username.bytesize > self.class.max_input_bytes
+    @username = @exceeded_input_bytes ? nil : username&.unicode_normalize
     @skip_length_validation = skip_length_validation
     @skip_watched_words = skip_watched_words
     @object = object
@@ -45,6 +50,11 @@ class UsernameValidator
   attr_reader :skip_watched_words
 
   def valid_format?
+    if @exceeded_input_bytes
+      errors << I18n.t(:"user.username.long", count: User.username_length.end)
+      return false
+    end
+
     username_present?
     username_length_min? if !skip_length_validation
     username_length_max? if !skip_length_validation

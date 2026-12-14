@@ -41,6 +41,8 @@ class CategoriesController < ApplicationController
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
     redirect_to path(UrlHelper.encode("/c/#{params[:path]}"))
+  rescue Addressable::URI::InvalidURIError
+    raise Discourse::NotFound
   end
 
   def index

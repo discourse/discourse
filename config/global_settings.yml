@@ -404,3 +404,10 @@ yjit_enabled: false
 
 # Enable mini_racer single-threaded mode, and boot contexts before forking
 mini_racer_single_threaded: true
+
+max_request_body_bytes: 2097152
+max_large_request_body_bytes: 1073741824
+max_param_depth: 32
+max_param_array_length: 1000
+max_param_nodes: 4000
+max_multiparameter_keys: 20

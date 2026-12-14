@@ -304,15 +304,10 @@ class WebhooksController < ActionController::Base
     signature = request.headers["X-Mandrill-Signature"]
     return false if signature.blank?
 
-    payload = "#{Discourse.base_url}/webhooks/mandrill"
-    params
-      .permit(:mandrill_events)
-      .to_h
-      .sort_by(&:first)
-      .each do |key, value|
-        payload += key.to_s
-        payload += value
-      end
+    events = params[:mandrill_events]
+    return false unless events.is_a?(String)
+
+    payload = "#{Discourse.base_url}/webhooks/mandrillmandrill_events#{events}"
 
     payload_signature =
       OpenSSL::HMAC.digest("sha1", SiteSetting.mandrill_authentication_key, payload)

@@ -8,6 +8,8 @@ module FileStore
     UPLOAD_PATH_REGEX = %r{/(original/\d+X/.*)}
     OPTIMIZED_IMAGE_PATH_REGEX = %r{/(optimized/\d+X/.*)}
     TEMPORARY_UPLOAD_PREFIX = "temp/"
+    SAFE_TEMP_EXTENSION_REGEX = /\A\.[a-zA-Z0-9]{1,10}\z/
+    MAX_CONTENT_DISPOSITION_BYTES = 1_600
 
     def store_upload(file, upload, content_type = nil)
       upload.url = nil
@@ -47,9 +49,58 @@ module FileStore
       # We don't want to use the original file name as it can contain special
       # characters, which can interfere with external providers operations and
       # introduce other unexpected behaviour.
-      file_name_random = "#{SecureRandom.hex}#{File.extname(file_name)}"
+      raw_extension = File.extname(file_name.to_s)
+      extension = SAFE_TEMP_EXTENSION_REGEX.match?(raw_extension) ? raw_extension : ""
+      file_name_random = "#{SecureRandom.hex}#{extension}"
       File.join(TEMPORARY_UPLOAD_PREFIX, folder_prefix, SecureRandom.hex, file_name_random)
     end
+
+    def self.bounded_content_disposition_filename(filename, disposition:)
+      return "" if filename.blank?
+      return filename if content_disposition_fits?(filename, disposition:)
+
+      extension = File.extname(filename)
+      basename = File.basename(filename, extension)
+
+      if basename.present? && content_disposition_fits?("#{basename[0]}#{extension}", disposition:)
+        length = longest_fitting_prefix_length(basename, suffix: extension, disposition:)
+        return "#{basename[0...length]}#{extension}"
+      end
+
+      length = longest_fitting_prefix_length(filename, suffix: "", disposition:, min_length: 0)
+      length > 0 ? filename[0...length] : "file"
+    end
+
+    def self.content_disposition_for(filename, disposition: nil)
+      disposition ||= FileHelper.is_inline_safe?(filename) ? "inline" : "attachment"
+      return "" if filename.blank?
+
+      bounded_filename = bounded_content_disposition_filename(filename, disposition:)
+      ActionDispatch::Http::ContentDisposition.format(disposition:, filename: bounded_filename)
+    end
+
+    def self.content_disposition_fits?(filename, disposition:)
+      ActionDispatch::Http::ContentDisposition.format(disposition:, filename:).bytesize <=
+        MAX_CONTENT_DISPOSITION_BYTES
+    end
+    private_class_method :content_disposition_fits?
+
+    def self.longest_fitting_prefix_length(text, suffix:, disposition:, min_length: 1)
+      low = min_length
+      high = text.length
+
+      while low < high
+        mid = (low + high + 1) / 2
+        if content_disposition_fits?("#{text[0...mid]}#{suffix}", disposition:)
+          low = mid
+        else
+          high = mid - 1
+        end
+      end
+
+      low
+    end
+    private_class_method :longest_fitting_prefix_length
 
     def has_been_uploaded?(url)
       not_implemented

@@ -25,9 +25,18 @@ class ReviewablesController < ApplicationController
     topic_id = params[:topic_id] ? params[:topic_id].to_i : nil
     category_id = params[:category_id] ? params[:category_id].to_i : nil
 
-    custom_keys = Reviewable.custom_filters.map(&:first)
-    additional_filters =
-      JSON.parse(params.fetch(:additional_filters, {}), symbolize_names: true).slice(*custom_keys)
+    custom_keys = Reviewable.custom_filters.map { |k, _| k.to_s }
+    raw_additional_filters = params.fetch(:additional_filters, "{}")
+    parsed_additional_filters =
+      if raw_additional_filters.is_a?(String)
+        JSON.parse(raw_additional_filters)
+      elsif raw_additional_filters.is_a?(Hash)
+        raw_additional_filters
+      else
+        {}
+      end
+    parsed_additional_filters = {} unless parsed_additional_filters.is_a?(Hash)
+    additional_filters = parsed_additional_filters.slice(*custom_keys).transform_keys(&:to_sym)
     filters = {
       ids: params[:ids],
       status: status,

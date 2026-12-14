@@ -126,3 +126,10 @@ elsif defined?(RailsFailover::ActiveRecord) && Rails.configuration.active_record
     RailsFailover::ActiveRecord::Middleware,
   )
 end
+
+require "middleware/request_limits"
+if Rails.env.test?
+  Rails.configuration.middleware.insert_after(BlockRequestsMiddleware, Middleware::RequestLimits)
+else
+  Rails.configuration.middleware.unshift(Middleware::RequestLimits)
+end

@@ -9,7 +9,7 @@ class Permalink < ActiveRecord::Base
 
   before_validation :normalize_url, :encode_url
 
-  validates :url, uniqueness: true
+  validates :url, uniqueness: true, if: -> { errors[:url].empty? }
   validate :exactly_one_association
 
   def internal?
@@ -102,6 +102,8 @@ class Permalink < ActiveRecord::Base
 
   def encode_url
     self.url = UrlHelper.encode(url) if url
+  rescue Addressable::URI::InvalidURIError
+    errors.add(:url, :invalid)
   end
 
   def relative_external_url

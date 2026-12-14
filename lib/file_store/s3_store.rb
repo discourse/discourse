@@ -438,38 +438,10 @@ module FileStore
     # S3 limits total request header/metadata size to 2 KB. Content-Disposition
     # includes the filename twice (filename= and filename*=UTF-8''), so we
     # limit the full header to 1600 bytes to stay within that budget.
-    MAX_CONTENT_DISPOSITION_BYTES = 1_600
+    MAX_CONTENT_DISPOSITION_BYTES = BaseStore::MAX_CONTENT_DISPOSITION_BYTES
 
     def self.content_disposition_for(filename, disposition: nil)
-      disposition ||= FileHelper.is_inline_safe?(filename) ? "inline" : "attachment"
-      return "" if filename.blank?
-
-      header = ActionDispatch::Http::ContentDisposition.format(disposition:, filename:)
-      return header if header.bytesize <= MAX_CONTENT_DISPOSITION_BYTES
-
-      extension = File.extname(filename)
-      basename = File.basename(filename, extension)
-
-      # Binary search for the longest basename that fits within the limit
-      low = 1
-      high = basename.length
-
-      while low < high
-        mid = (low + high + 1) / 2
-        candidate = "#{basename[0...mid]}#{extension}"
-        test_header =
-          ActionDispatch::Http::ContentDisposition.format(disposition:, filename: candidate)
-        if test_header.bytesize <= MAX_CONTENT_DISPOSITION_BYTES
-          low = mid
-        else
-          high = mid - 1
-        end
-      end
-
-      ActionDispatch::Http::ContentDisposition.format(
-        disposition:,
-        filename: "#{basename[0...low]}#{extension}",
-      )
+      BaseStore.content_disposition_for(filename, disposition:)
     end
 
     private
@@ -493,9 +465,9 @@ module FileStore
       if filename
         disposition =
           (force_download || !FileHelper.is_inline_safe?(filename)) ? "attachment" : "inline"
-        opts[:response_content_disposition] = ActionDispatch::Http::ContentDisposition.format(
+        opts[:response_content_disposition] = self.class.content_disposition_for(
+          filename,
           disposition:,
-          filename:,
         )
       end
 

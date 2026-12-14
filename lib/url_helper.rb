@@ -10,6 +10,8 @@ class UrlHelper
   #
   # Longer term we can add support of simpleidn and encode unicode domains
   def self.relaxed_parse(url)
+    return nil if url.to_s.length > MAX_URL_LENGTH
+
     url, fragment = url.split("#", 2)
     uri = URI.parse(url)
     if uri
@@ -50,10 +52,14 @@ class UrlHelper
   end
 
   def self.encode_and_parse(url)
-    URI.parse(Addressable::URI.encode(url))
+    URI.parse(encode(url))
   end
 
   def self.encode(url)
+    if url.to_s.length > MAX_URL_LENGTH
+      raise Addressable::URI::InvalidURIError, "URL is too long (#{url.to_s.length} characters)"
+    end
+
     Addressable::URI.encode(url)
   end
 
@@ -134,7 +140,7 @@ class UrlHelper
   def self.rails_route_from_url(url)
     path = URI.parse(encode(url)).path
     Rails.application.routes.recognize_path(path)
-  rescue Addressable::URI::InvalidURIError, URI::InvalidComponentError
+  rescue Addressable::URI::InvalidURIError, URI::Error, ActionController::RoutingError
     nil
   end
 

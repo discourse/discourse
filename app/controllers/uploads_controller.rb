@@ -398,16 +398,22 @@ class UploadsController < ApplicationController
   end
 
   def send_file_local_upload(upload)
-    opts = {
-      filename: upload.original_filename,
-      content_type: MiniMime.lookup_by_filename(upload.original_filename)&.content_type,
-    }
+    disposition =
+      if force_download? || !FileHelper.is_inline_safe?(upload.original_filename)
+        "attachment"
+      else
+        "inline"
+      end
 
-    if force_download? || !FileHelper.is_inline_safe?(upload.original_filename)
-      opts[:disposition] = "attachment"
-    else
-      opts[:disposition] = "inline"
-    end
+    opts = {
+      filename:
+        FileStore::BaseStore.bounded_content_disposition_filename(
+          upload.original_filename,
+          disposition:,
+        ),
+      content_type: MiniMime.lookup_by_filename(upload.original_filename)&.content_type,
+      disposition: disposition,
+    }
 
     response.headers["Content-Security-Policy"] = "sandbox;"
 

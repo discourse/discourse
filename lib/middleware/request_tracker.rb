@@ -581,7 +581,9 @@ class Middleware::RequestTracker
     embed_mode_param =
       begin
         request.GET["embed_mode"]
-      rescue Rack::QueryParser::ParameterTypeError, Rack::QueryParser::InvalidParameterError
+      rescue Rack::QueryParser::ParameterTypeError,
+             Rack::QueryParser::InvalidParameterError,
+             Rack::QueryParser::QueryLimitError
         # malformed query string — Rails will turn this into a 400 downstream
         nil
       end

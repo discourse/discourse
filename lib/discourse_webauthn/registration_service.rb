@@ -122,14 +122,34 @@ module DiscourseWebauthn
            CBOR::TypeError,
            CBOR::MalformedFormatError,
            CBOR::StackError,
-           COSE::MalformedKeyError
+           COSE::MalformedKeyError,
+           COSE::UnknownKeyType,
+           COSE::Error
       raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
     end
 
     private
 
+    MAX_ATTESTATION_ENCODED_BYTES = 8_192
+    MAX_ATTESTATION_BYTES = 4_096
+
     def attestation
-      @attestation ||= CBOR.decode(Base64.decode64(@params[:attestation]))
+      @attestation ||=
+        begin
+          encoded = @params[:attestation]
+          if !encoded.is_a?(String) || encoded.bytesize > MAX_ATTESTATION_ENCODED_BYTES
+            raise MalformedAttestationError,
+                  I18n.t("webauthn.validation.malformed_attestation_error")
+          end
+
+          decoded = Base64.decode64(encoded)
+          if decoded.bytesize > MAX_ATTESTATION_BYTES
+            raise MalformedAttestationError,
+                  I18n.t("webauthn.validation.malformed_attestation_error")
+          end
+
+          CBOR.decode(decoded)
+        end
     end
 
     def auth_data
@@ -137,6 +157,10 @@ module DiscourseWebauthn
     end
 
     def extract_public_key_and_credential_from_attestation(auth_data)
+      if !auth_data.is_a?(String)
+        raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
+      end
+
       # see https://w3c.github.io/webauthn/#authenticator-data for lengths
       # of authdata for extraction
       rp_id_length = 32
@@ -144,22 +168,30 @@ module DiscourseWebauthn
       sign_count_length = 4
 
       attested_credential_data_start_position = rp_id_length + flags_length + sign_count_length # 37
-      attested_credential_data_length = auth_data.size - attested_credential_data_start_position
+      attested_credential_data_length = auth_data.bytesize - attested_credential_data_start_position
+      if attested_credential_data_length < 18
+        raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
+      end
+
       attested_credential_data =
-        auth_data[
-          attested_credential_data_start_position..(
-            attested_credential_data_start_position + attested_credential_data_length - 1
-          )
-        ]
+        auth_data.byteslice(
+          attested_credential_data_start_position,
+          attested_credential_data_length,
+        )
 
       # see https://w3c.github.io/webauthn/#attested-credential-data for lengths
       # of data for extraction
       # aa_guid = attested_credential_data[0..15]
-      credential_id_length = attested_credential_data[16..17].unpack("n*")[0]
-      credential_id = attested_credential_data[18..(18 + credential_id_length - 1)]
+      credential_id_length = attested_credential_data.byteslice(16, 2).unpack1("n")
+      if attested_credential_data.bytesize < 18 + credential_id_length
+        raise MalformedAttestationError, I18n.t("webauthn.validation.malformed_attestation_error")
+      end
+
+      credential_id = attested_credential_data.byteslice(18, credential_id_length)
 
       public_key_start_position = 18 + credential_id_length
-      public_key_and_extension_bytes = attested_credential_data[public_key_start_position..-1]
+      public_key_and_extension_bytes =
+        attested_credential_data.byteslice(public_key_start_position..)
       unpacker = CBOR::Unpacker.new(StringIO.new(public_key_and_extension_bytes))
       public_key_cbor = unpacker.read
       public_key_bytes = CBOR.encode(public_key_cbor)

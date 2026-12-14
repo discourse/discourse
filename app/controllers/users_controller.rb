@@ -657,6 +657,17 @@ class UsersController < ApplicationController
       params.require(:username) if !params[:email].present?
       return render(json: success_json)
     end
+    if params[:username].is_a?(String) &&
+         params[:username].bytesize > UsernameValidator.max_input_bytes
+      return(
+        render(
+          json: {
+            available: false,
+            errors: [I18n.t(:"user.username.long", count: User.username_length.end)],
+          },
+        )
+      )
+    end
     username = params[:username]&.unicode_normalize
 
     target_user = user_from_params_or_current_user
@@ -767,7 +778,8 @@ class UsersController < ApplicationController
       return fail_with("login.password_too_long")
     end
 
-    if params[:username].length > UsernameValidator::MAX_CHARS * 3
+    if params[:username].bytesize > UsernameValidator.max_input_bytes ||
+         params[:username].length > UsernameValidator::MAX_CHARS * 3
       message =
         User.new.errors.full_message(
           :username,

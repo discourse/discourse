@@ -1,12 +1,25 @@
 # frozen_string_literal: true
 
 class UserApiKey::DeviceAuth::Crypto
+  MAX_PUBLIC_KEY_BYTES = 4_096
+  MAX_RSA_BITS = UserApiKey::DeviceAuth::MAX_DEVICE_RSA_BITS
+  PUBLIC_KEY_PEM_PATTERN =
+    %r{\A-----BEGIN (?:RSA )?PUBLIC KEY-----\r?\n[A-Za-z0-9+/\r\n=]+\r?\n-----END (?:RSA )?PUBLIC KEY-----\z}
+
   def self.parse_public_key!(value)
     # OpenSSL::PKey::RSA.new(Integer) generates a keypair of that bit length
     # instead of parsing one, so only strings may reach it.
-    raise Discourse::InvalidParameters.new(:public_key) if !value.is_a?(String)
+    if !value.is_a?(String) || value.bytesize > MAX_PUBLIC_KEY_BYTES || !value.valid_encoding? ||
+         !PUBLIC_KEY_PEM_PATTERN.match?(value.strip)
+      raise Discourse::InvalidParameters.new(:public_key)
+    end
 
-    OpenSSL::PKey::RSA.new(value)
+    key = OpenSSL::PKey::RSA.new(value)
+    if !key.public? || key.private? || key.n.num_bits > MAX_RSA_BITS
+      raise Discourse::InvalidParameters.new(:public_key)
+    end
+
+    key
   rescue OpenSSL::PKey::RSAError, TypeError
     raise Discourse::InvalidParameters.new(:public_key)
   end

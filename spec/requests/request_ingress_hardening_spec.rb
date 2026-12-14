@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "zip"
+
 RSpec.describe "Request ingress and pre-decode hardening" do
   describe "Rack request envelope" do
     fab!(:user)
@@ -886,16 +888,22 @@ RSpec.describe "Request ingress and pre-decode hardening" do
         expect(response.status).to eq(200)
         expect(response.parsed_body["available"]).to eq(true)
 
+        get "/session/hp.json"
+        hp = response.parsed_body
+
         post "/u.json",
              params: {
                name: "Korean User",
                email: "nfd-korean@example.com",
                password: "supersecretpassword123",
+               password_confirmation: hp["value"],
+               challenge: hp["challenge"].reverse,
                username: nfd_korean,
              }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["success"]).to eq(true)
+        expect(User.find_by_username(nfd_korean.unicode_normalize)).to be_present
 
         Rails.application.routes.expects(:recognize_path).never
         get "/u/check_username.json", params: { username: "a" * 1000 }
@@ -904,11 +912,16 @@ RSpec.describe "Request ingress and pre-decode hardening" do
         expect(response.parsed_body["available"]).to eq(false)
         expect(response.parsed_body["errors"]).to be_present
 
+        get "/session/hp.json"
+        hp2 = response.parsed_body
+
         post "/u.json",
              params: {
                name: "Test User",
                email: "oversized-username@example.com",
                password: "supersecretpassword123",
+               password_confirmation: hp2["value"],
+               challenge: hp2["challenge"].reverse,
                username: "😀" * 170,
              }
 
@@ -999,6 +1012,7 @@ RSpec.describe "Request ingress and pre-decode hardening" do
       let(:long_filenames) { ["#{"a" * 3000}.txt", "#{"😀" * 500}.txt", "a.#{"b" * 2000}"] }
 
       it "returns a Content-Disposition header <= 1,600 bytes for long ASCII, multibyte, and oversized-extension local downloads" do
+        SiteSetting.authorized_extensions = "*"
         long_filenames.each do |filename|
           upload = Fabricate(:upload, original_filename: filename, extension: "txt")
           file_path = Discourse.store.path_for(upload)
