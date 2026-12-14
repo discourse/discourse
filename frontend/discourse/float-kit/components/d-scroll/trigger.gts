@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import {
-  type BehaviorHandler,
-  processBehavior,
+  type PressHandler,
+  processPress,
 } from "discourse/float-kit/lib/behavior-handler";
 import type {
   default as ScrollController,
@@ -17,7 +17,7 @@ interface TriggerArgs {
   /** Yield the click handler for a custom control. */
   asChild?: boolean;
   /** Customize focus and whether the action should run. */
-  onPress?: BehaviorHandler<"forceFocus" | "runAction", MouseEvent>;
+  onPress?: PressHandler;
   /** Handle a click that did not run a scroll action. */
   onClick?: (event: MouseEvent) => void;
 }
@@ -29,19 +29,7 @@ export default class DScrollTrigger extends Component<{
 }> {
   @action
   handleClick(event: MouseEvent) {
-    const behavior = processBehavior({
-      nativeEvent: event,
-      defaultBehavior: { forceFocus: true, runAction: true },
-      handler: this.args.onPress,
-    });
-
-    if (behavior.forceFocus) {
-      (event.currentTarget as HTMLElement | null)?.focus({
-        preventScroll: true,
-      });
-    }
-
-    if (behavior.runAction && this.#executeAction()) {
+    if (processPress(event, this.args.onPress) && this.#executeAction()) {
       return;
     }
 

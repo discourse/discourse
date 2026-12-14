@@ -51,3 +51,27 @@ export function processBehavior<
   handler(event);
   return result;
 }
+
+/** Overrides for a sheet or scroll trigger press. */
+export type PressHandler = BehaviorHandler<
+  "forceFocus" | "runAction",
+  MouseEvent
+>;
+
+/** Apply the trigger's focus policy and return whether to run its action. */
+export function processPress(event: MouseEvent, handler?: PressHandler) {
+  const { forceFocus, runAction } = processBehavior({
+    nativeEvent: event,
+    defaultBehavior: { forceFocus: true, runAction: true },
+    handler,
+  });
+
+  if (
+    forceFocus &&
+    (event.currentTarget instanceof HTMLElement ||
+      event.currentTarget instanceof SVGElement)
+  ) {
+    event.currentTarget.focus({ preventScroll: true });
+  }
+  return Boolean(runAction);
+}

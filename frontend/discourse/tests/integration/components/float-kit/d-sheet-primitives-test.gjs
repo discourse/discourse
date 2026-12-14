@@ -222,6 +222,30 @@ module(
       );
     });
 
+    test("Trigger can skip focus and the action while preserving onClick", async function (assert) {
+      const sheet = { stepToDetent: sinon.spy() };
+      const onClick = sinon.spy();
+      await render(
+        <template>
+          <DSheet.Trigger
+            @action={{hash type="step" detent=2}}
+            @onClick={{onClick}}
+            @onPress={{hash forceFocus=false runAction=false}}
+            @sheet={{sheet}}
+          >
+            Step
+          </DSheet.Trigger>
+        </template>
+      );
+
+      const trigger = find("button");
+      const focus = sinon.spy(trigger, "focus");
+      trigger.click();
+      assert.false(focus.called);
+      assert.false(sheet.stepToDetent.called);
+      assert.true(onClick.calledOnce);
+    });
+
     test("Trigger treats a null step detent as absent", async function (assert) {
       const sheet = {
         stepDown: sinon.spy(),

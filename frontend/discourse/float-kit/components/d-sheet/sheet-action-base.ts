@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import {
-  type BehaviorHandler,
-  processBehavior,
+  type PressHandler,
+  processPress,
 } from "discourse/float-kit/lib/behavior-handler";
 import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store";
 import type { OutletArgs } from "./types.ts";
@@ -17,7 +17,7 @@ interface ActionArgs extends Partial<OutletArgs> {
     | SheetAction
     | { type: SheetAction; detent?: number; direction?: "up" | "down" };
   /** Override focus or action handling for a press. */
-  onPress?: BehaviorHandler<"forceFocus" | "runAction", MouseEvent>;
+  onPress?: PressHandler;
   /** Called after the press has been handled. */
   onClick?: (event: MouseEvent) => void;
 }
@@ -30,19 +30,7 @@ export default class SheetActionBase extends Component<{
   @service declare sheetLayerStore: SheetLayerStore;
 
   handleClick = (event: MouseEvent) => {
-    const behavior = processBehavior({
-      nativeEvent: event,
-      defaultBehavior: { forceFocus: true, runAction: true },
-      handler: this.args.onPress,
-    });
-
-    if (behavior.forceFocus) {
-      (event.currentTarget as HTMLElement | null)?.focus({
-        preventScroll: true,
-      });
-    }
-
-    if (behavior.runAction) {
+    if (processPress(event, this.args.onPress)) {
       this.executeAction(event);
     }
 
@@ -91,10 +79,9 @@ export default class SheetActionBase extends Component<{
   }
 
   #step() {
-    const { detent, direction } = (this.args.action ?? {}) as {
-      detent?: number;
-      direction?: string;
-    };
+    const { action } = this.args;
+    const { detent, direction } =
+      action && typeof action === "object" ? action : {};
     if (detent != null) {
       this.sheet?.stepToDetent(detent);
     } else if (direction === "down") {
