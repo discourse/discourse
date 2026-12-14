@@ -119,6 +119,76 @@ describe "Composer - ProseMirror - code block previews" do
     expect(composer).to have_value("```mermaid\nhidden source\n```\n\nAppended text")
   end
 
+  def edit_preview_reply(markdown)
+    first_post = Fabricate(:post)
+    reply = Fabricate(:post, topic: first_post.topic, user: current_user, raw: markdown)
+    visit reply.url
+    PageObjects::Components::Post.new(reply.post_number).edit
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+  end
+
+  it "undoes a heading shortcut before selecting the preview above it" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow\n\nlater")
+    rich.find("p", exact_text: "below").execute_script(<<~JS)
+      this.closest(".ProseMirror").focus();
+      window.getSelection().collapse(this.firstChild, 0);
+    JS
+
+    composer.send_keys("# ")
+    expect(rich).to have_css("h1", exact_text: "below")
+
+    composer.send_keys(:backspace)
+    expect(rich).to have_css("p", exact_text: "# below")
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+  end
+
+  def select_preview_and_start_of_paragraph(direction)
+    rich.find("p", exact_text: "below").execute_script(<<~JS, direction.to_s)
+      const editor = this.closest(".ProseMirror");
+      editor.focus();
+      const preview = editor.querySelector(".composer-code-block-preview-node");
+      const before = [preview, 0];
+      const after = [this.firstChild, 3];
+      const [anchor, head] = arguments[0] === "forward" ? [before, after] : [after, before];
+      window.getSelection().setBaseAndExtent(...anchor, ...head);
+    JS
+  end
+
+  def expect_copied_preview_and_start_of_paragraph
+    cdp.write_clipboard("")
+    page.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "c"])
+    expect(cdp.read_clipboard).to eq("hidden source\n\nbel")
+  end
+
+  it "copies and deletes a forward range across the first preview" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow")
+    cdp.allow_clipboard
+    select_preview_and_start_of_paragraph(:forward)
+
+    expect_copied_preview_and_start_of_paragraph
+
+    page.send_keys(:delete)
+    expect(rich).to have_no_css(".test-code-block-preview")
+    expect(rich).to have_css("p", exact_text: "ow")
+  end
+
+  it "copies and backspaces a backward range across the first preview" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow")
+    cdp.allow_clipboard
+    select_preview_and_start_of_paragraph(:backward)
+
+    expect_copied_preview_and_start_of_paragraph
+
+    page.send_keys(:backspace)
+    expect(rich).to have_no_css(".test-code-block-preview")
+    expect(rich).to have_css("p", exact_text: "ow")
+
+    page.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+    expect(rich).to have_css("p", exact_text: "below")
+    expect_copied_preview_and_start_of_paragraph
+  end
+
   it "keeps a shift-click range selection out of the hidden source" do
     compose_preview_between_paragraphs
 

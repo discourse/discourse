@@ -1,6 +1,7 @@
 import { setBlockType, toggleMark } from "prosemirror-commands";
 import { GapCursor } from "prosemirror-gapcursor";
 import { highlightPlugin } from "prosemirror-highlightjs";
+import { undoInputRule } from "prosemirror-inputrules";
 import { schema as markdownSchema } from "prosemirror-markdown";
 import {
   NodeSelection,
@@ -14,6 +15,7 @@ import CodeBlockPreview from "discourse/components/composer/code-block-preview";
 import { registerPreviewNodeView } from "discourse/components/composer/preview-node-view";
 import { ensureHighlightJs } from "discourse/lib/highlight-syntax";
 import { createAiBadge } from "../lib/ai-badge.js";
+import BlockBoundarySelection from "../lib/block-boundary-selection.js";
 import GlimmerNodeView from "../lib/glimmer-node-view.js";
 import { getCodeFenceInfo } from "../lib/markdown-it.js";
 
@@ -487,22 +489,25 @@ function containedSelection(state, pins) {
     return NodeSelection.create(state.doc, head.pos);
   }
 
-  // an endpoint that fell inside moves out to the neighboring textblock. A
-  // boundary position resolves to the document, and TextSelection.between
-  // would send such an endpoint back into the block it just left, so each one
-  // is stepped away from the block explicitly.
+  const anchorDirection = selection.anchor <= selection.head ? -1 : 1;
+  const headDirection = -anchorDirection;
   const $anchor = anchor
-    ? outsideBlock(state, anchor, selection.anchor <= selection.head ? -1 : 1)
-    : state.doc.resolve(selection.anchor);
+    ? selectionEndpointOutsideBlock(state, anchor, anchorDirection)
+    : selection.$anchor;
   const $head = head
-    ? outsideBlock(state, head, selection.head < selection.anchor ? -1 : 1)
-    : state.doc.resolve(selection.head);
+    ? selectionEndpointOutsideBlock(state, head, headDirection)
+    : selection.$head;
 
-  if (!$anchor || !$head) {
-    return NodeSelection.create(state.doc, (head ?? anchor).pos);
-  }
+  return BlockBoundarySelection.between($anchor, $head);
+}
 
-  return TextSelection.between($anchor, $head);
+function selectionEndpointOutsideBlock(state, block, direction) {
+  return (
+    outsideBlock(state, block, direction) ??
+    state.doc.resolve(
+      direction < 0 ? block.pos : block.pos + block.node.nodeSize
+    )
+  );
 }
 
 // the nearest position outside `block` in `dir` that can hold a selection
@@ -629,6 +634,15 @@ function selectPreviewingNeighbor(dir) {
 
     return selectNeighborPreview(state, dispatch, dir);
   };
+}
+
+const selectPreviousPreview = selectPreviewingNeighbor(-1);
+
+function backspaceBeforePreview(state, dispatch) {
+  return (
+    selectPreviousPreview(state) &&
+    (undoInputRule(state, dispatch) || selectPreviousPreview(state, dispatch))
+  );
 }
 
 function horizontalArrowSelectsPreview(direction) {
@@ -1004,7 +1018,7 @@ const extension = {
   keymap: () => ({
     Tab: indentCodeBlock(),
     "Shift-Tab": indentCodeBlock(true),
-    Backspace: selectPreviewingNeighbor(-1),
+    Backspace: backspaceBeforePreview,
     Delete: selectPreviewingNeighbor(1),
     ArrowLeft: horizontalArrowSelectsPreview("left"),
     ArrowRight: horizontalArrowSelectsPreview("right"),
