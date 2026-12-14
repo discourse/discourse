@@ -6,16 +6,18 @@ class PushNotificationController < ApplicationController
   skip_before_action :preload_json
 
   def subscribe
-    with_authenticated_session do
-      token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
-      PushNotificationPusher.subscribe(
-        current_user,
-        push_params,
-        params[:send_confirmation],
-        user_auth_token_id: token_id,
-      )
-    end
-    render json: success_json
+    opt_in_id =
+      with_authenticated_session do
+        token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
+        PushNotificationPusher.subscribe(
+          current_user,
+          push_params,
+          params[:send_confirmation],
+          new_opt_in: params[:new_opt_in].to_s == "true",
+          user_auth_token_id: token_id,
+        )
+      end
+    render json: success_json.merge(opt_in_id:)
   end
 
   def renew
@@ -33,12 +35,16 @@ class PushNotificationController < ApplicationController
 
   def unsubscribe
     if params[:current_session] == "true"
-      # Renewal may have replaced the endpoint while the browser was opting out.
-      with_authenticated_session do
-        token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
-        current_user.push_subscriptions.where(user_auth_token_id: token_id).delete_all
-      end
-      return head :no_content
+      removed =
+        with_authenticated_session do
+          token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
+          PushNotificationPusher.unsubscribe_session(
+            current_user,
+            params[:opt_in_id],
+            user_auth_token_id: token_id,
+          )
+        end
+      return head(removed ? :no_content : :conflict)
     end
 
     PushSubscription.validate_endpoint!(push_params[:endpoint])

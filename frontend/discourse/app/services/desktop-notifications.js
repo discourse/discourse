@@ -12,11 +12,13 @@ import {
   isPushNotificationsEnabled,
   isPushNotificationsSupported,
   keyValueStore as pushNotificationKeyValueStore,
+  optInKey,
   pendingRestoreKey,
   register,
   subscribe as subscribePushNotification,
   unsubscribe as unsubscribePushNotification,
   userSubscriptionKey as pushNotificationUserSubscriptionKey,
+  withPushLock,
 } from "discourse/lib/push-notifications";
 import { i18n } from "discourse-i18n";
 
@@ -37,6 +39,7 @@ export default class DesktopNotificationsService extends Service {
   @tracked isEnabledBrowser = false;
   @tracked isEnabledPush = false;
 
+  #optInId;
   #workerEvents = new AbortController();
 
   #onWorkerMessage = (event) => {
@@ -54,7 +57,8 @@ export default class DesktopNotificationsService extends Service {
     this.isEnabledBrowser = this.isGrantedPermission
       ? keyValueStore.getItem("notifications-disabled") === ENABLED
       : false;
-    this.isEnabledPush = this.isGrantedPermission && this.#hasStoredPushChoice;
+    this.isEnabledPush =
+      this.isGrantedPermission && this.#storedPushChoice === SUBSCRIBED;
   }
 
   willDestroy() {
@@ -91,13 +95,16 @@ export default class DesktopNotificationsService extends Service {
   }
 
   get isSubscribed() {
-    if (!this.isEnabled) {
-      return false;
+    if (!this.isPushNotificationsPreferred) {
+      return this.isEnabledBrowser;
     }
 
-    return this.isPushNotificationsPreferred
-      ? this.isEnabledPush
-      : this.isEnabledBrowser;
+    // Another tab may have changed the choice while we waited for the lock.
+    const enabled = this.isEnabledPush;
+    const choice = this.#storedPushChoice;
+    return choice == null
+      ? enabled
+      : this.isGrantedPermission && choice === SUBSCRIBED;
   }
 
   get isPushNotificationsPreferred() {
@@ -108,12 +115,12 @@ export default class DesktopNotificationsService extends Service {
     );
   }
 
-  get #hasStoredPushChoice() {
+  get #storedPushChoice() {
     return this.currentUser
       ? pushNotificationKeyValueStore.getItem(
           pushNotificationUserSubscriptionKey(this.currentUser)
-        ) === SUBSCRIBED
-      : false;
+        )
+      : null;
   }
 
   async initializePush() {
@@ -126,21 +133,7 @@ export default class DesktopNotificationsService extends Service {
       }
     );
 
-    if (!isPushNotificationsEnabled(user)) {
-      if (!user.isInDoNotDisturb()) {
-        await unsubscribePushNotification(user);
-      }
-      return;
-    }
-
-    if (this.isGrantedPermission) {
-      await register(user, this.siteSettings.vapid_public_key_bytes);
-    } else if (
-      pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
-      "true"
-    ) {
-      pushNotificationKeyValueStore.remove(consentPromptDismissedKey);
-    }
+    await withPushLock(() => this.#restorePush(user));
   }
 
   shouldShowBrowserAlerts(user) {
@@ -178,23 +171,49 @@ export default class DesktopNotificationsService extends Service {
 
   @action
   async disable() {
-    this.setIsEnabledBrowser(false);
-    // the stored choice outlives a lost permission and would bring push back
-    if (this.isEnabledPush || this.#hasStoredPushChoice) {
-      await unsubscribePushNotification(
-        this.currentUser,
-        () => this.setIsEnabledPush(false),
-        { currentSession: true }
-      );
+    const choice = this.#storedPushChoice;
+    if (choice == null ? this.isEnabledPush : choice === SUBSCRIBED) {
+      try {
+        const removed = await unsubscribePushNotification(
+          this.currentUser,
+          () => this.setIsEnabledPush(false),
+          {
+            currentSession: true,
+            optInId:
+              choice == null
+                ? this.#optInId
+                : pushNotificationKeyValueStore.getItem(
+                    optInKey(this.currentUser)
+                  ),
+          }
+        );
+        if (!removed) {
+          return false;
+        }
+        this.#optInId = null;
+      } catch {
+        this.toasts.error({
+          duration: "short",
+          data: { message: i18n("user.desktop_notifications.disable_failed") },
+        });
+        return false;
+      }
     }
-
+    this.setIsEnabledBrowser(false);
     return true;
   }
 
   @action
   async enable() {
     if (this.isPushNotificationsPreferred) {
-      const subscribed = await subscribePushNotification(() => {
+      const subscribed = await subscribePushNotification((optInId) => {
+        this.#optInId = optInId;
+        if (optInId) {
+          pushNotificationKeyValueStore.setItem(
+            optInKey(this.currentUser),
+            optInId
+          );
+        }
         this.setIsEnabledPush(true);
       }, this.siteSettings.vapid_public_key_bytes);
 
@@ -218,6 +237,24 @@ export default class DesktopNotificationsService extends Service {
           return false;
         }
       });
+    }
+  }
+
+  async #restorePush(user) {
+    if (!isPushNotificationsEnabled(user)) {
+      if (!user.isInDoNotDisturb()) {
+        await unsubscribePushNotification(user);
+      }
+      return;
+    }
+
+    if (this.isGrantedPermission) {
+      await register(user, this.siteSettings.vapid_public_key_bytes);
+    } else if (
+      pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
+      "true"
+    ) {
+      pushNotificationKeyValueStore.remove(consentPromptDismissedKey);
     }
   }
 }

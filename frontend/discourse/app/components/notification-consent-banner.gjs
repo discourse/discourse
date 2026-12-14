@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import {
   consentPromptDismissedKey as userDismissedPromptKey,
   keyValueStore as pushNotificationKeyValueStore,
+  withPushLock,
 } from "discourse/lib/push-notifications";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
@@ -46,7 +47,7 @@ export default class NotificationConsentBanner extends Component {
 
   @action
   turnon() {
-    this.desktopNotifications.enable();
+    withPushLock(() => this.desktopNotifications.enable());
     this.setBannerDismissed(true);
   }
 

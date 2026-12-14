@@ -52,6 +52,56 @@ RSpec.describe PushNotificationController do
         expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
       end
 
+      it "preserves a newer opt-in when an earlier opt-out arrives late" do
+        post "/push_notifications/subscribe.json", params: { subscription:, new_opt_in: true }
+        first = response.parsed_body.fetch("opt_in_id")
+        post "/push_notifications/subscribe.json",
+             params: {
+               subscription: replacement,
+               new_opt_in: true,
+             }
+        expect(response.parsed_body.fetch("opt_in_id")).not_to eq(first)
+        expect(response).to have_http_status(:ok)
+
+        post "/push_notifications/unsubscribe.json",
+             params: {
+               current_session: "true",
+               opt_in_id: first,
+             }
+
+        expect(response).to have_http_status(:conflict)
+        expect(user.push_subscriptions.reload.sole.parsed_data["endpoint"]).to eq(
+          replacement[:endpoint],
+        )
+      end
+
+      it "preserves a newer opt-in on the same endpoint through resync and renewal" do
+        post "/push_notifications/subscribe.json", params: { subscription:, new_opt_in: true }
+        generation = response.parsed_body.fetch("opt_in_id")
+        expect(generation).to be_present
+        post "/push_notifications/subscribe.json",
+             params: {
+               subscription:,
+               send_confirmation: false,
+             }
+        expect(response.parsed_body.fetch("opt_in_id")).to eq(generation)
+        renew(replacement)
+
+        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
+        expect(response).to have_http_status(:conflict)
+        expect(user.push_subscriptions.reload.sole.parsed_data["endpoint"]).to eq(
+          replacement[:endpoint],
+        )
+
+        post "/push_notifications/unsubscribe.json",
+             params: {
+               current_session: "true",
+               opt_in_id: generation,
+             }
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to be_empty
+      end
+
       it "rejects a pending renewal after this login opted out without a browser endpoint" do
         post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
         expect(response).to have_http_status(:no_content)

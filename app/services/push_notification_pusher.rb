@@ -124,11 +124,27 @@ class PushNotificationPusher
     user.push_subscriptions.clear
   end
 
-  def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
+  def self.subscribe(
+    user,
+    push_params,
+    send_confirmation,
+    user_auth_token_id:,
+    new_opt_in: false,
+    opt_in_id: nil
+  )
     endpoint = push_params[:endpoint]
     PushSubscription.validate_endpoint!(endpoint)
     return if revoked_endpoint?(endpoint)
 
+    login = user.push_subscriptions.where(user_auth_token_id:)
+    if new_opt_in
+      opt_in_id = SecureRandom.uuid
+      # A browser login has a single active opt-in, even when its endpoint changes.
+      login.where.not(id: login.with_endpoint(endpoint).select(:id)).delete_all
+    else
+      opt_in_id ||= login.order(id: :desc).first&.opt_in_id
+    end
+    push_params = push_params.merge(opt_in_id:) if opt_in_id
     data = push_params.to_json
     raise Discourse::InvalidParameters.new(:subscription) if data.include?("\\u0000")
     matching = user.push_subscriptions.with_endpoint(endpoint).order(id: :desc).to_a
@@ -136,24 +152,34 @@ class PushNotificationPusher
     if existing = matching.shift
       PushSubscription.where(id: matching.map(&:id)).delete_all if matching.present?
       existing.update!(data:, user_auth_token_id:)
-      return
+      return opt_in_id
     end
 
     RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
     subscription = user.push_subscriptions.create!(data:, user_auth_token_id:)
     prune_subscriptions(user)
     DB.after_commit { confirm_subscription(user, subscription.id) } if send_confirmation == "true"
+    opt_in_id
   end
 
   def self.renew(user, old_endpoint, push_params, user_auth_token_id:)
     PushSubscription.validate_endpoint!(old_endpoint)
     old = user.push_subscriptions.where(user_auth_token_id:).with_endpoint(old_endpoint)
     # After expiry only an opted-in page can register again. The worker has no proof of ownership.
-    return unless old.lock.exists?
+    previous = old.lock.order(id: :desc).first
+    return unless previous
     return if revoked_endpoint?(push_params[:endpoint])
 
     old.delete_all if old_endpoint != push_params[:endpoint]
-    subscribe(user, push_params, false, user_auth_token_id:)
+    subscribe(user, push_params, false, user_auth_token_id:, opt_in_id: previous.opt_in_id)
+  end
+
+  def self.unsubscribe_session(user, opt_in_id, user_auth_token_id:)
+    login = user.push_subscriptions.where(user_auth_token_id:)
+    return false if login.any? { |subscription| subscription.opt_in_id != opt_in_id }
+
+    login.delete_all
+    true
   end
 
   def self.confirm_subscription(user, subscription_id)

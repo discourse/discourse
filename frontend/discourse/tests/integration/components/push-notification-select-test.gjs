@@ -18,6 +18,7 @@ class StubDesktopNotifications extends Service {
 
   disable() {
     this.isSubscribed = false;
+    return true;
   }
 }
 
@@ -101,6 +102,26 @@ module("Integration | Component | push-notification-select", function (hooks) {
 
     assert.false(this.desktopNotifications.isSubscribed);
     assert.strictEqual(this.model.user_option.push_notification_level, "none");
+  });
+
+  test("an unsuccessful opt-out does not save none", async function (assert) {
+    this.desktopNotifications.isSubscribed = true;
+    this.desktopNotifications.disable = () => false;
+    await render(
+      <template><PushNotificationSelect @model={{this.model}} /></template>
+    );
+    await selectKit(".push-notification-select").expand();
+    await selectKit(".push-notification-select").selectRowByValue("none");
+    assert.strictEqual(
+      this.model.savedFields,
+      null,
+      "the stored preference is untouched"
+    );
+    assert.strictEqual(
+      this.model.user_option.push_notification_level,
+      "all",
+      "the previous level remains selected"
+    );
   });
 
   test("selecting a level subscribes, stores it, and reflects it in the header", async function (assert) {

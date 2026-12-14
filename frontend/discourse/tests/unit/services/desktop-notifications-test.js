@@ -6,6 +6,7 @@ import { context } from "discourse/lib/desktop-notifications";
 import KeyValueStore from "discourse/lib/key-value-store";
 import {
   keyValueStore,
+  optInKey,
   pendingRestoreKey,
   register,
   userSubscriptionKey,
@@ -25,6 +26,7 @@ module("Unit | Service | desktop-notifications", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    keyValueStore.remove(optInKey(this.user));
     keyValueStore.remove(pendingRestoreKey(this.user));
     keyValueStore.remove(userSubscriptionKey(this.user));
   });
@@ -192,6 +194,159 @@ module("Unit | Service | desktop-notifications", function (hooks) {
       "opt-out reaches the server during rotation"
     );
     assert.false(service.isEnabledPush, "push stays off");
+  });
+
+  test("a queued change of level needs to re-enable push after another tab opts out", function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const service = this.owner.lookup("service:desktop-notifications");
+    service.siteSettings.enable_desktop_push_notifications = true;
+
+    assert.true(service.isSubscribed, "this tab starts subscribed");
+    keyValueStore.setItem(userSubscriptionKey(this.user), "false");
+    assert.false(
+      service.isSubscribed,
+      "the other tab's opt-out takes precedence"
+    );
+  });
+
+  for (const [scenario, hasStorage] of [
+    ["without local storage", false],
+    ["after another tab restores an expired registration without an ID", true],
+  ]) {
+    test(`push can be disabled ${scenario}`, async function (assert) {
+      sinon.stub(Notification, "permission").get(() => "granted");
+      sinon
+        .stub(navigator.serviceWorker, "controller")
+        .get(() => ({ state: "activated" }));
+      if (!hasStorage) {
+        sinon.stub(keyValueStore, "setItem");
+        sinon.stub(keyValueStore, "getItem").returns(null);
+      }
+      const subscription = {
+        toJSON: () => ({ endpoint: "existing" }),
+        unsubscribe: sinon.stub().resolves(true),
+      };
+      const pushManager = {
+        subscribe: sinon.stub().resolves(subscription),
+        getSubscription: sinon.stub().resolves(subscription),
+      };
+      sinon
+        .stub(navigator.serviceWorker, "ready")
+        .get(() => Promise.resolve({ pushManager }));
+      const service = this.owner.lookup("service:desktop-notifications");
+      service.siteSettings.enable_desktop_push_notifications = true;
+      service.siteSettings.vapid_public_key_bytes = "1|2|3";
+      pretender.post("/push_notifications/subscribe", (request) => {
+        assert.strictEqual(
+          parsePostData(request.requestBody).new_opt_in,
+          "true",
+          "explicit enable starts a new opt-in"
+        );
+        return response({ success: "OK", opt_in_id: "confirmed" });
+      });
+      pretender.post("/push_notifications/unsubscribe", (request) => {
+        assert.strictEqual(
+          parsePostData(request.requestBody).opt_in_id,
+          hasStorage ? undefined : "confirmed",
+          "opt-out targets the confirmed registration"
+        );
+        return response(204);
+      });
+      assert.true(await service.enable(), "enable succeeds");
+      assert.true(service.isSubscribed, "push is enabled");
+      assert.strictEqual(
+        keyValueStore.getItem(optInKey(this.user)),
+        hasStorage ? "confirmed" : null,
+        "the ID is shared when storage is available"
+      );
+      keyValueStore.remove(optInKey(this.user));
+      assert.true(await service.disable(), "disable succeeds");
+      assert.true(
+        subscription.unsubscribe.calledOnce,
+        "browser cleanup completes"
+      );
+    });
+  }
+
+  test("a failed opt-out leaves the subscription and preferences available for retry", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const subscription = { unsubscribe: sinon.stub().resolves(true) };
+    const pushManager = {
+      getSubscription: sinon.stub().resolves(subscription),
+    };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    const service = this.owner.lookup("service:desktop-notifications");
+    service.setIsEnabledBrowser(true);
+    pretender.post("/push_notifications/unsubscribe", () => response(503, {}));
+
+    assert.false(
+      await service.disable(),
+      "the server did not confirm the opt-out"
+    );
+    assert.strictEqual(
+      service.toasts.activeToasts.length,
+      1,
+      "the failure is visible"
+    );
+    assert.true(service.isEnabledPush, "the toggle stays on");
+    assert.true(
+      service.isEnabledBrowser,
+      "the browser preference is preserved"
+    );
+    assert.strictEqual(
+      keyValueStore.getItem(userSubscriptionKey(this.user)),
+      "subscribed",
+      "boot keeps the last confirmed choice"
+    );
+    assert.true(
+      subscription.unsubscribe.notCalled,
+      "the browser can still deliver"
+    );
+
+    pretender.post("/push_notifications/unsubscribe", () => response(204));
+    assert.true(await service.disable(), "retry succeeds");
+    assert.true(
+      subscription.unsubscribe.calledOnce,
+      "only the confirmed opt-out removes the subscription"
+    );
+    assert.false(service.isEnabledPush, "the toggle turns off");
+  });
+
+  test("a delayed opt-out response cannot clear a newer opt-in", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const subscription = { unsubscribe: sinon.stub().resolves(true) };
+    const pushManager = {
+      getSubscription: sinon.stub().resolves(subscription),
+    };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    const service = this.owner.lookup("service:desktop-notifications");
+    pretender.post("/push_notifications/unsubscribe", () => {
+      keyValueStore.setItem(optInKey(this.user), "newer");
+      return response(204);
+    });
+    assert.false(await service.disable(), "the newer choice wins");
+    assert.true(
+      subscription.unsubscribe.notCalled,
+      "the new subscription survives"
+    );
+    assert.strictEqual(
+      keyValueStore.getItem(userSubscriptionKey(this.user)),
+      "subscribed",
+      "push stays enabled"
+    );
   });
 
   test("a dropped subscription recovers even when the tab opens during Do Not Disturb", async function (assert) {

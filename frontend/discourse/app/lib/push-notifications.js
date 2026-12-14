@@ -13,12 +13,25 @@ export function pendingRestoreKey(user) {
   return `pending-restore-${user.get("id")}`;
 }
 
+export function optInKey(user) {
+  return `opt-in-${user.get("id")}`;
+}
+
+// The lock covers browser mutations across tabs. The server also checks the opt-in
+// ID because requests can outlive the tab that held the lock.
+export function withPushLock(callback) {
+  return navigator.locks
+    ? navigator.locks.request("discourse-push-subscription", callback)
+    : callback();
+}
+
 function sendSubscriptionToServer(subscription, sendConfirmation) {
   return ajax("/push_notifications/subscribe", {
     type: "POST",
     data: {
       subscription: subscription.toJSON(),
       send_confirmation: sendConfirmation,
+      new_opt_in: sendConfirmation,
     },
   });
 }
@@ -69,6 +82,19 @@ function pushSubscriptionOptions(applicationServerKey) {
   };
 }
 
+async function resync(user, subscription) {
+  const { opt_in_id: optInId } = await sendSubscriptionToServer(
+    subscription,
+    false
+  );
+  if (optInId) {
+    keyValueStore.setItem(optInKey(user), optInId);
+  } else {
+    keyValueStore.remove(optInKey(user));
+  }
+  keyValueStore.remove(pendingRestoreKey(user));
+}
+
 export function register(user, applicationServerKey) {
   if (!isPushNotificationsSupported()) {
     return;
@@ -98,8 +124,7 @@ export function register(user, applicationServerKey) {
       const pendingKey = pendingRestoreKey(user);
       if (subscription && !isRevoked(subscription)) {
         try {
-          await sendSubscriptionToServer(subscription, false);
-          keyValueStore.remove(pendingKey);
+          await resync(user, subscription);
           return true;
         } catch (e) {
           // eslint-disable-next-line no-console
@@ -132,8 +157,7 @@ export function register(user, applicationServerKey) {
         }
 
         // the new endpoint delivers nothing until the server knows it
-        await sendSubscriptionToServer(subscription, false);
-        keyValueStore.remove(pendingKey);
+        await resync(user, subscription);
         return true;
       } catch (e) {
         // eslint-disable-next-line no-console
@@ -158,9 +182,12 @@ export function subscribe(callback, applicationServerKey) {
           return false;
         }
 
-        await sendSubscriptionToServer(subscription, true);
+        const { opt_in_id: optInId } = await sendSubscriptionToServer(
+          subscription,
+          true
+        );
         if (callback) {
-          callback();
+          callback(optInId);
         }
         return true;
       })
@@ -194,46 +221,51 @@ export async function getCurrentPushSubscription() {
 export async function unsubscribe(
   user,
   callback,
-  { currentSession = false } = {}
+  { currentSession = false, optInId } = {}
 ) {
   const supported = isPushNotificationsSupported();
   if (!supported && !currentSession) {
     return;
   }
 
-  keyValueStore.remove(pendingRestoreKey(user));
-  keyValueStore.setItem(userSubscriptionKey(user), "");
-
-  const cleanup = supported && unsubscribeBrowser(currentSession);
+  const storedId = keyValueStore.getItem(optInKey(user));
   if (currentSession) {
-    // The worker may be renewing push while getSubscription() returns null.
+    // A renewal can replace the endpoint, but only a new opt-in changes this ID.
     await ajax("/push_notifications/unsubscribe", {
       type: "POST",
-      data: { current_session: true },
+      data: { current_session: true, ...(optInId && { opt_in_id: optInId }) },
     });
   }
-  await cleanup;
+
+  if (supported) {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (storedId !== keyValueStore.getItem(optInKey(user))) {
+        return false;
+      }
+      if (
+        subscription &&
+        (await subscription.unsubscribe()) &&
+        !currentSession
+      ) {
+        await ajax("/push_notifications/unsubscribe", {
+          type: "POST",
+          data: { subscription: subscription.toJSON() },
+        });
+      }
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error(e);
+    }
+  }
+
+  if (storedId !== keyValueStore.getItem(optInKey(user))) {
+    return false;
+  }
+  keyValueStore.remove(optInKey(user));
+  keyValueStore.remove(pendingRestoreKey(user));
+  keyValueStore.setItem(userSubscriptionKey(user), "");
   callback?.();
   return true;
-}
-
-async function unsubscribeBrowser(currentSession) {
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      return;
-    }
-
-    const removed = await subscription.unsubscribe();
-    if (removed && !currentSession) {
-      await ajax("/push_notifications/unsubscribe", {
-        type: "POST",
-        data: { subscription: subscription.toJSON() },
-      });
-    }
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error(e);
-  }
 }
