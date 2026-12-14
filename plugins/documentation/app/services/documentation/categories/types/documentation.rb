@@ -23,7 +23,7 @@ module Documentation
           end
 
           def visible?
-            SiteSetting.documentation_index_editor
+            SiteSetting.documentation_index_editor && (plugin_enabled? || !globally_configured?)
           end
 
           alias_method :available?, :visible?
@@ -143,9 +143,13 @@ module Documentation
 
           private
 
+          def globally_configured?
+            SiteSetting.shadowed_settings.include?(:documentation_enabled)
+          end
+
           def activation_confirmed?
             return false unless plugin_enabled?
-            return true if SiteSetting.shadowed_settings.include?(:documentation_enabled)
+            return true if globally_configured?
 
             # The process cache can reflect another admin's uncommitted activation.
             setting = SiteSetting.provider.find(:documentation_enabled)

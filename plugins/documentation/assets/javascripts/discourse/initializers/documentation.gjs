@@ -1,8 +1,6 @@
 import { schedule } from "@ember/runloop";
-import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import DiscourseURL, { searchParamsFromPath } from "discourse/lib/url";
-import { ID_CONSTRAINT } from "discourse/models/topic";
+import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 import ComposerSidebarPlacement from "../components/composer-sidebar-placement.gjs";
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
@@ -18,29 +16,6 @@ import {
   inDocSimpleMode,
 } from "../lib/simple-mode.js";
 import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
-
-function localHomepageUrl(homepage, router, params, anchor) {
-  // Ember can drop query parameters the destination route doesn't declare.
-  if (!homepage || params.size || homepage.includes("?")) {
-    return;
-  }
-
-  const target = URL.parse(getURL(homepage), window.location.origin);
-  if (
-    target?.origin !== window.location.origin ||
-    !target.pathname.startsWith(router.rootURL)
-  ) {
-    return;
-  }
-
-  const route = router.recognize(target.pathname);
-  if (route && route.name !== "unknown") {
-    if (anchor) {
-      target.hash = anchor;
-    }
-    return target.href;
-  }
-}
 
 export default {
   name: "documentation",
@@ -60,69 +35,6 @@ export default {
 
       if (!siteSettings.documentation_enabled) {
         return;
-      }
-
-      const docsPath = container.lookup("service:site").docs_legacy_path;
-      if (docsPath) {
-        // Match site-specific paths after Ember's navigation guards run.
-        const legacyPaths = new Set([`/${docsPath}`, "/knowledge-explorer"]);
-        api.modifyClass(
-          "route:unknown",
-          (Superclass) =>
-            class extends Superclass {
-              async beforeModel(transition) {
-                const url = transition.intent.url;
-                const path = url?.split(/[?#]/, 1)[0].replace(/\/$/, "");
-                if (!transition.from || !legacyPaths.has(path)) {
-                  return super.beforeModel(...arguments);
-                }
-
-                const anchor = transition._discourse_anchor;
-                const hash = anchor ? `#${anchor}` : "";
-                transition.abort();
-
-                const params = searchParamsFromPath(url);
-                const topicId = params.get("topic");
-                params.delete("topic");
-                if (ID_CONSTRAINT.test(topicId)) {
-                  const query = params.size ? `?${params}` : "";
-                  DiscourseURL.routeTo(`/t/topic/${topicId}${query}${hash}`);
-                  return;
-                }
-
-                const homepage =
-                  !topicId &&
-                  localHomepageUrl(
-                    siteSettings.documentation_homepage,
-                    this.router,
-                    params,
-                    anchor
-                  );
-                if (homepage) {
-                  DiscourseURL.routeTo(homepage);
-                  return;
-                }
-
-                const { model, hasFormTemplate } = container.lookup("service:composer");
-                // Drafts omit form answers, and anyDirty skips translated titles.
-                if (
-                  hasFormTemplate ||
-                  (model && !model.canSaveDraft && (model.anyDirty || model.titleDirty))
-                ) {
-                  const dialog = container.lookup("service:dialog");
-                  const confirmed = await dialog.deleteConfirm({
-                    message: i18n("post.cancel_composer.confirm_edit"),
-                    confirmButtonLabel: "post.cancel_composer.discard_edit",
-                  });
-                  if (!confirmed) {
-                    return;
-                  }
-                }
-
-                DiscourseURL.redirectTo(`${url}${hash}`);
-              }
-            }
-        );
       }
 
       const currentUser = api.getCurrentUser();

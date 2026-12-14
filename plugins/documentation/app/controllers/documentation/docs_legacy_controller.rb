@@ -7,22 +7,19 @@ module ::Documentation
     skip_before_action :check_xhr, only: %i[redirect_url]
 
     def redirect_url
-      if params[:topic].present?
-        topic = Topic.find_by(id: params[:topic].to_i)
-        begin
-          guardian.ensure_can_see!(topic)
-        rescue Discourse::InvalidAccess => ex
-          raise(SiteSetting.detailed_404 ? ex : Discourse::NotFound)
-        end
+      return redirect_to_homepage if params[:topic].blank?
+      raise Discourse::NotFound unless params[:topic].to_s.match?(/\A\d+\z/)
 
-        url = topic.relative_url
-        url += ".json" if request.format.json?
-
-        redirect_to "#{url}#{prepare_url_query_params}"
-        return
+      topic = Topic.find_by(id: params[:topic])
+      begin
+        guardian.ensure_can_see!(topic)
+      rescue Discourse::InvalidAccess => ex
+        raise(SiteSetting.detailed_404 ? ex : Discourse::NotFound)
       end
 
-      redirect_to_homepage
+      url = topic.relative_url
+      url += ".json" if request.format.json?
+      redirect_to with_query_params(url)
     end
 
     private
@@ -40,14 +37,16 @@ module ::Documentation
         end
       end
 
-      redirect_to "#{homepage}#{prepare_url_query_params}", allow_other_host:
+      redirect_to with_query_params(homepage), allow_other_host:
     end
 
-    def prepare_url_query_params
+    def with_query_params(url)
       query_parameters = request.query_parameters.except(:topic)
-      return "" if query_parameters.empty?
+      return url if query_parameters.empty?
 
-      "?#{Rack::Utils.build_nested_query(query_parameters)}"
+      base, marker, fragment = url.partition("#")
+      separator = base.include?("?") ? "&" : "?"
+      "#{base}#{separator}#{Rack::Utils.build_nested_query(query_parameters)}#{marker}#{fragment}"
     end
   end
 end

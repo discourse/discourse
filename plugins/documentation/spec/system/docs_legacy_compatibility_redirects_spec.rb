@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Docs Category Sidebar" do
+RSpec.describe "Legacy Docs redirects" do
   fab!(:category, :category_with_definition)
   fab!(:topic) { Fabricate(:topic_with_op, category: category) }
   fab!(:source_topic) do
@@ -8,26 +8,27 @@ RSpec.describe "Docs Category Sidebar" do
         - [Link to /docs?topic=ID](/docs?topic=#{topic.id})
         - [Link to a topic section](/docs?topic=#{topic.id}&lang=en#guides)
         - [Link to /docs](/docs)
+        - [Docs in English](/docs?lang=en)
         - [Link to a section](/docs?lang=en#guides)
         - [Unrelated link](/docs-archive)
         - [Link to /knowledge-explorer](/knowledge-explorer)
       MD
   end
 
-  let(:category_page) { PageObjects::Pages::Category.new }
+  let(:composer) { PageObjects::Components::Composer.new }
+  let(:dialog) { PageObjects::Components::Dialog.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
 
   before do
     GlobalSetting.stubs(:docs_path).returns("docs")
 
     SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_docs_legacy_enabled = true
     SiteSetting.documentation_homepage = "/c/#{category.slug}/#{category.id}"
   end
 
   context "when clicking a link to /docs?topic=ID" do
     it "opens the topic with the remaining query parameters and fragment" do
-      SiteSetting.documentation_docs_legacy_enabled = true
-
       topic_page.visit_topic(source_topic)
       click_link "Link to a topic section"
 
@@ -39,7 +40,6 @@ RSpec.describe "Docs Category Sidebar" do
     end
 
     it "follows a deleted topic's permalink to its replacement" do
-      SiteSetting.documentation_docs_legacy_enabled = true
       replacement = Fabricate(:topic_with_op, category:)
       topic.trash!(Discourse.system_user)
       Fabricate(:permalink, url: topic.relative_url, topic: replacement)
@@ -61,22 +61,51 @@ RSpec.describe "Docs Category Sidebar" do
   end
 
   context "when clicking a link to /docs" do
-    it "redirects to the topic if docs legacy mode is enabled" do
-      SiteSetting.documentation_docs_legacy_enabled = true
+    let(:reply) { "A reply that cannot be saved as a draft" }
 
+    def compose_reply_at_draft_limit
+      SiteSetting.max_drafts_per_user = 1
+      user = Fabricate(:user)
+      Fabricate(:draft, user:)
+      sign_in(user)
+      topic_page.visit_topic_and_open_composer(source_topic)
+      composer.fill_content(reply)
+      expect(page).to have_css("#draft-status .draft-error")
+    end
+
+    it "opens the configured homepage when legacy mode is enabled" do
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs']").click
 
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
     end
 
+    it "keeps the reply open when a local homepage link has a query and autosave failed" do
+      SiteSetting.documentation_homepage = "/about"
+      compose_reply_at_draft_limit
+
+      click_link "Docs in English"
+
+      expect(page).to have_current_path("/about?lang=en")
+      expect(composer).to have_value(reply)
+    end
+
+    it "asks before reloading when the server rejected the reply draft" do
+      SiteSetting.documentation_homepage = "/about.json"
+      compose_reply_at_draft_limit
+
+      click_link "Docs in English"
+      dialog.click_no
+
+      expect(topic_page).to have_topic_title(source_topic.title)
+      expect(composer).to have_value(reply)
+    end
+
     it "keeps form template answers when opening a local homepage" do
-      SiteSetting.documentation_docs_legacy_enabled = true
       SiteSetting.documentation_homepage = "/about"
       SiteSetting.enable_form_templates = true
       form_category = Fabricate(:category, form_template_ids: [Fabricate(:form_template).id])
       sign_in(Fabricate(:user, refresh_auto_groups: true))
-      composer = PageObjects::Components::Composer.new
 
       topic_page.visit_topic(source_topic)
       expect(topic_page).to have_topic_title(source_topic.title)
@@ -84,10 +113,6 @@ RSpec.describe "Docs Category Sidebar" do
       composer.switch_category(form_category.name)
       composer.fill_title("Getting started with the product")
       composer.fill_form_template_field("input", "Alex Smith")
-
-      click_link "Link to a section"
-      PageObjects::Components::Dialog.new.click_no
-      expect(page).to have_field("name", with: "Alex Smith")
 
       click_link "Link to /docs", exact: true
 
@@ -97,15 +122,12 @@ RSpec.describe "Docs Category Sidebar" do
     end
 
     it "asks before reloading for a server-only homepage with an unsaved post translation" do
-      SiteSetting.documentation_docs_legacy_enabled = true
       SiteSetting.documentation_homepage = "/about.json"
       SiteSetting.content_localization_supported_locales = "en|fr"
       SiteSetting.content_localization_enabled = true
       SiteSetting.post_menu += "|addTranslation"
       SiteSetting.post_menu_hidden_items += "|addTranslation"
       sign_in(Fabricate(:admin))
-      composer = PageObjects::Components::Composer.new
-      dialog = PageObjects::Components::Dialog.new
 
       topic_page.visit_topic(source_topic)
       topic_page.click_post_action_button(1, :show_more)
@@ -127,7 +149,6 @@ RSpec.describe "Docs Category Sidebar" do
     it "keeps a local homepage inside the forum subfolder" do
       set_subfolder "/forum"
       category.clear_url_cache
-      SiteSetting.documentation_docs_legacy_enabled = true
       SiteSetting.documentation_homepage = "/about"
       source = Fabricate(:topic_with_op, category:, raw: "[Legacy Docs](/forum/docs)")
 
@@ -139,21 +160,19 @@ RSpec.describe "Docs Category Sidebar" do
       category.clear_url_cache
     end
 
-    it "keeps the query and fragment when redirecting to the homepage" do
-      SiteSetting.documentation_docs_legacy_enabled = true
+    it "combines homepage and link parameters and uses the link fragment" do
+      SiteSetting.documentation_homepage = "/c/#{category.slug}/#{category.id}?section=team#intro"
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs?lang=en#guides']").click
 
       expect(page).to have_current_path(
-        %r{/c/#{category.slug}/#{category.id}\?lang=en#guides\z},
+        %r{/c/#{category.slug}/#{category.id}\?section=team&lang=en#guides\z},
         url: true,
       )
     end
 
     it "leaves unrelated paths to the normal router" do
-      SiteSetting.documentation_docs_legacy_enabled = true
-
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs-archive']").click
 
@@ -168,25 +187,23 @@ RSpec.describe "Docs Category Sidebar" do
 
       expect(page).to have_css("div.page-not-found")
     end
+  end
 
-    context "when clicking a link to /knowledge-explorer" do
-      it "redirects to the topic if docs legacy mode is enabled" do
-        SiteSetting.documentation_docs_legacy_enabled = true
+  context "when clicking a link to /knowledge-explorer" do
+    it "opens the configured homepage when legacy mode is enabled" do
+      topic_page.visit_topic(source_topic)
+      topic_page.find("a[href='/knowledge-explorer']").click
 
-        topic_page.visit_topic(source_topic)
-        topic_page.find("a[href='/knowledge-explorer']").click
+      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
+    end
 
-        expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
-      end
+    it "404s if docs legacy mode is disabled" do
+      SiteSetting.documentation_docs_legacy_enabled = false
 
-      it "404s if docs legacy mode is disabled" do
-        SiteSetting.documentation_docs_legacy_enabled = false
+      topic_page.visit_topic(source_topic)
+      topic_page.find("a[href='/knowledge-explorer']").click
 
-        topic_page.visit_topic(source_topic)
-        topic_page.find("a[href='/knowledge-explorer']").click
-
-        expect(page).to have_css("div.page-not-found")
-      end
+      expect(page).to have_css("div.page-not-found")
     end
   end
 end

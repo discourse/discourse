@@ -10,7 +10,7 @@
 enabled_site_setting :documentation_enabled
 
 load_assets_when_disabled do |request|
-  SiteSetting.documentation_index_editor && AdminConstraint.new.matches?(request)
+  Documentation::Categories::Types::Documentation.visible? && AdminConstraint.new.matches?(request)
 end
 
 register_asset "stylesheets/common.scss"
