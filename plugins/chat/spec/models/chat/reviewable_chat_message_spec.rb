@@ -66,7 +66,22 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
       notice = Topic.find_by!(title: "Flagged chat message removed by staff")
       cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
       link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
-      expect(link&.[]("href")).to end_with("#{chat_channel.relative_url}/#{chat_message.id}")
+      expect(link&.[]("href")).to end_with("/chat/c/-/#{chat_channel.id}/#{chat_message.id}")
+    end
+
+    it "links to the channel when a removed reply's thread is unavailable" do
+      Jobs.run_immediately!
+      chat_channel.update!(threading_enabled: true)
+      thread = Fabricate(:chat_thread, channel: chat_channel)
+      chat_message.update!(thread:)
+      thread.original_message.trash!(moderator)
+
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
+      expect(link&.[]("href")).to end_with("/chat/c/-/#{chat_channel.id}")
     end
 
     it "suspends the author and deletes the flagged message" do

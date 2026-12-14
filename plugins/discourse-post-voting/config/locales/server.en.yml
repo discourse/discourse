@@ -3,10 +3,11 @@ en:
     flagged_voting_comment_removed:
       title: "Flagged comment removed by staff"
       subject_template: "Flagged comment removed by staff"
+      comment_reference: "your comment"
       text_body_template: |
         Hello,
 
-        This is an automated message from %{site_name} to let you know that [your comment](%{context_url}) was removed.
+        This is an automated message from %{site_name} to let you know that %{comment_reference} was removed.
 
         %{flag_reason}
 

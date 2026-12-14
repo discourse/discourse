@@ -108,6 +108,22 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
       expect(link&.[]("href")).to end_with(topic.relative_url)
     end
 
+    it "sends the removal and appeal notice without a link to a restricted topic" do
+      Jobs.run_immediately!
+      enable_dsa_reporting
+      SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+      expect(reviewable.reload.perform(admin, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged comment removed by staff")
+      expect(notice.allowed_users).to include(comment_poster)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.text).to include("your comment was removed")
+      expect(cooked.css("a").map(&:text)).not_to include("your comment")
+      expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
+    end
+
     it "suspends the author and deletes the flagged comment" do
       reviewable.update!(target_created_by: comment_poster)
 

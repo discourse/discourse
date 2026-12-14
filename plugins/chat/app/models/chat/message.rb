@@ -431,16 +431,20 @@ module Chat
     end
 
     def removal_notice_url
-      return "#{chat_channel.url}/#{id}" if thread_om?
+      return full_url unless in_thread?
+
+      channel_url = "#{Discourse.base_url_no_prefix}#{channel_path}"
+      return "#{channel_url}/#{id}" if thread_om?
+      return channel_url unless thread && user.guardian.can_see_chat_thread?(thread)
 
       full_url
     end
 
     def url
       if in_thread?
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/t/#{thread_id}/#{id}"
+        "#{channel_path}/t/#{thread_id}/#{id}"
       else
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/#{id}"
+        "#{channel_path}/#{id}"
       end
     end
 
@@ -476,6 +480,10 @@ module Chat
     end
 
     private
+
+    def channel_path
+      "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}"
+    end
 
     def upload_filename_excerpt
       ERB::Util.html_escape(uploads.first.original_filename.truncate(EXCERPT_LENGTH, omission: ""))

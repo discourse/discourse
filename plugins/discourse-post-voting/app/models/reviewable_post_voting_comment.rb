@@ -149,17 +149,32 @@ class ReviewablePostVotingComment < Reviewable
   private
 
   def notify_comment_removal(performed_by:, args:)
+    user = comment_creator
     notify_content_removal(
       performed_by:,
       args:,
-      user: comment_creator,
+      user:,
       message_type: "flagged_voting_comment_removed",
       content_type: :comment,
     ) do
       context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
       next if context_topic.blank? || context_topic.trashed?
 
-      { flagged_post_raw_content: comment.raw, context_url: post&.full_url || context_topic.url }
+      guardian = user.guardian
+      context_url =
+        if guardian.can_see?(post)
+          post.full_url
+        elsif guardian.can_see?(context_topic)
+          context_topic.url
+        end
+      comment_reference =
+        I18n.t(
+          "system_messages.flagged_voting_comment_removed.comment_reference",
+          locale: user.effective_locale,
+        )
+      comment_reference = "[#{comment_reference}](#{context_url})" if context_url
+
+      { flagged_post_raw_content: comment.raw, comment_reference: }
     end
   end
 
