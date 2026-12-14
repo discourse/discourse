@@ -93,7 +93,7 @@ module("Integration | Component | TopicAssignments", function (hooks) {
     );
   });
 
-  test("adds a group alongside a user and rejects a second group", async function (assert) {
+  test("adds multiple groups alongside a user", async function (assert) {
     pretender.get("/assign/search", () =>
       response({
         users: [],
@@ -133,17 +133,14 @@ module("Integration | Component | TopicAssignments", function (hooks) {
     await chooser.selectRowByValue("reviewers");
     assert
       .dom(".topic-assignments-editor__row")
-      .exists({ count: 2 }, "a second group is rejected");
-    assert
-      .form()
-      .hasErrors(
-        { assignee: "Only one group can be assigned to a topic." },
-        "the group restriction is explained"
-      );
-    assert.strictEqual(
-      saved,
-      undefined,
-      "the invalid draft has not been submitted"
+      .exists({ count: 3 }, "both groups can accompany the user");
+    await formKit().submit();
+    assert.deepEqual(
+      saved.assignments.map(
+        (assignment) => assignment.username || assignment.group_name
+      ),
+      ["martin", "editors", "reviewers"],
+      "the submitted collection includes both groups and the user"
     );
   });
 });

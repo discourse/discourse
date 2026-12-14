@@ -92,13 +92,96 @@ RSpec.describe DiscourseAssign::Assignments::Replace do
       fab!(:first_group) { Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone]) }
       fab!(:second_group) { Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone]) }
 
-      let(:assignments) { [{ group_name: first_group.name }, { group_name: second_group.name }] }
+      let(:assignments) do
+        [
+          { group_name: first_group.name, note: "Review the references", status: "New" },
+          { group_name: second_group.name, note: "Check the release", status: "Done" },
+        ]
+      end
 
-      before { SiteSetting.assign_allowed_on_groups += "|#{first_group.id}|#{second_group.id}" }
+      before do
+        SiteSetting.assign_allowed_on_groups += "|#{first_group.id}|#{second_group.id}"
+        SiteSetting.enable_assign_status = true
+        SiteSetting.assign_statuses = "New|Done"
+      end
 
-      it "rejects the complete set" do
+      it "persists each group's details and notifies shared members once" do
+        Jobs.run_immediately!
+        first_group.add(first_assignee)
+        second_group.add(first_assignee)
+
+        expect(result).to run_successfully
+        expect(topic.assignments.active.pluck(:assigned_to_id, :note, :status)).to contain_exactly(
+          [first_group.id, "Review the references", "New"],
+          [second_group.id, "Check the release", "Done"],
+        )
+        expect(first_assignee.notifications.assigned.where(topic_id: topic.id).count).to eq(1)
+      end
+
+      it "rejects assigning the same group twice" do
+        params[:assignments] = [{ group_name: first_group.name }, { group_name: first_group.name }]
+
         expect(result).to fail_a_step(:replace_assignments)
         expect(topic.assignments).to be_empty
+      end
+
+      it "rejects adding multiple groups when multiple assignments are disabled" do
+        SiteSetting.assign_allow_multiple_topic_assignees = false
+
+        expect(result).to fail_a_step(:replace_assignments)
+        expect(topic.assignments).to be_empty
+      end
+
+      it "preserves an omitted inactive group assignment and its details" do
+        inactive_assignment =
+          Fabricate(
+            :topic_assignment,
+            topic:,
+            assigned_to: Fabricate(:group),
+            active: false,
+            note: "Retain for reopening",
+          )
+
+        expect(result).to run_successfully
+        expect(inactive_assignment.reload).to have_attributes(
+          active: false,
+          note: "Retain for reopening",
+        )
+      end
+
+      it "removes one group while preserving and editing the other groups independently" do
+        first_assignment =
+          Fabricate(
+            :topic_assignment,
+            topic:,
+            assigned_to: first_group,
+            note: "Keep this note",
+            status: "New",
+          )
+        second_assignment =
+          Fabricate(
+            :topic_assignment,
+            topic:,
+            assigned_to: second_group,
+            note: "Old note",
+            status: "New",
+          )
+        removed_assignment = Fabricate(:topic_assignment, topic:, assigned_to: Fabricate(:group))
+        params[:assignments] = [
+          { id: first_assignment.id, group_name: first_group.name },
+          {
+            id: second_assignment.id,
+            group_name: second_group.name,
+            note: "Updated note",
+            status: "Done",
+          },
+        ]
+
+        expect(result).to run_successfully
+        expect(topic.assignments.reload).to contain_exactly(first_assignment, second_assignment)
+        expect(first_assignment.reload).to have_attributes(note: "Keep this note", status: "New")
+        expect(second_assignment.reload).to have_attributes(note: "Updated note", status: "Done")
+        expect(Assignment.exists?(removed_assignment.id)).to eq(false)
       end
     end
 

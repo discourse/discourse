@@ -38,7 +38,6 @@ en:
       note_placeholder: "Add a note…"
       remove_assignee: "Remove %{username} from assignments"
       duplicate_assignee: "This user or group is already assigned."
-      one_group_only: "Only one group can be assigned to a topic."
       assignment_limit: "This topic and its posts can have up to %{limit} assignments."
       assigned_count: "%{count} assignees"
       add_unassigned_filter: "Add 'unassigned' filter to category"

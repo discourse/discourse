@@ -66,9 +66,6 @@ module DiscourseAssign
             end
           identities = assignees.map { |assignee| [assignee.class.name, assignee.id] }
           fail!(reason: :duplicate_assignee) if identities.uniq.length != identities.length
-          if assignees.count { |assignee| assignee.is_a?(Group) } > 1
-            fail!(reason: :multiple_groups)
-          end
 
           additions =
             assignees.reject do |assignee|
@@ -92,13 +89,9 @@ module DiscourseAssign
 
           previous_recipients = existing.select(&:active).flat_map(&:assigned_users).map(&:id).uniq
           User.where(id: assignees.grep(User).map(&:id)).order(:id).lock.load
-          desired_group = assignees.find { |assignee| assignee.is_a?(Group) }
 
           existing.each do |assignment|
-            replaces_inactive_group =
-              assignment.assigned_to_group? && desired_group &&
-                desired_group != assignment.assigned_to
-            next unless assignment.active || replaces_inactive_group
+            next unless assignment.active
             if assignees.exclude?(assignment.assigned_to)
               Assigner.new(topic, guardian.user, assignment:).unassign
             end

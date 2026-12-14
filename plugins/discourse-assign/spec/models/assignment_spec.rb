@@ -57,12 +57,17 @@ RSpec.describe Assignment do
       }.to raise_error(ActiveRecord::RecordNotUnique)
     end
 
-    it "reserves at most one group slot even for an inactive topic assignment" do
-      Fabricate(:topic_assignment, topic: topic, assigned_to: Fabricate(:group), active: false)
+    it "allows distinct groups on a topic and prevents duplicate group assignees" do
+      first_group = Fabricate(:group)
+      second_group = Fabricate(:group)
+      Fabricate(:topic_assignment, topic:, assigned_to: first_group, active: false)
+      Fabricate(:topic_assignment, topic:, assigned_to: second_group)
+
+      expect(topic.assignments.map(&:assigned_to)).to contain_exactly(first_group, second_group)
 
       expect {
         Assignment.transaction(requires_new: true) do
-          Fabricate(:topic_assignment, topic: topic, assigned_to: Fabricate(:group))
+          Fabricate(:topic_assignment, topic:, assigned_to: first_group)
         end
       }.to raise_error(ActiveRecord::RecordNotUnique)
     end

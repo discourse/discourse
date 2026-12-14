@@ -22221,13 +22221,6 @@ CREATE INDEX index_assignments_on_target ON public.assignments USING btree (targ
 
 
 --
--- Name: index_assignments_on_topic_group; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_assignments_on_topic_group ON public.assignments USING btree (target_id, target_type) WHERE (((target_type)::text = 'Topic'::text) AND ((assigned_to_type)::text = 'Group'::text));
-
-
---
 -- Name: index_assignments_on_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27267,6 +27260,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214035642'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),

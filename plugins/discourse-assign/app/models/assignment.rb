@@ -29,12 +29,12 @@ class Assignment < ActiveRecord::Base
 
   class << self
     def multiple_assignments_ready?
-      !connection.index_exists?(
-        :assignments,
-        %i[target_id target_type],
-        name: "index_assignments_on_target_id_and_target_type",
-        unique: true,
-      )
+      %w[
+        index_assignments_on_target_id_and_target_type
+        index_assignments_on_topic_group
+      ].none? do |name|
+        connection.index_exists?(:assignments, %i[target_id target_type], name:, unique: true)
+      end
     end
 
     def valid_type?(type)
@@ -206,7 +206,6 @@ end
 #  index_assignments_on_assigned_to_id_and_assigned_to_type  (assigned_to_id,assigned_to_type)
 #  index_assignments_on_post_target                          (target_id,target_type) UNIQUE WHERE ((target_type)::text = 'Post'::text)
 #  index_assignments_on_target                               (target_id,target_type)
-#  index_assignments_on_topic_group                          (target_id,target_type) UNIQUE WHERE (((target_type)::text = 'Topic'::text) AND ((assigned_to_type)::text = 'Group'::text))
 #  index_assignments_on_topic_id                             (topic_id)
 #  unique_target_and_assigned                                (assigned_to_id,assigned_to_type,target_id,target_type) UNIQUE
 #

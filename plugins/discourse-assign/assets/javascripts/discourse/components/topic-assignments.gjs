@@ -73,11 +73,6 @@ export default class TopicAssignments extends Component {
     ) {
       error = i18n("discourse_assign.duplicate_assignee");
     } else if (
-      group &&
-      assignments.some((assignment) => assignment.group_name)
-    ) {
-      error = i18n("discourse_assign.one_group_only");
-    } else if (
       assignments.length + this.args.collectionData.active_post_assignments >=
       this.args.collectionData.max_assignments
     ) {
