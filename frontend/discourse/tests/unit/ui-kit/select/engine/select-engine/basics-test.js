@@ -598,6 +598,27 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         "no create item when the term matches the label the option shows"
       );
 
+      const relabelled = new SelectEngine({
+        allowCreate: true,
+        createOption: (filter) => ({ id: filter, name: filter }),
+        valueRecords: [
+          selectOption({ id: 3, name: "fruit-3" }, { label: "Apple" }),
+        ],
+      });
+      relabelled.setFilter("apple");
+      assert.deepEqual(
+        relabelled
+          .buildRows([{ id: 3, name: "fruit-3" }])
+          .map((row) => row.resolved.label),
+        ["Apple"],
+        "nor when another source gives the row that label"
+      );
+      relabelled.setFilter("fruit-3");
+      assert.true(
+        relabelled.buildRows([{ id: 3, name: "fruit-3" }])[0].flags.create,
+        "a name the row doesn't show can be created"
+      );
+
       const held = new SelectEngine({
         multiple: true,
         value: ["foo"],

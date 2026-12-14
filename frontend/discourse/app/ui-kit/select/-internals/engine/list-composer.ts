@@ -273,7 +273,12 @@ export default class ListComposer {
     const extending =
       DEBUG && runs ? this.#trackExtension(filter, rawCount) : false;
 
-    const createCandidate = this.#createOption(options, filter, callerExtra);
+    const createCandidate = this.#createOption(
+      options,
+      filter,
+      callerExtra,
+      byOption
+    );
     const hideSelected = this.#args.hideSelected;
     const include = (option: SelectOption) =>
       !hideSelected ||
@@ -900,7 +905,8 @@ export default class ListComposer {
   #createOption(
     options: SelectOption[],
     filter: string,
-    extras: readonly SelectOption[]
+    extras: readonly SelectOption[],
+    byOption: ReadonlyMap<SelectOption, SelectResolvedOption>
   ): SelectOption | null {
     // At the cap nothing can be added, so a create row would only be a disabled suggestion.
     if (!filter || !this.#args.fixed.createOption || this.#getAtMaximum()) {
@@ -919,7 +925,7 @@ export default class ListComposer {
       options.some(
         (option) =>
           String(
-            option.settings.label ?? this.#args.recordLabel(option.record) ?? ""
+            (byOption.get(option) ?? this.#rowOption(option)).label ?? ""
           ).toLowerCase() === term
       )
     ) {
