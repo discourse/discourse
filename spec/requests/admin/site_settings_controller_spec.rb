@@ -18,6 +18,12 @@ RSpec.describe Admin::SiteSettingsController do
     expect(filter.filter("settings" => bulk_parameters)).to eq("settings" => filtered)
   end
 
+  def secret_setting
+    response.parsed_body["site_settings"].find do |setting|
+      setting["setting"] == "discourse_connect_secret"
+    end
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -75,6 +81,62 @@ RSpec.describe Admin::SiteSettingsController do
         site_setting_names =
           response.parsed_body["site_settings"].map { |setting| setting["setting"] }
         expect(site_setting_names).not_to include("plugin_setting")
+      end
+
+      context "with secret site settings" do
+        before do
+          SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+          SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        end
+
+        it "returns the value and default to an admin browser session" do
+          get "/admin/site_settings.json"
+
+          expect(secret_setting["value"]).to eq("shjkfdhsfkjh2")
+          expect(secret_setting["default"]).to eq("")
+          expect(secret_setting["secret"]).to eq(true)
+        end
+      end
+    end
+
+    context "when authenticated with an all-users read-only API key" do
+      let(:api_key) { Fabricate(:read_only_api_key, user: nil, created_by: admin) }
+
+      let(:api_headers) { { "Api-Key" => api_key.key, "Api-Username" => admin.username } }
+
+      before do
+        SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+        SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        SiteSetting.enable_discourse_connect = true
+      end
+
+      it "does not expose the value or default of secret site settings" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "does not expose the value or default of secret site settings to a read-scoped user API key" do
+        user_api_key =
+          UserApiKey.create!(user_id: admin.id, scopes: [UserApiKeyScope.new(name: "read")])
+
+        get "/admin/site_settings.json", headers: { "User-Api-Key" => user_api_key.key }
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "still serializes non-secret site settings as an admin browser session does" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        title = response.parsed_body["site_settings"].find { |s| s["setting"] == "title" }
+        expect(title["value"]).to eq(SiteSetting.title)
+        expect(title["default"]).to eq(SiteSetting.defaults.get(:title).to_s)
       end
     end
 
