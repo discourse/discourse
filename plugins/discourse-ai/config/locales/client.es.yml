@@ -643,8 +643,11 @@ es:
           list_status:
             disabled: "Desactivado"
             active: "Activo"
-          notice:
-            no_one: "nadie"
+          setup:
+            roles:
+              title:
+                admin: "Administrador"
+                moderator: "Moderador"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

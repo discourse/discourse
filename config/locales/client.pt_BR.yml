@@ -3401,7 +3401,7 @@ pt_BR:
       too_short: "Seu termo de pesquisa é muito curto."
       open_advanced: "Abrir pesquisa avançada"
       clear_search: "Limpar pesquisa"
-      sort_or_bulk_actions: "Classifique ou selecione em massa os resultados"
+      sort_or_bulk_actions: "Ordenar ou selecionar vários resultados"
       result_count:
         one: "<span>%{count} resultado para</span><span class='term'>%{term}</span>"
         other: "<span>%{count}%{plus} resultados para</span><span class='term'>%{term}</span>"
@@ -3411,7 +3411,7 @@ pt_BR:
       no_results: "Nenhum resultado encontrado."
       no_more_results: "Nenhum outro resultado encontrado."
       post_format: "#%{post_number} de %{username}"
-      results_page: "Pesquisar resultados para \"%{term}\""
+      results_page: "Resultados da pesquisa por “%{term}”"
       more_results: "Existem mais resultados. Restrinja os seus critérios de pesquisa."
       cant_find: "Não consegue encontrar o que está procurando?"
       start_new_topic: "Que tal começar um novo tópico?"
@@ -3497,6 +3497,7 @@ pt_BR:
         post:
           count:
             label: Postagens
+            invalid_range: "O número mínimo de postagens não pode ser maior que o máximo."
           min:
             placeholder: mínimo
             aria_label: filtrar por número mínimo de postagens
@@ -3510,6 +3511,7 @@ pt_BR:
             after: depois
         views:
           label: Visualizações
+          invalid_range: "O número mínimo de visualizações não pode ser maior que o máximo."
         min_views:
           placeholder: mínimo
           aria_label: filtrar por visualizações mínimas
@@ -5600,6 +5602,46 @@ pt_BR:
         categories: "Todas as categorias"
     language_switcher:
       title: "Alterar o idioma do site"
+    command_center:
+      clear_input: "Limpar pesquisa"
+      back_to_parent: "Voltar"
+      groups:
+        recent: "Recente"
+        navigation: "Navegação"
+        user: "Conta"
+        categories: "categorias"
+        tags: "etiquetas"
+        users: "Usuários(as)"
+        groups: "Grupos"
+        topics: "Tópicos"
+        admin: "Administração"
+        reports: "Relatórios"
+        admin_settings: "Configurações do site"
+        search: "Pesquisar"
+      scopes:
+        admin: "Administração"
+      actions:
+        create_topic: "Novo tópico"
+        edit_category: "Editar categoria"
+        color_mode: "Modo de cor"
+        log_out: "Sair"
+        reply_to_topic: "Responder ao tópico"
+        tracking_watching: "Acompanhando"
+        tracking_tracking: "Monitorando"
+        tracking_regular: "Regular"
+        tracking_muted: "Silenciado"
+      subtitles:
+        discovery: "Discovery"
+        category: "Categoria"
+        tag: "Etiqueta"
+        user: "Usuário(a)"
+        group: "Grupo"
+        topic: "Tópico"
+        admin_page: "Administração"
+        admin_theme: "Tema"
+        admin_report: "Relatório"
+        admin_upcoming_change: "Alteração prevista"
+        active: "Ativo(a)"
   admin_js:
     type_to_filter: "Digite para filtrar..."
     settings: "Configurações"
@@ -6013,9 +6055,6 @@ pt_BR:
         trust_levels:
           title: "Níveis de confiança"
           header_description: "Com as configurações de nível de confiança, você pode ajustar as notificações e requisitos para o sistema de progressão da sua comunidade, promovendo usuários(as) automaticamente para níveis de confiança mais altos à medida que demonstram participar de forma positiva e consistente do seu fórum"
-        user_api:
-          title: "API de usuário(a)"
-          header_description: "Configure quais grupos de usuário(as) podem acessar a API e quais são os escopos permitidos"
         group_permissions:
           title: "Permissões de grupo"
           header_description: "Todas as permissões de aplicativo baseadas em grupo são gerenciadas aqui, controlando o acesso a vários recursos no Discourse"
@@ -6517,6 +6556,13 @@ pt_BR:
         description_placeholder: Para que esta chave será usada?
         save: Salvar
         revoked: Revogado(a)
+        expires: Expira
+        expired: Expirou
+        never_expires: Nunca
+        expiry:
+          title: Expira
+          never: Nunca
+          until: "Até %{date}"
         delete: Excluir permanentemente
         not_shown_again: Esta chave não será exibida novamente. Faça uma cópia antes de continuar.
         continue: Continuar
@@ -7918,6 +7964,11 @@ pt_BR:
         not_found: "Este(a) usuário(a) não pode ser encontrado."
         invalid: "Desculpe, não é possível representar este(a) usuário(a)."
         error: "Ocorreu um erro inesperado."
+      bot_roles:
+        timeframe:
+          custom: "Data e hora personalizadas"
+          forever: "Para sempre"
+        until: "Até %{date}"
       users:
         title: "Usuários(as)"
         description: "Visualize e gerencie usuários(as)."

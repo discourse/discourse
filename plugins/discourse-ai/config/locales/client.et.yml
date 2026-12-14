@@ -188,6 +188,11 @@ et:
           list_status:
             disabled: "Välja lülitatud"
             active: "Aktiivne"
+          setup:
+            roles:
+              title:
+                admin: "Adminn"
+                moderator: "Moderaator"
         tool_groups:
           moderation: "Modereerimine"
           users: "Kasutajad"

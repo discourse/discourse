@@ -1398,7 +1398,7 @@ module Discourse
   end
 
   def self.locale_from_cookie(request)
-    cookie = request.cookies["locale"]
+    cookie = request.cookies["locale"]&.scrub
     return if cookie.blank?
     return cookie if SiteSetting.set_locale_from_cookie
 

@@ -171,6 +171,11 @@ be:
           list_status:
             disabled: "Адключаныя"
             active: "Актыўныя"
+          setup:
+            roles:
+              title:
+                admin: "адміністратар"
+                moderator: "запавольнік"
         tool_groups:
           moderation: "Мадэрацыя"
           users: "карыстальнікаў"

@@ -647,8 +647,11 @@ tr_TR:
           list_status:
             disabled: "Devre Dışı"
             active: "Aktif"
-          notice:
-            no_one: "hiç kimse"
+          setup:
+            roles:
+              title:
+                admin: "Yönetici"
+                moderator: "Moderatör"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

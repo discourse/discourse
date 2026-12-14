@@ -2815,6 +2815,35 @@ sr:
     discovery:
       headings:
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Nazad"
+      groups:
+        navigation: "Navigacija"
+        categories: "kategorije"
+        tags: "Tagovi"
+        users: "Korisnici"
+        groups: "Grupe"
+        topics: "Teme"
+        admin: "Admin"
+        reports: "Izveštaji"
+        search: "Pretraži"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nova Tema"
+        log_out: "Odjava"
+        tracking_watching: "Posmatram"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        category: "Kategorija"
+        user: "Korisnik"
+        group: "Grupa"
+        topic: "Tema"
+        admin_page: "Admin"
+        active: "Aktivni"
   admin_js:
     settings: "Podešavanja"
     admin:
@@ -3253,6 +3282,9 @@ sr:
         show_details: Detalji
         description: Opis
         save: Sačuvaj
+        never_expires: Nikad
+        expiry:
+          never: Nikad
         continue: Nastavi
         scopes:
           action: Akcije
@@ -3616,6 +3648,10 @@ sr:
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavite kao određeni korisnički nalog za potrebe ispravljanja grešaka. Moraćete se odjaviti kad završite."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođen datum i vreme"
+          forever: "Zauvek"
       users:
         title: "Korisnici"
         create: "Dodaj Administratora"

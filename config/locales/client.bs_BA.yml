@@ -3161,6 +3161,38 @@ bs_BA:
     discovery:
       headings:
         categories: "Sve kategorije"
+    command_center:
+      back_to_parent: "Prethodno"
+      groups:
+        recent: "Nove"
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Korisnici"
+        groups: "Grupa"
+        topics: "Topics"
+        admin: "Admin"
+        reports: "Izvještaji"
+        search: "Pretraži"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nova tema"
+        log_out: "Izloguj se"
+        reply_to_topic: "Odgovori na temu"
+        tracking_watching: "Motrenje"
+        tracking_tracking: "Praćenje"
+        tracking_regular: "Normalno"
+        tracking_muted: "Utišani"
+      subtitles:
+        category: "Kategorija"
+        user: "User"
+        group: "Grupa"
+        topic: "Topic"
+        admin_page: "Admin"
+        admin_theme: "Izgled"
+        active: "Active"
   admin_js:
     settings: "Postavke"
     admin:
@@ -3319,8 +3351,6 @@ bs_BA:
           title: "Security"
         spam:
           title: "Spam"
-        user_api:
-          title: "Korisnički API"
         dashboard:
           title: "Dashboard"
         users:
@@ -3595,6 +3625,12 @@ bs_BA:
         all_api_keys: Svi API ključevi
         impersonate_all_users: Impersonaliziraj bilo kojeg korisnika
         save: Sačuvaj
+        expires: Ističe
+        never_expires: Nikad
+        expiry:
+          title: Ističe
+          never: Nikad
+          until: "Do %{date}"
         continue: Nastavi
         scopes:
           action: Djelo
@@ -4257,6 +4293,11 @@ bs_BA:
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
         not_found: "Taj korisnik se ne može pronaći."
         invalid: "Nažalost, ne smijete se oponašati za tog korisnika."
+      bot_roles:
+        timeframe:
+          custom: "Precizirano vrijeme i datum"
+          forever: "Zauvijek"
+        until: "Do %{date}"
       users:
         title: "Users"
         create: "Add Admin User"

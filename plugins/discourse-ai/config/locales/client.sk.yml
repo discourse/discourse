@@ -483,6 +483,11 @@ sk:
           list_status:
             disabled: "Vypnuté"
             active: "Aktívny"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderátor"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

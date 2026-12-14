@@ -2467,6 +2467,37 @@ sw:
         multi_tag:
           default: "Mada zenye lebo %{tags}"
         categories: "Kategoria Zote"
+    command_center:
+      back_to_parent: "Iliyopita"
+      groups:
+        recent: "Hivi Karibuni"
+        navigation: "Abiri"
+        user: "Akaunti"
+        categories: "kategoria"
+        tags: "lebo"
+        users: "Watumiaji"
+        groups: "Makundi"
+        topics: "Mada"
+        admin: "Kiongozi"
+        search: "Tafuta"
+      scopes:
+        admin: "Kiongozi"
+      actions:
+        create_topic: "Mada Mpya"
+        log_out: "Toka"
+        reply_to_topic: "Jibu mada"
+        tracking_watching: "Angalia"
+        tracking_tracking: "Fuatilia"
+        tracking_regular: "Kawaida"
+        tracking_muted: "Kunyamazisha"
+      subtitles:
+        category: "Kikundi"
+        user: "Mtumiaji"
+        group: "Kikundi"
+        topic: "Mada"
+        admin_page: "Kiongozi"
+        admin_theme: "Mandhari"
+        active: "Amilifu"
   admin_js:
     settings: "Mipangilio"
     admin:
@@ -2609,8 +2640,6 @@ sw:
           title: "Ulinzi"
         spam:
           title: "Barua Taka"
-        user_api:
-          title: "API ya Mtumiaji"
         dashboard:
           title: "Ubao"
         users:
@@ -2833,6 +2862,10 @@ sw:
         show_details: Taarifa
         description: Maelezo
         save: hifadhi
+        never_expires: Kamwe
+        expiry:
+          never: Kamwe
+          until: "Mpaka %{date}"
         continue: Endelea
         scopes:
           action: Kitendo
@@ -3360,6 +3393,10 @@ sw:
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."
         not_found: "Mtumiaji huyo hapatikani."
         invalid: "Samahani hauwezi kuchukua utambulisho wa huyo mtumiaji."
+      bot_roles:
+        timeframe:
+          forever: "Milele"
+        until: "Mpaka %{date}"
       users:
         title: "Watumiaji"
         create: "Ongeza Kiongozi"

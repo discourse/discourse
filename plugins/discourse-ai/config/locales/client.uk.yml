@@ -1164,8 +1164,11 @@ uk:
             disabled: "Вимкнено"
             needs_setup: "Потрібне налаштування"
             active: "Активний"
-          notice:
-            no_one: "ніхто"
+          setup:
+            roles:
+              title:
+                admin: "Адміністратор"
+                moderator: "Модератор"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

@@ -4295,6 +4295,40 @@ te:
     discovery:
       headings:
         categories: "అన్ని వర్గాలు"
+    command_center:
+      clear_input: "శోధనను క్లియర్ చేయండి"
+      back_to_parent: "వెనుకకు"
+      groups:
+        recent: "తాజా"
+        navigation: "నావిగేషన్"
+        user: "ఖాతా"
+        categories: "వర్గాలు"
+        tags: "ట్యాగులు"
+        users: "సభ్యులు"
+        groups: "సమూహాలు"
+        topics: "విషయాలు"
+        admin: "నిర్వాహకుడు"
+        reports: "నివేదికలు"
+        search: "వెతుకు"
+      scopes:
+        admin: "నిర్వాహకుడు"
+      actions:
+        create_topic: "కొత్త విషయం"
+        log_out: "లాగవుట్"
+        reply_to_topic: "విషయానికి ప్రత్యుత్తరం ఇవ్వండి"
+        tracking_watching: "అనుసరిస్తున్నారు"
+        tracking_tracking: "ట్రాకింగ్"
+        tracking_regular: "రెగ్యులరు"
+        tracking_muted: "నిశ్శబ్దం చేయబడిన"
+      subtitles:
+        category: "వర్గం"
+        tag: "ట్యాగ్"
+        user: "సభ్యుడు"
+        group: "సమూహం"
+        topic: "విషయం"
+        admin_page: "నిర్వాహకుడు"
+        admin_theme: "థీమ్"
+        active: "క్రియాశీల"
   admin_js:
     type_to_filter: "ఫిల్టర్ చేయడానికి టైప్ చేయండి…"
     settings: "అమరికలు"
@@ -4471,8 +4505,6 @@ te:
           title: "సెక్యూరిటీ"
         spam:
           title: "స్పామ్"
-        user_api:
-          title: "సబ్యుల API"
         dashboard:
           title: "ప్రధాన పేజీ"
         users:
@@ -4772,6 +4804,12 @@ te:
         description_placeholder: ఈ కీ దేనికి ఉపయోగించబడుతుంది?
         save: సేవ్ చేయండి
         revoked: రద్దు చేయబడింది
+        expires: గడువు ముగుస్తుంది
+        expired: గడువు ముగిసింది
+        never_expires: ఎప్పటికీ వద్దు
+        expiry:
+          title: గడువు ముగుస్తుంది
+          never: ఎప్పటికీ వద్దు
         not_shown_again: ఈ కీ మళ్లీ ప్రదర్శించబడదు. కొనసాగించడానికి ముందు మీరు కాపీని తీసుకున్నారని నిర్ధారించుకోండి.
         continue: కొనసాగించండి
         scopes:
@@ -5785,6 +5823,10 @@ te:
         help: "అనుకరించిన వినియోగదారుని ఖాతా దోషవిశ్లేషణ ప్రయోజనాలకు ఈ ఉపకరణం వినియోగించండి.పూర్తి అయిన తర్వాత మీరు లాగవుట్ చేయండి."
         not_found: "ఆ సభ్యుడు కనుగొనబడలేదు."
         invalid: "క్షమించండి, మీరు ఆ సభ్యుడు వలె నటించకూడదు."
+      bot_roles:
+        timeframe:
+          custom: "అనుకూల తేదీ & సమయం"
+          forever: "ఎప్పటికీ"
       users:
         title: "సభ్యులు"
         create: "నిర్వాహకుడిని జోడించండి"

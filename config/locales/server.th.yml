@@ -43,6 +43,7 @@ th:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -401,6 +402,13 @@ th:
   admin:
     email:
       sent_test: "ส่งแล้ว!"
+  bot_roles:
+    timeframes:
+      forever: "ตลอดไป"
+    confirm:
+      cancel: "ยกเลิก"
+    audit:
+      active: "ใช้งานอยู่"
   system_messages:
     queued_by_staff:
       title: "โพสต์นี้ต้องได้รับการอนุมัติ"

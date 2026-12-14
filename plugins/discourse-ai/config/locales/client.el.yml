@@ -315,8 +315,11 @@ el:
           list_status:
             disabled: "Απενεργοποιημένος"
             active: "Ενεργό"
-          notice:
-            no_one: "κανέναν"
+          setup:
+            roles:
+              title:
+                admin: "Διαχειριστής"
+                moderator: "Συντονιστής"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

@@ -45,6 +45,7 @@ nb_NO:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -406,6 +407,10 @@ nb_NO:
           attributes:
             word:
               too_many: "For mange ord for den handlingen"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "må være i fremtiden."
       <<: *errors
   uncategorized_category_name: "Ukategorisert"
   general_category_name: "Generelt"
@@ -1162,6 +1167,15 @@ nb_NO:
       blank: "Må være til stede"
     email:
       blocked: "er ikke tillatt."
+  bot_roles:
+    timeframes:
+      forever: "for alltid"
+    confirm:
+      grant: "Tildel admin-tilgang"
+      cancel: "Avbryt"
+    audit:
+      active: "aktiv"
+      expired: "utløpt"
   flags_dispositions:
     agreed: "Takk for at du sier ifra. Vi er enig at det er et problem her og vi ser på saken."
     disagreed: "Takk for at du sier ifra. Vi skal se på det. "

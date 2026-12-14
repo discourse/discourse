@@ -83,6 +83,63 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
   end
 
   describe "#perform" do
+    it "keeps the comment deleted without sending a removal notice" do
+      Jobs.run_immediately!
+      comment.trash!(comment_poster)
+
+      expect {
+        expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+      }.not_to change { Topic.where(archetype: Archetype.private_message).count }
+    end
+
+    it "notifies the comment author after the parent answer is removed" do
+      Jobs.run_immediately!
+
+      answer = Fabricate(:post, topic:)
+      comment.update!(post: answer)
+      PostDestroyer.new(moderator, answer).destroy
+
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged comment removed by staff")
+      expect(notice.allowed_users).to include(comment_poster)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      link = cooked.css("a").find { |anchor| anchor.text == "your comment" }
+      expect(link&.[]("href")).to end_with(topic.relative_url)
+    end
+
+    it "sends the removal and appeal notice without a link to a restricted topic" do
+      Jobs.run_immediately!
+      enable_dsa_reporting
+      SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+      expect(reviewable.reload.perform(admin, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged comment removed by staff")
+      expect(notice.allowed_users).to include(comment_poster)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.text).to include("your comment was removed")
+      expect(cooked.css("a").map(&:text)).not_to include("your comment")
+      expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
+    end
+
+    it "sends the removal and appeal notice without a link to a deleted topic" do
+      Jobs.run_immediately!
+      enable_dsa_reporting
+      SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+      PostDestroyer.new(moderator, post).destroy
+
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged comment removed by staff")
+      expect(notice.allowed_users).to include(comment_poster)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.text).to include("your comment was removed")
+      expect(cooked.css("a").map(&:text)).not_to include("your comment")
+      expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
+    end
+
     it "suspends the author and deletes the flagged comment" do
       reviewable.update!(target_created_by: comment_poster)
 

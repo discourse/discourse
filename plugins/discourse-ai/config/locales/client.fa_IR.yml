@@ -245,6 +245,11 @@ fa_IR:
           list_status:
             disabled: "ازکاراندازی"
             active: "فعال"
+          setup:
+            roles:
+              title:
+                admin: "مدیر کل"
+                moderator: "ناظر"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

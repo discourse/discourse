@@ -21,7 +21,7 @@ class SystemMessage
 
     from_system = params.delete(:from_system)
     target_group_names = params.delete(:target_group_names)
-    markdown_escape_keys = Array(params.delete(:escape_markdown_params))
+    markdown_escape_keys = Array(params.delete(:escape_markdown_params)).map(&:to_sym)
 
     params = defaults.merge(params)
 
@@ -127,7 +127,7 @@ class SystemMessage
   private
 
   def translate_body(key, params)
-    return I18n.t(key, params) unless params[:community_rule] && params[:flagged_post_raw_content]
+    return I18n.t(key, params) unless params[:flagged_post_raw_content]
 
     template = I18n.t(key, skip_interpolation: true)
     template =

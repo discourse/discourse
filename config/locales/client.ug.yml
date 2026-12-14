@@ -5518,6 +5518,44 @@ ug:
             bookmarks: "سىز %{category} دا خەتكۈچكە قوشقان بەلگىسىز تېما"
             default: "%{category} دىكى %{filter} بەلگىسىز تېما"
         categories: "ھەممە سەھىپە"
+    command_center:
+      clear_input: "ئىزدەشنى تازىلا"
+      back_to_parent: "كەينى"
+      groups:
+        recent: "يېقىنقى"
+        navigation: "يولباشچى"
+        user: "ھېساب"
+        categories: "سەھىپە"
+        tags: "بەلگە"
+        users: "ئىشلەتكۈچى"
+        groups: "گۇرۇپپا"
+        topics: "تېما"
+        admin: "باشقۇرغۇچى"
+        reports: "دوكلات"
+        admin_settings: "بېكەت تەڭشىكى"
+        search: "ئىزدە"
+      scopes:
+        admin: "باشقۇرغۇچى"
+      actions:
+        create_topic: "يېڭى تېما"
+        color_mode: "رەڭ ھالىتى"
+        log_out: "تىزىمدىن چىق"
+        reply_to_topic: "تېمىغا جاۋاب"
+        tracking_watching: "كۆزىتىۋاتىدۇ"
+        tracking_tracking: "ئىزلاۋاتىدۇ"
+        tracking_regular: "ئادەتتىكى"
+        tracking_muted: "ئۈنسىزلەندى"
+      subtitles:
+        discovery: "بايقاش"
+        category: "سەھىپە"
+        tag: "بەلگە"
+        user: "ئىشلەتكۈچى"
+        group: "گۇرۇپپا"
+        topic: "تېما"
+        admin_page: "باشقۇرغۇچى"
+        admin_theme: "ئۆرنەك"
+        admin_report: "دوكلات"
+        active: "ئاكتىپ"
   admin_js:
     type_to_filter: "كىرگۈزۈلسە سۈزىدۇ…"
     settings: "تەڭشەكلەر"
@@ -5877,9 +5915,6 @@ ug:
         trust_levels:
           title: "ئىشەنچ دەرىجىسى"
           header_description: "ئىشەنچ دەرىجە تەڭشىكى جامائەت يېڭىلاش سىستېمىسىنىڭ تەلەپ ۋە ئۇقتۇرۇشىنى ئىنچىكىلىك بىلەن تەڭشىشىگە يول قويىدۇ، ئىشلەتكۈچى مۇنبەردە ئىزچىللىقنى ئىپادىلەپ، پائالىيەتلەرگە ئاكتىپ قاتناشسا، سىستېما ئۆزلۈكىدىن ئىشلەتكۈچىنىڭ ئىشەنچ دەرىجىسىنى ئۆستۈرىدۇ"
-        user_api:
-          title: "ئىشلەتكۈچى API"
-          header_description: "قايسى ئىشلەتكۈچى گۇرۇپپىسىنىڭ API زىيارەت قىلالايدىغانلىقى شۇنداقلا قانداق دائىرىگە يول قويۇلىدىغانلىقىنى سەپلەيدۇ"
         group_permissions:
           title: "گۇرۇپپا ئىجازىتى"
           header_description: "بارلىق گۇرۇپپا ئاساسىدىكى ئەپ ئىجازەتلىرى بۇ جايدا باشقۇرۇلىدۇ، ئۇلار Discourse تىكى ھەر خىل ئىقتىدارلارنىڭ زىيارەت ئىجازىتىنى تىزگىنلەيدۇ"
@@ -6352,6 +6387,12 @@ ug:
         description_placeholder: بۇ ئاچقۇچ نېمىگە ئىشلىتىلىدۇ؟
         save: ساقلا
         revoked: بىكار قىلىندى
+        expires: ۋاقتى توشىدۇ
+        expired: ۋاقتى توشتى
+        never_expires: ھەرگىز
+        expiry:
+          title: ۋاقتى توشىدۇ
+          never: ھەرگىز
         delete: مەڭگۈلۈك ئۆچۈر
         not_shown_again: بۇ ئاچقۇچ قايتا كۆرۈنمەيدۇ. داۋاملاشتۇرۇشتىن بۇرۇن بىر نۇسخا كۆچۈرۈۋېلىڭ.
         continue: داۋاملاشتۇر
@@ -7724,6 +7765,10 @@ ug:
         not_found: "ئۇ ئىشلەتكۈچىنى تاپقىلى بولمايدۇ."
         invalid: "كەچۈرۈڭ، ئۇ ئىشلەتكۈچىنى تەقلىدلىيەلمەسلىكىڭىز مۇمكىن."
         error: "ئاپلا. كۈتۈلمىگەن خاتالىق كۆرۈلدى."
+      bot_roles:
+        timeframe:
+          custom: "ئىختىيارى چېسلا ۋە ۋاقىت"
+          forever: "مەڭگۈ"
       users:
         title: "ئىشلەتكۈچى"
         description: "ئىشلەتكۈچىنى كۆرسىتىدۇ ۋە باشقۇرىدۇ."

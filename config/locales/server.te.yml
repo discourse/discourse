@@ -398,6 +398,10 @@ te:
           attributes:
             linkable_type:
               invalid: "చెల్లుబాటు కాదు"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "భవిష్యత్తులో ఉండాలి."
       <<: *errors
   uncategorized_category_name: "వర్గీకరించని"
   general_category_name: "సాధారణ"
@@ -1814,6 +1818,16 @@ te:
   download_backup_mailer:
     title: "బ్యాకప్ మెయిలర్‌ని డౌన్‌లోడ్ చేయండి"
     subject_template: "[%{email_prefix}] సైట్ బ్యాకప్ డౌన్‌లోడ్"
+  bot_roles:
+    timeframes:
+      forever: "ఎప్పటికీ"
+    confirm:
+      grant: "అడ్మిన్ యాక్సెస్ మంజూరు చేయండి"
+      cancel: "రద్దుచేయండి"
+    audit:
+      active: "క్రియాశీల"
+      revoked: "రద్దు చేయబడింది"
+      expired: "గడువు ముగిసింది"
   admin_confirmation_mailer:
     title: "అడ్మిన్ నిర్ధారణ"
   test_mailer:

@@ -192,6 +192,11 @@ lv:
           list_status:
             disabled: "Atslēgt"
             active: "Aktīvs"
+          setup:
+            roles:
+              title:
+                admin: "Administrators"
+                moderator: "Moderātors"
         tool_groups:
           users: "Lietotāji"
         tool_summary:

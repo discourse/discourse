@@ -36,6 +36,47 @@ class AiTool < ActiveRecord::Base
   validate :validate_parameters_enum
   validate :validate_secret_contracts
 
+  def self.reserved_tool_names
+    agent = DiscourseAi::Agents::Agent
+    tools = DiscourseAi::Agents::Tools
+    native_tools = DiscourseAi::Completions::NativeTools
+    classes =
+      agent.all_available_tools +
+        [
+          tools::ViewImage,
+          tools::SpawnAgent,
+          tools::CreateArtifact,
+          tools::UpdateArtifact,
+          tools::ReadArtifact,
+          tools::GithubSearchCode,
+          tools::ListTags,
+          tools::CreateTag,
+          tools::EditTag,
+          tools::ChangeTopicTags,
+          tools::Image,
+          tools::CreateImage,
+          tools::EditImage,
+          tools::Google,
+        ]
+    classes.uniq.map { |tool| tool.signature[:name].to_s.downcase } | native_tools.all.map(&:id)
+  end
+
+  def validate_editor_tool_name!
+    return if tool_name.blank? || tool_name == (tool_name_in_database.presence || name_in_database)
+
+    normalized = tool_name.downcase
+    DB.exec("SELECT pg_advisory_xact_lock(hashtext(?))", "discourse-ai-tool-name:#{normalized}")
+    if self.class.reserved_tool_names.include?(normalized)
+      errors.add(:tool_name, :reserved)
+    elsif self
+          .class
+          .where.not(id: id)
+          .exists?(["LOWER(COALESCE(NULLIF(tool_name, ''), name)) = ?", normalized])
+      errors.add(:tool_name, :taken)
+    end
+    raise ActiveRecord::RecordInvalid.new(self) if errors[:tool_name].any?
+  end
+
   def signature
     {
       name: function_call_name,

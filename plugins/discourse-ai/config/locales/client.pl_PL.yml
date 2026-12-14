@@ -1176,7 +1176,6 @@ pl_PL:
           existing_bot: "Użyj istniejącego bota"
           new_bot: "Utwórz nowego bota"
           bot_user: "Użytkownik bota"
-          bot_unavailable: "Powiązane konto musi być aktywnym interaktywnym botem bez uprawnień personelu."
           choose_bot: "Wybierz bota…"
           picker_hint: "Wyświetlane są tylko boty interaktywne. Możesz również użyć %{link}."
           no_candidates: "Nie ma jeszcze żadnych interaktywnych botów dostępnych do połączenia. Wybierz „Utwórz nowego bota” lub %{link}."
@@ -1217,35 +1216,15 @@ pl_PL:
             title: "Bot AI jest wyłączony"
             connecting: "Bot, z którym się połączysz, nadal może być wspomniany lub może otrzymywać wiadomości, ale nie jest proponowany w rozmowach z AI."
             connected: "Ludzie nadal mogą wspominać o tym bocie lub wysłać wiadomość, ale nie jest on oferowany w rozmowach AI."
-            ai_agents:
-              one: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
-              few: "Włączenie tej opcji zapewnia również do %{count} agenta AI w rozmowach AI do %{groups}."
-              many: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
-              other: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
-            no_one: "nikt"
-            models:
-              one: "Odpowiada za pomocą %{models}."
-              few: "Odpowiadają za pomocą %{models}."
-              many: "Odpowiadają za pomocą %{models}."
-              other: "Odpowiadają za pomocą %{models}."
-            no_models:
-              one: "Nie może odpowiedzieć, dopóki nie zostanie dodany %{model}."
-              few: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
-              many: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
-              other: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
             model: "model"
-            bot_accounts:
-              one: "Tworzy %{count} konto bota."
-              few: "Tworzy %{count} konta botów."
-              many: "Tworzy %{count} kont botów."
-              other: "Tworzy %{count} kont botów."
             no_agents: "Do rozmów z wykorzystaniem AI nie będą dodawane żadne inne agenty AI."
-            sidebar_link: "Członkowie uprawnionych grup otrzymają na pasku bocznym link do bota AI."
-            header_button: "Członkowie uprawnionych grup zobaczą w nagłówku przycisk bota AI."
             enable: "Włącz bota AI"
             review: "Recenzja w funkcjach"
-            refresh: "Odśwież tę stronę, aby zobaczyć link do bota AI na pasku bocznym."
           setup:
+            roles:
+              title:
+                admin: "Administratorzy"
+                moderator: "Moderatorzy"
             title: "Konfiguracja"
             feature_on: "Bot AI jest włączony"
             feature_on_detail: "Osoby należące do uprawnionych grup mogą rozpoczynać rozmowy z tym botem."
@@ -1260,18 +1239,11 @@ pl_PL:
             granular_keys: "Klucze granularne nie mogą nasłuchiwać wiadomości. Wygeneruj tutaj klucz, aby połączyć się z botem."
             generate_key: "Wygeneruj klucz"
             access: "Kto może używać tego bota?"
-            mention_or_message: "Wzmianki lub wiadomości bezpośrednie:"
-            ai_conversations: "Strona rozmów AI:"
-            combined_groups: "%{agent_groups} plus (%{site_groups})"
-            no_access: "Brak uprawnionych grup"
             site_setting: "Ustawienia witryny"
             posted: "Opublikowano po połączeniu"
             not_posted: "Brak wpisów od momentu połączenia"
             last_post: "Ostatni wpis %{time}"
-            test_message: "Podaj botowi instrukcje, a następnie wyślij wiadomość testową."
-            test_message_no_key: "Wygeneruj klucz i przekaż botowi instrukcje, a następnie wyślij wiadomość testową."
             talk: "Porozmawiaj z tym botem"
-          api_key: "Klucz API bota"
           instructions:
             title: "Instrukcje dla Twojego bota"
             description: "Wklej te instrukcje do agenta lub usługi, która uruchamia Twojego bota. Podaj klucz API osobno, poprzez konfigurację tajną."
@@ -2098,6 +2070,15 @@ pl_PL:
         saved: "Model LLM zapisany"
         back: "Powrót do LLM-ów"
         confirm_delete: Czy na pewno chcesz usunąć ten model?
+        delete_model_title: 'Usunąć „%{model}”?'
+        confirm_clear_default: "Spowoduje to również wyczyszczenie domyślnego modelu witryny."
+        clear_default_and_delete: "Wyczyść domyślny i usuń"
+        reassign_agents:
+          one: "Ten agent będzie używał domyślnego modelu witryny, jeśli zostanie on ustawiony."
+          few: "Te agenty będą używały domyślnego modelu witryny, jeśli zostanie on ustawiony."
+          many: "Te agenty będą używały domyślnego modelu witryny, jeśli zostanie on ustawiony."
+          other: "Te agenty będą używały domyślnego modelu witryny, jeśli zostanie on ustawiony."
+        delete_and_reassign: "Przełącz i usuń"
         delete: Usuń
         quotas:
           title: "Limity wykorzystania"

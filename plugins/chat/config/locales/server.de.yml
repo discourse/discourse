@@ -38,6 +38,24 @@ de:
       chat_upload_not_allowed_secure_uploads: "Chat-Uploads sind nicht erlaubt, wenn die Website-Einstellung für sichere Uploads aktiviert ist."
       allow_chat_in_anonymous_mode_invalid: "Für diese Einstellung muss zuerst die Einstellung „allow anonymous mode“ aktiviert werden."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Gemeldete Chat-Nachricht vom Team entfernt"
+      subject_template: "Gemeldete Chat-Nachricht vom Team entfernt"
+      message_reference: "deine Chat-Nachricht"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass %{message_reference} entfernt wurde.
+
+        %{flag_reason}
+
+        Diese Chat-Nachricht wurde von der Community gemeldet und ein Team-Mitglied hat entschieden, sie zu entfernen.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     private_channel_title: "Kanal %{id}"
     chat_channel_archive_complete:
       title: "Chat-Kanal-Archivierung abgeschlossen"

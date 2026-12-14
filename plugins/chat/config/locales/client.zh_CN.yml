@@ -774,6 +774,11 @@ zh_CN:
         options:
           frequent: "最常用的聊天回应"
           custom: "自定义回应"
+      command_center:
+        group: "聊天"
+        channel_subtitle: "聊天频道"
+        new_message: "新的聊天消息"
+        chat_with_group: "与 %{group} 聊天"
     notifications:
       chat_invitation: "邀请您加入聊天频道"
       chat_invitation_html: "<span>%{username}</span><span> 邀请您加入一个聊天频道</span>"

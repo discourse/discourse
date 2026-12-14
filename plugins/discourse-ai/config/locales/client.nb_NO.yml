@@ -199,6 +199,11 @@ nb_NO:
           list_status:
             disabled: "Deaktivert"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderering"
           appearance: "Utseende"

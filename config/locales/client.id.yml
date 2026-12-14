@@ -2433,6 +2433,35 @@ id:
     discovery:
       headings:
         categories: "Semua kategori"
+    command_center:
+      back_to_parent: "Kembali"
+      groups:
+        navigation: "Navigasi"
+        user: "Akun"
+        categories: "kategori"
+        tags: "label"
+        users: "Pengguna"
+        groups: "Grup"
+        topics: "Topik"
+        admin: "Admin"
+        search: "Cari"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Topik Baru"
+        log_out: "Keluar"
+        reply_to_topic: "Balas ke topik"
+        tracking_watching: "Melihat"
+        tracking_tracking: "Pelacakan"
+        tracking_regular: "Umum"
+        tracking_muted: "Diredam"
+      subtitles:
+        category: "Kategori"
+        user: "Pengguna"
+        topic: "Topik"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        active: "Aktif"
   admin_js:
     settings: "Pengaturan"
     admin:
@@ -2550,8 +2579,6 @@ id:
           title: "Cari"
         spam:
           title: "Spam"
-        user_api:
-          title: "API Pengguna"
         users:
           title: "Pengguna"
         groups:
@@ -2694,6 +2721,9 @@ id:
         show_details: Detil
         description: Deskripsi
         save: Simpan
+        never_expires: Tidak pernah
+        expiry:
+          never: Tidak pernah
         continue: Lanjutkan
         scopes:
           action: Aksi
@@ -3002,6 +3032,10 @@ id:
           id: "masukkan-id-di-sini"
         edit_category:
           select_template: "Pilih templat formulir"
+      bot_roles:
+        timeframe:
+          custom: "Tanggal dan waktu tersuai"
+          forever: "Selamanya"
       users:
         title: "Pengguna"
         last_emailed: "Terakhir Surel Dikirimkan"
