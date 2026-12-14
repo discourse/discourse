@@ -94,6 +94,14 @@ module Discourse
     # Existing permalink targets and redirect settings can contain path-relative URLs.
     config.action_controller.action_on_path_relative_redirect = :log
     config.yjit = GlobalSetting.yjit_enabled
+
+    # Prefer system binary zoneinfo files over tzinfo-data's Ruby files so
+    # Rails' TZInfo.eager_load! does not compile them into Ruby bytecode.
+    begin
+      TZInfo::DataSource.set(:zoneinfo)
+    rescue TZInfo::DataSources::ZoneinfoDirectoryNotFound
+      # Fall back to tzinfo-data on systems without system zoneinfo.
+    end
     config.active_record.cache_versioning = false # our custom cache class doesn’t support this
     config.action_controller.forgery_protection_origin_check = false
     config.active_record.belongs_to_required_by_default = false
