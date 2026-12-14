@@ -1,5 +1,5 @@
 import type Controller from "./controller.ts";
-import { getEdgePadding } from "./dimensions-calculator.ts";
+import { centeredTravelSize, getEdgePadding } from "./dimensions-calculator.ts";
 
 export default class ScrollProgressCalculator {
   #controller;
@@ -73,16 +73,14 @@ export default class ScrollProgressCalculator {
 
     const snapAccelerator =
       dimensions.snapOutAccelerator?.travelAxis?.unitless ?? 0;
-    const centerOffset = (scrollSize - contentSize) / 2;
+    const centeredSize = centeredTravelSize(scrollSize, contentSize);
 
     if (tracks === "horizontal" || tracks === "vertical") {
       const restingPosition = dimensions.webkitSmallSpacerMode
         ? 0
-        : snapAccelerator + scrollSize - centerOffset;
+        : snapAccelerator + centeredSize;
       return Math.max(
-        1 -
-          Math.abs(scrollPosition - restingPosition) /
-            (contentSize + centerOffset),
+        1 - Math.abs(scrollPosition - restingPosition) / centeredSize,
         0
       );
     }
@@ -96,7 +94,7 @@ export default class ScrollProgressCalculator {
 
     const edgePadding = getEdgePadding(this.#controller);
     const travelSize =
-      contentPlacement === "center" ? contentSize + centerOffset : contentSize;
+      contentPlacement === "center" ? centeredSize : contentSize;
     if (isTopOrLeft) {
       return (travelSize + edgePadding - scrollPosition) / travelSize;
     }

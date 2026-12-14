@@ -1,177 +1,86 @@
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DimensionCalculator from "discourse/float-kit/components/d-sheet/dimensions-calculator";
+import { fixture } from "discourse/tests/helpers/qunit-helpers";
 
-module("Unit | Lib | float-kit | dimensions-calculator", function () {
+function elementWithHeight(height) {
+  const element = document.createElement("div");
+  element.style.height = `${height}px`;
+  element.style.width = "40px";
+  fixture().append(element);
+  return element;
+}
+
+module("Unit | Lib | float-kit | dimensions-calculator", function (hooks) {
+  let view;
+  let calculator;
+
+  hooks.beforeEach(function () {
+    view = elementWithHeight(100);
+    calculator = new DimensionCalculator({
+      view,
+      content: elementWithHeight(60),
+      detentMarkers: [elementWithHeight(20), elementWithHeight(40)],
+    });
+  });
+
+  hooks.afterEach(() => sinon.restore());
+
   test("measures all elements before publishing CSS dimensions", function (assert) {
-    const originalGetComputedStyle = window.getComputedStyle;
-    const view = document.createElement("div");
-    const content = document.createElement("div");
-    const marker = document.createElement("div");
-    const operations = [];
-    const originalSetProperty = view.style.setProperty.bind(view.style);
+    const reads = sinon.spy(window, "getComputedStyle");
+    const writes = sinon.spy(view.style, "setProperty");
 
-    window.getComputedStyle = (element) => {
-      operations.push(`read:${element.dataset.element}`);
+    calculator.calculateDimensions("bottom", "bottom");
 
-      return {
-        getPropertyValue(property) {
-          if (property === "height") {
-            if (element === view) {
-              return "100px";
-            }
-            return element === content ? "60px" : "30px";
-          }
-
-          return "40px";
-        },
-      };
-    };
-    view.style.setProperty = (property, value) => {
-      operations.push(`write:${property}`);
-      originalSetProperty(property, value);
-    };
-    view.dataset.element = "view";
-    content.dataset.element = "content";
-    marker.dataset.element = "marker";
-
-    try {
-      const calculator = new DimensionCalculator({
-        view,
-        content,
-        detentMarkers: [marker],
-      });
-
-      calculator.calculateDimensions("bottom", "bottom");
-
-      const firstWrite = operations.findIndex((operation) =>
-        operation.startsWith("write:")
-      );
-      const lastRead = operations.findLastIndex((operation) =>
-        operation.startsWith("read:")
-      );
-      const writes = operations.filter((operation) =>
-        operation.startsWith("write:")
-      );
-
-      assert.true(
-        lastRead < firstWrite,
-        "the calculator completes every layout read before its first write"
-      );
-      assert.strictEqual(
-        new Set(writes).size,
-        writes.length,
-        "each CSS dimension is published once"
-      );
-    } finally {
-      window.getComputedStyle = originalGetComputedStyle;
-    }
+    assert.true(reads.lastCall.calledBefore(writes.firstCall));
+    const properties = writes.getCalls().map(({ args }) => args[0]);
+    assert.strictEqual(
+      new Set(properties).size,
+      properties.length,
+      "each CSS dimension is published once"
+    );
   });
 
   test("preserves the WebKit small spacer mode on calculated dimensions", function (assert) {
-    const originalGetComputedStyle = window.getComputedStyle;
-    const view = document.createElement("div");
-    const content = document.createElement("div");
-
-    window.getComputedStyle = (element) => ({
-      getPropertyValue(property) {
-        if (property === "height") {
-          return element === view ? "100px" : "60px";
-        }
-
-        if (property === "width") {
-          return "40px";
-        }
-
-        return "";
-      },
+    const dimensions = calculator.calculateDimensions("bottom", "bottom", {
+      webkitSmallSpacerMode: true,
     });
 
-    try {
-      const calculator = new DimensionCalculator({
-        view,
-        content,
-        detentMarkers: [],
-      });
-
-      const dimensions = calculator.calculateDimensions("bottom", "bottom", {
-        webkitSmallSpacerMode: true,
-      });
-
-      assert.true(
-        dimensions.webkitSmallSpacerMode,
-        "the progress calculator can read the WebKit spacer mode"
-      );
-    } finally {
-      window.getComputedStyle = originalGetComputedStyle;
-    }
+    assert.true(dimensions.webkitSmallSpacerMode);
+    assert.strictEqual(dimensions.frontSpacer.travelAxis.unitless, 1);
   });
 
-  test("centered tracks preserve the dismissal-disabled detent spacer", function (assert) {
-    const originalGetComputedStyle = window.getComputedStyle;
-    const view = document.createElement("div");
-    const content = document.createElement("div");
-    const firstMarker = document.createElement("div");
-    const lastMarker = document.createElement("div");
-
-    window.getComputedStyle = (element) => ({
-      getPropertyValue(property) {
-        if (property === "height") {
-          if (element === view) {
-            return "100px";
-          }
-          if (element === content) {
-            return "60px";
-          }
-          return "20px";
-        }
-
-        return "40px";
-      },
-    });
-
-    try {
-      const calculator = new DimensionCalculator({
-        view,
-        content,
-        detentMarkers: [firstMarker, lastMarker],
-      });
-
+  test.each(
+    "centered tracks preserve the dismissal-disabled detent spacer",
+    {
+      automatic: { acceleration: "auto", padding: 10 },
+      explicit: { acceleration: null, padding: 1 },
+    },
+    function (assert, { acceleration, padding }) {
       const dimensions = calculator.calculateDimensions("vertical", "center", {
         edgeAlignedNoOvershoot: true,
         snapOutAcceleration: "initial",
-        snapToEndDetentsAcceleration: "auto",
+        snapToEndDetentsAcceleration: acceleration,
         swipeOutDisabledWithDetent: true,
       });
 
       assert.strictEqual(
         dimensions.frontSpacer.travelAxis.unitless,
-        50,
-        "the spacer is content minus the first detent plus snap-back padding"
-      );
-
-      const explicitAccelerationDimensions = calculator.calculateDimensions(
-        "vertical",
-        "center",
-        {
-          edgeAlignedNoOvershoot: true,
-          snapOutAcceleration: "initial",
-          snapToEndDetentsAcceleration: null,
-          swipeOutDisabledWithDetent: true,
-        }
-      );
-
-      assert.strictEqual(
-        explicitAccelerationDimensions.frontSpacer.travelAxis.unitless,
-        41,
-        "explicit acceleration retains the one-pixel front snap offset"
+        60 - 20 + padding,
+        "the front spacer excludes the first detent"
       );
       assert.strictEqual(
-        explicitAccelerationDimensions.backSpacer.travelAxis.unitless,
-        101,
-        "explicit acceleration retains the one-pixel back snap offset"
+        dimensions.backSpacer.travelAxis.unitless,
+        100 + padding
       );
-    } finally {
-      window.getComputedStyle = originalGetComputedStyle;
     }
+  );
+
+  test("centered travel uses both halves of the viewport around the sheet", function (assert) {
+    const dimensions = calculator.calculateDimensions("vertical", "center", {
+      snapOutAcceleration: "initial",
+    });
+    assert.strictEqual(dimensions.frontSpacer.travelAxis.unitless, 131);
+    assert.strictEqual(dimensions.backSpacer.travelAxis.unitless, 131);
   });
 });

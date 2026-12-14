@@ -34,7 +34,8 @@ type Measurement = ReturnType<typeof measureElement>;
 type TravelSize = Pick<Measurement, "travelAxis">;
 type Marker = Measurement & { accumulatedOffsets: TravelSize };
 
-interface Measurements {
+/** Layout measurements, snap positions and spacers for one travel axis. */
+export interface Dimensions {
   webkitSmallSpacerMode: boolean;
   view: Measurement;
   scroll: Measurement;
@@ -42,21 +43,20 @@ interface Measurements {
   detentMarkers: Marker[];
   progressValueAtDetents: { before: number; exact: number; after: number }[];
   exactProgressValueAtDetents: number[];
-}
-
-interface Spacers {
   frontSpacer: TravelSize;
   backSpacer: TravelSize;
   snapOutAccelerator: TravelSize;
 }
 
-/** Layout measurements, snap positions and spacers for one travel axis. */
-export type Dimensions = Measurements & Spacers;
-
 const PROGRESS_TOLERANCE = 2.1;
 const AUTO_EDGE_PADDING = 10;
 const CHROMIUM_THRESHOLD = 1440;
 const WEBKIT_MOBILE_THRESHOLD = 716;
+
+/** Distance needed to move a centered sheet fully offscreen. */
+export function centeredTravelSize(viewSize: number, contentSize: number) {
+  return (viewSize + contentSize) / 2;
+}
 
 export function getEdgePadding({
   edgeAlignedNoOvershoot,
@@ -127,9 +127,14 @@ export default class DimensionCalculator {
       exactProgressValueAtDetents: progressValueAtDetents.map(
         ({ exact }) => exact
       ),
+      ...this.#calculateSpacers(
+        view.travelAxis.unitless,
+        contentSize,
+        detentMarkers,
+        context
+      ),
     };
 
-    this.#calculateDerivedDimensions(dimensions, context);
     this.#applyVariables(dimensions);
 
     return dimensions;
@@ -212,13 +217,12 @@ export default class DimensionCalculator {
     return progressAtDetents;
   }
 
-  #calculateDerivedDimensions(
-    dimensions: Measurements & Partial<Spacers>,
+  #calculateSpacers(
+    viewSize: number,
+    contentSize: number,
+    detentMarkers: Marker[],
     context: Context
-  ): asserts dimensions is Dimensions {
-    const viewSize = dimensions.view.travelAxis.unitless;
-    const contentSize = dimensions.content.travelAxis.unitless;
-
+  ) {
     const snapOutAccelerator = this.#calculateSnapOutAccelerator(
       context.snapOutAcceleration,
       viewSize,
@@ -230,13 +234,9 @@ export default class DimensionCalculator {
       viewSize,
       contentSize,
       snapOutAccelerator,
-      dimensions.detentMarkers,
+      detentMarkers,
       context
     );
-
-    dimensions.frontSpacer = {
-      travelAxis: createDimensionValue(frontSpacerSize),
-    };
 
     const backSpacerSize = this.#calculateBackSpacerSize(
       viewSize,
@@ -245,12 +245,12 @@ export default class DimensionCalculator {
       context
     );
 
-    dimensions.backSpacer = {
-      travelAxis: createDimensionValue(backSpacerSize),
-    };
-
-    dimensions.snapOutAccelerator = {
-      travelAxis: createDimensionValue(snapOutAccelerator),
+    return {
+      frontSpacer: { travelAxis: createDimensionValue(frontSpacerSize) },
+      backSpacer: { travelAxis: createDimensionValue(backSpacerSize) },
+      snapOutAccelerator: {
+        travelAxis: createDimensionValue(snapOutAccelerator),
+      },
     };
   }
 
@@ -335,14 +335,13 @@ export default class DimensionCalculator {
     if (isCenteredTrack) {
       return (
         viewSize / 2 +
-        viewSize -
-        (viewSize - contentSize) / 2 +
+        centeredTravelSize(viewSize, contentSize) +
         snapOutAccelerator
       );
     }
 
     if (contentPlacement === "center") {
-      return viewSize - (viewSize - contentSize) / 2 + snapOutAccelerator;
+      return centeredTravelSize(viewSize, contentSize) + snapOutAccelerator;
     }
 
     return contentSize + snapOutAccelerator;
@@ -366,8 +365,7 @@ export default class DimensionCalculator {
       }
       return (
         viewSize / 2 +
-        viewSize -
-        (viewSize - contentSize) / 2 +
+        centeredTravelSize(viewSize, contentSize) +
         snapOutAccelerator
       );
     }
@@ -379,12 +377,12 @@ export default class DimensionCalculator {
     snapOutAcceleration: SnapOutAcceleration,
     viewSize: number,
     contentSize: number,
-    contentPlacement: Placement | "end" = "end"
+    contentPlacement: Placement
   ) {
     if (snapOutAcceleration === "auto") {
       const effectiveSize =
         contentPlacement === "center"
-          ? contentSize + (viewSize - contentSize) / 2
+          ? centeredTravelSize(viewSize, contentSize)
           : contentSize;
 
       if (capabilities.isChromium) {
@@ -406,7 +404,7 @@ export default class DimensionCalculator {
     }
 
     if (typeof snapOutAcceleration === "function") {
-      const result = parseInt(snapOutAcceleration(contentSize) as string, 10);
+      const result = parseInt(String(snapOutAcceleration(contentSize)), 10);
       return result < 1
         ? 1
         : result > contentSize / 2

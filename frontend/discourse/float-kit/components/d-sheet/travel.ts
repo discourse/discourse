@@ -5,7 +5,10 @@ import {
 } from "./animation.ts";
 import type Controller from "./controller.ts";
 import { toKebabCase } from "./css-utils.ts";
-import type { Dimensions } from "./dimensions-calculator.ts";
+import {
+  centeredTravelSize,
+  type Dimensions,
+} from "./dimensions-calculator.ts";
 import {
   animationProperties,
   createOutletAnimationKeyframe,
@@ -320,7 +323,7 @@ export function calculateScrollPositionForDetent(
   if (hasOppositeTracks) {
     if (isLastDetent) {
       scrollPosition =
-        viewSize - (viewSize - contentSize) / 2 + acceleratorSize;
+        centeredTravelSize(viewSize, contentSize) + acceleratorSize;
     } else if (isClosedDetent) {
       scrollPosition = isBackTrack ? 0 : 10000;
     }
@@ -348,8 +351,7 @@ export function calculateScrollPositionForDetent(
 
     if (contentPlacement === "center") {
       scrollPosition = isClosedDetent
-        ? contentSize +
-          (viewSize - contentSize) / 2 -
+        ? centeredTravelSize(viewSize, contentSize) -
           detentOffset +
           acceleratorAdjustment
         : 0;
@@ -381,7 +383,9 @@ function measureTravel({
   const viewSize = dimensions.view.travelAxis.unitless;
   const contentSize = dimensions.content.travelAxis.unitless;
   const size =
-    contentPlacement === "center" ? (viewSize + contentSize) / 2 : contentSize;
+    contentPlacement === "center"
+      ? centeredTravelSize(viewSize, contentSize)
+      : contentSize;
 
   const edge = scrollAxis === "x" ? "left" : "top";
   const direction = trackToTravelOn === edge ? 1 : -1;
