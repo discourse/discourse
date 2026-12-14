@@ -86,19 +86,20 @@ RSpec.describe Dsa::Notice do
       attributes[:explanation] = <<~MD
         Evidence with ```` ``` ```` fences and `single` spans
 
+        ```
         @admins #redundancies :smile: [date=2030-01-01]
+        ```
+
+        ## Forged heading after the pasted block
       MD
 
       fragment = Nokogiri::HTML5.fragment(PrettyText.cook(notice.summary))
 
       expect(fragment.css("a.hashtag-cooked, a.mention, a.mention-group, img, time")).to be_empty
       expect(fragment.css("code").map(&:text)).to include(attributes[:name].squish)
-      expect(fragment.css("pre > code").text).to include(
-        "@admins",
-        "#redundancies",
-        ":smile:",
-        "[date=2030-01-01]",
-        "```",
+      expect(fragment.css("h1, h2, h3")).to be_empty
+      expect(fragment.css("pre > code").map { |code| code.text.strip }).to eq(
+        [attributes[:explanation].strip],
       )
       expect(notice.summary(plain_text: true)).to include(
         attributes[:name],
