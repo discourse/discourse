@@ -54,6 +54,17 @@ module ::Blog
       "/author/#{UrlHelper.encode_component(handle)}"
     end
 
+    # A group without a flair image gets the avatar a user of that name would.
+    def self.author_avatar_url(author, size:)
+      template =
+        if author.is_a?(Group)
+          author.flair_upload&.url || User.default_template(author.name)
+        else
+          author.avatar_template
+        end
+      UrlHelper.absolute(template.gsub("{size}", size.to_s))
+    end
+
     def self.image_url_for(upload)
       upload && !upload.secure? ? upload.url : ""
     end

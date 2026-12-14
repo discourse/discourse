@@ -20,6 +20,7 @@ RSpec.describe Blog::ArticleVariables do
   describe "#summary" do
     it "describes an article for listings" do
       topic.update_columns(posts_count: 3)
+      avatar_url = UrlHelper.absolute(topic.user.avatar_template.gsub("{size}", "96"))
 
       expect(described_class.new(publication).summary(index: 2)).to eq(
         "title" => topic.title,
@@ -28,10 +29,12 @@ RSpec.describe Blog::ArticleVariables do
         "standfirst" => "A standfirst",
         "author" => topic.user.name,
         "author_url" => "https://blog.example.com/author/#{topic.user.username_lower}",
+        "author_avatar_url" => avatar_url,
         "authors" => [
           {
             "name" => topic.user.name,
             "url" => "https://blog.example.com/author/#{topic.user.username_lower}",
+            "avatar_url" => avatar_url,
             "separator" => "",
           },
         ],
@@ -63,6 +66,7 @@ RSpec.describe Blog::ArticleVariables do
       expect(described_class.new(publication).summary).to include(
         "author" => nil,
         "author_url" => nil,
+        "author_avatar_url" => nil,
         "authors" => [],
       )
     end
@@ -102,6 +106,8 @@ RSpec.describe Blog::ArticleVariables do
       expect(summary).to include(
         "author" => "Discourse Team and Ada",
         "author_url" => "https://blog.example.com/author/team",
+        "author_avatar_url" =>
+          UrlHelper.absolute(User.default_template("team").gsub("{size}", "96")),
       )
     end
 
