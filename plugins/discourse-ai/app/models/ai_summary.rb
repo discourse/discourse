@@ -40,6 +40,51 @@ class AiSummary < ActiveRecord::Base
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
 
+  def self.drop_for_hidden_post!(post)
+    transaction do
+      Topic.with_deleted.where(id: post.topic_id).lock.pick(:id)
+      affected = summaries_covering(post.topic_id, post.post_number, post.created_at)
+
+      # Ignore copies and summaries regenerated after a reply left its source topic.
+      moves =
+        MovedPost
+          .where(new_post_id: post.id, old_post_id: post.id)
+          .where.not(old_topic_id: post.topic_id)
+      moves
+        .pluck(:old_topic_id, :old_post_number, :created_at)
+        .each do |topic_id, number, moved_at|
+          affected =
+            affected.or(
+              summaries_covering(topic_id, number, post.created_at).where(
+                "updated_at <= ?",
+                moved_at,
+              ),
+            )
+        end
+      where(id: affected.order(:id).lock.pluck(:id)).delete_all
+    end
+  end
+
+  def self.summaries_covering(topic_id, number, created_at)
+    # Renumbering and timestamp changes can each make one bound unreliable.
+    where(target_type: "Topic", target_id: topic_id).where(
+      <<~SQL,
+        updated_at >= :created_at OR highest_target_number = 0
+        OR highest_target_number >= :number
+        OR EXISTS (
+          SELECT 1 FROM user_histories
+          WHERE topic_id = :topic_id AND action IN (:changes)
+            AND user_histories.created_at >= ai_summaries.updated_at
+        )
+      SQL
+      created_at: created_at,
+      number: number,
+      topic_id: topic_id,
+      changes: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
+    )
+  end
+  private_class_method :summaries_covering
+
   # Drops a topic's summaries, or only those updated since `time` when given.
   # When the block returns true, the stale summaries are kept, to be replaced in place.
   #

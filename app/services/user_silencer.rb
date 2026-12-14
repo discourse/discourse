@@ -78,32 +78,32 @@ class UserSilencer
   def hide_posts
     return unless @user.trust_level == TrustLevel[0]
 
-    # A reply can move before post_hidden runs. Dispatch the post as it was when hidden.
-    newly_hidden_posts =
-      DB.query_hash(
-        <<~SQL,
-          UPDATE posts
-          SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
-          WHERE user_id = :user_id AND created_at > :since AND deleted_at IS NULL AND NOT hidden
-          RETURNING posts.*
-        SQL
-        user_id: @user.id,
-        since: 24.hours.ago,
-        reason_id: Post.hidden_reasons[:new_user_spam_threshold_reached],
-      )
-    topic_ids =
-      Post
-        .where(user_id: @user.id, post_number: 1)
-        .where("created_at > ?", 24.hours.ago)
-        .pluck(:topic_id)
-    unless topic_ids.empty?
-      Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
-      TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
-      CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
-    end
+    recent = Post.where(user_id: @user.id).where("created_at > ?", 24.hours.ago)
+    recent = recent.where("NOT hidden OR post_number = 1")
+    loop do
+      busy = nil
+      Post.transaction(requires_new: true) do
+        Post.uncached do
+          post_ids, busy = lock_available(recent)
+          raise ActiveRecord::Rollback if busy
+          next if post_ids.empty?
 
-    newly_hidden_posts.each do |attributes|
-      DiscourseEvent.trigger(:post_hidden, Post.instantiate(attributes))
+          topic_ids = affected_topic_ids(post_ids)
+          _, busy = lock_available(Topic.with_deleted.where(id: topic_ids))
+          raise ActiveRecord::Rollback if busy
+
+          DiscourseEvent.trigger(:before_bulk_post_hidden, topic_ids) if post_ids.size > 1
+          hide_recent_posts(post_ids)
+        end
+      end
+      break unless busy
+
+      # Moves lock topics first and individual hides lock posts first. Wait only after
+      # releasing both sets of locks, then recheck where the posts are.
+      Post.transaction(requires_new: true) do
+        busy.lock.pick(:id)
+        raise ActiveRecord::Rollback
+      end
     end
   end
 
@@ -124,6 +124,43 @@ class UserSilencer
   end
 
   private
+
+  def affected_topic_ids(post_ids)
+    # A move may have completed while we waited. Hide handlers can affect both topics.
+    previous = MovedPost.where(new_post_id: post_ids).where("old_post_id = new_post_id")
+    Post.where(id: post_ids).pluck(:topic_id) | previous.pluck(:old_topic_id)
+  end
+
+  def lock_available(records)
+    locked_ids = records.order(:id).lock("FOR UPDATE SKIP LOCKED").pluck(:id)
+    skipped_id = records.where.not(id: locked_ids).pick(:id)
+    [locked_ids, skipped_id && records.where(id: skipped_id)]
+  end
+
+  def hide_recent_posts(post_ids)
+    # A reply can move before post_hidden runs. Dispatch the post as it was when hidden.
+    newly_hidden_posts =
+      DB.query_hash(
+        <<~SQL,
+          UPDATE posts
+          SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
+          WHERE id IN (:post_ids) AND NOT hidden
+          RETURNING posts.*
+        SQL
+        post_ids: post_ids,
+        reason_id: Post.hidden_reasons[:new_user_spam_threshold_reached],
+      )
+    topic_ids = Post.where(id: post_ids, post_number: 1).pluck(:topic_id)
+    unless topic_ids.empty?
+      Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
+      TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
+      CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
+    end
+
+    newly_hidden_posts.each do |attributes|
+      DiscourseEvent.trigger(:post_hidden, Post.instantiate(attributes))
+    end
+  end
 
   def notice_options(message_type, reason)
     unless message_type.to_s == "moderator_silence"

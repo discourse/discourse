@@ -139,6 +139,17 @@ RSpec.describe UserSilencer do
       expect(hidden_posts).to all(be_hidden)
     end
 
+    it "rolls back hiding and unlisting when a post_hidden handler fails" do
+      handler = ->(_post) { raise "invalidation failed" }
+      DiscourseEvent.on(:post_hidden, &handler)
+
+      expect { silence_user }.to raise_error("invalidation failed")
+      expect(post.reload).not_to be_hidden
+      expect(post.topic.reload).to be_visible
+    ensure
+      DiscourseEvent.off(:post_hidden, &handler)
+    end
+
     it "links the staff action log to the reviewable when passed via opts" do
       reviewable = Fabricate(:reviewable_flagged_post, target_created_by: user)
 

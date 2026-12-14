@@ -494,6 +494,53 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "keeps summaries that predate a silenced reply and cannot cover its post number" do
+      topic = Fabricate(:post).topic
+      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: 1)
+      Fabricate(:ai_summary, target: topic, highest_target_number: 0)
+      freeze_time(1.minute.from_now)
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      Fabricate(:post, topic:, user:)
+
+      UserSilencer.silence(user, Discourse.system_user)
+
+      expect(AiSummary.where(target: topic)).to contain_exactly(gist)
+    end
+
+    it "drops a gist if its reply was renumbered and re-dated after generation" do
+      topic = Fabricate(:post).topic
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      reply = Fabricate(:post, topic:, user:)
+      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: reply.post_number)
+      freeze_time(1.minute.from_now)
+      reply.update_columns(post_number: reply.post_number + 1, created_at: Time.zone.now)
+      StaffActionLogger.new(Discourse.system_user).log_topic_timestamps_changed(
+        topic,
+        Time.zone.now,
+        topic.created_at,
+      )
+
+      UserSilencer.silence(user, Discourse.system_user)
+
+      expect(AiSummary.exists?(gist.id)).to eq(false)
+    end
+
+    it "drops a retained source gist but keeps a newer summary after a move" do
+      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
+      source = Fabricate(:post).topic
+      destination = Fabricate(:post).topic
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      reply = Fabricate(:post, topic: source, user:)
+      Fabricate(:topic_ai_gist, target: source, highest_target_number: reply.post_number)
+      PostMover.new(source, Fabricate(:admin), [reply.id]).to_topic(destination.id)
+      freeze_time(1.minute.from_now)
+      replacement = Fabricate(:ai_summary, target: source)
+
+      UserSilencer.silence(user, Discourse.system_user)
+
+      expect(AiSummary.where(target: source)).to contain_exactly(replacement)
+    end
+
     it "drops the source gist if a silenced reply moves before post_hidden is dispatched" do
       SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
       source = Fabricate(:post).topic
