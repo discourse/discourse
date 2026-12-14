@@ -126,6 +126,29 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_a_policy(:can_see_topic) }
     end
 
+    context "when the topic ID refers to a private message the actor can read" do
+      fab!(:acting_user, :user)
+      fab!(:private_message) { Fabricate(:private_message_topic, user: acting_user) }
+
+      let(:params) { super().merge(topic_id: private_message.id) }
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+      end
+
+      it "rejects the private message without creating a card" do
+        aggregate_failures do
+          expect(result).to fail_a_policy(:can_see_topic)
+          expect(board.cards.where(topic: private_message)).to be_empty
+        end
+      end
+    end
+
     context "when the topic has multiple source cards on the board" do
       fab!(:first_source) { Fabricate(:boards_column, board:) }
       fab!(:second_source) { Fabricate(:boards_column, board:) }
@@ -319,6 +342,17 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(result).to run_successfully
         expect(destination.cards.sole).to eq(card)
         expect(topic.reload.tags).to contain_exactly(eligible_tag)
+      end
+
+      it "moves the card when the replacement tag's mandatory parent satisfies the category" do
+        child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: eligible_tag.id, tags: [child_tag])
+        board.update!(tag_ids: [queued_tag.id, child_tag.id])
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(category)
+        expect(topic.tags).to contain_exactly(child_tag, eligible_tag)
       end
     end
 

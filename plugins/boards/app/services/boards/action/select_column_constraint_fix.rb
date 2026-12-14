@@ -66,6 +66,7 @@ module Boards
               next false if sibling_tags.keys.intersect?(parent_tag_ids)
 
               tag_names = column_tag_names | [candidate.name]
+              final_tag_names = tag_names
               if parent_tag_ids.present?
                 final_tag_names = tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
                 conflicts =
@@ -77,7 +78,14 @@ module Boards
                 next false if conflicts.present?
               end
 
-              DiscourseTagging.validate_category_tags(guardian, topic.dup, category, tag_names)
+              # A category revision validates the submitted tags before tagging adds parents.
+              validation_tag_names = category&.id == topic.category_id ? final_tag_names : tag_names
+              DiscourseTagging.validate_category_tags(
+                guardian,
+                topic.dup,
+                category,
+                validation_tag_names,
+              )
             end
         next unless tag
 

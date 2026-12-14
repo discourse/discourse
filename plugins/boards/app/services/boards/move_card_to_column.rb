@@ -108,7 +108,7 @@ module Boards
 
     def can_see_topic(requested_card:, topic:, guardian:)
       return true if requested_card&.floater?
-      return false if topic.blank? || topic.trashed?
+      return false if topic.blank? || topic.trashed? || topic.private_message?
 
       requested_card ? guardian.can_discover_topic?(topic) : guardian.can_see?(topic)
     end
