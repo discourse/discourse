@@ -1367,6 +1367,80 @@ RSpec.describe Boards::Api::CardsController do
       expect(card.tag_ids).to eq([])
     end
 
+    context "when promoting a floater to an older topic in a full tagged column" do
+      fab!(:parent_tag, :tag)
+      fab!(:newer_topic) do
+        Fabricate(:topic, category:, tags: [parent_tag, done_tag], bumped_at: 1.day.ago)
+      end
+      fab!(:newer_card) do
+        Fabricate(:boards_topic_card, board:, column: col_done, topic: newer_topic)
+      end
+      fab!(:floater) do
+        Fabricate(
+          :boards_card,
+          board:,
+          column: col_todo,
+          notes: "Original notes",
+          tag_ids: [urgent_tag.id],
+        )
+      end
+
+      let(:expected_destination_cards) { [newer_card] }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [done_tag])
+        topic.update!(tags: [urgent_tag], bumped_at: 2.days.ago)
+        board.update!(tag_ids: [parent_tag.id])
+        sign_in(admin)
+      end
+
+      shared_examples "a rejected promotion" do
+        it "preserves the floater, destination cards, and topic tags" do
+          stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+            put "/boards/api/boards/#{board.id}/cards/#{floater.id}.json",
+                params: {
+                  card: {
+                    column_id: col_done.id,
+                    topic_id: topic.id,
+                  },
+                }
+          end
+
+          aggregate_failures do
+            expect(response.status).to eq(400)
+            expect(response.parsed_body["errors"]).to contain_exactly(
+              I18n.t(
+                "invalid_params",
+                message: I18n.t("boards.errors.topic_outside_column_retention_limit"),
+              ),
+            )
+            expect(Boards::Card.find_by(id: floater.id)).to have_attributes(
+              column: col_todo,
+              card_type: "floater",
+              title: floater.title,
+              notes: floater.notes,
+              tag_ids: [urgent_tag.id],
+            )
+            expect(col_done.cards).to match_array(expected_destination_cards)
+            expect(topic.reload.tags).to contain_exactly(urgent_tag)
+          end
+        end
+      end
+
+      include_examples "a rejected promotion"
+
+      context "with an existing card for the older topic in the destination" do
+        fab!(:existing_topic_card) do
+          Fabricate(:boards_topic_card, board:, column: col_done, topic:)
+        end
+
+        let(:expected_destination_cards) { super() + [existing_topic_card] }
+
+        include_examples "a rejected promotion"
+      end
+    end
+
     it "adopts the existing topic card when promotion races with topic sync insertion" do
       floater =
         board.cards.create!(

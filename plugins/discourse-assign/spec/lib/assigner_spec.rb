@@ -324,14 +324,17 @@ RSpec.describe Assigner do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
       another_mod = Fabricate(:moderator)
 
-      Email::Sender.any_instance.expects(:send).once
-      expect(assigner.assign(moderator).fetch(:success)).to eq(true)
+      expect_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(moderator).fetch(:success)).to eq(true)
+      end
 
-      Email::Sender.any_instance.expects(:send).never
-      expect(assigner.assign(moderator).fetch(:success)).to eq(false)
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(moderator).fetch(:success)).to eq(false)
+      end
 
-      Email::Sender.any_instance.expects(:send).once
-      expect(assigner.assign(another_mod).fetch(:success)).to eq(true)
+      expect_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(another_mod).fetch(:success)).to eq(true)
+      end
     end
 
     describe "forbidden reasons" do
@@ -1065,44 +1068,44 @@ RSpec.describe Assigner do
     let(:moderator) { Fabricate(:moderator) }
     let(:moderator_2) { Fabricate(:moderator) }
 
-    it "send an email if set to 'always'" do
+    it "enqueues an email for a self-assignment when configured to always send" do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
 
-      expect { described_class.new(topic, moderator).assign(moderator) }.to change {
-        ActionMailer::Base.deliveries.size
-      }.by(1)
+      expect_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator)
+      end
     end
 
-    it "doesn't send an email if assignee is a group" do
+    it "does not enqueue an email for a group assignment" do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
 
-      expect { described_class.new(topic, moderator).assign(assign_allowed_group) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(assign_allowed_group)
+      end
     end
 
-    it "doesn't send an email when assigning a user to themself" do
+    it "enqueues an email when assigning another user under the different-users setting" do
       SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
 
-      expect { described_class.new(topic, moderator).assign(moderator_2) }.to change {
-        ActionMailer::Base.deliveries.size
-      }.by(1)
+      expect_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator_2)
+      end
     end
 
-    it "doesn't send an email when assigning a group to one of its members" do
+    it "does not enqueue an email for a self-assignment under the different-users setting" do
       SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
 
-      expect { described_class.new(topic, moderator).assign(moderator) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator)
+      end
     end
 
-    it "doesn't send an email" do
+    it "does not enqueue an email when configured to never send" do
       SiteSetting.assign_mailer = AssignMailer.levels[:never]
 
-      expect { described_class.new(topic, moderator).assign(moderator_2) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator_2)
+      end
     end
 
     context "when assigning inside a transaction" do
@@ -1120,29 +1123,61 @@ RSpec.describe Assigner do
         assignment_group.add(assignee)
       end
 
-      it "delivers the email after the assignment commits" do
+      it "enqueues the email after commit and leaves delivery to the job" do
         deliveries_before_assignment = ActionMailer::Base.deliveries.size
 
         aggregate_failures do
           Topic.transaction(requires_new: true) do
             expect(assigner.assign(assignee)).to eq(success: true)
+            expect(Jobs::SendAssignmentEmail.jobs).to be_empty
             expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before_assignment)
           end
 
-          expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before_assignment + 1)
+          expect_job_enqueued(
+            job: :send_assignment_email,
+            args: {
+              assignment_id: topic.reload.assignment.id,
+            },
+          )
+          expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before_assignment)
+          expect { Jobs::SendAssignmentEmail.drain }.to change {
+            ActionMailer::Base.deliveries.size
+          }.by(1)
         end
       end
 
-      it "skips the email if the assignee loses access before commit" do
+      it "commits without trying to deliver while SMTP is unavailable" do
+        Email::Sender
+          .any_instance
+          .stubs(:send)
+          .raises(Net::SMTPServerBusy.new("SMTP is temporarily unavailable"))
+
+        expect(assigner.assign(assignee)).to eq(success: true)
+        assignment = topic.reload.assignment
+        expect(assignment.assigned_to).to eq(assignee)
+        expect_job_enqueued(job: :send_assignment_email, args: { assignment_id: assignment.id })
         expect do
-          Topic.transaction(requires_new: true) do
-            expect(assigner.assign(assignee)).to eq(success: true)
-            topic.update!(category: private_category)
-          end
-        end.not_to change { ActionMailer::Base.deliveries.size }
+          Jobs::SendAssignmentEmail.new.execute(assignment_id: assignment.id)
+        end.to raise_error(Net::SMTPServerBusy)
+      end
+
+      it "skips the email if the assignee loses access before commit" do
+        Topic.transaction(requires_new: true) do
+          expect(assigner.assign(assignee)).to eq(success: true)
+          topic.update!(category: private_category)
+        end
 
         expect(assignee.guardian.can_see?(topic.reload)).to be(false)
         expect(topic.assignment.assigned_to).to eq(assignee)
+        expect_job_enqueued(
+          job: :send_assignment_email,
+          args: {
+            assignment_id: topic.assignment.id,
+          },
+        )
+        expect do Jobs::SendAssignmentEmail.drain end.not_to change {
+          ActionMailer::Base.deliveries.size
+        }
       end
     end
   end

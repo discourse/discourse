@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "email/sender"
 require "nokogiri"
 
 require_relative "discourse_assign/assignment_permissions"
@@ -375,7 +374,9 @@ class ::Assigner
              SiteSetting.assign_mailer == AssignMailer.levels[:different_users] &&
                @assigned_by.id != assign_to.id
            )
-        ActiveRecord.after_all_transactions_commit { send_assignment_email(assignment.id) }
+        ActiveRecord.after_all_transactions_commit do
+          Jobs.enqueue(:send_assignment_email, assignment_id: assignment.id)
+        end
       end
     end
 
@@ -518,22 +519,6 @@ class ::Assigner
 
   def queue_notification(assignment)
     Jobs.enqueue(:assign_notification, assignment_id: assignment.id)
-  end
-
-  def send_assignment_email(assignment_id)
-    assignment = Assignment.active.find_by(id: assignment_id)
-    return unless assignment
-
-    assignee = assignment.assigned_to
-    topic = assignment.topic
-    return unless assignee.is_a?(User) && topic
-
-    guardian = assignee.guardian
-    return unless guardian.can_see?(topic) && guardian.can_see?(assignment.target)
-    return if topic.muted?(assignee)
-
-    message = AssignMailer.send_assignment(assignee.email, topic, assignment.assigned_by_user)
-    Email::Sender.new(message, :assign_message).send
   end
 
   def small_action_username_or_name(assign_to)

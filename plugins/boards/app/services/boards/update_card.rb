@@ -37,10 +37,12 @@ module Boards
     model :column
     step :capture_original_state
 
-    step :resolve_promotion
-    step :update_attributes
-    step :place_and_save
-    step :log_history
+    transaction(requires_new: true) do
+      step :resolve_promotion
+      step :update_attributes
+      step :place_and_save
+      step :log_history
+    end
 
     private
 
@@ -121,6 +123,9 @@ module Boards
         return
       end
 
+      TopicMutator.apply!(topic:, column:, guardian:)
+      TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
+
       card.topic_id = topic.id
       card.title = nil
       card.inline_onebox_data = nil
@@ -129,7 +134,6 @@ module Boards
       card.assigned_to_id = nil
       card.assigned_to_type = nil
       card.updated_by_id = guardian.user.id
-      TopicMutator.apply!(topic:, column:, guardian:)
       assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
       context[:promoted] = true
     end
@@ -183,7 +187,7 @@ module Boards
       needs_placement =
         context[:promoted] || column.id != card.column_id || raw.key?("after_card_id")
 
-      Card.transaction do
+      Card.transaction(requires_new: context[:promoted]) do
         column_changed = !context[:promoted] && column.id != card.column_id
         column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
@@ -302,6 +306,7 @@ module Boards
         topic = existing.topic || Topic.find_by(id: params.topic_id)
         raise Discourse::NotFound if topic.nil?
         TopicMutator.apply!(topic:, column:, guardian:)
+        TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
         CardOrdering.place_card!(
           existing,
           column:,
