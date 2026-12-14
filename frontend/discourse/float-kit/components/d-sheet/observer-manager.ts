@@ -2,7 +2,8 @@ import { cancel } from "@ember/runloop";
 import discourseLater from "discourse/lib/later";
 import type Controller from "./controller.ts";
 
-type ResizeTarget = "view" | "content";
+const RESIZE_TARGETS = ["view", "content"] as const;
+type ResizeTarget = (typeof RESIZE_TARGETS)[number];
 
 interface ResizeCallbacks {
   onResize?(): void;
@@ -14,7 +15,7 @@ export default class ObserverManager {
   #intersectionObserver: IntersectionObserver | null = null;
   #resizeObserver: ResizeObserver | null = null;
 
-  #resizeCallbacks?: ResizeCallbacks | null;
+  #resizeCallbacks: ResizeCallbacks = {};
   #resizeTargets: Record<ResizeTarget, Element | null> = {
     view: null,
     content: null,
@@ -92,14 +93,14 @@ export default class ObserverManager {
         }
 
         if (!this.#initialResizes.delete(target)) {
-          this.#resizeCallbacks!.onResize?.();
+          this.#resizeCallbacks.onResize?.();
         } else if (target === content) {
-          this.#resizeCallbacks!.onInitialContentResize?.();
+          this.#resizeCallbacks.onInitialContentResize?.();
         }
       }
     });
 
-    for (const name of ["view", "content"] as const) {
+    for (const name of RESIZE_TARGETS) {
       const element = this.#controller[name];
       if (element && element !== this.#resizeTargets[name]) {
         this.#setResizeTarget(name, element);
@@ -108,10 +109,8 @@ export default class ObserverManager {
   }
 
   resetResizeObservationCycle() {
-    for (const [name, element] of Object.entries(this.#resizeTargets) as [
-      ResizeTarget,
-      Element | null,
-    ][]) {
+    for (const name of RESIZE_TARGETS) {
+      const element = this.#resizeTargets[name];
       if (element) {
         this.#setResizeTarget(name, element);
       }
@@ -119,7 +118,7 @@ export default class ObserverManager {
   }
 
   unobserveResizeTarget(element: Element) {
-    for (const name of ["view", "content"] as const) {
+    for (const name of RESIZE_TARGETS) {
       if (this.#resizeTargets[name] === element) {
         this.#setResizeTarget(name, null);
       }
@@ -130,7 +129,7 @@ export default class ObserverManager {
     this.cleanupIntersectionObserver();
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
-    this.#resizeCallbacks = null;
+    this.#resizeCallbacks = {};
     this.#resizeTargets = { view: null, content: null };
     this.#initialResizes.clear();
   }
@@ -138,7 +137,7 @@ export default class ObserverManager {
   #handleIntersection(entries: IntersectionObserverEntry[]) {
     for (const entry of entries) {
       if (!entry.isIntersecting && this.#controller.isOpen) {
-        this.#controller.domAttributes?.hideForSwipeOut();
+        this.#controller.domAttributes.hideForSwipeOut();
 
         this.#cancelIntersectionFrame();
         this.#intersectionFrame = requestAnimationFrame(() => {
@@ -166,9 +165,7 @@ export default class ObserverManager {
     const blockWheel = (e: WheelEvent) => {
       const currentDeltaY = Math.abs(e.deltaY);
       if (lastDeltaY < currentDeltaY) {
-        window.removeEventListener("wheel", blockWheel, {
-          passive: false,
-        } as AddEventListenerOptions);
+        window.removeEventListener("wheel", blockWheel);
       } else {
         e.preventDefault();
       }
@@ -176,10 +173,7 @@ export default class ObserverManager {
     };
 
     window.addEventListener("wheel", blockWheel, { passive: false });
-    this.#wheelCleanup = () =>
-      window.removeEventListener("wheel", blockWheel, {
-        passive: false,
-      } as AddEventListenerOptions);
+    this.#wheelCleanup = () => window.removeEventListener("wheel", blockWheel);
 
     const wheelTimer = discourseLater(() => {
       if (this.#wheelTimer !== wheelTimer) {
@@ -204,7 +198,7 @@ export default class ObserverManager {
       return;
     }
 
-    this.#controller.domAttributes?.disableScrollSnap();
+    this.#controller.domAttributes.disableScrollSnap();
     this.#controller.handleSwipeOut();
   }
 

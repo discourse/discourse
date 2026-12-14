@@ -53,6 +53,7 @@ type Options = Omit<
     sheetRegistry?: SheetRegistry | null;
     sheetStackRegistry?: SheetStackRegistry | null;
   };
+type Handler<K extends keyof Options> = NonNullable<Options[K]>;
 type OptionKey = keyof typeof Controller.OPTION_DEFAULTS;
 type HandlerKey = keyof typeof Controller.EVENT_HANDLER_DEFAULTS;
 
@@ -162,9 +163,7 @@ export default class Controller {
 
   view: HTMLElement | null = null;
   content: HTMLElement | null = null;
-
   contentWrapper: HTMLElement | null = null;
-
   scrollContainer: HTMLElement | null = null;
   backdrop: HTMLElement | null = null;
   rootElement: HTMLElement | null = null;
@@ -184,16 +183,16 @@ export default class Controller {
   snapOutAcceleration: SnapOutAcceleration = "auto";
   snapToEndDetentsAcceleration: Required<Options>["snapToEndDetentsAcceleration"] =
     "auto";
-  onClickOutside: NonNullable<Options["onClickOutside"]> = {
+  onClickOutside: Handler<"onClickOutside"> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onClickOutside,
   };
-  onEscapeKeyDown: NonNullable<Options["onEscapeKeyDown"]> = {
+  onEscapeKeyDown: Handler<"onEscapeKeyDown"> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onEscapeKeyDown,
   };
-  onPresentAutoFocus: NonNullable<Options["onPresentAutoFocus"]> = {
+  onPresentAutoFocus: Handler<"onPresentAutoFocus"> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onPresentAutoFocus,
   };
-  onDismissAutoFocus: NonNullable<Options["onDismissAutoFocus"]> = {
+  onDismissAutoFocus: Handler<"onDismissAutoFocus"> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onDismissAutoFocus,
   };
   travelProgress = 0;
@@ -201,35 +200,31 @@ export default class Controller {
   sheetRegistry: SheetRegistry | null = null;
   travelAnimations: AnimationRegistration[] = [];
   stackingAnimations: AnimationRegistration[] = [];
-  onTravelStatusChange: NonNullable<Options["onTravelStatusChange"]> | null =
-    null;
-  onTravelRangeChange: NonNullable<Options["onTravelRangeChange"]> | null =
-    null;
-  onTravel: NonNullable<Options["onTravel"]> | null = null;
+  onTravelStatusChange: Handler<"onTravelStatusChange"> | null = null;
+  onTravelRangeChange: Handler<"onTravelRangeChange"> | null = null;
+  onTravel: Handler<"onTravel"> | null = null;
+  onTravelStart: Handler<"onTravelStart"> | null = null;
+  onTravelEnd: Handler<"onTravelEnd"> | null = null;
+  onActiveDetentChange: Handler<"onActiveDetentChange"> | null = null;
+  onSafeToUnmountChange: Handler<"onSafeToUnmountChange"> | null = null;
+  onFocusInside: Handler<"onFocusInside"> | null = null;
 
-  onTravelStart: NonNullable<Options["onTravelStart"]> | null = null;
+  readonly focusManagement = new FocusManagement(this);
+  readonly timeoutManager = new TimeoutManager();
+  readonly detentManager = new DetentManager(this);
+  readonly domAttributes = new DOMAttributes(this);
+  readonly observerManager = new ObserverManager(this);
+  readonly scrollProgressCalculator = new ScrollProgressCalculator(this);
+  readonly stackingAdapter = new StackingAdapter(this);
+  readonly animationTravel = new AnimationTravel(this);
 
-  onTravelEnd: NonNullable<Options["onTravelEnd"]> | null = null;
-
-  onActiveDetentChange: NonNullable<Options["onActiveDetentChange"]> | null =
-    null;
-  onSafeToUnmountChange: NonNullable<Options["onSafeToUnmountChange"]> | null =
-    null;
-  onFocusInside: NonNullable<Options["onFocusInside"]> | null = null;
-  focusManagement: FocusManagement | null = null;
-  timeoutManager;
-  detentManager;
-  domAttributes;
-  observerManager;
-  scrollProgressCalculator;
-  stackingAdapter;
-  animationTravel;
   rootComponent: Root | null = null;
   isDestroying = false;
   isDestroyed = false;
   markProgrammaticScroll = () => {
     this.gestures?.markProgrammaticScroll();
   };
+
   #activeDetentConfigurationInitialized = false;
   #configurationVersionBumpScheduled = false;
   #controlledActiveDetent: number | undefined;
@@ -250,17 +245,6 @@ export default class Controller {
   #swipeOvershoot = true;
   #swipeTrap: Options["swipeTrap"];
   #tracks: Track = "bottom";
-
-  constructor() {
-    this.focusManagement = new FocusManagement(this);
-    this.timeoutManager = new TimeoutManager();
-    this.detentManager = new DetentManager(this);
-    this.domAttributes = new DOMAttributes(this);
-    this.observerManager = new ObserverManager(this);
-    this.scrollProgressCalculator = new ScrollProgressCalculator(this);
-    this.stackingAdapter = new StackingAdapter(this);
-    this.animationTravel = new AnimationTravel(this);
-  }
 
   get contentPlacement() {
     manuallyTrack(this.configurationVersion);
@@ -802,7 +786,7 @@ export default class Controller {
   }
 
   beginDismissal() {
-    this.focusManagement!.captureFocusWasInsideOnClose();
+    this.focusManagement.captureFocusWasInsideOnClose();
     this.onActiveDetentChange?.(0);
     this.ensureDismissed();
     this.updateTravelStatus("exiting");
@@ -1097,7 +1081,7 @@ export default class Controller {
     this.observerManager.cleanup();
     this.unregisterBackdrop(this.backdrop);
     this.domAttributes.cleanup();
-    this.focusManagement!.cleanup();
+    this.focusManagement.cleanup();
     this.stackingAdapter.release();
 
     this.rootComponent = null;
@@ -1114,15 +1098,15 @@ export default class Controller {
   }
 
   executeAutoFocusOnPresent() {
-    this.focusManagement!.executeAutoFocusOnPresent();
+    this.focusManagement.executeAutoFocusOnPresent();
   }
 
   executeAutoFocusOnDismiss() {
-    this.focusManagement!.executeAutoFocusOnDismiss();
+    this.focusManagement.executeAutoFocusOnDismiss();
   }
 
   setPreviouslyFocusedElement(element: Element | null) {
-    this.focusManagement!.setPreviouslyFocusedElement(element);
+    this.focusManagement.setPreviouslyFocusedElement(element);
   }
 
   applyInertOutside() {
@@ -1272,7 +1256,7 @@ export default class Controller {
   registerBackdrop(backdrop: HTMLElement, swipeable = true) {
     this.backdrop = backdrop;
     this.backdropSwipeable = swipeable;
-    (backdrop.style as { opacity: string | number }).opacity = 0;
+    backdrop.style.opacity = "0";
     backdrop.style.willChange = "opacity";
   }
 
@@ -1329,7 +1313,7 @@ export default class Controller {
     this.#progressBeforeDimensionRecalculation = null;
     this.travelProgress = 0;
     this.updateTravelRange(0, 0);
-    this.focusManagement!.capturePreviouslyFocusedElement();
+    this.focusManagement.capturePreviouslyFocusedElement();
     this.session!.mount();
   }
 
