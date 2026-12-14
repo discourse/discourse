@@ -25,6 +25,12 @@ import {
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
+function previewColor() {
+  return getComputedStyle(find(".d-name-style-input__preview"))
+    .getPropertyValue("--d-name-style-input-color")
+    .trim();
+}
+
 acceptance("New category access for moderators", function (needs) {
   needs.user({ moderator: true, admin: false, trust_level: 1 });
 
@@ -161,6 +167,7 @@ acceptance("Category New", function (needs) {
 
 acceptance("Category type setup page", function (needs) {
   needs.user({ admin: true, can_create_category: true });
+  needs.settings({ category_colors: "BB9999|123456|abc|abcdef" });
   needs.pretender((server, helper) => {
     server.get("/categories/types", () => {
       return helper.response(200, {
@@ -169,7 +176,8 @@ acceptance("Category type setup page", function (needs) {
             id: "discussion",
             name: "Discussion",
             title: "discussion",
-            icon: "comments",
+            icon: "memo",
+            svg_icon: "paragraph",
             description: "General discussion",
             configuration_schema: {},
             available: true,
@@ -178,8 +186,24 @@ acceptance("Category type setup page", function (needs) {
             id: "support",
             name: "Support",
             title: "support",
-            icon: "circle-question",
+            icon: "person_raising_hand",
+            svg_icon: "circle-question",
             description: "Q&A support",
+            configuration_schema: {
+              general_category_settings: [
+                { key: "name", default: "Support" },
+                { key: "style_type", default: "emoji" },
+                { key: "emoji", default: "red_question_mark" },
+              ],
+            },
+            available: true,
+          },
+          {
+            id: "ideas",
+            name: "Ideas",
+            title: "ideas",
+            icon: "bulb",
+            description: "Share ideas",
             configuration_schema: {},
             available: true,
           },
@@ -187,26 +211,180 @@ acceptance("Category type setup page", function (needs) {
         counts: {
           discussion: 1,
           support: 0,
+          ideas: 1,
         },
       });
     });
   });
 
+  function setCardColor(type, color) {
+    find(
+      `.--category-type-${type} .category-type-cards__card-icon`
+    ).style.color = color;
+  }
+
   test("Picking a type card on the setup page opens the new category form", async function (assert) {
     await visit("/new-category");
     assert.strictEqual(currentURL(), "/new-category/setup");
-    assert.dom(".category-type-cards__card").exists({ count: 2 });
+    assert.dom(".category-type-cards__card").exists({ count: 3 });
     assert.dom(".category-type-cards__card-name").exists();
 
     await click(
-      ".category-type-cards__card:first-child .category-type-cards__card-select"
+      ".--category-type-discussion .category-type-cards__card-select"
     );
     assert.strictEqual(currentURL(), "/new-category/general");
+    assert
+      .dom("input.category-name")
+      .hasValue("Discussion", "uses the type name even if the type is in use");
+  });
+
+  test("only suggests names available under the selected parent", async function (assert) {
+    await visit("/new-category");
+    await click(".--category-type-support .category-type-cards__card-select");
+    assert
+      .dom("input.category-name")
+      .hasValue("", "the existing top-level support category takes the name");
+
+    const parent = selectKit(".category-chooser");
+    await parent.expand();
+    await parent.selectRowByValue(6);
+    assert
+      .dom("input.category-name")
+      .hasValue("Support", "the name is available under a different parent");
+  });
+
+  test("the default name follows the most recently selected type", async function (assert) {
+    await visit("/new-category");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    assert
+      .dom("input.category-name")
+      .hasValue("Ideas", "adding a type replaces the default");
+
+    await click('.category-type-selector button[title="Ideas"]');
+    assert
+      .dom("input.category-name")
+      .hasValue(
+        "Discussion",
+        "removing the type restores the previous default"
+      );
+  });
+
+  test("the icon and color follow the selected card through to save", async function (assert) {
+    await visit("/new-category");
+    setCardColor("discussion", "#145483");
+    setCardColor("support", "#98DCA8");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    assert
+      .dom(".category-style-trigger .d-icon-paragraph")
+      .exists("previews the Discussion icon");
+    assert.strictEqual(previewColor(), "#145483", "uses the Discussion accent");
+
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-support");
+    assert
+      .dom(".category-style-trigger .d-icon-circle-question")
+      .exists("uses the card icon ahead of the configured emoji");
+    assert.strictEqual(
+      previewColor(),
+      "#98DCA8",
+      "updates to the Support accent"
+    );
+    await fillIn("input.category-name", "Help");
+    await click("#save-category");
+    const request = pretender.handledRequests.findLast(
+      ({ method, url }) => method === "POST" && url === "/categories"
+    );
+    const { icon, style_type, color, text_color } = JSON.parse(
+      request.requestBody
+    );
+    assert.deepEqual(
+      { icon, style_type, color, text_color },
+      {
+        icon: "circle-question",
+        style_type: "icon",
+        color: "98DCA8",
+        text_color: "000000",
+      },
+      "saves the card style with contrasting text"
+    );
+  });
+
+  test("types sharing an accent get distinct defaults and can fall back to emoji", async function (assert) {
+    await visit("/new-category");
+    setCardColor("discussion", "#145483");
+    setCardColor("ideas", "#145483");
+    setCardColor("support", "#98DCA8");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    assert
+      .dom(".category-style-trigger img.emoji")
+      .hasAttribute(
+        "title",
+        "bulb",
+        "uses the card emoji when there is no SVG icon"
+      );
+    assert.strictEqual(
+      previewColor(),
+      "#123456",
+      "skips the shared accent and the existing short hex color b99"
+    );
+  });
+
+  test("a custom emoji and color survive a type change while the name updates", async function (assert) {
+    await visit("/new-category");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    await click(".category-style-trigger");
+    await fillIn(".category-style-content input[name=color]", "125F97");
+    await click(".emoji-picker__section [data-emoji='smiley_cat']");
+    await click(".category-show-advanced-tabs-toggle");
+    await click('.category-type-selector button[title="Ideas"]');
+    assert
+      .dom(".category-style-trigger img.emoji")
+      .hasAttribute("title", "smiley_cat", "keeps the selected emoji");
+    assert.strictEqual(previewColor(), "#125f97", "keeps the custom color");
+    assert
+      .dom("input.category-name")
+      .hasValue("Discussion", "the name still follows the type");
+  });
+
+  test("switching types preserves a custom name", async function (assert) {
+    await visit("/new-category");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    await fillIn("input.category-name", "Feature requests");
+    await click(".category-show-advanced-tabs-toggle");
+    await click('.category-type-selector button[title="Ideas"]');
+    assert
+      .dom("input.category-name")
+      .hasValue("Feature requests", "keeps the name entered by the user");
+  });
+
+  test("a taken name leaves the field ready for the next default", async function (assert) {
+    await visit("/new-category");
+    await click(".--category-type-ideas .category-type-cards__card-select");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-support");
+    assert
+      .dom("input.category-name")
+      .hasValue("", "clears the old default when the new name is taken");
+
+    await click('.category-type-selector button[title="Support"]');
+    assert
+      .dom("input.category-name")
+      .hasValue("Ideas", "can suggest a name again after a conflict");
   });
 });
 
 acceptance("Category color", function (needs) {
   needs.user({ can_create_category: true });
+  needs.settings({ category_colors: "245A73" });
 
   needs.pretender((server, helper) => {
     server.get("/svg-sprite/picker-search", () =>
@@ -214,17 +392,15 @@ acceptance("Category color", function (needs) {
     );
   });
 
-  function previewColor() {
-    return getComputedStyle(find(".d-name-style-input__preview"))
-      .getPropertyValue("--d-name-style-input-color")
-      .trim();
-  }
-
   test("Badge preview follows the color and text color follows its contrast", async function (assert) {
     await visit("/new-category");
     await click(".category-style-trigger");
     await click("[data-d-tab='square']");
-    assert.strictEqual(previewColor(), "#0088CC");
+    assert.strictEqual(
+      previewColor(),
+      "#245A73",
+      "starts with an unused palette color"
+    );
     await click(".category-style-trigger");
 
     await click(".category-show-advanced-tabs-toggle");
@@ -413,7 +589,7 @@ acceptance("Category color", function (needs) {
     await click(".d-floating-control-bar .btn-default");
     assert
       .dom("input.category-name")
-      .hasValue("", "restores the original name");
+      .hasValue("Discussion", "restores the original name");
     assert
       .dom(".category-style-trigger .d-icon-square-full")
       .exists("restores the original icon");

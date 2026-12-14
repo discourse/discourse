@@ -38,6 +38,21 @@ module Categories
           .map { |type| type.metadata(guardian:) }
       end
 
+      # The browser may only have the categories in the user's sidebar.
+      def name_conflicts(type_list, guardian:)
+        names =
+          type_list.map do |type|
+            settings = type[:configuration_schema][:general_category_settings]
+            name = settings&.find { |setting| setting[:key] == "name" }
+            (name&.dig(:default) || type[:name]).downcase
+          end
+
+        Category
+          .secured(guardian)
+          .where("LOWER(name) IN (?)", names)
+          .pluck(:name, :parent_category_id)
+      end
+
       def valid?(id)
         types.key?(id.to_sym)
       end

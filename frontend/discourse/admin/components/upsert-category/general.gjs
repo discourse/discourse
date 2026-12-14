@@ -213,6 +213,18 @@ export default class UpsertCategoryGeneral extends Component {
     return this.args.category.id != null;
   }
 
+  get #typeDefaults() {
+    if (this.isEditingExistingCategory) {
+      return;
+    }
+
+    const { category_type_ids, parent_category_id } = this.args.transientData;
+    return this.categoryTypeChooser.defaultsFor(
+      category_type_ids.at(-1),
+      parent_category_id
+    );
+  }
+
   @bind
   mapCategoryTypeIdsToTypes(ids) {
     if (!ids?.length) {
@@ -347,7 +359,9 @@ export default class UpsertCategoryGeneral extends Component {
       return;
     }
 
-    field.set(nextTypes.map((type) => type.id));
+    const previousDefaults = this.#typeDefaults;
+    await field.set(nextTypes.map((type) => type.id));
+    await this.#updateTypeDefaults(previousDefaults);
   }
 
   @action
@@ -403,7 +417,9 @@ export default class UpsertCategoryGeneral extends Component {
 
   @action
   async onParentCategorySet(value, { set, name, index }) {
+    const previousDefaults = this.#typeDefaults;
     await set(name, value, { index });
+    await this.#updateTypeDefaults(previousDefaults);
     await this.onParentCategoryChange(value);
   }
 
@@ -469,6 +485,35 @@ export default class UpsertCategoryGeneral extends Component {
     this.args.form.set("permissions", permissions);
   }
 
+  #updateTypeDefaults(previous) {
+    if (!previous) {
+      return;
+    }
+
+    const data = this.args.transientData;
+    const next = this.#typeDefaults;
+    const changes = {};
+    if (data.name === previous.name && next.name !== previous.name) {
+      changes.name = next.name;
+    }
+
+    const style = previous.style_type;
+    if (data.style_type === style && data[style] === previous[style]) {
+      changes.style_type = next.style_type;
+      changes.emoji = next.emoji;
+      changes.icon = next.icon;
+    }
+
+    if (data.color === previous.color && next.color !== previous.color) {
+      changes.color = next.color;
+      if (data.text_color === previous.text_color) {
+        changes.text_color = next.text_color;
+      }
+    }
+
+    return this.args.form.setProperties(changes);
+  }
+
   async _refreshDescription() {
     const category = this.args.category;
     if (!category?.id) {
@@ -520,7 +565,11 @@ export default class UpsertCategoryGeneral extends Component {
               >
                 <div class="category-type-selector__name">
                   <span class="category-type-selector__icon">
-                    {{dEmoji type.icon}}
+                    {{#if type.svg_icon}}
+                      {{dIcon type.svg_icon}}
+                    {{else}}
+                      {{dEmoji type.icon alt="" skipTitle=true}}
+                    {{/if}}
                   </span>
 
                   {{type.name}}

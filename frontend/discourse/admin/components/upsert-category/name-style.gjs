@@ -12,12 +12,8 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FKErrors from "discourse/form-kit/components/fk/errors";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import categoryStyleType from "discourse/lib/category-style-type";
-import {
-  colorBrightness,
-  isValidHex,
-  normalizeHex,
-} from "discourse/lib/color-transformations";
-import { CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
+import { categoryTextColor } from "discourse/lib/category-type-utils";
+import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 import DButton from "discourse/ui-kit/d-button";
 import DIconGridPickerContent from "discourse/ui-kit/d-icon-grid-picker/content";
 import DNameStyleInput from "discourse/ui-kit/d-name-style-input";
@@ -174,8 +170,7 @@ export default class CategoryNameStyle extends Component {
     await set("color", color);
 
     if (isValidHex(color)) {
-      const light = colorBrightness(color) > 127.5;
-      await set("text_color", CATEGORY_TEXT_COLORS[light ? 1 : 0]);
+      await set("text_color", categoryTextColor(color));
       this.revalidateStyle(style);
     }
   }
@@ -266,6 +261,7 @@ export default class CategoryNameStyle extends Component {
                       @didSelectEmoji={{fn this.setStyleValue style "emoji"}}
                       @selected={{@data.emoji}}
                     />
+                    <Color />
                   </tabs.Tab>
                 {{/if}}
                 <tabs.Tab
