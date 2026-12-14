@@ -1,5 +1,5 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import mergeSheetAttributes from "../../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../../modifiers/merge-sheet-attributes.ts";
 
 const DSheetSpecialWrapperContent: TemplateOnlyComponent<{
   Element: HTMLDivElement;

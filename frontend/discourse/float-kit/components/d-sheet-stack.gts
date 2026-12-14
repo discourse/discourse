@@ -5,7 +5,7 @@ import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import type { WithBoundArgs } from "@glint/template";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
-import mergeSheetStackAttributes from "../modifiers/merge-sheet-stack-attributes.js";
+import mergeSheetStackAttributes from "../modifiers/merge-sheet-stack-attributes.ts";
 import StackOutlet from "./d-sheet-stack-outlet.gts";
 
 interface StackSignature {

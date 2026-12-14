@@ -6,8 +6,8 @@ import { modifier } from "ember-modifier";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
 import ContentTag from "./content-tag.gts";
 import type Controller from "./controller.js";
-import registerSheetElement from "./register-sheet-element.js";
-import scrollListenerModifier from "./scroll-listener-modifier.js";
+import registerSheetElement from "./register-sheet-element.ts";
+import scrollListenerModifier from "./scroll-listener-modifier.ts";
 import type { OutletArgs } from "./types.ts";
 
 const RESTING_DETENT_STAGING_STATES = new Set([

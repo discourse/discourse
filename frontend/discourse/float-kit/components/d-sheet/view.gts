@@ -10,14 +10,14 @@ import { modifier } from "ember-modifier";
 import type { BehaviorHandler } from "discourse/float-kit/lib/behavior-handler";
 import { capabilities } from "discourse/services/capabilities";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
-import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import nativeFocusScrollPrevention from "../d-scroll/native-focus-scroll-prevention.ts";
 import Backdrop from "./backdrop.gts";
 import Content from "./content.gts";
 import type Controller from "./controller.js";
-import registerSheetElement from "./register-sheet-element.js";
+import registerSheetElement from "./register-sheet-element.ts";
 import type Root from "./root.gts";
-import { scrollTrapModifier } from "./scroll-trap-modifier.js";
+import { scrollTrapModifier } from "./scroll-trap-modifier.ts";
 
 type Edge = "top" | "right" | "bottom" | "left";
 type Range = { start: number; end: number };

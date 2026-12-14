@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
-import mergeSheetStackAttributes from "../modifiers/merge-sheet-stack-attributes.js";
+import mergeSheetStackAttributes from "../modifiers/merge-sheet-stack-attributes.ts";
 import outletAnimationModifier from "./d-sheet/outlet-animation-modifier.ts";
 import type { OutletAnimation } from "./d-sheet/types.ts";
 

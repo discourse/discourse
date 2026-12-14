@@ -1,6 +1,6 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { modifier } from "ember-modifier";
-import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import Outlet from "./outlet.gts";
 import type { OutletArgs } from "./types.ts";
 

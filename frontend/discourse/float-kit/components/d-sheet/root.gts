@@ -11,7 +11,7 @@ import { modifier } from "ember-modifier";
 import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store";
 import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
-import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import Controller from "./controller.js";
 import outletAnimationModifier from "./outlet-animation-modifier.ts";
 import type { OutletArgs, PresentationArgs } from "./types.ts";

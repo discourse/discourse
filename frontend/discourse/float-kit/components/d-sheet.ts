@@ -4,7 +4,7 @@ import BleedingBackground from "./d-sheet/bleeding-background.gts";
 import Content from "./d-sheet/content.gts";
 import Description from "./d-sheet/description.gts";
 import Handle from "./d-sheet/handle.gts";
-import Header from "./d-sheet/header.gjs";
+import Header from "./d-sheet/header.gts";
 import Outlet from "./d-sheet/outlet.gts";
 import Portal from "./d-sheet/portal.gts";
 import Root from "./d-sheet/root.gts";

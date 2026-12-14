@@ -1,7 +1,29 @@
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
+import type { WithBoundArgs } from "@glint/template";
 import DButton from "discourse/ui-kit/d-button";
-import registerSheetElement from "./register-sheet-element.js";
+import type Controller from "./controller.js";
+import registerSheetElement from "./register-sheet-element.ts";
 
-const Header = <template>
+type HeaderButton = WithBoundArgs<typeof DButton, "class">;
+type DismissButton = WithBoundArgs<
+  typeof DButton,
+  "class" | "label" | "action"
+>;
+
+const Header: TemplateOnlyComponent<{
+  Args: { sheet: Controller };
+  Blocks: {
+    left: [
+      {
+        Back: WithBoundArgs<typeof DButton, "class" | "label" | "icon">;
+        Cancel: DismissButton;
+        Close: DismissButton;
+      },
+    ];
+    title: [];
+    right: [HeaderButton];
+  };
+}> = <template>
   <div class="d-sheet-header">
     <div class="d-sheet-header__left">
       {{#if (has-block "left")}}

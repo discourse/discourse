@@ -50,6 +50,11 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
         <view.Backdrop @themeColorDimming="auto" />
         <view.Content as |Content|>
           <Content>
+            <DSheet.Header @sheet={{sheet}}>
+              <:left as |button|><button.Close /></:left>
+              <:title>Settings</:title>
+              <:right as |Button|><Button @label="save" /></:right>
+            </DSheet.Header>
             <DSheet.Handle
               @action={{hash type="step" detent=1}}
               @sheet={{sheet}}

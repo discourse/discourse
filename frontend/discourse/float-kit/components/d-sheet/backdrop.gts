@@ -5,7 +5,7 @@ import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import type ThemeColorManager from "discourse/float-kit/services/theme-color-manager";
 import { capabilities } from "discourse/services/capabilities";
-import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import type Controller from "./controller.js";
 import Outlet from "./outlet.gts";
 import type { OutletArgs } from "./types.ts";

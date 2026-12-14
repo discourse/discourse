@@ -1,5 +1,5 @@
 import DButton from "discourse/ui-kit/d-button";
-import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
+import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import outletAnimationModifier from "./outlet-animation-modifier.ts";
 import SheetActionBase from "./sheet-action-base.ts";
 
