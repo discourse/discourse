@@ -87,6 +87,24 @@ RSpec.describe Acl::CategoryReach do
     expect(reach.manage_private_space_ids).to contain_exactly(middle.id, sibling.id)
   end
 
+  it "runs the shared grant query once per resolver and not across resolvers" do
+    grant(top, "manage_private_spaces", cascade: true)
+    readable_ids = guardian.send(:base_secure_category_ids)
+    reach = Acl::CategoryReach.new(member, readable_ids:)
+
+    queries =
+      track_sql_queries do
+        reach.moderation_ids
+        reach.manage_private_space_ids
+        reach.moderation_ids
+      end
+    expect(queries.grep(/access_control_lists/).size).to eq(1)
+
+    fresh_queries =
+      track_sql_queries { Acl::CategoryReach.new(member, readable_ids:).moderation_ids }
+    expect(fresh_queries.grep(/access_control_lists/).size).to eq(1)
+  end
+
   it "does not reach a grant under an unreadable parent" do
     grant(middle)
 

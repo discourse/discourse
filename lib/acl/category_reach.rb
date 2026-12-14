@@ -40,17 +40,21 @@ module Acl
     def ids_for(permissions)
       @ids_for ||= {}
       @ids_for[permissions] ||= begin
-        rows =
-          Acl::Inheritance
-            .new(Category)
-            .effective_permissions(@user)
-            .where(permission: GRANTED_PERMISSIONS)
-            .distinct
-            .pluck(:checked_target_id, :permission)
-        granted = rows.map(&:first).to_set
-        wanted = rows.select { |_, permission| permissions.include?(permission) }.map(&:first)
+        granted = grant_rows.map(&:first).to_set
+        wanted = grant_rows.select { |_, permission| permissions.include?(permission) }.map(&:first)
         wanted.empty? ? [] : reachable(granted, wanted.uniq)
       end
+    end
+
+    # Shared by every permission set so one resolver runs the query only once.
+    def grant_rows
+      @grant_rows ||=
+        Acl::Inheritance
+          .new(Category)
+          .effective_permissions(@user)
+          .where(permission: GRANTED_PERMISSIONS)
+          .distinct
+          .pluck(:checked_target_id, :permission)
     end
 
     # Only the granted categories and their ancestors are needed to walk the
