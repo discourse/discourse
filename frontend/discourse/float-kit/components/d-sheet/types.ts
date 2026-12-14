@@ -1,4 +1,9 @@
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
+
+export type Edge = "top" | "right" | "bottom" | "left";
+export type Track = Edge | "vertical" | "horizontal";
+export type Tracks = Track | readonly Edge[];
+export type Placement = Edge | "center";
 
 /** Options shared by the card, stack and bottom sheet presets. */
 export interface PresentationArgs {

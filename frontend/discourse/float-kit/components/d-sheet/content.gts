@@ -5,7 +5,7 @@ import type { WithBoundArgs } from "@glint/template";
 import { modifier } from "ember-modifier";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
 import ContentTag from "./content-tag.gts";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 import registerSheetElement from "./register-sheet-element.ts";
 import scrollListenerModifier from "./scroll-listener-modifier.ts";
 import type { OutletArgs } from "./types.ts";

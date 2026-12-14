@@ -12,7 +12,7 @@ import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
 import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
-import type SheetController from "../d-sheet/controller.js";
+import type SheetController from "../d-sheet/controller.ts";
 import type {
   default as ScrollController,
   ScrollConfiguration,

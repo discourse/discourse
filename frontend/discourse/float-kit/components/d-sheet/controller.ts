@@ -3,6 +3,8 @@ import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { next, schedule } from "@ember/runloop";
 import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
+import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
+import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.js";
@@ -10,17 +12,46 @@ import AnimationTravel from "./animation-travel.js";
 import {
   placementToAttribute,
   resolveTracksAndPlacement,
-} from "./config-normalizer.js";
-import DetentManager from "./detent-manager.js";
+} from "./config-normalizer.ts";
+import DetentManager from "./detent-manager.ts";
 import DimensionCalculator from "./dimensions-calculator.js";
 import DOMAttributes from "./dom-attributes.js";
 import FocusManagement from "./focus-management.js";
 import ObserverManager from "./observer-manager.js";
-import ScrollProgressCalculator from "./scroll-progress-calculator.js";
+import type Root from "./root.gts";
+import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
 import SheetSession from "./sheet-session.ts";
 import StackingAdapter from "./stacking-adapter.js";
 import TimeoutManager from "./timeout-manager.js";
 import { resolveTravelTrack } from "./travel.js";
+import type { AnimationFrame, Placement, Track } from "./types.ts";
+import type View from "./view.gts";
+
+// TODO(typescript-pending): DimensionCalculator adds the accelerator after measuring.
+type Dimensions = ReturnType<DimensionCalculator["calculateDimensions"]> & {
+  snapOutAccelerator?: { travelAxis: { unitless: number } };
+};
+type Segment = [number, number];
+type Registration = Parameters<
+  SheetStackRegistry["registerStackingAnimation"]
+>[1];
+type Options = Omit<
+  View["args"],
+  "sheet" | "shouldRenderView" | "bottomColorHint"
+> &
+  Pick<
+    Root["args"],
+    | "role"
+    | "activeDetent"
+    | "defaultActiveDetent"
+    | "onActiveDetentChange"
+    | "onSafeToUnmountChange"
+  > & {
+    sheetRegistry?: SheetRegistry | null;
+    sheetStackRegistry?: SheetStackRegistry | null;
+  };
+type OptionKey = keyof typeof Controller.OPTION_DEFAULTS;
+type HandlerKey = keyof typeof Controller.EVENT_HANDLER_DEFAULTS;
 
 const BROWSER_SUPPORTS_REQUIRED_FEATURES = (() => {
   const supportsScrollSnap =
@@ -53,18 +84,22 @@ const RENDER_AFFECTING_OPTIONS = new Set([
   "inertOutside",
 ]);
 
-const OPPOSITE_TRACK_AXES = Object.freeze({
-  "bottom:top": "vertical",
-  "left:right": "horizontal",
-  "right:left": "horizontal",
-  "top:bottom": "vertical",
-});
+const OPPOSITE_TRACK_AXES: Readonly<Partial<Record<string, Track>>> =
+  Object.freeze({
+    "bottom:top": "vertical",
+    "left:right": "horizontal",
+    "right:left": "horizontal",
+    "top:bottom": "vertical",
+  });
 
-const STAGING_STATE_BY_ANIMATION_OPTION = Object.freeze({
+const STAGING_STATE_BY_ANIMATION_OPTION: Readonly<
+  Partial<Record<OptionKey, "isOpening" | "isClosing">>
+> = Object.freeze({
   enteringAnimationSettings: "isOpening",
   exitingAnimationSettings: "isClosing",
 });
 
+/** Shared state and DOM registrations across presentations of a sheet. */
 export default class Controller {
   static EVENT_HANDLER_DEFAULTS = {
     onClickOutside: {
@@ -103,80 +138,85 @@ export default class Controller {
     sheetStackRegistry: null,
     sheetRegistry: null,
     tracks: "bottom",
-  };
+  } as const;
 
   static get browserSupportsRequiredFeatures() {
     return BROWSER_SUPPORTS_REQUIRED_FEATURES;
   }
 
-  @tracked titleElement = null;
-  @tracked descriptionElement = null;
+  @tracked titleElement: HTMLElement | null = null;
+  @tracked descriptionElement: HTMLElement | null = null;
   @tracked bleedingBackgroundPresent = false;
 
-  /** @type {SheetSession | null} Ends at visual dismissal, before the retained view unmounts. */
-  @tracked session = null;
+  /** Ends at visual dismissal, before the retained view unmounts. */
+  @tracked session: SheetSession | null = null;
   @tracked shouldRenderView = false;
-  @tracked stackId = null;
+  @tracked stackId: string | null = null;
   @tracked safeToUnmount = true;
-  @tracked detentsConfig = null;
+  @tracked detentsConfig: Options["detents"] | null = null;
   @tracked backdropSwipeable = true;
   @tracked configurationVersion = 0;
 
-  view = null;
-  content = null;
+  view: HTMLElement | null = null;
+  content: HTMLElement | null = null;
 
-  /** @type {HTMLElement | null} */
-  contentWrapper = null;
+  contentWrapper: HTMLElement | null = null;
 
-  /** @type {HTMLElement | null} */
-  scrollContainer = null;
-  backdrop = null;
-  rootElement = null;
-  detentMarkers = [];
+  scrollContainer: HTMLElement | null = null;
+  backdrop: HTMLElement | null = null;
+  rootElement: HTMLElement | null = null;
+  detentMarkers: (HTMLElement | null)[] = [];
   id = guidFor(this);
 
-  /** @type {ReturnType<DimensionCalculator['calculateDimensions']> | null} */
-  dimensions = null;
+  dimensions: Dimensions | null = null;
   targetDetent = 1;
-  currentSegment = [0, 0];
+  currentSegment: Segment = [0, 0];
   travelStatus = "idleOutside";
   travelRange = { start: 0, end: 0 };
 
-  /** @type {number | null} */
-  lastProcessedProgress = null;
-  enteringAnimationSettings = null;
-  exitingAnimationSettings = null;
-  steppingAnimationSettings = null;
-  snapOutAcceleration = "auto";
-  snapToEndDetentsAcceleration = "auto";
-  onClickOutside = { ...Controller.EVENT_HANDLER_DEFAULTS.onClickOutside };
-  onEscapeKeyDown = { ...Controller.EVENT_HANDLER_DEFAULTS.onEscapeKeyDown };
-  onPresentAutoFocus = {
+  lastProcessedProgress: number | null = null;
+  enteringAnimationSettings: Required<Options>["enteringAnimationSettings"] =
+    null;
+  exitingAnimationSettings: Required<Options>["exitingAnimationSettings"] =
+    null;
+  steppingAnimationSettings: Required<Options>["steppingAnimationSettings"] =
+    null;
+  snapOutAcceleration: Required<Options>["snapOutAcceleration"] = "auto";
+  snapToEndDetentsAcceleration: Required<Options>["snapToEndDetentsAcceleration"] =
+    "auto";
+  onClickOutside: NonNullable<Options["onClickOutside"]> = {
+    ...Controller.EVENT_HANDLER_DEFAULTS.onClickOutside,
+  };
+  onEscapeKeyDown: NonNullable<Options["onEscapeKeyDown"]> = {
+    ...Controller.EVENT_HANDLER_DEFAULTS.onEscapeKeyDown,
+  };
+  onPresentAutoFocus: NonNullable<Options["onPresentAutoFocus"]> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onPresentAutoFocus,
   };
-  onDismissAutoFocus = {
+  onDismissAutoFocus: NonNullable<Options["onDismissAutoFocus"]> = {
     ...Controller.EVENT_HANDLER_DEFAULTS.onDismissAutoFocus,
   };
   travelProgress = 0;
-  sheetStackRegistry = null;
-  sheetRegistry = null;
-  travelAnimations = [];
-  stackingAnimations = [];
-  onTravelStatusChange = null;
-  onTravelRangeChange = null;
-  onTravel = null;
+  sheetStackRegistry: SheetStackRegistry | null = null;
+  sheetRegistry: SheetRegistry | null = null;
+  travelAnimations: Registration[] = [];
+  stackingAnimations: Registration[] = [];
+  onTravelStatusChange: NonNullable<Options["onTravelStatusChange"]> | null =
+    null;
+  onTravelRangeChange: NonNullable<Options["onTravelRangeChange"]> | null =
+    null;
+  onTravel: NonNullable<Options["onTravel"]> | null = null;
 
-  /** @type {(() => void) | null} */
-  onTravelStart = null;
+  onTravelStart: NonNullable<Options["onTravelStart"]> | null = null;
 
-  /** @type {(() => void) | null} */
-  onTravelEnd = null;
+  onTravelEnd: NonNullable<Options["onTravelEnd"]> | null = null;
 
-  /** @type {((detent: number) => void) | null} */
-  onActiveDetentChange = null;
-  onSafeToUnmountChange = null;
-  onFocusInside = null;
-  focusManagement = null;
+  onActiveDetentChange: NonNullable<Options["onActiveDetentChange"]> | null =
+    null;
+  onSafeToUnmountChange: NonNullable<Options["onSafeToUnmountChange"]> | null =
+    null;
+  onFocusInside: NonNullable<Options["onFocusInside"]> | null = null;
+  focusManagement: FocusManagement | null = null;
   timeoutManager;
   detentManager;
   domAttributes;
@@ -184,7 +224,7 @@ export default class Controller {
   scrollProgressCalculator;
   stackingAdapter;
   animationTravel;
-  rootComponent = null;
+  rootComponent: Root | null = null;
   isDestroying = false;
   isDestroyed = false;
   markProgrammaticScroll = () => {
@@ -192,24 +232,24 @@ export default class Controller {
   };
   #activeDetentConfigurationInitialized = false;
   #configurationVersionBumpScheduled = false;
-  #controlledActiveDetent;
-  #defaultActiveDetent;
+  #controlledActiveDetent: number | undefined;
+  #defaultActiveDetent: number | undefined;
   #dimensionRecalculationPending = false;
   #dimensionRecalculationScheduled = false;
-  #dimensionsTrack = null;
-  #initialControlledActiveDetent = null;
-  #progressBeforeDimensionRecalculation = null;
+  #dimensionsTrack: Track | null = null;
+  #initialControlledActiveDetent: number | null = null;
+  #progressBeforeDimensionRecalculation: number | null = null;
   #renderConfigurationPending = false;
   #trackDimensionRecalculationScheduled = false;
-  #contentPlacement = "bottom";
+  #contentPlacement: Placement = "bottom";
   #inertOutside = true;
   #nativeFocusScrollPrevention = true;
-  #role;
+  #role: Options["role"];
   #swipe = true;
   #swipeDismissal = true;
   #swipeOvershoot = true;
-  #swipeTrap;
-  #tracks = "bottom";
+  #swipeTrap: Options["swipeTrap"];
+  #tracks: Track = "bottom";
 
   constructor() {
     this.focusManagement = new FocusManagement(this);
@@ -313,11 +353,11 @@ export default class Controller {
     this.#inertOutside = value;
   }
 
-  get detents() {
+  get detents(): string[] {
     return this.detentManager.effectiveDetents;
   }
 
-  set detents(value) {
+  set detents(value: Options["detents"] | null) {
     if (!this.#assignDetents(value)) {
       return;
     }
@@ -382,7 +422,7 @@ export default class Controller {
 
   get staging() {
     if (this.isOpening) {
-      return this.session.skipOpening ? "open" : "opening";
+      return this.session!.skipOpening ? "open" : "opening";
     }
     if (this.isClosing) {
       return "closing";
@@ -424,7 +464,7 @@ export default class Controller {
     return trapVertical ? "vertical" : "none";
   }
 
-  get ancestorPrimarySwipeTrapActiveOnYAxis() {
+  get ancestorPrimarySwipeTrapActiveOnYAxis(): boolean {
     const ancestor = this.sheetRegistry?.findContainingSheet(
       this.rootElement,
       this
@@ -554,11 +594,14 @@ export default class Controller {
     return this.stackingAdapter.isAnimating;
   }
 
-  configure(options = {}) {
+  configure(options: Options = {}) {
     let configurationChanged = false;
     let dimensionsChanged = false;
     let inertOutsideChanged = false;
-    const assignConfig = (key, value) => {
+    const assignConfig = <K extends OptionKey>(
+      key: K,
+      value: Controller[K]
+    ) => {
       const currentValue = key === "tracks" ? this.#tracks : this[key];
       if (currentValue === value) {
         return;
@@ -567,10 +610,11 @@ export default class Controller {
       const stagingState = STAGING_STATE_BY_ANIMATION_OPTION[key];
       const stagingTrackChanged =
         Boolean(stagingState) &&
-        this[stagingState] &&
-        currentValue?.track !== value?.track;
+        this[stagingState!] &&
+        (currentValue as Options["enteringAnimationSettings"])?.track !==
+          (value as Options["enteringAnimationSettings"])?.track;
 
-      this[key] = value;
+      (this as Controller)[key] = value;
       inertOutsideChanged ||= key === "inertOutside";
       configurationChanged ||=
         RENDER_AFFECTING_OPTIONS.has(key) || stagingTrackChanged;
@@ -606,7 +650,7 @@ export default class Controller {
 
     for (const [key, defaultValue] of Object.entries(
       Controller.OPTION_DEFAULTS
-    )) {
+    ) as [OptionKey, Controller[OptionKey]][]) {
       if (key === "tracks" || key === "contentPlacement") {
         continue;
       }
@@ -629,7 +673,10 @@ export default class Controller {
 
     for (const [key, defaults] of Object.entries(
       Controller.EVENT_HANDLER_DEFAULTS
-    )) {
+    ) as [
+      HandlerKey,
+      (typeof Controller.EVENT_HANDLER_DEFAULTS)[HandlerKey],
+    ][]) {
       if (!(key in options)) {
         continue;
       }
@@ -648,21 +695,21 @@ export default class Controller {
     }
   }
 
-  aggregatedTravelCallback(progress, tween) {
+  aggregatedTravelCallback(progress: number, tween: AnimationFrame["tween"]) {
     const animations = this.travelAnimations;
     for (let i = 0, len = animations.length; i < len; i++) {
       animations[i].callback(progress, tween);
     }
   }
 
-  aggregatedStackingCallback(progress, tween) {
+  aggregatedStackingCallback(progress: number, tween: AnimationFrame["tween"]) {
     const animations = this.stackingAnimations;
     for (let i = 0, len = animations.length; i < len; i++) {
       animations[i].callback(progress, tween);
     }
   }
 
-  updateTravelStatus(status) {
+  updateTravelStatus(status: string) {
     if (this.travelStatus === status) {
       return;
     }
@@ -677,14 +724,14 @@ export default class Controller {
     this.onTravelStatusChange?.(status);
   }
 
-  updateTravelRange(start, end) {
+  updateTravelRange(start: number, end: number) {
     if (this.travelRange.start !== start || this.travelRange.end !== end) {
       this.travelRange = { start, end };
       this.onTravelRangeChange?.(this.travelRange);
     }
   }
 
-  notifyTravel(progress, segment) {
+  notifyTravel(progress: number, segment?: Segment | null) {
     this.onTravel?.({
       progress,
       range: segment ? { start: segment[0], end: segment[1] } : undefined,
@@ -693,7 +740,7 @@ export default class Controller {
   }
 
   @action
-  setSegment(segment) {
+  setSegment(segment: Segment) {
     const prevSegment = this.currentSegment;
     this.#scheduleSegmentNotifications(segment);
 
@@ -726,14 +773,14 @@ export default class Controller {
     this.#recalculateDimensionsForCurrentTrack();
     this.setInitialScrollPosition();
     this.domAttributes.setHidden();
-    this.session.travelTo(this.targetDetent, () => this.finishOpening());
+    this.session!.travelTo(this.targetDetent, () => this.finishOpening());
   }
 
   finishOpening() {
     if (!this.isOpening) {
       return;
     }
-    this.session.finishOpening();
+    this.session!.finishOpening();
     this.updateScrollSnapBehavior();
     this.#scheduleSegmentNotifications([this.activeDetent, this.activeDetent]);
     this.updateTravelStatus("idleInside");
@@ -749,7 +796,7 @@ export default class Controller {
   }
 
   beginDismissal() {
-    this.focusManagement.captureFocusWasInsideOnClose();
+    this.focusManagement!.captureFocusWasInsideOnClose();
     this.onActiveDetentChange?.(0);
     this.ensureDismissed();
     this.updateTravelStatus("exiting");
@@ -758,14 +805,14 @@ export default class Controller {
   startClosingAnimation() {
     this.#recalculateDimensionsForCurrentTrack();
     this.domAttributes.disableScrollSnap();
-    this.session.travelTo(0, () => this.finishClosing());
+    this.session!.travelTo(0, () => this.finishClosing());
   }
 
   finishClosing() {
     if (!this.isClosing) {
       return;
     }
-    this.session.dispose();
+    this.session!.dispose();
     this.session = null;
     this.rootComponent?.deactivateSheetLayer(true);
     this.removeAllOutletPersistedStyles();
@@ -821,7 +868,7 @@ export default class Controller {
       this.dimensions = this.#calculateDimensions();
       this.setInitialScrollPosition();
     }
-    this.session.elementsRegistered();
+    this.session!.elementsRegistered();
   }
 
   setInitialScrollPosition() {
@@ -851,7 +898,7 @@ export default class Controller {
     }
   }
 
-  setScrollPositionToDetent(detentIndex) {
+  setScrollPositionToDetent(detentIndex: number) {
     if (!this.scrollContainer || !this.dimensions) {
       return;
     }
@@ -904,7 +951,7 @@ export default class Controller {
   }
 
   @action
-  registerView(view) {
+  registerView(view: HTMLElement) {
     this.view = view;
     this.resetViewStyles();
     if (this.isOpening) {
@@ -917,7 +964,7 @@ export default class Controller {
   }
 
   @action
-  unregisterView(view) {
+  unregisterView(view: HTMLElement) {
     if (this.view !== view) {
       return;
     }
@@ -929,12 +976,12 @@ export default class Controller {
   }
 
   @action
-  registerRootElement(rootElement) {
+  registerRootElement(rootElement: HTMLElement) {
     this.rootElement = rootElement;
   }
 
   @action
-  unregisterRootElement(rootElement) {
+  unregisterRootElement(rootElement: HTMLElement) {
     if (this.rootElement === rootElement) {
       this.rootElement = null;
     }
@@ -1044,7 +1091,7 @@ export default class Controller {
     this.observerManager.cleanup();
     this.unregisterBackdrop(this.backdrop);
     this.domAttributes.cleanup();
-    this.focusManagement.cleanup();
+    this.focusManagement!.cleanup();
     this.stackingAdapter.release();
 
     this.rootComponent = null;
@@ -1061,15 +1108,15 @@ export default class Controller {
   }
 
   executeAutoFocusOnPresent() {
-    this.focusManagement.executeAutoFocusOnPresent();
+    this.focusManagement!.executeAutoFocusOnPresent();
   }
 
   executeAutoFocusOnDismiss() {
-    this.focusManagement.executeAutoFocusOnDismiss();
+    this.focusManagement!.executeAutoFocusOnDismiss();
   }
 
-  setPreviouslyFocusedElement(element) {
-    this.focusManagement.setPreviouslyFocusedElement(element);
+  setPreviouslyFocusedElement(element: EventTarget | null) {
+    this.focusManagement!.setPreviouslyFocusedElement(element);
   }
 
   applyInertOutside() {
@@ -1077,19 +1124,19 @@ export default class Controller {
   }
 
   @action
-  setBleedingBackgroundPresent(value) {
+  setBleedingBackgroundPresent(value: boolean) {
     this.bleedingBackgroundPresent = value;
   }
 
   @action
-  registerContent(content) {
+  registerContent(content: HTMLElement) {
     this.content = content;
     this.calculateDimensionsIfReady();
     this.setupResizeObserver();
   }
 
   @action
-  unregisterContent(content) {
+  unregisterContent(content: HTMLElement) {
     if (this.content !== content) {
       return;
     }
@@ -1101,37 +1148,37 @@ export default class Controller {
   }
 
   @action
-  registerTitle(element) {
+  registerTitle(element: HTMLElement) {
     this.titleElement = element;
   }
 
   @action
-  unregisterTitle(element) {
+  unregisterTitle(element: HTMLElement) {
     if (this.titleElement === element) {
       this.titleElement = null;
     }
   }
 
   @action
-  registerDescription(element) {
+  registerDescription(element: HTMLElement) {
     this.descriptionElement = element;
   }
 
   @action
-  unregisterDescription(element) {
+  unregisterDescription(element: HTMLElement) {
     if (this.descriptionElement === element) {
       this.descriptionElement = null;
     }
   }
 
   @action
-  registerContentWrapper(contentWrapper) {
+  registerContentWrapper(contentWrapper: HTMLElement) {
     this.contentWrapper = contentWrapper;
     this.session?.elementsRegistered();
   }
 
   @action
-  unregisterContentWrapper(contentWrapper) {
+  unregisterContentWrapper(contentWrapper: HTMLElement) {
     if (this.contentWrapper === contentWrapper) {
       this.gestures?.resetWebkitSmallSpacerTransform();
       this.contentWrapper = null;
@@ -1139,7 +1186,7 @@ export default class Controller {
   }
 
   @action
-  registerScrollContainer(scrollContainer) {
+  registerScrollContainer(scrollContainer: HTMLElement) {
     this.scrollContainer = scrollContainer;
 
     this.calculateDimensionsIfReady();
@@ -1147,7 +1194,7 @@ export default class Controller {
   }
 
   @action
-  unregisterScrollContainer(scrollContainer) {
+  unregisterScrollContainer(scrollContainer: HTMLElement) {
     if (this.scrollContainer !== scrollContainer) {
       return;
     }
@@ -1186,7 +1233,7 @@ export default class Controller {
   }
 
   @action
-  handleFocus(event) {
+  handleFocus(event: FocusEvent) {
     processBehavior({
       nativeEvent: event,
       defaultBehavior: {},
@@ -1199,14 +1246,14 @@ export default class Controller {
   }
 
   @action
-  registerDetentMarker(detentMarker, index) {
+  registerDetentMarker(detentMarker: HTMLElement, index: number) {
     this.detentMarkers.splice(this.detents.length);
     this.detentMarkers[index] = detentMarker;
     this.calculateDimensionsIfReady();
   }
 
   @action
-  unregisterDetentMarker(detentMarker, index) {
+  unregisterDetentMarker(detentMarker: HTMLElement, index: number) {
     if (this.detentMarkers[index] !== detentMarker) {
       return;
     }
@@ -1216,10 +1263,10 @@ export default class Controller {
   }
 
   @action
-  registerBackdrop(backdrop, swipeable = true) {
+  registerBackdrop(backdrop: HTMLElement, swipeable = true) {
     this.backdrop = backdrop;
     this.backdropSwipeable = swipeable;
-    backdrop.style.opacity = 0;
+    (backdrop.style as { opacity: string | number }).opacity = 0;
     backdrop.style.willChange = "opacity";
   }
 
@@ -1234,7 +1281,7 @@ export default class Controller {
   }
 
   @action
-  registerStackingAnimation(animation) {
+  registerStackingAnimation(animation: Registration) {
     this.stackingAnimations.push(animation);
 
     return () => {
@@ -1246,7 +1293,7 @@ export default class Controller {
   }
 
   @action
-  registerTravelAnimation(animation) {
+  registerTravelAnimation(animation: Registration) {
     this.travelAnimations.push(animation);
 
     return () => {
@@ -1290,8 +1337,8 @@ export default class Controller {
     this.#progressBeforeDimensionRecalculation = null;
     this.travelProgress = 0;
     this.updateTravelRange(0, 0);
-    this.focusManagement.capturePreviouslyFocusedElement();
-    this.session.mount();
+    this.focusManagement!.capturePreviouslyFocusedElement();
+    this.session!.mount();
   }
 
   @action
@@ -1329,7 +1376,7 @@ export default class Controller {
       this.ensurePresented();
       return;
     }
-    this.session.close();
+    this.session!.close();
   }
 
   @action
@@ -1352,21 +1399,24 @@ export default class Controller {
   }
 
   @action
-  stepToDetent(detent) {
+  stepToDetent(detent: number) {
     if (this.detentManager.isValidDetent(detent)) {
       this.session?.step(detent);
     }
   }
 
-  syncActiveDetent(activeDetent, openingDetent = activeDetent) {
+  syncActiveDetent(
+    activeDetent: number | undefined,
+    openingDetent = activeDetent
+  ) {
     const shouldStep =
       this.isOpen &&
       this.currentSegment[0] !== activeDetent &&
       this.currentSegment[1] !== activeDetent &&
-      this.session.programmaticDetent !== activeDetent &&
+      this.session!.programmaticDetent !== activeDetent &&
       this.detentManager.isValidDetent(activeDetent);
 
-    this.targetDetent = openingDetent;
+    this.targetDetent = openingDetent!;
 
     if (shouldStep) {
       this.stepToDetent(activeDetent);
@@ -1377,11 +1427,11 @@ export default class Controller {
     this.domAttributes.resetViewStyles();
   }
 
-  #configureActiveDetent(options) {
+  #configureActiveDetent(options: Options) {
     if (!this.#activeDetentConfigurationInitialized) {
       this.#activeDetentConfigurationInitialized = true;
-      if (Number.isInteger(options.activeDetent) && options.activeDetent > 0) {
-        this.#initialControlledActiveDetent = options.activeDetent;
+      if (Number.isInteger(options.activeDetent) && options.activeDetent! > 0) {
+        this.#initialControlledActiveDetent = options.activeDetent!;
       }
     }
 
@@ -1398,13 +1448,13 @@ export default class Controller {
 
   #resolveOpeningDetent() {
     if (Number.isInteger(this.#defaultActiveDetent)) {
-      return this.#defaultActiveDetent;
+      return this.#defaultActiveDetent!;
     }
     if (
       Number.isInteger(this.#controlledActiveDetent) &&
-      this.#controlledActiveDetent > 0
+      this.#controlledActiveDetent! > 0
     ) {
-      return this.#controlledActiveDetent;
+      return this.#controlledActiveDetent!;
     }
     return this.#initialControlledActiveDetent ?? 1;
   }
@@ -1475,7 +1525,7 @@ export default class Controller {
     });
   }
 
-  #currentProgressForDimensionRecalculation(dimensions) {
+  #currentProgressForDimensionRecalculation(dimensions: Dimensions | null) {
     const progressValues = dimensions?.progressValueAtDetents;
 
     if (!progressValues?.length) {
@@ -1485,7 +1535,7 @@ export default class Controller {
     return progressValues[this.currentSegment[1]]?.exact ?? 1;
   }
 
-  #closestDetentToProgress(progress, dimensions) {
+  #closestDetentToProgress(progress: number, dimensions: Dimensions) {
     const progressValues = dimensions.exactProgressValueAtDetents;
     let closestIndex = 0;
 
@@ -1501,7 +1551,7 @@ export default class Controller {
     return closestIndex;
   }
 
-  #assignDetents(value) {
+  #assignDetents(value: Options["detents"] | null) {
     if (this.detentsConfig === value) {
       return false;
     }
@@ -1511,7 +1561,7 @@ export default class Controller {
     return true;
   }
 
-  #scheduleSegmentNotifications(segment) {
+  #scheduleSegmentNotifications(segment: Segment) {
     const session = this.session;
     queueMicrotask(() => {
       if (this.isDestroying || this.isDestroyed || session !== this.session) {

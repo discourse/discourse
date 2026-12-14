@@ -3,7 +3,7 @@ import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import type { ComponentLike } from "@glint/template";
 import { capabilities } from "discourse/services/capabilities";
 import mergeSheetAttributes from "../../../modifiers/merge-sheet-attributes.ts";
-import type Controller from "../controller.js";
+import type Controller from "../controller.ts";
 import { scrollTrapModifier } from "../scroll-trap-modifier.ts";
 
 interface TagSignature {

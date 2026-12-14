@@ -1,7 +1,7 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import type { WithBoundArgs } from "@glint/template";
 import DButton from "discourse/ui-kit/d-button";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 import registerSheetElement from "./register-sheet-element.ts";
 
 type HeaderButton = WithBoundArgs<typeof DButton, "class">;

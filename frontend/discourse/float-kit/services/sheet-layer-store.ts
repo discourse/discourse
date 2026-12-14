@@ -13,14 +13,6 @@ import {
 import acquireInert from "discourse/float-kit/lib/inert";
 import { isCloneElement } from "discourse/float-kit/lib/utils";
 
-// TODO(typescript-pending): Use Controller once the registered elements are typed beyond null.
-interface LayerElements {
-  view: HTMLElement | null;
-  rootElement: HTMLElement | null;
-  backdrop: HTMLElement | null;
-  scrollContainer: HTMLElement | null;
-}
-
 function sameLayerOrder(
   previous: readonly Element[],
   next: readonly Element[]
@@ -31,15 +23,12 @@ function sameLayerOrder(
   );
 }
 
-function containsElement(
-  { view, rootElement }: LayerElements,
-  element: Element
-) {
+function containsElement({ view, rootElement }: Controller, element: Element) {
   return view?.contains(element) || rootElement?.contains(element);
 }
 
 function isOutsideClick(
-  { view, rootElement, scrollContainer, backdrop }: LayerElements,
+  { view, rootElement, scrollContainer, backdrop }: Controller,
   target: Node
 ) {
   const insideView = view?.contains(target);
@@ -397,9 +386,7 @@ export default class SheetLayerStore extends Service {
     }
   }
 
-  #collectSheetViews(
-    sheets: readonly (Pick<Controller, "inertOutside"> & LayerElements)[]
-  ) {
+  #collectSheetViews(sheets: readonly Controller[]) {
     const rootElements = new Set<Element>();
     let viewElement = null;
 

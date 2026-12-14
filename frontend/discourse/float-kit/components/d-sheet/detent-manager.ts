@@ -1,9 +1,10 @@
 import { cached } from "@glimmer/tracking";
+import type Controller from "./controller.ts";
 
 export default class DetentManager {
   controller;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.controller = controller;
   }
 
@@ -26,7 +27,10 @@ export default class DetentManager {
     return this.effectiveDetents.length;
   }
 
-  calculateStep(direction = "up", targetDetent = null) {
+  calculateStep(
+    direction: "up" | "down" = "up",
+    targetDetent: number | null = null
+  ): number | null {
     const { activeDetent } = this.controller;
     const detentCount = this.maxDetent;
 
@@ -47,16 +51,16 @@ export default class DetentManager {
     return resolvedDetent;
   }
 
-  isValidDetent(detent) {
+  isValidDetent(detent: number | undefined): detent is number {
     const detentCount = this.maxDetent;
     return (
-      detent >= 1 &&
-      detent <= detentCount &&
+      detent! >= 1 &&
+      detent! <= detentCount &&
       detent !== this.controller.activeDetent
     );
   }
 
-  determineStuckPosition([start, end]) {
+  determineStuckPosition([start, end]: readonly number[]) {
     if (start !== end) {
       return null;
     }

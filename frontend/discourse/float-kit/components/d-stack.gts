@@ -4,7 +4,7 @@ import { guidFor } from "@ember/object/internals";
 import type { WithBoundArgs } from "@glint/template";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import DSheet from "./d-sheet.ts";
-import type Controller from "./d-sheet/controller.js";
+import type Controller from "./d-sheet/controller.ts";
 import type { PresentationArgs } from "./d-sheet/types.ts";
 
 interface StackArgs {

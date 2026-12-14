@@ -1,4 +1,11 @@
-export function placementToAttribute(placement) {
+import type { Placement, Track, Tracks } from "./types.ts";
+
+interface Layout {
+  tracks: Track;
+  contentPlacement: Placement;
+}
+
+export function placementToAttribute(placement: Placement) {
   switch (placement) {
     case "top":
       return "start";
@@ -12,9 +19,12 @@ export function placementToAttribute(placement) {
 }
 
 export function resolveTracksAndPlacement(
-  { tracks, contentPlacement },
-  defaults
-) {
+  {
+    tracks,
+    contentPlacement,
+  }: { tracks?: Tracks | null; contentPlacement?: Placement | null },
+  defaults: Layout
+): Layout {
   validateTracksPlacement(tracks, contentPlacement);
 
   if (!tracks) {
@@ -37,12 +47,16 @@ export function resolveTracksAndPlacement(
 
   const centered = tracks === "horizontal" || tracks === "vertical";
   return {
-    tracks,
-    contentPlacement: contentPlacement || (centered ? "center" : tracks),
+    tracks: tracks as Track,
+    contentPlacement:
+      contentPlacement || (centered ? "center" : (tracks as Placement)),
   };
 }
 
-export function validateTracksPlacement(tracks, placement = null) {
+export function validateTracksPlacement(
+  tracks?: Tracks | null,
+  placement: Placement | null = null
+) {
   const hasMismatchedEdge = ["top", "bottom", "left", "right"].some(
     (edge) => placement?.includes(edge) && tracks && tracks !== edge
   );

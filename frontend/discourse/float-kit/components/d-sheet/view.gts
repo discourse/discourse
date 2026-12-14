@@ -14,15 +14,14 @@ import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
 import nativeFocusScrollPrevention from "../d-scroll/native-focus-scroll-prevention.ts";
 import Backdrop from "./backdrop.gts";
 import Content from "./content.gts";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 import registerSheetElement from "./register-sheet-element.ts";
-import type Root from "./root.gts";
 import { scrollTrapModifier } from "./scroll-trap-modifier.ts";
+import type { Edge, Placement, Tracks } from "./types.ts";
 
-type Edge = "top" | "right" | "bottom" | "left";
 type Range = { start: number; end: number };
 type AnimationSettings =
-  | string
+  | (string & { track?: never })
   | {
       skip?: boolean;
       easing?: string;
@@ -44,11 +43,11 @@ interface ViewArgs {
   /** Show the color fade at the bottom of WebKit views. */
   bottomColorHint?: boolean;
   /** Position of the sheet at rest. */
-  contentPlacement?: Edge | "center";
+  contentPlacement?: Placement | null;
   /** Direction or pair of directions in which the sheet travels. */
-  tracks?: Edge | "vertical" | "horizontal" | readonly Edge[];
+  tracks?: Tracks | null;
   /** Intermediate stops before the full content height or width. */
-  detents?: string | readonly string[];
+  detents?: string | readonly string[] | null;
   /** Animation for presentation. */
   enteringAnimationSettings?: AnimationSettings;
   /** Animation for dismissal. */
@@ -158,8 +157,7 @@ export default class View extends Component<{
   }
 
   get root() {
-    // TODO(typescript-pending): Controller currently infers rootComponent as null.
-    return this.args.sheet?.rootComponent as Root | null | undefined;
+    return this.args.sheet?.rootComponent;
   }
 
   @cached

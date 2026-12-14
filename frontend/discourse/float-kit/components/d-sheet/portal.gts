@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 
 export default class Portal extends Component<{
   Args: {

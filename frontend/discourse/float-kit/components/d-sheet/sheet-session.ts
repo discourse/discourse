@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { cancel, schedule } from "@ember/runloop";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 import SheetGestures from "./gestures.ts";
 
 type Phase = "mounting" | "opening" | "open" | "closing";

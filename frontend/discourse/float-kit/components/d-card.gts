@@ -3,7 +3,7 @@ import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { guidFor } from "@ember/object/internals";
 import type { WithBoundArgs } from "@glint/template";
 import DSheet from "./d-sheet.ts";
-import type Controller from "./d-sheet/controller.js";
+import type Controller from "./d-sheet/controller.ts";
 import type { PresentationArgs } from "./d-sheet/types.ts";
 
 const ENTERING_ANIMATION_SETTINGS = Object.freeze({

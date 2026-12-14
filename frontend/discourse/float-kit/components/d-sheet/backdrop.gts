@@ -6,7 +6,7 @@ import { modifier } from "ember-modifier";
 import type ThemeColorManager from "discourse/float-kit/services/theme-color-manager";
 import { capabilities } from "discourse/services/capabilities";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 import Outlet from "./outlet.gts";
 import type { OutletArgs } from "./types.ts";
 
@@ -35,11 +35,7 @@ export default class Backdrop extends Component<{
       [sheet, swipeable = true]: [Controller, boolean?]
     ) => {
       sheet.registerBackdrop(backdropElement, swipeable);
-      // TODO(typescript-pending): Controller infers the optional backdrop parameter as null.
-      const controller = sheet as {
-        unregisterBackdrop(element?: HTMLElement | null): void;
-      };
-      return () => controller.unregisterBackdrop(backdropElement);
+      return () => sheet.unregisterBackdrop(backdropElement);
     }
   );
   syncThemeColorDimming = modifier(

@@ -3,7 +3,7 @@ import { cancel, schedule } from "@ember/runloop";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.js";
-import type Controller from "./controller.js";
+import type Controller from "./controller.ts";
 
 type Edge = "back" | "front";
 

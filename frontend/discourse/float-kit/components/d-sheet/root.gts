@@ -12,7 +12,7 @@ import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store
 import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.ts";
-import Controller from "./controller.js";
+import Controller from "./controller.ts";
 import outletAnimationModifier from "./outlet-animation-modifier.ts";
 import type { OutletArgs, PresentationArgs } from "./types.ts";
 import type View from "./view.gts";
@@ -469,8 +469,7 @@ export default class Root extends Component<{
       sheetStackRegistry: this.sheetStackRegistry,
       sheetRegistry: this.sheetRegistry,
     });
-    // TODO(typescript-pending): Controller currently infers rootComponent as null.
-    (this.sheet as { rootComponent: Root | null }).rootComponent = this;
+    this.sheet.rootComponent = this;
   }
 
   #registerAndOpenSheet(stackId: string | null) {

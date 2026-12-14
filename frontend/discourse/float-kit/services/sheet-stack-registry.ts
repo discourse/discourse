@@ -9,8 +9,6 @@ import Service, { service } from "@ember/service";
 import type Controller from "discourse/float-kit/components/d-sheet/controller";
 import type SheetLayerStoreService from "discourse/float-kit/services/sheet-layer-store";
 
-// TODO(typescript-pending): Use Controller once its stackId includes assigned IDs.
-type StackSheet = Omit<Controller, "stackId"> & { stackId: string | null };
 type Tween = (start: string | number, end: string | number) => string;
 
 interface StackingAnimation {
@@ -20,15 +18,15 @@ interface StackingAnimation {
 
 interface Stack {
   id: string;
-  sheets: StackSheet[];
-  mounted: Set<StackSheet>;
+  sheets: Controller[];
+  mounted: Set<Controller>;
   pendingOpens: Set<{ callback: () => void }>;
   flushing: boolean;
   stackingAnimations: StackingAnimation[];
   aggregatedStackingCallback(progress: number, tween: Tween): void;
 }
 
-function isMoving(sheet: StackSheet) {
+function isMoving(sheet: Controller) {
   return sheet.phase !== "open" || sheet.isStepping;
 }
 
@@ -47,8 +45,8 @@ export default class SheetStackRegistry extends Service {
 
     this.stacks.set(id, {
       id,
-      sheets: trackedArray<StackSheet>(),
-      mounted: trackedSet<StackSheet>(),
+      sheets: trackedArray<Controller>(),
+      mounted: trackedSet<Controller>(),
       pendingOpens: new Set(),
       flushing: false,
       stackingAnimations: [],
@@ -102,7 +100,7 @@ export default class SheetStackRegistry extends Service {
     return Boolean(this.stacks.get(stackId)?.mounted.size);
   }
 
-  registerSheetWithStack(stackId: string, controller: StackSheet): void {
+  registerSheetWithStack(stackId: string, controller: Controller): void {
     const stack = this.stacks.get(stackId);
     if (!stack) {
       // eslint-disable-next-line no-console
@@ -115,14 +113,14 @@ export default class SheetStackRegistry extends Service {
     this.#mountSheet(stack, controller);
   }
 
-  unregisterSheetFromStack(controller: StackSheet): void {
+  unregisterSheetFromStack(controller: Controller): void {
     const stack = this.stacks.get(controller.stackId);
     controller.stackId = null;
     this.#releaseSheet(stack, controller);
   }
 
   /** Move an open sheet without changing the order used for Escape and focus. */
-  reparentSheet(stackId: string, controller: StackSheet): boolean {
+  reparentSheet(stackId: string, controller: Controller): boolean {
     const target = this.stacks.get(stackId);
     if (!target || controller.stackId === stackId) {
       return false;
@@ -141,7 +139,7 @@ export default class SheetStackRegistry extends Service {
     return true;
   }
 
-  activate(controller: StackSheet): void {
+  activate(controller: Controller): void {
     const stack = this.stacks.get(controller.stackId);
     if (stack && !stack.sheets.includes(controller)) {
       stack.sheets.push(controller);
@@ -149,7 +147,7 @@ export default class SheetStackRegistry extends Service {
   }
 
   /** Retained views still own outlet styles, but no longer cover their parent. */
-  deactivate(controller: StackSheet): void {
+  deactivate(controller: Controller): void {
     const stack = this.stacks.get(controller.stackId);
     if (stack) {
       this.#removeSheet(stack, controller);
@@ -157,11 +155,11 @@ export default class SheetStackRegistry extends Service {
   }
 
   /** Active sheets in back-to-front order. */
-  sheetsFor(stackId: string): readonly StackSheet[] {
+  sheetsFor(stackId: string): readonly Controller[] {
     return this.stacks.get(stackId)?.sheets ?? [];
   }
 
-  getTopmostSheetInStack(stackId: string): StackSheet | null {
+  getTopmostSheetInStack(stackId: string): Controller | null {
     return this.sheetsFor(stackId).at(-1) ?? null;
   }
 
@@ -208,12 +206,12 @@ export default class SheetStackRegistry extends Service {
     }
   }
 
-  #mountSheet(stack: Stack, controller: StackSheet) {
+  #mountSheet(stack: Stack, controller: Controller) {
     stack.mounted.add(controller);
     controller.stackId = stack.id;
   }
 
-  #releaseSheet(stack: Stack | undefined, controller: StackSheet) {
+  #releaseSheet(stack: Stack | undefined, controller: Controller) {
     if (!stack?.mounted.delete(controller)) {
       return;
     }
@@ -224,7 +222,7 @@ export default class SheetStackRegistry extends Service {
     this.#removeSheet(stack, controller);
   }
 
-  #removeSheet(stack: Stack, controller: StackSheet) {
+  #removeSheet(stack: Stack, controller: Controller) {
     const index = stack.sheets.indexOf(controller);
     if (index !== -1) {
       stack.sheets.splice(index, 1);

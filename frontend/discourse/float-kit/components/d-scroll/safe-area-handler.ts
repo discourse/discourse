@@ -185,8 +185,7 @@ export default class SafeAreaHandler {
   getSheetContentRestingBounds() {
     const sheet = this.view.args.sheet;
     const dimensions = sheet?.dimensions;
-    // TODO(typescript-pending): Controller infers view as null.
-    const sheetView = sheet?.view as HTMLElement | null | undefined;
+    const sheetView = sheet?.view;
 
     if (!dimensions || !sheetView) {
       return null;
@@ -227,8 +226,7 @@ export default class SafeAreaHandler {
     }
 
     const restingBounds = this.getSheetContentRestingBounds();
-    // TODO(typescript-pending): Controller infers content as null.
-    const sheetContent = sheet.content as HTMLElement | null;
+    const sheetContent = sheet.content;
 
     if (!restingBounds || !sheetContent) {
       return null;

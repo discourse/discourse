@@ -1,9 +1,10 @@
+import type Controller from "./controller.ts";
 import { getEdgePadding } from "./dimensions-calculator.js";
 
 export default class ScrollProgressCalculator {
   #controller;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.#controller = controller;
   }
 
@@ -17,7 +18,7 @@ export default class ScrollProgressCalculator {
     return { rawProgress, clampedProgress: this.clamp(rawProgress) };
   }
 
-  clamp(progress) {
+  clamp(progress: number) {
     const { edgeAlignedNoOvershoot, swipeOutDisabledWithDetent, dimensions } =
       this.#controller;
     const min =
@@ -28,7 +29,7 @@ export default class ScrollProgressCalculator {
     return Math.max(min, Math.min(max, progress));
   }
 
-  determineSegment(progress) {
+  determineSegment(progress: number): [number, number] | null {
     const detents = this.#controller.dimensions?.progressValueAtDetents;
 
     if (!detents) {
@@ -55,7 +56,10 @@ export default class ScrollProgressCalculator {
     return null;
   }
 
-  #rawProgress(scrollContainer, dimensions) {
+  #rawProgress(
+    scrollContainer: HTMLElement,
+    dimensions: NonNullable<Controller["dimensions"]>
+  ) {
     const { tracks, contentPlacement, swipeOutDisabledWithDetent } =
       this.#controller;
     const isHorizontal =
