@@ -112,6 +112,10 @@ class Assignment < ActiveRecord::Base
   def reactivate!
     return unless target
     topic.with_lock do
+      if !active && target_type == "Topic" && !SiteSetting.assign_allow_multiple_topic_assignees &&
+           Assignment.active.where(target:).where.not(id:).exists?
+        return
+      end
       if !active &&
            Assignment.active.where(topic:).count >= SiteSetting.assign_max_assignments_per_topic
         return

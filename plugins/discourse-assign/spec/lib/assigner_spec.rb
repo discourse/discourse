@@ -124,6 +124,51 @@ RSpec.describe Assigner do
       end.to change { topic.posts.where(action_code: "assigned").count }.by(1)
     end
 
+    it "rejects an explicit additional assignment with multi-assignment disabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+      described_class.new(topic, admin).assign(moderator)
+
+      result =
+        described_class.new(topic, admin, assignment: nil).assign(moderator_2, replace: false)
+
+      expect(result[:success]).to eq(false)
+      expect(Assignment.active.where(target: topic).pluck(:assigned_to_id)).to contain_exactly(
+        moderator.id,
+      )
+      expect(result[:reason]).to eq(:multiple_assignments_disabled)
+    end
+
+    it "allows an explicit additional assignment with multi-assignment enabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      described_class.new(topic, admin).assign(moderator)
+
+      result =
+        described_class.new(topic, admin, assignment: nil).assign(moderator_2, replace: false)
+
+      expect(result[:success]).to eq(true)
+      expect(Assignment.active.where(target: topic).pluck(:assigned_to_id)).to contain_exactly(
+        moderator.id,
+        moderator_2.id,
+      )
+    end
+
+    it "allows editing an existing assignment after multi-assignment is disabled" do
+      existing = Fabricate(:topic_assignment, topic:, assigned_to: moderator)
+      other = Fabricate(:topic_assignment, topic:, assigned_to: moderator_2)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      result =
+        described_class.new(topic, admin, assignment: existing).assign(
+          moderator,
+          note: "Updated",
+          replace: false,
+        )
+
+      expect(result[:success]).to eq(true)
+      expect(existing.reload.note).to eq("Updated")
+      expect(other.reload).to be_active
+    end
+
     it "can assign with note" do
       assigner.assign(moderator, note: "tomtom best mom")
 

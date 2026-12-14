@@ -1054,8 +1054,7 @@ after_initialize do
       convert =
         post.is_first_post? &&
           (SiteSetting.assign_allow_multiple_topic_assignees || !direct.exists?) &&
-          !direct.exists?(assigned_to: assignment.assigned_to) &&
-          !(assignment.assigned_to_group? && direct.exists?(assigned_to_type: "Group"))
+          !direct.exists?(assigned_to: assignment.assigned_to)
       assignment.update!(topic: post.topic, target: convert ? post.topic : post)
       assigner = Assigner.new(assignment.target, Discourse.system_user, assignment:)
       eligible =

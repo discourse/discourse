@@ -298,6 +298,16 @@ class ::Assigner
           .find_each { |assignment| self.class.new(@target, @assigned_by, assignment:).unassign }
         @target.reset_assignment_cache
       end
+      if topic_target? &&
+           !(current_assignment&.active && current_assignment.assigned_to == assign_to) &&
+           Assignment.active.where(target: @target).where.not(id: current_assignment&.id).exists?
+        unless SiteSetting.assign_allow_multiple_topic_assignees
+          return { success: false, reason: :multiple_assignments_disabled }
+        end
+        unless Assignment.multiple_assignments_ready?
+          return { success: false, reason: :multiple_assignments_not_ready }
+        end
+      end
       result =
         assign_to_target(
           assign_to,

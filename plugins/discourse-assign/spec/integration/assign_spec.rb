@@ -259,8 +259,8 @@ describe "integration tests" do
       expect(direct_assignment.reload).to be_active
     end
 
-    it "keeps a post assignment when the destination already has a different assigned group" do
-      SiteSetting.assign_allow_multiple_topic_assignees = true
+    it "respects multi-assignment disabled when moving a group-assigned first post" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
       incoming_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
       destination_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
       SiteSetting.assign_allowed_on_groups += "|#{incoming_group.id}|#{destination_group.id}"
@@ -275,6 +275,27 @@ describe "integration tests" do
         topic_id: new_topic.id,
         target_type: "Post",
         target_id: post.id,
+        active: true,
+      )
+      expect(direct_assignment.reload.assigned_to).to eq(destination_group)
+    end
+
+    it "respects multi-assignment enabled when moving a group-assigned first post" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      incoming_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
+      destination_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
+      SiteSetting.assign_allowed_on_groups += "|#{incoming_group.id}|#{destination_group.id}"
+      assignment.update!(assigned_to: incoming_group)
+      direct_assignment =
+        Fabricate(:topic_assignment, topic: new_topic, assigned_to: destination_group)
+      post.update!(topic: new_topic)
+
+      DiscourseEvent.trigger(:post_moved, post, old_topic.id)
+
+      expect(assignment.reload).to have_attributes(
+        topic_id: new_topic.id,
+        target_type: "Topic",
+        target_id: new_topic.id,
         active: true,
       )
       expect(direct_assignment.reload.assigned_to).to eq(destination_group)

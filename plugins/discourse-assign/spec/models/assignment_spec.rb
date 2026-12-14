@@ -385,6 +385,26 @@ RSpec.describe Assignment do
 
     fab!(:assignment) { Fabricate.create(:topic_assignment, active: false) }
 
+    it "blocks reactivating a second topic assignment with multi-assignment disabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+      existing = Fabricate(:topic_assignment, topic: assignment.topic)
+
+      reactivate!
+
+      expect(assignment.reload.active?).to eq(false)
+      expect(existing.reload).to be_active
+    end
+
+    it "allows reactivating a second topic assignment with multi-assignment enabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      existing = Fabricate(:topic_assignment, topic: assignment.topic)
+
+      reactivate!
+
+      expect(assignment.reload.active?).to eq(true)
+      expect(existing.reload).to be_active
+    end
+
     context "when target does not exist" do
       before { assignment.target.delete }
 
