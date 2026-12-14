@@ -129,6 +129,10 @@ export default class DesktopNotificationsService extends Service {
       : null;
   }
 
+  get #permissionLock() {
+    return `discourse-notification-permission-${this.currentUser.id}`;
+  }
+
   async initializePush() {
     const user = this.currentUser;
     navigator.serviceWorker?.addEventListener(
@@ -187,6 +191,78 @@ export default class DesktopNotificationsService extends Service {
     this.isEnabledPush = value;
   }
 
+  async withNotificationChange({ enable }, callback) {
+    if (!enable) {
+      return withPushLock(async () => {
+        // A repeated opt-out can leave the stored choice unchanged. Cancel pending prompts too.
+        await navigator.locks?.request(
+          this.#permissionLock,
+          { steal: true },
+          () => {}
+        );
+        return callback();
+      });
+    }
+
+    if (this.isGrantedPermission) {
+      return withPushLock(callback);
+    }
+
+    const user = this.currentUser;
+    const choice = this.#storedPushChoice;
+    const browserChoice = keyValueStore.getItem("notifications-disabled");
+    const optInId = pushNotificationKeyValueStore.getItem(optInKey(user));
+
+    // Ask in the user gesture. Only acquire the mutation lock after permission.
+    const prompt = Notification.requestPermission().catch(() => "denied");
+    let cancelled = false;
+    const apply = async () => {
+      if ((await prompt) !== "granted" || cancelled) {
+        return false;
+      }
+
+      return withPushLock(() => {
+        if (
+          cancelled ||
+          this.isDestroying ||
+          user !== this.currentUser ||
+          !this.isGrantedPermission ||
+          (choice || "") !== (this.#storedPushChoice || "") ||
+          browserChoice !== keyValueStore.getItem("notifications-disabled") ||
+          optInId !== pushNotificationKeyValueStore.getItem(optInKey(user))
+        ) {
+          return false;
+        }
+        if (this.isPushNotificationsPreferred && choice === SUBSCRIBED) {
+          pushNotificationKeyValueStore.setItem(
+            pendingRestoreKey(user),
+            "true"
+          );
+        }
+        return callback();
+      });
+    };
+
+    if (!navigator.locks) {
+      return apply();
+    }
+
+    // An opt-out can supersede the answer while it waits behind a busy restore.
+    try {
+      return await navigator.locks.request(
+        this.#permissionLock,
+        { mode: "shared" },
+        apply
+      );
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        throw error;
+      }
+      cancelled = true;
+      return false;
+    }
+  }
+
   @action
   async disable() {
     const choice = this.#storedPushChoice;
@@ -242,15 +318,11 @@ export default class DesktopNotificationsService extends Service {
 
   @action
   async enable() {
-    if (this.isPushNotificationsPreferred) {
-      if (!this.isGrantedPermission && this.#storedPushChoice === SUBSCRIBED) {
-        // Other tabs can see the replacement before registration completes.
-        pushNotificationKeyValueStore.setItem(
-          pendingRestoreKey(this.currentUser),
-          "true"
-        );
-      }
+    if (!this.isGrantedPermission) {
+      return false;
+    }
 
+    if (this.isPushNotificationsPreferred) {
       const subscribed = await subscribePushNotification(
         (optInId) => {
           this.#optInId = optInId;
@@ -277,10 +349,6 @@ export default class DesktopNotificationsService extends Service {
 
       return subscribed;
     } else {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        return false;
-      }
       confirmNotification(this.siteSettings);
       this.setIsEnabledBrowser(true);
       return true;

@@ -3,10 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import {
-  pushRequestOptions,
-  withPushLock,
-} from "discourse/lib/push-notifications";
+import { pushRequestOptions } from "discourse/lib/push-notifications";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
@@ -66,7 +63,10 @@ export default class PushNotificationSelect extends Component {
       return;
     }
 
-    await withPushLock(() => this.#changeDeviceLevel(value));
+    await this.desktopNotifications.withNotificationChange(
+      { enable: value !== "none" },
+      () => this.#changeDeviceLevel(value)
+    );
   }
 
   async persistLevel(value) {

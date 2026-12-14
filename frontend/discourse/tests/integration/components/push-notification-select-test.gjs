@@ -1,11 +1,15 @@
 import { tracked } from "@glimmer/tracking";
 import EmberObject from "@ember/object";
 import Service from "@ember/service";
-import { render } from "@ember/test-helpers";
+import { click, render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import NotificationConsentBanner from "discourse/components/notification-consent-banner";
 import PushNotificationSelect from "discourse/components/push-notification-select";
+import { context } from "discourse/lib/desktop-notifications";
+import KeyValueStore from "discourse/lib/key-value-store";
 import {
+  consentPromptDismissedKey,
   keyValueStore,
   optInKey,
   pendingRestoreKey,
@@ -24,6 +28,10 @@ class StubDesktopNotifications extends Service {
   @tracked isNotSupported = false;
   @tracked isDeniedPermission = false;
   @tracked isSubscribed = false;
+
+  withNotificationChange(options, callback) {
+    return callback();
+  }
 
   enable() {
     this.isSubscribed = true;
@@ -273,11 +281,19 @@ module(
         toJSON: () => ({ endpoint: "replacement" }),
         unsubscribe: sinon.stub().resolves(true),
       };
-      const pushManager = {
-        subscribe: async () => {
+      this.withNotificationChange = sinon.spy(
+        this.owner.lookup("service:desktop-notifications"),
+        "withNotificationChange"
+      );
+      this.prompt = sinon
+        .stub(Notification, "requestPermission")
+        .callsFake(async () => {
           this.permission = "granted";
-          return this.subscription;
-        },
+          return this.permission;
+        });
+      this.subscribe = sinon.stub().resolves(this.subscription);
+      const pushManager = {
+        subscribe: this.subscribe,
         getSubscription: async () => this.subscription,
       };
       sinon
@@ -301,6 +317,150 @@ module(
       keyValueStore.remove(optInKey(this.user));
     });
 
+    for (const push of [true, false]) {
+      test(`an unanswered ${push ? "push" : "browser"} prompt cannot block or undo an opt-out`, async function (assert) {
+        this.siteSettings.enable_desktop_push_notifications = push;
+        const store = new KeyValueStore(context);
+        const previous = store.getItem("notifications-disabled");
+        store.setItem("notifications-disabled", "disabled");
+        keyValueStore.setItem(userSubscriptionKey(this.user), "false");
+        const { promise: prompt, resolve: answer } = Promise.withResolvers();
+        this.prompt.resetBehavior();
+        this.prompt.returns(prompt);
+        pretender.post("/push_notifications/unsubscribe", () => response(204));
+        const otherTab = this.owner
+          .factoryFor("service:desktop-notifications")
+          .create();
+        try {
+          await render(
+            <template>
+              <PushNotificationSelect @model={{this.model}} />
+            </template>
+          );
+          const select = selectKit(".push-notification-select");
+          await select.expand();
+          await select.selectRowByValue("all");
+          await waitUntil(() => this.prompt.called || this.subscribe.called);
+          assert.true(
+            this.prompt.calledOnce,
+            "permission is requested before subscribing"
+          );
+          assert.strictEqual(
+            otherTab.isPushNotificationsPreferred,
+            push,
+            "the requested notification path is active"
+          );
+          const optOut = otherTab.withNotificationChange(
+            { enable: false },
+            () => otherTab.disable()
+          );
+          assert.true(
+            await optOut,
+            "another tab can opt out before permission is answered"
+          );
+          this.permission = "granted";
+          answer("granted");
+          await this.withNotificationChange.firstCall.returnValue;
+          await withPushLock(() => {});
+          assert.true(
+            this.subscribe.notCalled,
+            "the old prompt cannot start a push subscription"
+          );
+          assert.true(
+            this.model.save.notCalled,
+            "the old prompt cannot save a level"
+          );
+          assert.strictEqual(
+            store.getItem("notifications-disabled"),
+            "disabled",
+            "browser alerts stay off"
+          );
+        } finally {
+          answer("denied");
+          await withPushLock(() => {});
+          otherTab.destroy();
+          if (previous == null) {
+            store.remove("notifications-disabled");
+          } else {
+            store.setItem("notifications-disabled", previous);
+          }
+        }
+      });
+    }
+
+    test("a queued opt-out supersedes a grant received during a busy restore", async function (assert) {
+      const prompt = Promise.withResolvers();
+      const restore = Promise.withResolvers();
+      const started = Promise.withResolvers();
+      this.prompt.resetBehavior();
+      this.prompt.returns(prompt.promise);
+      const busy = withPushLock(() => {
+        started.resolve();
+        return restore.promise;
+      });
+      await started.promise;
+      try {
+        await render(
+          <template><PushNotificationSelect @model={{this.model}} /></template>
+        );
+        const select = selectKit(".push-notification-select");
+        await select.expand();
+        await select.selectRowByValue("all");
+        await waitUntil(() => this.prompt.called);
+        const service = this.owner.lookup("service:desktop-notifications");
+        const optOut = service.withNotificationChange(
+          { enable: false },
+          () => true
+        );
+        this.permission = "granted";
+        prompt.resolve("granted");
+        restore.resolve();
+        await optOut;
+        await this.withNotificationChange.firstCall.returnValue;
+        await withPushLock(() => {});
+        assert.true(
+          this.subscribe.notCalled,
+          "the earlier prompt cannot register behind the queued opt-out"
+        );
+        assert.true(
+          this.model.save.notCalled,
+          "the earlier level is not persisted"
+        );
+      } finally {
+        prompt.resolve("denied");
+        restore.resolve();
+        await busy;
+      }
+    });
+
+    test("a later stored opt-out supersedes a consent banner prompt", async function (assert) {
+      this.siteSettings.push_notifications_prompt = true;
+      sinon
+        .stub(this.owner.lookup("service:capabilities"), "isPwa")
+        .value(true);
+      keyValueStore.remove(consentPromptDismissedKey);
+      keyValueStore.setItem(userSubscriptionKey(this.user), "subscribed");
+      const { promise, resolve } = Promise.withResolvers();
+      this.prompt.resetBehavior();
+      this.prompt.returns(promise);
+      try {
+        await render(<template><NotificationConsentBanner /></template>);
+        await click(".consent_banner .btn-link");
+        await waitUntil(() => this.prompt.called);
+        keyValueStore.setItem(userSubscriptionKey(this.user), "false");
+        this.permission = "granted";
+        resolve("granted");
+        await this.withNotificationChange.firstCall.returnValue;
+        assert.true(
+          this.subscribe.notCalled,
+          "the old banner cannot override the changed choice"
+        );
+      } finally {
+        resolve("denied");
+        keyValueStore.remove(consentPromptDismissedKey);
+      }
+    });
+
     test("re-granting permission still requires a successful replacement registration", async function (assert) {
       keyValueStore.setItem(userSubscriptionKey(this.user), "subscribed");
       pretender.post("/push_notifications/subscribe", () => {
@@ -315,6 +475,7 @@ module(
         <template><PushNotificationSelect @model={{this.model}} /></template>
       );
       await choose("chat_only");
+      await this.withNotificationChange.lastCall.returnValue;
       const service = this.owner.lookup("service:desktop-notifications");
       assert.true(this.model.save.notCalled, "the failed change is not saved");
       assert.true(
@@ -330,6 +491,7 @@ module(
         response({ success: "OK", opt_in_id: "confirmed" })
       );
       await choose("chat_only");
+      await this.withNotificationChange.lastCall.returnValue;
       assert.true(
         this.model.save.calledOnce,
         "explicit retry saves the level once"
@@ -354,6 +516,7 @@ module(
         <template><PushNotificationSelect @model={{this.model}} /></template>
       );
       await choose("all");
+      await this.withNotificationChange.lastCall.returnValue;
       assert.true(
         this.subscription.unsubscribe.calledOnce,
         "initial cleanup was attempted"
