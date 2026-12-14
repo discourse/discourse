@@ -51,15 +51,17 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
   has_one :default_llm, serializer: BasicLlmModelSerializer, embed: :object
 
   def include_on_demand_tool_ids?
-    object.system? &&
-      DiscourseAi::Agents::Agent.system_agents_by_id[object.id] ==
-        DiscourseAi::Agents::AdminAssistant
+    on_demand_tool_ids.present?
   end
 
   def on_demand_tool_ids
-    DiscourseAi::Agents::AdminAssistant::TOOL_GROUPS.values.flatten.map do |tool|
-      tool.to_s.demodulize
-    end
+    @on_demand_tool_ids ||=
+      if object.system?
+        agent_class = DiscourseAi::Agents::Agent.system_agents_by_id[object.id]
+        Array(agent_class&.on_demand_tools).map { |tool| tool.to_s.demodulize }
+      else
+        []
+      end
   end
 
   def include_automatic_image_tools?

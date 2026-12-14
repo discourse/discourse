@@ -74,6 +74,10 @@ module DiscourseAi
           false
         end
 
+        def on_demand_tools
+          []
+        end
+
         def system_agents
           sync_external_registry!
           @system_agents ||= builtin_system_agents
