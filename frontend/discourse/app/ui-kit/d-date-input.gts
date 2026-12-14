@@ -77,7 +77,7 @@ interface DDateInputSignature {
     /** The id of an element to render the calendar into, instead of popping up. Read on mount. */
     containerId?: string;
 
-    /** Whether the calendar pops up from the document body instead of the component. */
+    /** Whether the calendar pops up from the document body instead of the component. Keyboard focus then stays in the field. */
     useGlobalPickerContainer?: boolean;
   };
   Element: HTMLDivElement;
@@ -267,11 +267,12 @@ export default class DDateInput extends Component<DDateInputSignature> {
     );
 
     if (bound) {
-      // Tab skips the popup, so ArrowDown enters it.
+      // Tab skips the popup, so ArrowDown enters it, unless it's outside the
+      // component, where a modal's keyboard handling would trap focus.
       field.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
           picker.hide();
-        } else if (event.key === "ArrowDown") {
+        } else if (event.key === "ArrowDown" && element.contains(picker.el)) {
           event.preventDefault();
           picker.show();
           (

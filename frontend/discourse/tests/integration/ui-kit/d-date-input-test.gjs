@@ -202,6 +202,21 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .isFocused();
   });
 
+  test("keeps focus in the field for a body-mounted calendar", async function (assert) {
+    await render(
+      <template>
+        <DDateInput
+          @useGlobalPickerContainer={{true}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+    await focus(".date-picker");
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+
+    assert.dom(".date-picker").isFocused();
+  });
+
   test("configures the calendar input", async function (assert) {
     await render(
       <template>
