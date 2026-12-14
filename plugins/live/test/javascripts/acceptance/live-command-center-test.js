@@ -61,14 +61,21 @@ acceptance("Live | Command center", function (needs) {
     assert
       .dom('[data-group="live"] [data-command-id="live:room:1"]')
       .hasAttribute("href", "/live/r/watercooler", "links to live room route");
+    assert
+      .dom(
+        '[data-group="live"] [data-command-id="live:room:1"] .command-center__item-subtitle'
+      )
+      .doesNotExist("does not render subtitle on open live room items");
 
     await fillIn(".command-center__input", "hall");
     assert
       .dom('[data-group="live"] [data-command-id="live:room:2"]')
       .exists("surfaces matching stage room under Live rooms group");
     assert
-      .dom('[data-group="live"] [data-command-id="live:room:2"]')
-      .includesText("Stage room", "renders stage room subtitle");
+      .dom(
+        '[data-group="live"] [data-command-id="live:room:2"] .command-center__item-subtitle'
+      )
+      .doesNotExist("does not render subtitle on stage live room items");
 
     await fillIn(".command-center__input", "jane");
     assert

@@ -8,7 +8,7 @@ module EmailControllerHelper
 
       topic = unsubscribe_key.associated_topic
 
-      return if topic.blank?
+      return if topic.blank? || !key_owner.guardian.can_see?(topic)
 
       controller.instance_variable_set(:@topic, topic)
       controller.instance_variable_set(

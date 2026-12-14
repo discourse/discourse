@@ -853,7 +853,7 @@ RSpec.describe CategoriesController do
                   "icon" => "memo",
                   "id" => "discussion",
                   "name" => I18n.t("category_types.discussion.name"),
-                  "svg_icon" => "comment",
+                  "svg_icon" => "paragraph",
                   "title" => "discussion",
                   "visible" => true,
                 },
@@ -909,6 +909,23 @@ RSpec.describe CategoriesController do
           end
         end
       end
+    end
+  end
+
+  describe "#types" do
+    it "returns only visible name conflicts and their parents when categories load on demand" do
+      SiteSetting.moderators_manage_categories = true
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      hidden = Fabricate(:category, name: "Discussion")
+      hidden.set_permissions(admins: :full)
+      hidden.save!
+      Fabricate(:category, parent_category: category, name: "discussion")
+      sign_in(Fabricate(:moderator))
+
+      get "/categories/types.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["name_conflicts"]).to eq("discussion" => [category.id])
     end
   end
 
