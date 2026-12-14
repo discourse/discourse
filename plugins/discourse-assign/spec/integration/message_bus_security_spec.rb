@@ -36,6 +36,36 @@ RSpec.describe "discourse-assign MessageBus security" do
     )
   end
 
+  it "uses the committed category's audience when closing an assigned topic" do
+    public_category = Fabricate(:category)
+    public_topic = Fabricate(:topic_with_op, category: public_category, user: moderator)
+    assignment = Fabricate(:topic_assignment, topic: public_topic, assigned_to: moderator)
+    access_group = Fabricate(:group)
+    access_group.add(moderator)
+    secured_category = Fabricate(:private_category, group: access_group)
+    channel = "/topic/#{public_topic.id}"
+    message_id = MessageBus.last_id(channel)
+    refresh = { reload_topic: true, refresh_stream: true }
+
+    messages =
+      MessageBus.track_publish(channel) do
+        Topic.transaction(requires_new: true) do
+          public_topic.update_status("closed", true, moderator)
+          Topic.find(public_topic.id).update!(category: secured_category)
+
+          expect(public_topic.category).to eq(public_category)
+          expect(MessageBus.backlog(channel, message_id).map(&:data)).not_to include(refresh)
+        end
+      end
+
+    expect(messages.select { |message| message.data == refresh }).to contain_exactly(
+      have_attributes(group_ids: [access_group.id], user_ids: nil),
+    )
+    expect(public_topic.reload.category).to eq(secured_category)
+    expect(public_topic).to be_closed
+    expect(assignment.reload).not_to be_active
+  end
+
   def topic_reload_messages(channel)
     response.parsed_body.select do |message|
       message["channel"] == channel &&

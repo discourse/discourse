@@ -866,8 +866,11 @@ after_initialize do
   on(:post_edited) { |post, topic_changed| ::Assigner.auto_assign(post, force: true) }
 
   on(:topic_status_updated) do |topic, status, enabled|
-    if SiteSetting.unassign_on_close && (status == "closed" || status == "autoclosed") && enabled &&
-         Assignment.active.exists?(topic: topic)
+    next if %w[closed autoclosed].exclude?(status)
+
+    if enabled
+      next unless SiteSetting.unassign_on_close && Assignment.active.exists?(topic:)
+
       assigner = ::Assigner.new(topic, Discourse.system_user)
       assigner.unassign(silent: true, deactivate: true)
 
@@ -878,21 +881,27 @@ after_initialize do
           assigner = ::Assigner.new(post, Discourse.system_user)
           assigner.unassign(silent: true, deactivate: true)
         end
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
-      )
+    else
+      next unless SiteSetting.reassign_on_open && Assignment.inactive.exists?(topic:)
+
+      Assignment.reactivate!(topic:)
     end
 
-    if SiteSetting.reassign_on_open && (status == "closed" || status == "autoclosed") && !enabled &&
-         Assignment.inactive.exists?(topic: topic)
-      Assignment.reactivate!(topic: topic)
+    topic_id = topic.id
+    ActiveRecord.after_all_transactions_commit do
+      committed_topic = Topic.find_by(id: topic_id)
+      next unless committed_topic
+
+      audience = committed_topic.secure_audience_publish_messages
+      next if audience[:group_ids] == [] || audience[:user_ids] == []
+
       MessageBus.publish(
-        "/topic/#{topic.id}",
+        "/topic/#{topic_id}",
         { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
+        audience,
       )
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Assign: failed to publish the topic refresh")
     end
   end
 

@@ -26,6 +26,13 @@ module Boards
       tag_id.present? && topic.tag_ids.include?(tag_id)
     end
 
+    def configured_assignee
+      name = move_to_assigned
+      return if name.blank? || %w[* nobody].include?(name)
+
+      User.find_by(username_lower: name.downcase) || Group.find_by(name:)
+    end
+
     def unicode_title
       Emoji.gsub_emoji_to_unicode(title)
     end

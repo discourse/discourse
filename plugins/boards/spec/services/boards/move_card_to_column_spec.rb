@@ -1051,6 +1051,19 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(assignment.reload).to be_active
         end
       end
+
+      context "when another allowed category is visible to the destination assignee" do
+        fab!(:alternative_category, :category)
+
+        before { board.update!(category_ids: [private_category.id, alternative_category.id]) }
+
+        it "moves the existing card to the visible category and assigns the topic" do
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.category).to eq(alternative_category)
+          expect(topic.assignment).to have_attributes(assigned_to: assignee, active: true)
+        end
+      end
     end
 
     context "when a move hides the topic inside a caller transaction" do
@@ -1273,6 +1286,31 @@ RSpec.describe Boards::MoveCardToColumn do
             "/topic/#{topic.id}",
           )
           expect(destination.cards).to contain_exactly(newer_card)
+        end
+      end
+
+      context "when the destination closes an assigned topic instead" do
+        let(:assignment) { Fabricate(:topic_assignment, topic:, assigned_to: acting_user) }
+
+        before do
+          SiteSetting.unassign_on_close = true
+          destination.update!(move_to_assigned: nil, move_to_status: "closed")
+        end
+
+        it "preserves the active assignment and publishes no topic message on rollback" do
+          expect(assignment).to be_active
+          topic_channel = "/topic/#{topic.id}"
+          topic_message_count = messages.count { |message| message.channel == topic_channel }
+
+          aggregate_failures do
+            expect(result).to fail_a_step(:verify_column_retention)
+            expect(topic.reload.category).to eq(private_category)
+            expect(topic).not_to be_closed
+            expect(topic.assignment).to eq(assignment)
+            expect(assignment.reload).to be_active
+            expect(topic_message_count).to eq(0)
+            expect(destination.cards).to contain_exactly(newer_card)
+          end
         end
       end
     end

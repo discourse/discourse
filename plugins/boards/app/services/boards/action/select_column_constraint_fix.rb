@@ -33,6 +33,8 @@ module Boards
       existing_tag_names = topic.tags.pluck(:name)
       board_tag_ids = column.board.tag_ids
       sibling_tag_ids = column.tag_id.blank? ? column.board.columns.filter_map(&:tag_id) : []
+      assignee = column.configured_assignee if categories.size > 1 && defined?(::Assigner)
+      fallback_fix = nil
 
       categories.each do |category|
         allowed_tags =
@@ -114,11 +116,31 @@ module Boards
           fix = {}
           fix["tag_ids"] = [candidate.id] if candidate
           fix["category_id"] = category.id if categories_needed.present?
-          return fix
+          return fix if !assignee || assignment_allowed_in_category?(assignee, category)
+
+          fallback_fix ||= fix
+          break
         end
       end
 
-      {}
+      fallback_fix || {}
+    end
+
+    private
+
+    def assignment_allowed_in_category?(assignee, category)
+      if category.id == topic.category_id && topic.assignment&.active? &&
+           topic.assignment.assigned_to == assignee
+        return true
+      end
+
+      target = Topic.find(topic.id)
+      target.category = category
+      assigner = ::Assigner.new(target, guardian.user)
+      return false unless guardian.can_assign?(target) && assigner.can_be_assigned?(assignee)
+
+      users = assignee.is_a?(Group) ? assignee.users : [assignee]
+      users.all? { |user| assigner.can_assignee_see_target?(user) }
     end
   end
 end

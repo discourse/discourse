@@ -129,7 +129,7 @@ module Boards
         return
       end
 
-      assignee = User.find_by(username_lower: name.downcase) || Group.find_by(name:)
+      assignee = column.configured_assignee
       if assignee.nil? && enforce_assignment
         raise Discourse::InvalidParameters.new(
                 I18n.t("boards.errors.column_assignment_not_applied"),
