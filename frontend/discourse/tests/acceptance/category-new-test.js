@@ -229,6 +229,7 @@ acceptance("Category type setup page", function (needs) {
           ideas: 1,
           events: 0,
         },
+        name_conflicts: [["support", null]],
       });
     });
   });
@@ -418,6 +419,32 @@ acceptance("Category type setup page", function (needs) {
     );
   });
 
+  test("a manually chosen foreground survives type changes while the background follows the type", async function (assert) {
+    await visit("/new-category");
+    setCardColor("discussion", "#145483");
+    setCardColor("ideas", "#E7C300");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
+    await formKit().field("text_color").select("000000");
+    assert.strictEqual(formKit().field("text_color").value(), "000000");
+    await click(".edit-category-general a");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    assert.strictEqual(previewColor(), "#E7C300");
+    await click('.category-type-selector button[title="Ideas"]');
+    assert.strictEqual(previewColor(), "#145483");
+
+    await click("#save-category");
+    const { color, text_color } = latestCategorySavePayload();
+    assert.deepEqual(
+      { color, text_color },
+      { color: "145483", text_color: "000000" }
+    );
+  });
+
   test("types sharing an accent get distinct defaults and can fall back to emoji", async function (assert) {
     await visit("/new-category");
     setCardColor("discussion", "#145483");
@@ -556,6 +583,31 @@ acceptance("Category color", function (needs) {
       formKit().field("text_color").value(),
       CATEGORY_TEXT_COLORS[1],
       "sets the contrast text color"
+    );
+  });
+
+  test("changing the background respects a manual foreground until reset", async function (assert) {
+    await visit("/new-category");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
+    await formKit().field("text_color").select("000000");
+    await click(".edit-category-general a");
+    await click(".category-style-trigger");
+    await fillIn(".category-style-content input[name=color]", "123456");
+    await click(".category-style-trigger");
+    await click(".edit-category-images a");
+    assert.strictEqual(formKit().field("text_color").value(), "000000");
+
+    await click(".d-floating-control-bar .btn-default");
+    await click(".edit-category-general a");
+    await click(".category-style-trigger");
+    await fillIn(".category-style-content input[name=color]", "FFFFFF");
+    await click(".category-style-trigger");
+    await click(".edit-category-images a");
+    assert.strictEqual(
+      formKit().field("text_color").value(),
+      "000000",
+      "reset restores automatic contrast"
     );
   });
 

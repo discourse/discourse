@@ -143,11 +143,11 @@ class CategoriesController < ApplicationController
     # on an upcoming change, and that upcoming change's plugin is not configurable,
     # as is the case with some discourse hosted sites.
     types = Categories::TypeRegistry.list(only_visible: true, guardian:)
-    result = { types:, counts: counts_by_type }
-    if guardian.can_lazy_load_categories?
-      result[:name_conflicts] = Categories::TypeRegistry.name_conflicts(types, guardian:)
-    end
-    render json: result
+    render json: {
+             types:,
+             counts: counts_by_type,
+             name_conflicts: Categories::TypeRegistry.name_conflicts(types, guardian:),
+           }
   end
 
   def show

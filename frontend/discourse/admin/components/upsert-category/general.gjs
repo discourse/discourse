@@ -359,9 +359,8 @@ export default class UpsertCategoryGeneral extends Component {
       return;
     }
 
-    const previousDefaults = this.#typeDefaults;
     await field.set(nextTypes.map((type) => type.id));
-    await this.#updateTypeDefaults(previousDefaults);
+    await this.#updateTypeDefaults();
   }
 
   @action
@@ -489,13 +488,13 @@ export default class UpsertCategoryGeneral extends Component {
     this.args.form.set("permissions", permissions);
   }
 
-  #updateTypeDefaults(previous) {
-    if (!previous) {
+  #updateTypeDefaults() {
+    const next = this.#typeDefaults;
+    if (!next) {
       return;
     }
 
     const data = this.args.transientData;
-    const next = this.#typeDefaults;
     const changes = {};
     if (!data.nameEdited && data.name !== next.name) {
       changes.name = next.name;
@@ -507,9 +506,9 @@ export default class UpsertCategoryGeneral extends Component {
       changes.icon = next.icon;
     }
 
-    if (!data.colorEdited && data.color !== next.color) {
+    if (!data.colorEdited) {
       changes.color = next.color;
-      if (data.text_color === previous.text_color) {
+      if (!data.textColorEdited) {
         changes.text_color = next.text_color;
       }
     }

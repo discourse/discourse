@@ -178,7 +178,9 @@ export default class CategoryNameStyle extends Component {
     await this.#markEdited("colorEdited");
 
     if (isValidHex(color)) {
-      await set("text_color", categoryTextColor(color));
+      if (!this.args.data.textColorEdited) {
+        await set("text_color", categoryTextColor(color));
+      }
       this.revalidateStyle(style);
     }
   }

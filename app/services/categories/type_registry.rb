@@ -38,7 +38,7 @@ module Categories
           .map { |type| type.metadata(guardian:) }
       end
 
-      # The browser may only have the categories in the user's sidebar.
+      # The browser can have a partial list of categories or translated display names.
       def name_conflicts(type_list, guardian:)
         names =
           type_list.map do |type|

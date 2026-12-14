@@ -70,15 +70,9 @@ export default class CategoryTypeChooser extends Service {
   defaultsFor(typeId, parentId = null) {
     const defaults = this.#defaults.get(typeId);
     const lowerName = defaults.name.toLowerCase();
-    const taken =
-      this.nameConflicts.some(
-        ([name, id]) => id === parentId && name.toLowerCase() === lowerName
-      ) ||
-      this.site.categories.some(
-        (category) =>
-          (category.parent_category_id ?? null) === parentId &&
-          category.nameLower === lowerName
-      );
+    const taken = this.nameConflicts.some(
+      ([name, id]) => id === parentId && name.toLowerCase() === lowerName
+    );
     return { ...defaults, name: taken ? "" : defaults.name };
   }
 

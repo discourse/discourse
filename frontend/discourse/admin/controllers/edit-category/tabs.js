@@ -372,6 +372,7 @@ export default class EditCategoryTabsController extends Controller {
     delete categoryData.nameEdited;
     delete categoryData.styleEdited;
     delete categoryData.colorEdited;
+    delete categoryData.textColorEdited;
     this.model.setProperties(categoryData);
 
     // Category serialization converts an empty permission list to staff-only access.
