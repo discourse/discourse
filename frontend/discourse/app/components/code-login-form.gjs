@@ -1340,7 +1340,7 @@ export default class CodeLoginForm extends Component {
               <DButton
                 class="btn-flat code-login-form__change-email"
                 @action={{this.changeEmail}}
-                @disabled={{this.sending}}
+                @disabled={{or this.sending this.verifying}}
                 @label="code_login.use_different_email"
               />
             {{/unless}}

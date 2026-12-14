@@ -40,8 +40,12 @@ module PageObjects
         click("#login-button")
       end
 
-      def start_code_request(email)
+      def open_code_login
         click("#one-time-code-link")
+      end
+
+      def start_code_request(email)
+        open_code_login
         find(".code-login-form__email-step input[type='email']").fill_in(with: email)
         page.driver.with_browser_page do |browser_page|
           browser_page.locator(".code-login-form__continue").click
@@ -75,6 +79,23 @@ module PageObjects
       def has_code_request_pending?(email)
         has_field?("email", with: email, readonly: true) &&
           has_css?(".code-login-form__continue[disabled]")
+      end
+
+      def has_login_pending?
+        has_button?(I18n.t("js.login.logging_in"), disabled: true) &&
+          has_css?("#one-time-code-link[aria-disabled='true']")
+      end
+
+      def has_code_verification_pending?
+        has_css?(".code-login-form__verify[disabled]") &&
+          has_css?(".code-login-form__change-email[disabled]")
+      end
+
+      def try_code_login_while_verifying(email)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator("#login-account-name").fill(email)
+          browser_page.locator("#one-time-code-link").press("Enter")
+        end
       end
 
       def has_resend_disabled?

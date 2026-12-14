@@ -178,6 +178,7 @@ export default class LocalLoginForm extends Component {
           {{#if @canLoginLocalWithEmail}}
             {{#if @onShowCodeLogin}}
               <a
+                aria-disabled={{if @loginDisabled "true"}}
                 href
                 id="one-time-code-link"
                 tabindex="3"

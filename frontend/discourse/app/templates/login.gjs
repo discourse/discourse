@@ -52,6 +52,7 @@ export default <template>
 
             <LoginButtons
               @context="login"
+              @disabled={{@controller.loginDisabled}}
               @externalLogin={{@controller.externalLogin}}
               @passkeyLogin={{@controller.passkeyLogin}}
             />
@@ -91,6 +92,7 @@ export default <template>
                   @flashTypeChanged={{@controller.flashTypeChanged}}
                   @handleForgotPassword={{@controller.handleForgotPassword}}
                   @login={{@controller.localLogin}}
+                  @loginDisabled={{@controller.loginDisabled}}
                   @loginName={{@controller.loginName}}
                   @loginNameChanged={{@controller.loginNameChanged}}
                   @loginPassword={{@controller.loginPassword}}
@@ -144,6 +146,7 @@ export default <template>
             <div class="login-right-side">
               <LoginButtons
                 @context="login"
+                @disabled={{@controller.loginDisabled}}
                 @externalLogin={{@controller.externalLogin}}
                 @passkeyLogin={{@controller.passkeyLogin}}
               />

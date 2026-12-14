@@ -32,8 +32,6 @@ export default class LoginPageController extends Controller {
   @service modal;
   @controller application;
 
-  @tracked loggingIn = false;
-
   @tracked loggedIn = false;
   @tracked codeLoginAttempt = new LoginCodeAttempt();
   @tracked showLoginButtons = true;
@@ -57,6 +55,7 @@ export default class LoginPageController extends Controller {
   /** @type {string | null} */
   @tracked loginMode = null;
   queryParams = [{ loginMode: "mode" }];
+  #loggingIn = tracked(false);
 
   @computed("siteSettings.enable_local_logins")
   get canLoginLocal() {
@@ -91,6 +90,10 @@ export default class LoginPageController extends Controller {
       !this.canLoginLocal &&
       !this.canLoginLocalWithEmail
     );
+  }
+
+  get loggingIn() {
+    return this.#loggingIn.value || this.codeLoginAttempt.verifying;
   }
 
   get loginDisabled() {
@@ -153,6 +156,10 @@ export default class LoginPageController extends Controller {
 
   @action
   async passkeyLogin(mediation = "optional") {
+    if (this.loginDisabled) {
+      return;
+    }
+
     try {
       const publicKeyCredential = await getPasskeyCredential(
         (e) => this.dialog.alert(e),
@@ -160,7 +167,7 @@ export default class LoginPageController extends Controller {
         this.capabilities.isFirefox
       );
 
-      if (publicKeyCredential) {
+      if (publicKeyCredential && !this.loginDisabled) {
         let authResult;
         try {
           authResult = await ajax("/session/passkey/auth.json", {
@@ -205,6 +212,10 @@ export default class LoginPageController extends Controller {
 
   @action
   showCodeLogin() {
+    if (this.loginDisabled) {
+      return;
+    }
+
     this.flash = null;
     const { email, pendingApproval } = this.codeLoginAttempt;
     const loginEmail = this.loginEmail;
@@ -272,7 +283,7 @@ export default class LoginPageController extends Controller {
     }
 
     try {
-      this.loggingIn = true;
+      this.#loggingIn.value = true;
       const result = await ajax("/session", {
         type: "POST",
         data: {
@@ -285,7 +296,7 @@ export default class LoginPageController extends Controller {
         },
       });
       if (result?.error) {
-        this.loggingIn = false;
+        this.#loggingIn.value = false;
         this.flash = null;
         this.flashType = "error";
 
@@ -350,7 +361,7 @@ export default class LoginPageController extends Controller {
       }
     } catch (e) {
       // Failed to login
-      this.loggingIn = false;
+      this.#loggingIn.value = false;
       this.flashType = "error";
       if (e.jqXHR?.status === 429) {
         this.flash = i18n("login.rate_limit");
@@ -368,7 +379,7 @@ export default class LoginPageController extends Controller {
   externalLogin(loginMethod) {
     if (!this.loginDisabled) {
       this.login.externalLogin(loginMethod, {
-        setLoggingIn: (value) => (this.loggingIn = value),
+        setLoggingIn: (value) => (this.#loggingIn.value = value),
       });
     }
   }

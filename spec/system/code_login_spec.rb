@@ -101,11 +101,36 @@ describe "Login via email code" do
       page.execute_script("history.back()")
       expect(page).to have_current_path("/login")
       expect(page).to have_text(I18n.t("js.login.header_title"))
+      expect(login_page).to have_login_pending
       verification.resume
     end
 
     expect(page).to have_current_path("/")
     expect(login_page).to have_logged_in_user
+  end
+
+  it "lets the user switch addresses once a failed verification finishes" do
+    start_code_login(user.email)
+    wrong_code = latest_emailed_code(user.email) == "000000" ? "000001" : "000000"
+
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |verification|
+      login_page.start_code_verification(wrong_code)
+      verification.wait
+
+      page.execute_script("history.back()")
+      expect(login_page).to have_login_pending
+      login_page.try_code_login_while_verifying("other@example.com")
+      page.execute_script("history.forward()")
+      expect(login_page).to have_code_verification_pending
+      expect(page).to have_text(user.email)
+      page.execute_script("history.back()")
+      expect(login_page).to have_login_pending
+      verification.resume
+    end
+
+    expect(page).to have_button(I18n.t("js.login.title"), disabled: false)
+    login_page.open_code_login
+    expect(page).to have_field("email", with: "other@example.com")
   end
 
   it "signs a new user in if they go back while their account is being created" do
