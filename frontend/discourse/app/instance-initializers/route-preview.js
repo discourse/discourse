@@ -1,4 +1,6 @@
 import { scheduleOnce } from "@ember/runloop";
+import { lookup } from "discourse/lib/service";
+import ElementClassesService from "discourse/services/element-classes";
 
 // Removes a server-rendered preview of the first route once the app has rendered that route,
 // along with the layout classes the preview lists as its own.
@@ -13,7 +15,7 @@ export default {
     const reveal = () => {
       const { htmlClasses, bodyClasses } = preview.dataset;
       preview.remove();
-      const elementClasses = owner.lookup("service:element-classes");
+      const elementClasses = lookup(owner, ElementClassesService);
       for (const [element, classes] of [
         [document.documentElement, htmlClasses],
         [document.body, bodyClasses],

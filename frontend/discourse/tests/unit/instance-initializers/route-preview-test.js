@@ -5,6 +5,8 @@ import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import routePreview from "discourse/instance-initializers/route-preview";
+import { lookup } from "discourse/lib/service";
+import ElementClassesService from "discourse/services/element-classes";
 
 class FakeRouter extends Service.extend(Evented) {}
 
@@ -45,7 +47,7 @@ module("Unit | Instance Initializer | route-preview", function (hooks) {
   });
 
   test("keeps classes the app also renders", async function (assert) {
-    const elementClasses = this.owner.lookup("service:element-classes");
+    const elementClasses = lookup(this.owner, ElementClassesService);
     const helper = {};
     elementClasses.registerClasses(helper, document.body, ["shared"]);
 
