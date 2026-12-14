@@ -56,8 +56,19 @@ function findCodeBlock(view) {
   return found;
 }
 
+function findPreviewBlock(view) {
+  let block;
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name === "preview_code_block") {
+      block = { node, pos };
+      return false;
+    }
+  });
+  return block;
+}
+
 async function toggleSource(view) {
-  const { pos } = findCodeBlock(view);
+  const { pos } = findPreviewBlock(view);
 
   previewNodeViewFor(view.nodeDOM(pos)).toggleSource();
   await settled();
@@ -105,14 +116,14 @@ module(
         .dom(".composer-code-block-preview-node")
         .hasClass("composer-preview-node", "reuses the preview block frame");
       assert
-        .dom(".composer-code-block-preview-node pre")
-        .doesNotExist("the code face is not in the DOM while previewing");
+        .dom(".composer-code-block-preview-node:not(.--source)")
+        .exists("the code face is hidden while previewing");
 
-      const { pos } = findCodeBlock(editorClass.view);
-      assert.strictEqual(
-        editorClass.view.nodeDOM(pos).contentEditable,
-        "false",
-        "the block is not editable while previewing"
+      const { node } = findPreviewBlock(editorClass.view);
+      assert.true(node.isAtom, "the editor treats the preview as one block");
+      assert.true(
+        node.type.spec.isolating,
+        "neighboring text cannot join its source"
       );
 
       assert.strictEqual(
@@ -200,7 +211,11 @@ module(
       );
 
       assert.dom(".composer-code-block-preview-node").doesNotExist();
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
       assert.dom("pre code").hasText("puts 1");
       assert.dom("pre .code-language-select").exists();
       assert.strictEqual(editorClass.value, "```ruby\nputs 1\n```");
@@ -214,8 +229,14 @@ module(
 
       await toggleSource(view);
 
-      assert.dom(".cb-preview-stub").doesNotExist("the preview is put away");
-      assert.dom("pre.--source code").hasText("flowchart");
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist("the preview is put away");
+      assert
+        .dom(".composer-code-block-preview-node.--source pre code")
+        .hasText("flowchart");
 
       const { node, pos } = findCodeBlock(view);
       assert.true(
@@ -250,8 +271,8 @@ module(
       assert.dom(".cb-preview-stub").hasText("flowchart xy");
       assert.strictEqual(
         previewRenders,
-        initialRenders + 1,
-        "showing the preview again renders it once"
+        initialRenders,
+        "showing the preview again reuses the component"
       );
       assert.true(
         view.state.selection instanceof NodeSelection,
@@ -263,7 +284,7 @@ module(
       );
     });
 
-    test("a text selection cannot stay inside a previewing block", async function (assert) {
+    test("moving a caret into source reveals it", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
       const { pos } = findCodeBlock(view);
@@ -275,18 +296,45 @@ module(
       );
       await settled();
 
-      const { selection } = view.state;
-      assert.true(
-        selection instanceof NodeSelection,
-        "becomes a node selection"
+      assert
+        .dom(".composer-code-block-preview-node.--source pre code")
+        .hasText("flowchart", "the restored caret stays visible");
+    });
+
+    test("undo reveals the source when it restores a text range", async function (assert) {
+      const [editorClass] = await setupRichEditor(assert, MARKDOWN);
+      const { view } = editorClass;
+      await toggleSource(view);
+      const { pos } = findCodeBlock(view);
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, pos + 1, pos + 5)
+        )
       );
-      assert.strictEqual(selection.from, pos, "of the block itself");
+      view.dispatch(view.state.tr.insertText("diagram"));
+      await settled();
+      await toggleSource(view);
+
+      undo(view.state, view.dispatch);
+      await settled();
+
+      assert.strictEqual(
+        view.state.doc.textBetween(
+          view.state.selection.from,
+          view.state.selection.to
+        ),
+        "flow",
+        "undo restores the selected text"
+      );
+      assert
+        .dom(".composer-code-block-preview-node.--source code")
+        .hasText("flowchart", "the restored selection is visible");
     });
 
     test("backspace after the block selects it instead of merging", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
-      const { node, pos } = findCodeBlock(view);
+      const { node, pos } = findPreviewBlock(view);
 
       // start of the "after" paragraph
       view.dispatch(
@@ -306,7 +354,7 @@ module(
     test("delete before the block selects it instead of merging", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
 
       // end of the "before" paragraph
       view.dispatch(
@@ -327,7 +375,7 @@ module(
       const markdown = "```mermaid\nflowchart\n```\n\n* item";
       const [editorClass] = await setupRichEditor(assert, markdown);
       const { view } = editorClass;
-      const { node, pos } = findCodeBlock(view);
+      const { node, pos } = findPreviewBlock(view);
 
       // start of the list item's paragraph: the boundary at the caret's own
       // depth has no node before it, so the guard has to look further out
@@ -349,7 +397,7 @@ module(
       const markdown = "> quote\n\n```mermaid\nflowchart\n```";
       const [editorClass] = await setupRichEditor(assert, markdown);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
 
       // end of the blockquote's paragraph
       view.dispatch(
@@ -370,7 +418,7 @@ module(
       const markdown = "> ```mermaid\n> flowchart\n> ```\n\nafter";
       const [editorClass] = await setupRichEditor(assert, markdown);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
 
       // the block is nested, so the boundary's own neighbour is the
       // blockquote, not the textblock a join would descend into
@@ -395,35 +443,6 @@ module(
       assert.strictEqual(editorClass.value, markdown, "nothing merged");
     });
 
-    test("a selection sweeping backwards out of the block keeps its head outside", async function (assert) {
-      const [editorClass] = await setupRichEditor(assert, MARKDOWN);
-      const { view } = editorClass;
-      const { node, pos } = findCodeBlock(view);
-
-      // a drag starting in "after" and moving up into the diagram
-      view.dispatch(
-        view.state.tr.setSelection(
-          TextSelection.create(view.state.doc, pos + node.nodeSize + 3, pos + 2)
-        )
-      );
-      await settled();
-
-      assert.notStrictEqual(
-        view.state.selection.$head.parent.type.name,
-        "code_block",
-        "the head is not left inside the hidden source"
-      );
-
-      view.dispatch(view.state.tr.insertText("X"));
-      await settled();
-
-      assert.strictEqual(
-        findCodeBlock(view),
-        undefined,
-        "typing replaced the whole block rather than editing hidden source"
-      );
-    });
-
     test("select-all removes the block, and undo brings the preview back", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
@@ -434,7 +453,11 @@ module(
       view.dispatch(view.state.tr.deleteSelection());
       await settled();
 
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
       assert.strictEqual(findCodeBlock(view), undefined);
 
       undo(view.state, view.dispatch);
@@ -444,12 +467,12 @@ module(
       assert.strictEqual(editorClass.value, MARKDOWN);
     });
 
-    test("undoing a deleted source-pinned block restores it on the preview face", async function (assert) {
+    test("undoing a block deleted while showing source restores it on the preview face", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
 
       await toggleSource(view);
-      assert.dom("pre.--source").exists();
+      assert.dom(".composer-code-block-preview-node.--source pre").exists();
 
       view.dispatch(
         view.state.tr.setSelection(new AllSelection(view.state.doc))
@@ -460,31 +483,35 @@ module(
       undo(view.state, view.dispatch);
       await settled();
 
-      // intentional: the pin is UI state keyed by position, deleted with the
-      // block; undo restores the document, and the block comes back on its
-      // default rendered face
       assert.dom(".cb-preview-stub").hasText("flowchart");
-      assert.dom("pre.--source").doesNotExist();
+      assert
+        .dom(".composer-code-block-preview-node.--source pre")
+        .doesNotExist();
       assert.strictEqual(editorClass.value, MARKDOWN);
     });
 
     test("switching the language away drops the preview, and back picks it up", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      let { pos } = findCodeBlock(view);
 
       view.dispatch(
         view.state.tr.setNodeMarkup(pos, null, { params: "javascript" })
       );
       await settled();
 
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
       assert.dom("pre code").hasText("flowchart", "a plain code block again");
       assert.strictEqual(
         editorClass.value,
         "before\n\n```javascript\nflowchart\n```\n\nafter"
       );
 
+      ({ pos } = findCodeBlock(view));
       view.dispatch(
         view.state.tr.setNodeMarkup(pos, null, { params: "mermaid" })
       );
@@ -535,9 +562,13 @@ module(
       await triggerEvent(select, "change");
 
       assert
-        .dom("pre.--source code")
+        .dom(".composer-code-block-preview-node.--source pre code")
         .hasText("flowchart", "still on the code face");
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
       assert.strictEqual(editorClass.value, "```mermaid\nflowchart\n```");
 
       await toggleSource(view);
@@ -555,7 +586,9 @@ module(
       await selectOption(".code-language-select", "c#");
 
       assert
-        .dom('pre.--source[data-language="c#"] .code-language-select')
+        .dom(
+          '.composer-code-block-preview-node.--source[data-language="c#"] .code-language-select'
+        )
         .hasValue("c#", "the picker keeps the newly selected source face");
 
       await toggleSource(editorClass.view);
@@ -574,6 +607,7 @@ module(
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
       const { node, pos } = findCodeBlock(view);
+      const { pos: previewPos } = findPreviewBlock(view);
 
       await clickAt(document.querySelector(".composer-preview-node__preview"));
 
@@ -581,10 +615,14 @@ module(
         view.state.selection instanceof NodeSelection,
         "the block is node-selected, so its toolbar can show"
       );
-      assert.strictEqual(view.state.selection.from, pos);
+      assert.strictEqual(view.state.selection.from, previewPos);
 
       await toggleSource(view);
-      await clickAt(document.querySelector("pre.--source code"));
+      await clickAt(
+        document.querySelector(
+          ".composer-code-block-preview-node.--source pre code"
+        )
+      );
 
       assert.true(
         view.state.selection instanceof TextSelection,
@@ -598,41 +636,24 @@ module(
       assert.strictEqual(node.attrs.params, "mermaid height=500");
     });
 
-    test("the code face keeps the preview's footprint", async function (assert) {
+    test("switching faces keeps the preview footprint", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
+      const block = view.nodeDOM(pos);
+      const previewHeight = block.offsetHeight;
 
-      const face = document.querySelector(".composer-preview-node__preview");
-      assert.strictEqual(
-        getComputedStyle(face).overflowY,
-        "auto",
-        "the rendered face scrolls overflow within the shared bound"
-      );
-
-      const previewHeight = view.nodeDOM(pos).offsetHeight;
       assert.true(previewHeight >= 150, "the preview face is tall");
-
       await toggleSource(view);
 
-      const pre = document.querySelector("pre.--source");
       assert.strictEqual(
-        getComputedStyle(pre)
-          .getPropertyValue("--composer-preview-node-height")
-          .trim(),
-        `${Math.round(previewHeight)}px`,
-        "the pin carries the measured height"
+        block.offsetHeight,
+        previewHeight,
+        "the faces share the same footprint"
       );
-      assert.true(
-        pre.offsetHeight >= Math.round(previewHeight) - 1,
-        "a few lines of code hold the diagram's footprint"
-      );
-
-      await toggleSource(view);
-
       assert
-        .dom("pre.--source")
-        .doesNotExist("flipping back settles to the preview's own height");
+        .dom(".composer-preview-node__source code")
+        .hasText("flowchart", "the editor is in the source face");
     });
 
     test("the selector shows the language, not the info-string tail", async function (assert) {
@@ -656,34 +677,9 @@ module(
 
       await toggleSource(editorClass.view);
 
-      assert.dom("pre.--source").hasAttribute("data-language", "mermaid");
-    });
-
-    test("a language change carries the pinned footprint", async function (assert) {
-      const [editorClass] = await setupRichEditor(assert, MARKDOWN);
-      const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
-
-      const previewHeight = view.nodeDOM(pos).offsetHeight;
-      await toggleSource(view);
-
-      const held = getComputedStyle(document.querySelector("pre.--source"))
-        .getPropertyValue("--composer-preview-node-height")
-        .trim();
-      assert.strictEqual(held, `${Math.round(previewHeight)}px`);
-
-      // setNodeMarkup replaces the node, so its pin dies and is rebuilt
-      const select = document.querySelector(".code-language-select");
-      select.value = "chart";
-      await triggerEvent(select, "change");
-
-      assert.strictEqual(
-        getComputedStyle(document.querySelector("pre.--source"))
-          .getPropertyValue("--composer-preview-node-height")
-          .trim(),
-        held,
-        "the rebuilt pin still holds the footprint"
-      );
+      assert
+        .dom(".composer-code-block-preview-node.--source")
+        .hasAttribute("data-language", "mermaid");
     });
 
     test("a previewing block exposes its language to CSS", async function (assert) {
@@ -709,7 +705,9 @@ module(
 
       await toggleSource(view);
 
-      const pre = document.querySelector("pre.--source");
+      const pre = document.querySelector(
+        ".composer-code-block-preview-node.--source pre"
+      );
       const portal = document.createElement("div");
       portal.className = "fake-toolbar";
       portal.textContent = "portaled toolbar";
@@ -721,7 +719,7 @@ module(
       await settled();
 
       assert
-        .dom("pre.--source .fake-toolbar")
+        .dom(".composer-code-block-preview-node.--source pre .fake-toolbar")
         .exists("the mounted element is not torn down by a redraw");
       assert.strictEqual(
         editorClass.value,
@@ -752,9 +750,15 @@ module(
       await triggerEvent(select, "change");
 
       assert.dom("pre code").exists("still on the code face");
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
 
-      view.dispatch(view.state.tr.insertText("flowchart", pos + 1));
+      view.dispatch(
+        view.state.tr.insertText("flowchart", findCodeBlock(view).pos + 1)
+      );
       await settled();
 
       assert
@@ -769,7 +773,8 @@ module(
     test("arrow keys select a previewing block instead of stalling at it", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, MARKDOWN);
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
+      view.focus();
 
       const isBlockSelected = () =>
         view.state.selection instanceof NodeSelection &&
@@ -816,6 +821,36 @@ module(
       assert.true(isBlockSelected(), "ArrowLeft selects the block");
     });
 
+    test("undoing conversion to a paragraph restores the visible code caret", async function (assert) {
+      const [editorClass] = await setupRichEditor(assert, MARKDOWN);
+      const { view } = editorClass;
+      await toggleSource(view);
+      const { pos } = findCodeBlock(view);
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, pos + 1)
+        )
+      );
+
+      await triggerKeyEvent(view.dom, "keydown", "Backspace");
+      assert.strictEqual(
+        editorClass.value,
+        "before\n\nflowchart\n\nafter",
+        "Backspace converts the source to a paragraph"
+      );
+
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.strictEqual(
+        editorClass.value,
+        MARKDOWN,
+        "undo restores the original fence"
+      );
+      assert
+        .dom(".composer-code-block-preview-node.--source code")
+        .hasText("flowchart", "undo also reveals the restored caret");
+    });
+
     test("focusing at the end leaves the final preview safe from Backspace", async function (assert) {
       let manipulation;
       const markdown = "```mermaid\nflowchart\n```";
@@ -841,7 +876,7 @@ module(
       const { view } = manipulation;
       assert.strictEqual(
         view.state.doc.lastChild.type.name,
-        "code_block",
+        "preview_code_block",
         "the preview is the last block"
       );
 
@@ -869,7 +904,7 @@ module(
         onSetup: (value) => (manipulation = value),
       });
       const { view } = editor;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
       view.dispatch(
         view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos))
       );
@@ -898,7 +933,11 @@ module(
       await setupRichEditor(assert, "```constructor\nexample\n```");
 
       assert.dom("pre code").hasText("example", "the fence renders as source");
-      assert.dom(".cb-preview-stub").doesNotExist("no preview is registered");
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist("no preview is registered");
     });
 
     test("horizontal arrows respect the visual edge of RTL text", async function (assert) {
@@ -907,7 +946,7 @@ module(
         "שלום\n\n```mermaid\nflowchart\n```"
       );
       const { view } = editorClass;
-      const { pos } = findCodeBlock(view);
+      const { pos } = findPreviewBlock(view);
       view.dom.dir = "rtl";
       view.focus();
       view.dispatch(
@@ -963,7 +1002,11 @@ module(
       );
       await settled();
 
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
       assert.dom("pre code").exists("the code face is shown");
 
       const { pos } = findCodeBlock(view);
@@ -973,7 +1016,11 @@ module(
       assert
         .dom("pre code")
         .hasText("flowchart", "typing does not flip the block");
-      assert.dom(".cb-preview-stub").doesNotExist();
+      assert
+        .dom(
+          ".composer-code-block-preview-node:not(.--source) .cb-preview-stub"
+        )
+        .doesNotExist();
 
       await toggleSource(view);
 

@@ -185,6 +185,40 @@ describe "Composer - ProseMirror - code block previews" do
     expect(rich).to have_css("p", exact_text: "ow")
   end
 
+  it "extends a forward range across the first preview with Shift+Right" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow\n\nlater")
+    cdp.allow_clipboard
+    select_preview_and_start_of_paragraph(:forward)
+    expect_copied_preview_and_start_of_paragraph
+
+    page.send_keys(%i[shift right])
+    cdp.write_clipboard("")
+    page.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "c"])
+    expect(cdp.read_clipboard).to eq("hidden source\n\nbelo")
+  end
+
+  it "selects the preview before Shift+Backspace can join the following paragraph" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow")
+    put_caret_at_start_of("p", "below")
+
+    page.send_keys(%i[shift backspace])
+
+    expect(rich).to have_css(".composer-code-block-preview-node.ProseMirror-selectednode")
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+    expect(rich).to have_css("p", exact_text: "below")
+  end
+
+  it "keeps the language picker above the source scrollport" do
+    edit_preview_reply("```mermaid\nhidden source\n```")
+    rich.find(".test-code-block-preview").click
+    toolbar.click_show_source
+
+    picker_is_inside = rich.find(".code-language-select").evaluate_script(<<~JS)
+      ((pre) => this.getBoundingClientRect().top >= pre.getBoundingClientRect().top)(this.closest("pre"))
+    JS
+    expect(picker_is_inside).to eq(true)
+  end
+
   it "copies and backspaces a backward range across the first preview" do
     edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow")
     cdp.allow_clipboard

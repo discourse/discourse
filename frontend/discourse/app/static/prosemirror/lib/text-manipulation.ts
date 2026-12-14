@@ -45,6 +45,7 @@ import { bind } from "discourse/lib/decorators";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
+import { selectionAfterPreview } from "../extensions/code-block.js";
 import { hasMark, inNode, isNodeActive } from "./plugin-utils.js";
 
 export type EditorCommands = Record<string, (...args: unknown[]) => unknown> & {
@@ -278,11 +279,14 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
     this.focus();
 
     next(() => {
-      this.view.dispatch(
-        this.view.state.tr
-          .setSelection(Selection.atEnd(this.view.state.doc))
-          .scrollIntoView()
-      );
+      const { doc, tr } = this.view.state;
+      const end = Selection.atEnd(doc);
+      const selection =
+        end instanceof NodeSelection &&
+        end.node.type === doc.type.schema.nodes.preview_code_block
+          ? selectionAfterPreview(doc, doc.content.size)
+          : end;
+      this.view.dispatch(tr.setSelection(selection).scrollIntoView());
     });
   }
 

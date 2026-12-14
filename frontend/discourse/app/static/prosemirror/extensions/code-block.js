@@ -2,6 +2,7 @@ import { setBlockType, toggleMark } from "prosemirror-commands";
 import { GapCursor } from "prosemirror-gapcursor";
 import { highlightPlugin } from "prosemirror-highlightjs";
 import { schema as markdownSchema } from "prosemirror-markdown";
+import { Fragment, Slice } from "prosemirror-model";
 import {
   NodeSelection,
   Plugin,
@@ -9,21 +10,22 @@ import {
   Selection,
   TextSelection,
 } from "prosemirror-state";
-import { Decoration, DecorationSet } from "prosemirror-view";
-import CodeBlockPreview from "discourse/components/composer/code-block-preview";
-import { registerPreviewNodeView } from "discourse/components/composer/preview-node-view";
+import { ReplaceAroundStep } from "prosemirror-transform";
+import PreviewNodeView, {
+  previewNodeViewFor,
+} from "discourse/components/composer/preview-node-view";
 import { ensureHighlightJs } from "discourse/lib/highlight-syntax";
 import { createAiBadge } from "../lib/ai-badge.js";
 import BlockBoundarySelection from "../lib/block-boundary-selection.js";
 import GlimmerNodeView from "../lib/glimmer-node-view.js";
 import { getCodeFenceInfo } from "../lib/markdown-it.js";
+import { atBlockStart } from "../lib/plugin-utils.js";
 
 const INDENT = "  ";
 
 const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
 
-// positions of previewable blocks pinned to their code face
-const sourceModeKey = new PluginKey("code-block-source-mode");
+const previewKey = new PluginKey("code-block-preview");
 
 function buildPreviewRegistry(extensions) {
   const previews = new Map();
@@ -47,7 +49,7 @@ function buildPreviewRegistry(extensions) {
 }
 
 function previewRegistry(state) {
-  return sourceModeKey.getState(state)?.previews;
+  return previewKey.getState(state)?.previews;
 }
 
 function paramsLanguage(params) {
@@ -59,87 +61,6 @@ function paramsLanguage(params) {
 
 function previewComponentForParams(params, previews) {
   return previews?.get(paramsLanguage(params));
-}
-
-function codeBlockPreviewComponent(node, state) {
-  if (node?.type?.name === "code_block") {
-    return previewComponentForParams(node.attrs.params, previewRegistry(state));
-  }
-}
-
-// the pins are the decorations: the set maps through document changes on its
-// own, and returning it directly from the decorations prop avoids rebuilding
-// one per editor update
-function sourceModePins(state) {
-  return sourceModeKey.getState(state)?.pins ?? DecorationSet.empty;
-}
-
-function pinDecoration(pos, node, previewHeight) {
-  return Decoration.node(
-    pos,
-    pos + node.nodeSize,
-    {
-      class: "--source",
-      // the preview face carries this too, so a feature can style both faces
-      // of its own language
-      ...(paramsLanguage(node.attrs.params) && {
-        "data-language": paramsLanguage(node.attrs.params),
-      }),
-      // the code face keeps (a bounded part of) the footprint of the preview
-      // it replaced, so flipping does not reflow the document below the block
-      ...(previewHeight && {
-        style: `--composer-preview-node-height: ${Math.round(previewHeight)}px`,
-      }),
-    },
-    // readable back off a pin that is about to be replaced
-    { previewHeight }
-  );
-}
-
-// a neighboring pin ends where this block starts, so match on `from`
-function findPin(pins, pos) {
-  return pins.find(pos, pos).filter((decoration) => decoration.from === pos);
-}
-
-function isSourceMode(state, pos) {
-  return findPin(sourceModePins(state), pos).length > 0;
-}
-
-function showsPreview(node, state, pos) {
-  return !!codeBlockPreviewComponent(node, state) && !isSourceMode(state, pos);
-}
-
-/**
- * Swaps a previewable `code_block` between its rendered and code faces.
- *
- * @param {import("prosemirror-view").EditorView} view
- * @param {number} pos the block's position
- */
-export function toggleCodeBlockSource(view, pos) {
-  const node = view.state.doc.nodeAt(pos);
-
-  if (node?.type?.name !== "code_block") {
-    return;
-  }
-
-  const showingSource = isSourceMode(view.state, pos);
-
-  // measured before the preview face is destroyed, so the code face can hold
-  // its footprint
-  const dom = showingSource ? null : view.nodeDOM(pos);
-  const tr = view.state.tr.setMeta(sourceModeKey, {
-    toggle: pos,
-    previewHeight: dom instanceof HTMLElement ? dom.offsetHeight : undefined,
-  });
-
-  tr.setSelection(
-    showingSource
-      ? NodeSelection.create(tr.doc, pos)
-      : TextSelection.create(tr.doc, pos + 1 + node.content.size)
-  );
-
-  view.dispatch(tr);
-  view.focus();
 }
 
 function isAiGenerated(params) {
@@ -251,7 +172,10 @@ class CodeBlockWithLangSelectorNodeView {
     });
 
     if (previewComponentForParams(language, previewRegistry(this.view.state))) {
-      tr.setMeta(sourceModeKey, { pins: [pos] });
+      tr.setMeta(previewKey, { openSourceFor: tr.doc.nodeAt(pos) });
+      if (this.view.state.selection.$head.parent !== this.node) {
+        tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+      }
     }
 
     this.view.dispatch(tr);
@@ -276,26 +200,10 @@ class CodeBlockWithLangSelectorNodeView {
         this.#appendSelect(hljs);
       }
     });
-    registerPreviewNodeView(pre, this);
-  }
-
-  get showingSource() {
-    return true;
-  }
-
-  toggleSource() {
-    const pos = this.getPos();
-
-    if (pos !== undefined) {
-      toggleCodeBlockSource(this.view, pos);
-    }
   }
 
   update(node) {
-    if (
-      node.type !== this.node.type ||
-      showsPreview(node, this.view.state, this.getPos())
-    ) {
+    if (node.type !== this.node.type) {
       return false;
     }
 
@@ -366,482 +274,430 @@ class CodeBlockWithLangSelectorNodeView {
   }
 }
 
-// A previewing block reimplements atom semantics for a non-atom node: this
-// view exposes no contentDOM, so prosemirror-view renders none of the block's
-// content and treats it as opaque. Clicks, the Backspace/Delete and arrow
-// boundaries, and text-selection containment are all rebuilt around that.
-class CodeBlockPreviewNodeView extends GlimmerNodeView {
-  #aiBadge;
-
-  constructor(node, view, getPos, pluginParams, preview) {
-    super({
+function previewCodeBlockView(pluginParams) {
+  return (node, view, getPos) => {
+    const previews = previewRegistry(view.state);
+    const nodeView = new GlimmerNodeView({
       node,
       view,
       getPos,
       pluginParams,
-      component: CodeBlockPreview,
+      component: PreviewNodeView,
       name: "code-block-preview",
+      hasContent: true,
       options: {
-        preview,
-        language: paramsLanguage(node.attrs.params),
-        onToggle: toggleCodeBlockSource,
+        get preview() {
+          return previewComponentForParams(
+            nodeView.node.firstChild.attrs.params,
+            previews
+          );
+        },
+        previewNode: (wrapper) => wrapper.firstChild,
+        startWithSource:
+          textSelectionEndpoints(view.state.selection).some(
+            ($pos) => $pos.parent === node.firstChild
+          ) ||
+          previewKey.getState(view.state)?.openSourceFor === node.firstChild,
       },
     });
-    this.#aiBadge = syncAiBadge(this.dom, node.attrs.params);
-  }
-
-  update(node) {
-    // during a redraw this.view.state is already the state being drawn:
-    // prosemirror-view assigns it before syncing node views
-    if (
-      node.type !== this.node.type ||
-      codeBlockPreviewComponent(node, this.view.state) !==
-        this.options.preview ||
-      paramsLanguage(node.attrs.params) !== this.options.language ||
-      isSourceMode(this.view.state, this.getPos())
-    ) {
-      return false;
-    }
-
-    this.#aiBadge = syncAiBadge(this.dom, node.attrs.params, this.#aiBadge);
-    return super.update(node);
-  }
-}
-
-function codeBlockNodeView(pluginParams) {
-  const { session } = pluginParams.getContext();
-
-  return (node, view, getPos) => {
-    const preview = codeBlockPreviewComponent(node, view.state);
-    const pos = getPos();
-
-    // empty blocks are pinned by the plugin before the view syncs, so the
-    // constructed face is always the settled one
-    if (preview && pos !== undefined && !isSourceMode(view.state, pos)) {
-      return new CodeBlockPreviewNodeView(
-        node,
-        view,
-        getPos,
-        pluginParams,
-        preview
-      );
-    }
-
-    return new CodeBlockWithLangSelectorNodeView(
-      node,
-      view,
-      getPos,
-      session.highlightJsPath
+    const update = nodeView.update.bind(nodeView);
+    let badge = syncAiBadge(nodeView.dom, node.firstChild.attrs.params);
+    nodeView.dom.dataset.language = paramsLanguage(
+      node.firstChild.attrs.params
     );
+    nodeView.update = (updatedNode) => {
+      if (updatedNode.type !== node.type) {
+        return false;
+      }
+
+      nodeView.dom.dataset.language = paramsLanguage(
+        updatedNode.firstChild.attrs.params
+      );
+      badge = syncAiBadge(
+        nodeView.dom,
+        updatedNode.firstChild.attrs.params,
+        badge
+      );
+      return update(updatedNode);
+    };
+    return nodeView;
   };
 }
 
-function previewingAncestor($pos, state, pins = []) {
-  for (let depth = $pos.depth; depth > 0; depth--) {
-    const node = $pos.node(depth);
-
-    if (node.type.name === "code_block") {
-      const pos = $pos.before(depth);
-
-      return showsPreview(node, state, pos) && !pins.includes(pos)
-        ? { node, pos }
-        : null;
-    }
-  }
-
-  return null;
-}
-
-// a text selection cannot stay in source that is not showing: there is no DOM
-// for it, and typing there would edit the document invisibly
-function containedSelection(state, pins) {
-  const { selection } = state;
-
+function textSelectionEndpoints(selection) {
   if (!(selection instanceof TextSelection)) {
-    return null;
+    return [];
   }
-
-  const head = previewingAncestor(selection.$head, state, pins);
-  const anchor = selection.empty
-    ? head
-    : previewingAncestor(selection.$anchor, state, pins);
-
-  if (!head && !anchor) {
-    return null;
-  }
-
-  if (head && anchor && head.pos === anchor.pos) {
-    if (
-      selection.empty &&
-      selection.$head.parentOffset === head.node.content.size
-    ) {
-      // A caret placed at the end of hidden source belongs after its block.
-      const $after = state.doc.resolve(head.pos + head.node.nodeSize);
-      if (GapCursor.valid($after)) {
-        return new GapCursor($after);
-      }
-
-      const $next = outsideBlock(state, head, 1);
-      if ($next) {
-        return new TextSelection($next);
-      }
-    }
-
-    return NodeSelection.create(state.doc, head.pos);
-  }
-
-  const anchorDirection = selection.anchor <= selection.head ? -1 : 1;
-  const headDirection = -anchorDirection;
-  const $anchor = anchor
-    ? selectionEndpointOutsideBlock(state, anchor, anchorDirection)
-    : selection.$anchor;
-  const $head = head
-    ? selectionEndpointOutsideBlock(state, head, headDirection)
-    : selection.$head;
-
-  return BlockBoundarySelection.between($anchor, $head);
+  return selection.empty
+    ? [selection.$head]
+    : [selection.$anchor, selection.$head];
 }
 
-function selectionEndpointOutsideBlock(state, block, direction) {
-  return (
-    outsideBlock(state, block, direction) ??
-    state.doc.resolve(
-      direction < 0 ? block.pos : block.pos + block.node.nodeSize
-    )
-  );
-}
-
-// the nearest position outside `block` in `dir` that can hold a selection
-// endpoint, or undefined when there is none. findFrom ignores `isolating` and
-// knows nothing about previews, so it will happily land inside a table cell or
-// in another block's hidden source; neither is somewhere a selection may end.
-function outsideBlock(state, block, dir) {
-  const boundary = dir === -1 ? block.pos : block.pos + block.node.nodeSize;
-  const $boundary = state.doc.resolve(boundary);
-  const $found = Selection.findFrom($boundary, dir, true)?.$head;
-
-  if (!$found || previewingAncestor($found, state)) {
-    return undefined;
-  }
-
-  for (
-    let depth = $found.depth;
-    depth > $boundary.sharedDepth($found.pos);
-    depth--
-  ) {
-    if ($found.node(depth).type.spec.isolating) {
-      return undefined;
-    }
-  }
-
-  return $found;
-}
-
-// the boundary a join would actually cut at, mirroring prosemirror-commands:
-// walk out of every wrapper the caret sits at the edge of, so a neighbor
-// nested in a list item or blockquote is still seen
-function cutBoundary($pos, dir) {
-  if ($pos.parent.type.spec.isolating) {
-    return null;
-  }
-
-  for (let depth = $pos.depth - 1; depth >= 0; depth--) {
-    if (dir === -1) {
-      if ($pos.index(depth) > 0) {
-        return $pos.before(depth + 1);
+function previewBoundary(view, $pos, direction) {
+  const wrapper = view.state.schema.nodes.preview_code_block;
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if ($pos.node(depth).type === wrapper) {
+      const before = $pos.before(depth);
+      if (!previewNodeViewFor(view.nodeDOM(before))?.showingSource) {
+        return view.state.doc.resolve(
+          direction < 0 ? before : $pos.after(depth)
+        );
       }
-    } else if ($pos.index(depth) + 1 < $pos.node(depth).childCount) {
-      return $pos.after(depth + 1);
-    }
-
-    if ($pos.node(depth).type.spec.isolating) {
       break;
     }
   }
-
-  return null;
+  return $pos;
 }
 
-// the textblock a join across `boundary` would actually reach: it descends the
-// neighbor the same way joinTextblocksAround does, so a block nested in a list
-// item or blockquote is found rather than the wrapper around it
-function joinTarget(state, boundary, dir) {
-  const $boundary = state.doc.resolve(boundary);
-  let node = dir === -1 ? $boundary.nodeBefore : $boundary.nodeAfter;
-  let pos = dir === -1 ? boundary - (node?.nodeSize ?? 0) : boundary;
-
-  while (node && !node.isTextblock) {
-    if (node.type.spec.isolating) {
-      return null;
-    }
-
-    const child = dir === -1 ? node.lastChild : node.firstChild;
-
-    if (!child) {
-      return null;
-    }
-
-    pos = dir === -1 ? pos + node.nodeSize - 1 - child.nodeSize : pos + 1;
-    node = child;
+function previewRange(view, $anchor, $head) {
+  if ($anchor.pos === $head.pos) {
+    return null;
   }
 
-  return node ? { node, pos } : null;
+  const direction = $anchor.pos < $head.pos ? 1 : -1;
+  const anchor = previewBoundary(view, $anchor, -direction);
+  const head = previewBoundary(view, $head, direction);
+  const [$from, $to] = direction < 0 ? [head, anchor] : [anchor, head];
+  const wrapper = view.state.schema.nodes.preview_code_block;
+
+  if ($from.nodeAfter?.type !== wrapper && $to.nodeBefore?.type !== wrapper) {
+    return null;
+  }
+
+  const selection = TextSelection.between(anchor, head);
+  if (selection.from <= $from.pos && selection.to >= $to.pos) {
+    return selection;
+  }
+  return BlockBoundarySelection.between(anchor, head);
 }
 
-function selectNeighborPreview(state, dispatch, dir) {
-  const { $cursor } = state.selection;
-  const boundary = cutBoundary($cursor, dir);
+/**
+ * @param {import("prosemirror-model").Node} doc
+ * @param {number} pos
+ */
+export function selectionAfterPreview(doc, pos) {
+  const $after = doc.resolve(pos);
+  return GapCursor.valid($after)
+    ? new GapCursor($after)
+    : (Selection.findFrom($after, 1) ?? Selection.near($after));
+}
 
-  if (boundary === null) {
-    return false;
-  }
+function previewPlugin({ extensions }) {
+  const previews = buildPreviewRegistry(extensions);
 
-  const target = joinTarget(state, boundary, dir);
+  return new Plugin({
+    key: previewKey,
+    state: {
+      init: () => ({ previews }),
+      apply(tr, value) {
+        const meta = tr.getMeta(previewKey);
+        return meta ? { previews, openSourceFor: meta.openSourceFor } : value;
+      },
+    },
+    view: () => ({
+      update(view) {
+        for (const $pos of textSelectionEndpoints(view.state.selection)) {
+          if (
+            $pos.depth > 1 &&
+            $pos.node(-1).type === view.state.schema.nodes.preview_code_block
+          ) {
+            // Undo can restore a selection in source that is currently hidden.
+            previewNodeViewFor(
+              view.nodeDOM($pos.before($pos.depth - 1))
+            )?.revealSource();
+          }
+        }
+      },
+    }),
+    props: {
+      createSelectionBetween: previewRange,
+      handleKeyDown(view, event) {
+        const currentRange = view.state.selection;
+        if (
+          !(currentRange instanceof BlockBoundarySelection) ||
+          !event.shiftKey ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey
+        ) {
+          return false;
+        }
 
-  if (!target) {
-    return false;
-  }
+        const movement = {
+          ArrowLeft: ["left", "character"],
+          ArrowRight: ["right", "character"],
+          ArrowUp: ["backward", "line"],
+          ArrowDown: ["forward", "line"],
+        }[event.key];
+        const selection = view.dom.ownerDocument.getSelection();
+        if (!movement || !selection?.modify) {
+          return false;
+        }
 
-  const { node: neighbor, pos } = target;
+        // Let the browser move the focus along the rendered text, including RTL.
+        selection.modify("extend", ...movement);
+        if (view.dom.contains(selection.focusNode)) {
+          // The browser may move a non-text anchor into the neighboring
+          // paragraph when it extends the selection. Keep the model's anchor.
+          const $head = view.state.doc.resolve(
+            view.posAtDOM(selection.focusNode, selection.focusOffset)
+          );
+          const range =
+            previewRange(view, currentRange.$anchor, $head) ??
+            TextSelection.between(currentRange.$anchor, $head);
+          view.dispatch(view.state.tr.setSelection(range).scrollIntoView());
+        }
+        return true;
+      },
+    },
+    appendTransaction(transactions, _oldState, state) {
+      if (
+        !transactions.some((tr) => tr.docChanged) ||
+        (!previews.size &&
+          !transactions.some((tr) =>
+            ["paste", "drop"].includes(tr.getMeta("uiEvent"))
+          ))
+      ) {
+        return null;
+      }
 
-  if (!showsPreview(neighbor, state, pos)) {
-    return false;
-  }
+      const { code_block: codeBlock, preview_code_block: wrapper } =
+        state.schema.nodes;
+      const tr = state.tr;
+      const changes = [];
+      state.doc.descendants((node, pos, parent, index) => {
+        if (node.type === wrapper) {
+          if (
+            !previewComponentForParams(node.firstChild.attrs.params, previews)
+          ) {
+            changes.push(unwrapCodeBlockPreview(node, pos));
+          }
+          return false;
+        }
 
-  dispatch?.(
-    state.tr.setSelection(NodeSelection.create(state.doc, pos)).scrollIntoView()
+        if (node.type === codeBlock) {
+          if (
+            previewComponentForParams(node.attrs.params, previews) &&
+            parent.canReplaceWith(index, index + 1, wrapper)
+          ) {
+            changes.push(
+              new ReplaceAroundStep(
+                pos,
+                pos + node.nodeSize,
+                pos,
+                pos + node.nodeSize,
+                new Slice(Fragment.from(wrapper.create()), 0, 0),
+                1,
+                true
+              )
+            );
+          }
+          return false;
+        }
+
+        return !node.isTextblock;
+      });
+
+      // Wrap rather than replace the child so selections and history map
+      // through code fences as they gain or lose a preview.
+      for (const step of changes.reverse()) {
+        tr.step(step);
+      }
+
+      const { $cursor } = tr.selection;
+      if (
+        tr.docChanged &&
+        $cursor?.depth > 1 &&
+        $cursor.node(-1).type === wrapper &&
+        $cursor.parent.content.size &&
+        $cursor.parent !== previewKey.getState(state)?.openSourceFor
+      ) {
+        tr.setSelection(
+          selectionAfterPreview(tr.doc, $cursor.after($cursor.depth - 1))
+        );
+      } else if (
+        transactions.some((transaction) => transaction.getMeta("paste")) &&
+        tr.selection instanceof NodeSelection &&
+        tr.selection.node.type === wrapper
+      ) {
+        tr.setSelection(selectionAfterPreview(tr.doc, tr.selection.to));
+      }
+      return tr.docChanged || tr.selectionSet ? tr : null;
+    },
+  });
+}
+
+function unwrapCodeBlockPreview(node, pos) {
+  const end = pos + node.nodeSize;
+  return new ReplaceAroundStep(
+    pos,
+    end,
+    pos + 1,
+    end - 1,
+    Slice.empty,
+    0,
+    true
   );
+}
 
+export function unsetPreviewCodeBlock(state, dispatch) {
+  if (dispatch) {
+    const { $from } = state.selection;
+    const tr = state.tr.step(
+      unwrapCodeBlockPreview($from.node(-1), $from.before(-1))
+    );
+    dispatch(
+      tr
+        .setBlockType(
+          tr.selection.from,
+          tr.selection.to,
+          state.schema.nodes.paragraph
+        )
+        .scrollIntoView()
+    );
+  }
   return true;
 }
 
-// while a block previews, a caret next to it must select it rather than merge
-// text into source that is not showing
-function selectPreviewingNeighbor(dir) {
-  return (state, dispatch) => {
-    const { $cursor } = state.selection;
+function selectAdjacentPreview(state, dispatch, direction) {
+  const { $cursor } = state.selection;
+  const wrapper = state.schema.nodes.preview_code_block;
+  if (!$cursor || !wrapper) {
+    return false;
+  }
 
-    if (!$cursor || $cursor.depth === 0) {
+  for (let depth = $cursor.depth - 1; depth >= 0; depth--) {
+    if ($cursor.node(depth + 1).type.spec.isolating) {
       return false;
     }
 
-    if (dir === -1 && $cursor.parentOffset !== 0) {
-      return false;
+    const before = direction < 0;
+    const pos = before ? $cursor.before(depth + 1) : $cursor.after(depth + 1);
+    const $boundary = state.doc.resolve(pos);
+    let neighbor = before ? $boundary.nodeBefore : $boundary.nodeAfter;
+    if (!neighbor) {
+      continue;
     }
 
-    if (dir === 1 && $cursor.parentOffset !== $cursor.parent.content.size) {
-      return false;
+    let targetPos = before ? pos - neighbor.nodeSize : pos;
+    while (neighbor.type !== wrapper) {
+      if (neighbor.isTextblock || neighbor.type.spec.isolating) {
+        return false;
+      }
+      const child = before ? neighbor.lastChild : neighbor.firstChild;
+      if (!child) {
+        return false;
+      }
+      targetPos += before ? neighbor.nodeSize - child.nodeSize - 1 : 1;
+      neighbor = child;
     }
 
-    return selectNeighborPreview(state, dispatch, dir);
-  };
+    dispatch?.(
+      state.tr
+        .setSelection(NodeSelection.create(state.doc, targetPos))
+        .scrollIntoView()
+    );
+    return true;
+  }
+  return false;
 }
 
-export const selectPreviousCodeBlockPreview = selectPreviewingNeighbor(-1);
+export function selectPreviousCodeBlockPreview(state, dispatch, view) {
+  return (
+    !!atBlockStart(state, view) && selectAdjacentPreview(state, dispatch, -1)
+  );
+}
 
-function horizontalArrowSelectsPreview(direction) {
+export function selectNextCodeBlockPreview(state, dispatch, view) {
+  const { $cursor } = state.selection;
+  return (
+    !!$cursor &&
+    (view
+      ? view.endOfTextblock("forward", state)
+      : $cursor.parentOffset === $cursor.parent.content.size) &&
+    selectAdjacentPreview(state, dispatch, 1)
+  );
+}
+
+function arrowSelectsPreview(direction) {
   return (state, dispatch, view) => {
     const { $cursor } = state.selection;
-
     if (!$cursor?.depth || !view) {
       return false;
     }
 
-    const { parent, parentOffset } = $cursor;
-    if (parent.content.size === 0) {
-      const dom = view.nodeDOM($cursor.before());
-      const rtl =
-        getComputedStyle(dom instanceof Element ? dom : view.dom).direction ===
-        "rtl";
-      return selectNeighborPreview(
-        state,
-        dispatch,
-        (direction === "left") === rtl ? 1 : -1
-      );
+    if (direction === "up" || direction === "down") {
+      const next = direction === "up" ? -1 : 1;
+      if (!view.endOfTextblock(direction, state)) {
+        const cursor = view.coordsAtPos($cursor.pos);
+        const edge = view.coordsAtPos(
+          next < 0 ? $cursor.start() : $cursor.end(),
+          -next
+        );
+        if (cursor.bottom <= edge.top || cursor.top >= edge.bottom) {
+          return false;
+        }
+      }
+      return selectAdjacentPreview(state, dispatch, next);
     }
 
-    if (!view.endOfTextblock(direction, state)) {
+    const { parentOffset, parent } = $cursor;
+    if (parentOffset !== 0 && parentOffset !== parent.content.size) {
       return false;
     }
-
-    if (parentOffset === 0) {
-      return selectNeighborPreview(state, dispatch, -1);
+    if (parent.content.size && view.endOfTextblock(direction, state)) {
+      return selectAdjacentPreview(
+        state,
+        dispatch,
+        parentOffset === 0 ? -1 : 1
+      );
     }
-    if (parentOffset === parent.content.size) {
-      return selectNeighborPreview(state, dispatch, 1);
+    const block = view.nodeDOM($cursor.before());
+    const rtl =
+      getComputedStyle(block instanceof Element ? block : view.dom)
+        .direction === "rtl";
+    const next = (direction === "left") === rtl ? 1 : -1;
+    const edge = next < 0 ? 0 : parent.content.size;
+    if (parentOffset === edge) {
+      return selectAdjacentPreview(state, dispatch, next);
     }
     return false;
   };
 }
 
-// a previewing block has no editable content the browser caret could step
-// through, so vertical arrows toward it stall without this
-function verticalArrowSelectsPreview(dir) {
-  return (state, dispatch, view) => {
-    const { $cursor } = state.selection;
-
-    if (!$cursor || $cursor.depth === 0) {
-      return false;
-    }
-
-    if (view && !view.endOfTextblock(dir === -1 ? "up" : "down", state)) {
-      return false;
-    }
-
-    return selectNeighborPreview(state, dispatch, dir);
-  };
-}
-
-// a block with nothing to preview belongs on its code face, so the author can
-// write the source in the first place
-function emptyPreviewablePins(state, previews = previewRegistry(state)) {
-  // don't walk the document on every change when no preview is registered
-  if (!previews?.size) {
-    return [];
+export function exitPreviewCodeBlock(state, dispatch) {
+  const { $head, $anchor } = state.selection;
+  const { paragraph, preview_code_block: wrapper } = state.schema.nodes;
+  if (
+    !paragraph ||
+    $head.depth < 2 ||
+    !$head.sameParent($anchor) ||
+    $head.node(-1).type !== wrapper ||
+    !$head
+      .node(-2)
+      .canReplaceWith($head.indexAfter(-2), $head.indexAfter(-2), paragraph)
+  ) {
+    return false;
   }
 
-  const pins = [];
-
-  state.doc.descendants((node, pos) => {
-    if (node.type.name === "code_block") {
-      if (
-        node.content.size === 0 &&
-        previewComponentForParams(node.attrs.params, previews) &&
-        !isSourceMode(state, pos)
-      ) {
-        pins.push(pos);
-      }
-
-      return false;
-    }
-
-    if (node.isTextblock) {
-      return false;
-    }
-  });
-
-  return pins;
-}
-
-function sourceModePlugin({ extensions }) {
-  const previews = buildPreviewRegistry(extensions);
-
-  return new Plugin({
-    key: sourceModeKey,
-
-    state: {
-      init: (_, state) => ({
-        previews,
-        pins: DecorationSet.create(
-          state.doc,
-          emptyPreviewablePins(state, previews).map((pos) =>
-            pinDecoration(pos, state.doc.nodeAt(pos))
-          )
-        ),
-      }),
-
-      apply(tr, { pins: before }, _oldState, newState) {
-        let pins = before.map(tr.mapping, tr.doc);
-
-        const meta = tr.getMeta(sourceModeKey);
-
-        if (meta?.toggle !== undefined) {
-          // dispatchers resolve the position before adding their own steps
-          const pos = tr.mapping.map(meta.toggle);
-          const node = newState.doc.nodeAt(pos);
-          const existing = findPin(pins, pos);
-
-          if (existing.length) {
-            pins = pins.remove(existing);
-          } else if (node) {
-            pins = pins.add(newState.doc, [
-              pinDecoration(pos, node, meta.previewHeight),
-            ]);
-          }
-        } else if (meta?.pins) {
-          pins = pins.add(
-            newState.doc,
-            meta.pins
-              .map((pos) => ({
-                pos: tr.mapping.map(pos),
-                // setNodeMarkup replaces the node, which kills its node
-                // decoration, so a re-pin has to carry the footprint the
-                // dying pin was holding
-                previewHeight: findPin(before, pos)[0]?.spec.previewHeight,
-                node: newState.doc.nodeAt(tr.mapping.map(pos)),
-              }))
-              .filter(({ pos, node }) => node && !findPin(pins, pos).length)
-              .map(({ pos, node, previewHeight }) =>
-                pinDecoration(pos, node, previewHeight)
-              )
-          );
-        }
-
-        // a pin is meaningless once its block is gone, stops previewing, or
-        // no longer lines up with a block after mapping
-        const stale = pins.find().filter((decoration) => {
-          const node = newState.doc.nodeAt(decoration.from);
-
-          return (
-            node?.type.name !== "code_block" ||
-            !previewComponentForParams(node.attrs.params, previews) ||
-            decoration.to !== decoration.from + node.nodeSize
-          );
-        });
-
-        return { previews, pins: stale.length ? pins.remove(stale) : pins };
-      },
-    },
-
-    props: {
-      // the preview face is not an atom PM would select natively, and it has
-      // no contentDOM a click could place a caret in
-      handleClickOn(view, _pos, node, nodePos, _event, direct) {
-        if (!direct || !showsPreview(node, view.state, nodePos)) {
-          return false;
-        }
-
-        view.dispatch(
-          view.state.tr.setSelection(
-            NodeSelection.create(view.state.doc, nodePos)
-          )
-        );
-
-        return true;
-      },
-
-      // the pins double as the decorations: the `--source` class marks the
-      // face for CSS, and the node decoration dirties the block so its view
-      // is recreated on toggle, without touching the document
-      decorations: sourceModePins,
-    },
-
-    appendTransaction(transactions, _oldState, state) {
-      const docChanged = transactions.some((tr) => tr.docChanged);
-
-      if (!docChanged && !transactions.some((tr) => tr.selectionSet)) {
-        return null;
-      }
-
-      const pins = docChanged ? emptyPreviewablePins(state) : [];
-      let tr = pins.length ? state.tr.setMeta(sourceModeKey, { pins }) : null;
-
-      const selection = containedSelection(state, pins);
-
-      if (selection) {
-        tr = (tr ?? state.tr).setSelection(selection);
-      }
-
-      return tr;
-    },
-  });
+  if (dispatch) {
+    const after = $head.after(-1);
+    const tr = state.tr.insert(after, paragraph.create());
+    dispatch(
+      tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView()
+    );
+  }
+  return true;
 }
 
 function convertCodeBlockToParagraphs(schema) {
   return (editorState, dispatch) => {
     const { selection } = editorState;
     const nodeSelected = selection instanceof NodeSelection;
-    const codeBlock = nodeSelected ? selection.node : selection.$from.parent;
+    const wrapper = schema.nodes.preview_code_block;
+    const { $from } = selection;
+    const enclosingPreview = $from.depth > 1 && $from.node(-1).type === wrapper;
+    const codeBlock = nodeSelected ? selection.node : $from.parent;
     const codeText = codeBlock.textContent;
 
     // Split by \n\n to create multiple paragraphs
@@ -850,8 +706,9 @@ function convertCodeBlockToParagraphs(schema) {
       .filter((text) => text.trim() !== "");
 
     if (dispatch) {
-      const startPos = nodeSelected ? selection.from : selection.$from.before();
-      const endPos = nodeSelected ? selection.to : selection.$from.after();
+      const depth = $from.depth - Number(enclosingPreview);
+      const startPos = nodeSelected ? selection.from : $from.before(depth);
+      const endPos = nodeSelected ? selection.to : $from.after(depth);
 
       // Create paragraph nodes
       const paragraphNodes = paragraphs.length
@@ -977,9 +834,6 @@ const extension = {
   nodeSpec: {
     code_block: {
       createGapCursor: true,
-      // the preview toolbar targets blocks that declare themselves preview
-      // blocks, so the generic primitive needs no knowledge of this feature
-      isPreviewBlock: (node, state) => !!codeBlockPreviewComponent(node, state),
       ...markdownSchema.nodes.code_block.spec,
       parseDOM: [
         {
@@ -1006,17 +860,41 @@ const extension = {
         return spec;
       },
     },
+    preview_code_block: {
+      group: "block",
+      content: "code_block",
+      atom: true,
+      defining: true,
+      isolating: true,
+      isPreviewBlock: () => true,
+      toDOM: () => ["div", 0],
+    },
   },
-  nodeViews: { code_block: codeBlockNodeView },
+  serializeNode: {
+    preview_code_block(state, node) {
+      state.render(node.firstChild, node, 0);
+    },
+  },
+  nodeViews: {
+    code_block:
+      ({ getContext }) =>
+      (node, view, getPos) =>
+        new CodeBlockWithLangSelectorNodeView(
+          node,
+          view,
+          getPos,
+          getContext().session.highlightJsPath
+        ),
+    preview_code_block: previewCodeBlockView,
+  },
   transformParsedHTML: normalizeCodeBlocks,
   keymap: () => ({
     Tab: indentCodeBlock(),
     "Shift-Tab": indentCodeBlock(true),
-    Delete: selectPreviewingNeighbor(1),
-    ArrowLeft: horizontalArrowSelectsPreview("left"),
-    ArrowRight: horizontalArrowSelectsPreview("right"),
-    ArrowUp: verticalArrowSelectsPreview(-1),
-    ArrowDown: verticalArrowSelectsPreview(1),
+    ArrowLeft: arrowSelectsPreview("left"),
+    ArrowRight: arrowSelectsPreview("right"),
+    ArrowUp: arrowSelectsPreview("up"),
+    ArrowDown: arrowSelectsPreview("down"),
   }),
   commands: ({ schema }) => ({
     formatCode() {
@@ -1028,7 +906,10 @@ const extension = {
             ? selection.node
             : selection.$from.parent;
 
-        if (selectedNode.type === schema.nodes.code_block) {
+        if (
+          selectedNode.type === schema.nodes.code_block ||
+          selectedNode.type === schema.nodes.preview_code_block
+        ) {
           return convertCodeBlockToParagraphs(schema)(state, dispatch);
         }
 
@@ -1059,7 +940,7 @@ const extension = {
     },
   }),
   plugins: [
-    sourceModePlugin,
+    previewPlugin,
     () =>
       new Plugin({
         props: {

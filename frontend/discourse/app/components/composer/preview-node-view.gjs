@@ -1,18 +1,28 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { schedule } from "@ember/runloop";
 
 /** Identifier of the menu the toolbar for a preview block is shown in. */
 export const TOOLBAR_IDENTIFIER = "composer-preview-toolbar";
 
 const nodeViews = new WeakMap();
 
+function registrationFor(dom) {
+  let registration = nodeViews.get(dom);
+  if (!registration) {
+    registration = tracked(null);
+    nodeViews.set(dom, registration);
+  }
+  return registration;
+}
+
 /**
  * The view rendering the block at `dom`, whatever its class: the toolbar uses
  * it only through the `toggleSource()`/`showingSource` seam.
  */
 export function previewNodeViewFor(dom) {
-  return nodeViews.get(dom);
+  return dom ? registrationFor(dom).value : undefined;
 }
 
 /**
@@ -20,7 +30,9 @@ export function previewNodeViewFor(dom) {
  * its `toggleSource()`/`showingSource` seam.
  */
 export function registerPreviewNodeView(dom, nodeView) {
-  nodeViews.set(dom, nodeView);
+  schedule("afterRender", () => {
+    registrationFor(dom).value = nodeView;
+  });
 }
 
 /**
@@ -53,7 +65,7 @@ export default class PreviewNodeView extends Component {
     super(...arguments);
 
     this.renderedNode = this.args.node;
-    this.showingSource = !this.source;
+    this.showingSource = this.args.options.startWithSource || !this.source;
 
     this.args.dom.classList.add("composer-preview-node");
     this.args.contentDOM?.classList.add("composer-preview-node__source");
@@ -69,6 +81,12 @@ export default class PreviewNodeView extends Component {
 
   get renderedSource() {
     return this.renderedNode.textContent;
+  }
+
+  get renderedPreviewNode() {
+    return (
+      this.args.options.previewNode?.(this.renderedNode) ?? this.renderedNode
+    );
   }
 
   @action
@@ -95,6 +113,13 @@ export default class PreviewNodeView extends Component {
 
     view.dispatch(tr);
     view.focus();
+  }
+
+  revealSource() {
+    if (!this.showingSource) {
+      this.showingSource = true;
+      this.#syncMode();
+    }
   }
 
   update() {
@@ -125,7 +150,7 @@ export default class PreviewNodeView extends Component {
       class="composer-preview-node__preview"
       contenteditable="false"
     >{{#let @options.preview as |Preview|}}<Preview
-          @node={{this.renderedNode}}
+          @node={{this.renderedPreviewNode}}
           @source={{this.renderedSource}}
         />{{/let}}</div>{{~! strip whitespace ~}}
   </template>

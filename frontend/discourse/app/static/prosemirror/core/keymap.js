@@ -1,4 +1,5 @@
 import {
+  baseKeymap,
   chainCommands,
   exitCode,
   joinTextblockBackward,
@@ -9,11 +10,29 @@ import { redo, undo } from "prosemirror-history";
 import { undoInputRule } from "prosemirror-inputrules";
 import { splitListItem } from "prosemirror-schema-list";
 import { TextSelection } from "prosemirror-state";
-import { selectPreviousCodeBlockPreview } from "../extensions/code-block.js";
+import {
+  exitPreviewCodeBlock,
+  selectNextCodeBlockPreview,
+  selectPreviousCodeBlockPreview,
+  unsetPreviewCodeBlock,
+} from "../extensions/code-block.js";
 import { atBlockStart, inNode } from "../lib/plugin-utils.js";
 import { cellAround } from "../lib/table/grid.js";
 
 const BACKSPACE_UNSET_NODES = ["heading", "code_block"];
+
+// ProseMirror's modified deletion shortcuts share the same command objects.
+export const baseKeymapWithPreviewGuards = Object.fromEntries(
+  Object.entries(baseKeymap).map(([key, command]) => {
+    if (command === baseKeymap.Backspace) {
+      return [key, chainCommands(selectPreviousCodeBlockPreview, command)];
+    }
+    if (command === baseKeymap.Delete) {
+      return [key, chainCommands(selectNextCodeBlockPreview, command)];
+    }
+    return [key, command];
+  })
+);
 
 const isMac =
   typeof navigator !== "undefined"
@@ -48,6 +67,9 @@ export function buildKeymap(
   const backspaceUnset = (state, dispatch, view) => {
     const $pos = atBlockStart(state, view);
     if (BACKSPACE_UNSET_NODES.includes($pos?.parent.type.name)) {
+      if ($pos.node(-1).type.name === "preview_code_block") {
+        return unsetPreviewCodeBlock(state, dispatch);
+      }
       return setBlockType(schema.nodes.paragraph)(state, dispatch, view);
     }
     return false;
@@ -80,6 +102,7 @@ export function buildKeymap(
   }
 
   chainWithExisting("Escape", selectParentNode);
+  chainWithExisting("Mod-Enter", exitPreviewCodeBlock);
 
   // The above keys are always included
   if (!includeDefault) {
@@ -99,7 +122,12 @@ export function buildKeymap(
     return true;
   };
 
-  chainWithExisting("Shift-Enter", exitCode, insertHardBreak);
+  chainWithExisting(
+    "Shift-Enter",
+    exitPreviewCodeBlock,
+    exitCode,
+    insertHardBreak
+  );
 
   const doubleSpaceHardBreak = (state, dispatch) => {
     const { $from, empty } = state.selection;
