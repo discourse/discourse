@@ -163,6 +163,61 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancel();
   });
 
+  test.each(
+    "smooth travel starts at the measured edge",
+    {
+      top: ["top", 0, -60, "translateY(-60px)"],
+      bottom: ["bottom", 0, 60, "translateY(60px)"],
+      left: ["left", -60, 0, "translateX(-60px)"],
+      right: ["right", 60, 0, "translateX(60px)"],
+      centered: ["horizontal", 80, 0, "translateX(80px)"],
+    },
+    function (assert, [tracks, left, top, expected]) {
+      const frames = stubAnimationFrames();
+      const animate = sinon.stub().returns(new FakeAnimation());
+      const cancel = startSmoothTravel({
+        animationConfig: { duration: 10, easing: "linear" },
+        contentPlacement: tracks === "horizontal" ? "center" : tracks,
+        contentWrapper: {
+          animate,
+          getBoundingClientRect: () => ({ left, top }),
+        },
+        tracks,
+      });
+
+      frames.flush(0, 1);
+      const [keyframes] = animate.firstCall.args;
+      assert.strictEqual(keyframes[0].transform, expected);
+      cancel();
+    }
+  );
+
+  test("finishing an outlet persists its origin and final style", function (assert) {
+    const frames = stubAnimationFrames();
+    const target = document.createElement("div");
+    const animation = new FakeAnimation();
+    sinon.stub(target, "animate").returns(animation);
+    const cancel = startSmoothTravel({
+      travelAnimations: [
+        {
+          config: {
+            opacity: ({ progress }) => progress,
+            transformOrigin: "50% 20%",
+          },
+          target,
+        },
+      ],
+    });
+
+    frames.flush(0, 1);
+    assert.strictEqual(target.style.transformOrigin, "50% 20%");
+    assert.strictEqual(target.style.opacity, "");
+
+    animation.finish();
+    assert.strictEqual(target.style.opacity, "1");
+    cancel();
+  });
+
   test("smooth travel positions the scroll container once", function (assert) {
     const frames = stubAnimationFrames();
     const scrollCalls = [];

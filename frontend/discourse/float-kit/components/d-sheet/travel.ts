@@ -102,13 +102,15 @@ function setScrollPosition(
 }
 
 function revealView(view: HTMLElement | null) {
-  const tokens = view?.dataset?.dSheet?.split(/\s+/).filter(Boolean);
-
-  if (!tokens?.includes("hidden")) {
+  if (!view?.dataset?.dSheet) {
+    return;
+  }
+  const tokens = view.dataset.dSheet.split(/\s+/).filter(Boolean);
+  if (!tokens.includes("hidden")) {
     return;
   }
 
-  view!.dataset.dSheet = tokens.filter((token) => token !== "hidden").join(" ");
+  view.dataset.dSheet = tokens.filter((token) => token !== "hidden").join(" ");
 }
 
 export function resolveTravelTrack(
@@ -246,26 +248,23 @@ function animateTarget({
   persistStyle?: AnimationRegistration["persistStyle"];
   lifecycle: TravelLifecycle;
 }) {
+  const applyStyle =
+    persistStyle ??
+    ((property: string, value: string | number) => {
+      target.style.setProperty(property, String(value));
+    });
   if (transformOrigin) {
-    if (persistStyle) {
-      persistStyle("transform-origin", transformOrigin);
-    } else {
-      target.style.transformOrigin = transformOrigin;
-    }
+    applyStyle("transform-origin", transformOrigin);
   }
 
   const animation = target.animate(keyframes, animationOptions);
   return lifecycle.waitForAnimation(animation, () => {
-    const finalKeyframe = keyframes[keyframes.length - 1];
-    if (finalKeyframe) {
-      Object.entries(finalKeyframe).forEach(([property, value]) => {
-        const cssProperty = toKebabCase(property);
-        if (persistStyle) {
-          persistStyle(cssProperty, value);
-        } else {
-          target.style.setProperty(cssProperty, value as string);
-        }
-      });
+    const finalKeyframe = keyframes.at(-1);
+    if (!finalKeyframe) {
+      return;
+    }
+    for (const [property, value] of Object.entries(finalKeyframe)) {
+      applyStyle(toKebabCase(property), value);
     }
   });
 }
@@ -370,6 +369,36 @@ export function calculateScrollPositionForDetent(
   };
 }
 
+function measureTravel({
+  contentPlacement,
+  contentWrapper,
+  destinationDetent,
+  dimensions,
+  scrollAxis,
+  trackToTravelOn,
+  view,
+}: SmoothTravel) {
+  const viewSize = dimensions.view.travelAxis.unitless;
+  const contentSize = dimensions.content.travelAxis.unitless;
+  const size =
+    contentPlacement === "center" ? (viewSize + contentSize) / 2 : contentSize;
+
+  const edge = scrollAxis === "x" ? "left" : "top";
+  const direction = trackToTravelOn === edge ? 1 : -1;
+  const viewStart = view.getBoundingClientRect()[edge];
+  const contentStart = contentWrapper.getBoundingClientRect()[edge];
+  const currentOffset = contentStart - viewStart + direction * size;
+  const targetProgress =
+    dimensions.progressValueAtDetents[destinationDetent].exact;
+
+  return {
+    currentOffset,
+    currentProgress: Math.abs(currentOffset) / size,
+    targetOffset: direction * targetProgress * size,
+    targetProgress,
+  };
+}
+
 /** Animate from the current visual offset to a precomputed scroll position. */
 export function executeSheetTravel(options: SmoothTravel) {
   const {
@@ -380,7 +409,6 @@ export function executeSheetTravel(options: SmoothTravel) {
     contentWrapper,
     travelAnimations,
     belowSheetsInStack,
-    contentPlacement,
     positionToScrollTo,
     scrollAxis,
     animationConfig,
@@ -389,7 +417,6 @@ export function executeSheetTravel(options: SmoothTravel) {
     onTravelEnd,
     runOnTravelStart,
     dimensions,
-    trackToTravelOn,
     isTravelCancelled = NEVER_CANCELLED,
   } = options;
 
@@ -407,48 +434,10 @@ export function executeSheetTravel(options: SmoothTravel) {
     !Object.hasOwn(animationConfig, "contentMove") ||
     animationConfig.contentMove;
 
-  const viewTravelSize = dimensions.view.travelAxis.unitless;
-  const contentTravelSize = dimensions.content.travelAxis.unitless;
-  const effectiveContentSize =
-    contentPlacement !== "center"
-      ? contentTravelSize
-      : contentTravelSize + (viewTravelSize - contentTravelSize) / 2;
-
-  const viewRect = view.getBoundingClientRect();
-  const contentWrapperRect = contentWrapper.getBoundingClientRect();
-  const verticalOffset = contentWrapperRect.top - viewRect.top;
-  const horizontalOffset = contentWrapperRect.left - viewRect.left;
-
-  let currentOffset = 0;
-  switch (trackToTravelOn) {
-    case "top":
-      currentOffset = verticalOffset + effectiveContentSize;
-      break;
-    case "bottom":
-      currentOffset = verticalOffset - effectiveContentSize;
-      break;
-    case "left":
-      currentOffset = horizontalOffset + effectiveContentSize;
-      break;
-    case "right":
-      currentOffset = horizontalOffset - effectiveContentSize;
-      break;
-  }
-
-  const currentProgress = Math.max(
-    Math.abs(currentOffset) / effectiveContentSize,
-    0
-  );
-
-  const detents = dimensions.progressValueAtDetents;
-  const targetProgress = detents[destinationDetent].exact;
+  const { currentOffset, currentProgress, targetOffset, targetProgress } =
+    measureTravel(options);
   const progressDelta = targetProgress - currentProgress;
-
-  const targetPosition = targetProgress * effectiveContentSize;
-  const targetOffset =
-    trackToTravelOn === "left" || trackToTravelOn === "top"
-      ? targetPosition
-      : -targetPosition;
+  const detents = dimensions.progressValueAtDetents;
 
   const { progressValuesArray, duration, delay } = generateAnimationConfig({
     origin: currentOffset,
