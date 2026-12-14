@@ -1,4 +1,10 @@
+import { colorBrightness } from "discourse/lib/color-transformations";
+import { CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
 import { i18n } from "discourse-i18n";
+
+export function categoryTextColor(color) {
+  return CATEGORY_TEXT_COLORS[colorBrightness(color) > 127.5 ? 1 : 0];
+}
 
 export function availableCategoryType(type) {
   if (!type.available) {
