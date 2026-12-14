@@ -38,22 +38,28 @@ Give every select a name of its own: an `ariaLabel` text, a `caption` text (draw
 [Captions](#captions)), or `@ariaLabelledBy` with the id of a caption already on the page. A
 wrapping `<label>` does not name the control.
 
-### Arguments read once
+### Changing arguments
 
-Some arguments are read once, when the select is created. A later change to one of them is
-ignored or only partly applied. To change one, render a new select. In development, the select
-warns the first time one of them changes.
+A select follows its arguments: change one and the select shows the result. A few can't change,
+because the select is built around them. Render a new select instead:
 
-- How the list finds and reads records: `@kind`, `@identifier`, `@load`, `@normalizeKey`,
-  `@valueField`, `@labelField`, `@iconField`, `@descriptionField`, `@filterBy`, `@resolveValue`,
-  `@resolveValues`, `@createOption`, `@createUnresolvedRecord` and `@extraOptions`.
-- Grouping: `@groupBy`, `@groupDividers`, `@groupHeader` and `@groupFooter`.
-- The keys of `@kindConfig` and `@kindTextWrappers`. Their values stay live.
-- `DSelect`'s overlay: `@variant`, `@placement`, `@offset` and `@menuGroupIdentifier`.
-  `@menuItem` stays live, except for where the list opens.
+- `@kind`, `@identifier`, `@valueField` and `@normalizeKey`;
+- whether `@load` is given;
+- which keys `@kindConfig` and `@kindTextWrappers` have, and which texts of its own a recipe adds
+  in `@kindTexts`. Their values can change.
 
-A function is compared by identity, so a getter that builds a new function on each read counts
-as a change. `@openOn` also acts only once, when the select first appears.
+Changing one of these throws in development and in tests. Production keeps what the select was
+created with. `@normalizeKey` is compared by identity, so a getter that builds a new function on
+each read counts as a change.
+
+A few changes take effect later or not at all:
+
+- A new `@load` function answers the next query. To ask again at once, change `@loadContext`.
+- A new `@resolveValue`, `@resolveValues` or `@createUnresolvedRecord` is asked only about values
+  without an answer yet.
+- `@placement`, `@offset`, `@menuGroupIdentifier` and where a `@menuItem` opens are read once by
+  the menu, when the select is created.
+- `@openOn` acts only once, when the select first appears.
 
 ## Options and records
 

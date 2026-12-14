@@ -1460,7 +1460,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
   });
 
   module("layering", function () {
-    test("kindTexts keys are fixed at construction while declared values remain live", async function (assert) {
+    test("a declared kindTexts value stays live", async function (assert) {
       const config = captureConfig();
       const state = await mount({ kindTexts: { recipePrompt: "first" } });
       await click(".d-select__trigger");
@@ -1471,26 +1471,13 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       );
       state.value = {
         ...state.value,
-        kindTexts: { recipePrompt: "second", latePrompt: "late" },
+        kindTexts: { recipePrompt: "second" },
       };
       await settled();
       assert.strictEqual(
         renderSelectText(config.value, "recipePrompt"),
         "second",
         "a declared key's value remains live"
-      );
-      assert.false(
-        Object.hasOwn(config.value.texts, "latePrompt"),
-        "a later recipe key is not admitted into the schema"
-      );
-
-      await expectAssertion(
-        assert,
-        async () => {
-          state.value = { ...state.value, texts: { latePrompt: "caller" } };
-          await settled();
-        },
-        /unknown text "latePrompt"/
       );
     });
 
@@ -1536,10 +1523,10 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       );
     });
 
-    test("kindTextWrappers keys are fixed at construction", async function (assert) {
+    test("a declared kindTextWrappers value stays live", async function (assert) {
       const config = captureConfig();
       const state = await mount({
-        kindTexts: { recipeText: "recipe", sibling: "sibling" },
+        kindTexts: { recipeText: "recipe" },
         wrappers: { recipeText: (final) => `first(${final})` },
       });
       await click(".d-select__trigger");
@@ -1552,7 +1539,6 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         ...state.value,
         wrappers: {
           recipeText: (final) => `second(${final})`,
-          sibling: () => "late wrapper",
         },
       };
       await settled();
@@ -1560,11 +1546,6 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         renderSelectText(config.value, "recipeText"),
         "second(recipe)",
         "a declared wrapper's value remains live"
-      );
-      assert.strictEqual(
-        renderSelectText(config.value, "sibling"),
-        "sibling",
-        "adding a new wrapper key later has no effect"
       );
     });
 

@@ -16,45 +16,19 @@ import {
   selectOption,
   type SelectOptionLike,
 } from "./select-option.ts";
-import { renderSelectText } from "./select-texts.ts";
+import { recipeTextKeys, renderSelectText } from "./select-texts.ts";
 import type { SelectConfig } from "./types.ts";
 
 /** The default `kindContext` and `instanceContext` data when none was provided. */
 const EMPTY_CONTEXT: object = Object.freeze({});
 
-/**
- * The arguments copied as given at construction. `fixed` adds the defaulted ones; none of them
- * reacts to a later change.
- */
-const FIXED_KEYS = [
-  "kind",
-  "identifier",
-  "load",
-  "normalizeKey",
-  "iconField",
-  "descriptionField",
-  "filterBy",
-  "resolveValue",
-  "resolveValues",
-  "createOption",
-  "createUnresolvedRecord",
-  "extraOptions",
-  "groupBy",
-  "groupHeader",
-  "groupFooter",
-] as const;
-
-/** The read-once arguments, with their defaults applied. */
+/** The arguments the engine is built around, with their defaults applied. */
 export type SelectFixedArgs = Pick<
   SelectEngineInit,
-  (typeof FIXED_KEYS)[number]
+  "kind" | "identifier" | "load" | "normalizeKey"
 > & {
   /** The field holding a record's value: `@valueField`, or `"id"`. */
   valueField: string;
-  /** The field holding a record's label: `@labelField`, or `"name"`. */
-  labelField: string;
-  /** Whether a group without a header gets a divider before it: `@groupDividers`, or true. */
-  groupDividers: boolean;
   /** Whether the select pages a server source rather than filtering a client list. */
   isAsync: boolean;
   /**
@@ -65,24 +39,31 @@ export type SelectFixedArgs = Pick<
   valueRecordsDeclared: boolean;
 };
 
+/** An object's keys as one comparable text, whatever their order. */
+function sortedKeys(object: object | undefined): string {
+  return Object.keys(object ?? {})
+    .sort()
+    .join();
+}
+
 /**
- * The read-once arguments as the engine reads them, with defaults applied.
+ * What can't change once the engine is built: its extensions, its source and the keys of
+ * everything it has seen depend on these. Each is named as the failure names it.
  *
  * @param live - The call site's arguments.
- * @returns Each read-once argument by name.
  */
-export function readOnceArgs(
-  live: SelectEngineInit
-): Omit<SelectFixedArgs, "isAsync" | "valueRecordsDeclared"> {
-  const values: Record<string, unknown> = {};
-  for (const key of FIXED_KEYS) {
-    values[key] = live[key];
-  }
+function builtAround(live: SelectEngineInit): Record<string, unknown> {
   return {
-    ...(values as Pick<SelectEngineInit, (typeof FIXED_KEYS)[number]>),
-    valueField: live.valueField ?? "id",
-    labelField: live.labelField ?? "name",
-    groupDividers: live.groupDividers ?? true,
+    "`@kind`": live.kind,
+    "`@identifier`": live.identifier,
+    "`@valueField`": live.valueField ?? "id",
+    "`@normalizeKey`": live.normalizeKey,
+    "Whether `@load` is given": typeof live.load === "function",
+    "The keys of `@kindConfig`": sortedKeys(live.kindConfig),
+    "The recipe's own keys in `@kindTexts`": recipeTextKeys(live.kindTexts)
+      .sort()
+      .join(),
+    "The keys of `@kindTextWrappers`": sortedKeys(live.kindTextWrappers),
   };
 }
 
@@ -99,8 +80,11 @@ export default class SelectArgsView {
   /** The host's callbacks. */
   readonly hooks: SelectEngineHooks;
 
-  /** The arguments read once, at construction, with their defaults applied. */
+  /** The arguments the engine is built around, as they were at construction. */
   readonly fixed: Readonly<SelectFixedArgs>;
+
+  /** What {@link assertFixed} compares with. Unset in production. */
+  #builtAround?: Record<string, unknown>;
   #hasWarnedMaximum = false;
 
   /** Attached after extension setup and before source validation. */
@@ -149,21 +133,33 @@ export default class SelectArgsView {
   constructor(live: SelectEngineInit = {}, hooks: SelectEngineHooks = {}) {
     this.live = live;
     this.hooks = hooks;
-    const fixed = readOnceArgs(live);
-    const { valueField } = fixed;
-    // Values are unique by contract (selection identity, row keys), so grouping by the value
-    // field deterministically yields one group per row. This certain misuse fails loudly; a
-    // function `groupBy` can express the same mapping, but its outcome has no static tell.
-    assert(
-      `DSelect: \`@groupBy\` ("${String(live.groupBy)}") is the value field, so every row ` +
-        `would become its own group. Group by a coarser key.`,
-      typeof live.groupBy !== "string" || live.groupBy !== valueField
-    );
+    if (DEBUG) {
+      this.#builtAround = builtAround(live);
+    }
     this.fixed = Object.freeze({
-      ...fixed,
+      kind: live.kind,
+      identifier: live.identifier,
+      load: live.load,
+      normalizeKey: live.normalizeKey,
+      valueField: live.valueField ?? "id",
       isAsync: typeof live.load === "function",
       valueRecordsDeclared: "valueRecords" in live,
     });
+  }
+
+  /** The field holding a record's label: `@labelField`, or `"name"`. */
+  get labelField(): string {
+    return this.live.labelField ?? "name";
+  }
+
+  /** Whether a group without a header gets a divider before it: `@groupDividers`, or true. */
+  get groupDividers(): boolean {
+    return this.live.groupDividers ?? true;
+  }
+
+  /** The server source's loader. One taken away asserts, and production keeps the first. */
+  get load(): SelectEngineInit["load"] {
+    return this.live.load ?? this.fixed.load;
   }
 
   /** Whether held options are left out of the list: `@hideSelected`, or false. */
@@ -278,6 +274,20 @@ export default class SelectArgsView {
   }
 
   /**
+   * Fails when an argument the engine is built around has changed. It reads each one live, so a
+   * render that calls it runs it again after a change. Only for development builds, tests
+   * included: production keeps what the engine was built with.
+   */
+  assertFixed(): void {
+    for (const [name, value] of Object.entries(builtAround(this.live))) {
+      assert(
+        `DSelect: ${name} can't change once the select is created. Render a new select instead.`,
+        value === this.#builtAround![name]
+      );
+    }
+  }
+
+  /**
    * The label, description and icon a copy of a record shows differently from it, through the
    * configured fields, as explicit properties. A field the copy cleared or made non-text means
    * none, except the label, which always reads as text.
@@ -291,9 +301,9 @@ export default class SelectArgsView {
   ): { label?: string; description?: string; icon?: string } | undefined {
     const changed: { label?: string; description?: string; icon?: string } = {};
     const fields = [
-      ["label", this.fixed.labelField],
-      ["description", this.fixed.descriptionField],
-      ["icon", this.fixed.iconField],
+      ["label", this.labelField],
+      ["description", this.live.descriptionField],
+      ["icon", this.live.iconField],
     ] as const;
     for (const [name, field] of fields) {
       if (!field || copy[field] === original[field]) {
@@ -448,7 +458,7 @@ export default class SelectArgsView {
    * @param record - The record, if any.
    */
   recordLabel(record: SelectRecord | null | undefined): unknown {
-    return record?.[this.fixed.labelField];
+    return record?.[this.labelField];
   }
 
   /**
@@ -537,10 +547,10 @@ export default class SelectArgsView {
   #assertEntry(option: SelectOption, records: Set<object>): void {
     const record = option.record;
     assert(
-      `DSelect: an option needs its \`${this.fixed.valueField}\` or \`${this.fixed.labelField}\` field. ` +
+      `DSelect: an option needs its \`${this.fixed.valueField}\` or \`${this.labelField}\` field. ` +
         "An option spread into an object loses its record; pass the option, or `option.record`.",
       record[this.fixed.valueField] !== undefined ||
-        record[this.fixed.labelField] !== undefined
+        record[this.labelField] !== undefined
     );
     if (records.has(record)) {
       assert(

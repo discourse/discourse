@@ -15,6 +15,7 @@ import {
   isCoreTextKey,
   kindTextLayers,
   RECIPE_TEXT_KEYS,
+  recipeTextKeys,
   REQUIRED_SELECT_TEXTS,
   type SelectKindTexts,
   SelectTextNotices,
@@ -330,11 +331,7 @@ export default class SelectExtensions {
     );
     this.#names = names;
     this.#kindOptionKeys = Object.keys(kindConfig ?? {});
-    this.#kindTextKeys = new Set(
-      kindTextLayers(textSchema.kindTexts)
-        .flatMap((layer) => Object.keys(layer))
-        .filter((key) => !isCoreTextKey(key))
-    );
+    this.#kindTextKeys = new Set(recipeTextKeys(textSchema.kindTexts));
     this.#wrapperKeys = Object.keys(textSchema.kindTextWrappers ?? {});
     if (DEBUG) {
       for (const key of this.#kindOptionKeys) {
