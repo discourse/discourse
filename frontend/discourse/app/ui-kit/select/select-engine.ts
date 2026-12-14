@@ -1250,7 +1250,7 @@ export default class SelectEngine {
       return;
     }
     // A held value can still be re-confirmed and deselected; only adding it is refused.
-    if (this.#isDisabledPick(entry)) {
+    if (this.#isRefusedPick(entry)) {
       return;
     }
     // Rejects additions only. `selectMany` applies the same cap through `remaining`.
@@ -1316,7 +1316,7 @@ export default class SelectEngine {
         continue;
       }
       // Refused before its key is claimed, so a later eligible input for the key still counts.
-      if (this.#isDisabledPick(entry)) {
+      if (this.#isRefusedPick(entry)) {
         continue;
       }
       seen.add(key);
@@ -1582,11 +1582,13 @@ export default class SelectEngine {
   }
 
   /**
-   * Whether picking an entry is refused: the key's merged resolved option is disabled. The view
-   * tier is the row the list shows for the key while a list is shown, and the key's known option at
-   * rest otherwise; then `@valueRecords`, the entry itself at pick tier, and the matching answer.
+   * Whether picking an entry is refused: the key's merged resolved option is disabled, or the entry
+   * is the bare record of an action the list shows. An action is matched by its record, since a
+   * value may share its id. The view tier is the row the list shows for the key while a list is
+   * shown, and the key's known option at rest otherwise; then `@valueRecords`, the entry itself at
+   * pick tier, and the matching answer.
    */
-  #isDisabledPick(entry: SelectOptionLike): boolean {
+  #isRefusedPick(entry: SelectOptionLike): boolean {
     const record = recordOf(entry) as SelectRecord;
     const key = this.#args.valueKey(this.#args.recordValue(record));
     if (key == null) {
@@ -1599,6 +1601,10 @@ export default class SelectEngine {
         this.#args.findOption(this.#knownOptions(), key) ??
           selectOption(ledger),
       ]).get(key);
+    const listed = view && optionOf(view);
+    if (listed?.action && listed.record === record && !optionOf(entry)) {
+      return true;
+    }
     return !!mergeContributions({
       view,
       valueRecords: this.#args.valueRecordEntryFor(key),

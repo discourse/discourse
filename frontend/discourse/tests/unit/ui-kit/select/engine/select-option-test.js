@@ -576,6 +576,32 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     assert.deepEqual(calls, [], "a skipped action never runs");
   });
 
+  for (const multiple of [true, false]) {
+    test(`control refuses a listed action's bare record, but not a value sharing its id (${multiple ? "multiple" : "single"})`, function (assert) {
+      const calls = [];
+      const browse = { id: "browse", name: "Browse fruit" };
+      const action = selectOption(browse, { onSelect: () => calls.push(true) });
+      const { engine, changes } = createEngine({ multiple, options: [action] });
+      engine.buildRows(engine.loadOptions());
+
+      engine.control.select(browse);
+      engine.control.selectMany([browse]);
+      assert.deepEqual(changes, [], "the action's id never becomes a value");
+      assert.deepEqual(calls, [], "nor does the action run");
+
+      const value = { id: "browse", name: "A value" };
+      engine.control.select(value);
+      engine.control.clear();
+      changes.pop();
+      engine.control.select(action.with({ onSelect: null }));
+      assert.deepEqual(
+        changes.map(([ids]) => [ids].flat()),
+        [["browse"], ["browse"]],
+        "another record with that id, or the option without its action, is a value"
+      );
+    });
+  }
+
   test("none and create are engine option kinds rather than record markers", async function (assert) {
     const apple = { id: "apple", name: "Apple" };
     const option = selectOption(apple);
