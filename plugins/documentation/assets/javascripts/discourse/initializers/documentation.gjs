@@ -1,5 +1,4 @@
 import { schedule } from "@ember/runloop";
-import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
@@ -38,25 +37,26 @@ export default {
         return;
       }
 
-      // The legacy path is site-specific, so Rails resolves it outside the static route map.
       const docsPath = container.lookup("service:site").docs_legacy_path;
       if (docsPath) {
-        const legacyPaths = new Set([
-          getURL(`/${docsPath}`),
-          getURL("/knowledge-explorer"),
-        ]);
-        api.registerValueTransformer(
-          "full-page-refresh-on-navigation",
-          ({ value, context: { url } }) => {
-            if (value || !URL.canParse(url, window.location.origin)) {
-              return value;
+        // Hand site-specific paths to Rails after Ember's navigation guards run.
+        const legacyPaths = new Set([`/${docsPath}`, "/knowledge-explorer"]);
+        api.modifyClass(
+          "route:unknown",
+          (Superclass) =>
+            class extends Superclass {
+              beforeModel(transition) {
+                const url = transition.intent.url;
+                const path = url?.split(/[?#]/, 1)[0].replace(/\/$/, "");
+                if (!transition.from || !legacyPaths.has(path)) {
+                  return super.beforeModel(...arguments);
+                }
+
+                const anchor = transition._discourse_anchor;
+                transition.abort();
+                DiscourseURL.redirectTo(anchor ? `${url}#${anchor}` : url);
+              }
             }
-            const { origin, pathname } = new URL(url, window.location.origin);
-            return (
-              origin === window.location.origin &&
-              legacyPaths.has(pathname.replace(/\/$/, ""))
-            );
-          }
         );
       }
 

@@ -7,6 +7,8 @@ RSpec.describe "Docs Category Sidebar" do
     Fabricate(:topic, category: category).tap { |t| Fabricate(:post, topic: t, raw: <<~MD) }
         - [Link to /docs?topic=ID](/docs?topic=#{topic.id})
         - [Link to /docs](/docs)
+        - [Link to a section](/docs?lang=en#guides)
+        - [Unrelated link](/docs-archive)
         - [Link to /knowledge-explorer](/knowledge-explorer)
       MD
   end
@@ -49,6 +51,27 @@ RSpec.describe "Docs Category Sidebar" do
       topic_page.find("a[href='/docs']").click
 
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
+    end
+
+    it "keeps the query and fragment when redirecting to the homepage" do
+      SiteSetting.documentation_docs_legacy_enabled = true
+
+      topic_page.visit_topic(source_topic)
+      topic_page.find("a[href='/docs?lang=en#guides']").click
+
+      expect(page).to have_current_path(
+        %r{/c/#{category.slug}/#{category.id}\?lang=en#guides\z},
+        url: true,
+      )
+    end
+
+    it "leaves unrelated paths to the normal router" do
+      SiteSetting.documentation_docs_legacy_enabled = true
+
+      topic_page.visit_topic(source_topic)
+      topic_page.find("a[href='/docs-archive']").click
+
+      expect(page).to have_css("div.page-not-found")
     end
 
     it "404s if docs legacy mode is disabled" do
