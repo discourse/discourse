@@ -7,6 +7,7 @@ import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import type { MomentInput } from "moment";
 import type { CapabilitiesService } from "discourse/services/capabilities";
+import { handleDayKeyDown } from "discourse/ui-kit/d-date-picker";
 import { i18n } from "discourse-i18n";
 
 /** Legacy global supplied by the application, without introducing a module import. */
@@ -44,8 +45,8 @@ interface DDateInputSignature {
     onChange?: (date: DDateInputDate | null) => void;
 
     /**
-     * The placeholder of the input. Defaults to a sample date on Android and to the
-     * localized date format elsewhere.
+     * The placeholder of the input. Defaults to a sample date in Android's native
+     * picker and to the localized date format elsewhere.
      */
     placeholder?: string;
 
@@ -60,11 +61,11 @@ interface DDateInputSignature {
 
     /**
      * Whether to use the browser's date picker. Defaults to `true` where the browser
-     * has one.
+     * has one. Read on mount.
      */
     useNativePicker?: boolean;
 
-    /** The moment format the calendar displays and parses. Defaults to `LL`. */
+    /** The moment format the calendar displays and parses. Defaults to `LL`. Read on mount. */
     format?: string;
 
     /** The name of the input. */
@@ -73,10 +74,10 @@ interface DDateInputSignature {
     /** The accessible name of the input. */
     ariaLabel?: string;
 
-    /** The id of an element to render the calendar into, instead of popping up. */
+    /** The id of an element to render the calendar into, instead of popping up. Read on mount. */
     containerId?: string;
 
-    /** Whether the calendar renders outside the component. */
+    /** Whether the calendar pops up from the document body instead of the component. */
     useGlobalPickerContainer?: boolean;
   };
   Element: HTMLDivElement;
@@ -108,23 +109,24 @@ function parseDate(date: DateArg) {
 }
 
 function toIsoDay(date: DateArg) {
-  return date ? parseDate(date).format("YYYY-MM-DD") : "";
+  const day = date ? parseDate(date) : null;
+  return day?.isValid() ? day.format("YYYY-MM-DD") : "";
 }
 
 // Pikaday shows the browser-local day, so keep the date's own calendar day.
 function toPikadayDate(date: DateArg) {
-  return date ? moment(toIsoDay(date)).toDate() : null;
+  const day = toIsoDay(date);
+  return day ? moment(day).toDate() : null;
 }
 
-// Lenient format parsing misreads ISO, RFC 2822 and numeric dates, so stricter
-// parsers go first.
-function parseCalendarDate(value: string, format?: string) {
+// Lenient format parsing misreads ISO and RFC 2822 dates, so stricter parsers
+// go first.
+function parseCalendarDate(value: string, format: string) {
   const date = [
-    moment(value, format ?? "LL", true),
+    moment(value, format, true),
     moment(value, moment.ISO_8601),
     moment(value, moment.RFC_2822),
-    ...(format ? [] : [moment(new Date(value))]),
-    moment(value, format ?? "LL"),
+    moment(value, format),
   ].find((candidate) => candidate.isValid());
 
   return date?.toDate() ?? null;
@@ -216,11 +218,15 @@ export default class DDateInput extends Component<DDateInputSignature> {
       ? document.getElementById(this.args.containerId)
       : null;
 
+    const field = element.querySelector<HTMLInputElement>(".date-picker")!;
+    const format = this.args.format ?? "LL";
+    const bound = container === null;
+
     const picker = new Pikaday({
-      field: element.querySelector(".date-picker"),
+      field,
       container: container || element.querySelector(".picker-container"),
-      bound: container === null,
-      format: this.args.format ?? "LL",
+      bound,
+      format,
       firstDay: 1,
       i18n: {
         previousMonth: i18n("dates.previous_month"),
@@ -229,16 +235,49 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysShort(),
       },
-      parse: (value: string) => parseCalendarDate(value, this.args.format),
+      // Otherwise Pikaday parses text typed while it loaded and rewrites the
+      // field mid-typing; that text is committed below instead.
+      defaultDate: new Date(),
+      parse: (value: string) => parseCalendarDate(value, format),
+      // Pikaday's document-wide handler edits the date from keys pressed in
+      // the field or anywhere else on the page.
+      keyboardInput: false,
+      blurFieldOnSelect: false,
+      // Pikaday's patch then leaves the field's own label alone.
+      ariaLabel: null,
+      // The popup hides once the field loses focus, so Tab must skip it.
+      onDraw: bound
+        ? (drawn: { el: HTMLElement }) =>
+            drawn.el
+              .querySelectorAll("button")
+              .forEach((button) => button.setAttribute("tabindex", "-1"))
+        : undefined,
       onSelect: (date: Date) => this.#handleSelection(date),
-      // Pikaday replaces the field's label with this on every draw.
-      ...(this.args.ariaLabel && { ariaLabel: this.args.ariaLabel }),
     });
 
-    // Pikaday parses text typed while it loaded, without reporting it.
-    const typed = picker.getDate();
-    if (typed && typed.getTime() !== toPikadayDate(this.args.date)?.getTime()) {
-      this.#handleSelection(typed);
+    if (bound) {
+      field.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          picker.hide();
+        }
+      });
+    } else {
+      picker.el.addEventListener("keydown", (event) =>
+        handleDayKeyDown(picker, event)
+      );
+    }
+
+    // A field left during loading never reaches Pikaday's change listener;
+    // one still focused commits on blur.
+    if (document.activeElement !== field) {
+      const typed = parseCalendarDate(field.value, format);
+
+      if (
+        typed &&
+        typed.getTime() !== toPikadayDate(this.args.date)?.getTime()
+      ) {
+        this.#handleSelection(typed);
+      }
     }
 
     return {

@@ -1,10 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import {
+  click,
   fillIn,
   focus,
   render,
   rerender,
   triggerEvent,
+  triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -89,15 +92,18 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("min", "", "the bound is dropped with the relative date");
   });
 
-  test("clears the input when the date is cleared", async function (assert) {
+  test("clears the input for an empty or invalid date", async function (assert) {
     const date = tracked(DEFAULT_DATE);
 
     await render(<template><DDateInput @date={{date.value}} /></template>);
     assert.dom(".date-picker").hasValue("2019-01-29");
 
+    date.value = "monday";
+    await rerender();
+    assert.dom(".date-picker").hasNoValue().doesNotHaveClass("--has-value");
+
     date.value = null;
     await rerender();
-
     assert.dom(".date-picker").hasNoValue();
   });
 
@@ -121,6 +127,46 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("aria-label", "Post date")
       .hasAttribute("name", "post-date")
       .hasAttribute("tabindex", "3");
+  });
+
+  test("keeps calendar keys and focus in the field", async function (assert) {
+    const onChange = sinon.spy();
+
+    await render(
+      <template>
+        <DDateInput
+          @date={{DEFAULT_DATE}}
+          @format="YYYY-MM-DD"
+          @onChange={{onChange}}
+          @useNativePicker={{false}}
+        />
+      </template>
+    );
+    await focus(".date-picker");
+
+    assert
+      .dom(".pika-single button:not([tabindex='-1'])")
+      .doesNotExist("Tab skips the popup");
+
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowLeft");
+    await triggerKeyEvent(".date-picker", "keydown", "Backspace");
+    assert
+      .dom(".date-picker")
+      .hasValue("2019-01-29", "keys edit only the text");
+
+    await triggerEvent(".pika-button[data-pika-day='10']", "mousedown");
+    await waitUntil(() =>
+      document.querySelector(".pika-single").classList.contains("is-hidden")
+    );
+    assert.dom(".date-picker").isFocused("picking a day keeps focus");
+    assert.deepEqual(
+      onChange.args.map(([date]) => date.format("YYYY-MM-DD")),
+      ["2019-01-10"]
+    );
+
+    await click(".date-picker");
+    await triggerKeyEvent(".date-picker", "keydown", "Escape");
+    assert.dom(".pika-single").hasClass("is-hidden", "Escape closes the popup");
   });
 
   test("configures the calendar input", async function (assert) {

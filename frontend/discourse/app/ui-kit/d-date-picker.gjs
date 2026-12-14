@@ -20,7 +20,7 @@ function dayButtonDate(button) {
   return new Date(pikaYear, pikaMonth, pikaDay);
 }
 
-function handleDayKeyDown(picker, event) {
+export function handleDayKeyDown(picker, event) {
   const offset = DAY_OFFSETS.get(event.key);
   if (!offset || !event.target.matches("td:not(.is-disabled) > .pika-day")) {
     return;

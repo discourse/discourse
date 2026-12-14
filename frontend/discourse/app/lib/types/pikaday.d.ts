@@ -5,6 +5,7 @@ declare module "pikaday" {
     getDate(): Date | null;
     setDate(date: Date | null, preventOnSelect?: boolean): void;
     setMinDate(date: Date | null): void;
+    hide(): void;
     destroy(): void;
   }
 }
