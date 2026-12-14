@@ -237,6 +237,8 @@ module DiscourseTagging
   end
 
   def self.missing_tag_parents(tag_ids, category:)
+    return {} if tag_ids.empty?
+
     groups =
       TagGroup
         .joins(:tag_group_memberships)
@@ -272,6 +274,14 @@ module DiscourseTagging
     valid &&= validate_one_tag_from_group_per_topic(guardian, model, category, valid_tags)
 
     valid
+  end
+
+  def self.tag_names_with_parents(tag_names, category:)
+    return tag_names if tag_names.empty?
+
+    tag_ids = Tag.where(name: tag_names).pluck(:id)
+    parent_tag_ids = missing_tag_parents(tag_ids, category:).values.flatten
+    tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
   end
 
   def self.validate_min_required_tags_for_category(guardian, model, category, tags = [])

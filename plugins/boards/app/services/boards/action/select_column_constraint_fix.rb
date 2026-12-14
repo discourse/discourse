@@ -26,44 +26,35 @@ module Boards
 
       column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
       column_tag_names = Tag.where(id: column_tag_ids).pluck(:name)
-      if tags_needed.blank?
-        selected_category =
-          categories.find do |candidate|
-            DiscourseTagging.validate_category_tags(
-              guardian,
-              topic.dup,
-              candidate,
-              column_tag_names,
-            )
-          end
-        return selected_category ? { "category_id" => selected_category.id } : {}
-      end
-
       sibling_tags =
         Tag
           .where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
           .pluck(:id, :name)
           .to_h
-      candidates = tags_needed - sibling_tags.values
-      return {} if candidates.empty?
+      candidates = Array(tags_needed) - sibling_tags.values
+      return {} if tags_needed.present? && candidates.empty?
 
       categories.each do |category|
         allowed_tags =
-          DiscourseTagging.filter_allowed_tags(
-            guardian,
-            for_topic: true,
-            category:,
-            only_tag_names: candidates,
-            selected_tag_ids: column_tag_ids,
-            exclude_synonyms: true,
-          ).sort_by(&:name)
+          if tags_needed.blank?
+            [nil]
+          else
+            DiscourseTagging.filter_allowed_tags(
+              guardian,
+              for_topic: true,
+              category:,
+              only_tag_names: candidates,
+              selected_tag_ids: column_tag_ids,
+              exclude_synonyms: true,
+            ).sort_by(&:name)
+          end
         allowed_tags.each do |candidate|
-          final_tag_ids = column_tag_ids | [candidate.id]
+          final_tag_ids = column_tag_ids | Array(candidate&.id)
           parent_tag_ids =
             DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
           next if sibling_tags.keys.intersect?(parent_tag_ids)
 
-          final_tag_names = column_tag_names | [candidate.name]
+          final_tag_names = column_tag_names | Array(candidate&.name)
           if parent_tag_ids.present?
             final_tag_names |= Tag.where(id: parent_tag_ids).pluck(:name)
             conflicts =
@@ -84,7 +75,8 @@ module Boards
             next
           end
 
-          fix = { "tag_ids" => [candidate.id] }
+          fix = {}
+          fix["tag_ids"] = [candidate.id] if candidate
           fix["category_id"] = category.id if categories_needed.present?
           return fix
         end

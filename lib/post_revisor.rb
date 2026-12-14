@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent, :skip_tag_change_notifications
+    attr_accessor :silent, :skip_tag_change_notifications, :validate_tags_with_parents
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -168,6 +168,9 @@ class PostRevisor
         else
           tc.topic.tags.map(&:name)
         end
+      if new_category && tc.validate_tags_with_parents
+        tags = DiscourseTagging.tag_names_with_parents(tags, category: new_category)
+      end
       if new_category &&
            !DiscourseTagging.validate_category_tags(tc.guardian, tc.topic, new_category, tags)
         tc.check_result(false)
@@ -378,6 +381,7 @@ class PostRevisor
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
   # @option opts [Boolean] :skip_tag_change_notifications Skip tag-change notifications and small action posts
+  # @option opts [Boolean] :validate_tags_with_parents Include implicit parent tags when validating a category change
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
@@ -398,7 +402,11 @@ class PostRevisor
       @fields[:post_type] = @fields[:post_type].to_i
       return false unless validate_post_type
     end
-    if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+    @topic_changes.validate_tags_with_parents =
+      opts[:validate_tags_with_parents] && @fields[:category_id].present? &&
+        @fields[:category_id] != @topic.category_id
+    if @fields.has_key?(:tags) && !@topic_changes.validate_tags_with_parents &&
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags])
       @fields.delete(:tags)
     end
 

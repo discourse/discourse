@@ -3,6 +3,7 @@
 module Boards
   class TopicSync
     MAX_CARDS_PER_COLUMN = 200
+    RETENTION_ORDER = "topics.bumped_at DESC, topics.id DESC"
 
     def self.topic_visibility_allows_column?(topic, column_tag_id:)
       column_tag_id.blank? || topic.visible?
@@ -367,9 +368,10 @@ module Boards
           DELETE FROM discourse_kanban_cards
           WHERE id IN (
             SELECT id FROM (
-              SELECT id, ROW_NUMBER() OVER (PARTITION BY column_id ORDER BY position DESC, id DESC) AS rn
-              FROM discourse_kanban_cards
-              WHERE column_id = ANY(:column_ids) AND card_type = #{Card.card_types[:topic]}
+              SELECT cards.id, ROW_NUMBER() OVER (PARTITION BY cards.column_id ORDER BY #{RETENTION_ORDER}) AS rn
+              FROM discourse_kanban_cards cards
+              JOIN topics ON topics.id = cards.topic_id
+              WHERE cards.column_id = ANY(:column_ids) AND cards.card_type = #{Card.card_types[:topic]}
             ) ranked
             WHERE ranked.rn > :max_cards
           )
@@ -465,7 +467,7 @@ module Boards
     def self.retained_column_topics(topics, column)
       topics
         .where(id: TopicTag.where(tag_id: column.tag_id).select(:topic_id))
-        .order(bumped_at: :desc, id: :desc)
+        .order(Arel.sql(RETENTION_ORDER))
         .limit(MAX_CARDS_PER_COLUMN)
     end
     private_class_method :retained_column_topics

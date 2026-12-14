@@ -27,12 +27,10 @@ module Boards
       guardian.ensure_can_move_topic_to_category!(category)
       tag_ids =
         ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
-      if tag_ids.present?
-        # A category revision checks the submitted tags before tagging adds parents.
-        tag_ids |= DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
-      end
+      parent_tag_ids = DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
+      expected_tag_ids = tag_ids | parent_tag_ids
       changes = { category_id: }
-      if tag_ids.sort != topic.tag_ids.sort
+      if expected_tag_ids.sort != topic.tag_ids.sort
         guardian.ensure_can_edit_tags!(topic)
         ensure_tag_limit!(tag_ids)
         changes[:tags] = Card.ordered_tags(tag_ids).map(&:name)
@@ -52,8 +50,10 @@ module Boards
             bypass_rate_limiter: true,
             skip_revision: true,
             skip_tag_change_notifications: true,
+            validate_tags_with_parents: true,
           )
-        if !revised || topic.reload.category_id != category_id || (tag_ids - topic.tag_ids).present?
+        if !revised || topic.reload.category_id != category_id ||
+             (expected_tag_ids - topic.tag_ids).present?
           raise Discourse::InvalidParameters.new(
                   I18n.t("boards.errors.topic_does_not_match_constraints"),
                 )

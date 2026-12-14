@@ -807,6 +807,29 @@ RSpec.describe Boards::TopicSync do
     end
   end
 
+  describe ".sync_topic for a capped recency column" do
+    subject(:result) { described_class.sync_topic(topic) }
+
+    fab!(:older_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 3.days.ago) }
+    fab!(:recent_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:column) { Fabricate(:boards_column, board:, tag: tag_a, default_sort: "recency") }
+    fab!(:older_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: older_topic, position: 10)
+    end
+    fab!(:recent_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: recent_topic, position: 0)
+    end
+
+    before { topic.update!(tags: [tag_a], bumped_at: 2.days.ago) }
+
+    it "evicts the least recently bumped topic regardless of card position" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 2) { result }
+
+      expect(column.cards).to contain_exactly(recent_card, have_attributes(topic_id: topic.id))
+    end
+  end
+
   describe ".sync_topic with an unlisted topic" do
     fab!(:board) { Fabricate(:boards_board, slug: "unlisted-board", category_ids: [category.id]) }
     fab!(:column) { Fabricate(:boards_column, board:, tag_id: tag_a.id) }

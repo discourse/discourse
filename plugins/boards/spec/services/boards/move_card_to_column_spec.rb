@@ -423,6 +423,18 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(topic.reload.category).to eq(required_category)
         expect(topic.tags).to contain_exactly(child_tag, required_tag)
       end
+
+      it "repairs only the category when the column tag's parent satisfies it" do
+        child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: required_tag.id, tags: [child_tag])
+        board.update!(tag_ids: [child_tag.id])
+        destination.update!(tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(required_category)
+        expect(topic.tags).to contain_exactly(child_tag, required_tag)
+      end
     end
 
     context "when the destination and repair tags would exceed the topic tag limit" do
@@ -491,6 +503,18 @@ RSpec.describe Boards::MoveCardToColumn do
 
       it "applies both settings when the column tag's parent satisfies the category" do
         child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
+        destination.update!(tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(destination_category)
+        expect(topic.tags).to contain_exactly(child_tag, destination_tag)
+      end
+
+      it "allows the tag writer to add a read-only mandatory parent" do
+        child_tag = Fabricate(:tag)
+        required_group.update!(permissions: { "everyone" => :readonly, "staff" => :full })
         Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
         destination.update!(tag: child_tag)
 
