@@ -218,6 +218,30 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancel();
   });
 
+  test("smooth travel uses default motion when settings are omitted", function (assert) {
+    const frames = stubAnimationFrames();
+    const cancel = startSmoothTravel({ animationConfig: undefined });
+    frames.flush(0, 1);
+    assert.strictEqual(
+      frames.size,
+      1,
+      "the default spring starts reporting progress"
+    );
+    cancel();
+  });
+
+  test.each(
+    "smooth travel without a mounted animation target finishes at its destination",
+    ["view", "contentWrapper"],
+    function (assert, element) {
+      const setSegment = sinon.spy();
+      const onTravelEnd = sinon.spy();
+      startSmoothTravel({ [element]: null, setSegment, onTravelEnd });
+      assert.true(setSegment.calledOnceWithExactly([1, 1]));
+      assert.true(onTravelEnd.calledOnce);
+    }
+  );
+
   test("smooth travel positions the scroll container once", function (assert) {
     const frames = stubAnimationFrames();
     const scrollCalls = [];

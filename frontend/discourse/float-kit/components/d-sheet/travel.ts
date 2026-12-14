@@ -710,15 +710,20 @@ export function travelToDetent(config: TravelOptions) {
 
   onProgrammaticScroll?.();
 
-  if (behavior === "smooth") {
+  if (behavior === "smooth" && view && config.contentWrapper) {
     return executeSheetTravel({
       ...config,
+      animationConfig: animationConfig ?? {},
+      contentWrapper: config.contentWrapper,
       destinationDetent: resolvedDestination,
+      dimensions,
       positionToScrollTo,
       scrollAxis,
+      scrollContainer,
       runOnTravelStart,
       trackToTravelOn: trackToTravelOnResolved,
-    } as SmoothTravel);
+      view,
+    });
   }
 
   if (runTravelCallbacksAndAnimations && runOnTravelStart) {
