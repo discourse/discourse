@@ -28,7 +28,7 @@ export default class LoginCodeAttempt {
   @tracked resendAvailableAt;
   @tracked sending = false;
   @tracked step;
-  @tracked verifying = false;
+  #verifying = tracked(false);
 
   constructor(initialStep = "email") {
     this.step = initialStep;
@@ -39,6 +39,17 @@ export default class LoginCodeAttempt {
 
   get busy() {
     return this.sending || this.verifying;
+  }
+
+  get verifying() {
+    return this.#verifying.value;
+  }
+
+  fresh() {
+    // Leaving login clears the form, but a pending verification can still sign the user in.
+    const attempt = new LoginCodeAttempt();
+    attempt.#verifying = this.#verifying;
+    return attempt;
   }
 
   canResume(email) {
@@ -88,7 +99,7 @@ export default class LoginCodeAttempt {
       return;
     }
 
-    this.verifying = true;
+    this.#verifying.value = true;
     this.error = null;
     try {
       const endpoint =
@@ -125,7 +136,7 @@ export default class LoginCodeAttempt {
         ? readOnlyLoginMessage
         : extractError(error);
     } finally {
-      this.verifying = false;
+      this.#verifying.value = false;
     }
   }
 

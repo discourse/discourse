@@ -211,7 +211,7 @@ export default class LoginPageController extends Controller {
   }
 
   resetLoginMode() {
-    this.codeLoginAttempt = new LoginCodeAttempt();
+    this.codeLoginAttempt = this.codeLoginAttempt.fresh();
     this.loginMode = null;
   }
 
@@ -223,7 +223,7 @@ export default class LoginPageController extends Controller {
 
     this.flash = null;
     if (!this.codeLoginAttempt.canResume(this.loginEmail)) {
-      this.codeLoginAttempt = new LoginCodeAttempt();
+      this.codeLoginAttempt = this.codeLoginAttempt.fresh();
     }
     this.loginMode = "code";
   }

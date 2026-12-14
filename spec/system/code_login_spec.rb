@@ -131,6 +131,33 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
+  it "blocks another sign-in after leaving and returning to login until verification finishes" do
+    visit("/")
+    login_page.open_from_header
+    login_page.start_code_request(user.email)
+    expect(login_page).to have_resend_disabled
+    wrong_code = latest_emailed_code(user.email) == "000000" ? "000001" : "000000"
+
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |verification|
+      login_page.start_code_verification(wrong_code)
+      verification.wait
+
+      page.execute_script("history.go(-2)")
+      expect(login_page).to be_closed
+      page.execute_script("history.forward()")
+      expect(page).to have_current_path("/login")
+      expect(login_page).to have_login_pending
+
+      page.execute_script("history.forward()")
+      expect(page).to have_current_path("/login?mode=code")
+      expect(page).to have_field("email", with: "", readonly: true)
+      verification.resume
+    end
+
+    expect(page).to have_field("email", with: "", readonly: false)
+    expect(page).to have_no_text(I18n.t("email_login_code.invalid_code"))
+  end
+
   it "lets the user switch addresses once a failed verification finishes" do
     start_code_login(user.email)
     wrong_code = latest_emailed_code(user.email) == "000000" ? "000001" : "000000"
