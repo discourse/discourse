@@ -26,6 +26,11 @@ export default class NestedFloatingActions extends Component {
   }
 
   @action
+  openMinimap() {
+    return this.args.onOpenMinimap?.();
+  }
+
+  @action
   reply() {
     if (!this.currentUser) {
       return getOwner(this).lookup("route:application").send("showLogin");
@@ -38,9 +43,56 @@ export default class NestedFloatingActions extends Component {
     <div
       class={{dConcatClass
         "nested-view__floating-actions"
+        (if @inline "--inline")
         (if this.composer.visible "--hidden")
       }}
     >
+      {{#if (and @showMinimapTrigger (not @inline))}}
+        <button
+          aria-label={{i18n "nested_replies.minimap.open_drawer"}}
+          class="btn btn-default nested-view__minimap-trigger"
+          title={{i18n "nested_replies.minimap.open_drawer"}}
+          type="button"
+          {{on "click" this.openMinimap}}
+        >
+          <svg
+            aria-hidden="true"
+            class="nested-view__minimap-trigger-icon"
+            height="14"
+            viewBox="0 0 16 14"
+            width="16"
+          >
+            <rect
+              fill="currentColor"
+              height="2.4"
+              rx="1"
+              width="12"
+              x="1"
+              y="1"
+            />
+            <rect
+              fill="currentColor"
+              height="2"
+              opacity="0.65"
+              rx="1"
+              width="9"
+              x="4"
+              y="5.8"
+            />
+            <rect
+              fill="currentColor"
+              height="2"
+              opacity="0.45"
+              rx="1"
+              width="7"
+              x="7"
+              y="10.4"
+            />
+          </svg>
+          <span>{{@minimapLabel}}</span>
+        </button>
+      {{/if}}
+
       <PluginOutlet
         @name="nested-view-floating-actions"
         @outletArgs={{lazyHash topic=@topic}}
