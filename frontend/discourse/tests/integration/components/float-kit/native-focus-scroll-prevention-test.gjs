@@ -52,6 +52,32 @@ module(
       sinon.restore();
     });
 
+    test("only the first focus inside an enabled view moves the caret to the end", async function (assert) {
+      await render(
+        <template>
+          <input class="outside" value="outside" />
+          <FocusContainer @enabled={{true}}>
+            <input class="inside" value="inside" />
+            <FocusContainer @enabled={{false}}>
+              <textarea class="nested">nested</textarea>
+            </FocusContainer>
+          </FocusContainer>
+        </template>
+      );
+
+      function focusAtStart(selector) {
+        const input = find(selector);
+        input.setSelectionRange(0, 0);
+        input.focus();
+        return input.selectionStart;
+      }
+
+      assert.strictEqual(focusAtStart(".outside"), 0, "outside the view");
+      assert.strictEqual(focusAtStart(".inside"), 6, "first focus");
+      assert.strictEqual(focusAtStart(".nested"), 0, "disabled nested view");
+      assert.strictEqual(focusAtStart(".inside"), 0, "returning to the input");
+    });
+
     test("destroying one preventer cancels only its pending focus job", async function (assert) {
       const showFirst = tracked(true);
 

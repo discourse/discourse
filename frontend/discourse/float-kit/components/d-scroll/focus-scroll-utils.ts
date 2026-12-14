@@ -43,11 +43,19 @@ export function isNearViewportBottom(element: Element) {
 }
 
 export function isInsidePreventionContainer(element: Element | null) {
-  return findClosestFocusPreventionContainer(element)?.matches(
-    '[data-d-scroll-focus-prevention="true"]'
-  );
+  return Boolean(findEnabledFocusContainer(element));
 }
 
-export function findClosestFocusPreventionContainer(element: Element | null) {
-  return element?.closest<HTMLElement>(FOCUS_PREVENTION_CONTAINER_SELECTOR);
+/** A nested view can opt out even when its parent prevents focus scrolling. */
+export function findEnabledFocusContainer(target: EventTarget | null) {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+
+  const container = target.closest<HTMLElement>(
+    FOCUS_PREVENTION_CONTAINER_SELECTOR
+  );
+  return container?.dataset.dScrollFocusPrevention === "true"
+    ? container
+    : null;
 }

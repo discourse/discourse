@@ -3,7 +3,7 @@ import { isCloneElement } from "discourse/float-kit/lib/utils";
 import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
 import {
-  findClosestFocusPreventionContainer,
+  findEnabledFocusContainer,
   isColorOrSelect,
   isInsidePreventionContainer,
   isNearViewportBottom,
@@ -17,6 +17,7 @@ interface FocusJob {
 }
 
 const pendingFocusJobs = new Map<HTMLElement, FocusJob>();
+const focusedInputs = new WeakSet<HTMLInputElement | HTMLTextAreaElement>();
 const preventers = new Set<HTMLElement>();
 let removeListeners: (() => void) | null | undefined;
 
@@ -51,9 +52,7 @@ function schedulePendingFocusJob(
       try {
         if (
           relatedTarget.isConnected &&
-          findClosestFocusPreventionContainer(relatedTarget) ===
-            focusPreventionContainer &&
-          isInsidePreventionContainer(relatedTarget)
+          findEnabledFocusContainer(relatedTarget) === focusPreventionContainer
         ) {
           relatedTarget.focus({ preventScroll: true });
         }
@@ -68,11 +67,9 @@ function schedulePendingFocusJob(
 
 function setupGlobalListeners() {
   const handleTouchStart = (event: TouchEvent) => {
-    const target = event.target as Element | null;
-    if (isInsidePreventionContainer(target)) {
-      const focusPreventionContainer =
-        findClosestFocusPreventionContainer(target);
-      focusPreventionContainer?.focus({ preventScroll: true });
+    const container = findEnabledFocusContainer(event.target);
+    if (container) {
+      container.focus({ preventScroll: true });
       document.removeEventListener("touchstart", handleTouchStart, {
         capture: true,
       });
@@ -87,22 +84,17 @@ function setupGlobalListeners() {
   }
 
   const handleBlur = (event: FocusEvent) => {
-    const { target, relatedTarget } = event as FocusEvent & {
-      target: Element;
-      relatedTarget: Element | null;
-    };
+    const { target, relatedTarget } = event;
 
     if (!relatedTarget) {
       listenForTouchStart();
       return;
     }
 
-    if (!isInsidePreventionContainer(relatedTarget)) {
+    const container = findEnabledFocusContainer(relatedTarget);
+    if (!container) {
       return;
     }
-
-    const focusPreventionContainer =
-      findClosestFocusPreventionContainer(relatedTarget);
 
     if (isColorOrSelect(relatedTarget)) {
       listenForTouchStart();
@@ -110,7 +102,7 @@ function setupGlobalListeners() {
       return;
     }
 
-    if (isCloneElement(target)) {
+    if (target instanceof Element && isCloneElement(target)) {
       return;
     }
 
@@ -128,43 +120,39 @@ function setupGlobalListeners() {
       clone.style.setProperty("transform", "translateY(-3000px) scale(0)");
       document.documentElement.appendChild(clone);
       clone.focus({ preventScroll: true });
-      schedulePendingFocusJob(focusPreventionContainer!, relatedTarget, clone);
+      schedulePendingFocusJob(container, relatedTarget, clone);
     } else {
       relatedTarget.focus({ preventScroll: true });
     }
   };
 
   const handleTouchEnd = (event: TouchEvent) => {
-    const target = event.target as Element | null;
+    const target = event.target;
     if (
       target === document.activeElement &&
       isTextInput(target) &&
-      !isKeyboardVisible() &&
-      isInsidePreventionContainer(target)
+      !isKeyboardVisible()
     ) {
-      const focusPreventionContainer =
-        findClosestFocusPreventionContainer(target);
-      focusPreventionContainer?.focus({ preventScroll: true });
+      findEnabledFocusContainer(target)?.focus({ preventScroll: true });
     }
   };
 
-  const handleFocusIn = (event: FocusEvent) => {
-    const target = event.target as
-      | ((HTMLInputElement | HTMLTextAreaElement) & {
-          dScrollFocusedBefore?: boolean;
-        })
-      | null;
+  const handleFocusIn = ({ target }: FocusEvent) => {
+    const canSelect =
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLInputElement &&
+        ["password", "search", "tel", "text", "url"].includes(target.type));
     if (
-      target &&
-      "setSelectionRange" in target &&
-      (["password", "search", "tel", "text", "url"].includes(target.type) ||
-        target instanceof HTMLTextAreaElement) &&
-      target.dScrollFocusedBefore !== true
+      !canSelect ||
+      focusedInputs.has(target) ||
+      !isInsidePreventionContainer(target)
     ) {
-      const length = target.value?.length ?? 0;
-      target.setSelectionRange?.(length, length);
-      target.dScrollFocusedBefore = true;
+      return;
     }
+
+    const length = target.value.length;
+    target.setSelectionRange(length, length);
+    focusedInputs.add(target);
   };
 
   document.addEventListener("blur", handleBlur, {
