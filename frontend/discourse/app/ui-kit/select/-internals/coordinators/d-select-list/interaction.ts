@@ -255,6 +255,19 @@ export default class DSelectListInteraction {
     this.filterInput?.focus({ preventScroll: true });
   }
 
+  /**
+   * Moves focus from a row to the filter field when the query is below `@minChars`, which is about
+   * to remove the list.
+   */
+  keepFocus(): void {
+    if (
+      this.#engine.belowMinChars &&
+      this.listboxElement?.contains(document.activeElement)
+    ) {
+      this.focusInput();
+    }
+  }
+
   /** Takes ownership before a press; preventing default alone cannot move sibling focus. */
   @action
   preventPointerBlur(event: MouseEvent): void {
