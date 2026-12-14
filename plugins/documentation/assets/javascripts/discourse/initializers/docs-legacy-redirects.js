@@ -10,13 +10,9 @@ function localDestination(router, homepage, url, anchor) {
   const topicId = params.get("topic");
   params.delete("topic");
 
-  if (topicId && !ID_CONSTRAINT.test(topicId)) {
-    return;
-  }
-
-  const path = topicId ? `/t/topic/${topicId}` : homepage;
-  if (!path) {
-    return;
+  const path = topicId ? `/t/topic/${topicId}` : homepage?.trim();
+  if (!path || (topicId && !ID_CONSTRAINT.test(topicId))) {
+    return new URL(getURL("/404"), window.location.origin);
   }
 
   const target = URL.parse(getURL(path), window.location.origin);

@@ -29,6 +29,8 @@ RSpec.describe "Legacy Docs redirects" do
 
   context "when clicking a link to /docs?topic=ID" do
     it "opens the topic with the remaining query parameters and fragment" do
+      SiteSetting.documentation_homepage = ""
+
       topic_page.visit_topic(source_topic)
       click_link "Link to a topic section"
 
@@ -78,6 +80,18 @@ RSpec.describe "Legacy Docs redirects" do
       topic_page.find("a[href='/docs']").click
 
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
+    end
+
+    it "keeps an unsaved reply open on the 404 page when no homepage is configured" do
+      SiteSetting.documentation_homepage = ""
+      compose_reply_at_draft_limit
+
+      click_link "Link to /docs", exact: true
+
+      expect(page).to have_current_path("/404")
+      expect(page).to have_css("div.page-not-found")
+      expect(composer).to have_value(reply)
+      expect(dialog).to be_closed
     end
 
     it "keeps the reply open when a local homepage link has a query and autosave failed" do
