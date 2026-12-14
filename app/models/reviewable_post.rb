@@ -60,6 +60,7 @@ class ReviewablePost < Reviewable
         [:reject_and_delete, post.is_first_post? ? :deny_and_delete_topic : :deny_and_delete_post]
       end
     if removal_action
+      dsa_classification_required = removal_action == :reject_and_delete
       if consistent_answers || guardian.can_suspend?(target_created_by)
         build_action(
           actions,
@@ -67,10 +68,10 @@ class ReviewablePost < Reviewable
           icon: "trash-can",
           translation_prefix: ("reviewables.actions.#{removal_wording}" if consistent_answers),
           bundle: reject,
-          dsa_classification_required: true,
+          dsa_classification_required:,
         )
       else
-        actions.add(removal_action, bundle: reject, dsa_classification_required: true) do |a|
+        actions.add(removal_action, bundle: reject, dsa_classification_required:) do |a|
           a.icon = "trash-can"
           a.label = "reviewables.actions.#{removal_action}_standalone.title"
         end
@@ -161,7 +162,7 @@ class ReviewablePost < Reviewable
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :reject_and_delete, :reject_and_keep_deleted
+    when :reject_and_delete
       {
         decision_facts: "The post was rejected and removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],

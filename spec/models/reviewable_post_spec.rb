@@ -88,13 +88,15 @@ RSpec.describe ReviewablePost do
       )
     end
 
-    it "includes the reject post and keep deleted action is the post is deleted" do
+    it "offers rejection without classification when the post is already deleted" do
       post.deleted_at = 1.day.ago
 
       actions = reviewable_actions(guardian)
 
       expect(actions.has?(:approve_and_restore)).to eq(false)
-      expect(actions.has?(:reject_and_keep_deleted)).to eq(true)
+      expect(actions.to_a.find { |action| action.server_action == "reject_and_keep_deleted" }).to(
+        have_attributes(dsa_classification_required: false),
+      )
     end
 
     it "names the restore action when the reviewer can recover a deleted post" do
@@ -297,29 +299,12 @@ RSpec.describe ReviewablePost do
         )
       end
 
-      it "records a statement when reject_and_keep_deleted handles the post reviewable" do
+      it "keeps the post deleted without creating a DSA statement" do
         post.trash!(admin)
 
-        expect { reviewable.perform(admin, :reject_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
-
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The post was rejected and removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => post.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(admin, :reject_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when approve_and_restore handles the post reviewable" do
