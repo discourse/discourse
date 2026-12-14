@@ -221,7 +221,10 @@ RSpec.describe UpcomingChanges::Action::TrackStatusChanges do
 
       it "records that the change is displayed on the new status event" do
         result
-        expect(latest_permanent_event.event_data["was_conditionally_displayed"]).to eq(true)
+        expect(latest_permanent_event.event_data).to include(
+          "was_conditionally_displayed" => true,
+          "whats_new_from_beta" => true,
+        )
       end
 
       it "records that the change is hidden when conditional display hides it" do

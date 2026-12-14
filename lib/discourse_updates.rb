@@ -194,6 +194,13 @@ module DiscourseUpdates
           UpcomingChanges.whats_new_upcoming_changes
         end
       changes_by_name = upcoming_changes.index_by { |change| change[:setting].to_s }
+      statuses = changes_by_name.empty? ? {} : UpcomingChanges.current_statuses
+      if !permanent_only
+        # An entry must have a stable visibility date before an admin can mark it seen.
+        changes_by_name.select! do |setting_name, _change|
+          statuses.dig(setting_name, :first_whats_new_at)
+        end
+      end
       linked_changes = Set.new
 
       new_features.reject! do |feature|
@@ -206,11 +213,12 @@ module DiscourseUpdates
 
       return new_features if changes_by_name.empty?
 
-      date_key = permanent_only ? :changed_at : :first_whats_new_at
       changes_by_name.each do |setting_name, change|
         next if linked_changes.include?(setting_name)
 
-        released_at = UpcomingChanges.current_statuses.dig(setting_name, date_key) || Time.current
+        status = statuses[setting_name] || {}
+        date_key = permanent_only || status[:legacy_permanent] ? :changed_at : :first_whats_new_at
+        released_at = status[date_key] || Time.current
 
         new_features << {
           title: change[:humanized_name],

@@ -365,6 +365,13 @@ RSpec.describe DiscourseUpdates do
         Discourse.redis.set("new_features", MultiJson.dump([]))
 
         stub_whats_new_upcoming_changes!(permanent_upcoming_changes)
+        UpcomingChangeEvent.create!(
+          event_type: :status_changed,
+          upcoming_change_name: "enable_upload_debug_mode",
+          event_data: {
+            new_value: "permanent",
+          },
+        )
 
         UpcomingChanges.stubs(:image_exists?).returns(true)
         UpcomingChanges.stubs(:image_data).returns(
@@ -523,6 +530,42 @@ RSpec.describe DiscourseUpdates do
       expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
     end
 
+    it "preserves an unread generated entry for a change that became Permanent under the old feed rules" do
+      freeze_time
+      beta_at = 1.day.ago
+      permanent_at = 1.minute.ago
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          new_value: "beta",
+        },
+        created_at: beta_at,
+      )
+      DiscourseUpdates.update_new_features(sample_features.to_json)
+      DiscourseUpdates.mark_new_features_as_seen(admin.id)
+
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          previous_value: "beta",
+          new_value: "permanent",
+        },
+        created_at: permanent_at,
+      )
+      stub_whats_new_upcoming_changes!(permanent_upcoming_changes)
+      UpcomingChanges.clear_caches!
+      DiscourseUpdates.refresh_latest_new_feature_created_at!
+
+      expect(DiscourseUpdates.latest_new_feature_created_at.to_i).to eq(permanent_at.to_i)
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(true)
+
+      DiscourseUpdates.mark_new_features_as_seen(admin.id)
+
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
+    end
+
     it "queues a refresh, instead of deriving inline, when the timestamp is missing" do
       Discourse.redis.set("new_features", MultiJson.dump(sample_features))
       GitUtils.expects(:has_commit?).never
@@ -583,8 +626,22 @@ RSpec.describe DiscourseUpdates do
         }
       end
 
+      it "waits for the first eligible status to be recorded before showing an authored entry" do
+        record_status_change("experimental")
+
+        expect(described_class.merge_new_features_with_upcoming_changes([feed_feature])).to be_empty
+
+        record_status_change("beta")
+        UpcomingChanges.clear_caches!
+
+        expect(described_class.merge_new_features_with_upcoming_changes([feed_feature])).to eq(
+          [feed_feature],
+        )
+      end
+
       context "when the upcoming change is permanent" do
         it "keeps the feed row and does not inject a duplicate from the UC" do
+          record_status_change("permanent")
           new_features = [feed_feature.deep_dup]
           result = described_class.merge_new_features_with_upcoming_changes(new_features)
 
@@ -715,6 +772,7 @@ RSpec.describe DiscourseUpdates do
           event_data: {
             "previous_value" => "beta",
             "new_value" => "permanent",
+            "whats_new_from_beta" => true,
           },
           created_at: 1.day.ago,
         )
@@ -724,15 +782,17 @@ RSpec.describe DiscourseUpdates do
         expect(feature_for_uc_setting(result)[:created_at]).to eq_time(beta_at)
       end
 
-      it "falls back to the current time when no matching event exists" do
+      it "falls back to the current time for notifications when no matching event exists" do
+        UpcomingChanges.stubs(:permanent_upcoming_changes).returns(permanent_upcoming_changes)
         freeze_time do
-          result = described_class.merge_new_features_with_upcoming_changes([])
+          result =
+            described_class.merge_new_features_with_upcoming_changes([], permanent_only: true)
 
           expect(feature_for_uc_setting(result)[:created_at]).to eq_time(Time.zone.now)
         end
       end
 
-      it "ignores status events below Beta when dating the generated entry" do
+      it "waits for an eligible status before generating an entry" do
         freeze_time do
           UpcomingChangeEvent.create!(
             event_type: :status_changed,
@@ -746,7 +806,7 @@ RSpec.describe DiscourseUpdates do
 
           result = described_class.merge_new_features_with_upcoming_changes([])
 
-          expect(feature_for_uc_setting(result)[:created_at]).to eq_time(Time.zone.now)
+          expect(result).to be_empty
         end
       end
     end

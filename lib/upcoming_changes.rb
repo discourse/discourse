@@ -593,6 +593,8 @@ module UpcomingChanges
             created_at,
             event_data->>'new_value' AS new_value,
             (event_data->>'was_conditionally_displayed')::boolean AS was_conditionally_displayed,
+            event_data->>'new_value' = 'permanent' AND
+              event_data->>'whats_new_from_beta' IS DISTINCT FROM 'true' AS legacy_permanent,
             MIN(created_at) FILTER (WHERE event_data->>'new_value' IN (:whats_new_statuses))
               OVER (PARTITION BY upcoming_change_name) AS first_whats_new_at
           FROM upcoming_change_events
@@ -608,6 +610,7 @@ module UpcomingChanges
             status: result.new_value,
             changed_at: result.created_at,
             was_conditionally_displayed: result.was_conditionally_displayed,
+            legacy_permanent: result.legacy_permanent,
             first_whats_new_at: result.first_whats_new_at,
           }
         end

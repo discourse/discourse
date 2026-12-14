@@ -1078,6 +1078,13 @@ RSpec.describe Admin::DashboardController do
 
         it "includes the permanent upcoming change in the whats-new payload" do
           freeze_time do
+            UpcomingChangeEvent.create!(
+              event_type: :status_changed,
+              upcoming_change_name: "enable_upload_debug_mode",
+              event_data: {
+                new_value: "permanent",
+              },
+            )
             get "/admin/whats-new.json"
             expect(response.status).to eq(200)
             json = response.parsed_body
@@ -1118,6 +1125,24 @@ RSpec.describe Admin::DashboardController do
         after { UpcomingChanges.clear_caches! }
 
         it "shows the authored Beta entry once, generates the Stable entry, and omits Experimental" do
+          UpcomingChangeEvent.create!(
+            [
+              {
+                event_type: :status_changed,
+                upcoming_change_name: "enable_upload_debug_mode",
+                event_data: {
+                  new_value: "beta",
+                },
+              },
+              {
+                event_type: :status_changed,
+                upcoming_change_name: "enable_badges",
+                event_data: {
+                  new_value: "stable",
+                },
+              },
+            ],
+          )
           beta_feature = {
             title: "Upload debugging in Beta",
             created_at: 1.day.ago.iso8601,

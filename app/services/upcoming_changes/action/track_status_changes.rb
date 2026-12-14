@@ -65,13 +65,13 @@ class UpcomingChanges::Action::TrackStatusChanges < Service::ActionBase
       end
     end
 
+    event_data = { previous_value: previous_status, new_value: current_status }
+    # Older Permanent events were the first time the change could appear in What's New.
+    event_data[:whats_new_from_beta] = true if current_status == :permanent
     UpcomingChangeEvent.create!(
       event_type: :status_changed,
       upcoming_change_name: change_name,
-      event_data: {
-        previous_value: previous_status,
-        new_value: current_status,
-      },
+      event_data:,
     )
   end
 

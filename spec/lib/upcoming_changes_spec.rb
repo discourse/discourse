@@ -1112,6 +1112,7 @@ RSpec.describe UpcomingChanges do
           status: "stable",
           changed_at: latest_event.created_at,
           was_conditionally_displayed: nil,
+          legacy_permanent: false,
           first_whats_new_at: beta_at,
         },
       )

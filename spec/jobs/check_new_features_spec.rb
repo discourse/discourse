@@ -108,6 +108,13 @@ RSpec.describe Jobs::CheckNewFeatures do
   it "keeps Beta upcoming changes out of daily new feature notifications" do
     mock_upcoming_change_metadata(enable_upload_debug_mode: { status: :beta })
     UpcomingChanges.unstub(:whats_new_upcoming_changes)
+    UpcomingChangeEvent.create!(
+      event_type: :status_changed,
+      upcoming_change_name: "enable_upload_debug_mode",
+      event_data: {
+        new_value: "beta",
+      },
+    )
     UpcomingChanges.clear_caches!
     stub_new_features_endpoint(
       feature1.merge(upcoming_change_setting_name: "enable_upload_debug_mode"),
