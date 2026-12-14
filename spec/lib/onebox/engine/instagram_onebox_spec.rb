@@ -63,6 +63,14 @@ RSpec.describe Onebox::Engine::InstagramOnebox do
       )
     end
 
+    it "renders the post when the profile is named like a post type" do
+      link_with_profile = "https://www.instagram.com/reel/p/CARbvuYDm3Q/"
+
+      expect(Onebox.preview(link_with_profile, onebox_options).to_s).to include(
+        'src="https://www.instagram.com/p/CARbvuYDm3Q/embed"',
+      )
+    end
+
     it "renders a generic onebox when the post cannot be embedded" do
       stub_request(:get, api_link).to_return(status: 400)
       stub_request(:get, link).to_return(status: 200, body: post_page)

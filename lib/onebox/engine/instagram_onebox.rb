@@ -11,16 +11,18 @@ module Onebox
       EMBED_WIDTH = 540
       EMBED_HEIGHT = 883
 
+      PATH_REGEX = %r{^/(?:[\w\-.]+/)?(p|tv|reel)/([a-zA-Z\d_-]+)/?(?:\?.*)?$}
+
       matches_domain("www.instagram.com", "instagram.com", "instagr.am")
       always_https
       requires_iframe_origins "https://www.instagram.com"
 
       def self.matches_path(path)
-        path.match?(%r{^/(?:[\w\-.]+/)?(?:p|tv|reel)/[a-zA-Z\d_-]+/?(?:\?.*)?$})
+        path.match?(PATH_REGEX)
       end
 
       def clean_url
-        type, id = uri.path.match(%r{/(p|tv|reel)/([a-zA-Z\d_-]+)}).captures
+        type, id = uri.path.match(PATH_REGEX).captures
         "https://www.instagram.com/#{type}/#{id}"
       end
 
