@@ -456,6 +456,67 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect(rebuilt).to include(entries[1][0], source.raw)
   end
 
+  def saved_tag_history(topic, tag)
+    Fabricate(:post, topic:)
+    snapshot = post_snapshot(source)
+    context = DiscourseAi::Agents::BotContext.new(user:)
+    context.history_snapshot = snapshot
+    reader =
+      DiscourseAi::Agents::Tools::Read.new(
+        { topic_id: topic.id },
+        context:,
+        bot_user:,
+        llm: DiscourseAi::Completions::Llm.proxy(Fabricate(:llm_model)),
+        agent_options: {
+          "read_private" => true,
+        },
+      )
+    entries = [
+      %w[{"arguments":{}} read-tags tool_call read],
+      [reader.invoke.to_json, "read-tags", "tool", "read"],
+      ["Visible answer", bot_user.username],
+    ]
+    snapshot.stamp!(entries)
+    reply = Fabricate(:post, topic: source.topic, user: bot_user, raw: "Visible answer")
+    PostCustomPrompt.create!(post_id: reply.id, custom_prompt: entries)
+    latest = Fabricate(:post, topic: source.topic, user:)
+    expect(post_messages(latest).to_s).to include(tag.name)
+
+    next_turn = post_snapshot(latest)
+    expect(next_turn.authorized_evidence?(entries)).to be(true)
+    saved = checkpoint(next_turn).first[6]
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(true)
+
+    [latest, saved]
+  end
+
+  it "drops saved tags and the checkpoint that used them when only the tag grant changes" do
+    SiteSetting.tagging_enabled = true
+    group = Fabricate(:group)
+    group.add(user)
+    tag = Fabricate(:tag)
+    grants = { group.name => 1, "staff" => 1 }
+    tag_group = Fabricate(:tag_group, tag_names: [tag.name], permissions: grants)
+    topic = Fabricate(:topic, tags: [tag])
+    latest, saved = saved_tag_history(topic, tag)
+
+    tag_group.update!(permissions: { "staff" => 1 })
+    expect(post_messages(latest).to_s).not_to include(tag.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+  end
+
+  it "drops PM tag evidence and its checkpoint when PM tagging access changes" do
+    SiteSetting.tagging_enabled = true
+    SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:everyone]
+    tag = Fabricate(:tag)
+    topic = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag])
+    latest, saved = saved_tag_history(topic, tag)
+
+    SiteSetting.pm_tags_allowed_for_groups = ""
+    expect(post_messages(latest).to_s).not_to include(tag.name)
+    expect(post_snapshot(latest).validate_checkpoint!(saved)).to be(false)
+  end
+
   it "invalidates reader-owned tool evidence after category access is revoked" do
     group = Fabricate(:group)
     group.add(user)

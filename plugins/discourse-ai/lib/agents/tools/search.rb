@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class Search < Tool
+        include ForumRead
+
         attr_reader :last_query
 
         class << self
@@ -103,6 +105,8 @@ module DiscourseAi
         end
 
         def invoke
+          guardian = forum_guardian(private_access: options[:search_private])
+
           parameters.delete(:max_posts) if parameters[:max_posts] == 0
           parameters.delete(:user) if options[:ignore_user_filter]
 
@@ -134,9 +138,9 @@ module DiscourseAi
               after: parameters[:after],
               status: parameters[:status],
               max_results: max_results,
-              current_user: options[:search_private] ? context.user : nil,
+              guardian:,
               hyde: SiteSetting.ai_embeddings_semantic_search_use_hyde,
-            )
+            ) { |ids, pm_tags| record_tag_ids(ids, pm_tags:) }
 
           @last_num_results = results[:rows]&.length || 0
           make_result_urls_absolute!(results) if options[:absolute_urls]
