@@ -217,93 +217,39 @@ export default class DScrollView extends Component<{
   }
 
   get viewDataAttribute() {
-    const parts = ["view"];
-    const axis = this.axis;
-
-    if (axis !== null) {
-      parts.push(`axis-${axis}`);
-    }
-
-    if (this.args.pageScroll) {
-      parts.push("page-scroll");
-    }
-
-    if (this.controller.scrollOngoing) {
-      parts.push("scroll-ongoing");
-    }
-
-    const scrollAnimationToken = this.scrollAnimationDataAttribute;
-    if (scrollAnimationToken) {
-      parts.push(scrollAnimationToken);
-    }
-
-    return parts.join(" ");
+    return this.#scrollAttribute(
+      "view",
+      this.controller.scrollOngoing && "scroll-ongoing",
+      this.#scrollAnimationToken
+    );
   }
 
   get scrollContainerDataAttribute() {
-    const parts = ["scroll-container"];
-    const axis = this.axis;
-
-    if (axis !== null) {
-      parts.push(`axis-${axis}`);
-    }
-
-    if (this.args.pageScroll) {
-      parts.push("page-scroll");
-    }
-
     const {
       nativeScrollbar = true,
       scrollSnapType,
       scrollGesture = "auto",
     } = this.args;
-    if (nativeScrollbar === true) {
-      parts.push("native-scrollbar");
-    } else if (nativeScrollbar === false) {
-      parts.push("no-scrollbar");
-    }
 
-    if (this.args.scrollAnchoring === false) {
-      parts.push("no-anchoring");
-    }
-
-    if (scrollSnapType === "proximity") {
-      parts.push("snap-proximity");
-    } else if (scrollSnapType === "mandatory") {
-      parts.push("snap-mandatory");
-    }
-
-    if (this.args.scrollGestureOvershoot === false) {
-      parts.push("no-overshoot");
-    }
-
-    const scrollAnimationToken = this.scrollAnimationDataAttribute;
-    if (scrollAnimationToken) {
-      parts.push(scrollAnimationToken);
-    }
-
-    if (this.scrollTrapX) {
-      parts.push("trap-x");
-    }
-    if (this.scrollTrapY) {
-      parts.push("trap-y");
-    }
-
-    if (scrollGesture !== "auto") {
-      parts.push("no-scroll-gesture");
-    }
-
-    parts.push(this.controller.overflowX ? "overflow-x" : "no-overflow-x");
-    parts.push(this.controller.overflowY ? "overflow-y" : "no-overflow-y");
-
-    if (this.gestureTrapHandler.swipeTrapIncapable) {
-      parts.push("swipe-trap-incapable");
-    }
-
-    return parts.join(" ");
+    return this.#scrollAttribute(
+      "scroll-container",
+      nativeScrollbar === true && "native-scrollbar",
+      nativeScrollbar === false && "no-scrollbar",
+      this.args.scrollAnchoring === false && "no-anchoring",
+      scrollSnapType === "proximity" && "snap-proximity",
+      scrollSnapType === "mandatory" && "snap-mandatory",
+      this.args.scrollGestureOvershoot === false && "no-overshoot",
+      this.#scrollAnimationToken,
+      this.scrollTrapX && "trap-x",
+      this.scrollTrapY && "trap-y",
+      scrollGesture !== "auto" && "no-scroll-gesture",
+      this.controller.overflowX ? "overflow-x" : "no-overflow-x",
+      this.controller.overflowY ? "overflow-y" : "no-overflow-y",
+      this.gestureTrapHandler.swipeTrapIncapable && "swipe-trap-incapable"
+    );
   }
 
-  get scrollAnimationDataAttribute() {
+  get #scrollAnimationToken() {
     const { scrollAnimationSettings = { skip: "auto" } } = this.args;
     switch (scrollAnimationSettings?.skip) {
       case true:
@@ -392,23 +338,11 @@ export default class DScrollView extends Component<{
   }
 
   get startSpacerDataScroll() {
-    return [
-      "start-spacer",
-      `axis-${this.axis}`,
-      this.args.pageScroll && "page-scroll",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    return this.#scrollAttribute("start-spacer");
   }
 
   get endSpacerDataScroll() {
-    return [
-      "end-spacer",
-      `axis-${this.axis}`,
-      this.args.pageScroll && "page-scroll",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    return this.#scrollAttribute("end-spacer");
   }
 
   updateSafeArea(options?: SafeAreaOptions) {
@@ -492,6 +426,20 @@ export default class DScrollView extends Component<{
   @action
   onBlurInsideEvent(event: FocusEvent) {
     this.keyboardHandler.handleBlur(event);
+  }
+
+  #scrollAttribute(
+    part: string,
+    ...tokens: (string | false | null | undefined)[]
+  ) {
+    return [
+      part,
+      this.axis !== null && `axis-${this.axis}`,
+      this.pageScroll && "page-scroll",
+      ...tokens,
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   #clearScrollEndTimeout() {
