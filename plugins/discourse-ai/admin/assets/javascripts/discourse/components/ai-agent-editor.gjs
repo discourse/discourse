@@ -915,6 +915,10 @@ export default class AgentEditor extends Component {
                         }}
                         @forcedTools={{data.forcedTools}}
                         @mcpServers={{selectedMcpServers}}
+                        @onDemandToolIds={{if
+                          data.system
+                          @model.on_demand_tool_ids
+                        }}
                         @subagentTool={{subagentTool}}
                         @tools={{selectedTools}}
                       />

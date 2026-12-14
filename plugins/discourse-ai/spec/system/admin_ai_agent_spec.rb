@@ -31,6 +31,17 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "shows the Admin Assistant's starting tool cost separately from tools loaded on demand" do
+    assistant_id =
+      DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::AdminAssistant)
+    agent_editor_page.visit_edit(AiAgent.find(assistant_id)).open_tool_cost
+
+    expect(agent_editor_page).to have_on_demand_tool_cost
+    expect(agent_editor_page).to have_tool_cost("Load Admin Tools", upfront: true)
+    expect(agent_editor_page).to have_tool_cost("Search Settings", upfront: false)
+    expect(agent_editor_page).to have_no_tool_cost_warning
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)

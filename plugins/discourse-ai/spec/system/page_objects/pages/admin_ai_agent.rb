@@ -119,6 +119,25 @@ module PageObjects
         self
       end
 
+      def open_tool_cost
+        page.find(".ai-agent-tool-cost summary").click
+        self
+      end
+
+      def has_on_demand_tool_cost?
+        page.has_css?(".ai-agent-tool-cost summary", text: /tokens at the start of a reply/)
+      end
+
+      def has_tool_cost?(name, upfront:)
+        tokens = ".ai-agent-tool-cost__tokens"
+        tokens += upfront ? ".--upfront" : ":not(.--upfront)"
+        page.has_css?(".ai-agent-tool-cost__entry:has(#{tokens})", text: name)
+      end
+
+      def has_no_tool_cost_warning?
+        page.has_no_css?(".ai-agent-tool-cost__warning")
+      end
+
       def has_selected_tool?(name)
         page.has_css?(".ai-agent-tool-summary__groups", text: name)
       end

@@ -10,6 +10,7 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
              :system,
              :priority,
              :tools,
+             :on_demand_tool_ids,
              :automatic_image_tools,
              :system_prompt,
              :allowed_group_ids,
@@ -48,6 +49,18 @@ class LocalizedAiAgentSerializer < ApplicationSerializer
   has_many :rag_uploads, serializer: UploadSerializer, embed: :object
   has_many :rag_document_sources, serializer: RagDocumentSourceSerializer, embed: :object
   has_one :default_llm, serializer: BasicLlmModelSerializer, embed: :object
+
+  def include_on_demand_tool_ids?
+    object.system? &&
+      DiscourseAi::Agents::Agent.system_agents_by_id[object.id] ==
+        DiscourseAi::Agents::AdminAssistant
+  end
+
+  def on_demand_tool_ids
+    DiscourseAi::Agents::AdminAssistant::TOOL_GROUPS.values.flatten.map do |tool|
+      tool.to_s.demodulize
+    end
+  end
 
   def include_automatic_image_tools?
     !object.automatic_image_tools.nil?

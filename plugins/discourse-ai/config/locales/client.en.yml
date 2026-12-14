@@ -1317,6 +1317,7 @@ en:
           on_demand_estimate: "On-demand tools · ~%{tokens} tokens at the start of a reply"
           discovery_tool: "Tool discovery"
           on_demand_cost_explanation: "All selected tools would cost ~%{tokens} tokens if loaded upfront. Tool discovery is enabled, and reduces the starting cost. Forced tools still load upfront."
+          system_on_demand_cost_explanation: "All tools would cost ~%{tokens} tokens if loaded upfront. This agent loads some tools only when it needs them."
           forced: "Forced tools: %{names}"
           empty: "No tools selected"
           count:

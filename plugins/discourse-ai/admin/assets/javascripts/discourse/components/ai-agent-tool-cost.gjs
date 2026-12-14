@@ -15,7 +15,16 @@ export default class AiAgentToolCost extends Component {
 
   @cached
   get upfrontToolIds() {
-    const { discoverySettings, forcedTools, tools } = this.args;
+    const { discoverySettings, forcedTools, onDemandToolIds, tools } =
+      this.args;
+    if (onDemandToolIds?.length) {
+      const deferred = new Set(onDemandToolIds);
+      const upfront = tools.filter((tool) => !deferred.has(tool.id));
+      return upfront.length < tools.length
+        ? new Set(upfront.map((tool) => tool.id))
+        : null;
+    }
+
     if (!discoverySettings) {
       return null;
     }
@@ -61,6 +70,7 @@ export default class AiAgentToolCost extends Component {
         }),
         tokenCount: server.selectedTokenCount,
         toolCount: server.selectedToolCount,
+        upfront: this.onDemand && !this.args.discoverySettings,
       })),
     ];
   }
@@ -71,13 +81,19 @@ export default class AiAgentToolCost extends Component {
       return this.entries;
     }
 
+    const upfront = this.entries.filter((entry) => entry.upfront);
+    const { discoverySettings } = this.args;
+    if (!discoverySettings) {
+      return upfront;
+    }
+
     return [
       {
         name: i18n("discourse_ai.ai_agent.tool_summary.discovery_tool"),
-        tokenCount: this.args.discoverySettings.token_count,
+        tokenCount: discoverySettings.token_count,
         upfront: true,
       },
-      ...this.entries.filter((entry) => entry.upfront),
+      ...upfront,
     ];
   }
 
@@ -170,7 +186,11 @@ export default class AiAgentToolCost extends Component {
         </summary>
         {{#if this.onDemand}}
           <p>{{i18n
-              "discourse_ai.ai_agent.tool_summary.on_demand_cost_explanation"
+              (if
+                @discoverySettings
+                "discourse_ai.ai_agent.tool_summary.on_demand_cost_explanation"
+                "discourse_ai.ai_agent.tool_summary.system_on_demand_cost_explanation"
+              )
               tokens=this.formattedTokenCount
             }}</p>
         {{else if this.warningKey}}
