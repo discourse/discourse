@@ -111,6 +111,7 @@ export default class Chat extends Service {
 
   get anonymousPublicChatEnabled() {
     return (
+      !this.siteSettings.login_required &&
       this.siteSettings.enable_public_channels &&
       (this.siteSettings.chat_allowed_groups || "")
         .toString()

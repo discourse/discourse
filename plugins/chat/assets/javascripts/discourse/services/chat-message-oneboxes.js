@@ -23,8 +23,7 @@ export default class ChatMessageOneboxes extends Service {
     if (
       !this.currentUser?.can_chat ||
       !this.siteSettings.chat_enabled ||
-      (!this.siteSettings.login_required &&
-        this.chat.anonymousPublicChatEnabled)
+      this.chat.anonymousPublicChatEnabled
     ) {
       return;
     }
