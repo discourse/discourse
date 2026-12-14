@@ -289,6 +289,29 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a category repair keeps the required tag of a sibling column" do
+      fab!(:target_category, :category)
+      fab!(:parent_tag, :tag)
+      fab!(:child_tag, :tag)
+      fab!(:parent_column) { Fabricate(:boards_column, board:, tag: parent_tag) }
+
+      let(:params) { super().merge(constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+        board.update!(category_ids: [target_category.id], tag_ids: [parent_tag.id])
+        destination.update!(tag: child_tag)
+      end
+
+      it "repairs the category while placing the topic with both tags" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.reload.category).to eq(target_category)
+        expect(topic.tags).to contain_exactly(parent_tag, child_tag)
+      end
+    end
+
     context "when the destination tag has mutually exclusive implicit parents" do
       fab!(:first_parent) { Fabricate(:tag, name: "first-parent") }
       fab!(:second_parent) { Fabricate(:tag, name: "second-parent") }
@@ -736,6 +759,34 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(result).to run_successfully
         expect(destination.cards.sole.topic).to eq(topic)
         expect(topic.reload.tags).to contain_exactly(destination_tag)
+      end
+    end
+
+    context "when a topic the board editor cannot edit already has both required tags" do
+      fab!(:acting_user, :user)
+      fab!(:parent_tag, :tag)
+      fab!(:child_tag, :tag)
+      fab!(:topic) { Fabricate(:topic_with_op, tags: [parent_tag, child_tag]) }
+      fab!(:parent_column) { Fabricate(:boards_column, board:, tag: parent_tag) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [topic.category_id])
+        destination.update!(tag: child_tag)
+      end
+
+      it "creates a card without modifying the topic" do
+        expect(board.cards.where(topic:)).to be_empty
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.reload.tags).to contain_exactly(parent_tag, child_tag)
       end
     end
 

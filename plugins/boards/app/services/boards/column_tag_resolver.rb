@@ -24,6 +24,19 @@ module Boards
       end
     end
 
+    def self.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
+      current_tag_ids = topic.tag_ids
+      return true if resolved_tag_ids.sort == current_tag_ids.sort
+      return false if column.tag_id.blank? || (resolved_tag_ids - current_tag_ids).present?
+
+      parent_tag_ids =
+        DiscourseTagging
+          .missing_tag_parents(resolved_tag_ids, category: topic.category)
+          .values
+          .flatten
+      (resolved_tag_ids | parent_tag_ids).sort == current_tag_ids.sort
+    end
+
     def self.resolve_tag_ids(current_tag_ids:, column:)
       current_tag_ids = existing_tag_ids(normalize_tag_ids(current_tag_ids))
       board_column_tag_ids =

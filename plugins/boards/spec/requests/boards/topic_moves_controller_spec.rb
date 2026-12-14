@@ -124,6 +124,36 @@ RSpec.describe Boards::Api::TopicMovesController do
       end
     end
 
+    it "keeps the required parent tag when placing a topic in its child-tagged column" do
+      SiteSetting.tagging_enabled = true
+      parent_tag = Fabricate(:tag)
+      child_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+      topic.update!(tags: [parent_tag])
+      board = Fabricate(:boards_board, created_by: admin, category_ids: [category.id])
+      parent_column = Fabricate(:boards_column, board:, tag: parent_tag)
+      child_column = Fabricate(:boards_column, board:, tag: child_tag)
+      parent_card = Fabricate(:boards_topic_card, board:, column: parent_column, topic:)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: child_column.id,
+           }
+
+      expect(response.status).to eq(201)
+      child_card_id = response.parsed_body.dig("card", "id")
+
+      Boards::TopicSync.backfill_board(board)
+
+      expect(board.cards.where(topic:).pluck(:id, :column_id)).to contain_exactly(
+        [parent_card.id, parent_column.id],
+        [child_card_id, child_column.id],
+      )
+      expect(topic.reload.tags).to contain_exactly(parent_tag, child_tag)
+    end
+
     it "rejects a destination tag restricted to another category" do
       SiteSetting.tagging_enabled = true
       parent_tag = Fabricate(:tag)

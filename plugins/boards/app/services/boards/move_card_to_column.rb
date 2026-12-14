@@ -210,12 +210,12 @@ module Boards
       category_id = constraint_fix["category_id"] || column.move_to_category_id
       return true if params.constraint_fix && category_id && category_id != topic.category_id
 
-      tag_ids =
+      resolved_tag_ids =
         ColumnTagResolver.resolve_tag_ids(
           current_tag_ids: topic.tag_ids | constraint_fix.fetch("tag_ids", []),
           column:,
         )
-      tag_ids.sort != topic.tag_ids.sort
+      !ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
     end
 
     def apply_topic_placement(topic:, column:, guardian:, constraint_fix:, params:)
@@ -247,8 +247,10 @@ module Boards
     end
 
     def verify_column_tags(topic:, column:)
-      tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
-      fail!(I18n.t("boards.errors.column_tags_not_applied")) if tag_ids.sort != topic.tag_ids.sort
+      resolved_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
+      unless ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
+        fail!(I18n.t("boards.errors.column_tags_not_applied"))
+      end
     end
 
     def verify_board_constraints(topic:, board:)

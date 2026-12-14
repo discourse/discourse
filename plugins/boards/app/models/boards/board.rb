@@ -200,8 +200,7 @@ module Boards
     def topic_will_match_after_mutation?(topic, column, category_id: nil, tag_ids_to_add: [])
       effective_category_id = category_id || column&.move_to_category_id || topic.category_id
       return false if category_ids.present? && category_ids.exclude?(effective_category_id)
-      sibling_tag_ids =
-        column ? columns.filter_map { |sibling| sibling.tag_id if sibling.id != column.id } : []
+      sibling_tag_ids = column && column.tag_id.blank? ? columns.filter_map(&:tag_id) : []
       return true if tag_ids.blank? && sibling_tag_ids.empty?
 
       effective_tag_ids =

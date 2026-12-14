@@ -76,19 +76,19 @@ module Boards
       current_tag_ids = topic.tag_ids
       return false if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
 
-      tag_ids =
+      resolved_tag_ids =
         ColumnTagResolver.resolve_tag_ids(
           current_tag_ids: current_tag_ids | tag_ids_to_add,
           column:,
         )
-      tag_ids.sort != current_tag_ids.sort
+      !ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
     end
     private_class_method :mutates_topic?
 
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
       resolved_tag_ids =
         ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
-      return if resolved_tag_ids.sort == topic.tag_ids.sort
+      return if ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
 
       guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
       ensure_tag_limit!(resolved_tag_ids)

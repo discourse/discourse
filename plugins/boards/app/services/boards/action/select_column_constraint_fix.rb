@@ -75,7 +75,7 @@ module Boards
             else
               []
             end
-          next if sibling_tags.keys.intersect?(parent_tag_ids)
+          next if column.tag_id.blank? && sibling_tags.keys.intersect?(parent_tag_ids)
           if board_tag_ids.present? || (candidate.nil? && tags_needed.present?)
             next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
           end
