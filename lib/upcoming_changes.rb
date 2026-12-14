@@ -585,25 +585,20 @@ module UpcomingChanges
     Discourse
       .cache
       .fetch(current_statuses_cache_key) do
-        results =
-          DB.query(
-            <<~SQL,
+        results = DB.query(<<~SQL, status_changed: UpcomingChangeEvent.event_types[:status_changed])
           SELECT DISTINCT ON (upcoming_change_name)
             upcoming_change_name,
             created_at,
             event_data->>'new_value' AS new_value,
             (event_data->>'was_conditionally_displayed')::boolean AS was_conditionally_displayed,
+            -- Permanent events without a whats_new_at key predate What's New listing Beta changes.
             event_data->>'new_value' = 'permanent' AND
-              event_data->>'whats_new_from_beta' IS DISTINCT FROM 'true' AS legacy_permanent,
-            MIN(created_at) FILTER (WHERE event_data->>'new_value' IN (:whats_new_statuses))
-              OVER (PARTITION BY upcoming_change_name) AS first_whats_new_at
+              event_data->'whats_new_at' IS NULL AS legacy_permanent,
+            (event_data->>'whats_new_at')::timestamp AS whats_new_at
           FROM upcoming_change_events
           WHERE event_type = :status_changed
           ORDER BY upcoming_change_name, created_at DESC, id DESC
         SQL
-            status_changed: UpcomingChangeEvent.event_types[:status_changed],
-            whats_new_statuses: WHATS_NEW_STATUSES.map(&:to_s),
-          )
 
         results.each_with_object({}) do |result, statuses|
           statuses[result.upcoming_change_name] = {
@@ -611,7 +606,7 @@ module UpcomingChanges
             changed_at: result.created_at,
             was_conditionally_displayed: result.was_conditionally_displayed,
             legacy_permanent: result.legacy_permanent,
-            first_whats_new_at: result.first_whats_new_at,
+            whats_new_at: result.whats_new_at,
           }
         end
       end

@@ -186,6 +186,31 @@ module DiscourseUpdates
       response.body
     end
 
+    # The Permanent entries the daily notification covers. notify_at is when an
+    # entry became worth notifying about; unread_at is the date the What's New
+    # page uses for it, so an entry an admin already saw there is skipped.
+    def notifiable_feature_dates(new_features)
+      merge_new_features_with_upcoming_changes(new_features, permanent_only: true).map do |entry|
+        unread_at = latest_feature_unread_at([entry])
+        setting_name = entry[:upcoming_change_setting_name].to_s
+        permanent_at =
+          if setting_name.present? && SiteSetting.has_setting?(setting_name)
+            UpcomingChanges.current_statuses.dig(setting_name, :changed_at)
+          end
+        { notify_at: [unread_at, permanent_at].compact.max, unread_at: }
+      end
+    end
+
+    def unseen_notifiable_feature?(user_id, dates)
+      last_viewed = get_last_viewed_feature_date(user_id)
+      last_seen = new_features_last_seen(user_id)
+      # Compare whole seconds, since Redis stores these times as strings.
+      dates.any? do |date|
+        (last_viewed.nil? || date[:notify_at].to_i > last_viewed.to_i) &&
+          (last_seen.nil? || date[:unread_at].to_i > last_seen.to_i)
+      end
+    end
+
     def merge_new_features_with_upcoming_changes(new_features, permanent_only: false)
       upcoming_changes =
         if permanent_only
@@ -195,11 +220,12 @@ module DiscourseUpdates
         end
       changes_by_name = upcoming_changes.index_by { |change| change[:setting].to_s }
       statuses = changes_by_name.empty? ? {} : UpcomingChanges.current_statuses
-      if !permanent_only
-        # An entry must have a stable visibility date before an admin can mark it seen.
-        changes_by_name.select! do |setting_name, _change|
-          statuses.dig(setting_name, :first_whats_new_at)
-        end
+      # Wait for the transition to be recorded, so an admin can't see or be
+      # marked as having seen an entry before its date is known.
+      changes_by_name.select! do |setting_name, _change|
+        status = statuses[setting_name] || {}
+        next false if permanent_only && status[:status] != "permanent"
+        status[:legacy_permanent] || status[:whats_new_at]
       end
       linked_changes = Set.new
 
@@ -217,8 +243,8 @@ module DiscourseUpdates
         next if linked_changes.include?(setting_name)
 
         status = statuses[setting_name] || {}
-        date_key = permanent_only || status[:legacy_permanent] ? :changed_at : :first_whats_new_at
-        released_at = status[date_key] || Time.current
+        date_key = status[:legacy_permanent] ? :changed_at : :whats_new_at
+        released_at = status[date_key]
 
         new_features << {
           title: change[:humanized_name],
@@ -369,8 +395,8 @@ module DiscourseUpdates
           next created_at if setting_name.blank? || !SiteSetting.has_setting?(setting_name)
 
           # An authored entry can predate the site's first chance to see it.
-          first_visible_at = UpcomingChanges.current_statuses.dig(setting_name, :first_whats_new_at)
-          [created_at, first_visible_at].compact.max
+          visible_at = UpcomingChanges.current_statuses.dig(setting_name, :whats_new_at)
+          [created_at, visible_at].compact.max
         end
         .max
     end

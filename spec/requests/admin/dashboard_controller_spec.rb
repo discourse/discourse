@@ -1132,6 +1132,7 @@ RSpec.describe Admin::DashboardController do
                 upcoming_change_name: "enable_upload_debug_mode",
                 event_data: {
                   new_value: "beta",
+                  whats_new_at: Time.current.iso8601(6),
                 },
               },
               {
@@ -1139,6 +1140,7 @@ RSpec.describe Admin::DashboardController do
                 upcoming_change_name: "enable_badges",
                 event_data: {
                   new_value: "stable",
+                  whats_new_at: Time.current.iso8601(6),
                 },
               },
             ],
@@ -1191,6 +1193,7 @@ RSpec.describe Admin::DashboardController do
             event_data: {
               previous_value: "experimental",
               new_value: "beta",
+              whats_new_at: beta_at.iso8601(6),
             },
             created_at: beta_at,
           )

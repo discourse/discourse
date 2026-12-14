@@ -71,16 +71,10 @@ class Admin::DashboardController < Admin::StaffController
     new_features = DiscourseUpdates.merge_new_features_with_upcoming_changes(feed_items.dup)
 
     if current_user.admin?
-      most_recent_notifiable =
-        DiscourseUpdates.merge_new_features_with_upcoming_changes(
-          feed_items,
-          permanent_only: true,
-        ).first
-      if most_recent_notifiable
-        DiscourseUpdates.bump_last_viewed_feature_date(
-          current_user.id,
-          most_recent_notifiable[:created_at],
-        )
+      most_recent_notifiable_at =
+        DiscourseUpdates.notifiable_feature_dates(feed_items).map { |date| date[:notify_at] }.max
+      if most_recent_notifiable_at
+        DiscourseUpdates.bump_last_viewed_feature_date(current_user.id, most_recent_notifiable_at)
       end
     end
 

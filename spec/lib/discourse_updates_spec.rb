@@ -492,6 +492,44 @@ RSpec.describe DiscourseUpdates do
       end
     end
 
+    it "keeps an authored entry read when its change became Permanent before What's New listed Beta" do
+      freeze_time
+      authored_at = 1.week.ago
+      DiscourseUpdates.update_new_features(
+        [
+          {
+            title: "Upload debugging",
+            created_at: authored_at.iso8601,
+            upcoming_change_setting_name: "enable_upload_debug_mode",
+          },
+        ].to_json,
+      )
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          previous_value: "experimental",
+          new_value: "beta",
+        },
+        created_at: 5.days.ago,
+      )
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          previous_value: "beta",
+          new_value: "permanent",
+        },
+        created_at: 3.days.ago,
+      )
+      stub_whats_new_upcoming_changes!([{ setting: :enable_upload_debug_mode }])
+      UpcomingChanges.clear_caches!
+      Discourse.redis.set("new_features_last_seen_user_#{admin.id}", authored_at.iso8601)
+      DiscourseUpdates.refresh_latest_new_feature_created_at!
+
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
+    end
+
     it "marks an older authored entry as unseen when its upcoming change reaches Beta" do
       freeze_time
       authored_feature = {
@@ -510,6 +548,7 @@ RSpec.describe DiscourseUpdates do
         event_data: {
           previous_value: "experimental",
           new_value: "beta",
+          whats_new_at: beta_at.iso8601(6),
         },
         created_at: beta_at,
       )
@@ -657,6 +696,8 @@ RSpec.describe DiscourseUpdates do
             "previous_value" => "stable",
             "new_value" => new_value,
             "was_conditionally_displayed" => was_conditionally_displayed,
+            "whats_new_at" =>
+              UpcomingChanges::WHATS_NEW_STATUSES.include?(new_value.to_sym) ? Time.current : nil,
           }.compact,
         )
       end
@@ -754,7 +795,7 @@ RSpec.describe DiscourseUpdates do
         expect(feature[:released_at]).to eq_time(event_time)
       end
 
-      it "dates a generated entry from when the change first reached Beta" do
+      it "keeps a generated entry dated from Beta after the change becomes Permanent" do
         freeze_time
         beta_at = 5.days.ago
         UpcomingChangeEvent.create!(
@@ -763,6 +804,7 @@ RSpec.describe DiscourseUpdates do
           event_data: {
             "previous_value" => "experimental",
             "new_value" => "beta",
+            "whats_new_at" => beta_at.iso8601(6),
           },
           created_at: beta_at,
         )
@@ -772,7 +814,7 @@ RSpec.describe DiscourseUpdates do
           event_data: {
             "previous_value" => "beta",
             "new_value" => "permanent",
-            "whats_new_from_beta" => true,
+            "whats_new_at" => beta_at.iso8601(6),
           },
           created_at: 1.day.ago,
         )
@@ -782,14 +824,45 @@ RSpec.describe DiscourseUpdates do
         expect(feature_for_uc_setting(result)[:created_at]).to eq_time(beta_at)
       end
 
-      it "falls back to the current time for notifications when no matching event exists" do
+      it "waits for the Permanent transition to be recorded before generating a notification entry" do
         UpcomingChanges.stubs(:permanent_upcoming_changes).returns(permanent_upcoming_changes)
-        freeze_time do
-          result =
-            described_class.merge_new_features_with_upcoming_changes([], permanent_only: true)
+        UpcomingChangeEvent.create!(
+          event_type: :status_changed,
+          upcoming_change_name: "enable_upload_debug_mode",
+          event_data: {
+            "previous_value" => "experimental",
+            "new_value" => "beta",
+            "whats_new_at" => 1.week.ago.iso8601(6),
+          },
+          created_at: 1.week.ago,
+        )
 
-          expect(feature_for_uc_setting(result)[:created_at]).to eq_time(Time.zone.now)
-        end
+        result = described_class.merge_new_features_with_upcoming_changes([], permanent_only: true)
+
+        expect(result).to be_empty
+      end
+
+      it "dates a generated entry from the Permanent transition when an earlier Beta predates What's New listing it" do
+        freeze_time
+        UpcomingChangeEvent.create!(
+          event_type: :status_changed,
+          upcoming_change_name: "enable_upload_debug_mode",
+          event_data: {
+            "previous_value" => "experimental",
+            "new_value" => "beta",
+          },
+          created_at: 5.days.ago,
+        )
+        mock_upcoming_change_metadata(enable_upload_debug_mode: { status: :permanent })
+        UpcomingChanges::Action::TrackStatusChanges.call(
+          all_admins: [],
+          added_changes: [],
+          removed_changes: [],
+        )
+
+        result = described_class.merge_new_features_with_upcoming_changes([])
+
+        expect(feature_for_uc_setting(result)[:created_at]).to eq_time(Time.current)
       end
 
       it "waits for an eligible status before generating an entry" do
