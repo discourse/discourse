@@ -359,6 +359,36 @@ RSpec.describe Boards::Api::CardsController do
           expect(topic.reload.tags).to contain_exactly(urgent_tag)
         end
       end
+
+      it "rejects adding an older topic when the tagged destination is full" do
+        topic.update!(tags: [urgent_tag], bumped_at: 2.days.ago)
+        newer_topic =
+          Fabricate(:topic, category:, tags: [parent_tag, done_tag], bumped_at: 1.day.ago)
+        newer_card = col_done.cards.find_by!(topic: newer_topic)
+        sign_in(admin)
+
+        stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+          post "/boards/api/boards/#{board.id}/cards.json",
+               params: {
+                 card: {
+                   column_id: col_done.id,
+                   topic_id: topic.id,
+                 },
+               }
+        end
+
+        aggregate_failures do
+          expect(response.status).to eq(400)
+          expect(response.parsed_body["errors"]).to contain_exactly(
+            I18n.t(
+              "invalid_params",
+              message: I18n.t("boards.errors.topic_outside_column_retention_limit"),
+            ),
+          )
+          expect(board.cards).to contain_exactly(newer_card)
+          expect(topic.reload.tags).to contain_exactly(urgent_tag)
+        end
+      end
     end
 
     it "publishes a metadata-free update for a restricted topic card" do
@@ -1106,6 +1136,40 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
       expect(card.reload.column_id).to eq(col_done.id)
       expect(topic.reload.tags.map(&:name)).to include("done")
+    end
+
+    it "rejects moving an older topic when the tagged destination is full" do
+      SiteSetting.tagging_enabled = true
+      parent_tag = Fabricate(:tag)
+      Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [done_tag])
+      topic.update!(tags: [urgent_tag], bumped_at: 2.days.ago)
+      card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      newer_topic = Fabricate(:topic, category:, tags: [parent_tag, done_tag], bumped_at: 1.day.ago)
+      newer_card = Fabricate(:boards_topic_card, board:, column: col_done, topic: newer_topic)
+      board.update!(tag_ids: [parent_tag.id])
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+            params: {
+              card: {
+                column_id: col_done.id,
+              },
+            }
+      end
+
+      aggregate_failures do
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t(
+            "invalid_params",
+            message: I18n.t("boards.errors.topic_outside_column_retention_limit"),
+          ),
+        )
+        expect(card.reload.column).to eq(col_todo)
+        expect(col_done.cards).to contain_exactly(newer_card)
+        expect(topic.reload.tags).to contain_exactly(urgent_tag)
+      end
     end
 
     it "rejects a move that requires changing tags when the topic owner cannot tag topics" do

@@ -25,6 +25,14 @@ module Boards
       Topic.where(id: retained_topics.select(:id)).exists?(topic.id)
     end
 
+    def self.ensure_topic_retained_in_tagged_column!(topic:, column:)
+      return if column.tag_id.blank? || retains_topic_in_tagged_column?(topic:, column:)
+
+      raise Discourse::InvalidParameters.new(
+              I18n.t("boards.errors.topic_outside_column_retention_limit"),
+            )
+    end
+
     def self.backfill_board(board)
       return unless SiteSetting.boards_enabled?
 

@@ -9,6 +9,7 @@ module Boards
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
+      attribute :check_column_retention, :boolean, default: true
     end
 
     params do
@@ -159,6 +160,9 @@ module Boards
         raise Discourse::InvalidParameters.new(
                 I18n.t("boards.errors.topic_does_not_match_constraints"),
               )
+      end
+      if options.check_column_retention
+        TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
       end
     end
 

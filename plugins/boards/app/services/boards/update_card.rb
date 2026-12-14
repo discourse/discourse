@@ -10,6 +10,7 @@ module Boards
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
+      attribute :check_column_retention, :boolean, default: true
     end
 
     params do
@@ -226,6 +227,9 @@ module Boards
             tag_ids_to_add: options.topic_tag_ids_to_add,
             enforce_assignment: options.enforce_column_mutations,
           )
+          if options.check_column_retention
+            TopicSync.ensure_topic_retained_in_tagged_column!(topic: card.topic, column:)
+          end
         end
 
         card.save!

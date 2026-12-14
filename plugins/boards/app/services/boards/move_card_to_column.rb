@@ -188,6 +188,7 @@ module Boards
           topic_category_id: category_id,
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
           enforce_column_mutations: true,
+          check_column_retention: false,
         }
         result =
           if source_card
