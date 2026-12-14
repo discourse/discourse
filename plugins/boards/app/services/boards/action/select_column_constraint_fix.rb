@@ -94,6 +94,7 @@ module Boards
                    category,
                    submitted_tag_names,
                    requirement_tags: final_tag_names,
+                   category_restriction_tags: (new_tag_names if category&.id == topic.category_id),
                  )
             next
           end

@@ -403,6 +403,48 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when tag repair preserves an existing implicit parent outside the category's allowed tags" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:child_tag, :tag)
+      fab!(:parent_tag, :tag)
+      fab!(:repair_tag, :tag)
+      fab!(:child_group) { Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [child_tag]) }
+      fab!(:category) do
+        Fabricate(
+          :category,
+          allowed_tag_groups: [child_group.name],
+          allowed_tags: [repair_tag.name],
+          allow_global_tags: false,
+        )
+      end
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user, category:) }
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        DiscourseTagging.tag_topic_by_names(topic, acting_user.guardian, [child_tag.name])
+        board.update!(category_ids: [category.id], tag_ids: [repair_tag.id])
+      end
+
+      it "moves the card and adds the repair tag without losing the parent or changing category" do
+        expect(topic.reload.tags).to contain_exactly(child_tag, parent_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(category)
+        expect(topic.tags).to contain_exactly(child_tag, parent_tag, repair_tag)
+      end
+    end
+
     context "when the required destination category requires the board repair tag" do
       fab!(:acting_user, :trust_level_2)
       fab!(:topic) { Fabricate(:topic_with_op, user: acting_user) }
@@ -640,7 +682,10 @@ RSpec.describe Boards::MoveCardToColumn do
       end
 
       it "rolls back the new card when column tag reconciliation fails" do
-        expect(result).to fail_with_exception(Discourse::InvalidAccess)
+        expect(result).to fail_to_find_a_model(:card)
+        expect(result["result.model.card"]).to have_attributes(
+          exception: an_instance_of(Discourse::InvalidAccess),
+        )
         expect(destination.cards).to be_empty
         expect(topic.reload.tags).to contain_exactly(sibling_tag)
       end

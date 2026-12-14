@@ -8,6 +8,7 @@ module Boards
       attribute :constraint_fix
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
+      attribute :reconcile_topic_tags, :boolean, default: false
     end
 
     params do
@@ -92,7 +93,7 @@ module Boards
             )
           else
             (!board.has_constraints? || board.topic_matches?(topic)) &&
-              (column.tag_id.blank? || column.matches_topic?(topic))
+              TopicSync.retains_topic_in_column?(topic:, column:)
           end
 
         unless matches_destination
@@ -137,7 +138,7 @@ module Boards
       return true if options.topic_tag_ids_to_add.present? || options.topic_category_id.present?
       if column.tag_id.blank? && column.move_to_category_id.blank? &&
            column.move_to_assigned.blank? && column.move_to_status.blank?
-        return false
+        return options.reconcile_topic_tags && column.board.columns.exists?(tag_id: topic.tag_ids)
       end
       guardian.can_edit?(topic)
     end

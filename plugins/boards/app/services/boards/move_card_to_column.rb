@@ -192,7 +192,11 @@ module Boards
           if source_card
             UpdateCard.call(guardian:, params: params.merge(id: source_card.id), options:)
           else
-            CreateCard.call(guardian:, params: params.merge(topic_id: topic.id), options:)
+            CreateCard.call(
+              guardian:,
+              params: params.merge(topic_id: topic.id),
+              options: options.merge(reconcile_topic_tags: true),
+            )
           end
         result[:card] if result.success?
       end

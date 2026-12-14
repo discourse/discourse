@@ -8,6 +8,17 @@ module Boards
       column_tag_id.blank? || topic.visible?
     end
 
+    def self.retains_topic_in_column?(topic:, column:)
+      return retains_topic_in_tagged_column?(topic:, column:) if column.tag_id.present?
+      return true unless topic.visible?
+
+      column
+        .board
+        .columns
+        .where(tag_id: topic.tag_ids)
+        .none? { |tagged_column| retains_topic_in_tagged_column?(topic:, column: tagged_column) }
+    end
+
     def self.retains_topic_in_tagged_column?(topic:, column:)
       retained_topics = retained_column_topics(listable_board_topics(column.board), column)
       Topic.where(id: retained_topics.select(:id)).exists?(topic.id)

@@ -247,6 +247,28 @@ RSpec.describe Boards::Api::CardsController do
       expect(messages.first.data).to eq(reload_topic: true, client_id: "test-client")
     end
 
+    it "rejects the untagged column when a sibling owns the topic's required tag" do
+      SiteSetting.tagging_enabled = true
+      topic.tags = [done_tag]
+      board.update!(tag_ids: [done_tag.id])
+      card = Fabricate(:boards_topic_card, board:, column: col_done, topic:)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+             },
+           }
+
+      aggregate_failures do
+        expect(response.status).to eq(400)
+        expect(col_todo.cards.where(topic:)).to be_empty
+        expect(col_done.cards).to contain_exactly(card)
+      end
+    end
+
     context "when the board requires a parent of the destination column's tag" do
       fab!(:parent_tag, :tag)
       fab!(:child_tag_group) do
