@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { TrackedAsyncData } from "ember-async-data";
 import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import { makeArray } from "discourse/lib/helpers";
 import type A11yService from "discourse/services/a11y";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
@@ -147,7 +148,7 @@ export default class SelectHost {
   /**
    * Defers checks of the load context, so a reactive argument never writes state during render.
    */
-  watchLoadContext = modifier(() => {
+  watchLoadContext = helperFn((_named, on) => {
     const context = this.#init.args.loadContext ?? {};
     // Reading each entry subscribes the modifier to it, and an array's elements to an array
     // that changes in place.
@@ -162,7 +163,7 @@ export default class SelectHost {
         this.engine.reloadIfContextChanged();
       }
     });
-    return () => cancel(check);
+    on.cleanup(() => cancel(check));
   });
 
   #init: SelectHostInit;

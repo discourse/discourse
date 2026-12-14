@@ -3,6 +3,7 @@ import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select-list/presenter";
@@ -46,14 +47,14 @@ export default class DSelectListInteraction {
   });
 
   /** Clears surviving cursors after a cap, query or focus transition. */
-  watchCursor = modifier(() => {
+  watchCursor = helperFn((_named, on) => {
     const canSeed = this.canSeed;
     const check = schedule("afterRender", () => {
       if (!canSeed && !this.#destroyed) {
         this.#clearCursor();
       }
     });
-    return () => cancel(check);
+    on.cleanup(() => cancel(check));
   });
 
   #announcer: SelectAnnouncer;

@@ -9,7 +9,10 @@ import { bind } from "discourse/lib/decorators";
  * Whenever any autotracked state is changed, the cleanup function will be run, and your function
  * will be re-evaluated.
  *
- * @returns {typeof Helper} - A Helper subclass with cleanup logic.
+ * @template {object} [Named={}]
+ * @template [Return=void]
+ * @param {(named: Named, on: { cleanup: (fn: () => void) => void }) => Return} callback
+ * @returns {import("@glint/template").HelperLike<{ Args: { Named: Named }, Return: Return }>} - A Helper subclass with cleanup logic.
  */
 export default function helperFn(callback) {
   return class extends Helper {
