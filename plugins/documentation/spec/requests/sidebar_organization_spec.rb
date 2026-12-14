@@ -12,6 +12,7 @@ RSpec.describe "Documentation sidebar organization" do
   end
 
   it "saves optional empty sections on category creation" do
+    SiteSetting.documentation_enabled = false
     messages =
       MessageBus.track_publish("/categories") do
         post "/categories.json",
@@ -40,6 +41,10 @@ RSpec.describe "Documentation sidebar organization" do
   end
 
   it "rolls back category creation when the initial index is invalid" do
+    original_provider = SiteSetting.provider
+    SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+    SiteSetting.documentation_enabled = false
+
     expect {
       post "/categories.json",
            params: {
@@ -53,6 +58,25 @@ RSpec.describe "Documentation sidebar organization" do
            as: :json
     }.not_to change(Category, :count)
     expect(response).to have_http_status(:bad_request)
+    expect(SiteSetting.documentation_enabled).to be(false)
+  ensure
+    SiteSetting.provider = original_provider
+  end
+
+  it "prevents moderators from enabling Documentation through category creation" do
+    SiteSetting.documentation_enabled = false
+    SiteSetting.moderators_manage_categories = true
+    sign_in(Fabricate(:moderator))
+
+    post "/categories.json",
+         params: {
+           name: "Product guides",
+           category_type: "documentation",
+         },
+         as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(SiteSetting.documentation_enabled).to be(false)
   end
 
   it "requires an admin to set an initial index when creating a category" do
@@ -73,6 +97,7 @@ RSpec.describe "Documentation sidebar organization" do
   end
 
   it "adds eligible topics once when converting a category" do
+    SiteSetting.documentation_enabled = false
     Fabricate(:topic, category:, visible: false)
     params = {
       category_types: %w[discussion documentation],
@@ -84,9 +109,9 @@ RSpec.describe "Documentation sidebar organization" do
     2.times do
       put "/categories/#{category.id}.json", params: params
       expect(response).to be_successful
+      expect(category.reload.documentation_index.indexed_topic_ids).to eq([topic.id])
     end
-    expect(category.reload.documentation_index.sidebar_sections.size).to eq(1)
-    expect(category.documentation_index.indexed_topic_ids).to eq([topic.id])
+    expect(category.documentation_index.sidebar_sections.size).to eq(1)
   end
 
   it "keeps the original category when its topics exceed the sidebar capacity" do

@@ -10,6 +10,13 @@ module Documentation
 
         class << self
           def enable_plugin
+            return if plugin_enabled?
+
+            # A rollback restores the database but leaves the setting cached in this process.
+            ::Category.current_transaction.after_rollback do
+              SiteSetting.refresh!(refresh_theme_site_settings: false)
+              SiteSetting.notify_clients!(:documentation_enabled)
+            end
             SiteSetting.documentation_enabled = true
           end
 

@@ -1,4 +1,5 @@
 import { schedule } from "@ember/runloop";
+import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
@@ -24,6 +25,41 @@ export default {
     const siteSettings = container.lookup("service:site-settings");
 
     withPluginApi((api) => {
+      api.renderInOutlet(
+        "edit-category-type-settings",
+        DocCategoryIndexSettings
+      );
+      api.addSidebarPanel(DocCategorySidebarPanel);
+      api.registerValueTransformer("sidebar-panel", ({ value }) =>
+        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
+      );
+
+      if (!siteSettings.documentation_enabled) {
+        return;
+      }
+
+      // The legacy path is site-specific, so Rails resolves it outside the static route map.
+      const docsPath = container.lookup("service:site").docs_legacy_path;
+      if (docsPath) {
+        const legacyPaths = new Set([
+          getURL(`/${docsPath}`),
+          getURL("/knowledge-explorer"),
+        ]);
+        api.registerValueTransformer(
+          "full-page-refresh-on-navigation",
+          ({ value, context: { url } }) => {
+            if (value || !URL.canParse(url, window.location.origin)) {
+              return value;
+            }
+            const { origin, pathname } = new URL(url, window.location.origin);
+            return (
+              origin === window.location.origin &&
+              legacyPaths.has(pathname.replace(/\/$/, ""))
+            );
+          }
+        );
+      }
+
       const currentUser = api.getCurrentUser();
       if (currentUser?.admin) {
         api.setAdminPluginIcon("documentation", "folder");
@@ -83,15 +119,7 @@ export default {
       api.registerCategorySaveProperty("doc_index_topic_id");
       api.registerCategorySaveProperty("doc_index_revision");
       api.registerCategorySaveProperty("doc_index_sections");
-      api.renderInOutlet(
-        "edit-category-type-settings",
-        DocCategoryIndexSettings
-      );
       api.renderInOutlet("category-custom-settings", DocCategorySettingsForm);
-      api.addSidebarPanel(DocCategorySidebarPanel);
-      api.registerValueTransformer("sidebar-panel", ({ value }) =>
-        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
-      );
 
       api.registerBehaviorTransformer(
         "post-stream-update-from-json",

@@ -894,6 +894,18 @@ class Plugin::Instance
     asset_filters << blk
   end
 
+  # Initializers run on matching requests even when the plugin is disabled.
+  def load_assets_when_disabled(&condition)
+    @load_assets_when_disabled = condition
+  end
+
+  def assets_enabled?(request)
+    return true if enabled?
+    return false unless request && @load_assets_when_disabled && configurable?
+
+    @load_assets_when_disabled.call(request)
+  end
+
   # @option opts [String] :name
   # @option opts [String] :nativeName
   # @option opts [String] :fallbackLocale

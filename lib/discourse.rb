@@ -453,8 +453,8 @@ module Discourse
     plugins.select do |plugin|
       next if args[:include_official] == false && plugin.metadata.official?
       next if args[:include_unofficial] == false && !plugin.metadata.official?
-      next if !args[:include_disabled] && !plugin.enabled?
       next if args[:only] && !args[:only].include?(plugin.directory_name)
+      next if !args[:include_disabled] && !plugin.assets_enabled?(args[:request])
 
       true
     end
