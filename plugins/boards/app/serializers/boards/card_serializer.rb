@@ -14,6 +14,7 @@ module Boards
                :cooked_notes,
                :has_attachments,
                :attachments,
+               :attachment_markdown,
                :tag_ids,
                :tags,
                :topic_id,
@@ -33,6 +34,14 @@ module Boards
 
     def include_attachments?
       @options[:include_attachments] && object.floater?
+    end
+
+    def include_attachment_markdown?
+      include_attachments? && scope&.can_write_board?(object.board)
+    end
+
+    def attachment_markdown
+      object.attachments.map(&:to_markdown).join("\n\n")
     end
 
     def has_attachments

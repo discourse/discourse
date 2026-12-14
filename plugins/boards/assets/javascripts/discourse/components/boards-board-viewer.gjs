@@ -437,9 +437,6 @@ export default class BoardsBoardViewer extends Component {
     this.#bindPromotionListeners();
 
     const opts = { title: card.title };
-    if (card.notes) {
-      opts.body = card.notes;
-    }
 
     const tagNames = new Set();
     if (card.tags?.length) {
@@ -457,21 +454,34 @@ export default class BoardsBoardViewer extends Component {
 
     const categoryId =
       column.move_to_category_id || this.board.category_ids?.[0];
-    if (categoryId) {
-      try {
+    try {
+      if (categoryId) {
         opts.category = await Category.asyncFindById(categoryId);
         if (!opts.category) {
           this._cleanupPromotion();
           this.dialog.alert(i18n("boards.board.errors.category_unavailable"));
           return;
         }
-      } catch (error) {
-        this._cleanupPromotion();
-        popupAjaxError(error);
-        return;
       }
+
+      let body = card.notes;
+      if (card.has_attachments) {
+        const { card: details } = await ajax(
+          `/boards/api/boards/${this.board.id}/cards/${cardId}`
+        );
+        body = [details.notes, details.attachment_markdown]
+          .filter(Boolean)
+          .join("\n\n");
+      }
+      if (body) {
+        opts.body = body;
+      }
+
+      await this.composer.openNewTopic(opts);
+    } catch (error) {
+      this._cleanupPromotion();
+      popupAjaxError(error);
     }
-    this.composer.openNewTopic(opts);
   }
 
   // Column management actions

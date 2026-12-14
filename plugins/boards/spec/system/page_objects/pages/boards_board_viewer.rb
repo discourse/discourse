@@ -169,6 +169,12 @@ module PageObjects
         end
       end
 
+      def has_no_floater_card_in_column?(column_title, card_title)
+        within(find(".discourse-boards-column", text: /#{Regexp.escape(column_title)}/i)) do
+          has_no_css?(".discourse-boards-card--floater", text: card_title)
+        end
+      end
+
       def open_card_actions(card_title)
         find(".discourse-boards-card", text: card_title).right_click
         self
@@ -185,6 +191,14 @@ module PageObjects
         find(
           "[data-content][data-identifier='boards-card-actions'] .btn-transparent",
           text: I18n.t("js.edit"),
+        ).click
+        self
+      end
+
+      def click_new_topic_card_action
+        find(
+          "[data-content][data-identifier='boards-card-actions'] .btn-transparent",
+          text: I18n.t("js.boards.board.new_topic"),
         ).click
         self
       end

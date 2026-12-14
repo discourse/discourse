@@ -401,6 +401,44 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: true)
     end
 
+    it "lets the user preview card attachments before publishing the topic" do
+      SiteSetting.authorized_extensions = "png|pdf"
+      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
+      card =
+        Fabricate(
+          :boards_card,
+          board: result.board,
+          column: result.column("To Do"),
+          title: "Notes and files for the release",
+          notes: "Review these release materials before publishing.",
+        )
+      image = UploadCreator.new(file_from_fixtures("logo.png"), "logo.png").create_for(admin.id)
+      document =
+        UploadCreator.new(file_from_fixtures("small.pdf", "pdf"), "small.pdf").create_for(admin.id)
+      Fabricate(:upload_reference, target: card, upload: image)
+      Fabricate(:upload_reference, target: card, upload: document)
+      composer = PageObjects::Components::Composer.new
+      topic_page = PageObjects::Pages::Topic.new
+
+      sign_in(admin)
+      board_viewer.visit_board(result.board)
+      board_viewer.open_card_actions(card.title).click_new_topic_card_action
+
+      expect(composer.preview).to have_text(card.notes)
+      expect(composer.preview).to have_css("img", count: 1)
+      expect(composer.preview).to have_link(document.original_filename, count: 1)
+
+      composer.submit
+
+      expect(topic_page).to have_topic_title(card.title)
+      expect(topic_page.post_by_number(1)).to have_css("img[alt='logo.png']", count: 1)
+      expect(topic_page.post_by_number(1)).to have_link(document.original_filename, count: 1)
+
+      board_viewer.visit_board(result.board)
+      expect(board_viewer).to have_no_floater_card_in_column("To Do", card.title)
+      expect(board_viewer).to have_card_in_column("To Do", card.title)
+    end
+
     it "renders stored floater-card titles as text for read-only users" do
       payload =
         'Read this <img src="data:image/png;base64,invalid" onerror="document.body.dataset.boardsXss=\'executed\'">'

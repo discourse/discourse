@@ -190,6 +190,7 @@ RSpec.describe Boards::Api::CardsController do
           "image" => true,
         ),
       )
+      expect(response.parsed_body["card"]).not_to have_key("attachment_markdown")
     end
 
     it "enqueues notes processing when a floater is created with notes" do
@@ -1245,7 +1246,9 @@ RSpec.describe Boards::Api::CardsController do
       expect(card1.reload.position).to eq(0)
     end
 
-    it "promotes a floater card to a topic card" do
+    it "promotes a floater card and clears its attachment references without editing the topic" do
+      first_post = Fabricate(:post, topic:, user: writer)
+      original_raw = first_post.raw
       card =
         board.cards.create!(
           card_type: :floater,
@@ -1281,7 +1284,9 @@ RSpec.describe Boards::Api::CardsController do
       expect(card.title).to be_nil
       expect(card.notes).to be_nil
       expect(card.tag_ids).to eq([])
-      expect(card.attachments).to be_empty
+      expect(card.attachment_references).to be_empty
+      expect(first_post.reload.raw).to eq(original_raw)
+      expect(first_post.uploads).to be_empty
     end
 
     it "adopts the existing topic card when promotion races with topic sync insertion" do
