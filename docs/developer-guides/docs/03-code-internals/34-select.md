@@ -43,7 +43,7 @@ wrapping `<label>` does not name the control.
 A select follows its arguments: change one and the select shows the result. A few can't change,
 because the select is built around them. Render a new select instead:
 
-- `@kind`, `@identifier`, `@valueField` and `@normalizeKey`;
+- `@variant`, `@kind`, `@identifier`, `@valueField` and `@normalizeKey`;
 - whether `@load` is given;
 - which keys `@kindConfig` and `@kindTextWrappers` have, and which texts of its own a recipe adds
   in `@kindTexts`. Their values can change.

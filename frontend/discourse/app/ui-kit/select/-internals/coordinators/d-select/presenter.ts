@@ -114,6 +114,7 @@ export default class DSelectPresenter
   #isExpanded: () => boolean;
   #shouldRenderInModal: (modalForMobile: boolean) => boolean;
   #usesDirectFocus: () => boolean;
+  #variant: SelectVariant;
 
   /**
    * @param options - The engine, the component's arguments, and the open state the presenter reads.
@@ -126,11 +127,19 @@ export default class DSelectPresenter
     this.#isExpanded = options.isExpanded;
     this.#shouldRenderInModal = options.shouldRenderInModal;
     this.#usesDirectFocus = options.usesDirectFocus;
+    this.#variant = this.#variantArg;
   }
 
-  /** The trigger style; defaults to `typeahead`. */
+  /**
+   * The trigger style; defaults to `typeahead`. It decides which element holds focus and takes the
+   * keys, so it can't change once the select is created.
+   */
   get variant(): SelectVariant {
-    return this.#getArgs().variant ?? SELECT_VARIANTS.typeahead;
+    assert(
+      "DSelect: `@variant` can't change once the select is created. Render a new select instead.",
+      this.#variantArg === this.#variant
+    );
+    return this.#variant;
   }
 
   /** Whether the select is an item of the menu it sits in, opening its list beside the row. */
@@ -186,6 +195,10 @@ export default class DSelectPresenter
   /** Whether the search input lives in the panel rather than the trigger or nowhere. */
   get isPanelSearchable(): boolean {
     return !this.isTypeahead && !this.isStatic;
+  }
+
+  get #variantArg(): SelectVariant {
+    return this.#getArgs().variant ?? SELECT_VARIANTS.typeahead;
   }
 
   get #triggerIsControl(): boolean {
