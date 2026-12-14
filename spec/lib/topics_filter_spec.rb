@@ -902,6 +902,26 @@ RSpec.describe TopicsFilter do
         end
       end
 
+      describe "when slug generation is disabled" do
+        before { SiteSetting.slug_generation_method = "none" }
+
+        it "resolves manual category slugs and their stored forms" do
+          expected = [topic_in_category.id, topic_in_category_subcategory.id]
+
+          %w[manual café 東京・大阪 हिन्दी].each do |slug|
+            category.update!(slug: slug)
+
+            expect(filtered("category:#{slug}")).to contain_exactly(*expected)
+            expect(filtered("category:#{category.slug}")).to contain_exactly(*expected)
+          end
+        end
+
+        it "rejects encoded category separators" do
+          expect(filtered("category:category%2Ccategory2")).to be_empty
+          expect(filtered("category:category%3Acategory-subcategory")).to be_empty
+        end
+      end
+
       describe "when multiple categories have subcategories with the same name" do
         fab!(:category_subcategory) do
           Fabricate(:category, parent_category: category, name: "subcategory")
