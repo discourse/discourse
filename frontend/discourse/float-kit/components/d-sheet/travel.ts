@@ -472,9 +472,10 @@ export function executeSheetTravel(options: SmoothTravel) {
   filteredProgressValues.push(lastSample);
 
   const useLinearEasing = supportsLinearEasing();
-  const animationOptions = {
+  const animationOptions: KeyframeAnimationOptions = {
     duration,
     delay,
+    fill: "backwards",
     easing: createTravelEasing(filteredProgressValues, useLinearEasing),
   };
   // With linear() the easing curve supplies all intermediate samples.
@@ -570,8 +571,13 @@ export function executeSheetTravel(options: SmoothTravel) {
       };
 
       const progressReportLoop = (timestamp: number) => {
-        startTime ??= timestamp;
+        startTime ??= timestamp + delay;
         const frameIndex = Math.floor(timestamp - startTime);
+
+        if (frameIndex < 0) {
+          lifecycle.requestFrame(progressReportLoop);
+          return;
+        }
 
         if (frameIndex >= progressValuesArray.length) {
           const finalSegment: Segment = [destinationDetent, destinationDetent];

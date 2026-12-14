@@ -132,6 +132,37 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     }
   );
 
+  test("delayed travel holds the initial position and defers progress", function (assert) {
+    const frames = stubAnimationFrames();
+    const animate = sinon.stub().returns(new FakeAnimation());
+    const onTravel = sinon.spy();
+    const setSegment = sinon.spy();
+    const cancel = startSmoothTravel({
+      animationConfig: { delay: 50, duration: 10, easing: "linear" },
+      contentWrapper: {
+        animate,
+        getBoundingClientRect: () => ({ left: 0, top: 60 }),
+      },
+      onTravel,
+      setSegment,
+    });
+
+    frames.flush(0, 1, 2, 20);
+    const [, timing] = animate.firstCall.args;
+    assert.strictEqual(timing.delay, 50);
+    assert.strictEqual(
+      timing.fill,
+      "backwards",
+      "the content stays at its origin"
+    );
+    assert.false(onTravel.called, "no progress during the delay");
+    assert.false(setSegment.called, "the current detent stays active");
+
+    frames.flush(70);
+    assert.true(setSegment.calledOnceWithExactly([1, 1]));
+    cancel();
+  });
+
   test("smooth travel positions the scroll container once", function (assert) {
     const frames = stubAnimationFrames();
     const scrollCalls = [];
