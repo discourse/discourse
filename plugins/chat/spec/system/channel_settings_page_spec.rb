@@ -99,7 +99,7 @@ RSpec.describe "Channel - Info - Settings page" do
       expect(form).to have_no_field_with_name("threading_enabled")
       expect(page).to have_no_css(".archive-btn, .close-btn, .open-btn")
 
-      form.field("name").fill_in(with: "Renamed channel")
+      form.field("name").fill_in("Renamed channel")
       form.submit
 
       expect(toasts).to have_success(I18n.t("js.saved"))
