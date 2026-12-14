@@ -96,9 +96,11 @@ module Discourse
     config.yjit = GlobalSetting.yjit_enabled
 
     # Prefer system binary zoneinfo files over tzinfo-data's Ruby files so
-    # Rails' TZInfo.eager_load! does not compile them into Ruby bytecode.
+    # Rails' TZInfo.eager_load! does not compile canonical zones into bytecode,
+    # while preserving legacy aliases via tzinfo-data fallback.
     begin
-      TZInfo::DataSource.set(:zoneinfo)
+      require_relative "../lib/discourse_tzinfo_data_source"
+      TZInfo::DataSource.set(DiscourseTzinfoDataSource.new)
     rescue TZInfo::DataSources::ZoneinfoDirectoryNotFound
       # Fall back to tzinfo-data on systems without system zoneinfo.
     end
