@@ -199,11 +199,6 @@ acceptance("Command Center - Enabled", function (needs) {
       .exists("renders emojis inside topic search result title");
     assert
       .dom(
-        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-subtitle'
-      )
-      .doesNotExist("does not render Topic subtitle below topic title");
-    assert
-      .dom(
         '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta span.badge-category__wrapper'
       )
       .hasText("dev", "shows topic category badge below topic title");

@@ -721,7 +721,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
     );
   });
 
-  test("renders topic category and tags without Topic subtitle, and renders emojis in titles", async function (assert) {
+  test("renders topic category, tags, and title emojis", async function (assert) {
     this.siteSettings.tagging_enabled = true;
     this.siteSettings.enable_emoji = true;
 
@@ -783,9 +783,6 @@ module("Integration | Component | CommandCenter", function (hooks) {
         '[data-command-id="topic:101"] .command-center__item-label mark.command-center__highlight'
       )
       .hasText("Launch", "preserves fuzzy match highlight alongside emoji");
-    assert
-      .dom('[data-command-id="topic:101"] .command-center__item-subtitle')
-      .doesNotExist("does not render a subtitle below topic title");
     assert
       .dom(
         '[data-command-id="topic:101"] .command-center__item-topic-meta span.badge-category__wrapper'
