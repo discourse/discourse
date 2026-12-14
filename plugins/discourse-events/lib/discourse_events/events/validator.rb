@@ -154,10 +154,12 @@ module DiscourseEvents
       private
 
       def validate_event_removal
-        return if !@post.persisted? || !@post.acting_user
+        return if !SiteSetting.discourse_events_enabled || !@post.persisted? || !@post.acting_user
 
         event = Event.find_by(id: @post.id)
         return if !event
+
+        event.post = @post
         return if @post.acting_user.guardian.can_act_on_discourse_post_event?(event)
 
         add_error("acting_user_not_allowed_to_act_on_this_event")
