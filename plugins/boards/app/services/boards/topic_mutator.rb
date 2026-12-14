@@ -16,7 +16,7 @@ module Boards
     end
 
     def self.apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
-      category_id = column.move_to_category_id || category_id
+      category_id ||= column.move_to_category_id
       if category_id.blank? || topic.category_id == category_id
         move_topic_tags(topic, column, guardian, tag_ids_to_add:)
         return

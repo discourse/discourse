@@ -93,6 +93,26 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       end
     end
 
+    context "when the alphabetically first repair tag's parent conflicts with an existing tag" do
+      fab!(:existing_tag, :tag)
+      fab!(:parent_tag, :tag)
+      fab!(:dependent_tag) { Fabricate(:tag, name: "a-dependent") }
+      fab!(:eligible_tag) { Fabricate(:tag, name: "b-eligible") }
+      fab!(:exclusive_group) do
+        Fabricate(:tag_group, tags: [existing_tag, parent_tag], one_per_topic: true)
+      end
+      fab!(:dependent_group) do
+        Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [dependent_tag])
+      end
+      fab!(:topic) { Fabricate(:topic, tags: [existing_tag]) }
+
+      let(:tags_needed) { [dependent_tag.name, eligible_tag.name] }
+
+      it "selects the tag that can be added alongside the topic's existing tag" do
+        expect(fix).to eq("tag_ids" => [eligible_tag.id])
+      end
+    end
+
     context "when the target category restricts the available tags" do
       fab!(:allowed_tag) { Fabricate(:tag, name: "b-allowed") }
       fab!(:other_tag) { Fabricate(:tag, name: "a-other") }

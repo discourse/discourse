@@ -168,6 +168,27 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the column's configured category conflicts with the board's allowed category" do
+      fab!(:configured_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        board.update!(category_ids: [topic.category_id])
+        destination.update!(move_to_category: configured_category)
+      end
+
+      it "moves the existing card and keeps the topic in its board-compatible category" do
+        original_category_id = topic.category_id
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category_id).to eq(original_category_id)
+      end
+    end
+
     context "when the first category offered for a category-only fix requires more tags" do
       fab!(:acting_user, :trust_level_2)
       fab!(:existing_tag, :tag)
@@ -515,13 +536,15 @@ RSpec.describe Boards::MoveCardToColumn do
 
     context "when repairing a card already in the destination would hide its topic" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:required_tag, :tag)
       fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
 
       let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
 
       before do
+        SiteSetting.tagging_enabled = true
         SiteSetting.suppress_secured_categories_from_admin = true
-        board.update!(category_ids: [topic.category_id])
+        board.update!(category_ids: [private_category.id], tag_ids: [required_tag.id])
         destination.update!(move_to_category: private_category)
       end
 
@@ -532,6 +555,7 @@ RSpec.describe Boards::MoveCardToColumn do
         aggregate_failures do
           expect(result).to fail_a_policy(:can_see_topic)
           expect(topic.reload.category_id).to eq(original_category_id)
+          expect(topic.tags).to be_empty
           expect(destination.cards.sole).to eq(card)
           expect(card.reload.position).to eq(original_position)
           expect(Boards::CardHistory.where(card:)).to be_empty

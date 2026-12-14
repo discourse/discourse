@@ -61,15 +61,23 @@ module Boards
             .sort_by(&:name)
             .find do |candidate|
               final_tag_ids = column_tag_ids | [candidate.id]
-              parent_tag_ids = DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values
-              next false if sibling_tags.keys.intersect?(parent_tag_ids.flatten)
+              parent_tag_ids =
+                DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
+              next false if sibling_tags.keys.intersect?(parent_tag_ids)
 
-              DiscourseTagging.validate_category_tags(
-                guardian,
-                topic.dup,
-                category,
-                column_tag_names | [candidate.name],
-              )
+              tag_names = column_tag_names | [candidate.name]
+              if parent_tag_ids.present?
+                final_tag_names = tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
+                conflicts =
+                  DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
+                    nil,
+                    category,
+                    final_tag_names,
+                  )
+                next false if conflicts.present?
+              end
+
+              DiscourseTagging.validate_category_tags(guardian, topic.dup, category, tag_names)
             end
         next unless tag
 

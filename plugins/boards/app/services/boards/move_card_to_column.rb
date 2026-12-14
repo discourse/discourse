@@ -90,7 +90,8 @@ module Boards
     end
 
     def lock_board(board:)
-      board.lock!
+      # Topic sync must be able to check the board's foreign key while it holds card locks.
+      board.lock!("FOR NO KEY UPDATE")
     end
 
     def fetch_column(board:, params:)
@@ -179,10 +180,12 @@ module Boards
         source_card
       else
         params = { board_id: board.id, column_id: column.id }
-        category_id = column.move_to_category_id || constraint_fix["category_id"]
+        category_id = constraint_fix["category_id"]
+        category_id ||= column.move_to_category_id if topic &&
+          topic.category_id != column.move_to_category_id
         # Repairing the topic after placement lets topic sync keep the moved card.
         options = {
-          topic_category_id: (category_id if topic && topic.category_id != category_id),
+          topic_category_id: category_id,
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
         }
         result =
@@ -202,7 +205,7 @@ module Boards
     def reconcile_topic_placement?(source_card:, card:, topic:, column:, constraint_fix:)
       return if source_card && source_card.column_id != card.column_id
 
-      category_id = column.move_to_category_id || constraint_fix["category_id"]
+      category_id = constraint_fix["category_id"] || column.move_to_category_id
       return true if constraint_fix.present? && category_id && category_id != topic.category_id
 
       tag_ids =
