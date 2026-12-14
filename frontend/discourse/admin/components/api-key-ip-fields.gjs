@@ -25,6 +25,7 @@ const ApiKeyIpFields = <template>
       </@form.Alert>
     {{/if}}
     <@form.Field
+      @disabled={{@disabled}}
       @format="large"
       @name="ipMode"
       @showTitle={{not @editing}}
@@ -59,6 +60,7 @@ const ApiKeyIpFields = <template>
     {{/if}}
     {{#if (includesCustomIps @data.ipMode)}}
       <@form.Field
+        @disabled={{@disabled}}
         @format="full"
         @name="ipAddresses"
         @title={{i18n "admin.api.allowed_ips"}}
@@ -69,6 +71,7 @@ const ApiKeyIpFields = <template>
         <field.Control>
           <IpAddressList
             @ariaDescribedby={{field.describedBy}}
+            @disabled={{field.disabled}}
             @id={{field.id}}
             @onChange={{field.set}}
             @showInlineError={{not field.error}}

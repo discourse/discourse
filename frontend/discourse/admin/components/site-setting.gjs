@@ -510,13 +510,17 @@ export default class SiteSettingComponent extends Component {
       return;
     }
 
-    for (const setting of dirtySettings) {
-      if (!setting.requiresConfirmation) {
-        continue;
-      }
+    const values = new Map(
+      dirtySettings.map((setting) => [setting, setting.pendingValue])
+    );
 
-      const confirm =
-        await this.siteSettingChangeTracker.confirmChanges(setting);
+    for (const setting of dirtySettings.filter(
+      (item) => item.requiresConfirmation
+    )) {
+      const confirm = await this.siteSettingChangeTracker.confirmChanges(
+        setting,
+        values.get(setting)
+      );
 
       if (!confirm) {
         return;
@@ -525,23 +529,26 @@ export default class SiteSettingComponent extends Component {
 
     for (const setting of dirtySettings) {
       if (setting.affectsExistingUsers) {
-        await this.siteSettingChangeTracker.configureBackfill(setting);
+        await this.siteSettingChangeTracker.configureBackfill(
+          setting,
+          values.get(setting)
+        );
       }
     }
 
-    await this.save(dirtySettings);
+    await this.save(dirtySettings, values);
   }
 
   @action
-  async save(settings = [this.setting]) {
+  async save(settings, values) {
     settings.forEach((setting) => (setting.isSaving = true));
 
     try {
-      await this._save(settings);
+      await this._save(settings, values);
 
       const refreshParams = {};
       settings.forEach((setting) => {
-        setting.commit();
+        setting.commit(values.get(setting));
 
         if (setting.requiresReload) {
           refreshParams[setting.setting] = setting.value;
@@ -670,18 +677,18 @@ export default class SiteSettingComponent extends Component {
     }
   }
 
-  _save(settings) {
+  _save(settings, values) {
     if (settings.length === 1) {
-      const setting = settings[0].buffered;
-      return SiteSetting.update(setting.get("setting"), setting.get("value"), {
-        updateExistingUsers: settings[0].updateExistingUsers,
+      const [setting] = settings;
+      return SiteSetting.update(setting.setting, values.get(setting), {
+        updateExistingUsers: setting.updateExistingUsers,
       });
     }
 
     const params = {};
     settings.forEach((setting) => {
-      params[setting.buffered.get("setting")] = {
-        value: setting.buffered.get("value"),
+      params[setting.setting] = {
+        value: values.get(setting),
         backfill: !!setting.updateExistingUsers,
       };
     });

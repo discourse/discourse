@@ -36,6 +36,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
 
   @tracked editingDescription = false;
   @tracked ipForm = null;
+  @tracked savingIpAccess = false;
 
   newDescription = "";
 
@@ -116,11 +117,12 @@ export default class AdminConfigAreasApiKeysShow extends Component {
 
   @action
   async saveIpAccess(data) {
-    if (this.isIpAccessUnchanged(data)) {
+    if (this.savingIpAccess || this.isIpAccessUnchanged(data)) {
       return;
     }
 
     const key = this.args.apiKey;
+    const allowedIps = [...allowedIpsFor(data)];
     const access = ipAccess(data, key.default_allowed_ips);
     const previous = key.allowed_ips_invalid
       ? "blocked"
@@ -131,19 +133,20 @@ export default class AdminConfigAreasApiKeysShow extends Component {
     } else if (data.ipMode === "site" && this.ipForm.ipAddresses.length) {
       confirmation = "site";
     }
-    if (confirmation) {
-      const confirmed = await this.dialog.confirm({
-        message: i18n(`admin.api.ip.confirm_${confirmation}`),
-        confirmButtonLabel: `admin.api.ip.save_${confirmation}`,
-        confirmButtonClass: "btn-danger",
-      });
-      if (!confirmed) {
-        return;
-      }
-    }
-
+    this.savingIpAccess = true;
     try {
-      await key.save({ allowed_ips: allowedIpsFor(data) });
+      if (confirmation) {
+        const confirmed = await this.dialog.confirm({
+          message: i18n(`admin.api.ip.confirm_${confirmation}`),
+          confirmButtonLabel: `admin.api.ip.save_${confirmation}`,
+          confirmButtonClass: "btn-danger",
+        });
+        if (!confirmed) {
+          return;
+        }
+      }
+
+      await key.save({ allowed_ips: allowedIps });
       this.cancelIpEdit();
       this.toasts.success({
         duration: "short",
@@ -151,6 +154,8 @@ export default class AdminConfigAreasApiKeysShow extends Component {
       });
     } catch (error) {
       popupAjaxError(error);
+    } finally {
+      this.savingIpAccess = false;
     }
   }
 
@@ -253,6 +258,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
               @data={{data}}
               @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
               @defaults={{@apiKey.default_allowed_ips}}
+              @disabled={{this.savingIpAccess}}
               @editing={{true}}
               @form={{form}}
               @invalid={{@apiKey.allowed_ips_invalid}}
@@ -265,6 +271,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
               <form.Button
                 class="btn-default"
                 @action={{this.cancelIpEdit}}
+                @disabled={{this.savingIpAccess}}
                 @label="admin.api_keys.cancel"
               />
             </form.Actions>

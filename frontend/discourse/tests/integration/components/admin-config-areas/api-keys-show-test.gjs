@@ -1,4 +1,4 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ApiKeysShow from "discourse/admin/components/admin-config-areas/api-keys-show";
@@ -136,6 +136,40 @@ module(
         ["192.0.2.41", "default"],
         "keeps both sources"
       );
+    });
+
+    test("disables edits and cancellation while the IP policy saves", async function (assert) {
+      let pending;
+      pretender.put(
+        "/admin/api/keys/34",
+        (request) => {
+          pending = request;
+          return response({
+            key: { ...this.key, allowed_ips: ["192.0.2.41"] },
+          });
+        },
+        true
+      );
+
+      await this.renderKey();
+      await click(EDIT);
+      await formKit().field("ipMode").select("only");
+      await fillIn(ADDRESS, "192.0.2.41");
+      const saving = click(SAVE);
+      await waitUntil(() => pending);
+
+      try {
+        assert.dom(`${ROW} select`).isDisabled("cannot change the access mode");
+        assert.dom(ADDRESS).isDisabled("cannot change addresses");
+        assert
+          .dom(`${ROW} .form-kit__actions button[type='button']`)
+          .isDisabled("cannot cancel the pending edit");
+      } finally {
+        pretender.resolve(pending);
+        await saving;
+      }
+
+      assert.dom(EDIT).exists("the editor closes once the save completes");
     });
 
     test("previews and confirms a reset to a restricted default", async function (assert) {

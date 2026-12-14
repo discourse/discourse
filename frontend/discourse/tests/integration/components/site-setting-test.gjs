@@ -2,9 +2,11 @@ import { getOwner } from "@ember/owner";
 import {
   click,
   fillIn,
+  find,
   render,
   settled,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -1682,6 +1684,56 @@ module(
         "saves an empty wire string"
       );
     });
+
+    for (const [mode, selector] of [
+      ["inline", ".setting-controls__ok"],
+      ["bulk", ".d-floating-control-bar .btn-primary"],
+    ]) {
+      test(`${mode} save submits the allowlist that was confirmed and keeps later edits`, async function (assert) {
+        let pending;
+        pretender.get(
+          "/admin/api/keys.json",
+          (request) => {
+            pending = request;
+            return response({ total_keys_using_default: 2 });
+          },
+          true
+        );
+        let submitted;
+        if (mode === "bulk") {
+          pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+            submitted = new URLSearchParams(request.requestBody).get(
+              "settings[api_key_default_allowed_ips][value]"
+            );
+            return response({ success: "OK" });
+          });
+        }
+
+        await click(".ip-address-list__remove");
+        const saving = click(selector);
+        await waitUntil(() => pending);
+        try {
+          find(".ip-address-list__remove").click();
+          await waitUntil(() => !find(".ip-address-list__remove"));
+        } finally {
+          pretender.resolve(pending);
+          await saving;
+        }
+
+        assert.true(this.alert.calledOnce, "asks about the submitted policy");
+        assert.strictEqual(
+          mode === "inline" ? this.body.api_key_default_allowed_ips : submitted,
+          "::/0",
+          "writes the confirmed nonempty list"
+        );
+        assert
+          .dom(".ip-address-list__item")
+          .doesNotExist("keeps the newer empty draft visible");
+        assert
+          .dom(".setting-controls__ok")
+          .exists("the newer draft can still be saved separately");
+      });
+    }
 
     test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {
       await fillIn(".ip-address-list__input", "bogus");
