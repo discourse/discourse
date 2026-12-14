@@ -5,6 +5,7 @@ import { getOwner } from "@ember/owner";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { emojiReplacementRegex } from "pretty-text/emoji";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
@@ -40,6 +41,23 @@ const ASYNC_DEBOUNCE_DELAY = 100;
 const ORDER_LOCK_DELAY = 200;
 const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
 const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
+const EMOJI_EMOTICON_PREFIX_REGEX = /^:[^\s:]+/;
+
+let emojiUnicodePrefixRegex;
+
+function getEmojiUnicodePrefixRegex() {
+  emojiUnicodePrefixRegex ??= new RegExp(`^(?:${emojiReplacementRegex})`);
+  return emojiUnicodePrefixRegex;
+}
+
+function matchEmojiSourceLength(escapedFull, pos) {
+  const slice = escapedFull.slice(pos);
+  const match =
+    slice.match(getEmojiUnicodePrefixRegex()) ||
+    slice.match(EMOJI_SHORTCODE_PREFIX_REGEX) ||
+    slice.match(EMOJI_EMOTICON_PREFIX_REGEX);
+  return match ? match[0].length : 0;
+}
 
 function splitShortcutSequence(shortcut) {
   return shortcut ? shortcut.split(/\s+/).filter(Boolean) : [];
@@ -145,12 +163,22 @@ function renderHighlightedEmojiLabel(labelSegments) {
     }
 
     if (i % 2 === 1) {
-      const shortcodeMatch = escapedFull
-        .slice(pos)
-        .match(EMOJI_SHORTCODE_PREFIX_REGEX);
-      let nextPos = shortcodeMatch ? pos + shortcodeMatch[0].length : -1;
+      let spanStart = pos;
+      let spanLength = matchEmojiSourceLength(escapedFull, spanStart);
 
-      if (nextPos === -1) {
+      while (
+        spanLength > 0 &&
+        emojiUnescape(escapedFull.slice(spanStart, spanStart + spanLength)) ===
+          ""
+      ) {
+        spanStart += spanLength;
+        spanLength = matchEmojiSourceLength(escapedFull, spanStart);
+      }
+
+      let nextPos;
+      if (spanLength > 0) {
+        nextPos = spanStart + spanLength;
+      } else {
         let nextPlain = "";
         for (let j = i + 1; j < tokens.length; j += 2) {
           if (tokens[j]) {
@@ -159,7 +187,7 @@ function renderHighlightedEmojiLabel(labelSegments) {
           }
         }
         nextPos = nextPlain
-          ? escapedFull.indexOf(nextPlain, pos + 1)
+          ? escapedFull.indexOf(nextPlain, spanStart + 1)
           : escapedFull.length;
         if (nextPos === -1) {
           nextPos = escapedFull.length;
@@ -167,7 +195,7 @@ function renderHighlightedEmojiLabel(labelSegments) {
       }
 
       let highlighted = false;
-      for (let k = pos; k < nextPos; k++) {
+      for (let k = spanStart; k < nextPos; k++) {
         if (isMatch[k]) {
           highlighted = true;
           break;
@@ -178,9 +206,7 @@ function renderHighlightedEmojiLabel(labelSegments) {
         ? `<mark class="command-center__highlight">${token}</mark>`
         : token;
 
-      if (shortcodeMatch || !(i + 1 < tokens.length && !tokens[i + 1])) {
-        pos = nextPos;
-      }
+      pos = nextPos;
       continue;
     }
 

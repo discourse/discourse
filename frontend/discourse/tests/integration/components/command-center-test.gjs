@@ -724,6 +724,7 @@ module("Integration | Component | CommandCenter", function (hooks) {
   test("renders topic category, tags, and title emojis", async function (assert) {
     this.siteSettings.tagging_enabled = true;
     this.siteSettings.enable_emoji = true;
+    this.siteSettings.enable_inline_emoji_translation = true;
 
     registerCommandCenterProvider({
       id: "topic-meta-and-emojis",
@@ -766,6 +767,14 @@ module("Integration | Component | CommandCenter", function (hooks) {
             url: "/t/xss-guide/103",
             topic: { category: null, tags: [] },
           },
+          {
+            id: "topic:104",
+            label: "Launch 🎉:rocket: update",
+            group: "topics",
+            modes: ["default"],
+            url: "/t/launch-adjacent-emoji/104",
+            topic: { category: null, tags: [] },
+          },
         ];
       },
     });
@@ -804,6 +813,27 @@ module("Integration | Component | CommandCenter", function (hooks) {
       )
       .exists(
         "keeps shortcode emoji intact and highlighted when query matches inside shortcode"
+      );
+
+    await fillIn(".command-center__input", "rocket");
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label img.emoji[alt="tada"]'
+      )
+      .exists("renders adjacent Unicode emoji alongside shortcode emoji");
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label mark.command-center__highlight img.emoji[alt="tada"]'
+      )
+      .doesNotExist(
+        "does not highlight adjacent Unicode emoji when only neighboring shortcode matched"
+      );
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label mark.command-center__highlight img.emoji[alt="rocket"]'
+      )
+      .exists(
+        "highlights only the matching shortcode emoji in adjacent emoji sequence"
       );
 
     await fillIn(".command-center__input", "private");
