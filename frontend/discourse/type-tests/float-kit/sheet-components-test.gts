@@ -23,6 +23,19 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
       </stack.Content>
     </DStack>
 
+    <DSheet.Scroll.Root as |scroll|>
+      <DSheet.Scroll.Trigger
+        @action={{hash type="scroll-by" progress=0.5}}
+        @asChild={{true}}
+        @controller={{scroll}}
+        as |trigger|
+      >
+        {{#if trigger}}
+          <button type="button" {{on "click" trigger.handlePress}}>More</button>
+        {{/if}}
+      </DSheet.Scroll.Trigger>
+    </DSheet.Scroll.Root>
+
     <DSheet.Root as |sheet|>
       <DSheet.View @detents="50vh" @sheet={{sheet}} as |view|>
         <view.Backdrop @themeColorDimming="auto" />
