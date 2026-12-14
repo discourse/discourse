@@ -1,0 +1,41 @@
+import type { TOC } from "@ember/component/template-only";
+import DCard from "discourse/float-kit/components/d-card";
+import DSheet from "discourse/float-kit/components/d-sheet";
+import DStack from "discourse/float-kit/components/d-stack";
+
+const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
+  <template>
+    <DCard @onPresentedChange={{@onChange}} @presented={{true}} as |card|>
+      <card.Trigger>Open</card.Trigger>
+      <card.Content as |content|>
+        <content.Trigger @action="dismiss">Close</content.Trigger>
+      </card.Content>
+    </DCard>
+
+    <DStack as |stack|>
+      <stack.Content as |parent|>
+        <parent.Stack as |child|>
+          <child.Trigger>Next</child.Trigger>
+          <child.Content as |content|>
+            <content.Trigger @action="dismiss">Back</content.Trigger>
+          </child.Content>
+        </parent.Stack>
+      </stack.Content>
+    </DStack>
+
+    <DSheet.Root as |sheet|>
+      <DSheet.View @detents="50vh" @sheet={{sheet}} as |view|>
+        <view.Backdrop @themeColorDimming="auto" />
+        <view.Content as |Content|>
+          <Content>
+            <DSheet.Handle
+              @action={{hash type="step" detent=1}}
+              @sheet={{sheet}}
+            />
+          </Content>
+        </view.Content>
+      </DSheet.View>
+    </DSheet.Root>
+  </template>;
+
+export default Positives;

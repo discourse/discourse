@@ -1,11 +1,35 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
+import {
+  type BehaviorHandler,
+  processBehavior,
+} from "discourse/float-kit/lib/behavior-handler";
+import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store";
+import type { OutletArgs } from "./types.ts";
 
-export default class SheetActionBase extends Component {
-  @service sheetLayerStore;
+type SheetAction = "present" | "dismiss" | "step";
 
-  handleClick = (event) => {
+interface ActionArgs extends Partial<OutletArgs> {
+  /** Target a sheet root by its public component ID. */
+  forComponent?: string;
+  /** Present, dismiss, or move to the requested detent. */
+  action?:
+    | SheetAction
+    | { type: SheetAction; detent?: number; direction?: "up" | "down" };
+  /** Override focus or action handling for a press. */
+  onPress?: BehaviorHandler<"forceFocus" | "runAction", MouseEvent>;
+  /** Called after the press has been handled. */
+  onClick?: (event: MouseEvent) => void;
+}
+
+export default class SheetActionBase extends Component<{
+  Element: HTMLButtonElement | HTMLAnchorElement;
+  Args: ActionArgs;
+  Blocks: { default: [] };
+}> {
+  @service declare sheetLayerStore: SheetLayerStore;
+
+  handleClick = (event: MouseEvent) => {
     const behavior = processBehavior({
       nativeEvent: event,
       defaultBehavior: { forceFocus: true, runAction: true },
@@ -13,7 +37,9 @@ export default class SheetActionBase extends Component {
     });
 
     if (behavior.forceFocus) {
-      event.currentTarget?.focus({ preventScroll: true });
+      (event.currentTarget as HTMLElement | null)?.focus({
+        preventScroll: true,
+      });
     }
 
     if (behavior.runAction) {
@@ -51,6 +77,7 @@ export default class SheetActionBase extends Component {
     return this.sheet?.id;
   }
 
+  executeAction(event?: MouseEvent): void;
   executeAction() {
     if (this.actionType === "dismiss") {
       if (this.root) {
@@ -64,7 +91,10 @@ export default class SheetActionBase extends Component {
   }
 
   #step() {
-    const { detent, direction } = this.args.action ?? {};
+    const { detent, direction } = (this.args.action ?? {}) as {
+      detent?: number;
+      direction?: string;
+    };
     if (detent != null) {
       this.sheet?.stepToDetent(detent);
     } else if (direction === "down") {

@@ -1,0 +1,18 @@
+import type { TOC } from "@ember/component/template-only";
+import DCard from "discourse/float-kit/components/d-card";
+import DSheet from "discourse/float-kit/components/d-sheet";
+
+const Negatives: TOC<{ Args: { onChange: (id: string) => void } }> = <template>
+  {{! @glint-expect-error - presentation changes report a boolean }}
+  <DCard @onPresentedChange={{@onChange}} @presented={{true}} />
+
+  {{! @glint-expect-error - a view requires a controller from a sheet root }}
+  <DSheet.View />
+
+  <DCard as |card|>
+    {{! @glint-expect-error - bound triggers still validate their actions }}
+    <card.Trigger @action="open">Open</card.Trigger>
+  </DCard>
+</template>;
+
+export default Negatives;

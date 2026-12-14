@@ -1,6 +1,10 @@
 import Component from "@glimmer/component";
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { guidFor } from "@ember/object/internals";
-import DSheet from "./d-sheet.js";
+import type { WithBoundArgs } from "@glint/template";
+import DSheet from "./d-sheet.ts";
+import type Controller from "./d-sheet/controller.js";
+import type { PresentationArgs } from "./d-sheet/types.ts";
 
 const ENTERING_ANIMATION_SETTINGS = Object.freeze({
   easing: "spring",
@@ -9,12 +13,23 @@ const ENTERING_ANIMATION_SETTINGS = Object.freeze({
   mass: 1,
 });
 const BACKDROP_TRAVEL_ANIMATION = Object.freeze({
-  opacity: ({ progress }) => Math.min(0.4 * progress, 0.4),
+  opacity: ({ progress }: { progress: number }) =>
+    Math.min(0.4 * progress, 0.4),
 });
 const CONTENT_TRAVEL_ANIMATION = Object.freeze({
   scale: Object.freeze([0.8, 1]),
 });
-const DCardContent = <template>
+const DCardContent: TemplateOnlyComponent<{
+  Args: { sheet: Controller };
+  Blocks: {
+    default: [
+      {
+        Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet">;
+        dismiss: () => void;
+      },
+    ];
+  };
+}> = <template>
   <DSheet.Portal @sheet={{@sheet}}>
     <DSheet.View
       class="d-card"
@@ -47,7 +62,20 @@ const DCardContent = <template>
   </DSheet.Portal>
 </template>;
 
-export default class DCard extends Component {
+export default class DCard extends Component<{
+  Element: HTMLDivElement;
+  Args: PresentationArgs;
+  Blocks: {
+    default: [
+      {
+        Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet" | "forComponent">;
+        Content: WithBoundArgs<typeof DCardContent, "sheet">;
+        present: () => void;
+        dismiss: () => void;
+      },
+    ];
+  };
+}> {
   get componentId() {
     return this.args.componentId ?? guidFor(this);
   }

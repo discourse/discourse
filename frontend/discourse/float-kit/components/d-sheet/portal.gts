@@ -1,6 +1,17 @@
 import Component from "@glimmer/component";
+import type Controller from "./controller.js";
 
-export default class Portal extends Component {
+export default class Portal extends Component<{
+  Args: {
+    /** Element that receives the portal. Defaults to the page body. */
+    container?: Element | null;
+    /** Whether to render the block in its destination. */
+    shouldRenderView?: boolean;
+    /** Optional controller passed through by sheet presets. */
+    sheet?: Controller;
+  };
+  Blocks: { default: [] };
+}> {
   get element() {
     return (
       this.args.container ??

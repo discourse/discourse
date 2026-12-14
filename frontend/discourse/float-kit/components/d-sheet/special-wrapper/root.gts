@@ -1,13 +1,30 @@
 import Component from "@glimmer/component";
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
+import type { ComponentLike } from "@glint/template";
 import { capabilities } from "discourse/services/capabilities";
 import mergeSheetAttributes from "../../../modifiers/merge-sheet-attributes.js";
+import type Controller from "../controller.js";
 import { scrollTrapModifier } from "../scroll-trap-modifier.js";
 
-const DefaultTag = <template>
+interface TagSignature {
+  Element: HTMLDivElement;
+  Blocks: { default: [] };
+}
+
+const DefaultTag: TemplateOnlyComponent<TagSignature> = <template>
   <div ...attributes>{{yield}}</div>
 </template>;
 
-export default class DSheetSpecialWrapperRoot extends Component {
+export default class DSheetSpecialWrapperRoot extends Component<
+  TagSignature & {
+    Args: {
+      /** Use the sheet content tag in place of a plain div. */
+      tag?: ComponentLike<TagSignature>;
+      /** Select the scroll trap axis for this sheet. */
+      sheet: Controller;
+    };
+  }
+> {
   active = capabilities.isWebKit;
 
   get tag() {

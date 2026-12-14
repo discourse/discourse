@@ -1,15 +1,50 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { guidFor } from "@ember/object/internals";
+import type { WithBoundArgs } from "@glint/template";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
-import DSheet from "./d-sheet.js";
+import DSheet from "./d-sheet.ts";
+import type Controller from "./d-sheet/controller.js";
+import type { PresentationArgs } from "./d-sheet/types.ts";
 
-class DStackContent extends Component {
+interface StackArgs {
+  stackRoot: string;
+  tracks: "right" | "bottom";
+}
+
+interface StackBlocks {
+  default: [
+    {
+      Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet" | "forComponent">;
+      Content: WithBoundArgs<typeof DStackContent, "sheet" | keyof StackArgs>;
+      present: () => void;
+      dismiss: () => void;
+    },
+  ];
+}
+
+class DStackContent extends Component<{
+  Args: StackArgs & { sheet: Controller };
+  Blocks: {
+    default: [
+      {
+        sheet: Controller;
+        Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet">;
+        Stack: WithBoundArgs<typeof DStackNested, keyof StackArgs>;
+        dismiss: () => void;
+      },
+    ];
+  };
+}> {
   @cached
   get stackingAnimation() {
     const horizontal = this.args.tracks === "right";
     return {
-      [horizontal ? "translateX" : "translateY"]: ({ progress }) =>
+      [horizontal ? "translateX" : "translateY"]: ({
+        progress,
+      }: {
+        progress: number;
+      }) =>
         progress <= 1
           ? `${progress * -10}px`
           : `calc(-12.5px + 2.5px * ${progress})`,
@@ -56,7 +91,7 @@ class DStackContent extends Component {
   </template>
 }
 
-class DStackNested extends Component {
+class DStackNested extends Component<{ Args: StackArgs; Blocks: StackBlocks }> {
   get componentId() {
     return guidFor(this);
   }
@@ -84,15 +119,19 @@ class DStackNested extends Component {
   </template>
 }
 
-export default class DStack extends Component {
+export default class DStack extends Component<{
+  Element: HTMLDivElement;
+  Args: PresentationArgs;
+  Blocks: StackBlocks;
+}> {
   largeViewport = new TrackedMediaQuery("(min-width: 700px)");
 
-  willDestroy() {
-    super.willDestroy(...arguments);
+  willDestroy(...args: []) {
+    super.willDestroy(...args);
     this.largeViewport.teardown();
   }
 
-  get tracks() {
+  get tracks(): StackArgs["tracks"] {
     return this.largeViewport.matches ? "right" : "bottom";
   }
 

@@ -1,8 +1,14 @@
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
-import outletAnimationModifier from "./outlet-animation-modifier.js";
+import outletAnimationModifier from "./outlet-animation-modifier.ts";
 import registerSheetElement from "./register-sheet-element.js";
+import type { OutletArgs } from "./types.ts";
 
-const ContentTag = <template>
+const ContentTag: TemplateOnlyComponent<{
+  Element: HTMLDivElement;
+  Args: OutletArgs;
+  Blocks: { default: [] };
+}> = <template>
   <div
     ...attributes
     {{mergeSheetAttributes

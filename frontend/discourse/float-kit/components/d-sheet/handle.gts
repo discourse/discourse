@@ -1,7 +1,7 @@
 import { i18n } from "discourse-i18n";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
-import outletAnimationModifier from "./outlet-animation-modifier.js";
-import SheetActionBase from "./sheet-action-base.js";
+import outletAnimationModifier from "./outlet-animation-modifier.ts";
+import SheetActionBase from "./sheet-action-base.ts";
 
 export default class Handle extends SheetActionBase {
   get defaultAction() {

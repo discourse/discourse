@@ -1,44 +1,75 @@
 import { registerDestructor } from "@ember/destroyable";
-import Modifier from "ember-modifier";
+import type Owner from "@ember/owner";
+import Modifier, { type ArgsFor } from "ember-modifier";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
+import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import { createTweenFunction } from "./animation.js";
 import { normalizeOutletAnimationConfig } from "./outlet-animation-config.js";
+import type { AnimationFrame, OutletAnimation } from "./types.ts";
 
-function isTravelActive(sheet, stackOutlet) {
+type StyleMap = Map<string, string>;
+type Registration = Parameters<
+  SheetStackRegistry["registerStackingAnimation"]
+>[1];
+
+interface AnimationTarget {
+  isPresented?: boolean;
+  stackId: string | null;
+  sheetStackRegistry: SheetStackRegistry | null;
+  registerTravelAnimation?(animation: Registration): () => void;
+  registerStackingAnimation(animation: Registration): () => void;
+}
+
+type Target = AnimationTarget | null | undefined;
+type Animation = OutletAnimation | null | undefined;
+
+interface Signature {
+  Element: HTMLElement;
+  Args: {
+    Positional: [sheet: Target, travel: Animation, stacking: Animation];
+    Named: { stackOutlet?: boolean };
+  };
+}
+
+function isTravelActive(sheet: Target, stackOutlet: boolean) {
   return Boolean(!stackOutlet && sheet?.isPresented);
 }
 
-function isStackingActive(sheet) {
+function isStackingActive(sheet: Target) {
   const stackId = sheet?.stackId;
   return Boolean(
     stackId && sheet.sheetStackRegistry?.hasMountedSheets(stackId)
   );
 }
 
-export default class OutletAnimationModifier extends Modifier {
-  #animatedProperties = new Set();
-  #cleanupFns = [];
-  #element = null;
-  #styles;
-  #sheet = null;
-  #stackingAnimation = null;
-  #stackingStaticStyles = new Map();
+export default class OutletAnimationModifier extends Modifier<Signature> {
+  #animatedProperties = new Set<string>();
+  #cleanupFns: (() => void)[] = [];
+  #element: HTMLElement | null = null;
+  #styles!: InlineStyles;
+  #sheet: Target = null;
+  #stackingAnimation: Animation = null;
+  #stackingStaticStyles: StyleMap = new Map();
   #stackingStylesActive = false;
   #stackOutlet = false;
-  #travelAnimation = null;
-  #travelStaticStyles = new Map();
+  #travelAnimation: Animation = null;
+  #travelStaticStyles: StyleMap = new Map();
   #travelStylesActive = false;
-  #willChangeProperties = new Set();
+  #willChangeProperties = new Set<string>();
 
-  constructor(owner, args) {
+  constructor(owner: Owner, args: ArgsFor<Signature>) {
     super(owner, args);
     registerDestructor(this, (instance) => instance.#cleanup());
   }
 
   modify(
-    element,
-    [sheet, travelAnimation, stackingAnimation],
-    { stackOutlet = false }
+    element: HTMLElement,
+    [
+      sheet,
+      travelAnimation,
+      stackingAnimation,
+    ]: Signature["Args"]["Positional"],
+    { stackOutlet = false }: Signature["Args"]["Named"]
   ) {
     const travelStylesActive = isTravelActive(sheet, stackOutlet);
     const stackingStylesActive = isStackingActive(sheet);
@@ -76,15 +107,19 @@ export default class OutletAnimationModifier extends Modifier {
     }
 
     if (configurationChanged) {
-      this.#registerAnimation(travelAnimation, "travel");
-      this.#registerAnimation(stackingAnimation, "stacking");
+      this.#registerAnimation(sheet, travelAnimation, "travel");
+      this.#registerAnimation(sheet, stackingAnimation, "stacking");
     }
 
     this.#styles.restoreAll(this.#animatedProperties);
     this.#applyLifecycleStyles();
   }
 
-  #registerAnimation(animationConfig, type) {
+  #registerAnimation(
+    sheet: AnimationTarget,
+    animationConfig: Animation,
+    type: "travel" | "stacking"
+  ) {
     if (!animationConfig) {
       return;
     }
@@ -110,7 +145,7 @@ export default class OutletAnimationModifier extends Modifier {
       config: animationConfig,
       animatedProperties,
       templates,
-      callback(progress, tween) {
+      callback(progress: number, tween: AnimationFrame["tween"]) {
         const params = {
           progress,
           tween: tween || createTweenFunction(progress),
@@ -119,17 +154,18 @@ export default class OutletAnimationModifier extends Modifier {
           styles.set(property, animate(params));
         }
       },
-      persistStyle: (property, value) => styles.set(property, value),
+      persistStyle: (property: string, value: string | number) =>
+        styles.set(property, value),
       restorePersistedStyles: () =>
         this.#restorePersistedStyles(styles, animatedProperties),
     };
 
     if (type === "travel") {
       this.#travelStaticStyles = staticStyles;
-      this.#cleanupFns.push(this.#sheet.registerTravelAnimation(animation));
+      this.#cleanupFns.push(sheet.registerTravelAnimation!(animation));
     } else {
       this.#stackingStaticStyles = staticStyles;
-      this.#cleanupFns.push(this.#sheet.registerStackingAnimation(animation));
+      this.#cleanupFns.push(sheet.registerStackingAnimation(animation));
     }
   }
 
@@ -157,13 +193,16 @@ export default class OutletAnimationModifier extends Modifier {
     }
   }
 
-  #applyStaticStyles(staticStyles) {
+  #applyStaticStyles(staticStyles: StyleMap) {
     for (const [property, value] of staticStyles) {
       this.#styles.set(property, value);
     }
   }
 
-  #restorePersistedStyles(styles, properties) {
+  #restorePersistedStyles(
+    styles: InlineStyles,
+    properties: ReadonlySet<string>
+  ) {
     for (const property of properties) {
       styles.restore(property);
     }
@@ -173,11 +212,11 @@ export default class OutletAnimationModifier extends Modifier {
 
     for (const property of properties) {
       if (travelStylesActive && this.#travelStaticStyles.has(property)) {
-        styles.set(property, this.#travelStaticStyles.get(property));
+        styles.set(property, this.#travelStaticStyles.get(property)!);
       }
 
       if (stackingStylesActive && this.#stackingStaticStyles.has(property)) {
-        styles.set(property, this.#stackingStaticStyles.get(property));
+        styles.set(property, this.#stackingStaticStyles.get(property)!);
       }
     }
   }

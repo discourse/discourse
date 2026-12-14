@@ -1,7 +1,7 @@
 import DButton from "discourse/ui-kit/d-button";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
-import outletAnimationModifier from "./outlet-animation-modifier.js";
-import SheetActionBase from "./sheet-action-base.js";
+import outletAnimationModifier from "./outlet-animation-modifier.ts";
+import SheetActionBase from "./sheet-action-base.ts";
 
 export default class Trigger extends SheetActionBase {
   get ariaHasPopup() {
@@ -18,7 +18,7 @@ export default class Trigger extends SheetActionBase {
     return undefined;
   }
 
-  executeAction(event) {
+  executeAction(event: MouseEvent) {
     if (this.actionType !== "present") {
       return super.executeAction();
     }

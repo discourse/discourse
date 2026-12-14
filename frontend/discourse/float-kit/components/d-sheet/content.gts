@@ -1,10 +1,14 @@
 import { untrack } from "@glimmer/validator";
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { concat } from "@ember/helper";
+import type { WithBoundArgs } from "@glint/template";
 import { modifier } from "ember-modifier";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
-import ContentTag from "./content-tag.gjs";
+import ContentTag from "./content-tag.gts";
+import type Controller from "./controller.js";
 import registerSheetElement from "./register-sheet-element.js";
 import scrollListenerModifier from "./scroll-listener-modifier.js";
+import type { OutletArgs } from "./types.ts";
 
 const RESTING_DETENT_STAGING_STATES = new Set([
   "going-down",
@@ -12,31 +16,40 @@ const RESTING_DETENT_STAGING_STATES = new Set([
   "none",
 ]);
 
-const preserveRestingDetent = modifier((element, [sheet, staging]) => {
-  if (!RESTING_DETENT_STAGING_STATES.has(staging)) {
-    return;
+const preserveRestingDetent = modifier(
+  (element: HTMLDivElement, [sheet, staging]: [Controller, string]) => {
+    if (!RESTING_DETENT_STAGING_STATES.has(staging)) {
+      return;
+    }
+
+    element.getBoundingClientRect();
+    untrack(() => sheet.restoreRestingDetentAfterLayout());
   }
+);
 
-  element.getBoundingClientRect();
-  untrack(() => sheet.restoreRestingDetentAfterLayout());
-});
+const registerDetentMarker = modifier(
+  (element: HTMLDivElement, [sheet, index]: [Controller, number]) => {
+    sheet.registerDetentMarker(element, index);
 
-const registerDetentMarker = modifier((element, [sheet, index]) => {
-  sheet.registerDetentMarker(element, index);
+    return () => sheet.unregisterDetentMarker(element, index);
+  }
+);
 
-  return () => sheet.unregisterDetentMarker(element, index);
-});
+const syncDetentMarkerStyles = modifier(
+  (element: HTMLDivElement, [detents, index]: [readonly string[], number]) => {
+    element.style.setProperty(
+      "--d-sheet-marker-prev",
+      index > 0 ? detents[index - 1] : "0px"
+    );
+    element.style.setProperty("--d-sheet-marker-current", detents[index]);
+    element.style.setProperty("--d-sheet-marker-index", String(index));
+  }
+);
 
-const syncDetentMarkerStyles = modifier((element, [detents, index]) => {
-  element.style.setProperty(
-    "--d-sheet-marker-prev",
-    index > 0 ? detents[index - 1] : "0px"
-  );
-  element.style.setProperty("--d-sheet-marker-current", detents[index]);
-  element.style.setProperty("--d-sheet-marker-index", index);
-});
-
-const Content = <template>
+const Content: TemplateOnlyComponent<{
+  Args: OutletArgs;
+  Blocks: { default: [WithBoundArgs<typeof ContentTag, keyof OutletArgs>] };
+}> = <template>
   <div
     data-d-sheet={{concatClass
       "scroll-container"

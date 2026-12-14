@@ -1,8 +1,14 @@
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
-import outletAnimationModifier from "./outlet-animation-modifier.js";
+import outletAnimationModifier from "./outlet-animation-modifier.ts";
 import registerSheetElement from "./register-sheet-element.js";
+import type { OutletArgs } from "./types.ts";
 
-const DSheetTitle = <template>
+const DSheetTitle: TemplateOnlyComponent<{
+  Element: HTMLHeadingElement;
+  Args: OutletArgs;
+  Blocks: { default: [] };
+}> = <template>
   <h2
     class="d-sheet__title"
     id={{@sheet.titleId}}

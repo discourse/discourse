@@ -4,93 +4,160 @@ import { untrack } from "@glimmer/validator";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
+import type Owner from "@ember/owner";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import type SheetLayerStore from "discourse/float-kit/services/sheet-layer-store";
+import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
+import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
 import Controller from "./controller.js";
-import outletAnimationModifier from "./outlet-animation-modifier.js";
+import outletAnimationModifier from "./outlet-animation-modifier.ts";
+import type { OutletArgs, PresentationArgs } from "./types.ts";
+import type View from "./view.gts";
 
-export default class Root extends Component {
-  @service sheetRegistry;
-  @service sheetLayerStore;
-  @service sheetStackRegistry;
+type Role = "dialog" | "alertdialog" | "region" | null;
+type ScheduledTask = ReturnType<typeof schedule> | null;
 
-  @tracked sheet;
+interface RootArgs extends PresentationArgs, Omit<OutletArgs, "sheet"> {
+  /** Stack ID to join on presentation. */
+  forComponent?: string | null;
+  /** Initial detent for an uncontrolled sheet. */
+  defaultActiveDetent?: number;
+  /** Detent controlled by the caller. */
+  activeDetent?: number;
+  /** Called with the destination detent when travel starts. */
+  onActiveDetentChange?: (detent: number) => void;
+  /** Indicates whether the caller can remove this sheet. */
+  onSafeToUnmountChange?: (safe: boolean) => void;
+  /** Whether to prevent interaction outside the sheet. */
+  inertOutside?: boolean;
+  /** Accessibility role applied to the sheet view. */
+  sheetRole?: Role;
+  /** Fallback when sheetRole is omitted. */
+  role?: Role;
+}
+
+export default class Root extends Component<{
+  Element: HTMLDivElement;
+  Args: RootArgs;
+  Blocks: { default: [Controller] };
+}> {
+  @service declare sheetRegistry: SheetRegistry;
+  @service declare sheetLayerStore: SheetLayerStore;
+  @service declare sheetStackRegistry: SheetStackRegistry;
+
+  @tracked sheet!: Controller;
   @tracked internalPresented = false;
-  @tracked viewConfigurationProvider = null;
-  syncPresented = modifier((_element, [presented]) => {
-    if (presented === this.#lastPresented) {
-      return;
-    }
-
-    this.#cancelPresentationTask();
-    const previous = this.#lastPresented;
-    this.#lastPresented = presented;
-
-    this.#presentationTask = schedule("afterRender", () => {
-      this.#presentationTask = null;
-
-      if (this.isDestroying) {
+  @tracked viewConfigurationProvider: View | null = null;
+  syncPresented = modifier(
+    (_element: HTMLDivElement, [presented]: [boolean | undefined]) => {
+      if (presented === this.#lastPresented) {
         return;
       }
 
-      if (presented) {
-        this.openSheet();
-      } else if (previous !== undefined) {
-        this.#cleanupPendingOpen();
-        this.#reopenAfterClose = false;
-        this.sheet.close();
-      }
-    });
-  });
-  syncConfiguration = modifier((_element, [sheet], options) => {
-    const configuration = { ...options };
-    untrack(() => sheet.configure(configuration));
-  });
-  syncViewConfiguration = modifier((_element, [sheet, provider]) => {
-    provider?.configureSheetController(sheet);
-  });
-  remountView = modifier((_element, [sheet, shouldFlushView]) => {
-    if (!shouldFlushView || this.#flushingStateTask) {
-      return;
-    }
+      this.#cancelPresentationTask();
+      const previous = this.#lastPresented;
+      this.#lastPresented = presented;
 
-    this.#flushingStateTask = schedule("afterRender", () => {
-      this.#flushingStateTask = null;
+      this.#presentationTask = schedule("afterRender", () => {
+        this.#presentationTask = null;
 
-      if (!this.isDestroying && sheet === this.sheet && sheet.shouldFlushView) {
-        if (this.effectivePresented) {
-          sheet.mount();
-        } else {
-          sheet.unmount();
+        if (this.isDestroying) {
+          return;
         }
+
+        if (presented) {
+          this.openSheet();
+        } else if (previous !== undefined) {
+          this.#cleanupPendingOpen();
+          this.#reopenAfterClose = false;
+          this.sheet.close();
+        }
+      });
+    }
+  );
+  syncConfiguration = modifier(
+    (
+      _element: HTMLDivElement,
+      [sheet]: [Controller],
+      options: Pick<
+        RootArgs,
+        | "defaultActiveDetent"
+        | "activeDetent"
+        | "onActiveDetentChange"
+        | "onSafeToUnmountChange"
+        | "role"
+      >
+    ) => {
+      const configuration = { ...options };
+      untrack(() => sheet.configure(configuration));
+    }
+  );
+  syncViewConfiguration = modifier(
+    (
+      _element: HTMLDivElement,
+      [sheet, provider]: [Controller, View | null]
+    ) => {
+      provider?.configureSheetController(sheet);
+    }
+  );
+  remountView = modifier(
+    (
+      _element: HTMLDivElement,
+      [sheet, shouldFlushView]: [Controller, boolean]
+    ) => {
+      if (!shouldFlushView || this.#flushingStateTask) {
+        return;
       }
-    });
-  });
-  registerRootElement = modifier((element, [sheet]) => {
-    sheet.registerRootElement(element);
 
-    return () => sheet.unregisterRootElement(element);
-  });
-  syncComponentId = modifier((_element, [componentId]) => {
-    this.#updateComponentIdRegistration(componentId);
-  });
-  syncStackTarget = modifier((_element, [stackId]) => {
-    this.#updateStackTarget(stackId);
-  });
-  #lastPresented;
-  #flushingStateTask = null;
-  #presentationTask = null;
-  #pendingOpenSubscription = null;
+      this.#flushingStateTask = schedule("afterRender", () => {
+        this.#flushingStateTask = null;
+
+        if (
+          !this.isDestroying &&
+          sheet === this.sheet &&
+          sheet.shouldFlushView
+        ) {
+          if (this.effectivePresented) {
+            sheet.mount();
+          } else {
+            sheet.unmount();
+          }
+        }
+      });
+    }
+  );
+  registerRootElement = modifier(
+    (element: HTMLDivElement, [sheet]: [Controller]) => {
+      sheet.registerRootElement(element);
+
+      return () => sheet.unregisterRootElement(element);
+    }
+  );
+  syncComponentId = modifier(
+    (_element: HTMLDivElement, [componentId]: [string | undefined]) => {
+      this.#updateComponentIdRegistration(componentId);
+    }
+  );
+  syncStackTarget = modifier(
+    (_element: HTMLDivElement, [stackId]: [string | null | undefined]) => {
+      this.#updateStackTarget(stackId);
+    }
+  );
+  #lastPresented?: boolean;
+  #flushingStateTask: ScheduledTask = null;
+  #presentationTask: ScheduledTask = null;
+  #pendingOpenSubscription: (() => void) | null = null;
   #reopenAfterClose = false;
-  #registeredComponentId = null;
+  #registeredComponentId: string | null = null;
   #sheetLayerActive = false;
-  #stackSyncTask = null;
-  #cancelReparent = null;
-  #stackTarget = null;
+  #stackSyncTask: ScheduledTask = null;
+  #cancelReparent: (() => void) | null = null;
+  #stackTarget: string | null = null;
 
-  constructor(owner, args) {
+  constructor(owner: Owner, args: RootArgs) {
     super(owner, args);
 
     this.#stackTarget = this.stackId;
@@ -133,11 +200,11 @@ export default class Root extends Component {
     return this.args.forComponent ?? null;
   }
 
-  registerViewConfigurationProvider(provider) {
+  registerViewConfigurationProvider(provider: View) {
     this.viewConfigurationProvider = provider;
   }
 
-  unregisterViewConfigurationProvider(provider) {
+  unregisterViewConfigurationProvider(provider: View) {
     if (this.viewConfigurationProvider === provider) {
       this.viewConfigurationProvider = null;
     }
@@ -250,7 +317,7 @@ export default class Root extends Component {
     this.args.onClosed?.();
   }
 
-  #updateComponentIdRegistration(componentId) {
+  #updateComponentIdRegistration(componentId: string | null | undefined) {
     const nextComponentId = componentId || null;
 
     if (nextComponentId === this.#registeredComponentId) {
@@ -292,7 +359,7 @@ export default class Root extends Component {
     }
   }
 
-  #updateStackTarget(stackId) {
+  #updateStackTarget(stackId: string | null | undefined) {
     const nextStackTarget = stackId || null;
 
     if (nextStackTarget === this.#stackTarget) {
@@ -326,7 +393,7 @@ export default class Root extends Component {
     });
   }
 
-  #reconcileStackTarget(stackTarget) {
+  #reconcileStackTarget(stackTarget: string | null) {
     if (this.#pendingOpenSubscription) {
       this.#cleanupPendingOpen();
 
@@ -402,10 +469,11 @@ export default class Root extends Component {
       sheetStackRegistry: this.sheetStackRegistry,
       sheetRegistry: this.sheetRegistry,
     });
-    this.sheet.rootComponent = this;
+    // TODO(typescript-pending): Controller currently infers rootComponent as null.
+    (this.sheet as { rootComponent: Root | null }).rootComponent = this;
   }
 
-  #registerAndOpenSheet(stackId) {
+  #registerAndOpenSheet(stackId: string | null) {
     this.#activateSheetLayer();
 
     if (this.sheet.stackId && this.sheet.stackId !== stackId) {

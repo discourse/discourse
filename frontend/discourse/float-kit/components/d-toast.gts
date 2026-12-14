@@ -3,56 +3,11 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
-import type { ComponentLike } from "@glint/template";
 import { modifier } from "ember-modifier";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import type DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import DSheetUntyped from "./d-sheet.js";
-import type SheetController from "./d-sheet/controller.js";
-
-type DismissOptions = { dismiss: boolean; stopOverlayPropagation: boolean };
-
-type SheetPart<Args = object, Block extends unknown[] = []> = ComponentLike<{
-  Args: Args;
-  Element: HTMLDivElement;
-  Blocks: { default: Block };
-}>;
-
-// TODO(typescript-pending): Remove these local signatures once the sheet components are typed.
-const DSheet = DSheetUntyped as unknown as {
-  Root: SheetPart<
-    {
-      inertOutside: boolean;
-      onClosed: () => void;
-      onPresentedChange: (presented: boolean) => void;
-      presented: boolean;
-    },
-    [SheetController]
-  >;
-  Portal: ComponentLike<{
-    Args: { container: Element | null };
-    Blocks: { default: [] };
-  }>;
-  View: SheetPart<{
-    bottomColorHint: boolean;
-    contentPlacement: string;
-    enteringAnimationSettings: DToast["enteringAnimationSettings"];
-    onClickOutside: DismissOptions;
-    onEscapeKeyDown: DismissOptions;
-    onPresentAutoFocus: { focus: boolean };
-    onTravelStatusChange: DToast["handleTravelStatusChange"];
-    sheet: SheetController;
-  }>;
-  Content: ComponentLike<{
-    Args: { sheet: SheetController };
-    Blocks: { default: [SheetPart] };
-  }>;
-  SpecialWrapper: {
-    Root: SheetPart<{ sheet: SheetController; tag: SheetPart }>;
-    Content: SheetPart;
-  };
-};
+import DSheet from "./d-sheet.ts";
 
 interface DToastSignature {
   Args: {
