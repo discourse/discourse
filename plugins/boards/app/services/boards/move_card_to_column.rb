@@ -187,16 +187,13 @@ module Boards
         options = {
           topic_category_id: category_id,
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+          enforce_column_mutations: true,
         }
         result =
           if source_card
             UpdateCard.call(guardian:, params: params.merge(id: source_card.id), options:)
           else
-            CreateCard.call(
-              guardian:,
-              params: params.merge(topic_id: topic.id),
-              options: options.merge(enforce_column_mutations: true),
-            )
+            CreateCard.call(guardian:, params: params.merge(topic_id: topic.id), options:)
           end
         result[:card] if result.success?
       end

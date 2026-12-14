@@ -12,11 +12,12 @@ module Boards
       return retains_topic_in_tagged_column?(topic:, column:) if column.tag_id.present?
       return true unless topic.visible?
 
-      column
-        .board
-        .columns
-        .where(tag_id: topic.tag_ids)
-        .none? { |tagged_column| retains_topic_in_tagged_column?(topic:, column: tagged_column) }
+      tagged_columns = column.board.columns.where(tag_id: topic.tag_ids)
+      return !tagged_columns.exists? if column.board.has_constraints?
+
+      tagged_columns.none? do |tagged_column|
+        retains_topic_in_tagged_column?(topic:, column: tagged_column)
+      end
     end
 
     def self.retains_topic_in_tagged_column?(topic:, column:)

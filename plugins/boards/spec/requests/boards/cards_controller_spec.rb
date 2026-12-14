@@ -269,6 +269,31 @@ RSpec.describe Boards::Api::CardsController do
       end
     end
 
+    it "rejects an older tagged topic from the untagged column when a tagged sibling is full" do
+      SiteSetting.tagging_enabled = true
+      topic.update!(bumped_at: 2.days.ago, tags: [done_tag])
+      newer_topic = Fabricate(:topic, category:, bumped_at: 1.day.ago, tags: [done_tag])
+      newer_card = Fabricate(:boards_topic_card, board:, column: col_done, topic: newer_topic)
+      board.update!(tag_ids: [done_tag.id])
+      sign_in(writer)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_todo.id,
+                 topic_id: topic.id,
+               },
+             }
+      end
+
+      aggregate_failures do
+        expect(response.status).to eq(400)
+        expect(board.cards).to contain_exactly(newer_card)
+        expect(topic.reload.tags).to contain_exactly(done_tag)
+      end
+    end
+
     context "when the board requires a parent of the destination column's tag" do
       fab!(:parent_tag, :tag)
       fab!(:child_tag_group) do
@@ -1081,6 +1106,36 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
       expect(card.reload.column_id).to eq(col_done.id)
       expect(topic.reload.tags.map(&:name)).to include("done")
+    end
+
+    it "rejects a move that requires changing tags when the topic owner cannot tag topics" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.create_topic_allowed_groups = write_group.id
+      SiteSetting.edit_post_allowed_groups = write_group.id
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+      parent_tag = Fabricate(:tag)
+      child_tag = Fabricate(:tag)
+      Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [child_tag])
+      topic.tags = [done_tag, urgent_tag]
+      board.update!(tag_ids: [done_tag.id, parent_tag.id])
+      col_todo.update!(tag: child_tag)
+      card = Fabricate(:boards_topic_card, board:, column: col_done, topic:)
+      expect(writer.guardian.can_edit?(topic)).to be(true)
+      expect(writer.guardian.can_tag_topics?).to be(false)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              column_id: col_todo.id,
+            },
+          }
+
+      aggregate_failures do
+        expect(response.status).to eq(400)
+        expect(card.reload.column).to eq(col_done)
+        expect(topic.reload.tags).to contain_exactly(done_tag, urgent_tag)
+      end
     end
 
     it "records a category change without tag notifications when a column changes both" do

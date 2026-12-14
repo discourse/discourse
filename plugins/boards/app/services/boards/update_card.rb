@@ -9,6 +9,7 @@ module Boards
       attribute :constraint_fix
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
+      attribute :enforce_column_mutations, :boolean, default: false
     end
 
     params do
@@ -223,6 +224,7 @@ module Boards
             guardian:,
             category_id: options.topic_category_id,
             tag_ids_to_add: options.topic_tag_ids_to_add,
+            enforce_assignment: options.enforce_column_mutations,
           )
         end
 

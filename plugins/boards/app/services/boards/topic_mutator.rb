@@ -2,7 +2,14 @@
 
 module Boards
   class TopicMutator
-    def self.apply!(topic:, column:, guardian:, category_id: nil, tag_ids_to_add: [])
+    def self.apply!(
+      topic:,
+      column:,
+      guardian:,
+      category_id: nil,
+      tag_ids_to_add: [],
+      enforce_assignment: false
+    )
       constraint_fix = category_id.present? || tag_ids_to_add.present?
       return unless constraint_fix || mutates_topic?(column)
 
@@ -11,7 +18,7 @@ module Boards
       raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
 
       apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
-      move_topic_assignment(topic, column, guardian, user)
+      move_topic_assignment(topic, column, guardian, user, enforce_assignment:)
       move_topic_status(topic, column, guardian, user)
     end
 
@@ -76,7 +83,9 @@ module Boards
       guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
       ensure_tag_limit!(resolved_tag_ids)
       updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
-      DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
+      unless DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+      end
     end
 
     def self.ensure_tag_limit!(tag_ids)
@@ -87,7 +96,7 @@ module Boards
     end
     private_class_method :ensure_tag_limit!
 
-    def self.move_topic_assignment(topic, column, guardian, user)
+    def self.move_topic_assignment(topic, column, guardian, user, enforce_assignment:)
       return if column.move_to_assigned.blank?
       return unless defined?(::Assigner)
 
@@ -108,7 +117,15 @@ module Boards
       else
         target = User.find_by(username_lower: column.move_to_assigned.downcase)
         target ||= Group.find_by(name: column.move_to_assigned)
-        assigner.assign(target) if target
+        return unless target || enforce_assignment
+
+        result = assigner.assign(target)
+        already_assigned = %i[already_assigned group_already_assigned].include?(result[:reason])
+        if enforce_assignment && !result[:success] && !already_assigned
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.column_assignment_not_applied"),
+                )
+        end
       end
     end
 

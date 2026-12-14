@@ -152,6 +152,7 @@ module Boards
         guardian:,
         category_id: options.topic_category_id,
         tag_ids_to_add: options.topic_tag_ids_to_add,
+        enforce_assignment: options.enforce_column_mutations,
       )
       board = column.board
       if board.has_constraints? && !board.topic_matches?(topic.reload)

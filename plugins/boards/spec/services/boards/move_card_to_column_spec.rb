@@ -729,9 +729,53 @@ RSpec.describe Boards::MoveCardToColumn do
       end
 
       it "rolls back the card move and its history" do
-        expect(result).to fail_a_step(:verify_column_tags)
+        expect(result).to fail_to_find_a_model(:card)
+        expect(result["result.model.card"]).to have_attributes(
+          exception:
+            an_instance_of(Discourse::InvalidParameters).and(
+              have_attributes(message: I18n.t("boards.errors.column_tags_not_applied")),
+            ),
+        )
         expect(card.reload.column).to eq(source)
         expect(Boards::CardHistory.where(card:)).to be_empty
+      end
+    end
+
+    context "when the destination assignee cannot see the repaired category" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:assignment_group, :group)
+      fab!(:assignee, :user)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        SiteSetting.assign_allowed_on_groups = assignment_group.id
+        assignment_group.add(assignee)
+        board.update!(category_ids: [private_category.id])
+        destination.update!(move_to_assigned: assignee.username)
+      end
+
+      it "rolls back the card placement and category repair" do
+        original_category = topic.category
+
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(result["result.model.card"]).to have_attributes(
+            exception:
+              an_instance_of(Discourse::InvalidParameters).and(
+                have_attributes(message: I18n.t("boards.errors.column_assignment_not_applied")),
+              ),
+          )
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category).to eq(original_category)
+          expect(Assignment.where(target: topic)).to be_empty
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
       end
     end
 
