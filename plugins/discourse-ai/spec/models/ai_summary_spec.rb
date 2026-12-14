@@ -28,6 +28,21 @@ RSpec.describe AiSummary do
     expect(summary.updated_at).to eq_time(timestamp)
   end
 
+  it "skips a gist write while another transaction invalidates the topic" do
+    strategy = DiscourseAi::Summarization::Strategies::HotTopicGists.new(topic, locale: "en")
+    content = strategy.targets_data
+    blocker = described_class.connection_db_config.new_connection
+    blocker.transaction do
+      blocker.execute("SELECT pg_advisory_xact_lock(hashtext('ai_summary_topic'), #{topic.id})")
+      summary = described_class.store!(strategy, llm_model, "Gist", content, human: true)
+
+      expect(summary.outdated).to be(true)
+      expect(summary).not_to be_persisted
+    end
+  ensure
+    blocker&.disconnect!
+  end
+
   it "stores and updates gist text without cooking HTML" do
     strategy = DiscourseAi::Summarization::Strategies::HotTopicGists.new(topic, locale: "en")
     summary =

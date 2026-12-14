@@ -1446,6 +1446,20 @@ RSpec.describe TopicsController do
         Fabricate(:post, user: post_author2, topic: topic, created_at: old_timestamp + 1.day)
       end
 
+      it "rolls back timestamp changes if the staff log cannot be saved" do
+        StaffActionLogger
+          .any_instance
+          .stubs(:log_topic_timestamps_changed)
+          .raises(ActiveRecord::RecordInvalid)
+
+        put "/t/#{topic.id}/change-timestamp.json", params: { timestamp: new_timestamp.to_f }
+
+        expect(response.status).to eq(422)
+        expect(topic.reload.created_at).to eq_time(old_timestamp)
+        expect(p1.reload.created_at).to eq_time(old_timestamp)
+        expect(p2.reload.created_at).to eq_time(old_timestamp + 1.day)
+      end
+
       it "updates post timestamps and records the change in the staff log" do
         put "/t/1/change-timestamp.json"
         expect(response.status).to eq(400)

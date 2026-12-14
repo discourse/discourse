@@ -1970,6 +1970,28 @@ RSpec.describe Post do
       expect(topic_localization.reload.excerpt).to eq(excerpt)
     end
 
+    it "hides a post without saving temporary edits made while checking its content" do
+      raw = post.raw.dup
+      post.raw << " temporary edit"
+
+      post.hide!(PostActionType.types[:off_topic])
+
+      expect(post.reload).to be_hidden
+      expect(post.raw).to eq(raw)
+    end
+
+    it "uses the current topic if the reply moved before the hide acquired its locks" do
+      reply = Fabricate(:post, topic: post.topic)
+      destination = Fabricate(:post).topic
+      PostMover.new(post.topic, Fabricate(:admin), [reply.id]).to_topic(destination.id)
+
+      events =
+        DiscourseEvent.track_events(:post_hidden) { reply.hide!(PostActionType.types[:off_topic]) }
+
+      expect(events.sole[:params].first.topic_id).to eq(destination.id)
+      expect(reply.reload).to be_hidden
+    end
+
     it "keeps the topic excerpt when a reply is hidden" do
       post.sync_first_post_caches
       reply = Fabricate(:post, topic: post.topic)
