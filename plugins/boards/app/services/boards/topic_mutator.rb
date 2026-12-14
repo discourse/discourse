@@ -32,8 +32,7 @@ module Boards
       category = Category.find_by(id: category_id)
       raise Discourse::NotFound unless category
       guardian.ensure_can_move_topic_to_category!(category)
-      tag_ids =
-        ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
+      tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, category:, tag_ids_to_add:)
       parent_tag_ids = DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
       expected_tag_ids = tag_ids | parent_tag_ids
       changes = { category_id: }
@@ -76,19 +75,14 @@ module Boards
       current_tag_ids = topic.tag_ids
       return false if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
 
-      resolved_tag_ids =
-        ColumnTagResolver.resolve_tag_ids(
-          current_tag_ids: current_tag_ids | tag_ids_to_add,
-          column:,
-        )
-      !ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
+      resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
+      resolved_tag_ids.sort != current_tag_ids.sort
     end
     private_class_method :mutates_topic?
 
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
-      resolved_tag_ids =
-        ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
-      return if ColumnTagResolver.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
+      resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
+      return if resolved_tag_ids.sort == topic.tag_ids.sort
 
       guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
       ensure_tag_limit!(resolved_tag_ids)

@@ -29,25 +29,19 @@ module Boards
       return if categories.empty?
 
       current_tag_ids = topic.tag_ids
-      column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids:, column:)
-      column_tag_names = Tag.where(id: column_tag_ids).pluck(:name)
       existing_tag_names = topic.tags.pluck(:name)
       board_tag_ids = column.board.tag_ids
-      sibling_tags =
-        Tag
-          .where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
-          .pluck(:id, :name)
-          .to_h
-      candidates = Array(tags_needed) - sibling_tags.values
+      sibling_tag_ids = column.tag_id.blank? ? column.board.columns.filter_map(&:tag_id) : []
 
       categories.each do |category|
+        column_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, category:)
         allowed_tags =
-          if candidates.present?
+          if tags_needed.present?
             DiscourseTagging.filter_allowed_tags(
               guardian,
               for_topic: true,
               category:,
-              only_tag_names: candidates,
+              only_tag_names: tags_needed,
               selected_tag_ids: column_tag_ids,
               exclude_synonyms: true,
             ).sort_by(&:name)
@@ -56,7 +50,20 @@ module Boards
           end
         allowed_tags.unshift(nil) if categories_needed.present?
         allowed_tags.each do |candidate|
-          submitted_tag_names = column_tag_names | Array(candidate&.name)
+          final_tag_ids =
+            if candidate
+              ColumnTagResolver.resolve_topic_tag_ids(
+                topic:,
+                column:,
+                category:,
+                tag_ids_to_add: [candidate.id],
+              )
+            else
+              column_tag_ids
+            end
+          next if candidate && final_tag_ids.exclude?(candidate.id)
+
+          submitted_tag_names = Tag.where(id: final_tag_ids).pluck(:name)
           new_tag_names = submitted_tag_names - existing_tag_names
           if new_tag_names.present?
             saved_tags =
@@ -68,14 +75,13 @@ module Boards
             next if (new_tag_names - saved_tags.map(&:name)).present?
           end
 
-          final_tag_ids = column_tag_ids | Array(candidate&.id)
           parent_tag_ids =
             if category&.id != topic.category_id || final_tag_ids.sort != current_tag_ids.sort
               DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
             else
               []
             end
-          next if column.tag_id.blank? && sibling_tags.keys.intersect?(parent_tag_ids)
+          next if sibling_tag_ids.intersect?(parent_tag_ids)
           if board_tag_ids.present? || (candidate.nil? && tags_needed.present?)
             next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
           end

@@ -335,6 +335,28 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(destination.cards.sole).to eq(card)
         expect(topic.reload.tags).to contain_exactly(child_tag, first_parent)
       end
+
+      context "when the board's only allowed parent also tags a sibling column" do
+        fab!(:source_tag, :tag)
+        fab!(:parent_column) { Fabricate(:boards_column, board:, tag: first_parent) }
+        fab!(:parent_card) { Fabricate(:boards_topic_card, board:, column: parent_column, topic:) }
+
+        before do
+          source.update!(tag: source_tag)
+          topic.update!(tags: [source_tag, first_parent])
+          board.update!(tag_ids: [first_parent.id])
+        end
+
+        it "retains the required parent and preserves both cards" do
+          expect(result).to run_successfully
+
+          Boards::TopicSync.backfill_board(board)
+
+          expect(destination.cards.sole).to eq(card)
+          expect(parent_column.cards.sole).to eq(parent_card)
+          expect(topic.reload.tags).to contain_exactly(child_tag, first_parent)
+        end
+      end
     end
 
     context "when a board tag must replace a sibling column tag in the same group" do

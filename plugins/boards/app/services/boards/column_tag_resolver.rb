@@ -3,13 +3,17 @@
 module Boards
   module ColumnTagResolver
     def self.projected_topic_tag_ids(topic:, column:, category_id:, tag_ids_to_add: [])
-      tag_ids = topic.tag_ids | tag_ids_to_add
-      tag_ids = resolve_tag_ids(current_tag_ids: tag_ids, column:) if column
+      category =
+        category_id == topic.category_id ? topic.category : Category.find_by(id: category_id)
+      tag_ids =
+        if column
+          resolve_topic_tag_ids(topic:, column:, category:, tag_ids_to_add:)
+        else
+          topic.tag_ids | tag_ids_to_add
+        end
       return tag_ids if tag_ids.empty?
       return tag_ids if category_id == topic.category_id && tag_ids.sort == topic.tag_ids.sort
 
-      category =
-        category_id == topic.category_id ? topic.category : Category.find_by(id: category_id)
       parent_tag_ids = DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
       return tag_ids if parent_tag_ids.empty?
 
@@ -24,17 +28,19 @@ module Boards
       end
     end
 
-    def self.topic_matches_column_tags?(topic:, column:, resolved_tag_ids:)
+    def self.resolve_topic_tag_ids(topic:, column:, category: topic.category, tag_ids_to_add: [])
+      selected_tag_ids = normalize_tag_ids(tag_ids_to_add)
       current_tag_ids = topic.tag_ids
-      return true if resolved_tag_ids.sort == current_tag_ids.sort
-      return false if column.tag_id.blank? || (resolved_tag_ids - current_tag_ids).present?
+      requested_tag_ids = current_tag_ids | selected_tag_ids
+      tag_ids = resolve_tag_ids(current_tag_ids: requested_tag_ids, column:)
+      return tag_ids if column.tag_id.blank? || (requested_tag_ids - tag_ids).empty?
 
       parent_tag_ids =
         DiscourseTagging
-          .missing_tag_parents(resolved_tag_ids, category: topic.category)
+          .missing_tag_parents(tag_ids, category:)
           .values
-          .flatten
-      (resolved_tag_ids | parent_tag_ids).sort == current_tag_ids.sort
+          .flat_map { |ids| (ids & selected_tag_ids).presence || (ids & current_tag_ids) }
+      tag_ids | parent_tag_ids
     end
 
     def self.resolve_tag_ids(current_tag_ids:, column:)
