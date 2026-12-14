@@ -36,15 +36,12 @@ export default class PopupWidth {
     this.#apply();
     this.#limitPanel();
     this.#limitRows();
-    // A narrower window or a lowered ceiling shrinks the popup while it's open, so the limits
-    // are measured again.
-    const content = panel.closest<HTMLElement>(".d-select__content");
-    const ceilingObserver = new ResizeObserver(() => this.#relimit());
-    if (content) {
-      ceilingObserver.observe(content);
-    }
+    // A narrower window lowers the ceiling while the popup is open. Observing the popup instead
+    // would raise a ResizeObserver loop error whenever the trigger widens it.
+    const relimit = () => this.#relimit();
+    window.addEventListener("resize", relimit);
     return () => {
-      ceilingObserver.disconnect();
+      window.removeEventListener("resize", relimit);
       for (const frame of [this.#frame, this.#limitFrame]) {
         if (frame) {
           cancelAnimationFrame(frame.handle);
@@ -149,7 +146,7 @@ export default class PopupWidth {
     panel.style.setProperty("--d-select-row-max-width", `${this.#rowLimit}px`);
   }
 
-  /** Measures the limits again in the next frame, as `#measure` writes, to avoid a resize loop. */
+  /** Measures the limits again in the next frame, once however often the window resizes. */
   #relimit(): void {
     if (this.#limitFrame) {
       return;
@@ -158,7 +155,7 @@ export default class PopupWidth {
     const handle = requestAnimationFrame(() => {
       this.#limitFrame = null;
       WIDTH_WRITE_WAITER.endAsync(token);
-      // The popup also resizes as it grows; only a moved ceiling changes the limits.
+      // Only a moved ceiling changes the limits.
       const content = this.#panel?.closest<HTMLElement>(".d-select__content");
       if (content && this.#ceiling(content) !== this.#measuredCeiling) {
         this.#limitPanel();

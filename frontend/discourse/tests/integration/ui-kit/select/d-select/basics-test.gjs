@@ -235,16 +235,42 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       );
     });
 
-    test("a ceiling lowered while open keeps the panel and its rows inside the popup", async function (assert) {
+    // The browser raises a window error, which fails the run, when the popup is observed while it
+    // takes the trigger's new width inside a ResizeObserver delivery.
+    test("a trigger that widens while open raises no ResizeObserver loop error", async function (assert) {
+      // Deeper in the page than the popup, as in a form.
+      await render(
+        <template>
+          <div class="grows" style="width: 14em">
+            <div><div><div><div><div><div>
+                        <DSelect @options={{SHORT}} />
+                      </div></div></div></div></div></div>
+          </div>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await settledAfterFrame();
+
+      find(".grows").style.width = "20em";
+      await settledAfterFrame();
+      assert.strictEqual(
+        contentWidth(),
+        find(".d-select__trigger").offsetWidth,
+        "the popup follows the trigger"
+      );
+    });
+
+    test("a window that narrows while open keeps the panel and its rows inside the popup", async function (assert) {
       await openAt("14em", [...SHORT, HUGE]);
       assert.strictEqual(contentWidth(), 400, "precondition: at the ceiling");
 
-      // A narrower window, or a theme lowering the variable, moves the ceiling while open.
+      // The window can't be resized here, so the variable stands in for its lower ceiling.
       document.documentElement.style.setProperty(
         "--d-select-menu-max-width",
         "250px"
       );
       try {
+        window.dispatchEvent(new Event("resize"));
         await settledAfterFrame();
         const content = find(".d-select__content");
         const panel = find(".d-select__content .d-select__panel");
