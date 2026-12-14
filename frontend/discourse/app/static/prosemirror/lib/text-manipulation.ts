@@ -281,6 +281,7 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
       this.view.dispatch(
         this.view.state.tr
           .setSelection(Selection.atEnd(this.view.state.doc))
+          .setMeta("focusAtEnd", true)
           .scrollIntoView()
       );
     });

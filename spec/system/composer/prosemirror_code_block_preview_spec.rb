@@ -98,6 +98,27 @@ describe "Composer - ProseMirror - code block previews" do
     expect(page).to have_css("button.composer-preview-toolbar__show-preview")
   end
 
+  it "lets the author type after the last preview when reopening a reply" do
+    first_post = Fabricate(:post)
+    reply =
+      Fabricate(
+        :post,
+        topic: first_post.topic,
+        user: current_user,
+        raw: "```mermaid\nhidden source\n```",
+      )
+    visit reply.url
+    PageObjects::Components::Post.new(reply.post_number).edit
+
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+    composer.send_keys("Appended text")
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+    expect(rich).to have_css("p", text: "Appended text")
+
+    composer.toggle_rich_editor
+    expect(composer).to have_value("```mermaid\nhidden source\n```\n\nAppended text")
+  end
+
   it "keeps a shift-click range selection out of the hidden source" do
     compose_preview_between_paragraphs
 

@@ -1,5 +1,10 @@
 import Component from "@glimmer/component";
-import { settled, triggerEvent, triggerKeyEvent } from "@ember/test-helpers";
+import {
+  render,
+  settled,
+  triggerEvent,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { undo } from "prosemirror-history";
 import { AllSelection, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
@@ -8,6 +13,7 @@ import {
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
+import ProsemirrorEditor from "discourse/static/prosemirror/components/prosemirror-editor";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { setupRichEditor } from "discourse/tests/helpers/rich-editor-helper";
 
@@ -732,6 +738,84 @@ module(
       );
       await triggerKeyEvent(".ProseMirror", "keydown", "ArrowLeft");
       assert.true(isBlockSelected(), "ArrowLeft selects the block");
+    });
+
+    test("focusing at the end leaves the final preview safe from Backspace", async function (assert) {
+      let manipulation;
+      const markdown = "```mermaid\nflowchart\n```";
+      let value = markdown;
+      const onSetup = (editor) => {
+        manipulation = editor;
+      };
+      const onChange = (event) => {
+        value = event.target.value;
+      };
+
+      await render(
+        <template>
+          <ProsemirrorEditor
+            @change={{onChange}}
+            @onSetup={{onSetup}}
+            @trailingParagraph={{false}}
+            @value={{markdown}}
+          />
+        </template>
+      );
+
+      const { view } = manipulation;
+      assert.strictEqual(
+        view.state.doc.lastChild.type.name,
+        "code_block",
+        "the preview is the last block"
+      );
+
+      manipulation.putCursorAtEnd();
+      await settled();
+
+      assert.true(view.state.selection.empty, "focus leaves a caret");
+      assert.strictEqual(
+        view.state.selection.head,
+        view.state.doc.content.size,
+        "the caret is after the preview"
+      );
+
+      await triggerKeyEvent(view.dom, "keydown", "Backspace");
+
+      assert
+        .dom(".cb-preview-stub")
+        .hasText("flowchart", "one Backspace keeps the preview");
+      assert.strictEqual(value, markdown, "the fence source survives");
+    });
+
+    test("Code converts a selected preview to paragraphs like its source face", async function (assert) {
+      let manipulation;
+      const [editor] = await setupRichEditor(assert, MARKDOWN, {
+        onSetup: (value) => (manipulation = value),
+      });
+      const { view } = editor;
+      const { pos } = findCodeBlock(view);
+      view.dispatch(
+        view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos))
+      );
+
+      manipulation.formatCode();
+      await settled();
+
+      assert
+        .dom(".ProseMirror > p:nth-child(2)")
+        .hasText("flowchart", "the source becomes ordinary text");
+      assert.strictEqual(
+        editor.value,
+        "before\n\nflowchart\n\nafter",
+        "Code removes the fence"
+      );
+
+      manipulation.formatCode();
+      await settled();
+
+      assert
+        .dom("pre code")
+        .hasText("flowchart", "Code restores a fence around the selected text");
     });
 
     test("an inherited property name stays a plain code block language", async function (assert) {

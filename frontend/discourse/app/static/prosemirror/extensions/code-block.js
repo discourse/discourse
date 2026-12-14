@@ -1,4 +1,5 @@
 import { setBlockType, toggleMark } from "prosemirror-commands";
+import { GapCursor } from "prosemirror-gapcursor";
 import { highlightPlugin } from "prosemirror-highlightjs";
 import { schema as markdownSchema } from "prosemirror-markdown";
 import {
@@ -472,7 +473,7 @@ function previewingAncestor($pos, state, pins = []) {
 
 // a text selection cannot stay in source that is not showing: there is no DOM
 // for it, and typing there would edit the document invisibly
-function containedSelection(state, pins) {
+function containedSelection(state, pins, focusAtEnd) {
   const { selection } = state;
 
   if (!(selection instanceof TextSelection)) {
@@ -489,6 +490,13 @@ function containedSelection(state, pins) {
   }
 
   if (head && anchor && head.pos === anchor.pos) {
+    if (focusAtEnd && selection.empty) {
+      const $end = state.doc.resolve(state.doc.content.size);
+      if (GapCursor.valid($end)) {
+        return new GapCursor($end);
+      }
+    }
+
     return NodeSelection.create(state.doc, head.pos);
   }
 
@@ -819,7 +827,11 @@ function sourceModePlugin() {
       const pins = docChanged ? emptyPreviewablePins(state) : [];
       let tr = pins.length ? state.tr.setMeta(sourceModeKey, { pins }) : null;
 
-      const selection = containedSelection(state, pins);
+      // Focusing the composer should leave a caret after an opaque last block.
+      const focusAtEnd = transactions.some((transaction) =>
+        transaction.getMeta("focusAtEnd")
+      );
+      const selection = containedSelection(state, pins, focusAtEnd);
 
       if (selection) {
         tr = (tr ?? state.tr).setSelection(selection);
@@ -832,7 +844,9 @@ function sourceModePlugin() {
 
 function convertCodeBlockToParagraphs(schema) {
   return (editorState, dispatch) => {
-    const codeBlock = editorState.selection.$from.parent;
+    const { selection } = editorState;
+    const nodeSelected = selection instanceof NodeSelection;
+    const codeBlock = nodeSelected ? selection.node : selection.$from.parent;
     const codeText = codeBlock.textContent;
 
     // Split by \n\n to create multiple paragraphs
@@ -841,8 +855,8 @@ function convertCodeBlockToParagraphs(schema) {
       .filter((text) => text.trim() !== "");
 
     if (dispatch) {
-      const startPos = editorState.selection.$from.start() - 1;
-      const endPos = editorState.selection.$from.end() + 1;
+      const startPos = nodeSelected ? selection.from : selection.$from.before();
+      const endPos = nodeSelected ? selection.to : selection.$from.after();
 
       // Create paragraph nodes
       const paragraphNodes = paragraphs.length
@@ -1015,8 +1029,12 @@ const extension = {
       return (state, dispatch) => {
         const { selection } = state;
 
-        // Case 1: Already in code block - convert back to paragraphs
-        if (selection.$from.parent.type === schema.nodes.code_block) {
+        const selectedNode =
+          selection instanceof NodeSelection
+            ? selection.node
+            : selection.$from.parent;
+
+        if (selectedNode.type === schema.nodes.code_block) {
           return convertCodeBlockToParagraphs(schema)(state, dispatch);
         }
 
