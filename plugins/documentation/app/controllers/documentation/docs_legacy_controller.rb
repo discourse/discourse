@@ -23,20 +23,25 @@ module ::Documentation
         return
       end
 
-      # if a topic was not provided try to redirect to the default homepage, if one was set
       redirect_to_homepage
     end
 
     private
 
     def redirect_to_homepage
-      if SiteSetting.documentation_homepage.present?
-        redirect_to "#{SiteSetting.documentation_homepage}#{prepare_url_query_params}"
-        return
+      homepage = SiteSetting.documentation_homepage
+      raise Discourse::NotFound if homepage.blank?
+
+      allow_other_host = homepage.match?(%r{\A(?:https?:)?//}i)
+      if !allow_other_host && homepage.start_with?("/")
+        base_path = Discourse.base_path
+        local_path = homepage.split(/[?#]/, 2).first
+        unless local_path == base_path || local_path.start_with?("#{base_path}/")
+          homepage = path(homepage)
+        end
       end
 
-      # fallback to 404
-      raise Discourse::NotFound
+      redirect_to "#{homepage}#{prepare_url_query_params}", allow_other_host:
     end
 
     def prepare_url_query_params

@@ -76,6 +76,42 @@ RSpec.describe ::Documentation::DocsLegacyController do
           expect(response.status).to eq(302)
         end
 
+        it "prefixes local homepage paths with the forum subfolder" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "/about"
+
+          get "/docs?lang=en"
+          expect(response).to redirect_to("/forum/about?lang=en")
+
+          SiteSetting.documentation_homepage = "/forum-guides"
+          get "/knowledge-explorer"
+          expect(response).to redirect_to("/forum/forum-guides")
+        end
+
+        it "keeps homepage URLs that already include the forum subfolder" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "/forum/about"
+
+          get "/docs"
+          expect(response).to redirect_to("/forum/about")
+
+          SiteSetting.documentation_homepage = "/forum?lang=en"
+          get "/docs"
+          expect(response).to redirect_to("/forum?lang=en")
+        end
+
+        it "leaves external homepage URLs unchanged on subfolder installs" do
+          set_subfolder "/forum"
+          SiteSetting.documentation_homepage = "https://example.com/about"
+
+          get "/docs"
+          expect(response).to redirect_to("https://example.com/about")
+
+          SiteSetting.documentation_homepage = "//example.com/about"
+          get "/docs"
+          expect(response).to redirect_to("//example.com/about")
+        end
+
         it "re-encodes query parameters that would otherwise produce an invalid URL" do
           get "/docs?tl=d%20%7Cx"
 
