@@ -85,6 +85,19 @@ describe "Composer - ProseMirror - code block previews" do
     expect(value).not_to include("\n")
   end
 
+  it "offers the opposite toolbar action after switching faces on mobile", mobile: true do
+    open_composer
+    composer.type_content("```hidden source")
+    rich.find("pre .code-language-select").find("option", text: "mermaid").select_option
+
+    page.find("button.composer-preview-toolbar__show-preview").click
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+
+    page.find("button.composer-preview-toolbar__show-source").click
+    expect(rich).to have_css("pre code", text: "hidden source")
+    expect(page).to have_css("button.composer-preview-toolbar__show-preview")
+  end
+
   it "keeps a shift-click range selection out of the hidden source" do
     compose_preview_between_paragraphs
 

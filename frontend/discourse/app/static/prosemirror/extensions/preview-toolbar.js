@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { NodeSelection } from "prosemirror-state";
 import {
   previewNodeViewFor,
@@ -83,7 +84,7 @@ class PreviewToolbarPluginView {
   #replacedToolbar;
   #toolbars = new Map();
   #toolbar;
-  #pos;
+  #activeDom = tracked(null);
 
   #view;
   #getContext;
@@ -142,7 +143,10 @@ class PreviewToolbarPluginView {
   }
 
   #updateState({ node, pos }) {
-    this.#pos = pos;
+    const dom = this.#view.nodeDOM(pos);
+    if (dom !== this.#activeDom.value) {
+      this.#activeDom.value = dom;
+    }
     this.#toolbar = this.#toolbarFor(node.type);
   }
 
@@ -167,7 +171,7 @@ class PreviewToolbarPluginView {
   }
 
   #nodeView() {
-    const dom = this.#view.nodeDOM(this.#pos);
+    const dom = this.#activeDom.value;
 
     return dom instanceof HTMLElement ? previewNodeViewFor(dom) : undefined;
   }
@@ -207,7 +211,7 @@ class PreviewToolbarPluginView {
   }
 
   async #showFloatingToolbar() {
-    const trigger = this.#view.nodeDOM(this.#pos);
+    const trigger = this.#activeDom.value;
 
     if (!(trigger instanceof HTMLElement)) {
       return;
