@@ -78,6 +78,7 @@ export default <template>
             >
               {{#if @controller.showCodeLoginForm}}
                 <CodeLoginForm
+                  @attempt={{@model}}
                   @initialEmail={{@controller.loginEmail}}
                   @onUsePassword={{@controller.usePassword}}
                 />

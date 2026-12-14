@@ -354,6 +354,52 @@ acceptance("Signing In with code", function (needs) {
       .hasValue("eviltrout", "preserves the username when switching back");
   });
 
+  test("resumes a pending code only during the current login visit", async function (assert) {
+    let requests = 0;
+    pretender.post("/session/login-code", () => {
+      requests++;
+      return response({ success: "OK" });
+    });
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await visit("/login");
+    await visit("/login?mode=code");
+
+    assert
+      .dom(".code-login-form__instructions")
+      .includesText(
+        "person@example.com",
+        "resumes the address that received the code"
+      );
+    assert.strictEqual(requests, 1, "does not request a second code");
+
+    await visit("/latest");
+    await visit("/login?mode=code");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("", "a new visit starts without the previous attempt");
+  });
+
+  test("changing the email discards the pending code when switching modes", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await click(".code-login-form__change-email");
+    await fillIn(".code-login-form__email-step input", "updated@example.com");
+    await click(".code-login-form__password-toggle");
+    await click("#one-time-code-link");
+
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue(
+        "updated@example.com",
+        "offers the new address for a fresh request"
+      );
+  });
+
   test("only an available explicit code mode opens code login", async function (assert) {
     await visit("/login?mode=code");
     assert.dom(".code-login-form").exists("opens the available code login");

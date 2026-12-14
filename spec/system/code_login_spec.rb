@@ -7,6 +7,7 @@ describe "Login via email code" do
 
   fab!(:user) { Fabricate(:user, password: "supersecurepassword") }
 
+  let(:cdp) { PageObjects::CDP.new }
   let(:login_page) { PageObjects::Pages::Login.new }
 
   before do
@@ -48,6 +49,42 @@ describe "Login via email code" do
 
     expect(page).to have_css(".header-dropdown-toggle.current-user")
     expect(User.find_by_email(user.email)).to eq(user)
+  end
+
+  it "lets the user enter the original code after going back and forward" do
+    start_code_login(user.email)
+    code = latest_emailed_code(user.email)
+
+    page.go_back
+    expect(page).to have_current_path("/login")
+    expect(page).to have_text(I18n.t("js.login.header_title"))
+
+    page.go_forward
+    expect(page).to have_current_path("/login?mode=code")
+    expect(page).to have_text(user.email)
+    expect(login_page).to have_resend_disabled
+
+    fill_code(code)
+
+    expect(login_page).to have_logged_in_user
+  end
+
+  it "signs the user in even if they go back while the code is being verified" do
+    start_code_login(user.email)
+
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |verification|
+      login_page.start_code_verification(latest_emailed_code(user.email))
+      verification.wait
+
+      # The driver's go_back waits for all pending requests to finish.
+      page.execute_script("history.back()")
+      expect(page).to have_current_path("/login")
+      expect(page).to have_text(I18n.t("js.login.header_title"))
+      verification.resume
+    end
+
+    expect(page).to have_current_path("/")
+    expect(login_page).to have_logged_in_user
   end
 
   it "shows an error for a wrong code, then accepts the correct one" do

@@ -17,10 +17,10 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import valueEntered from "discourse/helpers/value-entered";
 import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
-import cookie, { removeCookie } from "discourse/lib/cookie";
 import discourseDebounce from "discourse/lib/debounce";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
+import { redirectAfterLogin } from "discourse/lib/login-code-attempt";
 import PasswordValidationHelper from "discourse/lib/password-validation-helper";
 import {
   applyBehaviorTransformer,
@@ -52,9 +52,9 @@ export default class CodeLoginForm extends Component {
   @service modal;
   @service sessionStore;
 
-  @tracked email = this.args.initialEmail ?? "";
+  @tracked
+  email = this.args.attempt?.pending?.email ?? this.args.initialEmail ?? "";
   @tracked emailFormData = { email: this.email };
-  @tracked verifying = false;
   @tracked codeError;
   @tracked notice;
   @tracked resendCooldown = 0;
@@ -100,6 +100,7 @@ export default class CodeLoginForm extends Component {
   #generatedUsernameAutoSubmits = 0;
   #usernameCheckSeq = 0;
   #usernameDebounce;
+  #verifying = tracked(false);
   @tracked _signupTrustLevel = 0;
   @tracked _step;
 
@@ -109,9 +110,10 @@ export default class CodeLoginForm extends Component {
       return;
     }
 
-    this._step = this.args.initialStep ?? "email";
+    const pending = this.args.attempt?.pending;
+    this._step = pending ? "code" : (this.args.initialStep ?? "email");
     if (this.isCodeStep) {
-      this.startResendCooldown();
+      this.startResendCooldown(pending?.resendAvailableAt);
     }
   }
 
@@ -131,6 +133,14 @@ export default class CodeLoginForm extends Component {
   set step(value) {
     this._step = value;
     this.args.onStepChange?.(value);
+  }
+
+  get verifying() {
+    return this.#verifying.value || this.args.attempt?.verifying === true;
+  }
+
+  set verifying(value) {
+    this.#verifying.value = value;
   }
 
   get isSignup() {
@@ -363,6 +373,7 @@ export default class CodeLoginForm extends Component {
   @action
   changeEmail() {
     cancel(this.#cooldownTimer);
+    this.args.attempt?.clear();
     this.accountPassword = "";
     this.showOptionalPassword = false;
     this.resendCooldown = 0;
@@ -449,14 +460,18 @@ export default class CodeLoginForm extends Component {
           type: "POST",
           data,
         });
-      const result =
-        this.isSignupDetailsStep && !this.isInvite
-          ? await applyBehaviorTransformer("create-account", verify, {
-              codeLogin: true,
-            })
-          : await verify();
+      let result;
+      if (this.isSignupDetailsStep && !this.isInvite) {
+        result = await applyBehaviorTransformer("create-account", verify, {
+          codeLogin: true,
+        });
+      } else if (this.args.attempt) {
+        result = await this.args.attempt.verify(verify);
+      } else {
+        result = await verify();
+      }
 
-      if (this.isDestroying) {
+      if (this.isDestroying || !result) {
         return;
       }
 
@@ -535,11 +550,11 @@ export default class CodeLoginForm extends Component {
         if (this.isDestroying) {
           return;
         }
-        this.redirectAfterLogin(result.redirect_url);
+        redirectAfterLogin(result.redirect_url);
         return;
       }
 
-      this.redirectAfterLogin(result?.redirect_url);
+      redirectAfterLogin(result?.redirect_url);
     } catch (e) {
       if (this.isDestroying) {
         return;
@@ -805,7 +820,7 @@ export default class CodeLoginForm extends Component {
         }
         this.codeError = result.error;
       } else {
-        this.redirectAfterLogin(result?.redirect_url);
+        redirectAfterLogin(result?.redirect_url);
       }
     } catch (e) {
       if (isReadOnlyError(e)) {
@@ -865,6 +880,7 @@ export default class CodeLoginForm extends Component {
   async sendCode() {
     this.codeError = null;
     this.notice = null;
+    const attempt = this.args.attempt;
 
     try {
       if (this.isPasswordReset) {
@@ -909,8 +925,13 @@ export default class CodeLoginForm extends Component {
         return false;
       }
 
+      const resendAvailableAt = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+      attempt?.codeSent(this.email, resendAvailableAt);
+      if (this.isDestroying) {
+        return false;
+      }
       this.step = "code";
-      this.startResendCooldown();
+      this.startResendCooldown(resendAvailableAt);
       return true;
     } catch (e) {
       popupAjaxError(e);
@@ -918,21 +939,11 @@ export default class CodeLoginForm extends Component {
     }
   }
 
-  redirectAfterLogin(redirectUrl) {
-    const destinationUrl = cookie("destination_url");
-    if (redirectUrl) {
-      DiscourseURL.redirectTo(redirectUrl);
-    } else if (destinationUrl) {
-      removeCookie("destination_url");
-      DiscourseURL.redirectTo(destinationUrl);
-    } else {
-      DiscourseURL.redirectTo("/");
-    }
-  }
-
-  startResendCooldown() {
+  startResendCooldown(resendAvailableAt) {
     cancel(this.#cooldownTimer);
-    this.resendCooldown = RESEND_COOLDOWN_SECONDS;
+    this.resendCooldown = resendAvailableAt
+      ? Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000))
+      : RESEND_COOLDOWN_SECONDS;
     this.tickCooldown();
   }
 

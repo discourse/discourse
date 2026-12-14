@@ -40,6 +40,20 @@ module PageObjects
         click("#login-button")
       end
 
+      def start_code_verification(code)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator(".d-otp-input").fill(code)
+        end
+      end
+
+      def has_logged_in_user?
+        has_css?(".header-dropdown-toggle.current-user")
+      end
+
+      def has_resend_disabled?
+        has_css?(".code-login-form__resend[disabled]")
+      end
+
       def email_login_link
         click("#email-login-link")
       end
