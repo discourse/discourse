@@ -78,9 +78,13 @@ export function hasEventEnded({
   endsAt,
   recurrence,
   recurrenceUntil,
+  timezone,
 }) {
   if (recurrence) {
-    return !!recurrenceUntil && moment().isAfter(moment(recurrenceUntil));
+    return (
+      !!recurrenceUntil &&
+      moment().isAfter(eventDateInTimezone(recurrenceUntil, timezone))
+    );
   }
 
   const end = endsAt || (startsAt && moment(startsAt).endOf("day"));
