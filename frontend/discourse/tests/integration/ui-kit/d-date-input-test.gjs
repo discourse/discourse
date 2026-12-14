@@ -242,12 +242,14 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
   test("works with a body-mounted calendar in a modal", async function (assert) {
     const closeModal = sinon.spy();
     const save = sinon.spy();
+    const onChange = sinon.spy();
 
     await render(
       <template>
         <DModal @closeModal={{closeModal}} @inline={{true}}>
           <:body>
             <DDateInput
+              @onChange={{onChange}}
               @useGlobalPickerContainer={{true}}
               @useNativePicker={{false}}
             />
@@ -276,6 +278,19 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await triggerKeyEvent(document.activeElement, "keydown", "Escape");
     assert.true(closeModal.notCalled, "Escape closes only the calendar");
     assert.dom(".date-picker").isFocused().hasAria("expanded", "false");
+
+    document.querySelector(".date-picker").value = "2025-06-15";
+    await triggerEvent(".date-picker", "input");
+    assert
+      .dom(".date-picker")
+      .hasAria("expanded", "true", "typing reopens the calendar");
+
+    await triggerKeyEvent(".date-picker", "keydown", "Escape");
+    assert.strictEqual(
+      onChange.lastCall.args[0].format("YYYY-MM-DD"),
+      "2025-06-15",
+      "Escape commits the edit"
+    );
   });
 
   test("configures the calendar input", async function (assert) {

@@ -288,6 +288,10 @@ export default class DDateInput extends Component<DDateInputSignature> {
       // Tab skips the popup, so ArrowDown enters it.
       field.addEventListener("keydown", (event) => {
         if (isEscape(event)) {
+          // Escape fires no change, and a closed field leaves Enter to modals.
+          if (field.value !== picker.toString()) {
+            field.dispatchEvent(new Event("change"));
+          }
           picker.hide();
         } else if (event.key === "ArrowDown") {
           event.preventDefault();
@@ -302,6 +306,9 @@ export default class DDateInput extends Component<DDateInputSignature> {
           )?.focus();
         }
       });
+
+      // An expanded field keeps Enter from modals, which commits the edit.
+      field.addEventListener("input", () => picker.show());
 
       picker.el.addEventListener("keydown", (event) => {
         const target = event.target as HTMLElement;
