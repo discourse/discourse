@@ -1083,16 +1083,18 @@ export default class NestedTreeMinimap extends Component {
           {{#if @topic.has_localized_content}}
             <TopicContentLanguagePreferences />
           {{/if}}
+        </div>
 
-          {{#if this.showSortControl}}
+        {{#if this.showSortControl}}
+          <div class="nested-minimap-rail__sort">
             <NestedSortSelector
               @compact={{true}}
               @current={{@sort}}
               @onChange={{@onChangeSort}}
               @placement="bottom-end"
             />
-          {{/if}}
-        </div>
+          </div>
+        {{/if}}
 
         <div class="nested-minimap-rail__header">
           <button

@@ -194,13 +194,16 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
       </template>
     );
 
-    assert.dom(".nested-minimap-rail .nested-sort-selector.--compact").exists();
+    assert
+      .dom(".nested-minimap-rail__sort .nested-sort-selector.--compact")
+      .exists();
     assert
       .dom(".nested-minimap-rail .nested-sort-selector__label")
       .doesNotExist("compact sort omits the verbose prefix label");
     assert
       .dom(".nested-minimap-rail .nested-sort-selector__trigger")
-      .hasText("Top");
+      .hasText("Top")
+      .hasAttribute("title", "Sort replies: Top");
 
     await click(".nested-minimap-rail .nested-sort-selector__trigger");
     await click(".dropdown-menu .btn:nth-of-type(1)");

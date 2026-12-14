@@ -97,7 +97,11 @@ RSpec.describe "Nested view structural tree minimap" do
     composer = PageObjects::Components::Composer.new
     nested_view.visit_nested(topic)
 
-    expect(page).to have_css(".nested-minimap-rail .nested-sort-selector.--compact")
+    expect(page).to have_css(".nested-minimap-rail__controls .toggle-admin-menu")
+    expect(page).to have_css(".nested-minimap-rail__sort .nested-sort-selector.--compact")
+    expect(page).to have_css(
+      ".nested-minimap-rail__sort .nested-sort-selector__trigger[title='Sort replies: Top']",
+    )
     expect(page).to have_css(".nested-sort-selector__trigger", count: 1)
     expect(page).to have_no_css(".nested-view__controls")
     expect(page).to have_no_css(".nested-view__floating-actions")

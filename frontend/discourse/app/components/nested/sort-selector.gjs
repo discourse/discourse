@@ -32,6 +32,10 @@ export default class NestedSortSelector extends Component {
     return i18n(current?.labelKey || "nested_replies.sort.top");
   }
 
+  get triggerTitle() {
+    return i18n("nested_replies.sort.title", { sort: this.currentSortLabel });
+  }
+
   get placement() {
     return this.args.placement || "bottom-start";
   }
@@ -62,9 +66,11 @@ export default class NestedSortSelector extends Component {
       {{/unless}}
 
       <DMenu
+        @ariaLabel={{this.triggerTitle}}
         @identifier="nested-sort-selector"
         @onRegisterApi={{this.onRegisterApi}}
         @placement={{this.placement}}
+        @title={{this.triggerTitle}}
         @triggerClass="btn-flat nested-sort-selector__trigger"
       >
         <:trigger>
