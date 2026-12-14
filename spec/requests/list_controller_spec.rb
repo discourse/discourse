@@ -1435,6 +1435,30 @@ RSpec.describe ListController do
         )
       end
     end
+
+    it "does not expose whisper content from deleted topics in the category RSS feed" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      whispered_topic = Fabricate(:topic_with_op, category:, user:)
+      whisper =
+        Fabricate(
+          :post,
+          topic: whispered_topic,
+          user: admin,
+          post_type: Post.types[:whisper],
+          raw: "Staff only: the supplier contract number is ZEBRA-4471.",
+        )
+
+      sign_in(user)
+
+      delete "/t/#{whispered_topic.id}.json"
+      expect(response.status).to eq(200)
+
+      get "/c/#{category.slug}/#{category.id}.rss", params: { status: "deleted" }
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(whispered_topic.title)
+      expect(response.body).not_to include(whisper.raw)
+    end
   end
 
   describe "category" do
