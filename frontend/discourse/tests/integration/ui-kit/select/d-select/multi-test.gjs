@@ -15,6 +15,7 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import { Promise as RsvpPromise } from "rsvp";
 import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
@@ -1043,24 +1044,34 @@ module(
       assert.true(onChange.notCalled, "the newer, empty intent wins");
     });
 
-    test("a parsed paste adds every item and clears the query", async function (assert) {
-      const onChange = sinon.spy();
-      const parsePaste = (text) =>
-        text.includes("|")
-          ? text.split("|").map((name) => FRUIT.find((f) => f.name === name))
-          : null;
+    for (const [answer, wrap] of [
+      ["a list", (list) => list],
+      ["a promise", (list) => Promise.resolve(list)],
+      ["an RSVP promise", (list) => RsvpPromise.resolve(list)],
+    ]) {
+      test(`a parsed paste adds every item and clears the query, given ${answer}`, async function (assert) {
+        const onChange = sinon.spy();
+        const parsePaste = (text) =>
+          text.includes("|")
+            ? wrap(
+                text
+                  .split("|")
+                  .map((name) => FRUIT.find((f) => f.name === name))
+              )
+            : null;
 
-      await renderFruit({ onChange, parsePaste });
-      await click("[role='combobox']");
-      await fillIn("[role='combobox']", "x");
-      const event = paste("[role='combobox']", "Apple|Cherry");
-      await settled();
+        await renderFruit({ onChange, parsePaste });
+        await click("[role='combobox']");
+        await fillIn("[role='combobox']", "x");
+        const event = paste("[role='combobox']", "Apple|Cherry");
+        await settled();
 
-      assert.true(event.defaultPrevented, "the paste is consumed");
-      assert.true(onChange.calledOnce);
-      assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
-      assert.dom("[role='combobox']").hasValue("", "the query is cleared");
-    });
+        assert.true(event.defaultPrevented, "the paste is consumed");
+        assert.true(onChange.calledOnce);
+        assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
+        assert.dom("[role='combobox']").hasValue("", "the query is cleared");
+      });
+    }
 
     test("the open list shows as loading while a paste resolves, so no row can be picked", async function (assert) {
       const parsed = deferred();
