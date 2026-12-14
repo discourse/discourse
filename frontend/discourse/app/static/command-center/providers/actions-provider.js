@@ -681,10 +681,18 @@ function buildComposerActions(context) {
       id: "composer:insert-link",
       label: i18n("command_center.actions.insert_link"),
       icon: "link",
-      shortcut: "mod+k",
+      shortcut: "mod+l",
       group: "composer",
       modes: ["default", "commands"],
-      keywords: ["composer", "link", "url", "hyperlink", "insert"],
+      keywords: [
+        "composer",
+        "link",
+        "url",
+        "hyperlink",
+        "insert",
+        "add",
+        "topic",
+      ],
       perform: () => {
         const event = resolveToolbarEvent();
         if (!event) {

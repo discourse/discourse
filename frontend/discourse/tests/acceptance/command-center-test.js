@@ -18,7 +18,10 @@ import {
 
 acceptance("Command Center - Disabled", function (needs) {
   needs.user();
-  needs.settings({ enable_command_center: false });
+  needs.settings({
+    enable_command_center: false,
+    allow_uncategorized_topics: true,
+  });
 
   test("does not open on shortcut when upcoming change is disabled", async function (assert) {
     await visit("/latest");
@@ -31,6 +34,13 @@ acceptance("Command Center - Disabled", function (needs) {
       .dom(".command-center-modal")
       .doesNotExist("command center stays closed when disabled");
 
+    await click("#create-topic");
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("preserves mod+K for insert link modal when disabled");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
     await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
     assert
       .dom(".keyboard-shortcuts-modal")
@@ -40,6 +50,16 @@ acceptance("Command Center - Disabled", function (needs) {
       .doesNotContainText(
         "Open command center",
         "command center is hidden from keyboard help modal"
+      );
+
+    const linkShortcutRow = findAll(
+      ".shortcut-category-composing tbody tr"
+    ).find((row) => row.textContent.includes("Insert link"));
+    assert
+      .dom(linkShortcutRow?.querySelector(".shortcut-key"))
+      .includesText(
+        "K",
+        "keeps K shortcut for composer Insert link when disabled"
       );
   });
 });
@@ -111,6 +131,9 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .exists("opens command center with primary modifier + K");
+    assert
+      .dom('[data-group="navigation"] .command-center__item-subtitle')
+      .doesNotExist("does not render subtitles on navigation items");
 
     const modalStyle = getComputedStyle(find(".d-modal.command-center-modal"));
     const bodyStyle = getComputedStyle(
@@ -144,21 +167,29 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom(".command-center-modal")
       .doesNotExist("closes command center when pressed again");
 
-    await click("#create-topic");
-    assert.dom(".d-editor-input").exists("composer textarea is open");
+    assert
+      .dom("#welcome-banner-search-input")
+      .exists("non-composer input is visible");
 
-    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    await triggerKeyEvent(
+      "#welcome-banner-search-input",
+      "keydown",
+      "K",
+      metaModifier
+    );
     assert
       .dom(".command-center-modal")
-      .doesNotExist("does not hijack plain mod+K inside composer textarea");
+      .doesNotExist("does not hijack plain mod+K inside non-composer input");
 
-    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+    await triggerKeyEvent("#welcome-banner-search-input", "keydown", "K", {
       ...metaModifier,
       altKey: true,
     });
     assert
       .dom(".command-center-modal")
-      .exists("opens command center inside textarea when Alt is held");
+      .exists(
+        "opens command center inside non-composer input when Alt is held"
+      );
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
@@ -168,6 +199,13 @@ acceptance("Command Center - Enabled", function (needs) {
         "Open command center",
         "lists command center in keyboard shortcuts help modal"
       );
+
+    const linkShortcutRow = findAll(
+      ".shortcut-category-composing tbody tr"
+    ).find((row) => row.textContent.includes("Insert link"));
+    assert
+      .dom(linkShortcutRow?.querySelector(".shortcut-key"))
+      .includesText("L", "updates composer Insert link shortcut to L in help");
   });
 
   test("discovers routes, tags, topics, and admin items, navigates, and records recent history", async function (assert) {
@@ -464,18 +502,15 @@ acceptance("Command Center - Enabled", function (needs) {
     );
   });
 
-  test("surfaces composer actions and executes popup menu options when composer is open", async function (assert) {
+  test("surfaces composer actions and takes over Cmd/Ctrl+K while moving insert link to Cmd/Ctrl+L", async function (assert) {
     await visit("/latest");
     await click("#create-topic");
     await fillIn(".d-editor-input", "Draft body");
 
-    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
-      ...metaModifier,
-      altKey: true,
-    });
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
     assert
       .dom(".command-center-modal")
-      .exists("opens Command Center from open composer");
+      .exists("opens Command Center from open composer on plain mod+K");
 
     const groupKeys = findAll(".command-center__group").map(
       (element) => element.dataset.group
@@ -485,15 +520,45 @@ acceptance("Command Center - Enabled", function (needs) {
       "composer",
       "places Composer group first when composer is open"
     );
+    assert.strictEqual(
+      find('[data-group="composer"] .command-center__item')?.dataset.commandId,
+      "composer:insert-link",
+      "places Insert link at the top of the Composer group"
+    );
     assert
-      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
-      .exists("shows Insert link action in Composer group");
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:insert-link"] .command-center__item-shortcut'
+      )
+      .includesText("L", "shows updated L shortcut for Insert link");
     assert
       .dom(
         '[data-group="composer"] [data-command-id="composer:popup:toggle-spreadsheet"]'
       )
       .exists("shows popup menu actions in Composer group");
 
+    await fillIn(".command-center__input", "add a link to a topic");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
+      .exists(
+        "matches Insert link when searching for adding a link to a topic"
+      );
+
+    await click('[data-command-id="composer:insert-link"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes Command Center before opening link modal");
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("opens Insert link modal from Command Center action");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "L", metaModifier);
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("opens Insert link modal in composer via mod+L");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
     await click('[data-command-id="composer:popup:toggle-spreadsheet"]');
     assert
       .dom(".command-center-modal")

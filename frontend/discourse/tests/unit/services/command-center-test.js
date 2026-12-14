@@ -42,7 +42,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import I18n from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 function makeItem(id, label, group, extra = {}) {
   return { id, label, group, ...extra };
@@ -202,6 +202,25 @@ module("Unit | Service | command-center", function (hooks) {
           item.id === "nav:extra:custom-nav" && item.url === "/custom-tab"
       ),
       "includes extra registered nav bar items"
+    );
+    assert.true(
+      getSyncItems({ query: "", context })
+        .filter((item) => item.group === "navigation")
+        .every((item) => item.subtitle === undefined),
+      "omits subtitles from navigation items"
+    );
+    assert.strictEqual(
+      matchesFor("custom tab").find(
+        (item) => item.id === "nav:extra:custom-nav"
+      )?.subtitle,
+      undefined,
+      "omits subtitle from extra nav bar items"
+    );
+    assert.strictEqual(
+      matchesFor("everything").find((item) => item.id === "sidebar:Everything")
+        ?.subtitle,
+      undefined,
+      "omits subtitle from sidebar navigation items"
     );
     assert.true(
       matchesFor("support").some(
@@ -2521,8 +2540,15 @@ module("Unit | Service | command-center", function (hooks) {
       }).find((item) => item.id === "composer:insert-link");
       assert.strictEqual(
         insertLinkItem?.shortcut,
-        "mod+k",
-        "exposes composer insert-link action with mod+k shortcut"
+        "mod+l",
+        "exposes composer insert-link action with mod+l shortcut"
+      );
+      assert.true(
+        getSyncItems({
+          query: "add a link to a topic",
+          context: composerContext,
+        }).some((item) => item.id === "composer:insert-link"),
+        "matches composer insert-link action when searching for adding a topic link"
       );
 
       await executeItem(customDetailsItem, composerContext);
@@ -2547,5 +2573,84 @@ module("Unit | Service | command-center", function (hooks) {
       realComposer.set("model", null);
       clearPopupMenuOptions();
     }
+  });
+
+  test("keeps Recent heading distinct from plugin groupLabel and preserves core group labels", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "chat-like-recents-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          ...Array.from({ length: 6 }, (_, index) =>
+            makeItem(
+              `chat:channel:${index + 1}`,
+              `Channel ${index + 1}`,
+              "chat",
+              {
+                url: `/chat/c/channel-${index + 1}/${index + 1}`,
+                groupLabel: "Chat",
+                prioritized: true,
+              }
+            )
+          ),
+          makeItem("chat:channel:7", "Overflow Channel", "chat", {
+            url: "/chat/c/overflow/7",
+            groupLabel: "Chat",
+          }),
+        ];
+      },
+    });
+
+    await executeItem(
+      {
+        id: "chat:channel:7",
+        label: "Overflow Channel",
+        url: "/chat/c/overflow/7",
+        group: "chat",
+        groupLabel: "Chat",
+      },
+      { owner: this.owner }
+    );
+
+    const emptyResults = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    const recentItem = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "chat:channel:7"
+    );
+    assert.strictEqual(
+      recentItem?.groupLabel,
+      undefined,
+      "clears plugin groupLabel when promoting a live item into recent"
+    );
+
+    const grouped = groupItems(emptyResults);
+    const recentGroup = grouped.find((group) => group.key === "recent");
+    const chatGroup = grouped.find((group) => group.key === "chat");
+    assert.strictEqual(
+      chatGroup?.label,
+      "Chat",
+      "keeps plugin label on the chat group"
+    );
+    assert.strictEqual(
+      recentGroup?.label,
+      i18n("command_center.groups.recent"),
+      "uses the Recent group heading instead of duplicating Chat"
+    );
+
+    const coreLabelOverride = groupItems([
+      makeItem("nav:override", "Latest", "navigation", {
+        url: "/latest",
+        groupLabel: "Wrong Heading",
+      }),
+    ]);
+    assert.strictEqual(
+      coreLabelOverride[0]?.label,
+      i18n("command_center.groups.navigation"),
+      "ignores custom groupLabel overrides on core groups"
+    );
   });
 });

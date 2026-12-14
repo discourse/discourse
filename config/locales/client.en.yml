@@ -7015,7 +7015,6 @@ en:
         make_unlisted: "Make topic unlisted"
         make_listed: "Make topic listed"
       subtitles:
-        discovery: "Discovery"
         category: "Category"
         tag: "Tag"
         user: "User"

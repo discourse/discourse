@@ -460,6 +460,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
     recentItems.push({
       ...liveItem,
       group: "recent",
+      groupLabel: undefined,
       prioritized: false,
       modes: ["default"],
       labelSegments: [{ text: liveItem.label || "", match: false }],
@@ -967,11 +968,9 @@ export function groupItems(
     }
 
     if (!groupsMap.has(groupKey)) {
-      const label =
-        item.groupLabel ||
-        (CORE_GROUP_SET.has(groupKey)
-          ? i18n(`command_center.groups.${groupKey}`)
-          : groupKey);
+      const label = CORE_GROUP_SET.has(groupKey)
+        ? i18n(`command_center.groups.${groupKey}`)
+        : item.groupLabel || groupKey;
       groupsMap.set(groupKey, { key: groupKey, label, items: [] });
     }
 

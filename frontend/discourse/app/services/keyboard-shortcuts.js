@@ -655,15 +655,22 @@ export default class KeyboardShortcutLib extends Service {
       ["input", "textarea", "select"].includes(
         target?.tagName?.toLowerCase()
       ) || !!target?.closest?.('[contenteditable="true"]');
+    const defaultAllowInEditable = Boolean(
+      target?.closest?.("#reply-control, .d-editor-input")
+    );
 
     if (
       !event?.altKey &&
       !this.commandCenter.isOpen &&
       isEditable &&
-      !applyValueTransformer("command-center-allow-in-editable", false, {
-        event,
-        target,
-      })
+      !applyValueTransformer(
+        "command-center-allow-in-editable",
+        defaultAllowInEditable,
+        {
+          event,
+          target,
+        }
+      )
     ) {
       return;
     }
