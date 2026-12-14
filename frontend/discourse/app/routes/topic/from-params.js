@@ -346,6 +346,12 @@ export default class TopicFromParams extends DiscourseRoute {
     );
 
     let rootData = data;
+    let anchorPath = [];
+
+    const liveRefresh =
+      this.controllerFor("nested").viewStateForRefresh(cacheKey);
+    const scrollAnchor =
+      liveRefresh?.scrollAnchor ?? this.#loadScrollAnchor(cacheKey);
 
     if (!data.target_post) {
       const lastLoadedPage = this.controllerFor("nested").rootPageForRefresh(
@@ -353,12 +359,9 @@ export default class TopicFromParams extends DiscourseRoute {
         data.sort || sort
       );
 
-      // Refresh the loaded range before mounting the authoritative tree.
-      for (
-        let page = 1;
-        page <= lastLoadedPage && rootData.has_more_roots;
-        page++
-      ) {
+      let page = 1;
+
+      const loadNextRootPage = async () => {
         const query = nestedQueryString({
           page,
           sort: data.effective_sort || sort,
@@ -371,6 +374,43 @@ export default class TopicFromParams extends DiscourseRoute {
           ...nextPage,
           roots: [...rootData.roots, ...nextPage.roots],
         };
+
+        page++;
+      };
+
+      // Refresh the previously loaded root range.
+      while (page <= lastLoadedPage && rootData.has_more_roots) {
+        await loadNextRootPage();
+      }
+
+      const anchorNumber = liveRefresh?.scrollAnchor?.postNumber;
+
+      // Withdrawal and recovery can move a previously loaded child to a
+      // different root or child page. Resolve its current ancestry instead
+      // of relying solely on the old pagination state.
+      if (
+        anchorNumber > 1 &&
+        !this.#containsNestedPost(rootData.roots, anchorNumber)
+      ) {
+        anchorPath = await this.#loadLiveAnchorPath(
+          slug,
+          topic.id,
+          data.effective_sort || sort,
+          anchorNumber
+        );
+
+        if (anchorPath.length) {
+          const anchorRoot = anchorPath[0];
+
+          while (
+            rootData.has_more_roots &&
+            !rootData.roots.some(
+              (root) => Number(root.post_number) === anchorRoot
+            )
+          ) {
+            await loadNextRootPage();
+          }
+        }
       }
     }
 
@@ -393,18 +433,14 @@ export default class TopicFromParams extends DiscourseRoute {
 
     await Topic.applyTransformations([params._nested.topic]);
 
-    const liveRefresh =
-      this.controllerFor("nested").viewStateForRefresh(cacheKey);
-    const scrollAnchor =
-      liveRefresh?.scrollAnchor ?? this.#loadScrollAnchor(cacheKey);
-
     if (liveRefresh || scrollAnchor) {
       this._restoringFromCache = {
         expansionState: liveRefresh?.expansionState ?? new Map(),
         fetchedChildrenCache: liveRefresh
           ? await this.#refreshFetchedChildren(
               params._nested,
-              liveRefresh.childPages
+              liveRefresh.childPages,
+              anchorPath
             )
           : new Map(),
         scrollAnchor,
@@ -418,12 +454,59 @@ export default class TopicFromParams extends DiscourseRoute {
     return params;
   }
 
-  async #refreshFetchedChildren(model, childPages) {
+  #containsNestedPost(nodes, postNumber) {
+    return nodes.some(
+      (node) =>
+        Number(node.post_number) === postNumber ||
+        this.#containsNestedPost(node.children || [], postNumber)
+    );
+  }
+
+  async #loadLiveAnchorPath(slug, topicId, sort, postNumber) {
+    try {
+      const query = nestedQueryString({ sort });
+      const context = await ajax(
+        `/n/${slug}/${topicId}/context/${postNumber}.json?${query}`
+      );
+
+      if (!context.target_post || context.ancestors_truncated) {
+        return [];
+      }
+
+      const path = [
+        ...(context.ancestor_chain || []),
+        context.target_post,
+      ].filter((post) => Number(post.post_number) > 1);
+
+      const root = path[0];
+
+      if (
+        !root ||
+        (root.reply_to_post_number && Number(root.reply_to_post_number) !== 1)
+      ) {
+        return [];
+      }
+
+      return path.map((post) => Number(post.post_number));
+    } catch {
+      // The anchor may itself have been withdrawn. Retain the existing
+      // scroll fallback rather than failing the authoritative refresh.
+      return [];
+    }
+  }
+
+  async #refreshFetchedChildren(model, childPages, anchorPath = []) {
     const cache = new Map();
 
-    if (!childPages.size) {
+    if (!childPages.size && anchorPath.length < 2) {
       return cache;
     }
+
+    const anchorChildren = new Map(
+      anchorPath
+        .slice(0, -1)
+        .map((number, index) => [number, anchorPath[index + 1]])
+    );
 
     const refreshNode = async (node, depth) => {
       if (depth >= this.siteSettings.nested_replies_max_depth) {
@@ -433,15 +516,22 @@ export default class TopicFromParams extends DiscourseRoute {
       const key = `${model.topic.id}:${node.post.post_number}`;
       let children = [...(node.children || [])];
 
-      if (childPages.has(key)) {
-        const lastPage = childPages.get(key);
+      const anchorChild = anchorChildren.get(Number(node.post.post_number));
+      const needsAnchorChild = () =>
+        anchorChild !== undefined &&
+        !children.some(
+          (child) => Number(child.post.post_number) === anchorChild
+        );
+
+      if (childPages.has(key) || needsAnchorChild()) {
+        const lastPage = childPages.get(key) ?? -1;
         const seen = new Set(children.map((child) => child.post.post_number));
         let hasMore = false;
         let fetchedPage = 0;
 
         // Preserve freshly preloaded subtrees while refetching the
         // child pagination range. Never reuse the outgoing post objects.
-        for (let page = 0; page <= lastPage; page++) {
+        for (let page = 0; page <= lastPage || needsAnchorChild(); page++) {
           const query = nestedQueryString({
             page,
             sort: model.effectiveSort,

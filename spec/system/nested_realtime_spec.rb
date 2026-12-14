@@ -561,6 +561,146 @@ RSpec.describe "Nested view real-time updates" do
       JS
     end
 
+    it "preserves a paginated viewport anchor when its parent is withdrawn and recovered" do
+      parent =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: other_user,
+          raw: "Root containing paginated children",
+          reply_to_post_number: nil,
+        )
+
+      children =
+        (NestedReplies::TreeLoader::CHILDREN_PER_PAGE + 1).times.map do |index|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: user,
+            reply_to_post_number: parent.post_number,
+            raw: "Surviving child #{index}",
+          )
+        end
+
+      10.times do |index|
+        Fabricate(
+          :post,
+          topic: topic,
+          user: user,
+          raw: "Trailing root #{index}",
+          reply_to_post_number: nil,
+        )
+      end
+
+      nested_view.visit_nested(topic, query: "sort=old")
+
+      expect(nested_view).to have_load_more_children_for(parent)
+
+      nested_view.click_load_more_children(parent)
+
+      expect(nested_view).to have_load_more_children_for(parent)
+
+      nested_view.click_load_more_children(parent)
+
+      anchor = children.last
+
+      expect(nested_view).to have_post(anchor)
+      expect(page.evaluate_script('Discourse.lookup("controller:nested").page')).to eq(0)
+
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
+
+      selector = ".nested-post [data-post-number='#{anchor.post_number}']"
+
+      wait_for_browser_condition(<<~JS, selector)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          if (!element) {
+            return false;
+          }
+
+          const offset = element.getBoundingClientRect().top;
+
+          if (Math.abs(offset - 10) > 2) {
+            window.scrollTo({
+              top: window.scrollY + offset - 10,
+              behavior: "instant",
+            });
+            return false;
+          }
+
+          return window.scrollY > 100;
+        })()
+      JS
+
+      expected_offset =
+        page.evaluate_script(
+          "document.querySelector(arguments[0]).getBoundingClientRect().top",
+          selector,
+        )
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, parent).destroy
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_no_post(parent)
+
+      # The surviving child is now a root beyond the original loaded page.
+      expect(
+        page.evaluate_script(
+          'Discourse.lookup("controller:nested").rootNodes.map((node) => node.post.id)',
+        ),
+      ).to include(anchor.id)
+
+      expect(nested_view).to have_root_post(anchor)
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+
+      previous_key =
+        page.evaluate_script('Discourse.lookup("controller:nested").rootNodes[0]._renderKey')
+
+      PostDestroyer.new(other_user, parent.reload).recover
+
+      wait_for_browser_condition(<<~JS, previous_key)
+        Discourse.lookup("controller:nested").rootNodes[0]?._renderKey !== arguments[0]
+      JS
+
+      expect(nested_view).to have_post(anchor)
+
+      expect(page).to have_css(
+        ".nested-post.--depth-1 > .nested-post__main > [data-post-number='#{anchor.post_number}']",
+      )
+
+      wait_for_browser_condition(<<~JS, selector, expected_offset)
+        (() => {
+          const element = document.querySelector(arguments[0]);
+          return (
+            Discourse.lookup("controller:nested").scrollAnchor === null &&
+            element &&
+            Math.abs(element.getBoundingClientRect().top - arguments[1]) <= 15
+          );
+        })()
+      JS
+    end
+
     it "does not reuse stale fetched children after withdrawal and recovery" do
       siblings =
         3.times.map do |index|
