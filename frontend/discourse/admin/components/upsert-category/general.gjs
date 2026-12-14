@@ -508,7 +508,7 @@ export default class UpsertCategoryGeneral extends Component {
       changes.icon = next.icon;
     }
 
-    if (data.color === previous.color && next.color !== previous.color) {
+    if (!data.colorEdited && data.color !== next.color) {
       changes.color = next.color;
       if (data.text_color === previous.text_color) {
         changes.text_color = next.text_color;

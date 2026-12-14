@@ -167,7 +167,7 @@ acceptance("Category New", function (needs) {
 
 acceptance("Category type setup page", function (needs) {
   needs.user({ admin: true, can_create_category: true });
-  needs.settings({ category_colors: "BB9999|123456|abc|abcdef" });
+  needs.settings({ category_colors: "BB9999|123456|abc|abcdef|E45735" });
   needs.pretender((server, helper) => {
     server.get("/categories/types", () => {
       return helper.response(200, {
@@ -207,11 +207,20 @@ acceptance("Category type setup page", function (needs) {
             configuration_schema: {},
             available: true,
           },
+          {
+            id: "events",
+            name: "Events",
+            title: "events",
+            svg_icon: "calendar-days",
+            configuration_schema: {},
+            available: true,
+          },
         ],
         counts: {
           discussion: 1,
           support: 0,
           ideas: 1,
+          events: 0,
         },
       });
     });
@@ -226,7 +235,7 @@ acceptance("Category type setup page", function (needs) {
   test("Picking a type card on the setup page opens the new category form", async function (assert) {
     await visit("/new-category");
     assert.strictEqual(currentURL(), "/new-category/setup");
-    assert.dom(".category-type-cards__card").exists({ count: 3 });
+    assert.dom(".category-type-cards__card").exists({ count: 4 });
     assert.dom(".category-type-cards__card-name").exists();
 
     await click(
@@ -344,6 +353,39 @@ acceptance("Category type setup page", function (needs) {
     );
   });
 
+  test("a chosen swatch survives adding and removing a type with the same accent", async function (assert) {
+    pretender.get("/svg-sprite/picker-search", () =>
+      response({ icons: [{ id: "paragraph" }], has_more: false })
+    );
+    await visit("/new-category");
+    setCardColor("discussion", "#98DCA8");
+    setCardColor("events", "#E45735");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-style-trigger");
+    await click(".form-kit__control-color-swatches-btn");
+    await click('.form-kit__control-color-swatch[data-color="E45735"]');
+    await click(".category-style-trigger");
+
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-events");
+    await click('.category-type-selector button[title="Events"]');
+    assert.strictEqual(previewColor(), "#E45735");
+
+    await click("#save-category");
+    const request = pretender.handledRequests.findLast(
+      ({ method, url }) => method === "POST" && url === "/categories"
+    );
+    const { color, text_color } = JSON.parse(request.requestBody);
+    assert.deepEqual(
+      { color, text_color },
+      { color: "E45735", text_color: "FFFFFF" },
+      "saves the chosen swatch and its contrasting text color"
+    );
+  });
+
   test("types sharing an accent get distinct defaults and can fall back to emoji", async function (assert) {
     await visit("/new-category");
     setCardColor("discussion", "#145483");
@@ -366,6 +408,7 @@ acceptance("Category type setup page", function (needs) {
 
   test("a custom emoji and color survive a type change while the name updates", async function (assert) {
     await visit("/new-category");
+    setCardColor("discussion", "#145483");
     await click(".--category-type-ideas .category-type-cards__card-select");
     await click(".category-style-trigger");
     await fillIn(".category-style-content input[name=color]", "125F97");
@@ -379,6 +422,14 @@ acceptance("Category type setup page", function (needs) {
     assert
       .dom("input.category-name")
       .hasValue("Discussion", "the name still follows the type");
+
+    await click(".d-floating-control-bar .btn-default");
+    await click('.category-type-selector button[title="Ideas"]');
+    assert.strictEqual(
+      previewColor(),
+      "#145483",
+      "reset restores automatic colors"
+    );
   });
 
   test("switching types preserves a custom name", async function (assert) {

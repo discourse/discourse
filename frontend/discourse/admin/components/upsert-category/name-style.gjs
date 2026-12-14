@@ -176,6 +176,9 @@ export default class CategoryNameStyle extends Component {
   async setColor(style, value, { set }) {
     const color = value?.replace(/^#/, "") ?? "";
     await set("color", color);
+    if (this.args.category.id == null && !this.args.data.colorEdited) {
+      await set("colorEdited", true);
+    }
 
     if (isValidHex(color)) {
       await set("text_color", categoryTextColor(color));
