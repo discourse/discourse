@@ -545,6 +545,11 @@ export default class DSelectInteraction {
       return;
     }
     this.#engine.clear();
+    this.focusControl();
+  }
+
+  /** Focuses the element that controls the list: the query input, or the trigger itself. */
+  focusControl(): void {
     const target = this.filterInput?.isConnected
       ? this.filterInput
       : this.focusTarget();

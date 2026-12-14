@@ -45,6 +45,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
           <div dir={{extra.dir}}>
             <DSelectList
               @disabled={{extra.disabled}}
+              @hideSelected={{extra.hideSelected}}
               @lockedValues={{extra.lockedValues}}
               @minChars={{extra.minChars}}
               @onChange={{setHeld}}
@@ -452,15 +453,42 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
-    for (const minChars of [undefined, 2]) {
-      const target = minChars
-        ? "the search, since its list goes away"
-        : "its row";
-
-      test(`panel field: a touch screen reader's pick ${minChars ? "below @minChars " : ""}leaves focus on ${target}`, async function (assert) {
+    const others = FRUIT.map((item) => item.id).filter((id) => id !== 2);
+    for (const [name, target, query, before, extra] of [
+      ["searched pick stays on its row", "2", "an", [], {}],
+      [
+        "pick below @minChars goes to the search",
+        null,
+        "an",
+        [],
+        { minChars: 2 },
+      ],
+      [
+        "pick with @hideSelected goes to the next row",
+        "3",
+        "",
+        [],
+        { hideSelected: true },
+      ],
+      [
+        "searched pick with @hideSelected goes to the search",
+        null,
+        "an",
+        [],
+        { hideSelected: true },
+      ],
+      [
+        "last pick with @hideSelected goes to the search",
+        null,
+        "",
+        others,
+        { hideSelected: true },
+      ],
+    ]) {
+      test(`panel field: a touch screen reader's ${name}`, async function (assert) {
         sinon.stub(capabilities, "isIOS").value(true);
-        const held = tracked([]);
-        await renderHeld(held, { minChars });
+        const held = tracked(before);
+        await renderHeld(held, extra);
 
         input().dispatchEvent(
           new MouseEvent("click", {
@@ -470,10 +498,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
           })
         );
         await focus(input());
-        await type("an");
+        if (query) {
+          await type(query);
+        }
         // The reader's own cursor moves real focus to the row.
-        await focus(rows()[0]);
-        rows()[0].dispatchEvent(
+        const row = rows().find((option) => option.dataset.value === "2");
+        await focus(row);
+        row.dispatchEvent(
           new MouseEvent("click", {
             bubbles: true,
             cancelable: true,
@@ -482,12 +513,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         );
         await settled();
 
-        assert.deepEqual(held.value, [2], "the row is picked");
-        assert.dom(input()).hasValue("", "the pick clears the search");
+        assert.deepEqual(held.value, [...before, 2], "the row is picked");
+        assert.dom(input()).hasValue("", "no search is left");
         assert.strictEqual(
           document.activeElement,
-          minChars ? input() : rows().find((row) => row.dataset.value === "2"),
-          `focus is on ${target}`
+          target
+            ? rows().find((option) => option.dataset.value === target)
+            : input()
         );
       });
     }

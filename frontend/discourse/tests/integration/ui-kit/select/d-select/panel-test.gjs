@@ -485,6 +485,49 @@ module(
         .doesNotHaveAria("activedescendant", "the reader walks the results");
     });
 
+    for (const [variant, control] of [
+      ["typeahead", `${TRIGGER} .d-select__input`],
+      ["button", `${PANEL} .d-select__input`],
+      ["static", TRIGGER],
+    ]) {
+      test(`a touch screen reader's last pick with @hideSelected moves focus to the ${variant} control`, async function (assert) {
+        sinon.stub(capabilities, "isIOS").value(true);
+        const last = ITEMS.at(-1);
+        const held = tracked(ITEMS.slice(0, -1).map((item) => item.id));
+        const onChange = (value) => (held.value = value);
+        await render(
+          <template>
+            <DSelect
+              @hideSelected={{true}}
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{held.value}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+        const press = async (element) => {
+          element.dispatchEvent(
+            new MouseEvent("click", {
+              bubbles: true,
+              cancelable: true,
+              detail: 0,
+            })
+          );
+          await settled();
+        };
+        await press(find(TRIGGER));
+        const row = find(`${PANEL} [role='option']`);
+        // The reader's own cursor moves real focus to the row.
+        row.focus();
+        await press(row);
+
+        assert.true(held.value.includes(last.id), "the row is picked");
+        assert.dom(control).isFocused();
+      });
+    }
+
     for (const variant of ["button", "static"]) {
       test(`panel field: an open ${variant} trigger shows a count in place of its chips`, async function (assert) {
         await render(
