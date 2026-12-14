@@ -3420,7 +3420,7 @@ en:
       invalid_date: "Invalid date format. Please enter a valid date."
       invalid_datetime: "Invalid datetime format. Please ensure you've entered a valid date and time."
       invalid_email: "Invalid email address."
-      invalid_ip_address: "Enter valid IP addresses or CIDR ranges (e.g. 192.0.2.1 or 198.51.100.0/24)."
+      invalid_ip_address: "Enter valid IPv4 or IPv6 addresses (192.0.2.1 or 2001:db8::1) or CIDR ranges (198.51.100.0/24 or 2001:db8::/32)."
       too_many_ip_addresses: "Enter at most %{max} entries (use CIDR ranges for larger blocks)."
       invalid_username: "There's no user with that username."
       valid_username: "There's a user with that username."

@@ -10915,7 +10915,7 @@ en:
           invalid_empty: "IP address cannot be blank."
           invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
           list_label: "Allowed IP addresses"
-          placeholder: "IP or CIDR, e.g. 192.0.2.0/24"
+          placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
           remove_entry: "Remove %{entry}"
           too_many: "Limit: %{max} entries. Group addresses with CIDR."
         json_schema:
