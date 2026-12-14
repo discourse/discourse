@@ -93,7 +93,16 @@ module Boards
       guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
       ensure_tag_limit!(resolved_tag_ids)
       updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
-      unless DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
+      board_tag_ids = column.board.tag_ids
+      tagged =
+        DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags) do |tags|
+          saved_tag_ids = tags.map(&:id)
+          if (resolved_tag_ids - saved_tag_ids).present? ||
+               (board_tag_ids.present? && !board_tag_ids.intersect?(saved_tag_ids))
+            raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+          end
+        end
+      unless tagged
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
       end
     end

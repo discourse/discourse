@@ -123,5 +123,33 @@ RSpec.describe Boards::Api::TopicMovesController do
         expect(topic.reload.tags).to contain_exactly(child_tag, parent_tag)
       end
     end
+
+    it "rejects a destination tag restricted to another category" do
+      SiteSetting.tagging_enabled = true
+      parent_tag = Fabricate(:tag)
+      child_tag = Fabricate(:tag)
+      existing_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+      Fabricate(:category, allowed_tags: [child_tag.name])
+      topic.update!(tags: [existing_tag])
+      board = Fabricate(:boards_board, created_by: admin, tag_ids: [parent_tag.id])
+      destination = Fabricate(:boards_column, board:, tag: child_tag)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: destination.id,
+           }
+
+      aggregate_failures do
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("invalid_params", message: I18n.t("boards.errors.column_tags_not_applied")),
+        )
+        expect(board.cards.where(topic:)).to be_empty
+        expect(topic.reload.tags).to contain_exactly(existing_tag)
+      end
+    end
   end
 end

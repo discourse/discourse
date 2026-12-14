@@ -63,6 +63,21 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       end
     end
 
+    context "when Uncategorized is disabled and offered before another category" do
+      fab!(:acting_user, :admin)
+      fab!(:original_category, :category)
+      fab!(:public_category, :category)
+      fab!(:topic) { Fabricate(:topic, category: original_category) }
+
+      let(:categories_needed) { [SiteSetting.uncategorized_category_id, public_category.id] }
+
+      before { SiteSetting.allow_uncategorized_topics = false }
+
+      it "selects the next category" do
+        expect(fix).to eq("category_id" => public_category.id)
+      end
+    end
+
     context "when multiple tags are offered, including a sibling column's tag" do
       fab!(:sibling_tag) { Fabricate(:tag, name: "a-sibling") }
       fab!(:first_eligible_tag) { Fabricate(:tag, name: "b-eligible") }
