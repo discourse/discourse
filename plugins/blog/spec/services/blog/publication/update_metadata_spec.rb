@@ -219,6 +219,53 @@ RSpec.describe Blog::Publication::UpdateMetadata do
       end
     end
 
+    context "with an author group" do
+      fab!(:team) { Fabricate(:group, name: "team", full_name: "Discourse Team") }
+
+      let(:metadata) { { author_group_id: team.id } }
+
+      it { is_expected.to run_successfully }
+
+      it "credits the group on a published article at the next publish" do
+        publish_blog_draft(publication, acting_user)
+
+        result
+        expect(publication.reload.author_group_id).to be_nil
+        expect(publication.pending_changes).to include("author_group")
+
+        publish_blog_draft(publication, acting_user)
+        expect(publication.author_group_id).to eq(team.id)
+      end
+
+      context "when the group is cleared" do
+        let(:metadata) { { author_group_id: "" } }
+
+        before { publication.update!(author_group_id: team.id) }
+
+        it "goes back to the topic's author" do
+          result
+          expect(publication.reload.author_group_id).to be_nil
+        end
+      end
+
+      context "when the editor can't see the group" do
+        fab!(:acting_user) { writer }
+
+        before do
+          topic.update!(user: writer)
+          team.update!(visibility_level: Group.visibility_levels[:staff])
+        end
+
+        it { is_expected.to fail_a_policy(:can_credit_author_group) }
+      end
+
+      context "when the group is an automatic one" do
+        let(:metadata) { { author_group_id: Group::AUTO_GROUPS[:trust_level_1] } }
+
+        it { is_expected.to fail_with_an_invalid_model(:publication) }
+      end
+    end
+
     context "with co-authors" do
       fab!(:ada) { Fabricate(:user, username: "ada", name: "Ada Lovelace") }
       fab!(:bob) { Fabricate(:user, username: "bob", name: "") }

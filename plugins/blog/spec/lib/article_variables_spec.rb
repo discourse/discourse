@@ -87,6 +87,24 @@ RSpec.describe Blog::ArticleVariables do
       )
     end
 
+    it "credits a group in place of the owner, ahead of co-authors, by its current name" do
+      team = Fabricate(:group, name: "team")
+      ada = Fabricate(:user, name: "Ada")
+      data =
+        publication.article.data.merge(
+          "author_group_id" => team.id,
+          "co_authors" => Blog::Revision.co_author_credits([ada.id]),
+        )
+      team.update!(full_name: "Discourse Team")
+
+      summary = described_class.new(publication, revision: Blog::Revision.new(data:)).summary
+
+      expect(summary).to include(
+        "author" => "Discourse Team and Ada",
+        "author_url" => "https://blog.example.com/author/team",
+      )
+    end
+
     it "omits the update label when the article was not revised on a later day" do
       publication.update_columns(last_published_at: publication.published_at)
       topic.update_columns(posts_count: 0)

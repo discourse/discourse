@@ -166,6 +166,33 @@ RSpec.describe Blog::Article::List do
       end
     end
 
+    context "when a group is requested" do
+      fab!(:team) { Fabricate(:group, name: "team") }
+
+      let(:params) { { author_username: "Team" } }
+
+      before { newer_publication.update_columns(author_group_id: team.id) }
+
+      it "lists only the articles credited to the group" do
+        expect(result.author).to eq(team)
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when the owner of an article credited to a group is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_group_id: Fabricate(:group).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
     context "when searching" do
       let(:params) { { query: "NEEDLE" } }
 

@@ -28,6 +28,7 @@ module ::Blog
                :cover_url,
                :cover_alt,
                :co_authors,
+               :author_group_id,
                :featured,
                :page,
                :published_at,
@@ -155,6 +156,10 @@ module ::Blog
       return [] if ids.empty?
       usernames = User.where(id: ids).pluck(:id, :username).to_h
       usernames.values_at(*ids).compact
+    end
+
+    def author_group_id
+      metadata["author_group_id"]
     end
 
     def featured

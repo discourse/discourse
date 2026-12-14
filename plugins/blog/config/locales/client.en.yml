@@ -250,6 +250,7 @@ en:
           canonical_url: canonical URL
           cover: cover image
           co_authors: co-authors
+          author_group: author group
           featured: featured flag
           page: standalone page
           tags: tags
@@ -381,6 +382,10 @@ en:
       co_authors_hint:
         Credited beside the author in the byline, and listed on their own
         author pages.
+      author_group: Author group
+      author_group_hint:
+        Credit a group as the author instead of the person who wrote the
+        draft. The group gets its own author page.
       meta_description: Meta description
       meta_description_hint: The summary search engines and link previews show.
       canonical_url: Canonical URL

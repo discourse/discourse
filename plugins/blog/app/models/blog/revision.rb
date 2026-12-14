@@ -33,8 +33,9 @@ module ::Blog
       )
     end
 
-    def self.author_name(user)
-      user&.name.presence || user&.username
+    def self.author_name(author)
+      return author.full_name.presence || author.name if author.is_a?(Group)
+      author&.name.presence || author&.username
     end
 
     # Names are kept as they were at publishing, like the main author's.
@@ -46,8 +47,9 @@ module ::Blog
       end
     end
 
-    def self.author_path(user)
-      "/author/#{user.encoded_username(lower: true)}"
+    def self.author_path(author)
+      handle = author.is_a?(Group) ? author.name.downcase : author.username_lower
+      "/author/#{UrlHelper.encode_component(handle)}"
     end
 
     def self.image_url_for(upload)
@@ -70,13 +72,21 @@ module ::Blog
       Array(data["co_authors"]).pluck("user_id")
     end
 
-    # The owner first, then co-authors, as [user, name] pairs. Articles imported without
-    # a known author belong to the system user, which isn't credited.
-    def authors(owner, users: nil)
+    def author_group_id
+      data["author_group_id"]
+    end
+
+    # The author first, then co-authors, as [author, name] pairs. A credited group stands
+    # in for the owner under its current name, so renaming it reaches every article.
+    # Articles imported without a known author belong to the system user, which isn't
+    # credited.
+    def authors(owner, users: nil, groups: nil)
       users ||= User.where(id: co_author_ids).index_by(&:id)
       co_authors =
         Array(data["co_authors"]).map { |credit| [users[credit["user_id"]], credit["name"]] }
-      [[owner, data["author_name"]], *co_authors].select { |user, _| user&.human? }
+      group = author_group(groups)
+      author = group ? [group, Revision.author_name(group)] : [owner, data["author_name"]]
+      [author, *co_authors].select { |credited, _| credited.is_a?(Group) || credited&.human? }
     end
 
     def cooked
@@ -106,6 +116,11 @@ module ::Blog
     end
 
     private
+
+    def author_group(groups)
+      return if !author_group_id
+      groups ? groups[author_group_id] : Group.find_by(id: author_group_id)
+    end
 
     def retain_uploads
       UploadReference.ensure_exist!(

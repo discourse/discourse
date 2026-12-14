@@ -63,6 +63,15 @@ a deferred, interactive Discourse discussion below each article.
   topic's owner in the byline and the structured data, staged until the next publish like
   other settings. Their author pages list the article too. Credit only: co-authors get no
   extra editing rights. Names are kept as they were when the article was published.
+- A group as the author, set in the article settings: a group made on the site, such as
+  `team`, is credited in place of the topic's owner, ahead of any co-authors, and staged
+  until the next publish like other settings. The byline shows the group's current full
+  name, so renaming the group renames it on every article, and links to its author page
+  at `/author/<group name>`, which lists its articles under the group's flair image and,
+  when the group is public, its bio. The article leaves the owner's author page. Structured data describes the group as an organization. An
+  editor can only choose a group they can see, and automatic groups, such as trust
+  levels, can't be credited. Imports set `author_group_id` through the same metadata as
+  other settings. The discussion topic still belongs to its owner.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
   `BlogPosting` structured data. Item identifiers come from the article's topic, not
   its path, so after a migration, feed readers subscribed to the old blog's feed see

@@ -16,6 +16,7 @@ module ::Blog
       cover_upload_id
       cover_alt
       co_author_ids
+      author_group_id
       page
     ].freeze
     MAX_PATH_LENGTH = 240
@@ -63,6 +64,7 @@ module ::Blog
     validates :cover_alt, length: { maximum: 500 }, exclusion: { in: [nil] }
     validate :image_cover_upload
     validate :credited_co_authors, if: :co_author_ids_changed?
+    validate :creditable_author_group, if: :author_group_id_changed?
     validates :featured, inclusion: { in: [true, false] }
     validates :page, inclusion: { in: [true, false] }
     validate :available_path
@@ -256,6 +258,7 @@ module ::Blog
           metadata["cover_upload_id"].to_s != live["cover_upload_id"].to_s ||
             metadata["cover_alt"].to_s != live["cover_alt"].to_s,
         "co_authors" => Array(metadata["co_author_ids"]) != Array(live["co_author_ids"]),
+        "author_group" => metadata["author_group_id"].to_s != live["author_group_id"].to_s,
         "featured" => metadata["featured"] != live["featured"],
         "page" => metadata["page"].present? != live["page"].present?,
         "tags" => source.tags.visible(Guardian.new).pluck(:name).sort != Array(live["tags"]).sort,
@@ -416,6 +419,7 @@ module ::Blog
         cover_upload_id: data["cover_upload_id"].presence,
         cover_alt: data["cover_alt"].to_s,
         co_author_ids: Array(data["co_author_ids"]),
+        author_group_id: data["author_group_id"].presence,
         featured: data["featured"],
         page: data["page"].present?,
         published_at: release_date(revision),
@@ -471,6 +475,7 @@ module ::Blog
         canonical_url
         cover_upload_id
         cover_alt
+        author_group_id
       ]
       submitted = submitted_revision.data
       live = published_revision.data
@@ -580,6 +585,12 @@ module ::Blog
       User.human_users.where(id: ids).count == ids.size
     end
 
+    # Automatic groups, like trust levels, are not who wrote an article.
+    def creditable_author_group
+      return if author_group_id.nil? || Group.exists?(id: author_group_id, automatic: false)
+      errors.add(:author_group_id, :invalid)
+    end
+
     def retain_cover_uploads
       UploadReference.ensure_exist!(
         upload_ids: [cover_upload_id, draft_metadata["cover_upload_id"]],
@@ -637,6 +648,7 @@ end
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #  approved_revision_id  :bigint
+#  author_group_id       :integer
 #  blog_id               :bigint           not null
 #  cover_upload_id       :integer
 #  discussion_topic_id   :bigint

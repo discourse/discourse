@@ -21,6 +21,7 @@ en:
       blog/publication:
         canonical_url: Canonical URL
         co_author_ids: Co-authors
+        author_group_id: Author group
   blog:
     home: Home
     continue_reading: Continue reading

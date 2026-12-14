@@ -105,6 +105,7 @@ module ::Blog
         end
         on_failed_policy(:can_edit_article) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_use_cover_upload) { raise Discourse::InvalidAccess }
+        on_failed_policy(:can_credit_author_group) { raise Discourse::InvalidAccess }
         on_failed_step(:ensure_drafts_category) do |step|
           raise Discourse::InvalidParameters.new(step.error)
         end
@@ -371,6 +372,7 @@ module ::Blog
           :cover_upload_id,
           :cover_alt,
           :co_authors,
+          :author_group_id,
           :page,
           :blog_id,
         )

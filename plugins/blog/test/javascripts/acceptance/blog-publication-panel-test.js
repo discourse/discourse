@@ -513,6 +513,26 @@ acceptance("Blog publication panel", function (needs) {
       .hasText("Draft", "saving settings does not publish");
   });
 
+  test("credits a group as the author from the settings", async function (assert) {
+    let savedGroupId;
+    pretender.put("/blog-editor/publications/280.json", (request) => {
+      savedGroupId = new URLSearchParams(request.requestBody).get(
+        "publication[author_group_id]"
+      );
+      return response(publication);
+    });
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    assert
+      .dom(`${SETTINGS}__form [name="author_group_id"] option`)
+      .exists({ count: 2 }, "only groups made on the site are offered");
+    await formKit(`${SETTINGS}__form`).field("author_group_id").select(50);
+    await click(`${SETTINGS}__save`);
+
+    assert.strictEqual(savedGroupId, "50", "the chosen group is saved");
+  });
+
   test("shows the path a draft would get as it changes type", async function (assert) {
     publication = {
       ...publication,

@@ -14,6 +14,7 @@ class Blog::Publication::UpdateMetadata
   model :topic
   policy :blog_ready, class_name: Blog::Policy::Ready
   policy :can_use_cover_upload
+  policy :can_credit_author_group
   step :ensure_drafts_category
 
   transaction do
@@ -53,6 +54,17 @@ class Blog::Publication::UpdateMetadata
 
     user_id = guardian.user.id
     Upload.exists?(id: upload_id, user_id:) || UserUpload.exists?(upload_id:, user_id:)
+  end
+
+  # Group ids are guessable, so a new author group must be one the editor can see.
+  def can_credit_author_group(params:, topic:, guardian:)
+    group_id = params.metadata.to_h.stringify_keys["author_group_id"].presence
+    return true if group_id.nil?
+    current = Blog::Publication.for_topic(topic).editorial_metadata["author_group_id"]
+    return true if group_id.to_s == current.to_s
+
+    group = Group.find_by(id: group_id)
+    group.nil? || guardian.can_see_group?(group)
   end
 
   def can_edit_article(guardian:, publication:)
