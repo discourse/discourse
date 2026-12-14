@@ -10,8 +10,8 @@ module Boards
       tag_ids_to_add: [],
       enforce_assignment: false
     )
-      constraint_fix = category_id.present? || tag_ids_to_add.present?
-      return unless constraint_fix || mutates_topic?(column)
+      category_id ||= column.move_to_category_id
+      return unless mutates_topic?(topic, column, category_id:, tag_ids_to_add:)
 
       user = guardian.user
       raise Discourse::InvalidAccess.new unless user
@@ -68,12 +68,22 @@ module Boards
       end
     end
 
-    def self.mutates_topic?(column)
-      return true if column.move_to_category_id.present?
+    def self.mutates_topic?(topic, column, category_id:, tag_ids_to_add:)
+      return true if category_id.present? && category_id != topic.category_id
       return true if column.move_to_status.present?
-      return true if column.move_to_assigned.present?
-      column.board.columns.any? { |c| c.tag_id.present? }
+      return true if column.move_to_assigned.present? && column.move_to_assigned != "*"
+
+      current_tag_ids = topic.tag_ids
+      return false if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
+
+      tag_ids =
+        ColumnTagResolver.resolve_tag_ids(
+          current_tag_ids: current_tag_ids | tag_ids_to_add,
+          column:,
+        )
+      tag_ids.sort != current_tag_ids.sort
     end
+    private_class_method :mutates_topic?
 
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
       resolved_tag_ids =

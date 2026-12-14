@@ -87,5 +87,41 @@ RSpec.describe Boards::Api::TopicMovesController do
       expect(response.status).to eq(403)
       expect(board.cards).to be_empty
     end
+
+    it "rejects an untagged destination when the topic's child tag retains a sibling's tag" do
+      SiteSetting.tagging_enabled = true
+      parent_tag = Fabricate(:tag)
+      child_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+      topic.update!(tags: [child_tag, parent_tag])
+      board =
+        Fabricate(
+          :boards_board,
+          created_by: admin,
+          category_ids: [category.id],
+          tag_ids: [parent_tag.id],
+        )
+      destination = Fabricate(:boards_column, board:)
+      sibling = Fabricate(:boards_column, board:, tag: parent_tag)
+      card = Fabricate(:boards_topic_card, board:, column: sibling, topic:)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: destination.id,
+           }
+
+      aggregate_failures do
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("boards.errors.topic_does_not_match_constraints"),
+        )
+        expect(board.cards.where(topic:)).to contain_exactly(
+          have_attributes(id: card.id, column: sibling),
+        )
+        expect(topic.reload.tags).to contain_exactly(child_tag, parent_tag)
+      end
+    end
   end
 end

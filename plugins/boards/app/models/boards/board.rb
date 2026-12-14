@@ -198,11 +198,11 @@ module Boards
     end
 
     def topic_will_match_after_mutation?(topic, column, category_id: nil, tag_ids_to_add: [])
-      return true unless has_constraints?
-
       effective_category_id = category_id || column&.move_to_category_id || topic.category_id
       return false if category_ids.present? && category_ids.exclude?(effective_category_id)
-      return true if tag_ids.blank?
+      sibling_tag_ids =
+        column ? columns.filter_map { |sibling| sibling.tag_id if sibling.id != column.id } : []
+      return true if tag_ids.blank? && sibling_tag_ids.empty?
 
       effective_tag_ids =
         ColumnTagResolver.projected_topic_tag_ids(
@@ -211,7 +211,8 @@ module Boards
           category_id: effective_category_id,
           tag_ids_to_add:,
         )
-      tag_ids.intersect?(effective_tag_ids)
+      (tag_ids.blank? || tag_ids.intersect?(effective_tag_ids)) &&
+        !sibling_tag_ids.intersect?(effective_tag_ids)
     end
 
     def first_matching_column(topic)

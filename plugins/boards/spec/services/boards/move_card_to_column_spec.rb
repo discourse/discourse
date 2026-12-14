@@ -691,6 +691,29 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a topic the board editor cannot edit already has the destination tag" do
+      fab!(:acting_user, :user)
+      fab!(:destination_tag, :tag)
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        topic.update!(tags: [destination_tag])
+        destination.update!(tag: destination_tag)
+      end
+
+      it "creates a card without changing the topic's tags" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.reload.tags).to contain_exactly(destination_tag)
+      end
+    end
+
     context "when the destination closes a topic the board editor cannot edit" do
       fab!(:acting_user, :user)
 
