@@ -160,7 +160,10 @@ export default class DSelectList extends Component<DSelectListSignature> {
     getMultiple: () => this.multiple,
     isLive: () => !this.isDestroying,
     session: () => this.interaction.session,
-    clearQuery: () => this.engine.setFilter(""),
+    clearQuery: () => {
+      this.engine.setFilter("");
+      this.interaction.keepFocus();
+    },
     requestClose: () => {},
     getListboxId: () => this.listboxId,
     isStaticModal: () => false,

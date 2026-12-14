@@ -46,6 +46,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             <DSelectList
               @disabled={{extra.disabled}}
               @lockedValues={{extra.lockedValues}}
+              @minChars={{extra.minChars}}
               @onChange={{setHeld}}
               @options={{FRUIT}}
               @texts={{hash ariaLabel="Fruit"}}
@@ -450,6 +451,46 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         "the pick does not pull the reader back to the search"
       );
     });
+
+    for (const minChars of [undefined, 2]) {
+      const target = minChars
+        ? "the search, since its list goes away"
+        : "its row";
+
+      test(`panel field: a touch screen reader's pick ${minChars ? "below @minChars " : ""}leaves focus on ${target}`, async function (assert) {
+        sinon.stub(capabilities, "isIOS").value(true);
+        const held = tracked([]);
+        await renderHeld(held, { minChars });
+
+        input().dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 0,
+          })
+        );
+        await focus(input());
+        await type("an");
+        // The reader's own cursor moves real focus to the row.
+        await focus(rows()[0]);
+        rows()[0].dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 0,
+          })
+        );
+        await settled();
+
+        assert.deepEqual(held.value, [2], "the row is picked");
+        assert.dom(input()).hasValue("", "the pick clears the search");
+        assert.strictEqual(
+          document.activeElement,
+          minChars ? input() : rows().find((row) => row.dataset.value === "2"),
+          `focus is on ${target}`
+        );
+      });
+    }
 
     test("panel field: touch without a screen reader keeps the active descendant", async function (assert) {
       sinon.stub(capabilities, "isIOS").value(true);
