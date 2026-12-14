@@ -2540,8 +2540,8 @@ module("Unit | Service | command-center", function (hooks) {
       }).find((item) => item.id === "composer:insert-link");
       assert.strictEqual(
         insertLinkItem?.shortcut,
-        "mod+l",
-        "exposes composer insert-link action with mod+l shortcut"
+        "mod+k",
+        "exposes composer insert-link action with mod+k shortcut"
       );
       assert.true(
         getSyncItems({

@@ -672,7 +672,7 @@ function buildComposerActions(context) {
       id: "composer:insert-link",
       label: i18n("command_center.actions.insert_link"),
       icon: "link",
-      shortcut: "mod+l",
+      shortcut: "mod+k",
       group: "composer",
       modes: ["default", "commands"],
       keywords: [

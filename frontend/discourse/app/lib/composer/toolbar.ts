@@ -711,7 +711,6 @@ export default class Toolbar extends ToolbarBase {
       this.addButton(
         formattingButtons.link({
           group: "insertions",
-          ...(this.siteSettings.enable_command_center ? { shortcut: "L" } : {}),
           sendAction: (event) => this.context.send("showLinkModal", event),
         })
       );

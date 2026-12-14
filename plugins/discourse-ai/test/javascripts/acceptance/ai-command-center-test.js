@@ -50,7 +50,10 @@ acceptance("Discourse AI - Command Center composer actions", function (needs) {
       "This is a draft topic with enough characters to trigger title suggestions and proofreading."
     );
 
-    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
 
     await fillIn(".command-center__input", "suggest topic titles");
     assert
@@ -93,7 +96,10 @@ acceptance("Discourse AI - Command Center composer actions", function (needs) {
       "This is a reply with more than forty characters so proofreading works without title generation."
     );
 
-    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
 
     await fillIn(".command-center__input", "proofread");
     assert

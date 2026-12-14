@@ -244,12 +244,7 @@ export default class KeyboardShortcutsHelp extends Component {
             keys1: [META, "i"],
           }),
           link: buildShortcut("composing.link", {
-            keys1: [
-              META,
-              this.currentUser && this.siteSettings.enable_command_center
-                ? "l"
-                : "k",
-            ],
+            keys1: [META, "k"],
           }),
           preformatted: buildShortcut("composing.preformatted", {
             keys1: [META, "e"],
