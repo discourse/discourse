@@ -174,7 +174,7 @@ module ReviewableActionBuilder
 
   def notify_content_removal(performed_by:, args:, user:, message_type:, content_type:)
     return unless performed_by.human? && performed_by.staff?
-    return if args[:decision_automation] == :full || user.blank?
+    return if args[:take_action] || args[:decision_automation] == :full || user.blank?
 
     message_options = yield
     return unless message_options

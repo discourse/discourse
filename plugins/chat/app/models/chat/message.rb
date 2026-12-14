@@ -483,6 +483,7 @@ module Chat
 
     def removal_notice_url
       return if chat_channel.blank? || chat_channel.trashed?
+      return unless SiteSetting.chat_enabled && user.user_option.chat_enabled
 
       guardian = user.guardian
       return unless guardian.can_join_chat_channel?(chat_channel)

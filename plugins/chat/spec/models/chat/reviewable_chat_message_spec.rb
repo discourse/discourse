@@ -60,6 +60,18 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
   end
 
   describe "#perform" do
+    it "sends a removal notice without a link when the author has disabled chat" do
+      Jobs.run_immediately!
+      user.user_option.update!(chat_enabled: false)
+
+      expect(reviewable.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.text).to include("your chat message was removed")
+      expect(cooked.css("a").map(&:text)).not_to include("your chat message")
+    end
+
     it "sends a removal notice without a link when the author cannot access chat" do
       Jobs.run_immediately!
       SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
