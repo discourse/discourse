@@ -53,6 +53,34 @@ RSpec.describe "Docs Category Sidebar" do
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
     end
 
+    it "asks before leaving an unsaved post translation" do
+      SiteSetting.documentation_docs_legacy_enabled = true
+      SiteSetting.documentation_homepage = "/about"
+      SiteSetting.content_localization_supported_locales = "en|fr"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.post_menu += "|addTranslation"
+      SiteSetting.post_menu_hidden_items += "|addTranslation"
+      sign_in(Fabricate(:admin))
+      composer = PageObjects::Components::Composer.new
+      dialog = PageObjects::Components::Dialog.new
+
+      topic_page.visit_topic(source_topic)
+      topic_page.click_post_action_button(1, :show_more)
+      topic_page.click_post_action_button(1, :add_translation)
+      find(".post-action-menu__add-translation").click
+      composer.fill_content("Bonjour le monde")
+      topic_page.within_post(1) { click_link "Link to /docs", exact: true }
+
+      dialog.click_no
+      expect(composer).to have_value("Bonjour le monde")
+
+      composer.clear_content
+      fill_in "translated-topic-title", with: "Un titre traduit"
+      topic_page.within_post(1) { click_link "Link to /docs", exact: true }
+      dialog.click_danger
+      expect(page).to have_current_path("/about")
+    end
+
     it "keeps a local homepage inside the forum subfolder" do
       set_subfolder "/forum"
       category.clear_url_cache

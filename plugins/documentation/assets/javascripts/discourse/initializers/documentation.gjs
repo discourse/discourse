@@ -45,7 +45,7 @@ export default {
           "route:unknown",
           (Superclass) =>
             class extends Superclass {
-              beforeModel(transition) {
+              async beforeModel(transition) {
                 const url = transition.intent.url;
                 const path = url?.split(/[?#]/, 1)[0].replace(/\/$/, "");
                 if (!transition.from || !legacyPaths.has(path)) {
@@ -54,6 +54,24 @@ export default {
 
                 const anchor = transition._discourse_anchor;
                 transition.abort();
+
+                const { model } = container.lookup("service:composer");
+                // anyDirty skips translated titles because canEditTitle is false.
+                if (
+                  model &&
+                  !model.canSaveDraft &&
+                  (model.anyDirty || model.titleDirty)
+                ) {
+                  const dialog = container.lookup("service:dialog");
+                  const confirmed = await dialog.deleteConfirm({
+                    message: i18n("post.cancel_composer.confirm_edit"),
+                    confirmButtonLabel: "post.cancel_composer.discard_edit",
+                  });
+                  if (!confirmed) {
+                    return;
+                  }
+                }
+
                 DiscourseURL.redirectTo(anchor ? `${url}#${anchor}` : url);
               }
             }
