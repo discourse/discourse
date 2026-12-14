@@ -494,6 +494,24 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "clears cached summaries even if AI is disabled while posts are hidden" do
+      user = Fabricate(:user, trust_level: TrustLevel[0])
+      topic = Fabricate(:post).topic
+      reply = Fabricate(:post, topic:, user:)
+      other = Fabricate(:post, user:)
+      moderated = Fabricate(:post)
+      Fabricate(:topic_ai_gist, target: topic, highest_target_number: reply.post_number)
+      Fabricate(:ai_summary, target: other.topic)
+      Fabricate(:topic_ai_gist, target: moderated.topic)
+
+      SiteSetting.discourse_ai_enabled = false
+      UserSilencer.silence(user, Discourse.system_user)
+      moderated.hide!(PostActionType.types[:inappropriate])
+      SiteSetting.discourse_ai_enabled = true
+
+      expect(AiSummary.where(target: [topic, other.topic, moderated.topic])).to be_empty
+    end
+
     it "keeps summaries that predate a silenced reply and cannot cover its post number" do
       topic = Fabricate(:post).topic
       gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: 1)

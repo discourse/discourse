@@ -92,7 +92,6 @@ class UserSilencer
           _, busy = lock_available(Topic.with_deleted.where(id: topic_ids))
           raise ActiveRecord::Rollback if busy
 
-          DiscourseEvent.trigger(:before_bulk_post_hidden, topic_ids) if post_ids.size > 1
           hide_recent_posts(post_ids)
         end
       end
@@ -157,9 +156,7 @@ class UserSilencer
       CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
     end
 
-    newly_hidden_posts.each do |attributes|
-      DiscourseEvent.trigger(:post_hidden, Post.instantiate(attributes))
-    end
+    Post.trigger_hidden_events(newly_hidden_posts.map { |attributes| Post.instantiate(attributes) })
   end
 
   def notice_options(message_type, reason)

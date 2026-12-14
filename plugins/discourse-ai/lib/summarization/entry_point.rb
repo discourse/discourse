@@ -136,12 +136,10 @@ module DiscourseAi
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
 
-        plugin.on(:before_bulk_post_hidden) do |topic_ids|
-          # Match the lock order of a single hide spanning multiple former topics.
-          AiSummary.where(target_type: "Topic", target_id: topic_ids).order(:id).lock.pluck(:id)
+        # Stored summaries survive disabling the plugin and are reused when it is re-enabled.
+        DiscourseEvent.on(:posts_hidden) do |posts| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+          AiSummary.drop_for_hidden_posts!(posts)
         end
-
-        plugin.on(:post_hidden) { |post| AiSummary.drop_for_hidden_post!(post) }
 
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)

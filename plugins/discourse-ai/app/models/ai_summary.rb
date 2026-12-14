@@ -40,50 +40,59 @@ class AiSummary < ActiveRecord::Base
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
 
-  def self.drop_for_hidden_post!(post)
+  def self.drop_for_hidden_posts!(posts)
     transaction do
-      Topic.with_deleted.where(id: post.topic_id).lock.pick(:id)
-      affected = summaries_covering(post.topic_id, post.post_number, post.created_at)
+      Topic.with_deleted.where(id: posts.map(&:topic_id)).order(:id).lock.pluck(:id)
+      locations = hidden_post_locations(posts)
+      summaries =
+        where(target_type: "Topic", target_id: locations.keys)
+          .select(:id, :target_id, :updated_at, :highest_target_number)
+          .order(:id)
+          .lock
+          .to_a
+      next if summaries.empty?
 
-      # Ignore copies and summaries regenerated after a reply left its source topic.
-      moves =
-        MovedPost
-          .where(new_post_id: post.id, old_post_id: post.id)
-          .where.not(old_topic_id: post.topic_id)
-      moves
-        .pluck(:old_topic_id, :old_post_number, :created_at)
-        .each do |topic_id, number, moved_at|
-          affected =
-            affected.or(
-              summaries_covering(topic_id, number, post.created_at).where(
-                "updated_at <= ?",
-                moved_at,
-              ),
-            )
+      changes =
+        UserHistory
+          .where(
+            topic_id: locations.keys,
+            action: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
+          )
+          .group(:topic_id)
+          .maximum(:created_at)
+
+      stale =
+        summaries.select do |summary|
+          changed_at = changes[summary.target_id]
+          locations
+            .fetch(summary.target_id)
+            .any? do |number, created_at, moved_at|
+              next false if moved_at && summary.updated_at > moved_at
+
+              # Renumbering and timestamp changes can each make one bound unreliable.
+              summary.highest_target_number.zero? || summary.highest_target_number >= number ||
+                summary.updated_at >= created_at || (changed_at && changed_at >= summary.updated_at)
+            end
         end
-      where(id: affected.order(:id).lock.pluck(:id)).delete_all
+      where(id: stale.map(&:id)).delete_all
     end
   end
 
-  def self.summaries_covering(topic_id, number, created_at)
-    # Renumbering and timestamp changes can each make one bound unreliable.
-    where(target_type: "Topic", target_id: topic_id).where(
-      <<~SQL,
-        updated_at >= :created_at OR highest_target_number = 0
-        OR highest_target_number >= :number
-        OR EXISTS (
-          SELECT 1 FROM user_histories
-          WHERE topic_id = :topic_id AND action IN (:changes)
-            AND user_histories.created_at >= ai_summaries.updated_at
-        )
-      SQL
-      created_at: created_at,
-      number: number,
-      topic_id: topic_id,
-      changes: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
-    )
+  def self.hidden_post_locations(posts)
+    locations = Hash.new { |topics, id| topics[id] = [] }
+    posts.each { |post| locations[post.topic_id] << [post.post_number, post.created_at, nil] }
+
+    # A retained summary can still contain a moved reply. Copies have separate IDs.
+    posts_by_id = posts.index_by(&:id)
+    moves = MovedPost.where(new_post_id: posts_by_id.keys).where("old_post_id = new_post_id")
+    moves
+      .pluck(:old_topic_id, :old_post_id, :old_post_number, :created_at)
+      .each do |topic_id, post_id, number, moved_at|
+        locations[topic_id] << [number, posts_by_id.fetch(post_id).created_at, moved_at]
+      end
+    locations
   end
-  private_class_method :summaries_covering
+  private_class_method :hidden_post_locations
 
   # Drops a topic's summaries, or only those updated since `time` when given.
   # When the block returns true, the stale summaries are kept, to be replaced in place.

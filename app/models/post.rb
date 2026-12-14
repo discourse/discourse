@@ -722,6 +722,13 @@ class Post < ActiveRecord::Base
       topic_including_deleted.read_restricted_category?
   end
 
+  def self.trigger_hidden_events(posts)
+    return if posts.empty?
+
+    DiscourseEvent.trigger(:posts_hidden, posts)
+    posts.each { |post| DiscourseEvent.trigger(:post_hidden, post) }
+  end
+
   def hide!(post_action_type_id, reason = nil, custom_message: nil, message_options: {})
     return if hidden?
 
@@ -765,7 +772,7 @@ class Post < ActiveRecord::Base
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
 
-      DiscourseEvent.trigger(:post_hidden, self)
+      Post.trigger_hidden_events([self])
     end
 
     # inform user
