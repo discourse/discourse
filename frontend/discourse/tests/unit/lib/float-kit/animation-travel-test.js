@@ -90,6 +90,31 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.cleanup();
   });
 
+  test("only the current animation edge invalidates the opening layout", function (assert) {
+    const { controller } = prepareController({
+      enteringAnimationSettings: { skip: false, track: "top" },
+    });
+    controller.open();
+    const dimensions = controller.dimensions;
+    assert.strictEqual(controller.tracks, "vertical");
+
+    controller.configure({ exitingAnimationSettings: { track: "top" } });
+    assert.strictEqual(controller.dimensions, dimensions);
+
+    controller.configure({ enteringAnimationSettings: "smooth" });
+    assert.strictEqual(
+      controller.tracks,
+      "bottom",
+      "presets use the base track"
+    );
+    assert.strictEqual(
+      controller.dimensions,
+      null,
+      "the old layout is discarded"
+    );
+    controller.cleanup();
+  });
+
   test("an opposite entering track is rendered and measured before travel", function (assert) {
     const { calls, controller, scrollContainer } = prepareController({
       enteringAnimationSettings: { track: "top" },

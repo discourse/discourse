@@ -37,6 +37,14 @@ export default class AnimationTravel {
     this.controller = controller;
   }
 
+  trackFor(type: TravelType) {
+    if (type === "stepping") {
+      return;
+    }
+    const settings = this.#getRawAnimationSettings(type);
+    return typeof settings === "object" ? settings?.track : undefined;
+  }
+
   shouldSkip(type: TravelType) {
     return Boolean(this.#getAnimationConfigForTravel(type).skip);
   }
@@ -64,18 +72,12 @@ export default class AnimationTravel {
     const resolvedConfig =
       animationConfig || this.#getAnimationConfigForTravel(travelType);
 
-    const settings = this.#getRawAnimationSettings(travelType);
-    const trackToTravelOn =
-      travelType !== "stepping" && typeof settings === "object"
-        ? settings?.track
-        : undefined;
-
     let travelCompleted = false;
     const cleanup = travelToDetent({
       ...this.#travelOptions(isTravelCancelled),
       destinationDetent: detentIndex,
       currentDetent: c.activeDetent,
-      trackToTravelOn,
+      trackToTravelOn: this.trackFor(travelType),
       animationConfig: resolvedConfig,
       onTravel: c.onTravel,
       onTravelStart: c.onTravelStart,
@@ -157,18 +159,19 @@ export default class AnimationTravel {
     fallback: AnimationOptions
   ) {
     const isString = typeof settings === "string";
-    const presetName = isString ? settings : settings?.preset;
+    const options = isString ? null : settings;
+    const presetName = isString ? settings : options?.preset;
     const preset = SPRING_PRESETS[presetName as keyof typeof SPRING_PRESETS];
 
     const hasEasing =
       preset ||
-      settings?.easing === "spring" ||
-      RECOGNIZED_EASINGS.has(settings?.easing);
+      options?.easing === "spring" ||
+      RECOGNIZED_EASINGS.has(options?.easing);
 
     return {
       skip: prefersReducedMotion(),
       easing: "spring",
-      ...(isString ? {} : settings),
+      ...options,
       ...(preset ?? {}),
       ...(hasEasing ? {} : fallback),
     };
@@ -197,8 +200,6 @@ export default class AnimationTravel {
         return exitingAnimationSettings;
       case "stepping":
         return steppingAnimationSettings ?? enteringAnimationSettings;
-      default:
-        return null;
     }
   }
 

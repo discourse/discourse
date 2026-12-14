@@ -96,13 +96,6 @@ const OPPOSITE_TRACK_AXES: Readonly<Partial<Record<string, Track>>> =
     "top:bottom": "vertical",
   });
 
-const STAGING_STATE_BY_ANIMATION_OPTION: Readonly<
-  Partial<Record<OptionKey, "isOpening" | "isClosing">>
-> = Object.freeze({
-  enteringAnimationSettings: "isOpening",
-  exitingAnimationSettings: "isClosing",
-});
-
 /** Shared state and DOM registrations across presentations of a sheet. */
 export default class Controller {
   static EVENT_HANDLER_DEFAULTS = {
@@ -266,13 +259,10 @@ export default class Controller {
   get tracks() {
     manuallyTrack(this.configurationVersion);
 
-    let animationTrack;
-    if (this.staging === "opening") {
-      animationTrack = this.enteringAnimationSettings?.track;
-    } else if (this.isClosing) {
-      animationTrack = this.exitingAnimationSettings?.track;
-    }
-
+    const animationTrack =
+      this.isOpening && this.session?.skipOpening
+        ? undefined
+        : this.#animationTrack;
     return (
       OPPOSITE_TRACK_AXES[`${this.#tracks}:${animationTrack}`] ?? this.#tracks
     );
@@ -577,7 +567,17 @@ export default class Controller {
     return this.stackingAdapter.isAnimating;
   }
 
+  get #animationTrack() {
+    if (this.isOpening) {
+      return this.animationTravel.trackFor("entering");
+    }
+    if (this.isClosing) {
+      return this.animationTravel.trackFor("exiting");
+    }
+  }
+
   configure(options: Options = {}) {
+    const previousTrack = this.#animationTrack;
     let configurationChanged = false;
     let dimensionsChanged = false;
     let inertOutsideChanged = false;
@@ -590,19 +590,10 @@ export default class Controller {
         return;
       }
 
-      const stagingState = STAGING_STATE_BY_ANIMATION_OPTION[key];
-      const stagingTrackChanged =
-        Boolean(stagingState) &&
-        this[stagingState!] &&
-        (currentValue as AnimationSettings)?.track !==
-          (value as AnimationSettings)?.track;
-
       (this as Controller)[key] = value;
       inertOutsideChanged ||= key === "inertOutside";
-      configurationChanged ||=
-        RENDER_AFFECTING_OPTIONS.has(key) || stagingTrackChanged;
-      dimensionsChanged ||=
-        DIMENSION_AFFECTING_OPTIONS.has(key) || stagingTrackChanged;
+      configurationChanged ||= RENDER_AFFECTING_OPTIONS.has(key);
+      dimensionsChanged ||= DIMENSION_AFFECTING_OPTIONS.has(key);
     };
 
     if ("activeDetent" in options || "defaultActiveDetent" in options) {
@@ -644,6 +635,11 @@ export default class Controller {
           options[key] === undefined ? defaultValue : options[key]
         );
       }
+    }
+
+    if (previousTrack !== this.#animationTrack) {
+      configurationChanged = true;
+      dimensionsChanged = true;
     }
 
     if (inertOutsideChanged && this.isPresented) {
@@ -867,7 +863,7 @@ export default class Controller {
 
     const configuredEnteringTrack =
       this.staging === "opening"
-        ? this.enteringAnimationSettings?.track
+        ? this.animationTravel.trackFor("entering")
         : undefined;
     const enteringTrack = resolveTravelTrack(
       configuredEnteringTrack,

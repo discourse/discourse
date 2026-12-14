@@ -21,10 +21,7 @@ export interface AnimationOptions {
 }
 
 /** A named preset or explicit motion parameters. */
-export type AnimationSettings =
-  | (string & { track?: never; easing?: never })
-  | AnimationOptions
-  | null;
+export type AnimationSettings = string | AnimationOptions | null;
 
 /** Custom acceleration is measured in pixels along the axis of travel. */
 export type SnapOutAcceleration =
