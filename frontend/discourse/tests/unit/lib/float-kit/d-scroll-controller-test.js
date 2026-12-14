@@ -93,6 +93,42 @@ module("Unit | FloatKit | d-scroll controller", function (hooks) {
     controller.cleanup();
   });
 
+  test.each(
+    "reports a finite scroll range",
+    ["x", "y"],
+    function (assert, axis) {
+      const controller = new ScrollController({ axis });
+      const view = document.createElement("div");
+      view.style.cssText =
+        "width: 100px; height: 100px; overflow: hidden; box-sizing: content-box";
+      document.querySelector("#qunit-fixture").append(view);
+
+      const atRest = { progress: 0, distance: 0, availableDistance: 0 };
+      assert.deepEqual(controller.getScrollState(), atRest, "before mounting");
+      controller.registerView(view);
+      assert.deepEqual(controller.getScrollState(), atRest, "content fits");
+      assert.strictEqual(controller.getProgress(), 0);
+
+      view.style.border = "2px solid";
+      const content = document.createElement("div");
+      content.style.cssText = "width: 300px; height: 300px";
+      view.append(content);
+      controller.scrollTo({ progress: 0.5, animationSettings: { skip: true } });
+      assert.deepEqual(
+        controller.getScrollState(),
+        {
+          progress: 0.5,
+          distance: 100,
+          availableDistance: 200,
+        },
+        "borders do not reduce the scroll range"
+      );
+
+      controller.cleanup();
+      assert.strictEqual(controller.getProgress(), 0, "after cleanup");
+    }
+  );
+
   test("scroll animation settings preserve the default and automatic modes", function (assert) {
     const calls = [];
     const controller = new ScrollController();

@@ -60,6 +60,10 @@ export default class ScrollController {
     return this.usesWindowScroll ? window : this.viewElement;
   }
 
+  get #scrollElement() {
+    return this.usesWindowScroll ? document.scrollingElement : this.viewElement;
+  }
+
   configure({
     axis = "y",
     pageScroll = false,
@@ -201,33 +205,27 @@ export default class ScrollController {
   /** Fraction of the scrollable range traversed on the active axis. */
   @action
   getProgress() {
-    // TODO(typescript-pending): Before mounting, division coerces the missing distance to NaN.
-    return (this.getDistance() as number) / this.getAvailableDistance();
+    return this.getScrollState().progress;
   }
 
+  /** Current offset in CSS pixels. */
   @action
   getDistance() {
-    if (this.axis !== "y") {
-      return this.usesWindowScroll
-        ? window.scrollX
-        : this.viewElement?.scrollLeft;
-    }
-    return this.usesWindowScroll ? window.scrollY : this.viewElement?.scrollTop;
+    const element = this.#scrollElement;
+    return (this.axis === "y" ? element?.scrollTop : element?.scrollLeft) ?? 0;
   }
 
-  // TODO(typescript-pending): Missing view dimensions produce NaN until the view mounts.
+  /** Maximum offset, excluding borders and scrollbar space. */
   @action
   getAvailableDistance() {
-    if (this.axis !== "y") {
-      return this.usesWindowScroll
-        ? document.body.scrollWidth - window.innerWidth
-        : (this.viewElement?.scrollWidth as number) -
-            (this.viewElement?.offsetWidth as number);
+    const element = this.#scrollElement;
+    if (!element) {
+      return 0;
     }
-    return this.usesWindowScroll
-      ? document.body.scrollHeight - window.innerHeight
-      : (this.viewElement?.scrollHeight as number) -
-          (this.viewElement?.offsetHeight as number);
+
+    return this.axis === "y"
+      ? element.scrollHeight - element.clientHeight
+      : element.scrollWidth - element.clientWidth;
   }
 
   /** Move to a position on the active axis. */
@@ -247,7 +245,7 @@ export default class ScrollController {
     const distance = this.getDistance();
     const availableDistance = this.getAvailableDistance();
     return {
-      progress: (distance as number) / availableDistance,
+      progress: availableDistance > 0 ? distance / availableDistance : 0,
       distance,
       availableDistance,
     };

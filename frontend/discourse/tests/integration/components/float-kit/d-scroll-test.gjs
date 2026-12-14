@@ -986,6 +986,12 @@ module("Integration | Component | FloatKit | DScroll", function (hooks) {
       "document scrolling invokes onScroll once"
     );
     assert.strictEqual(onScroll.firstCall.args[0].nativeEvent, pageScrollEvent);
+    assert.strictEqual(
+      onScroll.firstCall.args[0].availableDistance,
+      root.scrollHeight - root.clientHeight,
+      "the range comes from the page scroll port"
+    );
+    assert.true(Number.isFinite(onScroll.firstCall.args[0].progress));
 
     pageScroll.value = false;
     await settled();
