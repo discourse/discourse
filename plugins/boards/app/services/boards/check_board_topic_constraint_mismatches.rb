@@ -57,22 +57,21 @@ module Boards
 
     # If none of the effective tags belong to the board, return its tags so the user can
     # choose a replacement.
-    def fetch_tags_needed(topic:, target_column:, board:, guardian:)
+    def fetch_tags_needed(topic:, target_column:, board:, guardian:, categories_needed:)
       return [] if board.tag_ids.empty?
 
-      effective_tag_ids = topic.tag_ids.dup
+      effective_tag_ids =
+        if categories_needed.present?
+          ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column: target_column)
+        else
+          ColumnTagResolver.projected_topic_tag_ids(
+            topic:,
+            column: target_column,
+            category_id: target_column.move_to_category_id || topic.category_id,
+          )
+        end
 
-      # A topic should only have the tag for its new column. Remove tags from the other
-      # columns, including every column tag when the target column is untagged.
-      sibling_tag_ids =
-        board.columns.filter_map { |column| column.tag_id if column.id != target_column.id }
-      effective_tag_ids -= sibling_tag_ids
-
-      if target_column.tag_id.present? && effective_tag_ids.exclude?(target_column.tag_id)
-        effective_tag_ids << target_column.tag_id
-      end
-
-      return [] if (board.tag_ids & effective_tag_ids).any?
+      return [] if board.tag_ids.intersect?(effective_tag_ids)
 
       Tag.visible(guardian).where(id: board.tag_ids).order(:name).pluck(:name)
     end

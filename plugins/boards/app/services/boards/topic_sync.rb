@@ -3,7 +3,6 @@
 module Boards
   class TopicSync
     MAX_CARDS_PER_COLUMN = 200
-    RETENTION_ORDER = "topics.bumped_at DESC, topics.id DESC"
 
     def self.topic_visibility_allows_column?(topic, column_tag_id:)
       column_tag_id.blank? || topic.visible?
@@ -348,12 +347,7 @@ module Boards
         end
       end
 
-      # Trim columns that exceeded the cap — evict oldest topic cards
-      if created_cards.present?
-        affected_column_ids = plan[:create_targets].map { |t| t[:column_id] }.uniq
-        evicted = trim_excess_cards(affected_column_ids)
-        evicted.each { |board_id, card_ids| (deleted_by_board[board_id] ||= []).concat(card_ids) }
-      end
+      trim_excess_cards(created_cards.map(&:column_id).uniq) if created_cards.present?
 
       # Publish
       publish_sync_changes(board_audiences:, deleted_by_board:, created_cards:)
@@ -361,26 +355,13 @@ module Boards
     private_class_method :execute_sync_changes
 
     def self.trim_excess_cards(column_ids)
-      return {} if column_ids.blank?
-
-      sanitized_col_ids = "{#{column_ids.map(&:to_i).join(",")}}"
-      evicted = DB.query(<<~SQL, column_ids: sanitized_col_ids, max_cards: MAX_CARDS_PER_COLUMN)
-          DELETE FROM discourse_kanban_cards
-          WHERE id IN (
-            SELECT id FROM (
-              SELECT cards.id, ROW_NUMBER() OVER (PARTITION BY cards.column_id ORDER BY #{RETENTION_ORDER}) AS rn
-              FROM discourse_kanban_cards cards
-              JOIN topics ON topics.id = cards.topic_id
-              WHERE cards.column_id = ANY(:column_ids) AND cards.card_type = #{Card.card_types[:topic]}
-            ) ranked
-            WHERE ranked.rn > :max_cards
-          )
-          RETURNING id, board_id
-        SQL
-
-      deleted_by_board = {}
-      evicted.each { |row| (deleted_by_board[row.board_id] ||= []) << row.id }
-      deleted_by_board
+      columns = Column.where(id: column_ids).where.not(tag_id: nil).includes(:board)
+      expired_cards =
+        columns.map do |column|
+          retained_topics = retained_column_topics(listable_board_topics(column.board), column)
+          Card.where(column:, card_type: :topic).where.not(topic_id: retained_topics.select(:id))
+        end
+      expired_cards.reduce(&:or)&.delete_all
     end
     private_class_method :trim_excess_cards
 
@@ -467,7 +448,7 @@ module Boards
     def self.retained_column_topics(topics, column)
       topics
         .where(id: TopicTag.where(tag_id: column.tag_id).select(:topic_id))
-        .order(Arel.sql(RETENTION_ORDER))
+        .order(bumped_at: :desc, id: :desc)
         .limit(MAX_CARDS_PER_COLUMN)
     end
     private_class_method :retained_column_topics

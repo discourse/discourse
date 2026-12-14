@@ -201,19 +201,17 @@ module Boards
       return true unless has_constraints?
 
       effective_category_id = category_id || column&.move_to_category_id || topic.category_id
-      cat_match = category_ids.blank? || category_ids.include?(effective_category_id)
+      return false if category_ids.present? && category_ids.exclude?(effective_category_id)
+      return true if tag_ids.blank?
 
-      effective_tag_ids = topic.tag_ids | tag_ids_to_add
-      if column
-        column_tag_ids = columns.filter_map { |candidate| candidate.tag_id.presence }.uniq
-        sibling_tag_ids = column_tag_ids - [column.tag_id].compact
-        effective_tag_ids -= sibling_tag_ids
-        effective_tag_ids << column.tag_id if column.tag_id.present?
-        effective_tag_ids.uniq!
-      end
-      tag_match = tag_ids.blank? || (effective_tag_ids & tag_ids).any?
-
-      cat_match && tag_match
+      effective_tag_ids =
+        ColumnTagResolver.projected_topic_tag_ids(
+          topic:,
+          column:,
+          category_id: effective_category_id,
+          tag_ids_to_add:,
+        )
+      tag_ids.intersect?(effective_tag_ids)
     end
 
     def first_matching_column(topic)

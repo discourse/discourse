@@ -98,21 +98,7 @@ module DiscourseTagging
       tag_names = tag_names + old_tag_names if append
 
       if tag_names.present?
-        # guardian is explicitly nil cause we don't want to strip all
-        # staff tags that already passed validation
-        tags =
-          filter_allowed_tags(
-            nil, # guardian
-            for_topic: true,
-            category: category,
-            selected_tags: tag_names,
-            only_tag_names: tag_names,
-          )
-
-        # keep existent tags that current user cannot use
-        tags += Tag.where(name: old_tag_names & tag_names)
-
-        tags = Tag.where(id: tags.map(&:id)).all.to_a if tags.size > 0
+        tags = existing_tags_for_saving(tag_names, category:, existing_tag_names: old_tag_names)
 
         if tags.size < tag_names.size &&
              (
@@ -261,6 +247,20 @@ module DiscourseTagging
       .group_by(&:first)
       .transform_values { |memberships| memberships.map(&:last) }
       .reject { |_, parent_ids| tag_ids.intersect?(parent_ids) }
+  end
+
+  def self.existing_tags_for_saving(tag_names, category:, existing_tag_names:)
+    # Category rules also apply to tags that already passed actor permission checks.
+    tags =
+      filter_allowed_tags(
+        nil,
+        for_topic: true,
+        category:,
+        selected_tags: tag_names,
+        only_tag_names: tag_names,
+      )
+    tags += Tag.where(name: existing_tag_names & tag_names)
+    Tag.where(id: tags.map(&:id)).to_a
   end
 
   def self.validate_category_tags(guardian, model, category, tags = [])

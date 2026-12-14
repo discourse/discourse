@@ -263,6 +263,32 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the first category offered for a category-only fix filters out the column tag" do
+      fab!(:restricted_tag, :tag)
+      fab!(:column_tag, :tag)
+      fab!(:first_category) do
+        Fabricate(:category, allowed_tags: [restricted_tag.name], allow_global_tags: false)
+      end
+      fab!(:second_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(category_ids: [first_category.id, second_category.id])
+        destination.update!(tag: column_tag)
+      end
+
+      it "picks the category that retains the column tag when an admin makes the move" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(second_category)
+        expect(topic.tags).to contain_exactly(column_tag)
+      end
+    end
+
     context "when a board tag must replace a sibling column tag in the same group" do
       fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
       fab!(:reviewed_tag) { Fabricate(:tag, name: "reviewed") }
@@ -504,6 +530,18 @@ RSpec.describe Boards::MoveCardToColumn do
       it "applies both settings when the column tag's parent satisfies the category" do
         child_tag = Fabricate(:tag)
         Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
+        destination.update!(tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(destination_category)
+        expect(topic.tags).to contain_exactly(child_tag, destination_tag)
+      end
+
+      it "moves the card without repair when the column tag's parent satisfies the board" do
+        child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
+        board.update!(tag_ids: [destination_tag.id])
         destination.update!(tag: child_tag)
 
         expect(result).to run_successfully

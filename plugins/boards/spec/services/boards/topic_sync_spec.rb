@@ -830,6 +830,34 @@ RSpec.describe Boards::TopicSync do
     end
   end
 
+  describe ".sync_topic after changing the tag on a capped column" do
+    subject(:result) { described_class.sync_topic(topic) }
+
+    fab!(:stale_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 2.days.ago) }
+    fab!(:newer_stale_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:retained_topic) do
+      Fabricate(:topic, category:, tags: [tag_a, tag_b], bumped_at: 4.days.ago)
+    end
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:column) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:stale_card) { Fabricate(:boards_topic_card, board:, column:, topic: stale_topic) }
+    fab!(:newer_stale_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: newer_stale_topic)
+    end
+    fab!(:retained_card) { Fabricate(:boards_topic_card, board:, column:, topic: retained_topic) }
+
+    before do
+      topic.update!(tags: [tag_b], bumped_at: 3.days.ago)
+      column.update!(tag: tag_b)
+    end
+
+    it "removes cards for the old tag and retains the matching card" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 2) { result }
+
+      expect(column.cards).to contain_exactly(retained_card, have_attributes(topic_id: topic.id))
+    end
+  end
+
   describe ".sync_topic with an unlisted topic" do
     fab!(:board) { Fabricate(:boards_board, slug: "unlisted-board", category_ids: [category.id]) }
     fab!(:column) { Fabricate(:boards_column, board:, tag_id: tag_a.id) }

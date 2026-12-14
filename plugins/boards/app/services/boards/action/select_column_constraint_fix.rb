@@ -26,6 +26,7 @@ module Boards
 
       column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
       column_tag_names = Tag.where(id: column_tag_ids).pluck(:name)
+      existing_tag_names = topic.tags.pluck(:name)
       sibling_tags =
         Tag
           .where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
@@ -49,12 +50,23 @@ module Boards
             ).sort_by(&:name)
           end
         allowed_tags.each do |candidate|
+          final_tag_names = column_tag_names | Array(candidate&.name)
+          new_tag_names = final_tag_names - existing_tag_names
+          if new_tag_names.present?
+            saved_tags =
+              DiscourseTagging.existing_tags_for_saving(
+                final_tag_names,
+                category:,
+                existing_tag_names:,
+              )
+            next if (new_tag_names - saved_tags.map(&:name)).present?
+          end
+
           final_tag_ids = column_tag_ids | Array(candidate&.id)
           parent_tag_ids =
             DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
           next if sibling_tags.keys.intersect?(parent_tag_ids)
 
-          final_tag_names = column_tag_names | Array(candidate&.name)
           if parent_tag_ids.present?
             final_tag_names |= Tag.where(id: parent_tag_ids).pluck(:name)
             conflicts =

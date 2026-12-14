@@ -2,6 +2,17 @@
 
 module Boards
   module ColumnTagResolver
+    def self.projected_topic_tag_ids(topic:, column:, category_id:, tag_ids_to_add: [])
+      tag_ids = topic.tag_ids | tag_ids_to_add
+      tag_ids = resolve_tag_ids(current_tag_ids: tag_ids, column:) if column
+      return tag_ids if tag_ids.empty?
+      return tag_ids if category_id == topic.category_id && tag_ids.sort == topic.tag_ids.sort
+
+      category =
+        category_id == topic.category_id ? topic.category : Category.find_by(id: category_id)
+      tag_ids | DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
+    end
+
     def self.resolve_tag_ids(current_tag_ids:, column:)
       current_tag_ids = existing_tag_ids(normalize_tag_ids(current_tag_ids))
       board_column_tag_ids =
