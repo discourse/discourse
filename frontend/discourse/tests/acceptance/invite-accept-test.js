@@ -443,8 +443,11 @@ acceptance(
         .doesNotExist("does not show email field");
 
       assert
-        .dom("#account-email-validation")
-        .hasText(i18n("user.email.authenticated", { provider: "Facebook" }));
+        .dom(".email-message")
+        .hasText(
+          "foobar@example.com has been authenticated by Facebook. Pick a username to finish signing up."
+        );
+      assert.dom("#account-email-validation").doesNotExist();
 
       assert
         .dom("#new-account-username")

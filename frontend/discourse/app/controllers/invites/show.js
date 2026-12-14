@@ -178,8 +178,24 @@ export default class InvitesShowController extends Controller {
     });
   }
 
-  @computed("email")
+  @computed("externalAuthsOnly", "emailValidation.authenticatedBy")
+  get emailAuthenticatedBy() {
+    return this.externalAuthsOnly
+      ? this.emailValidation?.authenticatedBy
+      : null;
+  }
+
+  @computed("email", "emailAuthenticatedBy")
   get yourEmailMessage() {
+    const provider = this.emailAuthenticatedBy;
+
+    if (provider) {
+      return i18n("invites.your_email_authenticated", {
+        email: this.email,
+        provider,
+      });
+    }
+
     return i18n("invites.your_email", { email: this.email });
   }
 
@@ -338,6 +354,7 @@ export default class InvitesShowController extends Controller {
       if (this.authOptions?.email === this.email) {
         return EmberObject.create({
           ok: true,
+          authenticatedBy: provider,
           reason: i18n("user.email.authenticated", {
             provider,
           }),
