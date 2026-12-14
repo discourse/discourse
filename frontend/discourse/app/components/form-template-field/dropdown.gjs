@@ -1,6 +1,9 @@
 import { trustHTML } from "@ember/template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
+const isSelected = (value, choice) =>
+  value != null && String(value) === String(choice);
+
 const Dropdown = <template>
   <div class="control-group form-template-field" data-field-type="dropdown">
     {{#if @attributes.label}}
@@ -35,7 +38,7 @@ const Dropdown = <template>
       {{/if}}
       {{#each @choices as |choice|}}
         <option
-          selected={{eq @value choice}}
+          selected={{isSelected @value choice}}
           value={{choice}}
         >{{choice}}</option>
       {{/each}}

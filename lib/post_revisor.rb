@@ -85,6 +85,7 @@ class PostRevisor
 
   POST_TRACKED_FIELDS = %w[
     raw
+    form_data
     cooked
     edit_reason
     user_id
@@ -465,13 +466,10 @@ class PostRevisor
     @should_bump_topic = false
 
     Post.transaction do
-      if (expected_raw = @opts[:expected_raw])
-        locked_raw = Post.where(id: @post.id).lock("FOR UPDATE").pick(:raw)
-        if locked_raw != expected_raw
-          @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
-          @post_successfully_saved = false
-          raise ActiveRecord::Rollback
-        end
+      if stale_revision?
+        @post.errors.add(:base, :edit_conflict, message: I18n.t("edit_conflict"))
+        @post_successfully_saved = false
+        raise ActiveRecord::Rollback
       end
 
       revise_post
@@ -564,6 +562,7 @@ class PostRevisor
       unless cached_original_raw
         self.original_raw = @post.raw
         self.original_cooked = @post.cooked
+        self.original_form_data = @post.form_data
       end
       revise
     end
@@ -621,6 +620,17 @@ class PostRevisor
     @cached_original_cooked ||= Discourse.redis.get(original_cooked_key)
   end
 
+  def original_form_data_key
+    "original_form_data_#{(@last_version_at.to_f * 1000).to_i}#{@post.id}"
+  end
+
+  def cached_original_form_data
+    @cached_original_form_data ||=
+      if (cached = Discourse.redis.get(original_form_data_key))
+        JSON.parse(cached)
+      end
+  end
+
   def original_raw
     cached_original_raw || @post.raw
   end
@@ -633,6 +643,16 @@ class PostRevisor
   def original_cooked=(val)
     @cached_original_cooked = val
     Discourse.redis.setex(original_cooked_key, SiteSetting.editing_grace_period + 1, val)
+  end
+
+  def original_form_data=(val)
+    return if val.nil?
+    @cached_original_form_data = val
+    Discourse.redis.setex(
+      original_form_data_key,
+      SiteSetting.editing_grace_period + 1,
+      JSON.generate(val),
+    )
   end
 
   def diff_size(before, after)
@@ -800,6 +820,7 @@ class PostRevisor
   def remove_flags_and_unhide_post
     return if @opts[:deleting_post] || @opts[:recovering_post]
     return unless editing_a_flagged_and_hidden_post?
+    return if post_changes.key?("form_data") && !post_changes.key?("raw")
 
     flaggers = []
     @post
@@ -851,8 +872,24 @@ class PostRevisor
       if modifications["cooked"]
         modifications["cooked"][0] = cached_original_cooked || modifications["cooked"][0]
       end
+
+      if (@post.form_data || modifications["form_data"]) && (original = cached_original_form_data)
+        # An answer-only edit can end a grace period that changed the visible post.
+        if cached_original_raw && cached_original_raw != @post.raw
+          modifications["raw"] = [cached_original_raw, @post.raw]
+        end
+        if cached_original_cooked && cached_original_cooked != @post.cooked
+          modifications["cooked"] = [cached_original_cooked, @post.cooked]
+        end
+        if original == @post.form_data
+          modifications.delete("form_data")
+        else
+          modifications["form_data"] = [original, @post.form_data]
+        end
+      end
     end
 
+    form_change = modifications.delete("form_data")
     @post_revision =
       PostRevision.new(
         user_id: @post.last_editor_id,
@@ -861,8 +898,18 @@ class PostRevisor
         modifications:,
         hidden: @hidden_revision,
       )
+    @post_revision.track_form_change(*form_change) if form_change
     @post_revision.silent = @silent
     @post_revision.save!
+  end
+
+  # Hashes read back from jsonb reorder keys, so their strings differ when they are equal.
+  def revision_value_changed?(old_value, new_value)
+    if old_value.is_a?(Hash) || new_value.is_a?(Hash)
+      old_value != new_value
+    else
+      old_value.to_s != new_value.to_s
+    end
   end
 
   def use_cached_original_for_created_revision?
@@ -875,11 +922,14 @@ class PostRevisor
     revision.user_id = @post.last_editor_id
     modifications = post_changes.merge(topic_diff)
 
+    if (form_change = modifications.delete("form_data"))
+      revision.track_form_change(*form_change)
+    end
     modifications.each_key do |field|
       if revision.modifications.has_key?(field)
         old_value = revision.modifications[field][0]
         new_value = modifications[field][1]
-        if old_value.to_s != new_value.to_s
+        if revision_value_changed?(old_value, new_value)
           revision.modifications[field] = [old_value, new_value]
         else
           revision.modifications.delete(field)
@@ -1068,6 +1118,16 @@ class PostRevisor
   end
 
   private
+
+  def stale_revision?
+    if @fields[:form_data]
+      # A concurrent ownership transfer clears the answers, even if the text is identical.
+      current = Post.with_deleted.where(id: @post.id).lock.pick(:user_id, :raw, :form_data)
+      return current != [@post.user_id, @opts[:expected_raw] || @post.raw, @post.form_data]
+    end
+
+    @opts[:expected_raw] && Post.where(id: @post.id).lock.pick(:raw) != @opts[:expected_raw]
+  end
 
   def validate_post_type
     return true if self.class.valid_post_type?(@fields[:post_type])

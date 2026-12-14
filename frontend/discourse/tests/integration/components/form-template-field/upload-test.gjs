@@ -1,5 +1,12 @@
 import { getOwner } from "@ember/owner";
-import { render, triggerEvent, waitFor, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  triggerEvent,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import FormUpload from "discourse/components/form-template-field/upload";
@@ -14,6 +21,49 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    test("removes saved uploads individually", async function (assert) {
+      const value =
+        "![first.png|10x10](https://example.com/first.png)\n[second.pdf|attachment](https://example.com/second.pdf) (2 KB)";
+      const attributes = { allow_multiple: true };
+      const changed = [];
+      const onChange = () =>
+        changed.push(find("textarea[name='test-upload']").value);
+      await render(
+        <template>
+          <FormUpload
+            @attributes={{attributes}}
+            @id="test-upload"
+            @onChange={{onChange}}
+            @value={{value}}
+          />
+        </template>
+      );
+      assert
+        .dom(".form-template-field__uploaded-files li")
+        .exists({ count: 2 }, "saved uploads have separate controls");
+      assert.dom(".form-template-field__uploaded-files img").doesNotExist();
+      assert
+        .dom(".form-template-field__uploaded-files")
+        .includesText("first.png");
+      assert.dom("textarea[name='test-upload']").hasValue(value);
+      await click(".form-template-field__remove-upload");
+      assert
+        .dom("textarea[name='test-upload']")
+        .hasValue(
+          value.split("\n")[1],
+          "removing one preserves the other upload"
+        );
+      await click(".form-template-field__remove-upload");
+      assert
+        .dom("textarea[name='test-upload']")
+        .hasValue("", "all uploads can be removed");
+      assert.deepEqual(
+        changed,
+        [value.split("\n")[1], ""],
+        "each removal notifies the composer after updating the input"
+      );
+    });
+
     test("rejects unsupported files once with the effective field types", async function (assert) {
       this.siteSettings.authorized_extensions = "png|txt|mp3";
       this.siteSettings.authorized_extensions_for_staff = "";
@@ -23,6 +73,9 @@ module(
         "alert"
       );
 
+      pretender.post("/uploads/lookup-urls", () =>
+        response([{ short_url: "upload://abc.txt", url: "/uploads/abc.txt" }])
+      );
       const requests = [];
       pretender.post("/uploads.json", (request) => {
         const file = request.requestBody.get("file");
@@ -173,7 +226,7 @@ module(
         </template>
       );
 
-      assert.dom("input[name='test-upload']").hasAttribute("required");
+      assert.dom("textarea[name='test-upload']").hasAttribute("required");
     });
 
     test("does not set required attribute when validation is not required", async function (assert) {
@@ -191,7 +244,9 @@ module(
         </template>
       );
 
-      assert.dom("input[name='test-upload']").doesNotHaveAttribute("required");
+      assert
+        .dom("textarea[name='test-upload']")
+        .doesNotHaveAttribute("required");
     });
   }
 );

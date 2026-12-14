@@ -2068,7 +2068,8 @@ CREATE TABLE public.posts (
     image_upload_id bigint,
     qa_vote_count integer DEFAULT 0,
     outbound_message_id character varying,
-    locale character varying(20)
+    locale character varying(20),
+    form_data jsonb
 );
 
 
@@ -9983,6 +9984,7 @@ CREATE TABLE public.post_revisions (
     updated_at timestamp without time zone NOT NULL,
     hidden boolean DEFAULT false NOT NULL,
     unlisted boolean DEFAULT false NOT NULL,
+    previous_form_data jsonb,
     CONSTRAINT post_revisions_hidden_unlisted_exclusive CHECK ((NOT (hidden AND unlisted)))
 );
 
@@ -27319,6 +27321,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212171528'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),
@@ -27403,6 +27406,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261028093149'),
 ('20261028093146'),
 ('20261026214816'),
+('20261022212458'),
 ('20261022152814'),
 ('20261021180718'),
 ('20261021180714'),

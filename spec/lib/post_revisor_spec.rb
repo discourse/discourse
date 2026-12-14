@@ -782,6 +782,131 @@ describe PostRevisor do
       end
     end
 
+    describe "form_data" do
+      fab!(:form_template) do
+        Fabricate(
+          :form_template,
+          template: [
+            { id: "description", type: "input" },
+            { id: "confirmed", type: "checkbox" },
+          ].as_json.to_yaml,
+          output_template: "{{ answers.description }}",
+        )
+      end
+      let(:submission) do
+        FormTemplate::Submission.from_template(
+          form_template,
+          answers: {
+            "description" => "A sufficiently long description.",
+          },
+        )
+      end
+      let(:post) { create_post(raw: submission.render, form_data: submission.to_h).reload }
+
+      before { SiteSetting.editing_grace_period = 1.minute }
+
+      it "does not unhide a flagged post when only omitted answers change" do
+        post.update!(hidden: true, hidden_reason_id: Post.hidden_reasons[:flag_threshold_reached])
+        changed = submission.with_answers(submission.answers.merge("confirmed" => true))
+        PostRevisor.new(post).revise!(post.user, { raw: changed.render, form_data: changed.to_h })
+        expect(post.reload.form_submission.answers).to eq(changed.answers)
+        expect(post).to be_hidden
+      end
+
+      it "rejects an in-flight form edit after an ownership transfer" do
+        pending = Post.find(post.id)
+        editor = Fabricate(:admin)
+        changed = submission.with_answers({ "description" => "A revised description." })
+        post.set_owner(Fabricate(:user), editor)
+
+        expect(
+          PostRevisor.new(pending).revise!(
+            editor,
+            { raw: changed.render, form_data: changed.to_h },
+          ),
+        ).to be(false)
+        expect(pending.errors.of_kind?(:base, :edit_conflict)).to be(true)
+        expect(post.reload.form_data).to be_nil
+        expect(post.raw).to eq(submission.render)
+      end
+
+      it "is tracked in revisions and restored by a revert" do
+        changed = submission.with_answers({ "description" => "A revised description." })
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: changed.render, form_data: changed.to_h }.with_indifferent_access,
+          force_new_version: true,
+        )
+        revision = post.revisions.last
+        expect(revision.previous_form_data).to eq(submission.to_h)
+        expect(revision.modifications["form_data"]).to eq([revision.number, nil])
+        expect(revision.modifications_before_type_cast).not_to include("answers")
+
+        post.revert_to(1)
+        expect(post.raw).to eq(submission.render)
+        expect(post.form_submission.answers).to eq(submission.answers)
+      end
+
+      it "keeps the original form in the revision created after grace period edits" do
+        original_cooked = post.cooked
+        first = submission.with_answers({ "description" => "A first grace period edit." })
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: first.render, form_data: first.to_h },
+          revised_at: post.updated_at + 10.seconds,
+        )
+        expect(post.reload.version).to eq(1)
+
+        second = first.with_answers(first.answers.merge("confirmed" => true))
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: second.render, form_data: second.to_h, edit_reason: "typo" },
+          revised_at: post.updated_at + 20.seconds,
+        )
+        expect(post.reload.version).to eq(2)
+        expect(post.revisions.last.modifications["raw"][0]).to eq(submission.render)
+        expect(post.revisions.last.modifications["cooked"][0]).to eq(original_cooked)
+        expect(post.revisions.last.previous_form_data).to eq(submission.to_h)
+
+        post.revert_to(1)
+        expect(post.form_submission.answers).to eq(submission.answers)
+      end
+
+      it "restores the original form when a markdown edit ends the grace period" do
+        changed = submission.with_answers({ "description" => "An edit in the grace period." })
+        PostRevisor.new(post).revise!(post.user, { raw: changed.render, form_data: changed.to_h })
+        expect(post.reload.version).to eq(1)
+
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: "A replacement written in markdown.", edit_reason: "Rewrite" },
+        )
+        expect(post.reload.version).to eq(2)
+
+        post.revert_to(1)
+        expect(post.raw).to eq(submission.render)
+        expect(post.form_data).to eq(submission.to_h)
+      end
+
+      it "drops a revision whose form change is undone within the grace period" do
+        changed = submission.with_answers({ "description" => "A revised description." })
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: changed.render, form_data: changed.to_h },
+          force_new_version: true,
+        )
+        expect(post.reload.version).to eq(2)
+
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: submission.render, form_data: submission.to_h },
+          revised_at: post.updated_at + 10.seconds,
+        )
+        expect(post.reload.version).to eq(1)
+        expect(post.revisions).to be_empty
+      end
+    end
+
     describe "grace period editing" do
       it "correctly applies edits" do
         SiteSetting.editing_grace_period = 1.minute

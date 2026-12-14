@@ -6,8 +6,12 @@ class FormTemplate::FieldValues
 
   attr_reader :fields, :answers
 
+  def self.normalize_field_ids(fields)
+    fields.map { |field| field.merge("id" => field.fetch("id").to_s) }
+  end
+
   def initialize(fields:, answers:)
-    @fields = fields.map { |field| field.merge("id" => field.fetch("id").to_s) }
+    @fields = self.class.normalize_field_ids(fields)
     @answers = answers.stringify_keys
   end
 

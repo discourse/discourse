@@ -9,6 +9,31 @@ export default class PostAdapter extends RestAdapter {
     });
   }
 
+  getPayload(method, data) {
+    if (!data.post?.form_tags && !data.post?.form_title) {
+      return super.getPayload(method, data);
+    }
+    // JSON preserves an empty tag list when clearing the last tag.
+    const {
+      form_tags: tags,
+      form_title: title,
+      original_tags,
+      original_title,
+      ...post
+    } = data.post;
+    return {
+      method,
+      data: JSON.stringify({
+        post,
+        tags,
+        original_tags,
+        title,
+        original_title,
+      }),
+      contentType: "application/json",
+    };
+  }
+
   createRecord(store, type, args) {
     const typeField = underscore(type);
     // "nested_post" is unrelated to the nested replies feature — it tells

@@ -187,7 +187,8 @@ class PostsController < ApplicationController
     manager_params = create_params
     if params[:form_template_data].present?
       raise Discourse::InvalidParameters.new(:topic_id) if manager_params[:topic_id].present?
-      render_form_submission(category_id: manager_params[:category]) do |raw|
+      render_form_submission(category_id: manager_params[:category]) do |raw, submission|
+        manager_params[:form_data] = submission.to_h
         manager_params[:raw] = raw
       end
       return if performed?
@@ -254,10 +255,47 @@ class PostsController < ApplicationController
       return render_json_error(I18n.t("edit_conflict"), status: 409)
     end
 
+    original_digest = params[:post][:original_form_digest]
+    if params[:post][:form_template_data].present? ||
+         params[:post][:original_form_answers].present? || original_digest.present?
+      guardian.ensure_can_edit_form_submission!(post)
+    end
+
+    # Answers the output template omits never reach raw, so they need their own check.
+    if original_digest.present? && original_digest != post.form_submission&.digest
+      return render_json_error(I18n.t("edit_conflict"), status: 409)
+    end
+    original_answers = params[:post][:original_form_answers]
+    if original_answers.present? && !post.form_submission&.answers_match?(original_answers)
+      return render_json_error(I18n.t("edit_conflict"), status: 409)
+    end
+
+    if params[:post][:form_template_data].present?
+      submission =
+        FormTemplate::Submission.for_edit(post, payload: params[:post][:form_template_data])
+      changes[:raw] = submission.render
+      changes[:form_data] = submission.to_h
+      if post.is_first_post? && params.key?(:tags)
+        guardian.ensure_can_edit_tags!(post.topic)
+        return if reject_too_many_tags!(:tags, :original_tags)
+        if params.key?(:original_tags)
+          original_ids = form_edit_tags(:original_tags).pluck(:id).sort
+          if original_ids != post.topic.visible_tags(guardian).map(&:id).sort
+            return render_json_error(I18n.t("edit_conflict"), status: :conflict)
+          end
+        end
+        changes[:tags] = form_edit_tags(:tags)
+      end
+    end
+
     # to stay consistent with the create api, we allow for title & category changes here
     if post.is_first_post?
       if params[:title]
         guardian.ensure_can_edit_topic!(post.topic) if params[:title] != post.topic.title
+        if changes[:form_data] && params[:original_title].present? &&
+             params[:original_title] != post.topic.title
+          return render_json_error(I18n.t("edit_conflict"), status: :conflict)
+        end
         changes[:title] = params[:title]
       end
       changes[:category_id] = params[:post][:category_id] if params[:post][:category_id]
@@ -297,6 +335,7 @@ class PostsController < ApplicationController
     revisor = PostRevisor.new(post, topic)
     revisor.revise!(current_user, changes, opts)
 
+    return render_json_error(post, status: :conflict) if post.errors.of_kind?(:base, :edit_conflict)
     return render_json_error(post) if post.errors.present?
     return render_json_error(topic) if topic.errors.present?
 
@@ -306,6 +345,14 @@ class PostsController < ApplicationController
     post_serializer.single_post_link_counts = link_counts[post.id] if link_counts.present?
 
     result = { post: post_serializer.as_json }
+    if changes[:form_data] && changes[:title]
+      result[:basic_topic] = BasicTopicSerializer.new(topic, scope: guardian, root: false).as_json
+    end
+    if changes.key?(:tags)
+      result[:tags] = topic
+        .visible_tags(guardian)
+        .map { |tag| { id: tag.id, name: tag.name, slug: tag.slug_for_url } }
+    end
     if revisor.category_changed.present?
       result[:category] = BasicCategorySerializer.new(
         revisor.category_changed,
@@ -633,6 +680,7 @@ class PostsController < ApplicationController
     guardian.ensure_can_see!(post_revision)
     guardian.ensure_can_edit!(post)
     if post_revision.modifications["raw"].blank? && post_revision.modifications["title"].blank? &&
+         post_revision.modifications["form_data"].blank? &&
          post_revision.modifications["category_id"].blank? &&
          post_revision.modifications["tags"].blank? &&
          post_revision.modifications["reply_to_post_number"].blank?
@@ -645,6 +693,17 @@ class PostsController < ApplicationController
     changes[:raw] = post_revision.modifications["raw"][0] if post_revision.modifications[
       "raw"
     ].present? && post_revision.modifications["raw"][0] != post.raw
+    # Ownership transfers clear the snapshot. A revert must not give it to the new owner.
+    if post.form_data && post_revision.modifications["form_data"] &&
+         post_revision.previous_form_data != post.form_data
+      guardian.ensure_can_edit_form_submission!(post)
+      changes[:form_data] = post_revision.previous_form_data
+      # Preserve independent Markdown rewrites when reverting an answer-only revision.
+      if post_revision.modifications["raw"].blank? && post.form_submission &&
+           (raw = restored_form_raw(changes[:form_data])) && raw != post.raw
+        changes[:raw] = raw
+      end
+    end
     if post_revision.modifications["reply_to_post_number"].present? &&
          post_revision.modifications["reply_to_post_number"][0] != post.reply_to_post_number
       changes[:reply_to_post_number] = post_revision.modifications["reply_to_post_number"][0]
@@ -673,6 +732,7 @@ class PostsController < ApplicationController
     revisor = PostRevisor.new(post, topic)
     revisor.revise!(current_user, changes)
 
+    return render_json_error(post, status: :conflict) if post.errors.of_kind?(:base, :edit_conflict)
     return render_json_error(post) if post.errors.present?
     return render_json_error(topic) if topic.errors.present?
 
@@ -1185,9 +1245,31 @@ class PostsController < ApplicationController
         guardian.ensure_can_see!(post_revision)
         guardian.ensure_can_view_post_version!(post, version)
         post.revert_to(version)
+        post.form_data = nil # Saved answers are only exposed for editing the current post.
       end
     end
-    render_post_json(post)
+    render_post_json(post, add_form_submission: params[:version].blank?)
+  end
+
+  def form_edit_tags(key)
+    tags = params[key]
+    raise Discourse::InvalidParameters.new(key) unless tags.is_a?(Array)
+    tags.map do |tag|
+      raise Discourse::InvalidParameters.new(key) unless tag.is_a?(ActionController::Parameters)
+      if tag[:id].is_a?(Integer)
+        { id: tag[:id] }
+      elsif key == :tags && tag[:name].is_a?(String)
+        { name: tag[:name] }
+      else
+        raise Discourse::InvalidParameters.new(key)
+      end
+    end
+  end
+
+  def restored_form_raw(form_data)
+    FormTemplate::Submission.new(form_data, validate: false).normalized_raw
+  rescue ArgumentError, FormTemplate::InvalidAnswers
+    nil
   end
 
   def find_post_from_params

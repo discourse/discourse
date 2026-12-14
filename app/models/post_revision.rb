@@ -13,6 +13,17 @@ class PostRevision < ActiveRecord::Base
 
   after_create :create_notification
 
+  # Public history only needs a marker for each change. The previous snapshot is for restores.
+  def track_form_change(before, after)
+    self.previous_form_data = before unless modifications.key?("form_data")
+    if previous_form_data == after
+      self.previous_form_data = nil
+      modifications.delete("form_data")
+    else
+      modifications["form_data"] = [number, nil]
+    end
+  end
+
   def self.ensure_consistency!
     # 1 - fix the numbers
     DB.exec <<-SQL
@@ -90,15 +101,16 @@ end
 #
 # Table name: post_revisions
 #
-#  id            :integer          not null, primary key
-#  hidden        :boolean          default(FALSE), not null
-#  modifications :text
-#  number        :integer
-#  unlisted      :boolean          default(FALSE), not null
-#  created_at    :datetime         not null
-#  updated_at    :datetime         not null
-#  post_id       :integer
-#  user_id       :integer
+#  id                 :integer          not null, primary key
+#  hidden             :boolean          default(FALSE), not null
+#  modifications      :text
+#  number             :integer
+#  previous_form_data :jsonb
+#  unlisted           :boolean          default(FALSE), not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  post_id            :integer
+#  user_id            :integer
 #
 # Indexes
 #

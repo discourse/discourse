@@ -1140,9 +1140,10 @@ class ApplicationController < ActionController::Base
     server_session[CHALLENGE_KEY] ||= SecureRandom.hex
   end
 
-  def render_post_json(post, add_raw: true)
+  def render_post_json(post, add_raw: true, add_form_submission: false)
     post_serializer = PostSerializer.new(post, scope: guardian, root: false)
     post_serializer.add_raw = add_raw
+    post_serializer.add_form_submission = add_form_submission
 
     counts = PostAction.counts_for([post], current_user)
     if counts && counts = counts[post.id]

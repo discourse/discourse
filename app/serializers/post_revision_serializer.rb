@@ -31,6 +31,7 @@ class PostRevisionSerializer < ApplicationSerializer
              :reply_to_post_number_changes,
              :tags_changes,
              :category_id_changes,
+             :hidden_form_answers_changed,
              :can_edit,
              :diff_error
 
@@ -174,6 +175,16 @@ class PostRevisionSerializer < ApplicationSerializer
     nil
   end
 
+  def hidden_form_answers_changed
+    true
+  end
+
+  # Only flags the change: those answers are kept out of the post, so they stay out of its history.
+  def include_hidden_form_answers_changed?
+    !suppress_hidden_diffs? && previous["form_data"] != current["form_data"] &&
+      previous["raw"] == current["raw"]
+  end
+
   def diff_error
     @diff_error || false
   end
@@ -292,6 +303,7 @@ class PostRevisionSerializer < ApplicationSerializer
 
     post_revisions =
       PostRevision
+        .select(:number, :hidden, :unlisted, :modifications)
         .where(post_id: object.post_id)
         .order(number: :desc)
         .limit(PostRevision::HISTORY_WINDOW)

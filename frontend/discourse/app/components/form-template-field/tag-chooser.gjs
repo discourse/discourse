@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action, set } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -6,12 +7,33 @@ import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
+import { markFormTemplateAnswerEdited } from "discourse/lib/form-template-validation";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class TagChooserField extends Component {
   @service composer;
   @service dialog;
+
+  #changed = tracked(false);
+
+  get required() {
+    return this.args.validations?.required && !this.unavailableAnswer;
+  }
+
+  get unavailableAnswer() {
+    if (!this.composer.model?.formSubmission || this.#changed.value) {
+      return false;
+    }
+    const saved = this.args.value;
+    const values = Array.isArray(saved) ? saved : [saved];
+    return (
+      saved?.length &&
+      !this.formattedChoices.some(
+        ({ name, display }) => values.includes(name) || values.includes(display)
+      )
+    );
+  }
 
   get formattedChoices() {
     if (!this.args.choices) {
@@ -81,6 +103,9 @@ export default class TagChooserField extends Component {
 
   @action
   syncWithComposerTags() {
+    if (this.composer.model?.formSubmission && !this.#changed.value) {
+      return;
+    }
     if (this.args.attributes.multiple) {
       this.args.onChange?.(this.tags);
     } else {
@@ -101,6 +126,8 @@ export default class TagChooserField extends Component {
 
   @action
   handleInput(event) {
+    markFormTemplateAnswerEdited(event.target);
+    this.#changed.value = true;
     const selectedTagNames = this.handleSelectedValues(event);
     const validTagNames = this.formattedChoices.map((choice) => choice.name);
     const filteredTagNames = selectedTagNames.filter((name) =>
@@ -125,7 +152,13 @@ export default class TagChooserField extends Component {
   }
 
   @action
-  isSelected(tagId) {
+  isSelected(choice) {
+    if (this.composer.model?.formSubmission && !this.#changed.value) {
+      const { value } = this.args;
+      const saved = Array.isArray(value) ? value : [value];
+      return saved.includes(choice.name) || saved.includes(choice.display);
+    }
+    const tagId = choice.id;
     return this.filteredSelectedValues.some(
       (tag) => this._tagId(tag) === tagId
     );
@@ -146,7 +179,7 @@ export default class TagChooserField extends Component {
       {{#if @attributes.label}}
         <label class="form-template-field__label">
           {{@attributes.label}}
-          {{#if @validations.required}}
+          {{#if this.required}}
             {{dIcon "asterisk" class="form-template-field__required-indicator"}}
           {{/if}}
         </label>
@@ -162,20 +195,27 @@ export default class TagChooserField extends Component {
         class="form-template-field__multi-select"
         multiple={{@attributes.multiple}}
         name={{@id}}
-        required={{if @validations.required "required" ""}}
+        required={{if this.required "required" ""}}
         {{on "input" this.handleInput}}
       >
-        {{#if @attributes.none_label}}
+        {{#if (and this.unavailableAnswer (not @attributes.multiple))}}
+          <option disabled selected value="">{{i18n
+              "form_templates.unavailable_tag"
+            }}</option>
+          {{#if (and @attributes.none_label (not @validations.required))}}
+            <option value="">{{@attributes.none_label}}</option>
+          {{/if}}
+        {{else if @attributes.none_label}}
           <option
             class="form-template-field__multi-select-placeholder"
-            disabled={{not this.selectedTags.length}}
+            disabled={{and this.required (not this.selectedTags.length)}}
             selected={{if this.selectedTags.length "" "selected"}}
             value=""
           >{{@attributes.none_label}}</option>
         {{/if}}
         {{#each this.formattedChoices as |choice|}}
           <option
-            selected={{this.isSelected choice.id}}
+            selected={{this.isSelected choice}}
             value={{choice.display}}
           >{{choice.display}}</option>
         {{/each}}
