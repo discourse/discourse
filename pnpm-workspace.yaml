@@ -12,6 +12,8 @@ allowBuilds:
   "@zoom/meetingsdk": false
   core-js: false
   rete: false
+# Verified in CI by the linting job's `pnpm install --no-trust-lockfile`
+trustLockfile: true
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
 - "@discourse/*"
