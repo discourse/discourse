@@ -237,6 +237,16 @@ RSpec.describe Blog::Publication::UpdateMetadata do
         expect(publication.author_group_id).to eq(team.id)
       end
 
+      it "still publishes after the staged group is deleted, crediting the topic's author" do
+        publish_blog_draft(publication, acting_user)
+        result
+        team.destroy!
+
+        publish_blog_draft(publication, acting_user)
+
+        expect(publication.article.authors(topic.user).map(&:first)).to eq([topic.user])
+      end
+
       context "when the group is cleared" do
         let(:metadata) { { author_group_id: "" } }
 
@@ -262,7 +272,7 @@ RSpec.describe Blog::Publication::UpdateMetadata do
       context "when the group is an automatic one" do
         let(:metadata) { { author_group_id: Group::AUTO_GROUPS[:trust_level_1] } }
 
-        it { is_expected.to fail_with_an_invalid_model(:publication) }
+        it { is_expected.to fail_a_policy(:can_credit_author_group) }
       end
     end
 

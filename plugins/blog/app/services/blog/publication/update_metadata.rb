@@ -57,14 +57,16 @@ class Blog::Publication::UpdateMetadata
   end
 
   # Group ids are guessable, so a new author group must be one the editor can see.
+  # Automatic groups, like trust levels, are not who wrote an article. The publication
+  # itself accepts any id, so a group deleted later never blocks a save or a publish.
   def can_credit_author_group(params:, topic:, guardian:)
     group_id = params.metadata.to_h.stringify_keys["author_group_id"].presence
     return true if group_id.nil?
     current = Blog::Publication.for_topic(topic).editorial_metadata["author_group_id"]
     return true if group_id.to_s == current.to_s
 
-    group = Group.find_by(id: group_id)
-    group.nil? || guardian.can_see_group?(group)
+    group = Group.find_by(id: group_id, automatic: false)
+    group.present? && guardian.can_see_group?(group)
   end
 
   def can_edit_article(guardian:, publication:)

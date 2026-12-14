@@ -179,6 +179,21 @@ RSpec.describe Blog::Article::List do
       end
     end
 
+    context "when a group whose name Ruby and the database lowercase differently is requested" do
+      fab!(:group) do
+        SiteSetting.unicode_usernames = true
+        Fabricate(:group, name: "İstanbul")
+      end
+
+      let(:params) { { author_username: group.name } }
+
+      before { newer_publication.update_columns(author_group_id: group.id) }
+
+      it "finds the group by the name its byline links to" do
+        expect(result.author).to eq(group)
+      end
+    end
+
     context "when the owner of an article credited to a group is requested" do
       let(:owner) { newer_publication.discussion_topic.user }
       let(:params) { { author_username: owner.username } }

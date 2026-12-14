@@ -64,7 +64,6 @@ module ::Blog
     validates :cover_alt, length: { maximum: 500 }, exclusion: { in: [nil] }
     validate :image_cover_upload
     validate :credited_co_authors, if: :co_author_ids_changed?
-    validate :creditable_author_group, if: :author_group_id_changed?
     validates :featured, inclusion: { in: [true, false] }
     validates :page, inclusion: { in: [true, false] }
     validate :available_path
@@ -583,12 +582,6 @@ module ::Blog
       return false if ids.size > MAX_CO_AUTHORS || ids.uniq != ids
       return false if ids.include?(editable_topic&.user_id)
       User.human_users.where(id: ids).count == ids.size
-    end
-
-    # Automatic groups, like trust levels, are not who wrote an article.
-    def creditable_author_group
-      return if author_group_id.nil? || Group.exists?(id: author_group_id, automatic: false)
-      errors.add(:author_group_id, :invalid)
     end
 
     def retain_cover_uploads

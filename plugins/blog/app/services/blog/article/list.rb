@@ -55,8 +55,9 @@ class Blog::Article::List
 
   def fetch_author(params:)
     return if params.author_username.blank?
-    name = User.normalize_username(params.author_username)
-    User.human_users.find_by(username_lower: name) || Group.find_by("LOWER(name) = ?", name)
+    name = params.author_username.unicode_normalize
+    User.human_users.find_by(username_lower: name.downcase) ||
+      Group.find_by("LOWER(name) = LOWER(?)", name)
   end
 
   def fetch_publications(params:, blog:, tag:, author:)

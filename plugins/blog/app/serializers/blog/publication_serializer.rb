@@ -158,8 +158,10 @@ module ::Blog
       usernames.values_at(*ids).compact
     end
 
+    # A deleted group reads as none, so the next save clears it.
     def author_group_id
-      metadata["author_group_id"]
+      id = metadata["author_group_id"]
+      id if id && Group.exists?(id:)
     end
 
     def featured

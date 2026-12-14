@@ -71,7 +71,8 @@ a deferred, interactive Discourse discussion below each article.
   when the group is public, its bio. The article leaves the owner's author page. Structured data describes the group as an organization. An
   editor can only choose a group they can see, and automatic groups, such as trust
   levels, can't be credited. Imports set `author_group_id` through the same metadata as
-  other settings. The discussion topic still belongs to its owner.
+  other settings. If the group is deleted, its articles credit
+  the topic's owner again. The discussion topic still belongs to its owner.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
   `BlogPosting` structured data. Item identifiers come from the article's topic, not
   its path, so after a migration, feed readers subscribed to the old blog's feed see

@@ -47,8 +47,9 @@ module ::Blog
       end
     end
 
+    # A group keeps its name's case: the database decides what matches it.
     def self.author_path(author)
-      handle = author.is_a?(Group) ? author.name.downcase : author.username_lower
+      handle = author.is_a?(Group) ? author.name : author.username_lower
       "/author/#{UrlHelper.encode_component(handle)}"
     end
 
