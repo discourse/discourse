@@ -1519,6 +1519,10 @@ export default class SelectEngine {
           this.#contextEntryChanged(key, Reflect.get(context, key), snapshot)
       )
     ) {
+      // The names were parsed for the old context, which may have allowed other options.
+      if (this.pastePending) {
+        this.#selectionUpdates.supersede();
+      }
       this.#reloadList({ contextChanged: true });
     }
   }
