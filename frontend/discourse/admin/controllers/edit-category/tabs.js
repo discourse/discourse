@@ -370,6 +370,7 @@ export default class EditCategoryTabsController extends Controller {
     const { category_type_ids, ...categoryData } = data;
     delete categoryData.visibility;
     delete categoryData.nameEdited;
+    delete categoryData.styleEdited;
     delete categoryData.colorEdited;
     this.model.setProperties(categoryData);
 

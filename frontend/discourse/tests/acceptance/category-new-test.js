@@ -31,6 +31,13 @@ function previewColor() {
     .trim();
 }
 
+function latestCategorySavePayload() {
+  const request = pretender.handledRequests.findLast(
+    ({ method, url }) => method === "POST" && url === "/categories"
+  );
+  return JSON.parse(request.requestBody);
+}
+
 acceptance("New category access for moderators", function (needs) {
   needs.user({ moderator: true, admin: false, trust_level: 1 });
 
@@ -335,12 +342,7 @@ acceptance("Category type setup page", function (needs) {
     );
     await fillIn("input.category-name", "Help");
     await click("#save-category");
-    const request = pretender.handledRequests.findLast(
-      ({ method, url }) => method === "POST" && url === "/categories"
-    );
-    const { icon, style_type, color, text_color } = JSON.parse(
-      request.requestBody
-    );
+    const { icon, style_type, color, text_color } = latestCategorySavePayload();
     assert.deepEqual(
       { icon, style_type, color, text_color },
       {
@@ -350,6 +352,39 @@ acceptance("Category type setup page", function (needs) {
         text_color: "000000",
       },
       "saves the card style with contrasting text"
+    );
+  });
+
+  test("a chosen icon survives adding and removing a type with the same icon", async function (assert) {
+    pretender.get("/svg-sprite/picker-search", () =>
+      response({ icons: [{ id: "calendar-days" }], has_more: false })
+    );
+    await visit("/new-category");
+    setCardColor("discussion", "#145483");
+    setCardColor("events", "#E45735");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await click(".category-style-trigger");
+    await click(".category-style-content [data-icon-id='calendar-days']");
+    await click(".category-style-trigger");
+
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-events");
+    assert.dom("input.category-name").hasValue("Events");
+    assert.strictEqual(previewColor(), "#E45735");
+
+    await click('.category-type-selector button[title="Events"]');
+    assert.dom(".category-style-trigger .d-icon-calendar-days").exists();
+    assert.dom("input.category-name").hasValue("Discussion");
+    assert.strictEqual(previewColor(), "#145483");
+
+    await click("#save-category");
+    const { icon, style_type } = latestCategorySavePayload();
+    assert.deepEqual(
+      { icon, style_type },
+      { icon: "calendar-days", style_type: "icon" }
     );
   });
 
@@ -375,10 +410,7 @@ acceptance("Category type setup page", function (needs) {
     assert.strictEqual(previewColor(), "#E45735");
 
     await click("#save-category");
-    const request = pretender.handledRequests.findLast(
-      ({ method, url }) => method === "POST" && url === "/categories"
-    );
-    const { color, text_color } = JSON.parse(request.requestBody);
+    const { color, text_color } = latestCategorySavePayload();
     assert.deepEqual(
       { color, text_color },
       { color: "E45735", text_color: "FFFFFF" },
@@ -425,6 +457,9 @@ acceptance("Category type setup page", function (needs) {
 
     await click(".d-floating-control-bar .btn-default");
     await click('.category-type-selector button[title="Ideas"]');
+    assert
+      .dom(".category-style-trigger .d-icon-paragraph")
+      .exists("reset restores automatic styles");
     assert.strictEqual(
       previewColor(),
       "#145483",
@@ -541,10 +576,7 @@ acceptance("Category color", function (needs) {
       .doesNotExist("clicking outside closes the picker");
     assert.dom("input.category-name").hasValue("Harbor");
     await click("#save-category");
-    const request = pretender.handledRequests.findLast(
-      ({ method, url }) => method === "POST" && url === "/categories"
-    );
-    const { name, icon, color, style_type } = JSON.parse(request.requestBody);
+    const { name, icon, color, style_type } = latestCategorySavePayload();
     assert.deepEqual(
       { name, icon, color, style_type },
       { name: "Harbor", icon: "anchor", color: "245a73", style_type: "icon" }

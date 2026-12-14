@@ -501,8 +501,7 @@ export default class UpsertCategoryGeneral extends Component {
       changes.name = next.name;
     }
 
-    const style = previous.style_type;
-    if (data.style_type === style && data[style] === previous[style]) {
+    if (!data.styleEdited) {
       changes.style_type = next.style_type;
       changes.emoji = next.emoji;
       changes.icon = next.icon;

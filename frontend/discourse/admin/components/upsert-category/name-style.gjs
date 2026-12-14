@@ -161,14 +161,13 @@ export default class CategoryNameStyle extends Component {
   @action
   async setName(value, { set }) {
     await set("name", value);
-    if (this.args.category.id == null && !this.args.data.nameEdited) {
-      await set("nameEdited", true);
-    }
+    await this.#markEdited("nameEdited");
   }
 
   @action
   async setStyleValue(style, name, value) {
     await this.args.form.set(name, value);
+    await this.#markEdited("styleEdited");
     this.revalidateStyle(style);
   }
 
@@ -176,13 +175,17 @@ export default class CategoryNameStyle extends Component {
   async setColor(style, value, { set }) {
     const color = value?.replace(/^#/, "") ?? "";
     await set("color", color);
-    if (this.args.category.id == null && !this.args.data.colorEdited) {
-      await set("colorEdited", true);
-    }
+    await this.#markEdited("colorEdited");
 
     if (isValidHex(color)) {
       await set("text_color", categoryTextColor(color));
       this.revalidateStyle(style);
+    }
+  }
+
+  #markEdited(flag) {
+    if (this.args.category.id == null && !this.args.data[flag]) {
+      return this.args.form.set(flag, true);
     }
   }
 
