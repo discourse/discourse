@@ -521,6 +521,35 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.true(controller.isClosedPending, "the open sheet can be dismissed");
   });
 
+  test.each(
+    "opens at the nearest available detent",
+    {
+      "after a controlled detent disappears": { activeDetent: 2 },
+      "with the closed position as default": { defaultActiveDetent: 0 },
+      "with a negative default": { defaultActiveDetent: -1 },
+    },
+    async function (assert, options) {
+      const frames = stubAnimationFrames();
+      const controller = createController();
+      controller.configure({
+        ...options,
+        enteringAnimationSettings: { skip: true },
+        swipe: false,
+      });
+      stubOpeningLayout(controller);
+      controller.registerDetentMarker(
+        document.querySelector("#qunit-fixture"),
+        0
+      );
+
+      controller.open();
+      await frames.settle();
+
+      assert.true(controller.isOpen);
+      assert.strictEqual(controller.activeDetent, 1);
+    }
+  );
+
   test("animated opening publishes progress zero before starting travel", async function (assert) {
     const animationFrames = stubAnimationFrames();
     const calls = [];

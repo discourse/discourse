@@ -773,7 +773,13 @@ export default class Controller {
     this.#recalculateDimensionsForCurrentTrack();
     this.setInitialScrollPosition();
     this.domAttributes.setHidden();
-    this.session!.travelTo(this.targetDetent, () => this.finishOpening());
+
+    // The view can change its detents between presentations. Zero is reserved for dismissal.
+    const destination = Math.max(
+      1,
+      Math.min(this.targetDetent, this.detentManager.maxDetent)
+    );
+    this.session!.travelTo(destination, () => this.finishOpening());
   }
 
   finishOpening() {
