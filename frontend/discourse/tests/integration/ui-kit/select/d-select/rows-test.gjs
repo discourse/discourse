@@ -1274,6 +1274,13 @@ module(
         .doesNotExist("a new interactive-chip session clears the latch");
       cap.value = 0;
       await settled();
+      cap.value = undefined;
+      await settled();
+      assert
+        .dom(".d-select__strip")
+        .exists("a strip that appeared while open stays too");
+      cap.value = 0;
+      await settled();
       const buttons = findAll(".d-select__strip button");
       buttons[1].focus();
       await triggerKeyEvent(buttons[1], "keydown", "Delete");

@@ -10,10 +10,10 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import type { MenuOptions } from "discourse/float-kit/lib/constants";
 import type Menu from "discourse/float-kit/services/menu";
+import helperFn from "discourse/helpers/helper-fn";
 import type A11y from "discourse/services/a11y";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
@@ -602,7 +602,7 @@ export default class DSelect extends Component<DSelectSignature> {
   });
 
   /** Records eligibility after render; the session latch survives later presentation changes. */
-  watchSelectionStrip = modifier(() => {
+  watchSelectionStrip = helperFn((_named, on) => {
     const eligible = this.presenter.selectionStripEligible;
     const session = this.interaction.session;
     const check = schedule("afterRender", () => {
@@ -614,7 +614,7 @@ export default class DSelect extends Component<DSelectSignature> {
         this.interaction.latchSelectionStrip();
       }
     });
-    return () => cancel(check);
+    on.cleanup(() => cancel(check));
   });
 
   #listboxId = `d-select-listbox-${guidFor(this)}`;
@@ -1004,6 +1004,8 @@ export default class DSelect extends Component<DSelectSignature> {
       </:trigger>
 
       <:content as |menuArgs|>
+        {{this.watchSelectionStrip}}
+        {{this.host.watchLoadContext}}
         {{! A press on the panel's text keeps focus in the select; see preventPanelBlur. }}
         {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
         <div
@@ -1013,8 +1015,6 @@ export default class DSelect extends Component<DSelectSignature> {
           {{on "focusout" this.interaction.handlePanelFocusOut}}
           {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
           {{on "mousedown" this.interaction.preventPanelBlur}}
-          {{this.watchSelectionStrip}}
-          {{this.host.watchLoadContext}}
           {{this.popupWidth.registerPanel}}
           {{didInsert
             this.feedback.trackLoadFeedback

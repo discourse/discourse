@@ -241,8 +241,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
       ...attributes
       {{this.interaction.registerRoot}}
       {{this.host.dataAttributes}}
-      {{this.host.watchLoadContext}}
-      {{this.interaction.watchCursor}}
       {{didInsert
         this.feedback.trackLoadFeedback
         this.engine.serverPending
@@ -255,6 +253,8 @@ export default class DSelectList extends Component<DSelectListSignature> {
       }}
       {{willDestroy this.feedback.releaseLoadFeedback}}
     >
+      {{this.host.watchLoadContext}}
+      {{this.interaction.watchCursor}}
       <SelectPanel
         @blocks={{hash
           option=(has-block "option")

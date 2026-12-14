@@ -4,7 +4,7 @@ import { assert } from "@ember/debug";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
-import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { makeArray } from "discourse/lib/helpers";
 import { cleanTagName } from "discourse/lib/tag-name";
@@ -189,7 +189,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
     },
   };
 
-  resolveHeldNames = modifier(() => {
+  resolveHeldNames = helperFn(() => {
     const { names, key } = this._selectionInputs;
     if (this.#resolutionKey === key) {
       return;
@@ -554,6 +554,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
 
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family class during rollout. }}
+    {{this.resolveHeldNames}}
     <DSelect
       class="d-select-tag"
       ...attributes
@@ -590,7 +591,6 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @value={{this.selectedIds}}
       @valueRecords={{this.valueRecords}}
       @variant={{@variant}}
-      {{this.resolveHeldNames}}
     >
       <:option as |option config|>
         {{#if (has-block "option")}}
