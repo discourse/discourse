@@ -96,12 +96,6 @@ module Chat
       !!channel&.category_channel? && can_manage_category_private_space?(channel.chatable)
     end
 
-    # Managing a category grants access to its channels (open, read, follow)
-    # but not the right to speak in them; that stays with can_post_in_chatable?.
-    def can_access_managed_category_channel?(channel)
-      can_manage_category_channel?(channel) && can_see_chatable?(channel.chatable)
-    end
-
     # Channel status intentionally has no bearing on whether the channel
     # name and description can be edited.
     def can_edit_chat_channel?(channel)
@@ -127,15 +121,21 @@ module Chat
     end
 
     def can_create_channel_message?(chat_channel)
-      valid_statuses = is_staff? ? %w[open closed] : ["open"]
+      valid_statuses = can_use_closed_channel?(chat_channel) ? %w[open closed] : ["open"]
       valid_statuses.include?(chat_channel.status)
     end
 
     # This is intentionally identical to can_create_channel_message, we
     # may want to have different conditions here in future.
     def can_modify_channel_message?(chat_channel)
-      return chat_channel.open? || chat_channel.closed? if is_staff?
+      return chat_channel.open? || chat_channel.closed? if can_use_closed_channel?(chat_channel)
       chat_channel.open?
+    end
+
+    # Staff, and scoped managers within their own category channels, keep
+    # participating while a channel is closed. Read-only and archived stay frozen.
+    def can_use_closed_channel?(chat_channel)
+      is_staff? || can_manage_category_channel?(chat_channel)
     end
 
     def can_change_channel_status?(chat_channel, target_status)
@@ -213,12 +213,14 @@ module Chat
         )
     end
 
-    # Read/open/follow policy. Managers of a category reach its channels without
-    # a posting permission; every mutation keeps using can_join_chat_channel?.
-    def can_access_chat_channel?(chat_channel)
+    # Joining without the participation scoped managers get from managing the
+    # category. Guards actions that cross the channel boundary, like inviting.
+    def can_natively_join_chat_channel?(chat_channel)
       return false if anonymous? || !can_chat?
+      return can_join_chat_channel?(chat_channel) if !chat_channel.category_channel?
 
-      can_access_managed_category_channel?(chat_channel) || can_join_chat_channel?(chat_channel)
+      can_preview_chat_channel?(chat_channel) &&
+        can_natively_post_in_category?(chat_channel.chatable)
     end
 
     def can_post_in_chatable?(chatable, post_allowed_category_ids: nil)

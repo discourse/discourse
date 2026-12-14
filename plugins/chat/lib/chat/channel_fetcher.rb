@@ -85,11 +85,7 @@ module Chat
       if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
         Category.secured(guardian)
       else
-        manageable_ids = guardian.category_private_space_manage_ids
-        postable = Category.post_create_allowed(guardian)
-        return postable if manageable_ids.empty?
-
-        Category.where(id: postable.select(:id)).or(Category.where(id: manageable_ids))
+        Category.post_create_allowed(guardian)
       end
     end
 
@@ -449,7 +445,7 @@ module Chat
       chat_channel = base_channel_relation.find_by_id_or_slug(channel_id_or_slug)
 
       raise Discourse::NotFound if chat_channel.blank?
-      raise Discourse::InvalidAccess if !guardian.can_access_chat_channel?(chat_channel)
+      raise Discourse::InvalidAccess if !guardian.can_join_chat_channel?(chat_channel)
 
       chat_channel
     end

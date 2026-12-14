@@ -160,12 +160,25 @@ RSpec.describe Chat::Channel do
     end
   end
 
-  describe "channel access without a category group" do
+  describe "channel participation without a category group" do
     fab!(:private_group, :group)
 
     before do
       category.set_permissions(private_group => :full)
       category.save!
+    end
+
+    def send_message(actor, target = channel)
+      if !target.membership_for(actor)
+        Fabricate(:user_chat_channel_membership, chat_channel: target, user: actor)
+      end
+      Chat::CreateMessage.call(
+        params: {
+          chat_channel_id: target.id,
+          message: "hello there",
+        },
+        guardian: actor.guardian,
+      )
     end
 
     it "opens, lists and follows the channel of the managed category only" do
@@ -182,38 +195,12 @@ RSpec.describe Chat::Channel do
       ).to eq([channel.id])
     end
 
-    it "gives the lower tier no access" do
-      grant(category, moderate)
-
-      expect(guardian.can_access_chat_channel?(channel)).to eq(false)
-    end
-
-    it "does not grant the right to speak" do
+    it "lets a manager with no category group post, react and use threads and drafts" do
       grant(category, manage)
 
-      expect(guardian.can_access_chat_channel?(channel)).to eq(true)
-      expect(guardian.can_post_in_chatable?(category)).to eq(false)
-      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
-      expect(guardian.can_flag_in_chat_channel?(channel)).to eq(false)
-      expect(guardian.can_manage_chat_channel_pins?(channel)).to eq(false)
-      expect(
-        Chat::InviteUsersToChannel.call(
-          guardian:,
-          params: {
-            channel_id: channel.id,
-            user_ids: [Fabricate(:user).id],
-          },
-        ),
-      ).to fail_a_policy(:can_join_channel)
-      expect(
-        Chat::CreateMessage.call(
-          params: {
-            chat_channel_id: channel.id,
-            message: "hello there",
-          },
-          guardian:,
-        ),
-      ).to fail_a_policy(:can_post_in_channel)
+      expect(guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(guardian.can_flag_in_chat_channel?(channel)).to eq(true)
+      expect(send_message(user.reload).success?).to eq(true)
 
       message = Fabricate(:chat_message, chat_channel: channel)
       expect {
@@ -222,14 +209,102 @@ RSpec.describe Chat::Channel do
           react_action: :add,
           emoji: "+1",
         )
-      }.to raise_error(Discourse::InvalidAccess)
+      }.not_to raise_error
+      expect(
+        Chat::UpsertDraft.call(
+          guardian:,
+          params: {
+            channel_id: channel.id,
+            data: { message: "draft" }.to_json,
+          },
+        ),
+      ).to be_a_success
+    end
+
+    it "applies to an inheriting child category" do
+      child = Fabricate(:private_category, group: private_group, parent_category: category)
+      child_channel = Fabricate(:category_channel, chatable: child)
+      grant(category, manage, cascade: true)
+
+      expect(send_message(user.reload, child_channel).success?).to eq(true)
+    end
+
+    it "gives other categories, the lower tier and revoked grants no right to speak" do
+      other_category.set_permissions(private_group => :full)
+      other_category.save!
+      grant(category, manage)
+      expect(send_message(user.reload, other_channel)).to fail_a_policy(:can_post_in_channel)
+
+      grant(category, moderate)
+      expect(send_message(user.reload)).to fail_a_policy(:can_post_in_channel)
+      expect(Guardian.new(user).can_join_chat_channel?(channel)).to eq(false)
+    end
+
+    it "grants nothing when the feature is disabled" do
+      grant(category, manage)
+      SiteSetting.enable_category_moderation_acl = false
+
+      expect(send_message(user.reload)).to fail_a_policy(:can_post_in_channel)
     end
 
     it "still requires global chat access" do
       grant(category, manage)
       SiteSetting.chat_allowed_groups = Fabricate(:group).id
 
-      expect(guardian.can_access_chat_channel?(channel)).to eq(false)
+      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+    end
+
+    it "keeps direct message isolation" do
+      grant(category, manage, cascade: true)
+
+      expect(guardian.can_join_chat_channel?(dm_channel)).to eq(false)
+      expect(send_message(user.reload, dm_channel)).to be_a_failure
+    end
+
+    describe "closed and read-only channels" do
+      before { grant(category, manage) }
+
+      it "lets a manager use a closed channel like staff, but not a read-only one" do
+        channel.update!(status: :closed)
+        expect(send_message(user.reload).success?).to eq(true)
+        expect(Guardian.new(Fabricate(:user)).can_create_channel_message?(channel)).to eq(false)
+
+        channel.update!(status: :read_only)
+        expect(guardian.can_create_channel_message?(channel)).to eq(false)
+        expect(admin.guardian.can_create_channel_message?(channel)).to eq(false)
+      end
+
+      it "does not let a manager change channel status" do
+        expect(guardian.can_change_channel_status?(channel, :closed)).to eq(false)
+      end
+    end
+
+    describe "boundary-crossing actions" do
+      before { grant(category, manage) }
+
+      it "does not let a manager without a native right invite people" do
+        expect(
+          Chat::InviteUsersToChannel.call(
+            guardian:,
+            params: {
+              channel_id: channel.id,
+              user_ids: [Fabricate(:user).id],
+            },
+          ),
+        ).to fail_a_policy(:can_join_channel)
+        expect(guardian.can_natively_join_chat_channel?(channel)).to eq(false)
+      end
+
+      it "still lets a natively permitted member invite people" do
+        private_group.add(user)
+
+        expect(guardian.can_natively_join_chat_channel?(channel)).to eq(true)
+      end
+
+      it "keeps member removal and pins to their own rules" do
+        expect(guardian.can_remove_members?(channel)).to eq(false)
+        expect(guardian.can_manage_chat_channel_pins?(channel)).to eq(false)
+      end
     end
   end
 
