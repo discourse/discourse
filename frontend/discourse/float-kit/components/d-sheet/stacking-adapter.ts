@@ -1,5 +1,5 @@
 import type Controller from "./controller.ts";
-import { notifySheetsBelow } from "./travel.js";
+import { notifySheetsBelow } from "./travel.ts";
 
 /** A stack outlet and the sheets beneath the moving sheet share this interface. */
 export type StackLayer = Pick<

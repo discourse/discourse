@@ -7,7 +7,7 @@ import type SheetRegistry from "discourse/float-kit/services/sheet-registry";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
-import { createTweenFunction } from "./animation.js";
+import { createTweenFunction } from "./animation.ts";
 import AnimationTravel from "./animation-travel.ts";
 import {
   placementToAttribute,
@@ -25,9 +25,10 @@ import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
 import SheetSession from "./sheet-session.ts";
 import StackingAdapter from "./stacking-adapter.ts";
 import TimeoutManager from "./timeout-manager.ts";
-import { resolveTravelTrack } from "./travel.js";
+import { resolveTravelTrack } from "./travel.ts";
 import type {
   AnimationFrame,
+  AnimationRegistration,
   AnimationSettings,
   Placement,
   SnapOutAcceleration,
@@ -36,9 +37,6 @@ import type {
 import type View from "./view.gts";
 
 type Segment = [number, number];
-type Registration = Parameters<
-  SheetStackRegistry["registerStackingAnimation"]
->[1];
 type Options = Omit<
   View["args"],
   "sheet" | "shouldRenderView" | "bottomColorHint"
@@ -200,8 +198,8 @@ export default class Controller {
   travelProgress = 0;
   sheetStackRegistry: SheetStackRegistry | null = null;
   sheetRegistry: SheetRegistry | null = null;
-  travelAnimations: Registration[] = [];
-  stackingAnimations: Registration[] = [];
+  travelAnimations: AnimationRegistration[] = [];
+  stackingAnimations: AnimationRegistration[] = [];
   onTravelStatusChange: NonNullable<Options["onTravelStatusChange"]> | null =
     null;
   onTravelRangeChange: NonNullable<Options["onTravelRangeChange"]> | null =
@@ -1282,7 +1280,7 @@ export default class Controller {
   }
 
   @action
-  registerStackingAnimation(animation: Registration) {
+  registerStackingAnimation(animation: AnimationRegistration) {
     this.stackingAnimations.push(animation);
 
     return () => {
@@ -1294,7 +1292,7 @@ export default class Controller {
   }
 
   @action
-  registerTravelAnimation(animation: Registration) {
+  registerTravelAnimation(animation: AnimationRegistration) {
     this.travelAnimations.push(animation);
 
     return () => {

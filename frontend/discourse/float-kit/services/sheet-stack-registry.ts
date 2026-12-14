@@ -7,14 +7,11 @@ import {
 } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
 import type Controller from "discourse/float-kit/components/d-sheet/controller";
+import type {
+  AnimationFrame,
+  AnimationRegistration,
+} from "discourse/float-kit/components/d-sheet/types";
 import type SheetLayerStoreService from "discourse/float-kit/services/sheet-layer-store";
-
-type Tween = (start: string | number, end: string | number) => string;
-
-interface StackingAnimation {
-  callback(progress: number, tween: Tween): void;
-  restorePersistedStyles?(): void;
-}
 
 interface Stack {
   id: string;
@@ -22,8 +19,11 @@ interface Stack {
   mounted: Set<Controller>;
   pendingOpens: Set<{ callback: () => void }>;
   flushing: boolean;
-  stackingAnimations: StackingAnimation[];
-  aggregatedStackingCallback(progress: number, tween: Tween): void;
+  stackingAnimations: AnimationRegistration[];
+  aggregatedStackingCallback(
+    progress: number,
+    tween: AnimationFrame["tween"]
+  ): void;
 }
 
 function isMoving(sheet: Controller) {
@@ -77,7 +77,7 @@ export default class SheetStackRegistry extends Service {
   /** Register a stack outlet until its modifier releases it. */
   registerStackingAnimation(
     stackId: string,
-    animation: StackingAnimation
+    animation: AnimationRegistration
   ): () => void {
     const stack = this.stacks.get(stackId);
 

@@ -1,4 +1,7 @@
 import { capabilities } from "discourse/services/capabilities";
+import type { AnimationFrame, AnimationOptions } from "./types.ts";
+
+type BezierPoints = [number, number, number, number];
 
 const NEWTON_RAPHSON_ITERATIONS = 4;
 const BINARY_SUBDIVISION_THRESHOLD = 1e-7;
@@ -17,14 +20,14 @@ const SPRING_CONSTANT_SCALE = 0.000001;
 const DAMPING_CONSTANT_SCALE = 0.001;
 const VELOCITY_THRESHOLD_SCALE = 22;
 const POSITION_THRESHOLD_SCALE = 10;
-const STANDARD_EASINGS = {
+const STANDARD_EASINGS: Record<string, BezierPoints> = {
   ease: [0.25, 0.1, 0.25, 1],
   "ease-in": [0.42, 0, 1, 1],
   "ease-out": [0, 0, 0.58, 1],
   "ease-in-out": [0.42, 0, 0.58, 1],
 };
 
-export function parseCubicBezier(easing) {
+export function parseCubicBezier(easing: string) {
   const prefix = "cubic-bezier(";
   if (!easing.startsWith(prefix)) {
     return null;
@@ -35,18 +38,25 @@ export function parseCubicBezier(easing) {
     .split(",")
     .map((p) => parseFloat(p.trim()));
 
-  return points.length === 4 && !points.some(isNaN) ? points : null;
+  return points.length === 4 && !points.some(isNaN)
+    ? (points as BezierPoints)
+    : null;
 }
 
-function bezierValue(t, p1, p2) {
+function bezierValue(t: number, p1: number, p2: number) {
   return (((1 - 3 * p2 + 3 * p1) * t + (3 * p2 - 6 * p1)) * t + 3 * p1) * t;
 }
 
-function bezierDerivative(t, p1, p2) {
+function bezierDerivative(t: number, p1: number, p2: number) {
   return 3 * (1 - 3 * p2 + 3 * p1) * t * t + 2 * (3 * p2 - 6 * p1) * t + 3 * p1;
 }
 
-function newtonRaphsonIterate(x, guessT, x1, x2) {
+function newtonRaphsonIterate(
+  x: number,
+  guessT: number,
+  x1: number,
+  x2: number
+) {
   for (let i = 0; i < NEWTON_RAPHSON_ITERATIONS; ++i) {
     const derivative = bezierDerivative(guessT, x1, x2);
     if (derivative === 0) {
@@ -58,7 +68,13 @@ function newtonRaphsonIterate(x, guessT, x1, x2) {
   return guessT;
 }
 
-function binarySubdivide(x, start, end, x1, x2) {
+function binarySubdivide(
+  x: number,
+  start: number,
+  end: number,
+  x1: number,
+  x2: number
+) {
   let mid;
   let currentX;
   let iterations = 0;
@@ -79,7 +95,12 @@ function binarySubdivide(x, start, end, x1, x2) {
   return mid;
 }
 
-function getTForX(x, x1, x2, sampleValues) {
+function getTForX(
+  x: number,
+  x1: number,
+  x2: number,
+  sampleValues: Float32Array
+) {
   let intervalStart = 0;
   let i = 1;
   for (; i !== BEZIER_SAMPLE_SIZE - 1 && sampleValues[i] <= x; ++i) {
@@ -108,13 +129,18 @@ function getTForX(x, x1, x2, sampleValues) {
   );
 }
 
-export function createCubicBezierEasing(x1, y1, x2, y2) {
+export function createCubicBezierEasing(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
   if (!(0 <= x1 && x1 <= 1 && 0 <= x2 && x2 <= 1)) {
     throw new Error("bezier x values must be in [0, 1] range");
   }
 
   if (x1 === y1 && x2 === y2) {
-    return (t) => t;
+    return (t: number) => t;
   }
 
   const sampleValues = new Float32Array(BEZIER_SAMPLE_SIZE);
@@ -123,7 +149,7 @@ export function createCubicBezierEasing(x1, y1, x2, y2) {
     sampleValues[i] = bezierValue(i * BEZIER_SAMPLE_INTERVAL, x1, x2);
   }
 
-  return (time) => {
+  return (time: number) => {
     if (time === 0 || time === 1) {
       return time;
     }
@@ -132,7 +158,9 @@ export function createCubicBezierEasing(x1, y1, x2, y2) {
   };
 }
 
-function calculateSpringAnimation(config) {
+function calculateSpringAnimation(
+  config: AnimationOptions & { fromPosition: number; toPosition: number }
+) {
   const mass = config.mass ?? SPRING_MASS_DEFAULT;
   const stiffness = config.stiffness ?? SPRING_STIFFNESS_DEFAULT;
   const damping = config.damping ?? SPRING_DAMPING_DEFAULT;
@@ -182,7 +210,12 @@ export const SPRING_PRESETS = {
   elastic: { stiffness: 260, damping: 20, mass: 1 },
 };
 
-export function generateAnimationConfig(config) {
+/** Sample a spring or timing curve at millisecond intervals. */
+export function generateAnimationConfig(config: {
+  origin?: number;
+  destination?: number;
+  animationConfig?: AnimationOptions;
+}) {
   const origin = config.origin ?? 0;
   const destination = config.destination ?? 1;
   const animationConfig = config.animationConfig ?? {};
@@ -229,7 +262,7 @@ export function generateAnimationConfig(config) {
   };
 }
 
-export function createTweenFunction(progress) {
+export function createTweenFunction(progress: number): AnimationFrame["tween"] {
   return (start, end) => `calc(${start} + (${end} - ${start}) * ${progress})`;
 }
 

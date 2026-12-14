@@ -15,7 +15,8 @@ export const TRANSFORM_PROPS = new Set([
   "skewX",
   "skewY",
 ]);
-export function toKebabCase(property) {
+
+export function toKebabCase(property: string) {
   const prefix =
     property.startsWith("webkit") || property.startsWith("moz") ? "-" : "";
   return prefix + property.replace(/[A-Z]/g, "-$&").toLowerCase();

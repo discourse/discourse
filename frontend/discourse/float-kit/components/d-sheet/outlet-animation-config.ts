@@ -1,8 +1,20 @@
-import { createTweenFunction } from "./animation.js";
-import { toKebabCase, TRANSFORM_PROPS } from "./css-utils.js";
+import { createTweenFunction } from "./animation.ts";
+import { toKebabCase, TRANSFORM_PROPS } from "./css-utils.ts";
+import type {
+  AnimationFrame,
+  AnimationProperties,
+  AnimationTemplate,
+  OutletAnimation,
+} from "./types.ts";
 
-function addTransformTemplate(templates, property, animate) {
-  const transform =
+type Templates = Map<string, AnimationTemplate>;
+
+function addTransformTemplate(
+  templates: Templates,
+  property: string,
+  animate: AnimationTemplate
+) {
+  const transform: AnimationTemplate =
     property === "transform"
       ? animate
       : (params) => `${property}(${animate(params)})`;
@@ -15,15 +27,18 @@ function addTransformTemplate(templates, property, animate) {
   );
 }
 
-export function normalizeOutletAnimationConfig(config) {
-  const templates = new Map();
-  const staticStyles = new Map();
-  const willChangeProperties = new Set();
+export function normalizeOutletAnimationConfig(
+  config: OutletAnimation | null | undefined
+) {
+  const templates: Templates = new Map();
+  const staticStyles = new Map<string, string>();
+  const willChangeProperties = new Set<string>();
 
-  const properties =
+  const properties = (
     config && Object.hasOwn(config, "properties")
       ? config.properties
-      : (config ?? {});
+      : (config ?? {})
+  ) as AnimationProperties;
 
   for (const [property, value] of Object.entries(properties)) {
     if (!value || property === "willChange") {
@@ -60,7 +75,8 @@ export function normalizeOutletAnimationConfig(config) {
       continue;
     }
 
-    const animationFunction = ({ tween }) => tween(value[0], value[1]);
+    const animationFunction = ({ tween }: AnimationFrame) =>
+      tween(value[0], value[1]);
 
     if (property === "opacity") {
       templates.set(property, animationFunction);
@@ -79,8 +95,8 @@ export function normalizeOutletAnimationConfig(config) {
     addTransformTemplate(templates, property, animationFunction);
   }
 
-  const animatedProperties = new Set();
-  const styleTemplates = [];
+  const animatedProperties = new Set<string>();
+  const styleTemplates: [string, AnimationTemplate][] = [];
   for (const [property, animate] of templates) {
     const cssProperty = toKebabCase(property);
     animatedProperties.add(cssProperty);
@@ -96,8 +112,11 @@ export function normalizeOutletAnimationConfig(config) {
   };
 }
 
-export function createOutletAnimationKeyframe(templates, progress) {
-  const keyframe = {};
+export function createOutletAnimationKeyframe(
+  templates: [string, AnimationTemplate][],
+  progress: number
+) {
+  const keyframe: Record<string, string | number> = {};
   const tween = createTweenFunction(progress);
 
   for (const [property, animationFunction] of templates) {

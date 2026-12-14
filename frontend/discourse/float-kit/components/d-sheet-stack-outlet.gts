@@ -4,7 +4,10 @@ import { service } from "@ember/service";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
 import mergeSheetStackAttributes from "../modifiers/merge-sheet-stack-attributes.ts";
 import outletAnimationModifier from "./d-sheet/outlet-animation-modifier.ts";
-import type { OutletAnimation } from "./d-sheet/types.ts";
+import type {
+  AnimationRegistration,
+  OutletAnimation,
+} from "./d-sheet/types.ts";
 
 export default class SheetStackOutlet extends Component<{
   Element: HTMLDivElement;
@@ -35,11 +38,7 @@ export default class SheetStackOutlet extends Component<{
     return {
       sheetStackRegistry: this.sheetStackRegistry,
       stackId,
-      registerStackingAnimation: (
-        animation: Parameters<
-          SheetStackRegistry["registerStackingAnimation"]
-        >[1]
-      ) =>
+      registerStackingAnimation: (animation: AnimationRegistration) =>
         this.sheetStackRegistry.registerStackingAnimation(stackId, animation),
     };
   }

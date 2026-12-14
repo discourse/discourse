@@ -1,8 +1,8 @@
 import { prefersReducedMotion } from "discourse/lib/utilities";
-import { SPRING_PRESETS } from "./animation.js";
+import { SPRING_PRESETS } from "./animation.ts";
 import type Controller from "./controller.ts";
 import { getEdgePadding } from "./dimensions-calculator.ts";
-import { travelToDetent } from "./travel.js";
+import { travelToDetent } from "./travel.ts";
 import type { AnimationOptions, AnimationSettings } from "./types.ts";
 
 type TravelType = "entering" | "exiting" | "stepping";

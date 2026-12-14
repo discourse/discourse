@@ -1,7 +1,8 @@
 const NEVER_CANCELLED = () => false;
 
+/** Cancels outstanding animation frames and settles their completion promises. */
 export default class TravelLifecycle {
-  #cancellationCallbacks = new Set();
+  #cancellationCallbacks = new Set<() => void>();
   #cancelled = false;
   #isTravelCancelled;
 
@@ -26,7 +27,7 @@ export default class TravelLifecycle {
     this.#cancellationCallbacks.clear();
   }
 
-  onCancel(callback) {
+  onCancel(callback: () => void): () => void {
     if (this.cancelled) {
       callback();
       return () => {};
@@ -36,14 +37,14 @@ export default class TravelLifecycle {
     return () => this.#cancellationCallbacks.delete(callback);
   }
 
-  requestFrame(callback) {
+  requestFrame(callback: FrameRequestCallback) {
     if (this.cancelled) {
       return;
     }
 
-    let frame;
+    let frame: number | undefined = undefined;
     const stopWatchingCancellation = this.onCancel(() =>
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(frame!)
     );
     frame = requestAnimationFrame((timestamp) => {
       stopWatchingCancellation();
@@ -55,12 +56,12 @@ export default class TravelLifecycle {
     return frame;
   }
 
-  waitForAnimation(animation, onFinish) {
-    return new Promise((resolve) => {
+  waitForAnimation(animation: Animation, onFinish?: () => void) {
+    return new Promise<void>((resolve) => {
       let settled = false;
-      let stopWatchingCancellation;
+      let stopWatchingCancellation: (() => void) | undefined = undefined;
 
-      const settle = (finished) => {
+      const settle = (finished: boolean) => {
         if (settled) {
           return;
         }

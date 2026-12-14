@@ -3,21 +3,21 @@ import type Owner from "@ember/owner";
 import Modifier, { type ArgsFor } from "ember-modifier";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-registry";
-import { createTweenFunction } from "./animation.js";
-import { normalizeOutletAnimationConfig } from "./outlet-animation-config.js";
-import type { AnimationFrame, OutletAnimation } from "./types.ts";
+import { createTweenFunction } from "./animation.ts";
+import { normalizeOutletAnimationConfig } from "./outlet-animation-config.ts";
+import type {
+  AnimationFrame,
+  AnimationRegistration,
+  OutletAnimation,
+} from "./types.ts";
 
 type StyleMap = Map<string, string>;
-type Registration = Parameters<
-  SheetStackRegistry["registerStackingAnimation"]
->[1];
-
 interface AnimationTarget {
   isPresented?: boolean;
   stackId: string | null;
   sheetStackRegistry: SheetStackRegistry | null;
-  registerTravelAnimation?(animation: Registration): () => void;
-  registerStackingAnimation(animation: Registration): () => void;
+  registerTravelAnimation?(animation: AnimationRegistration): () => void;
+  registerStackingAnimation(animation: AnimationRegistration): () => void;
 }
 
 type Target = AnimationTarget | null | undefined;
@@ -145,7 +145,7 @@ export default class OutletAnimationModifier extends Modifier<Signature> {
       config: animationConfig,
       animatedProperties,
       templates,
-      callback(progress: number, tween: AnimationFrame["tween"]) {
+      callback(progress: number, tween?: AnimationFrame["tween"]) {
         const params = {
           progress,
           tween: tween || createTweenFunction(progress),

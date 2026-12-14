@@ -9,6 +9,9 @@ export interface AnimationOptions {
   skip?: boolean;
   easing?: string;
   duration?: number;
+  delay?: number;
+  precision?: number;
+  initialVelocity?: number;
   contentMove?: boolean;
   track?: Edge;
   preset?: string;
@@ -52,18 +55,27 @@ export interface AnimationFrame {
   tween: (from: string | number, to: string | number) => string;
 }
 
-type AnimationProperties = Record<
+export type AnimationTemplate = (frame: AnimationFrame) => string | number;
+
+export type AnimationProperties = Record<
   string,
-  | string
-  | number
-  | readonly (string | number)[]
-  | ((frame: AnimationFrame) => string | number)
+  string | number | readonly (string | number)[] | AnimationTemplate
 >;
 
 /** CSS properties applied directly or interpolated as the sheet moves. */
 export type OutletAnimation =
   | AnimationProperties
   | { properties: AnimationProperties };
+
+/** An outlet or a progress callback registered for travel or stacking. */
+export interface AnimationRegistration {
+  callback(progress: number, tween?: AnimationFrame["tween"]): void;
+  target?: HTMLElement | null;
+  config?: OutletAnimation;
+  templates?: [string, AnimationTemplate][];
+  persistStyle?(property: string, value: string | number): void;
+  restorePersistedStyles?(): void;
+}
 
 /** A sheet outlet can respond to its own motion and motion of sheets above it. */
 export interface OutletArgs {
