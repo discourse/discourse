@@ -42,16 +42,15 @@ export default class TravelLifecycle {
       return;
     }
 
-    let frame: number | undefined = undefined;
-    const stopWatchingCancellation = this.onCancel(() =>
-      cancelAnimationFrame(frame!)
-    );
-    frame = requestAnimationFrame((timestamp) => {
+    const frame = requestAnimationFrame((timestamp) => {
       stopWatchingCancellation();
       if (!this.cancelled) {
         callback(timestamp);
       }
     });
+    const stopWatchingCancellation = this.onCancel(() =>
+      cancelAnimationFrame(frame)
+    );
 
     return frame;
   }

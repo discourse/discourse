@@ -8,11 +8,16 @@ export default class TimeoutManager {
   tasks = new Map<Task, () => void>();
 
   schedule(key: Task, callback: () => void, delay: number) {
-    this.#schedule(key, callback, discourseLater, cancel, delay);
+    this.#schedule(key, callback, (run) => discourseLater(run, delay), cancel);
   }
 
   scheduleNative(key: Task, callback: () => void, delay: number) {
-    this.#schedule(key, callback, setTimeout, clearTimeout, delay);
+    this.#schedule(
+      key,
+      callback,
+      (run) => setTimeout(run, delay),
+      clearTimeout
+    );
   }
 
   scheduleAnimationFrame(key: Task, callback: () => void) {
@@ -34,15 +39,14 @@ export default class TimeoutManager {
   #schedule<Handle>(
     key: Task,
     callback: () => void,
-    scheduleTask: (callback: () => void, delay: number) => Handle,
-    cancelTask: (handle: Handle) => void,
-    delay?: number
+    scheduleTask: (callback: () => void) => Handle,
+    cancelTask: (handle: Handle) => void
   ) {
     this.clear(key);
     const task = scheduleTask(() => {
       this.tasks.delete(key);
       callback();
-    }, delay!);
+    });
     this.tasks.set(key, () => cancelTask(task));
   }
 }

@@ -17,7 +17,7 @@ export const scrollTrapModifier = modifier(
     const styles = requiresIOSWorkaround
       ? new InlineStyles(element.style)
       : null;
-    let overflowRestoreTimer: ReturnType<typeof setTimeout> | null | undefined;
+    let overflowRestoreTimer: ReturnType<typeof setTimeout> | undefined;
 
     function scrollToCenter() {
       element.scrollTo(SCROLL_CENTER_POSITION, SCROLL_CENTER_POSITION);
@@ -29,10 +29,10 @@ export const scrollTrapModifier = modifier(
         return;
       }
 
-      clearTimeout(overflowRestoreTimer!);
+      clearTimeout(overflowRestoreTimer);
       styles.set("overflow", "hidden");
       overflowRestoreTimer = setTimeout(() => {
-        overflowRestoreTimer = null;
+        overflowRestoreTimer = undefined;
         styles.set("overflow", "auto");
       }, IOS_OVERFLOW_RESTORE_DELAY_MS);
     }
@@ -43,7 +43,7 @@ export const scrollTrapModifier = modifier(
     resizeObserver.observe(element, { box: "border-box" });
 
     return () => {
-      clearTimeout(overflowRestoreTimer!);
+      clearTimeout(overflowRestoreTimer);
       styles?.restore("overflow");
       element.removeEventListener("scroll", handleScroll);
       resizeObserver.disconnect();
