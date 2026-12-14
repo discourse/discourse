@@ -60,7 +60,7 @@ bg:
         topic:
           fields:
             restricted_topic:
-              label: Тема ID
+              label: ID на тема
         post_created_edited:
           fields:
             restricted_tags:
@@ -68,6 +68,7 @@ bg:
             restricted_categories:
               label: Категории
           created: Създадени
+          topics: Теми (всички категории)
           with_images: Изображения
           with_links: Връзки
           with_code: Код
@@ -95,7 +96,7 @@ bg:
         post:
           fields:
             topic:
-              label: Тема ID
+              label: ID на тема
         group_category_notification_default:
           fields:
             group:
@@ -116,17 +117,17 @@ bg:
         pin_topic:
           fields:
             pinnable_topic:
-              label: Тема ID
+              label: ID на тема
         banner_topic:
           fields:
             topic_id:
-              label: Тема ID
+              label: ID на тема
             user:
               label: Потребител
         close_topic:
           fields:
             topic:
-              label: Тема ID
+              label: ID на тема
             user:
               label: Потребител
       models:
