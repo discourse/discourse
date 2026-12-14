@@ -84,10 +84,7 @@ module Boards
             next
           end
 
-          tag_ids = [candidate.id]
-          # A category revision checks the submitted tags before tagging adds parents.
-          tag_ids |= parent_tag_ids if category&.id != topic.category_id
-          fix = { "tag_ids" => tag_ids }
+          fix = { "tag_ids" => [candidate.id] }
           fix["category_id"] = category.id if categories_needed.present?
           return fix
         end

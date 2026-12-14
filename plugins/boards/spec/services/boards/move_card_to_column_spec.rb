@@ -126,6 +126,27 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_a_policy(:can_see_topic) }
     end
 
+    context "when a board writer requests someone else's unlisted topic by ID" do
+      fab!(:acting_user, :user)
+
+      before do
+        topic.update!(visible: false)
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+      end
+
+      it "rejects the topic without creating a card" do
+        aggregate_failures do
+          expect(result).to fail_a_policy(:can_see_topic)
+          expect(board.cards.where(topic:)).to be_empty
+        end
+      end
+    end
+
     context "when the topic ID refers to a private message the actor can read" do
       fab!(:acting_user, :user)
       fab!(:private_message) { Fabricate(:private_message_topic, user: acting_user) }
@@ -466,6 +487,17 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(destination.cards.sole).to eq(card)
         expect(topic.reload.category).to eq(destination_category)
         expect(topic.tags).to contain_exactly(destination_tag)
+      end
+
+      it "applies both settings when the column tag's parent satisfies the category" do
+        child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
+        destination.update!(tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(destination_category)
+        expect(topic.tags).to contain_exactly(child_tag, destination_tag)
       end
 
       it "rolls back the placement when the category requires a different tag" do

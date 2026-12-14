@@ -27,6 +27,10 @@ module Boards
       guardian.ensure_can_move_topic_to_category!(category)
       tag_ids =
         ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids | tag_ids_to_add, column:)
+      if tag_ids.present?
+        # A category revision checks the submitted tags before tagging adds parents.
+        tag_ids |= DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
+      end
       changes = { category_id: }
       if tag_ids.sort != topic.tag_ids.sort
         guardian.ensure_can_edit_tags!(topic)
