@@ -579,7 +579,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
 
     const travel = sinon.stub(controller.animationTravel, "animateToDetent");
     controller.dimensions = stubOpeningLayout(controller);
-    controller.startOpeningAnimation();
+    await animationFrames.settle();
 
     assert.false(
       travel.lastCall.args[1].runOnTravelStart,
@@ -587,7 +587,6 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
 
     controller.cleanup();
-    animationFrames.flush();
   });
 
   test("travel status follows the open, step, and close lifecycle", async function (assert) {

@@ -366,7 +366,7 @@ export default class Controller {
   }
 
   get isOpening() {
-    return this.phase === "mounting" || this.phase === "opening";
+    return this.session?.isOpening ?? false;
   }
 
   get isOpen() {
@@ -394,8 +394,8 @@ export default class Controller {
   }
 
   get staging() {
-    if (this.isOpening) {
-      return this.session!.skipOpening ? "open" : "opening";
+    if (this.session?.isOpening) {
+      return this.session.skipOpening ? "open" : "opening";
     }
     if (this.isClosing) {
       return "closing";
@@ -751,25 +751,24 @@ export default class Controller {
     this.stackingAdapter.notifyBelowSheets(0);
   }
 
-  startOpeningAnimation() {
+  prepareOpeningTravel() {
     this.resetViewStyles();
     this.#recalculateDimensionsForCurrentTrack();
     this.setInitialScrollPosition();
     this.domAttributes.setHidden();
 
     // The view can change its detents between presentations. Zero is reserved for dismissal.
-    const destination = Math.max(
+    return Math.max(
       1,
       Math.min(this.targetDetent, this.detentManager.maxDetent)
     );
-    this.session!.travelTo(destination, () => this.finishOpening());
   }
 
   finishOpening() {
-    if (!this.isOpening) {
+    if (!this.session?.isOpening) {
       return;
     }
-    this.session!.finishOpening();
+    this.session.finishOpening();
     this.updateScrollSnapBehavior();
     this.#scheduleSegmentNotifications([this.activeDetent, this.activeDetent]);
     this.updateTravelStatus("idleInside");
@@ -795,17 +794,16 @@ export default class Controller {
     this.updateTravelStatus("exiting");
   }
 
-  startClosingAnimation() {
+  prepareClosingTravel() {
     this.#recalculateDimensionsForCurrentTrack();
     this.domAttributes.disableScrollSnap();
-    this.session!.travelTo(0, () => this.finishClosing());
   }
 
   finishClosing() {
-    if (!this.isClosing) {
+    if (this.session?.phase !== "closing") {
       return;
     }
-    this.session!.dispose();
+    this.session.dispose();
     this.session = null;
     this.rootComponent?.deactivateSheetLayer(true);
     this.removeAllOutletPersistedStyles();
@@ -1338,7 +1336,7 @@ export default class Controller {
 
   @action
   close() {
-    if (!this.isOpen) {
+    if (this.session?.phase !== "open") {
       return;
     }
     const [start, end] = this.currentSegment;
@@ -1350,7 +1348,7 @@ export default class Controller {
       this.ensurePresented();
       return;
     }
-    this.session!.close();
+    this.session.close();
   }
 
   @action

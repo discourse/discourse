@@ -115,7 +115,8 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.cleanup();
   });
 
-  test("an opposite entering track is rendered and measured before travel", function (assert) {
+  test("an opposite entering track is rendered and measured before travel", async function (assert) {
+    const frames = stubAnimationFrames();
     const { calls, controller, scrollContainer } = prepareController({
       enteringAnimationSettings: { track: "top" },
     });
@@ -128,7 +129,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
       .stub(controller.animationTravel, "animateToDetent")
       .callsFake((detent) => calls.push(["travel", detent]));
 
-    controller.startOpeningAnimation();
+    await frames.settle();
 
     assert.strictEqual(
       controller.tracks,

@@ -31,6 +31,10 @@ export default class SheetSession {
     return this.#phase.value;
   }
 
+  get isOpening() {
+    return this.phase === "mounting" || this.phase === "opening";
+  }
+
   get isStepping() {
     return this.#step.value !== null;
   }
@@ -96,7 +100,7 @@ export default class SheetSession {
       }
       this.#sheet.updateTravelStatus("stepping");
       if (this.#step.value === move) {
-        this.travelTo(move.target, () => this.#finishStep(move));
+        this.#travelTo(move.target, () => this.#finishStep(move));
       }
     });
   }
@@ -107,28 +111,6 @@ export default class SheetSession {
     if (request !== null) {
       this.step(request);
     }
-  }
-
-  travelTo(detent: number, onFinish: () => void) {
-    if (!this.#isCurrent) {
-      return;
-    }
-
-    const phase = this.phase;
-    this.programmaticDetent = detent;
-    this.#sheet.onActiveDetentChange?.(detent);
-    if (!this.#isCurrent || this.phase !== phase) {
-      return;
-    }
-
-    this.#sheet.animationTravel.animateToDetent(detent, {
-      runOnTravelStart: !this.#sheet.isOpening || this.skipOpening,
-      onFinish: () => {
-        if (this.#isCurrent && this.phase === phase) {
-          onFinish();
-        }
-      },
-    });
   }
 
   close(swipedOut = false) {
@@ -153,9 +135,9 @@ export default class SheetSession {
     if (swipedOut) {
       sheet.finishClosing();
     } else if (sheet.animationTravel.shouldSkip("exiting")) {
-      sheet.startClosingAnimation();
+      this.#beginClosing();
     } else {
-      this.#afterPaint(() => sheet.startClosingAnimation());
+      this.#afterPaint(() => this.#beginClosing());
     }
   }
 
@@ -173,7 +155,35 @@ export default class SheetSession {
       return;
     }
     this.#phase.value = "opening";
-    sheet.startOpeningAnimation();
+    const destination = sheet.prepareOpeningTravel();
+    this.#travelTo(destination, () => sheet.finishOpening());
+  }
+
+  #beginClosing() {
+    this.#sheet.prepareClosingTravel();
+    this.#travelTo(0, () => this.#sheet.finishClosing());
+  }
+
+  #travelTo(detent: number, onFinish: () => void) {
+    if (!this.#isCurrent) {
+      return;
+    }
+
+    const phase = this.phase;
+    this.programmaticDetent = detent;
+    this.#sheet.onActiveDetentChange?.(detent);
+    if (!this.#isCurrent || this.phase !== phase) {
+      return;
+    }
+
+    this.#sheet.animationTravel.animateToDetent(detent, {
+      runOnTravelStart: !this.isOpening || this.skipOpening,
+      onFinish: () => {
+        if (this.#isCurrent && this.phase === phase) {
+          onFinish();
+        }
+      },
+    });
   }
 
   #finishStep(move: Move) {
