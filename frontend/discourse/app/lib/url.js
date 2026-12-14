@@ -3,17 +3,20 @@ import EmberObject from "@ember/object";
 import { setOwner } from "@ember/owner";
 import { next, schedule } from "@ember/runloop";
 import { isEmpty } from "@ember/utils";
+import { composerState } from "discourse/lib/composer/state";
 import domUtils from "discourse/lib/dom-utils";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import LockOn from "discourse/lib/lock-on";
 import offsetCalculator from "discourse/lib/offset-calculator";
+import { lookup } from "discourse/lib/service";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Session from "discourse/models/session";
 import Site from "discourse/models/site";
+import AppEventsService from "discourse/services/app-events";
 
 const rewrites = [];
 export const TOPIC_URL_REGEXP = /\/t\/([^\/]*[^\d\/][^\/]*)\/(\d+)\/?(\d+)?/;
@@ -119,7 +122,7 @@ class DiscourseURL extends EmberObject {
   }
 
   get isComposerOpen() {
-    return this.container.lookup("service:composer")?.visible;
+    return composerState.visible;
   }
 
   get router() {
@@ -131,7 +134,7 @@ class DiscourseURL extends EmberObject {
   }
 
   get appEvents() {
-    return this.container.lookup("service:app-events");
+    return lookup(this.container, AppEventsService);
   }
 
   isJumpScheduled() {

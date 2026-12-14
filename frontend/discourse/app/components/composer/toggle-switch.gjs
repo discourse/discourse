@@ -1,13 +1,14 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { formatShortcut } from "discourse/lib/shortcut-format";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import CapabilitiesService from "discourse/services/capabilities";
 
 export default class ComposerToggleSwitch extends Component {
-  @service capabilities;
+  @service(() => CapabilitiesService) capabilities;
 
   shortcut = formatShortcut("ctrl+m");
 

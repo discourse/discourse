@@ -2,28 +2,30 @@ import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import curryComponent from "ember-curry-component";
-import DismissNotificationConfirmationModal from "discourse/components/modal/dismiss-notification-confirmation";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import { iconHTML } from "discourse/lib/icon-library";
+import { beforeLoadMoreCallbacks } from "discourse/lib/plugin-registries/notifications";
 import UserMenuNotificationItem from "discourse/lib/user-menu/notification-item";
 import DRelativeDate from "discourse/ui-kit/d-relative-date";
 import { i18n } from "discourse-i18n";
+import ModalService from "discourse/services/modal";
+import AppEventsService from "discourse/services/app-events";
+import CurrentUserService from "discourse/services/current-user";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 
-const _beforeLoadMoreCallbacks = [];
-export function addBeforeLoadMoreCallback(fn) {
-  _beforeLoadMoreCallbacks.push(fn);
-}
+export { addBeforeLoadMoreCallback } from "discourse/lib/plugin-registries/notifications";
 
 export default class UserNotificationsController extends Controller {
-  @service modal;
-  @service appEvents;
-  @service currentUser;
-  @service site;
-  @service siteSettings;
+  @service(() => ModalService) modal;
+  @service(() => AppEventsService) appEvents;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
 
   @tracked filter = "all";
 
@@ -91,17 +93,21 @@ export default class UserNotificationsController extends Controller {
   @action
   async resetNew() {
     if (this.currentUser.unread_high_priority_notifications > 0) {
-      this.modal.show(DismissNotificationConfirmationModal, {
-        model: {
-          confirmationMessage: i18n(
-            "notifications.dismiss_confirmation.body.default",
-            {
-              count: this.currentUser.unread_high_priority_notifications,
-            }
-          ),
-          dismissNotifications: () => this.markRead(),
-        },
-      });
+      this.modal.show(
+        () =>
+          import("discourse/components/modal/dismiss-notification-confirmation"),
+        {
+          model: {
+            confirmationMessage: i18n(
+              "notifications.dismiss_confirmation.body.default",
+              {
+                count: this.currentUser.unread_high_priority_notifications,
+              }
+            ),
+            dismissNotifications: () => this.markRead(),
+          },
+        }
+      );
     } else {
       this.markRead();
     }
@@ -110,8 +116,8 @@ export default class UserNotificationsController extends Controller {
   @action
   loadMore() {
     if (
-      _beforeLoadMoreCallbacks.length &&
-      !_beforeLoadMoreCallbacks.some((fn) => fn(this))
+      beforeLoadMoreCallbacks.length &&
+      !beforeLoadMoreCallbacks.some((fn) => fn(this))
     ) {
       // Return early if any callbacks return false, short-circuiting the default loading more logic
       return;

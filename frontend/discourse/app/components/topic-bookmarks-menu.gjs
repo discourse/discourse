@@ -1,9 +1,8 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import BookmarkMenu from "discourse/components/bookmark-menu";
-import BookmarkModal from "discourse/components/modal/bookmark";
 import TopicBookmarkPostSubmenu from "discourse/components/topic-bookmark-post-submenu";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -19,14 +18,20 @@ import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
+import ModalService from "discourse/services/modal";
+import MenuService from "discourse/float-kit/services/menu";
+import DialogService from "discourse/dialog-holder/services/dialog";
+import BookmarkApiService from "discourse/services/bookmark-api";
+import ToastsService from "discourse/float-kit/services/toasts";
+import CurrentUserService from "discourse/services/current-user";
 
 export default class TopicBookmarksMenu extends Component {
-  @service modal;
-  @service menu;
-  @service dialog;
-  @service bookmarkApi;
-  @service toasts;
-  @service currentUser;
+  @service(() => ModalService) modal;
+  @service(() => MenuService) menu;
+  @service(() => DialogService) dialog;
+  @service(() => BookmarkApiService) bookmarkApi;
+  @service(() => ToastsService) toasts;
+  @service(() => CurrentUserService) currentUser;
 
   get topic() {
     return this.args.topic;
@@ -190,24 +195,27 @@ export default class TopicBookmarksMenu extends Component {
     const bookmark = this.topicBookmark;
     const formData = new BookmarkFormData(bookmark);
     try {
-      await this.modal.show(BookmarkModal, {
-        model: {
-          bookmark: formData,
-          afterSave: (savedData) => {
-            this.#syncBookmark(savedData.saveData);
-            this.topic.set("bookmarked", true);
-            this.topic.incrementProperty("bookmarksWereChanged");
-            this.topic.appEvents?.trigger(
-              "bookmarks:changed",
-              savedData.saveData,
-              { target: "topic", targetId: bookmark.bookmarkable_id }
-            );
+      await this.modal.show(
+        () => import("discourse/components/modal/bookmark"),
+        {
+          model: {
+            bookmark: formData,
+            afterSave: (savedData) => {
+              this.#syncBookmark(savedData.saveData);
+              this.topic.set("bookmarked", true);
+              this.topic.incrementProperty("bookmarksWereChanged");
+              this.topic.appEvents?.trigger(
+                "bookmarks:changed",
+                savedData.saveData,
+                { target: "topic", targetId: bookmark.bookmarkable_id }
+              );
+            },
+            afterDelete: (response, bookmarkId) => {
+              this.topic.removeBookmark(bookmarkId);
+            },
           },
-          afterDelete: (response, bookmarkId) => {
-            this.topic.removeBookmark(bookmarkId);
-          },
-        },
-      });
+        }
+      );
     } catch (error) {
       popupAjaxError(error);
     }
@@ -219,26 +227,29 @@ export default class TopicBookmarksMenu extends Component {
 
     const formData = new BookmarkFormData(bookmark);
     try {
-      await this.modal.show(BookmarkModal, {
-        model: {
-          bookmark: formData,
-          afterSave: (savedData) => {
-            this.#syncBookmark(savedData.saveData);
-            this.topic.set("bookmarked", true);
-            this.topic.incrementProperty("bookmarksWereChanged");
+      await this.modal.show(
+        () => import("discourse/components/modal/bookmark"),
+        {
+          model: {
+            bookmark: formData,
+            afterSave: (savedData) => {
+              this.#syncBookmark(savedData.saveData);
+              this.topic.set("bookmarked", true);
+              this.topic.incrementProperty("bookmarksWereChanged");
 
-            const post = this.topic.postStream?.findLoadedPost(
-              bookmark.bookmarkable_id
-            );
-            if (post) {
-              post.createBookmark(savedData.saveData);
-            }
+              const post = this.topic.postStream?.findLoadedPost(
+                bookmark.bookmarkable_id
+              );
+              if (post) {
+                post.createBookmark(savedData.saveData);
+              }
+            },
+            afterDelete: (response, bookmarkId) => {
+              this.#removeBookmark(bookmark, bookmarkId, response);
+            },
           },
-          afterDelete: (response, bookmarkId) => {
-            this.#removeBookmark(bookmark, bookmarkId, response);
-          },
-        },
-      });
+        }
+      );
     } catch (error) {
       popupAjaxError(error);
     }

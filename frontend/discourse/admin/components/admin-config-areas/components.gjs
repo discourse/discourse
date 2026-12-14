@@ -4,9 +4,8 @@ import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
-import InstallComponentModal from "discourse/admin/components/modal/install-theme";
 import { COMPONENTS } from "discourse/admin/models/theme";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -28,6 +27,9 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import ModalService from "discourse/services/modal";
+import ToastsService from "discourse/float-kit/services/toasts";
+import DialogService from "discourse/dialog-holder/services/dialog";
 
 const STATUS_FILTER_OPTIONS = [
   {
@@ -57,8 +59,8 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 export default class AdminConfigAreasComponents extends Component {
-  @service modal;
-  @service toasts;
+  @service(() => ModalService) modal;
+  @service(() => ToastsService) toasts;
   @service router;
 
   @tracked loading = true;
@@ -98,9 +100,12 @@ export default class AdminConfigAreasComponents extends Component {
 
   @action
   installModal() {
-    this.modal.show(InstallComponentModal, {
-      model: { ...this.installOptions() },
-    });
+    this.modal.show(
+      () => import("discourse/admin/components/modal/install-theme"),
+      {
+        model: { ...this.installOptions() },
+      }
+    );
   }
 
   // TODO (martin) These install methods may not belong here and they
@@ -334,8 +339,8 @@ export default class AdminConfigAreasComponents extends Component {
 }
 
 class ComponentRow extends Component {
-  @service toasts;
-  @service dialog;
+  @service(() => ToastsService) toasts;
+  @service(() => DialogService) dialog;
 
   @tracked enabled = this.args.component.enabled;
   @tracked hasUpdates = this.args.component.remote_theme?.commits_behind > 0;

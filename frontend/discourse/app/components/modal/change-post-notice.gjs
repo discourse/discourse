@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { isEmpty } from "@ember/utils";
 import withEventValue from "discourse/helpers/with-event-value";
 import preventScrollOnFocus from "discourse/modifiers/prevent-scroll-on-focus";
@@ -9,9 +9,10 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { i18n } from "discourse-i18n";
+import CurrentUserService from "discourse/services/current-user";
 
 export default class ChangePostNoticeModal extends Component {
-  @service currentUser;
+  @service(() => CurrentUserService) currentUser;
 
   @tracked notice = this.args.model.post.notice?.raw ?? "";
   @tracked saving = false;

@@ -1,5 +1,5 @@
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
@@ -12,6 +12,7 @@ import DColorInput from "discourse/ui-kit/d-color-input";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import CurrentUserService from "discourse/services/current-user";
 
 function isColorUsed(usedColors, color) {
   const normalizedColor = color.toUpperCase();
@@ -38,7 +39,7 @@ function colorLuminanceClass(color) {
 export default class FKControlColor extends FKBaseControl {
   static controlType = "color";
 
-  @service currentUser;
+  @service(() => CurrentUserService) currentUser;
 
   get showPrefix() {
     return this.args.prefixHex || !this.args.allowNamedColors;

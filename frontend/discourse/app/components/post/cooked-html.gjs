@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { getOwner } from "@ember/owner";
 import { trackedMap } from "@ember/reactive/collections";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import curryComponent from "ember-curry-component";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -19,8 +19,10 @@ import decorateStatefulHtmlElements from "discourse/lib/post-cooked-html-decorat
 import DDecoratedHtml, {
   applyHtmlDecorators,
   NON_STREAM_HTML_DECORATOR,
+  STREAM_HTML_DECORATOR,
 } from "discourse/ui-kit/d-decorated-html";
 import { i18n } from "discourse-i18n";
+import CurrentUserService from "discourse/services/current-user";
 
 const detachedDocument = document.implementation.createHTMLDocument("detached");
 
@@ -34,7 +36,7 @@ const POST_COOKED_DECORATORS = [
   decorateMentions,
 ];
 
-export const STREAM_HTML_DECORATOR = Symbol("stream-html-decorator");
+export { STREAM_HTML_DECORATOR };
 
 /**
  * Per-decorator states of each shared `@decoratorState`. Both levels are weak
@@ -57,7 +59,7 @@ function decoratorStatesFor(sharedState) {
 }
 
 export default class PostCookedHtml extends Component {
-  @service currentUser;
+  @service(() => CurrentUserService) currentUser;
 
   #pendingDecoratorCleanup = [];
   #decoratorStates = decoratorStatesFor(this.args.decoratorState);

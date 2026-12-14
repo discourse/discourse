@@ -6,8 +6,7 @@ import "./loader-shims.js";
 import "./ui-kit-shims.js";
 import "./module-shims.js";
 import "./discourse-common-loader-shims.js";
-import "@warp-drive/ember/install";
-import embroiderCompatModules from "@embroider/virtual/compat-modules";
+import coreModules, { routes as coreRouteBundles } from "virtual:core-modules";
 import { registerDiscourseImplicitInjections } from "discourse/lib/implicit-injections";
 import { registerSettings } from "discourse/lib/theme-settings-store";
 import { defineModules } from "./lib/loader-shim.js";
@@ -23,7 +22,6 @@ import { importSync } from "@embroider/macros";
 import deprecated from "discourse/lib/deprecated";
 import { normalizeEmberEventHandling } from "discourse/lib/ember-events";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   populatePreloadStore,
   readPreloadedData,
@@ -32,7 +30,9 @@ import { buildResolver } from "discourse/resolver";
 
 populatePreloadStore();
 
-defineModules(null, embroiderCompatModules);
+defineModules(null, coreModules);
+
+window._embroiderRouteBundles_ = [...coreRouteBundles];
 
 import dialogHolderCompatModules from "discourse/dialog-holder/compat-modules";
 
@@ -332,7 +332,10 @@ function loadInitializers(app) {
     app.instanceInitializer({
       name: `_discourse_plugin_${i}`,
       after: "inject-objects",
-      initialize: () => withPluginApi(callback.version, callback.code),
+      initialize: () =>
+        import("discourse/lib/plugin-api").then(({ withPluginApi }) =>
+          withPluginApi(callback.version, callback.code)
+        ),
     });
   }
 }

@@ -1,7 +1,5 @@
-import {
-  DESIGN_WIZARD_PARAM,
-  SOURCE_ADMIN,
-} from "discourse/services/design-wizard";
+import { lookup } from "discourse/lib/service";
+import CurrentUserService from "discourse/services/current-user";
 
 // The wizard sheet outlives the page it was opened from: picking a theme is a
 // different asset build, so previewing one reloads the whole page. Resuming has
@@ -9,12 +7,22 @@ import {
 // only the onboarding banner could ever survive that reload.
 export default {
   initialize(owner) {
-    const currentUser = owner.lookup("service:current-user");
+    const currentUser = lookup(owner, CurrentUserService);
     if (!currentUser?.admin) {
       return;
     }
 
-    const designWizard = owner.lookup("service:design-wizard");
+    import("discourse/services/design-wizard").then((module) =>
+      this.resume(owner, currentUser, module)
+    );
+  },
+
+  resume(
+    owner,
+    currentUser,
+    { default: DesignWizardService, DESIGN_WIZARD_PARAM, SOURCE_ADMIN }
+  ) {
+    const designWizard = lookup(owner, DesignWizardService);
     const params = new URLSearchParams(window.location.search);
 
     if (params.get(DESIGN_WIZARD_PARAM)) {

@@ -4,10 +4,9 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray, trackedMap } from "@ember/reactive/collections";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { TrackedAsyncData } from "ember-async-data";
 import { modifier } from "ember-modifier";
-import ShareTopicModal from "discourse/components/modal/share-topic";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PostA11yHeading from "discourse/components/post/a11y-heading";
 import PostActionsSummary from "discourse/components/post/actions-summary";
@@ -35,18 +34,28 @@ import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
+import A11yService from "discourse/services/a11y";
+import AppEventsService from "discourse/services/app-events";
+import CapabilitiesService from "discourse/services/capabilities";
+import CurrentUserService from "discourse/services/current-user";
+import DialogService from "discourse/dialog-holder/services/dialog";
+import KeyValueStoreService from "discourse/services/key-value-store";
+import ModalService from "discourse/services/modal";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
+import StoreService from "discourse/services/store";
 
 export default class Post extends Component {
-  @service a11y;
-  @service appEvents;
-  @service capabilities;
-  @service currentUser;
-  @service dialog;
-  @service keyValueStore;
-  @service modal;
-  @service site;
-  @service siteSettings;
-  @service store;
+  @service(() => A11yService) a11y;
+  @service(() => AppEventsService) appEvents;
+  @service(() => CapabilitiesService) capabilities;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => DialogService) dialog;
+  @service(() => KeyValueStoreService) keyValueStore;
+  @service(() => ModalService) modal;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => StoreService) store;
 
   @tracked expandedFirstPost;
   @tracked repliesAbove;
@@ -272,7 +281,7 @@ export default class Post extends Component {
     } catch {
       // if a native share dialog is not available, fallback to our share modal
       const topic = post.topic;
-      this.modal.show(ShareTopicModal, {
+      this.modal.show(() => import("discourse/components/modal/share-topic"), {
         model: { category: topic.category, topic, post },
       });
     }

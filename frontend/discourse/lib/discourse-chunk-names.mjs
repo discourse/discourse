@@ -10,6 +10,13 @@ function embroiderRouteName(facadeModuleId) {
   }
 }
 
+function coreRouteName(facadeModuleId) {
+  const match = facadeModuleId.match(/^\0virtual:core-route:(.+)$/);
+  if (match) {
+    return `route-${match[1].replaceAll(/\W/g, "-")}`;
+  }
+}
+
 function emberInspectorName(facadeModuleId) {
   if (facadeModuleId.includes("@embroider/legacy-inspector-support")) {
     return `ember-inspector-support`;
@@ -56,11 +63,18 @@ export default function discourseChunkNamesPlugin() {
         ...options,
         chunkFileNames: (chunk) => {
           if (!chunk.facadeModuleId) {
-            return original.replaceAll("[name]", "chunk");
+            const grouped = /^(discourse-boot|route-|on-demand-|shared-)/.test(
+              chunk.name ?? ""
+            );
+            return original.replaceAll(
+              "[name]",
+              grouped ? chunk.name : "chunk"
+            );
           }
 
           const name =
             chunkNamesFromComments.get(chunk.facadeModuleId) ||
+            coreRouteName(chunk.facadeModuleId) ||
             embroiderRouteName(chunk.facadeModuleId) ||
             emberInspectorName(chunk.facadeModuleId);
 

@@ -1,14 +1,17 @@
-import { service } from "@ember/service";
-import ShareTargetModal from "discourse/components/modal/share-target";
+import { service } from "discourse/lib/service";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
 import DiscourseRoute from "discourse/routes/discourse";
+import AppEventsService from "discourse/services/app-events";
+import CurrentUserService from "discourse/services/current-user";
+import ModalService from "discourse/services/modal";
+import SharedContentService from "discourse/services/shared-content";
 
 export default class extends DiscourseRoute {
-  @service appEvents;
-  @service currentUser;
-  @service modal;
+  @service(() => AppEventsService) appEvents;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => ModalService) modal;
   @service router;
-  @service("shared-content") sharedContent;
+  @service(() => SharedContentService) sharedContent;
 
   async beforeModel(transition) {
     if (!this.currentUser) {
@@ -25,7 +28,10 @@ export default class extends DiscourseRoute {
       // now would be lost. Wait for the first rendered page instead;
       // `page:changed` fires after a route has rendered.
       this.appEvents.one("page:changed", () => {
-        this.modal.show(ShareTargetModal, { model: shared });
+        this.modal.show(
+          () => import("discourse/components/modal/share-target"),
+          { model: shared }
+        );
       });
     }
 

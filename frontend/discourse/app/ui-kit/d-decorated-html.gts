@@ -17,6 +17,9 @@ const detachedDocument = document.implementation.createHTMLDocument("detached");
 
 /** Default decorator type used when no specific type is provided */
 export const NON_STREAM_HTML_DECORATOR: unique symbol = Symbol("non-stream");
+export const STREAM_HTML_DECORATOR: unique symbol = Symbol(
+  "stream-html-decorator"
+);
 
 /** The type a decorator is registered under, such as `NON_STREAM_HTML_DECORATOR`. */
 export type HtmlDecoratorType = symbol | string;

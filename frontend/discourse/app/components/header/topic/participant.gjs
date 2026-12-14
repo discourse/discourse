@@ -1,13 +1,14 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import getURL from "discourse/lib/get-url";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import AppEventsService from "discourse/services/app-events";
 
 export default class Participant extends Component {
-  @service appEvents;
+  @service(() => AppEventsService) appEvents;
 
   get url() {
     return this.args.type === "user"

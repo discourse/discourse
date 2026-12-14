@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
-import FormTemplateValidationOptionsModal from "discourse/admin/components/modal/form-template-validation-options";
+import { service } from "discourse/lib/service";
 import { templateFormFields } from "discourse/admin/lib/template-form-fields";
 import FormTemplate from "discourse/admin/models/form-template";
 import CodeEditor from "discourse/components/code-editor";
@@ -12,13 +11,15 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
+import DialogService from "discourse/dialog-holder/services/dialog";
+import ModalService from "discourse/services/modal";
 
 const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
 
 export default class FormTemplateForm extends Component {
   @service router;
-  @service dialog;
-  @service modal;
+  @service(() => DialogService) dialog;
+  @service(() => ModalService) modal;
 
   @tracked formSubmitted = false;
   @tracked templateContent = this.args.model?.template || "";
@@ -150,7 +151,10 @@ export default class FormTemplateForm extends Component {
 
   @action
   showValidationOptionsModal() {
-    return this.modal.show(FormTemplateValidationOptionsModal);
+    return this.modal.show(
+      () =>
+        import("discourse/admin/components/modal/form-template-validation-options")
+    );
   }
 
   @action

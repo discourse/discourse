@@ -1,15 +1,16 @@
-import Service, { service } from "@ember/service";
-import EmbedAuthFlowModal from "discourse/components/modal/embed-auth-flow";
+import Service, { service } from "discourse/lib/service";
 import { ajax } from "discourse/lib/ajax";
 import EmbedMode from "discourse/lib/embed-mode";
 import getURL from "discourse/lib/get-url";
+import ModalService from "discourse/services/modal";
+import SiteSettingsService from "discourse/services/site-settings";
 
 const SESSION_POLL_INTERVAL_MS = 3000;
 const SESSION_POLL_MAX_MS = 5 * 60 * 1000;
 
 export default class EmbedAuthFlow extends Service {
-  @service modal;
-  @service siteSettings;
+  @service(() => ModalService) modal;
+  @service(() => SiteSettingsService) siteSettings;
 
   /** @type {Window | null} */
   _popup = null;
@@ -89,31 +90,34 @@ export default class EmbedAuthFlow extends Service {
   }
 
   _promptForStorageAccess(intent) {
-    this.modal.show(EmbedAuthFlowModal, {
-      model: {
-        kind: "storage-access",
-        siteName: this._siteName,
-        // Runs synchronously inside the button's click handler so user
-        // activation is valid for requestStorageAccess().
-        onConfirm: () => {
-          document
-            .requestStorageAccess()
-            .then(() => {
-              // Re-run requestAccess so the unified post-access path runs
-              // — including the already-signed-in check, which otherwise
-              // sends the user through an unnecessary popup that just
-              // bounces back to the homepage.
-              this.requestAccess({ intent });
-            })
-            .catch(() => {
-              // Storage access was denied; the iframe cannot access the
-              // session even after a sign-in popup, so chaining one would
-              // dead-end. The user can retry their original action to be
-              // re-prompted.
-            });
+    this.modal.show(
+      () => import("discourse/components/modal/embed-auth-flow"),
+      {
+        model: {
+          kind: "storage-access",
+          siteName: this._siteName,
+          // Runs synchronously inside the button's click handler so user
+          // activation is valid for requestStorageAccess().
+          onConfirm: () => {
+            document
+              .requestStorageAccess()
+              .then(() => {
+                // Re-run requestAccess so the unified post-access path runs
+                // — including the already-signed-in check, which otherwise
+                // sends the user through an unnecessary popup that just
+                // bounces back to the homepage.
+                this.requestAccess({ intent });
+              })
+              .catch(() => {
+                // Storage access was denied; the iframe cannot access the
+                // session even after a sign-in popup, so chaining one would
+                // dead-end. The user can retry their original action to be
+                // re-prompted.
+              });
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   async _isUserSignedIn() {
@@ -130,20 +134,23 @@ export default class EmbedAuthFlow extends Service {
   }
 
   _promptForSignin(intent) {
-    this.modal.show(EmbedAuthFlowModal, {
-      model: {
-        kind: "signin",
-        siteName: this._siteName,
-        // Runs synchronously inside the button's click handler so the popup
-        // is not blocked.
-        onConfirm: () => {
-          this._openSigninPopup(intent);
+    this.modal.show(
+      () => import("discourse/components/modal/embed-auth-flow"),
+      {
+        model: {
+          kind: "signin",
+          siteName: this._siteName,
+          // Runs synchronously inside the button's click handler so the popup
+          // is not blocked.
+          onConfirm: () => {
+            this._openSigninPopup(intent);
+          },
+          onCancel: () => {
+            this._stopPolling();
+          },
         },
-        onCancel: () => {
-          this._stopPolling();
-        },
-      },
-    });
+      }
+    );
   }
 
   _openLegacyLoginTab(intent) {

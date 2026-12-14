@@ -5,10 +5,15 @@ import brotliAssetsPlugin from "./lib/brotli-assets-plugin.mjs";
 import bundleAnalyzerPlugin from "./lib/bundle-analyzer-plugin.mjs";
 import chunkImportMapPlugin from "./lib/chunk-import-map-plugin.mjs";
 import discourseChunkNamesPlugin from "./lib/discourse-chunk-names.mjs";
+import discourseCoreModules, {
+  coreChunkGroups,
+  routeBundlesFor,
+} from "./lib/discourse-core-modules.mjs";
 import discourseSourceImports from "./lib/discourse-source-imports.mjs";
 import dynamicChunkUrlPlugin from "./lib/dynamic-chunk-url-plugin.mjs";
 import writeResolverConfig from "./lib/embroider-vite-resolver-options.mjs";
 import maybeBabel from "./lib/maybe-babel.mjs";
+import moduleGraphPlugin from "./lib/module-graph-plugin.mjs";
 import optimizedEmber from "./lib/optimized-ember.mjs";
 import productionEmberDeprecations from "./lib/production-ember-deprecations.mjs";
 import { exitIfDevServerRunning } from "./lib/rolldown-devserver-lock.mjs";
@@ -54,6 +59,7 @@ const aliases = [
 
 export function buildConfig({ devMode } = {}) {
   const isProduction = process.env.EMBER_ENV === "production";
+  const routeTables = {};
 
   if (!isProduction) {
     process.env.NODE_ENV = "development";
@@ -95,6 +101,10 @@ export function buildConfig({ devMode } = {}) {
       assetFileNames: "assets/js/[name]-[hash].digested[extname]",
       chunkFileNames: "assets/js/[name]-[hash].digested.js", // See also: discourseChunkNamesPlugin
       entryFileNames: "assets/js/[name]-[hash].digested.js",
+      codeSplitting: {
+        includeDependenciesRecursively: false,
+        groups: coreChunkGroups(),
+      },
     },
     watch: {
       clearScreen: false,
@@ -102,6 +112,11 @@ export function buildConfig({ devMode } = {}) {
     plugins: [
       viteAliasPlugin({ entries: aliases }),
       dynamicChunkUrlPlugin(),
+      discourseCoreModules({
+        appDir: "app",
+        routeMap: "routes/app-route-map.js",
+        tables: routeTables,
+      }),
       discourseSourceImports(),
       ...(isProduction ? [productionEmberDeprecations()] : []),
       optimizedEmber(),
@@ -214,6 +229,7 @@ export function buildConfig({ devMode } = {}) {
         compress: isProduction,
         root: import.meta.dirname,
       }),
+      moduleGraphPlugin({ enabled: isProduction }),
       {
         name: "bundle-manifest",
         generateBundle(_outputOptions, bundle) {
@@ -222,6 +238,7 @@ export function buildConfig({ devMode } = {}) {
             dynamicEntrypoints: {},
             chunks: {},
             importMap,
+            routeBundles: routeBundlesFor(bundle, routeTables),
           };
 
           for (const [fileName, chunk] of Object.entries(bundle)) {

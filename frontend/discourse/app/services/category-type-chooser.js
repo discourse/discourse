@@ -1,4 +1,4 @@
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 
 /**
  * @typedef {{

@@ -1,7 +1,6 @@
 import { action, computed } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { classNames } from "@ember-decorators/component";
-import TagUpload from "discourse/admin/components/modal/tag-upload";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DropdownSelectBoxComponent from "discourse/select-kit/components/dropdown-select-box";
@@ -10,6 +9,8 @@ import {
   selectKitOptions,
 } from "discourse/select-kit/components/select-kit";
 import { i18n } from "discourse-i18n";
+import ModalService from "discourse/services/modal";
+import DialogService from "discourse/dialog-holder/services/dialog";
 
 @classNames("tags-admin-dropdown")
 @selectKitOptions({
@@ -19,12 +20,15 @@ import { i18n } from "discourse-i18n";
 @pluginApiIdentifiers("tags-admin-dropdown")
 export default class TagsAdminDropdown extends DropdownSelectBoxComponent {
   @service router;
-  @service modal;
-  @service dialog;
+  @service(() => ModalService) modal;
+  @service(() => DialogService) dialog;
 
   actionsMapping = {
     manageGroups: () => this.router.transitionTo("tagGroups"),
-    uploadTags: () => this.modal.show(TagUpload),
+    uploadTags: () =>
+      this.modal.show(
+        () => import("discourse/admin/components/modal/tag-upload")
+      ),
     deleteUnusedTags: () => this.send("deleteUnused"),
   };
 

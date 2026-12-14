@@ -2,19 +2,20 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import ToastsService from "discourse/float-kit/services/toasts";
 
 function isColorOverriden(color) {
   return color.default_hex && color.default_hex !== color.hex;
 }
 
 const Picker = class extends Component {
-  @service toasts;
+  @service(() => ToastsService) toasts;
 
   @tracked invalid = false;
 

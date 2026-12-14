@@ -1,18 +1,18 @@
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import BlockOutlet from "discourse/blocks/block-outlet";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import A11ySkipLinks from "discourse/components/a11y/skip-links";
-import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
-import CardContainer from "discourse/components/card-container";
-import ComposerContainer from "discourse/components/composer-container";
 import DDocument from "discourse/components/d-document";
+import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
 import DStyles from "discourse/components/d-styles";
 import DVirtualHeight from "discourse/components/d-virtual-height";
-import DesignWizardPanel from "discourse/components/design-wizard-panel";
 import DiscourseRoot from "discourse/components/discourse-root";
 import FooterNav from "discourse/components/footer-nav";
 import GlimmerSiteHeader from "discourse/components/glimmer-site-header";
 import GlobalNotice from "discourse/components/global-notice";
+import BlockOutlet from "discourse/components/lazy/block-outlet";
+import LazyCardContainer from "discourse/components/lazy/card-container";
+import LazyComposerContainer from "discourse/components/lazy/composer-container";
+import LazyDesignWizardPanel from "discourse/components/lazy/design-wizard-panel";
 import LoadingSliderFallbackSpinner from "discourse/components/loading-slider-fallback-spinner";
 import MobileTabBar from "discourse/components/mobile-tab-bar";
 import ModalContainer from "discourse/components/modal-container";
@@ -135,7 +135,7 @@ export default <template>
             @outletArgs={{lazyHash showFooter=@controller.showFooter}}
           />
         {{/unless}}
-        <CardContainer />
+        <LazyCardContainer />
       </div>
 
       <PluginOutlet @name="after-main-outlet" />
@@ -150,7 +150,7 @@ export default <template>
       however this relies on #main-outlet-wrapper never establishing a containing
       block (no transform/filter/contain/will-change/perspective). }}
       {{#if @controller.siteSettings.enable_main_outlet_grid_layout_change}}
-        <ComposerContainer />
+        <LazyComposerContainer />
       {{/if}}
     </div>
 
@@ -173,10 +173,10 @@ export default <template>
     />
 
     <ModalContainer />
-    <DesignWizardPanel />
+    <LazyDesignWizardPanel />
     <DialogHolder />
     {{#unless @controller.siteSettings.enable_main_outlet_grid_layout_change}}
-      <ComposerContainer />
+      <LazyComposerContainer />
     {{/unless}}
     <RenderGlimmerContainer />
 

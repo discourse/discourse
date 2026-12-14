@@ -1,11 +1,11 @@
 import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action, computed } from "@ember/object";
-import { service } from "@ember/service";
+import { getOwner } from "@ember/owner";
+import { lazyLookup, service } from "discourse/lib/service";
 
 export default class CategoriesController extends Controller {
   @service router;
-  @service composer;
 
   @tracked _canEditOverride;
 
@@ -37,7 +37,10 @@ export default class CategoriesController extends Controller {
 
   @action
   createTopic() {
-    this.composer.openNewTopic();
+    lazyLookup(
+      getOwner(this),
+      () => import("discourse/services/composer")
+    ).then((composer) => composer.openNewTopic());
   }
 
   @action

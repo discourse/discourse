@@ -1,6 +1,7 @@
+import { lookup } from "discourse/lib/service";
 import { getOwner } from "@ember/owner";
-import CreateInvite from "discourse/components/modal/create-invite";
-import CreateInviteWithRoles from "discourse/components/modal/create-invite-with-roles";
+import ModalService from "discourse/services/modal";
+import SiteSettingsService from "discourse/services/site-settings";
 
 /**
  * Opens the invite creation modal, selecting the redesigned role-based
@@ -12,12 +13,12 @@ import CreateInviteWithRoles from "discourse/components/modal/create-invite-with
  */
 export function showCreateInviteModal(context, opts = {}) {
   const owner = getOwner(context);
-  const modal = owner.lookup("service:modal");
-  const siteSettings = owner.lookup("service:site-settings");
+  const modal = lookup(owner, ModalService);
+  const siteSettings = lookup(owner, SiteSettingsService);
 
   const component = siteSettings.enable_invite_modal_with_roles
-    ? CreateInviteWithRoles
-    : CreateInvite;
+    ? () => import("discourse/components/modal/create-invite-with-roles")
+    : () => import("discourse/components/modal/create-invite");
 
   return modal.show(component, opts);
 }

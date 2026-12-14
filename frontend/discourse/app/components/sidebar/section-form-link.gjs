@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import withEventValue from "discourse/helpers/with-event-value";
 import discourseLater from "discourse/lib/later";
 import DButton from "discourse/ui-kit/d-button";
@@ -11,12 +11,13 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
+import SiteService from "discourse/services/site";
 
 // TODO (ui-kit-reorderable-list-cleanup) delete this file once
 // `enable_new_reordering_controls` ships; `section-form-link-reorderable.gjs`
 // replaces it.
 export default class SectionFormLink extends Component {
-  @service site;
+  @service(() => SiteService) site;
 
   @tracked dragCssClass;
   dragCount = 0;

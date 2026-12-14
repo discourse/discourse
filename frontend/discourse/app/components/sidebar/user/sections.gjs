@@ -2,12 +2,12 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
-import { service } from "@ember/service";
-import BlockOutlet from "discourse/blocks/block-outlet";
-import SidebarSectionForm from "discourse/components/modal/sidebar-section-form";
+import BlockOutlet from "discourse/components/lazy/block-outlet";
+import DialogService from "discourse/dialog-holder/services/dialog";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseLater from "discourse/lib/later";
+import { service } from "discourse/lib/service";
 import { replaceUserSidebarSections } from "discourse/lib/sidebar/helpers";
 import {
   extractDroppedWebLink,
@@ -17,6 +17,9 @@ import {
   webLinkPayload,
 } from "discourse/lib/sidebar/link-drop";
 import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
+import CurrentUserService from "discourse/services/current-user";
+import ModalService from "discourse/services/modal";
+import SidebarStateService from "discourse/services/sidebar-state";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
@@ -37,10 +40,10 @@ import TagsSection from "./tags-section.gjs";
 const ZONE_ARM_DELAY = 250;
 
 export default class SidebarUserSections extends Component {
-  @service sidebarState;
-  @service currentUser;
-  @service dialog;
-  @service modal;
+  @service(() => SidebarStateService) sidebarState;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => DialogService) dialog;
+  @service(() => ModalService) modal;
 
   /** Whether the new-section drop zone is on screen. */
   @tracked zoneRevealed = false;
@@ -143,9 +146,12 @@ export default class SidebarUserSections extends Component {
     // No focused link: the link arrived filled in, and the title is the one
     // field the new section still needs, so the form's default focus lands
     // there.
-    this.modal.show(SidebarSectionForm, {
-      model: { link },
-    });
+    this.modal.show(
+      () => import("discourse/components/modal/sidebar-section-form"),
+      {
+        model: { link },
+      }
+    );
   }
 
   /**
@@ -159,16 +165,19 @@ export default class SidebarUserSections extends Component {
       return;
     }
 
-    const result = await this.modal.show(SidebarSectionForm, {
-      model: {
-        link: {
-          icon: dragData.icon || "link",
-          name: dragData.name,
-          value: dragData.value,
-          segment: "primary",
+    const result = await this.modal.show(
+      () => import("discourse/components/modal/sidebar-section-form"),
+      {
+        model: {
+          link: {
+            icon: dragData.icon || "link",
+            name: dragData.name,
+            value: dragData.value,
+            segment: "primary",
+          },
         },
-      },
-    });
+      }
+    );
 
     if (result?.createdSection) {
       await this.#removeLinkFromOrigin(dragData);

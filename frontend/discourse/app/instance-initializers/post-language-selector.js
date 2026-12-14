@@ -1,23 +1,28 @@
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { composerState } from "discourse/lib/composer/state";
+import { withPluginApi } from "discourse/lib/core-api";
+import { lookup } from "discourse/lib/service";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { CREATE_TOPIC, EDIT, REPLY } from "discourse/models/composer";
+import LanguageNameLookupService from "discourse/services/language-name-lookup";
+import SiteSettingsService from "discourse/services/site-settings";
 import { i18n } from "discourse-i18n";
 
 const ALLOWED_ACTIONS = [CREATE_TOPIC, EDIT, REPLY];
 
 export default {
   initialize(owner) {
-    const siteSettings = owner.lookup("service:site-settings");
+    const siteSettings = lookup(owner, SiteSettingsService);
 
     if (!siteSettings.content_localization_enabled) {
       return;
     }
 
-    const languageNameLookup = owner.lookup("service:language-name-lookup");
+    const languageNameLookup = lookup(owner, LanguageNameLookupService);
 
     withPluginApi((api) => {
       api.onToolbarCreate((toolbar) => {
-        const composerService = api.container.lookup("service:composer");
+        // The composer service exists whenever a composer toolbar does.
+        const composerService = composerState.service;
         const priority = applyValueTransformer(
           "post-language-selector-priority",
           "first",

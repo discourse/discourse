@@ -2,12 +2,13 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import UpcomingChangeItem from "discourse/admin/components/admin-config-areas/upcoming-change-item";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
+import SiteService from "discourse/services/site";
 
 // most mature first, as those are closest to being enabled automatically
 const STATUS_ORDER = ["stable", "beta", "alpha", "experimental"];
@@ -60,7 +61,7 @@ const SORTS = {
 };
 
 export default class AdminConfigAreasUpcomingChanges extends Component {
-  @service site;
+  @service(() => SiteService) site;
 
   @cached
   get upcomingChanges() {

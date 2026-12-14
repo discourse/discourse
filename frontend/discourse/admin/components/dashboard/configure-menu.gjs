@@ -1,19 +1,20 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import discourseLater from "discourse/lib/later";
 import DButton from "discourse/ui-kit/d-button";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import SiteService from "discourse/services/site";
 
 // TODO (ui-kit-reorderable-list-cleanup) delete this file once
 // `enable_new_reordering_controls` ships; `configure-menu-reorderable.gjs`
 // replaces it.
 class ConfigureRow extends Component {
-  @service site;
+  @service(() => SiteService) site;
 
   @tracked dragCssClass;
   dragCount = 0;

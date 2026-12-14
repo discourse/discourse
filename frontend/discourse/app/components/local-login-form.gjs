@@ -3,10 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
-import ForgotPassword from "discourse/components/modal/forgot-password";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";
 import valueEntered from "discourse/helpers/value-entered";
@@ -19,11 +18,14 @@ import DSecondFactorInput from "discourse/ui-kit/d-second-factor-input";
 import DTogglePasswordMask from "discourse/ui-kit/d-toggle-password-mask";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import LoginService from "discourse/services/login";
+import ModalService from "discourse/services/modal";
+import SiteSettingsService from "discourse/services/site-settings";
 
 export default class LocalLoginForm extends Component {
-  @service login;
-  @service modal;
-  @service siteSettings;
+  @service(() => LoginService) login;
+  @service(() => ModalService) modal;
+  @service(() => SiteSettingsService) siteSettings;
 
   @tracked maskPassword = true;
   @tracked processingEmailLink = false;
@@ -156,11 +158,14 @@ export default class LocalLoginForm extends Component {
       filledLoginName = null;
     }
 
-    this.modal.show(ForgotPassword, {
-      model: {
-        emailOrUsername: filledLoginName,
-      },
-    });
+    this.modal.show(
+      () => import("discourse/components/modal/forgot-password"),
+      {
+        model: {
+          emailOrUsername: filledLoginName,
+        },
+      }
+    );
   }
 
   @action

@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { LinkTo } from "@ember/routing";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import moment from "moment";
 import { ajax } from "discourse/lib/ajax";
@@ -14,6 +14,8 @@ import MultipleCategoriesSelector from "discourse/select-kit/components/multiple
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import I18n, { i18n } from "discourse-i18n";
+import CurrentUserService from "discourse/services/current-user";
+import ToastsService from "discourse/float-kit/services/toasts";
 
 const MAX_CATEGORIES = 10;
 
@@ -33,8 +35,8 @@ const MAX_CATEGORIES = 10;
  * }} CategoryActivityRow
  */
 export default class ActivityByCategory extends Component {
-  @service currentUser;
-  @service toasts;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => ToastsService) toasts;
 
   @tracked selectedCategories = [];
 

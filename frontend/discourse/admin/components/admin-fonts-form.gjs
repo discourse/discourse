@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { decamelize, underscore } from "@ember/string";
 import AdminFontChooser from "discourse/admin/components/admin-font-chooser";
 import {
@@ -9,20 +9,23 @@ import {
   MORE_FONTS,
 } from "discourse/admin/lib/constants";
 import Form from "discourse/components/form";
-import UpdateDefaultTextSize from "discourse/components/modal/update-default-text-size";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
+import SiteSettingsService from "discourse/services/site-settings";
+import SiteSettingChangeTrackerService from "discourse/admin/services/site-setting-change-tracker";
+import ToastsService from "discourse/float-kit/services/toasts";
+import ModalService from "discourse/services/modal";
 
 const ALL_FONTS = [...MAIN_FONTS, ...MORE_FONTS];
 
 export default class AdminFontsForm extends Component {
-  @service siteSettings;
-  @service siteSettingChangeTracker;
-  @service toasts;
-  @service modal;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => SiteSettingChangeTrackerService) siteSettingChangeTracker;
+  @service(() => ToastsService) toasts;
+  @service(() => ModalService) modal;
 
   /** @type {boolean | null} */
   updateExistingUsers = null;
@@ -64,12 +67,15 @@ export default class AdminFontsForm extends Component {
 
     const count = result.user_count;
     if (count > 0) {
-      await this.modal.show(UpdateDefaultTextSize, {
-        model: {
-          setUpdateExistingUsers: this.setUpdateExistingUsers,
-          count,
-        },
-      });
+      await this.modal.show(
+        () => import("discourse/components/modal/update-default-text-size"),
+        {
+          model: {
+            setUpdateExistingUsers: this.setUpdateExistingUsers,
+            count,
+          },
+        }
+      );
       await this.#save(data);
     } else {
       await this.#save(data);

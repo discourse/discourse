@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import GifsResultList from "discourse/components/gifs/result-list";
 import withEventValue from "discourse/helpers/with-event-value";
 import getURL from "discourse/lib/get-url";
@@ -9,12 +9,16 @@ import GifSearch from "discourse/lib/gif-search";
 import DModal from "discourse/ui-kit/d-modal";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
+import AppEventsService from "discourse/services/app-events";
+import DialogService from "discourse/dialog-holder/services/dialog";
+import InterfaceColorService from "discourse/services/interface-color";
+import SiteSettingsService from "discourse/services/site-settings";
 
 export default class GifsModal extends Component {
-  @service appEvents;
-  @service dialog;
-  @service interfaceColor;
-  @service siteSettings;
+  @service(() => AppEventsService) appEvents;
+  @service(() => DialogService) dialog;
+  @service(() => InterfaceColorService) interfaceColor;
+  @service(() => SiteSettingsService) siteSettings;
 
   search = new GifSearch({
     siteSettings: this.siteSettings,

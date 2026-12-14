@@ -10,17 +10,11 @@ import EmberObject, {
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
 import { next, schedule } from "@ember/runloop";
-import { service } from "@ember/service";
+import { lookup, service } from "discourse/lib/service";
 import { isEmpty, isPresent } from "@ember/utils";
 import { observes } from "@ember-decorators/object";
 import { Promise } from "rsvp";
 import DEditorOriginalTranslationPreview from "discourse/components/d-editor-original-translation-preview";
-import BookmarkModal from "discourse/components/modal/bookmark";
-import ChangePostNoticeModal from "discourse/components/modal/change-post-notice";
-import ConvertToPublicTopicModal from "discourse/components/modal/convert-to-public-topic";
-import DeleteTopicConfirmModal from "discourse/components/modal/delete-topic-confirm";
-import JumpToPost from "discourse/components/modal/jump-to-post";
-import PermanentlyDeleteConfirmModal from "discourse/components/modal/permanently-delete-confirm";
 import { MIN_POSTS_COUNT } from "discourse/components/topic-map/topic-map-summary";
 import { ajax } from "discourse/lib/ajax";
 import {
@@ -43,6 +37,7 @@ import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
 import { deepMerge } from "discourse/lib/object";
 import { consumeOptimisticPostUpdate } from "discourse/lib/optimistic-post-updates";
+import { customPostMessageCallback } from "discourse/lib/plugin-registries/post-message-callbacks";
 import { buildQuote } from "discourse/lib/quote";
 import QuoteState from "discourse/lib/quote-state";
 import { extractLinkMeta } from "discourse/lib/render-topic-featured-link";
@@ -64,8 +59,18 @@ import TopicLocalization from "discourse/models/topic-localization";
 import TopicTimer from "discourse/models/topic-timer";
 import { spinnerHTML } from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
-
-let customPostMessageCallbacks = {};
+import AppEventsService from "discourse/services/app-events";
+import ComposerService from "discourse/services/composer";
+import CurrentUserService from "discourse/services/current-user";
+import DialogService from "discourse/dialog-holder/services/dialog";
+import DocumentTitleService from "discourse/services/document-title";
+import HeaderService from "discourse/services/header";
+import LanguageNameLookupService from "discourse/services/language-name-lookup";
+import ModalService from "discourse/services/modal";
+import ScreenTrackService from "discourse/services/screen-track";
+import ScrollStateService from "discourse/services/scroll-state";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 
 const RETRIES_ON_RATE_LIMIT = 4;
 const MIN_BOTTOM_MAP_WORD_COUNT = 200;
@@ -81,33 +86,26 @@ const TOPIC_PAGE_QUERY_PARAM_PROPERTIES = TOPIC_QUERY_PARAMS.map((param) =>
   typeof param === "string" ? param : Object.keys(param)[0]
 );
 
-export function resetCustomPostMessageCallbacks() {
-  customPostMessageCallbacks = {};
-}
-
-export function registerCustomPostMessageCallback(type, callback) {
-  if (customPostMessageCallbacks[type]) {
-    throw new Error(`Error ${type} is an already registered post message!`);
-  }
-
-  customPostMessageCallbacks[type] = callback;
-}
+export {
+  registerCustomPostMessageCallback,
+  resetCustomPostMessageCallbacks,
+} from "discourse/lib/plugin-registries/post-message-callbacks";
 
 export default class TopicController extends Controller {
-  @service appEvents;
-  @service composer;
-  @service currentUser;
-  @service dialog;
-  @service documentTitle;
+  @service(() => AppEventsService) appEvents;
+  @service(() => ComposerService) composer;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => DialogService) dialog;
+  @service(() => DocumentTitleService) documentTitle;
 
-  @service header; // used in the template
-  @service languageNameLookup;
-  @service modal;
+  @service(() => HeaderService) header; // used in the template
+  @service(() => LanguageNameLookupService) languageNameLookup;
+  @service(() => ModalService) modal;
   @service router;
-  @service screenTrack;
-  @service scrollState;
-  @service site;
-  @service siteSettings;
+  @service(() => ScreenTrackService) screenTrack;
+  @service(() => ScrollStateService) scrollState;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
 
   @tracked model;
 
@@ -1087,15 +1085,20 @@ export default class TopicController extends Controller {
       ? i18n("post.controls.permanently_delete_topic_confirmation")
       : i18n("post.controls.permanently_delete_post_confirmation");
 
-    return this.modal.show(PermanentlyDeleteConfirmModal, {
-      model: {
-        message,
-        confirmPhrase: i18n("post.controls.permanently_delete_confirm_phrase"),
-        didConfirm: () => {
-          this.send("deletePost", post, { force_destroy: true });
+    return this.modal.show(
+      () => import("discourse/components/modal/permanently-delete-confirm"),
+      {
+        model: {
+          message,
+          confirmPhrase: i18n(
+            "post.controls.permanently_delete_confirm_phrase"
+          ),
+          didConfirm: () => {
+            this.send("deletePost", post, { force_destroy: true });
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   @action
@@ -1182,7 +1185,7 @@ export default class TopicController extends Controller {
 
   @action
   jumpToPostPrompt() {
-    this.modal.show(JumpToPost, {
+    this.modal.show(() => import("discourse/components/modal/jump-to-post"), {
       model: {
         topic: this.model,
         jumpToIndex: (index) => this.send("jumpToIndex", index),
@@ -1326,7 +1329,10 @@ export default class TopicController extends Controller {
 
   @action
   async changeNotice(post) {
-    await this.modal.show(ChangePostNoticeModal, { model: { post } });
+    await this.modal.show(
+      () => import("discourse/components/modal/change-post-notice"),
+      { model: { post } }
+    );
   }
 
   @action
@@ -1550,9 +1556,12 @@ export default class TopicController extends Controller {
 
   @action
   convertToPublicTopic() {
-    this.modal.show(ConvertToPublicTopicModal, {
-      model: { topic: this.model },
-    });
+    this.modal.show(
+      () => import("discourse/components/modal/convert-to-public-topic"),
+      {
+        model: { topic: this.model },
+      }
+    );
   }
 
   @action
@@ -1631,7 +1640,10 @@ export default class TopicController extends Controller {
   }
 
   deleteTopicModal() {
-    this.modal.show(DeleteTopicConfirmModal, { model: { topic: this.model } });
+    this.modal.show(
+      () => import("discourse/components/modal/delete-topic-confirm"),
+      { model: { topic: this.model } }
+    );
   }
 
   retryOnRateLimit(times, promise, topicId) {
@@ -1832,7 +1844,7 @@ export default class TopicController extends Controller {
         break;
       }
       default: {
-        let callback = customPostMessageCallbacks[data.type];
+        let callback = customPostMessageCallback(data.type);
         if (callback) {
           callback(this, data);
         } else {
@@ -1922,7 +1934,7 @@ export default class TopicController extends Controller {
         this.router.transitionTo("userPrivateMessages", this.currentUser);
         break;
       default: {
-        let callback = customPostMessageCallbacks[data.type];
+        let callback = customPostMessageCallback(data.type);
         if (callback) {
           callback(this, data);
         } else {
@@ -2215,7 +2227,7 @@ export default class TopicController extends Controller {
   }
 
   _modifyTopicBookmark(bookmark) {
-    this.modal.show(BookmarkModal, {
+    this.modal.show(() => import("discourse/components/modal/bookmark"), {
       model: {
         bookmark: new BookmarkFormData(bookmark),
         afterSave: (bookmarkFormData) => {
@@ -2237,7 +2249,7 @@ export default class TopicController extends Controller {
   }
 
   _modifyPostBookmark(bookmark, post) {
-    this.modal.show(BookmarkModal, {
+    this.modal.show(() => import("discourse/components/modal/bookmark"), {
       model: {
         bookmark: new BookmarkFormData(bookmark),
         afterSave: (savedData) => {

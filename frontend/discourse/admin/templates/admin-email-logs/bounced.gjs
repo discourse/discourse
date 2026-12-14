@@ -1,9 +1,8 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
-import IncomingEmailModal from "discourse/admin/components/modal/incoming-email";
 import IncomingEmail from "discourse/admin/models/incoming-email";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
@@ -11,6 +10,7 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import ModalService from "discourse/services/modal";
 
 const BOUNCED_HEADERS = [
   { key: "admin.email.user" },
@@ -37,12 +37,15 @@ const BOUNCED_FILTERS = [
 ];
 
 export default class AdminEmailLogsBounced extends Component {
-  @service modal;
+  @service(() => ModalService) modal;
 
   @action
   async showIncomingEmail(id) {
     const model = await this.loadFromBounced(id);
-    this.modal.show(IncomingEmailModal, { model });
+    this.modal.show(
+      () => import("discourse/admin/components/modal/incoming-email"),
+      { model }
+    );
   }
 
   @bind

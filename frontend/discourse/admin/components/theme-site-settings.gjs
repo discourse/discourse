@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
 import { currentThemeId, listThemes } from "discourse/lib/theme-selector";
@@ -11,6 +11,7 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import { i18n } from "discourse-i18n";
+import SiteService from "discourse/services/site";
 
 /** @typedef {import("discourse/lib/theme-selector").SelectableTheme} SelectableTheme */
 /**
@@ -23,7 +24,7 @@ import { i18n } from "discourse-i18n";
  * } & Record<string, unknown>} ThemeSiteSettingOverrides
  */
 export default class ThemeSiteSettings extends Component {
-  @service site;
+  @service(() => SiteService) site;
 
   /** @type {Record<string, ThemeSiteSettingOverrides> | null} */
   @tracked themesWithSiteSettingOverrides = null;

@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import ColorsSection from "discourse/components/design-wizard/colors-section";
 import FontsSection from "discourse/components/design-wizard/fonts-section";
 import HomepageSection from "discourse/components/design-wizard/homepage-section";
@@ -9,11 +9,12 @@ import Section from "discourse/components/design-wizard/section";
 import ThemeSection from "discourse/components/design-wizard/theme-section";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import DesignWizardService from "discourse/services/design-wizard";
 
 export const STEPS = ["theme", "colors", "homepage"];
 
 export default class DesignWizardControls extends Component {
-  @service designWizard;
+  @service(() => DesignWizardService) designWizard;
 
   get currentStep() {
     return STEPS[this.designWizard.stepIndex] ?? STEPS[0];

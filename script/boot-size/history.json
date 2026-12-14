@@ -1,0 +1,282 @@
+[
+  {
+    "commit": "e378806e48d",
+    "label": "Baseline (no core route splitting)",
+    "date": "2026-09-25T21:05:00.000Z",
+    "boot": {
+      "brotli": 1138919,
+      "raw": 5791272,
+      "chunks": 23
+    },
+    "discovery": {
+      "brotli": 1138919,
+      "raw": 5791272,
+      "chunks": 23
+    },
+    "topic": {
+      "brotli": 1138919,
+      "raw": 5791272,
+      "chunks": 23
+    }
+  },
+  {
+    "commit": "541440c1e9c",
+    "label": "Route splitting: discovery, topic, wizard, other; import-only components",
+    "date": "2026-09-25T21:20:52.890Z",
+    "boot": {
+      "brotli": 906524,
+      "raw": 4048627,
+      "chunks": 32
+    },
+    "discovery": {
+      "brotli": 934836,
+      "raw": 4196087,
+      "chunks": 38
+    },
+    "topic": {
+      "brotli": 979410,
+      "raw": 4479305,
+      "chunks": 37
+    }
+  },
+  {
+    "commit": "b450fec70f5",
+    "label": "Plugin registries extracted; lazy composer, cards, wizard, onboarding; fewer shims",
+    "date": "2026-09-25T21:26:58.765Z",
+    "boot": {
+      "brotli": 757962,
+      "raw": 3247927,
+      "chunks": 45
+    },
+    "discovery": {
+      "brotli": 794125,
+      "raw": 3422954,
+      "chunks": 56
+    },
+    "topic": {
+      "brotli": 864689,
+      "raw": 3849641,
+      "chunks": 55
+    }
+  },
+  {
+    "commit": "cc0c720571c",
+    "label": "WarpDrive store loaded with topic/other bundles",
+    "date": "2026-09-25T21:30:43.551Z",
+    "boot": {
+      "brotli": 708989,
+      "raw": 3028097,
+      "chunks": 48
+    },
+    "discovery": {
+      "brotli": 745284,
+      "raw": 3203479,
+      "chunks": 59
+    },
+    "topic": {
+      "brotli": 868748,
+      "raw": 3853786,
+      "chunks": 60
+    }
+  },
+  {
+    "commit": "165b6641eac",
+    "label": "Modals load on first use; non-Ember loader shims dropped",
+    "date": "2026-09-25T21:33:47.285Z",
+    "boot": {
+      "brotli": 691904,
+      "raw": 2844307,
+      "chunks": 97
+    },
+    "discovery": {
+      "brotli": 727741,
+      "raw": 3016596,
+      "chunks": 109
+    },
+    "topic": {
+      "brotli": 833837,
+      "raw": 3539201,
+      "chunks": 115
+    }
+  },
+  {
+    "commit": "3febb700828",
+    "label": "Core API split out of the plugin API",
+    "date": "2026-09-25T21:37:20.428Z",
+    "boot": {
+      "brotli": 668317,
+      "raw": 2747817,
+      "chunks": 87
+    },
+    "discovery": {
+      "brotli": 706334,
+      "raw": 2926685,
+      "chunks": 101
+    },
+    "topic": {
+      "brotli": 828823,
+      "raw": 3512415,
+      "chunks": 112
+    }
+  },
+  {
+    "commit": "368de17dbff",
+    "label": "Header menus lazy; composer upload registries extracted",
+    "date": "2026-09-25T21:38:56.438Z",
+    "boot": {
+      "brotli": 650992,
+      "raw": 2629528,
+      "chunks": 95
+    },
+    "discovery": {
+      "brotli": 689026,
+      "raw": 2808514,
+      "chunks": 109
+    },
+    "topic": {
+      "brotli": 815322,
+      "raw": 3403427,
+      "chunks": 124
+    }
+  },
+  {
+    "commit": "50781aa3adc",
+    "label": "Emoji picker, block validation, more modals deferred; resolver shims dropped",
+    "date": "2026-09-25T21:42:17.809Z",
+    "boot": {
+      "brotli": 647096,
+      "raw": 2560821,
+      "chunks": 103
+    },
+    "discovery": {
+      "brotli": 688927,
+      "raw": 2754384,
+      "chunks": 121
+    },
+    "topic": {
+      "brotli": 813537,
+      "raw": 3342403,
+      "chunks": 134
+    }
+  },
+  {
+    "commit": "e787bc70d4a",
+    "label": "Boot and route closures as single chunks",
+    "date": "2026-09-25T21:44:35.020Z",
+    "boot": {
+      "brotli": 560580,
+      "raw": 2509449,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 605116,
+      "raw": 2730211,
+      "chunks": 4
+    },
+    "topic": {
+      "brotli": 716772,
+      "raw": 3292229,
+      "chunks": 6
+    }
+  },
+  {
+    "commit": "1551ed86287",
+    "label": "On-demand code chunked by owner",
+    "date": "2026-09-25T21:51:41.625Z",
+    "boot": {
+      "brotli": 560544,
+      "raw": 2510519,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 606725,
+      "raw": 2732150,
+      "chunks": 7
+    },
+    "topic": {
+      "brotli": 725979,
+      "raw": 3298790,
+      "chunks": 23
+    }
+  },
+  {
+    "commit": "6e620f76b19",
+    "label": "Drag-and-drop library loads on first interaction; more-topics tabs and lightbox deferred",
+    "date": "2026-09-25T22:03:35.322Z",
+    "boot": {
+      "brotli": 458884,
+      "raw": 1993793,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 572513,
+      "raw": 2532302,
+      "chunks": 7
+    },
+    "topic": {
+      "brotli": 693011,
+      "raw": 3102227,
+      "chunks": 25
+    }
+  },
+  {
+    "commit": "324d2060e80",
+    "label": "Services injected by import (ember-polaris-service)",
+    "date": "2026-09-26T08:42:57.442Z",
+    "boot": {
+      "brotli": 452540,
+      "raw": 1962034,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 568163,
+      "raw": 2509808,
+      "chunks": 7
+    },
+    "topic": {
+      "brotli": 691013,
+      "raw": 3089319,
+      "chunks": 26
+    }
+  },
+  {
+    "commit": "29071438bec",
+    "label": "Composer, shortcuts, blocks, search and dynamic routes deferred",
+    "date": "2026-09-26T09:11:53.948Z",
+    "boot": {
+      "brotli": 389003,
+      "raw": 1663601,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 528936,
+      "raw": 2319254,
+      "chunks": 7
+    },
+    "topic": {
+      "brotli": 651579,
+      "raw": 2896252,
+      "chunks": 27
+    }
+  },
+  {
+    "commit": "5b5ecc41b31",
+    "label": "Composer container reads shared state",
+    "date": "2026-09-26T09:15:22.845Z",
+    "boot": {
+      "brotli": 378260,
+      "raw": 1615489,
+      "chunks": 2
+    },
+    "discovery": {
+      "brotli": 528682,
+      "raw": 2319202,
+      "chunks": 7
+    },
+    "topic": {
+      "brotli": 651285,
+      "raw": 2896213,
+      "chunks": 27
+    }
+  }
+]

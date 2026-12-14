@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { service } from "@ember/service";
-import ShareTopicModal from "discourse/components/modal/share-topic";
+import { lookup, service } from "discourse/lib/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PostAvatar from "discourse/components/post/avatar";
 import PostCookedHtml from "discourse/components/post/cooked-html";
@@ -20,13 +19,18 @@ import postActionFeedback from "discourse/lib/post-action-feedback";
 import { nativeShare } from "discourse/lib/pwa-utils";
 import { clipboardCopy } from "discourse/lib/utilities";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import CapabilitiesService from "discourse/services/capabilities";
+import CurrentUserService from "discourse/services/current-user";
+import ModalService from "discourse/services/modal";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 
 export default class NestedOp extends Component {
-  @service capabilities;
-  @service currentUser;
-  @service modal;
-  @service site;
-  @service siteSettings;
+  @service(() => CapabilitiesService) capabilities;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => ModalService) modal;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
 
   get nestedShareUrl() {
     return nestedPostUrl(this.args.topic, this.args.post.post_number);
@@ -74,7 +78,7 @@ export default class NestedOp extends Component {
         url: getAbsoluteURL(this.nestedShareUrl),
       });
     } catch {
-      this.modal.show(ShareTopicModal, {
+      this.modal.show(() => import("discourse/components/modal/share-topic"), {
         model: { category: topic.category, topic, post },
       });
     }

@@ -2,12 +2,11 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import CodeLoginNameField from "discourse/components/code-login-form/name-field";
 import CodeLoginUsernameField from "discourse/components/code-login-form/username-field";
 import Form from "discourse/components/form";
-import AvatarSelectorModal from "discourse/components/modal/avatar-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";
@@ -41,16 +40,21 @@ import DTogglePasswordMask from "discourse/ui-kit/d-toggle-password-mask";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import LoginService from "discourse/services/login";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
+import ModalService from "discourse/services/modal";
+import SessionStoreService from "discourse/services/session-store";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 const SIGNUP_CONTINUATION_KEY = "email-code-signup-continuation";
 
 export default class CodeLoginForm extends Component {
-  @service login;
-  @service site;
-  @service siteSettings;
-  @service modal;
-  @service sessionStore;
+  @service(() => LoginService) login;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => ModalService) modal;
+  @service(() => SessionStoreService) sessionStore;
 
   @tracked email = this.args.initialEmail ?? "";
   @tracked emailFormData = { email: this.email };
@@ -720,16 +724,19 @@ export default class CodeLoginForm extends Component {
 
   @action
   changeAvatar() {
-    this.modal.show(AvatarSelectorModal, {
-      model: {
-        deferSave: true,
-        avatarTemplate: this.avatarTemplate,
-        canUploadAvatar: this.canUploadAvatar,
-        trustLevel: this._signupTrustLevel,
-        selection: this.pendingAvatar,
-        onSelect: this.selectPendingAvatar,
-      },
-    });
+    this.modal.show(
+      () => import("discourse/components/modal/avatar-selector"),
+      {
+        model: {
+          deferSave: true,
+          avatarTemplate: this.avatarTemplate,
+          canUploadAvatar: this.canUploadAvatar,
+          trustLevel: this._signupTrustLevel,
+          selection: this.pendingAvatar,
+          onSelect: this.selectPendingAvatar,
+        },
+      }
+    );
   }
 
   @action

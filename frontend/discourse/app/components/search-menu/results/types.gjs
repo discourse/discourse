@@ -1,16 +1,17 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
+import { service } from "discourse/lib/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import { logSearchLinkClick } from "discourse/lib/search";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
+import SearchService from "discourse/services/search";
 
 export default class Types extends Component {
-  @service search;
+  @service(() => SearchService) search;
 
   get filteredResultTypes() {
     // return only topic result types
