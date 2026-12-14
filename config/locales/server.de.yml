@@ -7,7 +7,7 @@
 de:
   dsa_notice:
     subject: "[%{reference}] Meldung über möglicherweise rechtswidrige Inhalte"
-    summary: "**Meldungsreferenz: %{reference}**\n\n**E-Mail-Adresse:** %{reporter_email}\n\n**Vollständiger Name oder Name der Organisation:** %{reporter_name}\n\n**Genaue URL des Inhalts:** %{content_url}\n\n**Warum glaubst du, dass dieser Inhalt illegal ist?**\n\n%{explanation}"
+    summary: "**Meldungsreferenz: %{reference}**\n\n**E-Mail-Adresse:** %{reporter_email}\n\n**Vollständiger Name oder Name der Organisation:** %{reporter_name}\n\n**Genaue URL des Inhalts:** %{content_url}\n\n**Warum hältst du diesen Inhalt für rechtswidrig?**\n\n%{explanation}"
     verification_invalid: "Der E-Mail-Bestätigungscode ist falsch oder abgelaufen. Überprüfe den Code oder fordere einen neuen an."
     invalid_parameters: "Die Meldung enthält ungültige Werte."
     invalid_url: "muss eine gültige HTTP- oder HTTPS-URL ohne Anmeldedaten sein"
@@ -3195,7 +3195,7 @@ de:
       embed_full_app: "vollständiger App-Modus"
       extended_site_description: "beschreibung der Community"
       large_icon: "quadratisches Symbol"
-      logo: "hauptlogo"
+      logo: "Hauptlogo"
       logo_dark: "hauptlogo dunkel"
       logo_small: "kleines Logo"
       logo_small_dark: "kleines Logo dunkel"

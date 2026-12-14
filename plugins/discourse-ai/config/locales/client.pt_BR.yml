@@ -1185,10 +1185,13 @@ pt_BR:
         related_replies:
           one: "%{count} resposta"
           other: "%{count} respostas"
+        cached_answer: "Da sua pesquisa anterior (há %{age})"
+        refresh_answer: "Gerar nova resposta"
         tabs:
           ask: "Perguntar à IA"
           topics: "Tópicos"
           messages: "Mensagens"
+          answer_ready: "Resposta da IA pronta"
       discobot_discoveries:
         main_title: "Perguntar à IA"
         loading_convo: "Carregando conversa"
