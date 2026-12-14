@@ -15,6 +15,7 @@ import type {
   SelectPresenterArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
+import { isThenable } from "discourse/ui-kit/select/-internals/engine/extensions";
 import { readOnceArgs } from "discourse/ui-kit/select/-internals/engine/select-args";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectEngine, {
@@ -374,7 +375,7 @@ export default class SelectHost {
             this.#init.clearQuery();
           }
         };
-        if (result instanceof Promise) {
+        if (isThenable(result)) {
           // A rejected parse changes nothing, like a parse that found nothing.
           return result.then(apply, () => {});
         }
