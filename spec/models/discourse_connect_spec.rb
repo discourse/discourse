@@ -510,6 +510,8 @@ RSpec.describe DiscourseConnect do
 
     sso.name = "Jane Q. Public"
     sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Jane Q. Public"
+
     sso.name = " "
     sso.lookup_or_create_user(ip_address)
     expect(admin.reload.name).to eq ""
