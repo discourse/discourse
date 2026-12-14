@@ -40,6 +40,10 @@ module PageObjects
         click("#login-button")
       end
 
+      def start_password_login
+        page.driver.with_browser_page { |browser_page| browser_page.locator("#login-button").click }
+      end
+
       def open_code_login
         click("#one-time-code-link")
       end
@@ -89,6 +93,10 @@ module PageObjects
       def has_code_verification_pending?
         has_css?(".code-login-form__verify[disabled]") &&
           has_css?(".code-login-form__change-email[disabled]")
+      end
+
+      def has_code_input_disabled?
+        has_css?(".d-otp-input[disabled]")
       end
 
       def try_code_login_while_verifying(email)

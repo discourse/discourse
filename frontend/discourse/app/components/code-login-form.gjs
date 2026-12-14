@@ -19,7 +19,7 @@ import WelcomeHeader from "discourse/components/welcome-header";
 import lazyHash from "discourse/helpers/lazy-hash";
 import valueEntered from "discourse/helpers/value-entered";
 import { ajax, updateCsrfToken } from "discourse/lib/ajax";
-import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
@@ -229,8 +229,12 @@ export default class CodeLoginForm extends Component {
     }
   }
 
+  get busy() {
+    return this.args.loginDisabled || this.attempt.busy;
+  }
+
   get continueDisabled() {
-    if (this.attempt.verifying || this.passwordValidation.failed) {
+    if (this.busy || this.passwordValidation.failed) {
       return true;
     }
     return !this.usernameAvailable || this.usernameChecking;
@@ -297,7 +301,7 @@ export default class CodeLoginForm extends Component {
   }
 
   get resendDisabled() {
-    return this.resendCooldown > 0 || this.attempt.busy;
+    return this.resendCooldown > 0 || this.busy;
   }
 
   @action
@@ -386,7 +390,7 @@ export default class CodeLoginForm extends Component {
       this.code = code;
     }
 
-    if (this.code.length < 6 || this.attempt.busy) {
+    if (this.code.length < 6 || this.busy) {
       return;
     }
 
@@ -787,6 +791,10 @@ export default class CodeLoginForm extends Component {
   }
 
   async #sendCode(email = this.email) {
+    if (this.busy) {
+      return false;
+    }
+
     this.notice = null;
     try {
       const sent = await this.attempt.send(email, this.args);
@@ -901,29 +909,19 @@ export default class CodeLoginForm extends Component {
     }
   }
 
-  async #verifyRequest(data) {
-    try {
-      return await this.attempt.verify(data, {
-        context: this.args.context,
-        createAccount:
-          this.isAccountDetailsStep ||
-          (this.isSignupDetailsStep && !this.isInvite),
-        saveAvatar: (result) => {
-          if (!this.isDestroying) {
-            return this.#savePendingAvatar(result);
-          }
-        },
-      });
-    } catch (e) {
-      if (this.isDestroying) {
-        return;
-      }
-      if (isReadOnlyError(e)) {
-        this.attempt.error = this.login.readOnlyLoginMessage;
-      } else {
-        popupAjaxError(e);
-      }
-    }
+  #verifyRequest(data) {
+    return this.attempt.verify(data, {
+      context: this.args.context,
+      createAccount:
+        this.isAccountDetailsStep ||
+        (this.isSignupDetailsStep && !this.isInvite),
+      readOnlyLoginMessage: this.login.readOnlyLoginMessage,
+      saveAvatar: (result) => {
+        if (!this.isDestroying) {
+          return this.#savePendingAvatar(result);
+        }
+      },
+    });
   }
 
   async #savePendingAvatar(result) {
@@ -1085,7 +1083,7 @@ export default class CodeLoginForm extends Component {
                 autocomplete="username"
                 autofocus="autofocus"
                 class={{if field.value "value-entered"}}
-                readonly={{this.attempt.sending}}
+                readonly={{this.busy}}
               />
             </form.Field>
 
@@ -1110,7 +1108,7 @@ export default class CodeLoginForm extends Component {
             <div class="code-login-form__email-actions">
               <form.Submit
                 class="btn-primary code-login-form__continue"
-                @disabled={{this.attempt.sending}}
+                @disabled={{this.busy}}
                 @label="code_login.continue_button"
               />
 
@@ -1145,6 +1143,7 @@ export default class CodeLoginForm extends Component {
 
           {{#each this.otpGenerationArray as |generation|}}
             <DOtp
+              disabled={{this.busy}}
               id="code-login-otp-{{generation}}"
               @onChange={{this.codeChanged}}
               @onFill={{this.verifyCode}}
@@ -1165,8 +1164,8 @@ export default class CodeLoginForm extends Component {
             class="btn-primary code-login-form__verify"
             type="submit"
             @action={{this.verifyCode}}
-            @disabled={{this.attempt.sending}}
-            @isLoading={{this.attempt.verifying}}
+            @disabled={{this.busy}}
+            @isLoading={{or @loginDisabled this.attempt.verifying}}
             @label="code_login.verify_button"
           />
 
@@ -1181,7 +1180,7 @@ export default class CodeLoginForm extends Component {
               <DButton
                 class="btn-flat code-login-form__change-email"
                 @action={{this.changeEmail}}
-                @disabled={{this.attempt.busy}}
+                @disabled={{this.busy}}
                 @label="code_login.use_different_email"
               />
             {{/unless}}

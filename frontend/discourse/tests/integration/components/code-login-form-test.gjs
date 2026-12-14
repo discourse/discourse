@@ -1,9 +1,11 @@
+import { tracked } from "@glimmer/tracking";
 import {
   clearRender,
   click,
   fillIn,
   find,
   render,
+  rerender,
   settled,
   triggerEvent,
   waitFor,
@@ -93,6 +95,43 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
     assert
       .dom(".code-login-form__change-email")
       .exists("the email can still be corrected before verification");
+  });
+
+  test("a remounted code form shows the rate limit from the pending verification", async function (assert) {
+    const attempt = new LoginCodeAttempt("code");
+    const visible = tracked(true);
+    const message = "Please wait 42 seconds before trying again.";
+    let finishVerification;
+    pretender.post("/session/login-code/verify", async () => {
+      await new Promise((resolve) => (finishVerification = resolve));
+      return response(429, { errors: [message], error_type: "rate_limit" });
+    });
+
+    await render(
+      <template>
+        {{#if visible.value}}
+          <CodeLoginForm
+            @attempt={{attempt}}
+            @initialEmail="user@example.com"
+          />
+        {{/if}}
+      </template>
+    );
+    const verification = fillIn(".d-otp-input", "123456");
+    await waitUntil(() => finishVerification);
+    visible.value = false;
+    await rerender();
+    visible.value = true;
+    await rerender();
+    finishVerification();
+    await verification;
+
+    assert
+      .dom(".code-login-form__error")
+      .includesText(message, "the wait time survives remounting");
+    assert
+      .dom(".code-login-form__verify")
+      .isEnabled("verification is no longer pending");
   });
 
   test("signup requests declare their intent and context", async function (assert) {

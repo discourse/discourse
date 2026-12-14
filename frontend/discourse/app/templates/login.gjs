@@ -81,6 +81,7 @@ export default <template>
                 <CodeLoginForm
                   @attempt={{@controller.codeLoginAttempt}}
                   @initialEmail={{@controller.loginEmail}}
+                  @loginDisabled={{@controller.loginDisabled}}
                   @onUsePassword={{@controller.usePassword}}
                 />
               {{else}}

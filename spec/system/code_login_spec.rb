@@ -90,6 +90,28 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
+  it "waits for a pending password login before accepting the original code on Forward" do
+    start_code_login(user.email)
+    code = latest_emailed_code(user.email)
+    page.go_back
+    login_page.fill(username: "other@example.com", password: "wrong-password")
+
+    cdp.with_paused_request(%r{/session$}) do |password_login|
+      login_page.start_password_login
+      password_login.wait
+
+      page.execute_script("history.forward()")
+      expect(page).to have_text(user.email)
+      expect(login_page).to have_code_verification_pending
+      expect(login_page).to have_code_input_disabled
+      password_login.resume
+    end
+
+    page.driver.settled
+    fill_code(code)
+    expect(login_page).to have_logged_in_user
+  end
+
   it "signs the user in even if they go back while the code is being verified" do
     start_code_login(user.email)
 

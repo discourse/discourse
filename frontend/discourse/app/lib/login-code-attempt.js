@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { isDestroying } from "@ember/destroyable";
 import { ajax } from "discourse/lib/ajax";
+import { extractError, isReadOnlyError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
@@ -79,7 +80,10 @@ export default class LoginCodeAttempt {
     }
   }
 
-  async verify(data, { context, createAccount, saveAvatar }) {
+  async verify(
+    data,
+    { context, createAccount, readOnlyLoginMessage, saveAvatar }
+  ) {
     if (this.busy) {
       return;
     }
@@ -116,6 +120,10 @@ export default class LoginCodeAttempt {
       }
 
       return result;
+    } catch (error) {
+      this.error = isReadOnlyError(error)
+        ? readOnlyLoginMessage
+        : extractError(error);
     } finally {
       this.verifying = false;
     }
