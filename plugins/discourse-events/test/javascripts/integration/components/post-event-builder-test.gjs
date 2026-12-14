@@ -3,6 +3,7 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -237,6 +238,14 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     await fillIn(".recurrence-until .date-picker", "2026-06-15");
 
     assert.dom(".recurrence-until .date-picker").hasValue("2026-06-15");
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Pacific/Honolulu");
+
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-15", "a timezone change keeps the day");
   });
 
   test("typed custom field survives a compact-screen edit in between", async function (assert) {
