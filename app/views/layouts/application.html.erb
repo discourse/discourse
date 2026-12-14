@@ -104,6 +104,10 @@
       <%= render partial: "common/discourse_splash" %>
     <%- end %>
 
+    <%- if allow_plugins? %>
+      <%= build_plugin_html 'server:before-stylesheets' %>
+    <%- end %>
+
     <discourse-assets>
       <discourse-assets-stylesheets>
         <%= render partial: "common/discourse_stylesheet" %>
@@ -143,10 +147,6 @@
 
     <section id='main'>
     </section>
-
-    <%- if allow_plugins? %>
-      <%= build_plugin_html 'server:after-main' %>
-    <%- end %>
 
     <% unless current_user %>
       <form id='hidden-login-form' method="post" action="<%=main_app.login_path%>" style="display: none;">
