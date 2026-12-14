@@ -555,7 +555,7 @@ RSpec.describe "Blog publication", type: :request do
 
     it "credits a group as the author and gives it an author page" do
       team = Fabricate(:group, name: "team", full_name: "Discourse Team", bio_raw: "We **ship**.")
-      update_blog_metadata(publication, admin, author_group_id: team.id)
+      update_blog_metadata(publication, admin, author: "team")
       publish_blog_draft(publication, admin)
       team_url = "https://blog.example.com/author/team"
 

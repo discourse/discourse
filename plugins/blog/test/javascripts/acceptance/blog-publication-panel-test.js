@@ -6,6 +6,7 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const TOPIC_URL = "/t/internationalization-localization/280";
 const PANEL = ".blog-publication-panel";
@@ -463,6 +464,11 @@ acceptance("Blog publication panel", function (needs) {
         "co-authors are sent as one list of usernames"
       );
       assert.strictEqual(
+        data.get("publication[author]"),
+        "",
+        "an article with no author sends none"
+      );
+      assert.strictEqual(
         data.get("publication[page]"),
         "true",
         "the standalone page setting is saved"
@@ -513,24 +519,48 @@ acceptance("Blog publication panel", function (needs) {
       .hasText("Draft", "saving settings does not publish");
   });
 
-  test("credits a group as the author from the settings", async function (assert) {
-    let savedGroupId;
+  test("credits someone else as the author from the settings", async function (assert) {
+    let savedAuthor, searched;
     pretender.put("/blog-editor/publications/280.json", (request) => {
-      savedGroupId = new URLSearchParams(request.requestBody).get(
-        "publication[author_group_id]"
+      savedAuthor = new URLSearchParams(request.requestBody).get(
+        "publication[author]"
       );
       return response(publication);
     });
+    pretender.get("/u/search/users", (request) => {
+      searched = request.queryParams;
+      return response({
+        users: [],
+        groups: [{ name: "team", full_name: "Discourse Team" }],
+      });
+    });
+    publication = { ...publication, author: "eviltrout" };
 
     await visit(TOPIC_URL);
     await click(`${PANEL}__settings`);
-    assert
-      .dom(`${SETTINGS}__form [name="author_group_id"] option`)
-      .exists({ count: 2 }, "only groups made on the site are offered");
-    await formKit(`${SETTINGS}__form`).field("author_group_id").select(50);
+    const author = selectKit(`${SETTINGS}__form .email-group-user-chooser`);
+    assert.strictEqual(
+      author.header().value(),
+      "eviltrout",
+      "the article's writer is the author to begin"
+    );
+    await author.expand();
+    await author.deselectItemByValue("eviltrout");
+    await author.fillInFilter("tea");
+    await author.selectRowByValue("team");
     await click(`${SETTINGS}__save`);
 
-    assert.strictEqual(savedGroupId, "50", "the chosen group is saved");
+    assert.strictEqual(
+      searched.include_groups,
+      "true",
+      "the search covers groups as well as people"
+    );
+    assert.strictEqual(
+      searched.blog_author_groups,
+      "true",
+      "the search leaves automatic groups out"
+    );
+    assert.strictEqual(savedAuthor, "team", "the author is saved by name");
   });
 
   test("shows the path a draft would get as it changes type", async function (assert) {

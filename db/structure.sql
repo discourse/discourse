@@ -2437,6 +2437,7 @@ CREATE TABLE public.blog_publications (
     co_author_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     page boolean DEFAULT false NOT NULL,
     blog_id bigint NOT NULL,
+    author_user_id integer,
     author_group_id integer
 );
 

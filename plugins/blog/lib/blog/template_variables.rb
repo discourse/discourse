@@ -40,7 +40,7 @@ module ::Blog
             ArticleVariables.new(
               publication,
               preview_token: @preview_token,
-              co_author_users:,
+              credited_users:,
               author_groups:,
               visible_tags:,
             ).summary(index:)
@@ -140,10 +140,10 @@ module ::Blog
       @author.bio_cooked.presence if Guardian.new.can_see_group?(@author)
     end
 
-    # One query for every card's co-authors.
-    def co_author_users
-      @co_author_users ||=
-        User.where(id: @publications.flat_map { _1.article.co_author_ids }).index_by(&:id)
+    # One query for every card's chosen author and co-authors.
+    def credited_users
+      @credited_users ||=
+        User.where(id: @publications.flat_map { _1.article.credited_user_ids }).index_by(&:id)
     end
 
     # One query for every card's author group.

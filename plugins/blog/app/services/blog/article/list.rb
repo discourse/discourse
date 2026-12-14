@@ -71,8 +71,11 @@ class Blog::Article::List
     elsif author
       publications = publications.where(<<~SQL, id: author.id)
         :id = ANY(blog_publications.co_author_ids) OR (
-          topics.user_id = :id AND NOT EXISTS (
+          NOT EXISTS (
             SELECT 1 FROM groups WHERE groups.id = blog_publications.author_group_id
+          ) AND :id = COALESCE(
+            (SELECT users.id FROM users WHERE users.id = blog_publications.author_user_id),
+            topics.user_id
           )
         )
       SQL

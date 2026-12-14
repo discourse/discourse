@@ -208,6 +208,32 @@ RSpec.describe Blog::Article::List do
       end
     end
 
+    context "when the chosen author of someone else's article is requested" do
+      fab!(:ada, :user)
+
+      let(:params) { { author_username: ada.username } }
+
+      before { newer_publication.update_columns(author_user_id: ada.id) }
+
+      it "lists the article on their page" do
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when the owner of an article credited to someone else is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_user_id: Fabricate(:user).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
     context "when searching" do
       let(:params) { { query: "NEEDLE" } }
 
