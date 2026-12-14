@@ -1238,6 +1238,10 @@ export default class SelectEngine {
       "DSelect: an action option runs its `onSelect` when picked; it can't be selected as a value.",
       !option?.action
     );
+    // Production builds strip the assertion.
+    if (option?.action) {
+      return;
+    }
     this.#selectionUpdates.handleIntent(origin);
     if (this.#args.locked) {
       return;

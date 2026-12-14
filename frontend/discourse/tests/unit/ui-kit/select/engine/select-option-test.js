@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { getDebugFunction, setDebugFunction } from "@ember/debug";
 import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -518,6 +519,16 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     );
     assert.deepEqual(calls, [], "select does not run the callback");
     assert.deepEqual(changes, [], "select does not emit the action's id");
+
+    // Production builds have no assertions.
+    const original = getDebugFunction("assert");
+    setDebugFunction("assert", () => {});
+    try {
+      engine.control.select(action);
+    } finally {
+      setDebugFunction("assert", original);
+    }
+    assert.deepEqual(changes, [], "nor does it without the assertion");
     engine.control.select(action.with({ onSelect: null }));
     assert.strictEqual(
       changes[0][0],
