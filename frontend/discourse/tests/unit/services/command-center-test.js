@@ -6,6 +6,7 @@ import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
 } from "discourse/lib/command-center/registry";
+import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
@@ -41,7 +42,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import I18n from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 function makeItem(id, label, group, extra = {}) {
   return { id, label, group, ...extra };
@@ -201,6 +202,25 @@ module("Unit | Service | command-center", function (hooks) {
           item.id === "nav:extra:custom-nav" && item.url === "/custom-tab"
       ),
       "includes extra registered nav bar items"
+    );
+    assert.true(
+      getSyncItems({ query: "", context })
+        .filter((item) => item.group === "navigation")
+        .every((item) => item.subtitle === undefined),
+      "omits subtitles from navigation items"
+    );
+    assert.strictEqual(
+      matchesFor("custom tab").find(
+        (item) => item.id === "nav:extra:custom-nav"
+      )?.subtitle,
+      undefined,
+      "omits subtitle from extra nav bar items"
+    );
+    assert.strictEqual(
+      matchesFor("everything").find((item) => item.id === "sidebar:Everything")
+        ?.subtitle,
+      undefined,
+      "omits subtitle from sidebar navigation items"
     );
     assert.true(
       matchesFor("support").some(
@@ -2381,5 +2401,352 @@ module("Unit | Service | command-center", function (hooks) {
         delete I18n.translations.en_GB;
       }
     }
+  });
+
+  test("surfaces prioritized composer actions and executes popup menu options when composer is open", async function (assert) {
+    const closedItems = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      closedItems.some((item) => item.group === "composer"),
+      "omits composer actions when composer is closed"
+    );
+
+    const realComposer = this.owner.lookup("service:composer");
+    const leafActionSpy = sinon.spy();
+    const subActionSpy = sinon.spy();
+
+    withPluginApi((api) => {
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-details",
+        translatedLabel: "Insert custom details",
+        icon: "caret-right",
+        shortcut: "alt+d",
+        condition: true,
+        action: leafActionSpy,
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "hidden-opt",
+        translatedLabel: "Hidden option",
+        condition: false,
+        action: () => {},
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-sub",
+        translatedLabel: "Custom submenu",
+        icon: ({ state }) => (state?.inWrap ? "check" : "folder"),
+        condition: true,
+        submenu: [
+          {
+            name: "sub-leaf",
+            translatedTitle: "Sub leaf title",
+            condition: true,
+            action: subActionSpy,
+          },
+        ],
+      });
+    });
+
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "fullscreen",
+    });
+
+    try {
+      const storeToolbarState = sinon.spy();
+      const onPopupMenuAction = sinon.spy((option, event) => {
+        if (typeof option.action === "function") {
+          option.action(event);
+        }
+      });
+      const togglePreview = sinon.spy();
+      const toggleFullscreen = sinon.spy();
+      const toolbarEvent = {
+        state: { inWrap: true },
+        selected: { start: 0, end: 0, value: "" },
+        getText: () => "hello",
+      };
+
+      const composerContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: toolbarEvent }),
+        composer: {
+          model: realComposer.model,
+          allowPreview: true,
+          allowUpload: false,
+          popupMenuOptions: realComposer.popupMenuOptions,
+          createToolbarEvent: () => null,
+          storeToolbarState,
+          onPopupMenuAction,
+          togglePreview,
+          toggleFullscreen,
+        },
+      };
+
+      const emptyGroups = groupItems(
+        getSyncItems({ query: "", context: composerContext })
+      );
+      assert.strictEqual(
+        emptyGroups[0]?.key,
+        "composer",
+        "places composer group first ahead of navigation and actions"
+      );
+
+      const detailsItems = getSyncItems({
+        query: "custom details",
+        context: composerContext,
+      });
+      const customDetailsItem = detailsItems.find(
+        (item) => item.id === "composer:popup:custom-details"
+      );
+      assert.strictEqual(
+        customDetailsItem?.shortcut,
+        "mod+alt+d",
+        "prepends mod+ to popup menu option shortcuts to match DEditor bindings"
+      );
+
+      const hiddenItems = getSyncItems({
+        query: "hidden option",
+        context: composerContext,
+      });
+      assert.false(
+        hiddenItems.some((item) => item.id === "composer:popup:hidden-opt"),
+        "excludes popup menu options whose condition is false"
+      );
+
+      const submenuItem = getSyncItems({
+        query: "custom submenu",
+        context: composerContext,
+      }).find((item) => item.id === "composer:popup:custom-sub");
+      assert.strictEqual(
+        submenuItem?.icon,
+        "check",
+        "resolves function-based popup icons using toolbar state"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.id,
+        "composer:popup:sub-leaf",
+        "maps submenu entries into command center children"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.label,
+        "Sub leaf title",
+        "falls back to translatedTitle when popup label is omitted"
+      );
+
+      const insertLinkItem = getSyncItems({
+        query: "insert link",
+        context: composerContext,
+      }).find((item) => item.id === "composer:insert-link");
+      assert.strictEqual(
+        insertLinkItem?.shortcut,
+        "mod+k",
+        "exposes composer insert-link action with mod+k shortcut"
+      );
+      assert.true(
+        getSyncItems({
+          query: "add a link to a topic",
+          context: composerContext,
+        }).some((item) => item.id === "composer:insert-link"),
+        "matches composer insert-link action when searching for adding a topic link"
+      );
+
+      await executeItem(customDetailsItem, composerContext);
+      assert.true(
+        storeToolbarState.calledOnceWithExactly(toolbarEvent),
+        "stores snapshotted toolbar state before running popup action"
+      );
+      assert.true(
+        onPopupMenuAction.calledOnce,
+        "dispatches popup action through composer service"
+      );
+      assert.strictEqual(
+        onPopupMenuAction.firstCall.args[1],
+        toolbarEvent,
+        "passes snapshotted toolbarEvent even when createToolbarEvent returns null"
+      );
+      assert.true(
+        leafActionSpy.calledOnceWithExactly(toolbarEvent),
+        "invokes custom popup option action with snapshotted toolbarEvent"
+      );
+    } finally {
+      realComposer.set("model", null);
+      clearPopupMenuOptions();
+    }
+  });
+
+  test("hides editor-dependent composer actions when no editor is registered", async function (assert) {
+    const realComposer = this.owner.lookup("service:composer");
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "open",
+    });
+
+    const existingUploader = document.getElementById("file-uploader");
+    let tempUploader = null;
+    if (!existingUploader) {
+      tempUploader = document.createElement("input");
+      tempUploader.id = "file-uploader";
+      tempUploader.type = "file";
+      document.body.appendChild(tempUploader);
+    }
+
+    try {
+      const noEditorComposer = {
+        model: realComposer.model,
+        allowPreview: true,
+        allowUpload: true,
+        popupMenuOptions: realComposer.popupMenuOptions,
+        createToolbarEvent: () => null,
+        togglePreview: () => {},
+        toggleFullscreen: () => {},
+      };
+
+      const noEditorContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: null }),
+        composer: noEditorComposer,
+      };
+
+      const noEditorIds = getSyncItems({
+        query: "",
+        context: noEditorContext,
+      }).map((item) => item.id);
+
+      assert.false(
+        noEditorIds.includes("composer:insert-link"),
+        "hides insert-link on empty query when no editor is registered"
+      );
+      assert.false(
+        noEditorIds.some((id) => id.startsWith("composer:popup:")),
+        "hides popup menu options on empty query when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "insert table", context: noEditorContext }).some(
+          (item) => item.id === "composer:popup:toggle-spreadsheet"
+        ),
+        "hides insert-table search match when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "upload file", context: noEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "hides upload-file search match when no editor is registered"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-preview"),
+        "keeps toggle-preview available without an editor"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-fullscreen"),
+        "keeps toggle-fullscreen available without an editor"
+      );
+
+      const withEditorContext = {
+        ...buildContext(this.owner, {
+          composerToolbarEvent: {
+            state: {},
+            selected: { start: 0, end: 0, value: "" },
+            getText: () => "",
+          },
+        }),
+        composer: noEditorComposer,
+      };
+
+      assert.true(
+        getSyncItems({
+          query: "insert table",
+          context: withEditorContext,
+        }).some((item) => item.id === "composer:popup:toggle-spreadsheet"),
+        "includes insert-table when an editor is registered"
+      );
+      assert.true(
+        getSyncItems({ query: "upload file", context: withEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "includes upload-file when an editor is registered"
+      );
+    } finally {
+      realComposer.set("model", null);
+      tempUploader?.remove();
+    }
+  });
+
+  test("keeps Recent heading distinct from plugin groupLabel and preserves core group labels", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "chat-like-recents-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          ...Array.from({ length: 6 }, (_, index) =>
+            makeItem(
+              `chat:channel:${index + 1}`,
+              `Channel ${index + 1}`,
+              "chat",
+              {
+                url: `/chat/c/channel-${index + 1}/${index + 1}`,
+                groupLabel: "Chat",
+                prioritized: true,
+              }
+            )
+          ),
+          makeItem("chat:channel:7", "Overflow Channel", "chat", {
+            url: "/chat/c/overflow/7",
+            groupLabel: "Chat",
+          }),
+        ];
+      },
+    });
+
+    await executeItem(
+      {
+        id: "chat:channel:7",
+        label: "Overflow Channel",
+        url: "/chat/c/overflow/7",
+        group: "chat",
+        groupLabel: "Chat",
+      },
+      { owner: this.owner }
+    );
+
+    const emptyResults = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    const recentItem = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "chat:channel:7"
+    );
+    assert.strictEqual(
+      recentItem?.groupLabel,
+      undefined,
+      "clears plugin groupLabel when promoting a live item into recent"
+    );
+
+    const grouped = groupItems(emptyResults);
+    const recentGroup = grouped.find((group) => group.key === "recent");
+    const chatGroup = grouped.find((group) => group.key === "chat");
+    assert.strictEqual(
+      chatGroup?.label,
+      "Chat",
+      "keeps plugin label on the chat group"
+    );
+    assert.strictEqual(
+      recentGroup?.label,
+      i18n("command_center.groups.recent"),
+      "uses the Recent group heading instead of duplicating Chat"
+    );
+
+    const coreLabelOverride = groupItems([
+      makeItem("nav:override", "Latest", "navigation", {
+        url: "/latest",
+        groupLabel: "Wrong Heading",
+      }),
+    ]);
+    assert.strictEqual(
+      coreLabelOverride[0]?.label,
+      i18n("command_center.groups.navigation"),
+      "ignores custom groupLabel overrides on core groups"
+    );
   });
 });
