@@ -2190,6 +2190,15 @@ RSpec.describe CategoriesController do
         expect(child.category_groups).to be_empty
       end
 
+      it "rejects a malformed access_group_id with a 400 and creates nothing" do
+        %w[12abc 1.9 0 -1].each do |bad|
+          expect { post url, params: params.merge(access_group_id: bad) }.not_to change {
+            Category.count
+          }
+          expect(response.status).to eq(400)
+        end
+      end
+
       it "ignores extra permission, ownership and setting fields" do
         post url,
              params:

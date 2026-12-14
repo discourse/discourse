@@ -141,6 +141,21 @@ acceptance("Create private subcategory", function (needs) {
     assert.strictEqual(createRequests().length, 0);
   });
 
+  test("blocks submit and shows the error when the parent reload fails", async function (assert) {
+    allowCreation();
+    pretender.get("/c/1/show.json", () =>
+      response(500, { errors: ["Parent reload failed"] })
+    );
+
+    await visit("/c/bug");
+    await click(BUTTON);
+
+    assert.dom(`${MODAL}__error`).includesText("Parent reload failed");
+    assert.dom(`${MODAL}__no-groups`).doesNotExist();
+    assert.dom(`${MODAL} .form-kit__button.btn-primary`).isDisabled();
+    assert.strictEqual(createRequests().length, 0);
+  });
+
   test("shows the server error and keeps the form open", async function (assert) {
     allowCreation();
     stubShow([]);

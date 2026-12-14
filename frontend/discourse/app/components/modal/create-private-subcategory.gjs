@@ -18,6 +18,7 @@ export default class CreatePrivateSubcategory extends Component {
   @tracked accessGroups = null;
   @tracked restrictedParent = false;
   @tracked error = null;
+  @tracked loadFailed = false;
 
   constructor() {
     super(...arguments);
@@ -29,7 +30,13 @@ export default class CreatePrivateSubcategory extends Component {
   }
 
   get noEligibleGroups() {
-    return this.restrictedParent && !this.accessGroups?.length;
+    return (
+      !this.loadFailed && this.restrictedParent && !this.accessGroups?.length
+    );
+  }
+
+  get submitDisabled() {
+    return this.loadFailed || this.noEligibleGroups;
   }
 
   get title() {
@@ -73,6 +80,7 @@ export default class CreatePrivateSubcategory extends Component {
       this.accessGroups = result.category.restricted_child_access_groups ?? [];
     } catch (e) {
       this.accessGroups = [];
+      this.loadFailed = true;
       this.error = extractError(
         e,
         i18n("category.create_private_subcategory.error")
@@ -156,7 +164,7 @@ export default class CreatePrivateSubcategory extends Component {
 
             <form.Actions>
               <form.Submit
-                @disabled={{this.noEligibleGroups}}
+                @disabled={{this.submitDisabled}}
                 @label="category.create_private_subcategory.submit"
               />
               <DModalCancel @close={{@closeModal}} />

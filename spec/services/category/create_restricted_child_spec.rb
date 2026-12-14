@@ -39,6 +39,14 @@ RSpec.describe Category::CreateRestrictedChild do
     context "with a cascading manage grant on the parent" do
       before { grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces) }
 
+      it "treats a blank access group as omitted" do
+        [nil, ""].each_with_index do |blank, i|
+          params[:access_group_id] = blank
+          params[:name] = "Blank group #{i}"
+          expect(described_class.call(params:, guardian:)).to run_successfully
+        end
+      end
+
       it "creates a restricted child with no ordinary members" do
         expect { expect(result).to run_successfully }.to change { Category.count }.by(
           1,
@@ -152,6 +160,43 @@ RSpec.describe Category::CreateRestrictedChild do
         expect(Guardian.new(other_user).can_see_category?(child)).to eq(false)
       end
 
+      it "rejects malformed group ids as an invalid contract without creating anything" do
+        ["12abc", "1.9", "0", "-3", " 7", "7 ", "0x10", "99999999999", "1e2", "[1]"].each do |bad|
+          params[:access_group_id] = bad
+          expect {
+            expect(described_class.call(params:, guardian:)).to fail_a_contract
+          }.not_to change { Category.count }
+        end
+      end
+
+      it "accepts a numeric string" do
+        params[:access_group_id] = group.id.to_s
+        expect(result).to run_successfully
+      end
+
+      it "publishes the category only after the outer commit, and never on rollback" do
+        order = []
+        allow(MessageBus).to receive(:publish).and_wrap_original do |original, channel, *rest|
+          order << :publish if channel == "/categories"
+          original.call(channel, *rest)
+        end
+
+        ActiveRecord::Base.transaction do
+          expect(described_class.call(params:, guardian:)).to run_successfully
+          order << :before_commit
+        end
+        expect(order).to eq(%i[before_commit publish])
+
+        order.clear
+        params[:name] = "Rolled back space"
+        ActiveRecord::Base.transaction do
+          described_class.call(params:, guardian:)
+          raise ActiveRecord::Rollback
+        end
+        expect(order).to be_empty
+        expect(Category.where(name: "Rolled back space")).to be_empty
+      end
+
       it "denies a group the parent does not grant" do
         params[:access_group_id] = Fabricate(:group).id
         expect { expect(result).to fail_a_policy(:access_group_selectable) }.not_to change {
@@ -165,12 +210,11 @@ RSpec.describe Category::CreateRestrictedChild do
       end
 
       it "rejects everyone and trust level 0" do
-        %i[everyone trust_level_0].each do |auto|
-          params[:access_group_id] = Group::AUTO_GROUPS[auto]
-          expect(described_class.call(params:, guardian:)).to fail_a_policy(
-            :access_group_selectable,
-          )
-        end
+        params[:access_group_id] = Group::AUTO_GROUPS[:everyone]
+        expect(described_class.call(params:, guardian:)).to fail_a_contract
+
+        params[:access_group_id] = Group::AUTO_GROUPS[:trust_level_0]
+        expect(described_class.call(params:, guardian:)).to fail_a_policy(:access_group_selectable)
       end
 
       it "rejects a group the actor cannot see" do

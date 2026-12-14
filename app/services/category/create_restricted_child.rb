@@ -13,15 +13,31 @@ class Category::CreateRestrictedChild
   include Service::Base
 
   PRIVACY_BREAKING_GROUP_IDS = Categories::RestrictedChildAccessGroups::PRIVACY_BREAKING_GROUP_IDS
+  PG_INTEGER_MAX = 2_147_483_647
 
   params do
     attribute :parent_category_id, :integer
     attribute :name, :string
     attribute :description, :string
-    attribute :access_group_id, :integer
+    # Kept as a string so malformed input is rejected instead of being
+    # silently truncated by integer casting.
+    attribute :access_group_id, :string
 
     validates :parent_category_id, :name, presence: true
     validates :description, length: { maximum: CategoryCreator::MAX_DESCRIPTION_LENGTH }
+    validate :access_group_id_is_positive_integer
+
+    def selected_group_id
+      access_group_id.presence&.to_i
+    end
+
+    private
+
+    def access_group_id_is_positive_integer
+      return if access_group_id.nil? || access_group_id.empty?
+      return if access_group_id.match?(/\A[1-9]\d{0,9}\z/) && access_group_id.to_i <= PG_INTEGER_MAX
+      errors.add(:access_group_id, :invalid)
+    end
   end
 
   model :parent_category
@@ -46,11 +62,11 @@ class Category::CreateRestrictedChild
   end
 
   def access_group_selectable(guardian:, parent_category:, params:)
-    return true if params.access_group_id.blank?
+    return true if params.selected_group_id.nil?
     Categories::RestrictedChildAccessGroups.selectable?(
       guardian,
       parent_category,
-      params.access_group_id,
+      params.selected_group_id,
     )
   end
 
@@ -66,13 +82,17 @@ class Category::CreateRestrictedChild
         parent_category: parent_category,
         user: guardian.user,
       )
-    category.set_permissions(child_permissions(parent_category, params.access_group_id))
+    category.set_permissions(child_permissions(parent_category, params.selected_group_id))
+    # Published only once the outermost transaction commits, so a rollback
+    # never announces the category.
+    category.skip_publish = true
     fail!(category.errors.full_messages.to_sentence) if !category.save
+    DB.after_commit { Category.find_by(id: category.id)&.publish_category }
     context[:category] = category
   end
 
   def child_permissions(parent_category, access_group_id)
-    return {} if access_group_id.blank?
+    return {} if access_group_id.nil?
     { access_group_id => parent_permission_type(parent_category, access_group_id) }
   end
 
