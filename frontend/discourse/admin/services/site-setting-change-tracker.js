@@ -1,11 +1,14 @@
 import { tracked } from "@glimmer/tracking";
 import { trackedSet } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
+import "discourse/admin/lib/setting-field-types";
+import { apiKeyIpConfirmation } from "discourse/admin/lib/api-key-ip-confirmation";
 import { DEFAULT_TEXT_SIZES } from "discourse/admin/lib/constants";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { interfaceLanguageOptions } from "discourse/lib/content-localization";
+import { resolveSettingFieldType } from "discourse/lib/setting-field-registry";
 import { i18n } from "discourse-i18n";
 import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-default-categories.gjs";
 
@@ -58,8 +61,28 @@ export default class SiteSettingChangeTracker extends Service {
     this.dirtySiteSettings.delete(setting);
   }
 
+  validateSettings(settings) {
+    let valid = true;
+
+    for (const setting of settings) {
+      const { validate } = resolveSettingFieldType(setting.definition);
+      if (validate) {
+        setting.validationMessage = validate(setting.pendingValue);
+        if (setting.validationMessage) {
+          valid = false;
+        }
+      }
+    }
+
+    return valid;
+  }
+
   async save() {
     const params = {};
+
+    if (!this.validateSettings(this.dirtySiteSettings)) {
+      return;
+    }
 
     this.#startSaving();
 
@@ -119,7 +142,10 @@ export default class SiteSettingChangeTracker extends Service {
   }
 
   discard() {
-    this.dirtySiteSettings.forEach((setting) => setting.rollback());
+    this.dirtySiteSettings.forEach((setting) => {
+      setting.rollback();
+      setting.validationMessage = null;
+    });
     this.dirtySiteSettings.clear();
   }
 
@@ -146,28 +172,28 @@ export default class SiteSettingChangeTracker extends Service {
       }
     }
 
+    const prefix = "admin.site_settings.requires_confirmation_messages";
+    const message =
+      settingKey === "api_key_default_allowed_ips"
+        ? await apiKeyIpConfirmation(pendingValue)
+        : i18n(`${prefix}.${settingKey}.prompt`, {
+            translatedFallback: i18n(`${prefix}.default.prompt`),
+          });
+
+    if (message === null) {
+      return true;
+    }
+
     return new Promise((resolve) => {
       // Fallback is needed in case the setting does not have a custom confirmation
       // prompt/confirm defined.
       this.dialog.alert({
-        message: i18n(
-          `admin.site_settings.requires_confirmation_messages.${settingKey}.prompt`,
-          {
-            translatedFallback: i18n(
-              "admin.site_settings.requires_confirmation_messages.default.prompt"
-            ),
-          }
-        ),
+        message,
         buttons: [
           {
-            label: i18n(
-              `admin.site_settings.requires_confirmation_messages.${settingKey}.confirm`,
-              {
-                translatedFallback: i18n(
-                  "admin.site_settings.requires_confirmation_messages.default.confirm"
-                ),
-              }
-            ),
+            label: i18n(`${prefix}.${settingKey}.confirm`, {
+              translatedFallback: i18n(`${prefix}.default.confirm`),
+            }),
             class: "btn-primary",
             action: () => resolve(true),
           },

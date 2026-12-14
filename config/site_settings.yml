@@ -4627,7 +4627,8 @@ api:
   api_key_default_allowed_ips:
     default: "0.0.0.0/0|::/0"
     type: list
-    list_type: compact
+    list_type: ip_address
+    area: "api_keys"
     requires_confirmation: "simple"
     validator: "IpListSettingValidator"
 

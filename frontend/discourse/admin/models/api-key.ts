@@ -44,13 +44,15 @@ export interface ApiKeyFields {
   api_key_scopes?: ApiKeyScope[];
   username?: string | null;
   scopes?: (ApiKeyScopeSelection | undefined)[] | null;
+  /** Effective IP access on index rows, without exposing the addresses. */
+  ip_access?: "any" | "restricted" | "blocked";
   /** IP/CIDR entries, plus "default" when the key includes the site-wide list. Empty denies all. */
   allowed_ips?: string[];
   /** Server-derived site-wide default allowlist; read-only, admin responses only. */
   default_allowed_ips?: string[];
   /** Server-derived: some stored entries failed the inet cast; key denies all. */
   allowed_ips_invalid?: boolean;
-  /** Server-derived: the site-wide default is set but unparseable; inheriting keys deny all. */
+  /** Server-derived: the site-wide default is set but unparseable; it contributes no addresses. */
   default_allowed_ips_invalid?: boolean;
   _user?: AdminUser | null;
   _created_by?: AdminUser | null;

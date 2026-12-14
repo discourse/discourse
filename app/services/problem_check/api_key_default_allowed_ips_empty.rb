@@ -8,18 +8,16 @@ class ProblemCheck::ApiKeyDefaultAllowedIpsEmpty < ProblemCheck
 
   def call
     return no_problem if ApiKey.default_allowed_ips.present?
-    return no_problem if affected_key_count == 0
 
-    problem
-  end
+    counts = ApiKey.default_ip_key_counts
+    return no_problem if counts[:total].zero?
 
-  private
-
-  def affected_key_count
-    @affected_key_count ||= ApiKey.active.where(allowed_ips_include_default: true).count
-  end
-
-  def translation_data
-    { count: affected_key_count }
+    key =
+      if counts[:visible].zero?
+        "dashboard.problem.api_key_default_allowed_ips_empty_hidden"
+      elsif counts[:visible] < counts[:total]
+        "dashboard.problem.api_key_default_allowed_ips_empty_mixed"
+      end
+    problem(override_key: key, override_data: { count: counts[:total] })
   end
 end

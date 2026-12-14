@@ -506,6 +506,10 @@ export default class SiteSettingComponent extends Component {
       return;
     }
 
+    if (!this.siteSettingChangeTracker.validateSettings(dirtySettings)) {
+      return;
+    }
+
     for (const setting of dirtySettings) {
       if (!setting.requiresConfirmation) {
         continue;
@@ -586,6 +590,10 @@ export default class SiteSettingComponent extends Component {
     }
 
     this.buffered.set("value", wireValue);
+
+    if (this.setting.validationMessage) {
+      this.siteSettingChangeTracker.validateSettings([this.setting]);
+    }
 
     if (isSettingValueTrue(wireValue)) {
       this.adminSiteSettingStore.reveal(this.setting.setting);

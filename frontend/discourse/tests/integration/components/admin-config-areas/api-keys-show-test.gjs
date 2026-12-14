@@ -2,242 +2,233 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ApiKeysShow from "discourse/admin/components/admin-config-areas/api-keys-show";
+import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+import { i18n } from "discourse-i18n";
 
 const ROW = ".api-key-show__allowed-ips-row";
-
-function apiKeyFixture(overrides = {}) {
-  return {
-    truncatedKey: "abcd ...",
-    description: "my key",
-    user: null,
-    created_at: "2026-12-01T00:00:00Z",
-    updated_at: "2026-12-01T00:00:00Z",
-    last_used_at: null,
-    revoked_at: null,
-    api_key_scopes: [],
-    allowed_ips: ["default"],
-    default_allowed_ips: ["0.0.0.0/0", "::/0"],
-    allowed_ips_invalid: false,
-    default_allowed_ips_invalid: false,
-    save: sinon.stub().resolves(),
-    ...overrides,
-  };
-}
-
-async function startEditing() {
-  await click(`${ROW} .controls .btn`);
-}
-
-async function saveAllowedIps(value) {
-  await startEditing();
-  await fillIn(`${ROW} input[name='allowed_ips']`, value);
-  await click(`${ROW} .controls .btn`);
-}
+const EDIT = `${ROW} .api-key-show__ip-access .btn`;
+const SAVE = `${ROW} button[type='submit']`;
+const WARNING = `${ROW} .api-key-ip-summary__warning`;
+const ADDRESS = `${ROW} [data-name='ipAddresses'] input`;
 
 module(
   "Integration | Component | AdminConfigAreas | ApiKeysShow",
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("shows the key's ACL and what the default token expands to", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: ["2001:db8:42::/64", "default"],
-        default_allowed_ips: ["192.0.2.0/24"],
-      });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-
-      assert
-        .dom(`${ROW} .api-key-show__allowed-ips`)
-        .hasText("2001:db8:42::/64, default");
-      assert
-        .dom(`${ROW} .api-key-show__default-allowed-ips`)
-        .hasText("Site-wide default: 192.0.2.0/24");
-      assert.dom(`${ROW} .api-key-show__default-allowed-ips-link`).exists();
-    });
-
-    test("omits the site-wide default when the key does not include it", async function (assert) {
-      this.apiKey = apiKeyFixture({ allowed_ips: ["192.0.2.1"] });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-
-      assert.dom(`${ROW} .api-key-show__allowed-ips`).hasText("192.0.2.1");
-      assert.dom(`${ROW} .api-key-show__default-allowed-ips`).doesNotExist();
-      assert
-        .dom(`${ROW} .api-key-show__default-allowed-ips-link`)
-        .doesNotExist();
-    });
-
-    test("warns that an empty ACL denies all requests", async function (assert) {
-      this.apiKey = apiKeyFixture({ allowed_ips: [] });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-
-      assert
-        .dom(`${ROW} .api-key-show__allowed-ips.--invalid`)
-        .includesText("denies all requests");
-    });
-
-    test("warns that a key relying only on an empty default denies all requests", async function (assert) {
-      this.apiKey = apiKeyFixture({
+    hooks.beforeEach(function () {
+      this.payloads = [];
+      this.key = {
+        id: 34,
+        truncated_key: "abcd",
+        description: "Metrics",
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+        api_key_scopes: [],
         allowed_ips: ["default"],
-        default_allowed_ips: [],
+        default_allowed_ips: ["0.0.0.0/0", "::/0"],
+        allowed_ips_invalid: false,
+        default_allowed_ips_invalid: false,
+      };
+      this.renderKey = async (attrs = {}) => {
+        Object.assign(this.key, attrs);
+        const key = this.owner
+          .lookup("service:store")
+          .createRecord("api-key", this.key);
+        await render(<template><ApiKeysShow @apiKey={{key}} /></template>);
+      };
+      pretender.put("/admin/api/keys/34", (request) => {
+        const { key } = JSON.parse(request.requestBody);
+        this.payloads.push(key);
+        return response({
+          key: {
+            ...this.key,
+            ...key,
+            allowed_ips_invalid: false,
+            ...this.serverValues,
+          },
+        });
       });
+    });
 
+    test("summarizes how inherited ranges affect the key's own addresses", async function (assert) {
+      const emptyDefaults = [];
       await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
+        <template>
+          <ApiKeyIpSummary
+            class="combined"
+            @defaults={{array "::/0"}}
+            @entries={{array "0.0.0.0/0" "default"}}
+          />
+          <ApiKeyIpSummary
+            class="invalid-default"
+            @defaultInvalid={{true}}
+            @defaults={{emptyDefaults}}
+            @entries={{array "192.0.2.1" "default"}}
+          />
+        </template>
       );
 
       assert
-        .dom(`${ROW} .api-key-show__default-allowed-ips.--invalid`)
-        .includesText("this key denies all requests");
+        .dom(".combined .api-key-ip-summary__own")
+        .hasText("0.0.0.0/0", "shows the key's range");
+      assert
+        .dom(".combined .api-key-ip-summary__default")
+        .includesText("::/0", "shows the inherited range");
+      assert
+        .dom(".combined .api-key-ip-summary__link")
+        .hasAttribute(
+          "href",
+          /filter=api_key_default_allowed_ips/,
+          "links to the default setting"
+        );
+      assert
+        .dom(".combined .api-key-ip-summary__warning")
+        .includesText(i18n("admin.api.ip.combined_any"), "allows all IPs");
+      assert
+        .dom(".invalid-default .api-key-ip-summary__warning")
+        .includesText(
+          i18n("admin.api.ip.default_invalid_own_only"),
+          "only key IPs work"
+        );
     });
 
-    test("warns that an empty default leaves only the key's own addresses", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: ["192.0.2.1", "default"],
-        default_allowed_ips: [],
-        default_allowed_ips_invalid: true,
+    test("renders the normalized server response immediately and reopens with those values", async function (assert) {
+      await this.renderKey();
+      await click(EDIT);
+      assert.dom(SAVE).isDisabled("unchanged policy cannot be saved");
+      await formKit().field("ipMode").select("only");
+      await fillIn(ADDRESS, "192.0.2.41/24");
+      this.serverValues = { allowed_ips: ["192.0.2.0/24"] };
+      await click(SAVE);
+      assert.deepEqual(
+        this.payloads,
+        [{ allowed_ips: ["192.0.2.41/24"] }],
+        "sends the edit"
+      );
+      assert
+        .dom(`${ROW} .api-key-ip-summary`)
+        .hasText("192.0.2.0/24", "shows the saved range instead of stale data");
+      await click(EDIT);
+      assert.dom(`${ROW} select`).hasValue("only", "reopens in the saved mode");
+      assert
+        .dom(ROW)
+        .includesText("192.0.2.0/24", "preloads the normalized address");
+    });
+
+    test("warns if adding addresses to an open default will not restrict access", async function (assert) {
+      await this.renderKey();
+      await click(EDIT);
+      await formKit().field("ipMode").select("extend");
+      assert
+        .dom(WARNING)
+        .includesText(
+          i18n("admin.api.ip.unrestricted_default"),
+          "warns before saving"
+        );
+      await fillIn(ADDRESS, "192.0.2.41");
+      await click(SAVE);
+      assert.deepEqual(
+        this.payloads[0].allowed_ips,
+        ["192.0.2.41", "default"],
+        "keeps both sources"
+      );
+    });
+
+    test("previews and confirms a reset to a restricted default", async function (assert) {
+      await this.renderKey({
+        allowed_ips: ["192.0.2.1"],
+        default_allowed_ips: ["2001:db8::/32"],
       });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
+      const confirm = sinon
+        .stub(this.owner.lookup("service:dialog"), "confirm")
+        .resolves(false);
+      await click(EDIT);
+      await formKit().field("ipMode").select("site");
+      assert.dom(ROW).includesText("2001:db8::/32", "previews the default");
+      await click(SAVE);
+      assert.strictEqual(
+        confirm.firstCall.args[0].message,
+        i18n("admin.api.ip.confirm_site"),
+        "confirms inheritance"
       );
+      assert.strictEqual(this.payloads.length, 0, "cancel preserves the key");
+    });
 
+    test("requires a deliberate, confirmed block and respects cancellation", async function (assert) {
+      await this.renderKey({ allowed_ips: ["192.0.2.1"] });
+      const confirm = sinon.stub(
+        this.owner.lookup("service:dialog"),
+        "confirm"
+      );
+      confirm.onFirstCall().resolves(false);
+      confirm.onSecondCall().resolves(true);
+      await click(EDIT);
+      await formKit().field("ipMode").select("block");
+      await click(SAVE);
+      assert.strictEqual(
+        confirm.firstCall.args[0].message,
+        i18n("admin.api.ip.confirm_blocked"),
+        "confirms loss of access"
+      );
+      assert.strictEqual(this.payloads.length, 0, "cancel keeps the old rule");
+      await click(SAVE);
+      assert.deepEqual(
+        this.payloads,
+        [{ allowed_ips: [] }],
+        "explicit block clears the list"
+      );
       assert
-        .dom(`${ROW} .api-key-show__default-allowed-ips.--invalid`)
-        .includesText("only accepts requests from its own addresses");
+        .dom(WARNING)
+        .includesText(
+          i18n("admin.api.ip.blocked"),
+          "shows the blocked state immediately"
+        );
     });
 
-    test("warns when stored entries failed to cast", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: ["192.0.2.1", "default"],
-        allowed_ips_invalid: true,
-      });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-
-      assert
-        .dom(`${ROW} .api-key-show__allowed-ips.--invalid`)
-        .includesText("denies all requests until corrected");
-      assert.dom(`${ROW} .api-key-show__default-allowed-ips`).doesNotExist();
-    });
-
-    test("editing preloads the ACL and explains the format", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: ["192.0.2.1", "default"],
-      });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-      await startEditing();
-
-      assert
-        .dom(`${ROW} input[name='allowed_ips']`)
-        .hasValue("192.0.2.1, default");
-      assert
-        .dom(`${ROW} .api-key-show__allowed-ips-help`)
-        .includesText('Add "default"');
-      assert.dom(`${ROW} .api-key-show__reset-allowed-ips`).doesNotExist();
-    });
-
-    test("saves parsed entries including the default token", async function (assert) {
-      this.apiKey = apiKeyFixture();
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-      await saveAllowedIps(
-        "192.0.2.1, 198.51.100.0/24 | 2001:db8::/32 default"
-      );
-
-      assert.true(
-        this.apiKey.save.calledOnceWith({
-          allowed_ips: [
-            "192.0.2.1",
-            "198.51.100.0/24",
-            "2001:db8::/32",
-            "default",
-          ],
-        })
-      );
-      assert.dom(`${ROW} input[name='allowed_ips']`).doesNotExist();
-    });
-
-    test("saving blank sends an empty ACL", async function (assert) {
-      this.apiKey = apiKeyFixture({ allowed_ips: ["192.0.2.1"] });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-      await saveAllowedIps(" ,, | ");
-
-      assert.true(this.apiKey.save.calledOnceWith({ allowed_ips: [] }));
-    });
-
-    test("keeps the invalid-entries warning visible while editing", async function (assert) {
-      this.apiKey = apiKeyFixture({
+    test("does not silently activate a malformed key and previews its reset", async function (assert) {
+      await this.renderKey({
         allowed_ips: ["192.0.2.1"],
         allowed_ips_invalid: true,
       });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-      await startEditing();
-
-      assert.dom(`${ROW} input[name='allowed_ips']`).hasValue("192.0.2.1");
+      const confirm = sinon
+        .stub(this.owner.lookup("service:dialog"), "confirm")
+        .resolves(true);
       assert
-        .dom(`${ROW} .api-key-show__allowed-ips.--invalid`)
-        .includesText("denies all requests until corrected");
+        .dom(WARNING)
+        .includesText(
+          i18n("admin.api.ip.invalid"),
+          "invalid lists deny access"
+        );
+      await click(EDIT);
       assert
-        .dom(`${ROW} .api-key-show__allowed-ips-help`)
-        .includesText("reset it");
-    });
-
-    test("saving an unchanged invalid list sends no update", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: ["192.0.2.1"],
-        allowed_ips_invalid: true,
-      });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
-      );
-      await startEditing();
-      await click(`${ROW} .controls .btn`);
-
-      assert.true(this.apiKey.save.notCalled, "does not save");
+        .dom(ROW)
+        .includesText(i18n("admin.api.ip.repair"), "keeps the warning visible");
       assert
-        .dom(`${ROW} .api-key-show__allowed-ips.--invalid`)
-        .includesText("denies all requests until corrected");
-    });
-
-    test("an invalid list can be reset to the site-wide default", async function (assert) {
-      this.apiKey = apiKeyFixture({
-        allowed_ips: [],
-        allowed_ips_invalid: true,
-      });
-
-      await render(
-        <template><ApiKeysShow @apiKey={{this.apiKey}} /></template>
+        .dom(SAVE)
+        .isDisabled("the valid subset alone cannot be saved unchanged");
+      await formKit().field("ipMode").select("site");
+      assert
+        .dom(ROW)
+        .includesText(
+          i18n("admin.api.ip.any"),
+          "previews the unrestricted default"
+        );
+      await click(SAVE);
+      assert.strictEqual(
+        confirm.firstCall.args[0].message,
+        i18n("admin.api.ip.confirm_any"),
+        "confirms unrestricted access"
       );
-      await startEditing();
-      await click(`${ROW} .api-key-show__reset-allowed-ips`);
-
-      assert.true(
-        this.apiKey.save.calledOnceWith({ allowed_ips: ["default"] })
+      assert.deepEqual(
+        this.payloads,
+        [{ allowed_ips: ["default"] }],
+        "resets a malformed list"
       );
+      assert.dom(WARNING).doesNotExist("clears the warning");
     });
   }
 );

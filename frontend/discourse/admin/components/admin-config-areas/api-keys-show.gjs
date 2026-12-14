@@ -6,60 +6,38 @@ import { action, get } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFormRow from "discourse/admin/components/admin-form-row";
+import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
+import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
 import {
-  DEFAULT_ALLOWED_IPS_TOKEN,
-  parseIpList,
+  allowedIpsFor,
+  ipAccess,
+  ipFormData,
 } from "discourse/admin/lib/api-key-ips";
 import {
   formatApiKeyExpiry,
   handleApiKeyError,
 } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
+import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { deepEqual } from "discourse/lib/object";
 import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasApiKeysShow extends Component {
+  @service dialog;
   @service modal;
   @service router;
+  @service toasts;
 
   @tracked editingDescription = false;
-  @tracked editingAllowedIps = false;
+  @tracked ipForm = null;
 
   newDescription = "";
-  newAllowedIps = "";
-  #initialAllowedIps = "";
-
-  get allowedIpsText() {
-    return (this.args.apiKey.allowed_ips || []).join(", ");
-  }
-
-  get allowedIpsEmpty() {
-    return !this.args.apiKey.allowed_ips?.length;
-  }
-
-  get includesDefaultAllowedIps() {
-    return (
-      !this.editingAllowedIps &&
-      !this.args.apiKey.allowed_ips_invalid &&
-      (this.args.apiKey.allowed_ips || []).includes(DEFAULT_ALLOWED_IPS_TOKEN)
-    );
-  }
-
-  get hasOwnAllowedIps() {
-    return (this.args.apiKey.allowed_ips || []).some(
-      (entry) => entry !== DEFAULT_ALLOWED_IPS_TOKEN
-    );
-  }
-
-  // An unparseable default reaches the client as an empty list.
-  get defaultAllowedIpsText() {
-    return (this.args.apiKey.default_allowed_ips || []).join(", ");
-  }
 
   @action
   async revokeKey(key) {
@@ -118,40 +96,59 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   }
 
   @action
-  toggleEditAllowedIps() {
-    this.editingAllowedIps = !this.editingAllowedIps;
-    this.newAllowedIps = (this.args.apiKey.allowed_ips || []).join(", ");
-    this.#initialAllowedIps = this.newAllowedIps;
+  editIpAccess() {
+    const key = this.args.apiKey;
+    this.ipForm = ipFormData(key.allowed_ips, key.allowed_ips_invalid);
   }
 
   @action
-  async saveAllowedIps() {
-    // The prefill drops uncastable entries, so saving it unchanged could turn
-    // a deny-all key into one that allows the surviving entries.
-    if (this.newAllowedIps === this.#initialAllowedIps) {
-      this.editingAllowedIps = false;
+  cancelIpEdit() {
+    this.ipForm = null;
+  }
+
+  @action
+  isIpAccessUnchanged(data) {
+    return (
+      data.ipMode === this.ipForm.ipMode &&
+      deepEqual(allowedIpsFor(data), allowedIpsFor(this.ipForm))
+    );
+  }
+
+  @action
+  async saveIpAccess(data) {
+    if (this.isIpAccessUnchanged(data)) {
       return;
     }
 
-    await this.#saveAllowedIps(parseIpList(this.newAllowedIps));
-  }
+    const key = this.args.apiKey;
+    const access = ipAccess(data, key.default_allowed_ips);
+    const previous = key.allowed_ips_invalid
+      ? "blocked"
+      : ipAccess(this.ipForm, key.default_allowed_ips);
+    let confirmation;
+    if (access === "blocked" || (access === "any" && previous !== "any")) {
+      confirmation = access;
+    } else if (data.ipMode === "site" && this.ipForm.ipAddresses.length) {
+      confirmation = "site";
+    }
+    if (confirmation) {
+      const confirmed = await this.dialog.confirm({
+        message: i18n(`admin.api.ip.confirm_${confirmation}`),
+        confirmButtonLabel: `admin.api.ip.save_${confirmation}`,
+        confirmButtonClass: "btn-danger",
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
 
-  @action
-  async resetAllowedIps() {
-    await this.#saveAllowedIps([DEFAULT_ALLOWED_IPS_TOKEN]);
-  }
-
-  @action
-  setNewAllowedIps(event) {
-    this.newAllowedIps = event.currentTarget.value;
-  }
-
-  async #saveAllowedIps(allowedIps) {
     try {
-      // RestModel#update applies the server-normalized entries from the
-      // response, including refreshed default_allowed_ips.
-      await this.args.apiKey.save({ allowed_ips: allowedIps });
-      this.editingAllowedIps = false;
+      await key.save({ allowed_ips: allowedIpsFor(data) });
+      this.cancelIpEdit();
+      this.toasts.success({
+        duration: "short",
+        data: { message: i18n("admin.api.ip.saved") },
+      });
     } catch (error) {
       popupAjaxError(error);
     }
@@ -242,93 +239,51 @@ export default class AdminConfigAreasApiKeysShow extends Component {
 
       <AdminFormRow
         class="api-key-show__allowed-ips-row"
-        @label="admin.api.allowed_ips"
+        @label="admin.api.ip.title"
       >
-        {{#if this.editingAllowedIps}}
-          <Input
-            name="allowed_ips"
-            placeholder={{i18n "admin.api.allowed_ips_placeholder"}}
-            @value={{this.newAllowedIps}}
-            {{on "input" this.setNewAllowedIps}}
-          />
-          {{#if @apiKey.allowed_ips_invalid}}
-            <div class="api-key-show__allowed-ips --invalid">
-              {{i18n "admin.api.allowed_ips_invalid"}}
-            </div>
-            <div class="api-key-show__allowed-ips-help">
-              {{i18n "admin.api.allowed_ips_repair_help"}}
-            </div>
-          {{else}}
-            <div class="api-key-show__allowed-ips-help">
-              {{i18n "admin.api.allowed_ips_help"}}
-            </div>
-          {{/if}}
-        {{else if @apiKey.allowed_ips_invalid}}
-          <span class="api-key-show__allowed-ips --invalid">
-            {{i18n "admin.api.allowed_ips_invalid"}}
-          </span>
-        {{else if this.allowedIpsEmpty}}
-          <span class="api-key-show__allowed-ips --invalid">
-            {{i18n "admin.api.allowed_ips_empty"}}
-          </span>
-        {{else}}
-          <span class="api-key-show__allowed-ips">{{this.allowedIpsText}}</span>
-        {{/if}}
-
-        {{#if this.includesDefaultAllowedIps}}
-          {{#if this.defaultAllowedIpsText}}
-            <span class="api-key-show__default-allowed-ips">
-              {{i18n
-                "admin.api.default_allowed_ips"
-                ips=this.defaultAllowedIpsText
-              }}
-            </span>
-          {{else if this.hasOwnAllowedIps}}
-            <span class="api-key-show__default-allowed-ips --invalid">
-              {{i18n "admin.api.default_allowed_ips_blocks_default"}}
-            </span>
-          {{else}}
-            <span class="api-key-show__default-allowed-ips --invalid">
-              {{i18n "admin.api.default_allowed_ips_blocks_all"}}
-            </span>
-          {{/if}}
-          <LinkTo
-            class="api-key-show__default-allowed-ips-link"
-            @model="all_results"
-            @query={{hash filter="api_key_default_allowed_ips"}}
-            @route="adminSiteSettingsCategory"
+        {{#if this.ipForm}}
+          <Form
+            class="api-key-show__ip-form"
+            @commitOnSubmit={{false}}
+            @data={{this.ipForm}}
+            @onSubmit={{this.saveIpAccess}}
+            as |form data|
           >
-            {{i18n "admin.api.edit_default_allowed_ips"}}
-          </LinkTo>
-        {{/if}}
-
-        <div class="controls">
-          {{#if this.editingAllowedIps}}
-            <DButton
-              class="btn-default"
-              @action={{this.saveAllowedIps}}
-              @label="admin.api_keys.save"
+            <ApiKeyIpFields
+              @data={{data}}
+              @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
+              @defaults={{@apiKey.default_allowed_ips}}
+              @editing={{true}}
+              @form={{form}}
+              @invalid={{@apiKey.allowed_ips_invalid}}
             />
-            <DButton
-              class="btn-default"
-              @action={{this.toggleEditAllowedIps}}
-              @label="admin.api_keys.cancel"
-            />
-            {{#if @apiKey.allowed_ips_invalid}}
-              <DButton
-                class="btn-default api-key-show__reset-allowed-ips"
-                @action={{this.resetAllowedIps}}
-                @label="admin.api.reset_allowed_ips"
+            <form.Actions>
+              <form.Submit
+                @disabled={{this.isIpAccessUnchanged data}}
+                @label="admin.api_keys.save"
               />
-            {{/if}}
-          {{else}}
+              <form.Button
+                class="btn-default"
+                @action={{this.cancelIpEdit}}
+                @label="admin.api_keys.cancel"
+              />
+            </form.Actions>
+          </Form>
+        {{else}}
+          <div class="api-key-show__ip-access">
+            <ApiKeyIpSummary
+              @defaultInvalid={{@apiKey.default_allowed_ips_invalid}}
+              @defaults={{@apiKey.default_allowed_ips}}
+              @entries={{@apiKey.allowed_ips}}
+              @invalid={{@apiKey.allowed_ips_invalid}}
+            />
             <DButton
               class="btn-default"
-              @action={{this.toggleEditAllowedIps}}
+              @action={{this.editIpAccess}}
               @label="admin.api_keys.edit"
             />
-          {{/if}}
-        </div>
+          </div>
+        {{/if}}
       </AdminFormRow>
 
       <AdminFormRow @label="admin.api.revoked">

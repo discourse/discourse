@@ -2,12 +2,10 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
-import {
-  DEFAULT_ALLOWED_IPS_TOKEN,
-  parseIpList,
-} from "discourse/admin/lib/api-key-ips";
+import { allowedIpsFor, ipFormData } from "discourse/admin/lib/api-key-ips";
 import {
   buildScopesFormData,
   loadApiKeyScopes,
@@ -46,10 +44,13 @@ function expiryDescription(expiry) {
 }
 
 export default class AdminConfigAreasApiKeysNew extends Component {
+  @service dialog;
   @service router;
   @service store;
 
   @tracked loadingScopes = false;
+  @tracked defaultAllowedIps = [];
+  @tracked defaultAllowedIpsInvalid = false;
 
   /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
   @tracked scopes = null;
@@ -87,7 +88,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       scopes: buildScopesFormData(this.scopes),
       expiry: "six_months",
       expires_at: null,
-      allowed_ips: DEFAULT_ALLOWED_IPS_TOKEN,
+      ...ipFormData(),
     };
   }
 
@@ -103,15 +104,6 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     } else {
       removeError("expires_at");
     }
-
-    if (parseIpList(data.allowed_ips).length === 0) {
-      addError("allowed_ips", {
-        title: i18n("admin.api.allowed_ips"),
-        message: i18n("admin.api.allowed_ips_required"),
-      });
-    } else {
-      removeError("allowed_ips");
-    }
   }
 
   @action
@@ -121,13 +113,22 @@ export default class AdminConfigAreasApiKeysNew extends Component {
 
   @action
   async save(data) {
+    if (data.ipMode === "site" && !this.defaultAllowedIps.length) {
+      const confirmed = await this.dialog.confirm({
+        message: i18n("admin.api.ip.confirm_create_blocked"),
+        confirmButtonLabel: "admin.api.ip.create_blocked",
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+
     const payload = {
       description: data.description,
       scope_mode: data.scope_mode,
       expires_at: this.#expiresAt(data),
+      allowed_ips: allowedIpsFor(data),
     };
-
-    payload.allowed_ips = parseIpList(data.allowed_ips);
 
     const scopes = scopesPayload(
       data.scope_mode,
@@ -165,9 +166,11 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   async #loadScopes() {
     try {
       this.loadingScopes = true;
-      const { globalScopes, scopes } = await loadApiKeyScopes();
-      this.globalScopes = globalScopes;
-      this.scopes = scopes;
+      const result = await loadApiKeyScopes();
+      this.globalScopes = result.globalScopes;
+      this.scopes = result.scopes;
+      this.defaultAllowedIps = result.defaultAllowedIps;
+      this.defaultAllowedIpsInvalid = result.defaultAllowedIpsInvalid;
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -296,18 +299,12 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   </form.Alert>
                 {{/if}}
 
-                <form.Field
-                  @description={{i18n "admin.api.allowed_ips_help"}}
-                  @format="large"
-                  @name="allowed_ips"
-                  @title={{i18n "admin.api.allowed_ips"}}
-                  @type="input"
-                  as |field|
-                >
-                  <field.Control
-                    placeholder={{i18n "admin.api.allowed_ips_placeholder"}}
-                  />
-                </form.Field>
+                <ApiKeyIpFields
+                  @data={{transientData}}
+                  @defaultInvalid={{this.defaultAllowedIpsInvalid}}
+                  @defaults={{this.defaultAllowedIps}}
+                  @form={{form}}
+                />
 
                 <form.Actions>
                   <form.Submit class="save" @label="admin.api_keys.save" />

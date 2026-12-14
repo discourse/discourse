@@ -8,6 +8,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import SiteSettingComponent from "discourse/admin/components/site-setting";
 import ThemeSiteSettingEditor from "discourse/admin/components/theme-site-setting-editor";
 import ThemeTranslation from "discourse/admin/components/theme-translation";
@@ -1610,6 +1611,92 @@ module(
       assert
         .dom("[data-setting='child_value']")
         .hasNoClass("disabled-by-dependency");
+    });
+  }
+);
+
+module(
+  "Integration | Component | SiteSetting | ip_address list type",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(async function () {
+      const setting = SiteSetting.create({
+        setting: "api_key_default_allowed_ips",
+        value: "0.0.0.0/0|::/0",
+        default: "0.0.0.0/0|::/0",
+        type: "list",
+        list_type: "ip_address",
+        requires_confirmation: "simple",
+      });
+      this.body = captureSave(setting.setting);
+      pretender.get("/admin/api/keys.json", () =>
+        response({ total_keys_using_default: 2 })
+      );
+      this.alert = sinon
+        .stub(this.owner.lookup("service:dialog"), "alert")
+        .callsFake(({ buttons }) => buttons[0].action());
+      await render(
+        <template>
+          <SiteSettingComponent @setting={{setting}} />
+          <AdminSiteSettingsChangesBanner />
+        </template>
+      );
+    });
+
+    test("validates before saving the row and confirms the corrected draft", async function (assert) {
+      await fillIn(".ip-address-list__input", "default");
+      await click(".setting-controls__ok");
+
+      assert.false(this.alert.called, "skips confirmation");
+      assert.dom(".ip-address-list__error").doesNotExist("no duplicate error");
+      assert.dom(".validation-error:not(.hidden)").hasText(
+        i18n("admin.site_settings.ip_address_list.invalid_entry", {
+          entry: "default",
+        }),
+        "identifies the offending entry"
+      );
+
+      await fillIn(".ip-address-list__input", "198.51.100.0/24");
+      assert
+        .dom(".validation-error:not(.hidden)")
+        .doesNotExist("clears the error on correction");
+      await click(".setting-controls__ok");
+      assert.true(this.alert.calledOnce, "asks before saving");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "0.0.0.0/0|::/0|198.51.100.0/24",
+        "saves the pending address without Enter"
+      );
+    });
+
+    test("allows saving an empty list after confirmation", async function (assert) {
+      await click(".ip-address-list__remove");
+      await click(".ip-address-list__remove");
+      await click(".setting-controls__ok");
+
+      assert.true(this.alert.calledOnce, "asks before clearing the list");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "",
+        "saves an empty wire string"
+      );
+    });
+
+    test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {
+      await fillIn(".ip-address-list__input", "bogus");
+      await click(".d-floating-control-bar .btn-primary");
+      assert.false(this.alert.called, "skips confirmation");
+      assert.dom(".validation-error:not(.hidden)").includesText("bogus");
+      await click(".setting-controls__cancel");
+
+      assert.dom(".ip-address-list__input").hasValue("", "clears the draft");
+      assert
+        .dom(".ip-address-list__item")
+        .exists({ count: 2 }, "restores saved entries");
+      assert
+        .dom(".validation-error:not(.hidden)")
+        .doesNotExist("clears the validation error");
     });
   }
 );

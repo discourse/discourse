@@ -10,6 +10,7 @@ class ApiKey < ActiveRecord::Base
 
   scope :active,
         -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
+  scope :using_default_ips, -> { active.where(allowed_ips_include_default: true) }
   scope :revoked, -> { where.not(revoked_at: nil) }
   scope :with_key, ->(key) { where(key_hash: ApiKey.hash_key(key)) }
 
@@ -22,6 +23,7 @@ class ApiKey < ActiveRecord::Base
   enum :scope_mode, %i[global read_only granular].freeze
 
   after_initialize :generate_key
+  after_commit :refresh_empty_default_problem_check
 
   def generate_key
     if !key_hash
@@ -118,42 +120,44 @@ class ApiKey < ActiveRecord::Base
   DEFAULT_ALLOWED_IPS_TOKEN = "default"
   INVALID_DEFAULT_WARNING_INTERVAL = 5.minutes
   MAX_ALLOWED_IPS = IpListSettingValidator::DEFAULT_MAX_ENTRIES
-  PARSED_DEFAULT_ALLOWED_IPS = Concurrent::Map.new
+
+  # Hidden keys are affected by setting changes but never appear in the index.
+  def self.default_ip_key_counts
+    counts = using_default_ips.group(:hidden).count
+    { total: counts.values.sum, visible: counts.fetch(false, 0) }
+  end
 
   # Unparseable entries are dropped. An empty default allows nothing.
   def self.default_allowed_ips
     parsed_default_allowed_ips.ips
   end
 
-  # True when the default has entries but none of them parse, which can only
-  # happen when the setting is written around its validator.
+  def self.formatted_default_allowed_ips
+    default_allowed_ips.map { |ip| format_ip(ip) }
+  end
+
   def self.default_allowed_ips_invalid?
     parsed_default_allowed_ips.invalid
   end
 
-  # Memoized per site and invalidated when the raw value changes, so the
-  # setting is not re-parsed on every API request.
+  # IPAddr#== ignores the prefix, so compare prefixes explicitly.
+  def self.ips_allow_any?(ips)
+    ips.any? { |ip| ip.ipv4? && ip.prefix == 0 } && ips.any? { |ip| ip.ipv6? && ip.prefix == 0 }
+  end
+
   def self.parsed_default_allowed_ips
     raw = SiteSetting.api_key_default_allowed_ips
-    db = RailsMultisite::ConnectionManagement.current_db
-    cached = PARSED_DEFAULT_ALLOWED_IPS[db]
+    cache = SiteSetting.parsed_settings_cache
+    cached = cache[:api_key_default_allowed_ips]
     return cached if cached&.raw == raw
 
-    entries = raw.split(IpListSettingValidator::SEPARATOR).map(&:strip).reject(&:empty?)
-    ips =
-      entries.filter_map do |entry|
-        IPAddr.new(entry) if !entry.include?("%")
-      rescue IPAddr::Error
-        nil
-      end
-    PARSED_DEFAULT_ALLOWED_IPS[db] = DefaultAllowedIps.new(
+    entries = IpListSettingValidator.entries(raw)
+    ips = entries.filter_map { |entry| IpListSettingValidator.parse(entry) }.uniq
+    cache[:api_key_default_allowed_ips] = DefaultAllowedIps.new(
       raw: raw.dup.freeze,
       ips: ips.freeze,
       invalid: entries.any? && ips.empty?,
-      # IPAddr#== ignores the prefix, so compare prefixes explicitly.
-      allows_any:
-        ips.any? { |ip| ip.ipv4? && ip.prefix == 0 } &&
-          ips.any? { |ip| ip.ipv6? && ip.prefix == 0 },
+      allows_any: ips_allow_any?(ips),
     )
   end
 
@@ -175,38 +179,42 @@ class ApiKey < ActiveRecord::Base
     # Logging is best-effort; the caller still denies the request.
   end
 
-  # IPAddr#to_s drops the mask and Discourse's to_cidr_s patch assumes IPv4,
-  # so format explicitly: bare address for full-host prefixes, "addr/prefix"
-  # for ranges (including IPv6 /32, whose mask length alone looks "host-only").
+  # IPAddr#to_s loses the prefix, and to_cidr_s treats IPv6 /32 as a host.
   def self.format_ip(ip)
-    host_only = ip.prefix >= (ip.ipv4? ? 32 : 128)
-    host_only ? ip.to_s : "#{ip}/#{ip.prefix}"
+    ip.prefix == (ip.ipv4? ? 32 : 128) ? ip.to_s : "#{ip}/#{ip.prefix}"
   end
 
-  # allowed_ips predates the "default" token and, set alone, has always meant
-  # "only these addresses"; keep that for callers that don't say otherwise.
+  def self.format_acl(ips, include_default, invalid: nil)
+    entries = Array(ips).filter_map { |ip| ip.is_a?(IPAddr) ? format_ip(ip) : invalid }
+    entries << DEFAULT_ALLOWED_IPS_TOKEN if include_default
+    entries
+  end
+
   def allowed_ips=(value)
     super
-    self[:allowed_ips_include_default] = false if value.present? && !@include_default_assigned
+    # A list assigned on its own has always meant only these addresses.
+    if value.present? && !allowed_ips_include_default_came_from_user?
+      self.allowed_ips_include_default = false
+    end
+
+    # Array#== uses IPAddr#==, which ignores CIDR prefixes. eql? includes them.
+    unless allowed_ips_changed? || allowed_ips_in_database.eql?(allowed_ips)
+      allowed_ips_will_change!
+    end
   end
 
-  def allowed_ips_include_default=(value)
-    @include_default_assigned = true
-    super
-  end
-
-  # True when any stored entry failed the inet cast (pre-validation writes);
-  # such keys deny every request.
   def allowed_ips_invalid?
     allowed_ips.present? && allowed_ips.any? { |ip| !ip.is_a?(IPAddr) }
   end
 
-  # The key's ACL as admins read and write it: its own entries, plus the
-  # "default" token when it includes the site-wide list.
   def allowed_ips_acl
-    entries = Array(allowed_ips).filter_map { |ip| self.class.format_ip(ip) if ip.is_a?(IPAddr) }
-    entries << DEFAULT_ALLOWED_IPS_TOKEN if allowed_ips_include_default
-    entries
+    self.class.format_acl(allowed_ips, allowed_ips_include_default)
+  end
+
+  def ip_access
+    ips = effective_allowed_ips
+    return "any" if ips == :any || self.class.ips_allow_any?(ips)
+    ips.empty? ? "blocked" : "restricted"
   end
 
   def request_allowed?(env)
@@ -232,20 +240,20 @@ class ApiKey < ActiveRecord::Base
 
   private
 
-  # The ACL is the key's own entries plus, when it includes the "default"
-  # token, the site-wide list. An empty ACL allows nothing. Fails closed when
-  # the key holds an uncastable entry or the default has no parseable entry.
-  def ip_allowed?(env)
-    return false if allowed_ips_invalid?
+  def effective_allowed_ips
+    return [] if allowed_ips_invalid?
+    return Array(allowed_ips) unless allowed_ips_include_default
 
-    ips = Array(allowed_ips)
-    if allowed_ips_include_default
-      default = self.class.parsed_default_allowed_ips
-      self.class.warn_invalid_default if default.invalid
-      # Skips resolving the client IP for the out-of-the-box "any" default.
-      return true if default.allows_any
-      ips += default.ips
-    end
+    default = self.class.parsed_default_allowed_ips
+    self.class.warn_invalid_default if default.invalid
+    # Avoid resolving the client IP for the out-of-the-box default.
+    return :any if default.allows_any
+    allowed_ips.present? ? allowed_ips + default.ips : default.ips
+  end
+
+  def ip_allowed?(env)
+    ips = effective_allowed_ips
+    return true if ips == :any
     return false if ips.empty?
 
     client = client_ip(env)
@@ -263,12 +271,9 @@ class ApiKey < ActiveRecord::Base
     nil
   end
 
-  # Guards new writes only; legacy rows with uncastable entries must stay
-  # updatable (notably revocable) until an admin repairs the list. Zone ids
-  # cast to IPAddr in Ruby but cannot be stored in a Postgres inet column.
+  # Legacy invalid keys must remain revocable until an admin repairs the list.
   def allowed_ips_are_valid
-    return if !attribute_changed?("allowed_ips")
-    return if allowed_ips.nil?
+    return unless allowed_ips_changed? && allowed_ips
 
     if allowed_ips.size > MAX_ALLOWED_IPS
       errors.add(:allowed_ips, :too_many, count: MAX_ALLOWED_IPS)
@@ -318,6 +323,16 @@ class ApiKey < ActiveRecord::Base
   def valid_read_only_scope?
     api_key_scopes.size == 1 && api_key_scopes.first.resource == "global" &&
       api_key_scopes.first.action == "read"
+  end
+
+  def refresh_empty_default_problem_check
+    return if self.class.default_allowed_ips.present?
+    unless saved_change_to_allowed_ips_include_default?
+      return unless allowed_ips_include_default
+      return unless destroyed? || saved_changes.keys.intersect?(%w[id revoked_at expires_at hidden])
+    end
+
+    ProblemCheck::ApiKeyDefaultAllowedIpsEmpty.new.run
   end
 end
 

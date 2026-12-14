@@ -16,120 +16,34 @@ RSpec.describe "api keys" do
   end
 
   describe "source IP allowlists" do
-    it "denies requests the site default would allow when the key does not include it" do
-      SiteSetting.api_key_default_allowed_ips = "9.9.9.9"
-      key = Fabricate(:api_key, user:, allowed_ips: %w[1.2.3.4])
+    fab!(:restricted_key, refind: false) do
+      Fabricate(:api_key, user: Fabricate(:user), allowed_ips: %w[192.0.2.1])
+    end
 
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "9.9.9.9",
-          }
+    def get_session(peer, forwarded_for: nil)
+      headers = { HTTP_API_KEY: restricted_key.key }
+      headers[:HTTP_X_FORWARDED_FOR] = forwarded_for if forwarded_for
+      get "/session/current.json", headers:, env: { "REMOTE_ADDR" => peer }
+    end
 
+    it "authenticates only clients on the key's allowlist" do
+      get_session("203.0.113.9")
       expect(response.status).to eq(403)
       expect(response.parsed_body["error_type"]).to eq("invalid_access")
-    end
 
-    it "applies the site-wide default to keys without their own allowed_ips" do
-      SiteSetting.api_key_default_allowed_ips = "9.9.9.9"
-      key = Fabricate(:api_key, user:)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "1.2.3.4",
-          }
-
-      expect(response.status).to eq(403)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "9.9.9.9",
-          }
-
+      get_session("192.0.2.1")
       expect(response.status).to eq(200)
-    end
-
-    it "allows the site default alongside the key's own entries when it includes default" do
-      SiteSetting.api_key_default_allowed_ips = "9.9.9.9"
-      key = Fabricate(:api_key, user:, allowed_ips: %w[1.2.3.4], allowed_ips_include_default: true)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "9.9.9.9",
-          }
-      expect(response.status).to eq(200)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "1.2.3.4",
-          }
-      expect(response.status).to eq(200)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "5.6.7.8",
-          }
-      expect(response.status).to eq(403)
-    end
-
-    it "denies keys that include an empty site-wide default" do
-      SiteSetting.api_key_default_allowed_ips = ""
-      key = Fabricate(:api_key, user:)
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-          },
-          env: {
-            "REMOTE_ADDR" => "9.9.9.9",
-          }
-
-      expect(response.status).to eq(403)
+      expect(response.parsed_body["current_user"]["id"]).to eq(restricted_key.user_id)
     end
 
     it "ignores X-Forwarded-For from an untrusted peer" do
-      key = Fabricate(:api_key, user:, allowed_ips: %w[192.0.2.1])
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-            HTTP_X_FORWARDED_FOR: "192.0.2.1",
-          },
-          env: {
-            "REMOTE_ADDR" => "203.0.113.9",
-          }
+      get_session("203.0.113.9", forwarded_for: "192.0.2.1")
 
       expect(response.status).to eq(403)
     end
 
     it "uses the client address forwarded by a trusted proxy" do
-      key = Fabricate(:api_key, user:, allowed_ips: %w[192.0.2.1])
-
-      get "/session/current.json",
-          headers: {
-            HTTP_API_KEY: key.key,
-            HTTP_X_FORWARDED_FOR: "198.51.100.7, 192.0.2.1",
-          },
-          env: {
-            "REMOTE_ADDR" => "10.0.0.5",
-          }
+      get_session("10.0.0.5", forwarded_for: "198.51.100.7, 192.0.2.1")
 
       expect(response.status).to eq(200)
     end

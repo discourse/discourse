@@ -29,13 +29,11 @@ class ApiKeySerializer < ApplicationSerializer
   end
 
   # Kept off client site settings (the list is sensitive); exposed only on
-  # this admin-only detail response.
+  # admin-only API key responses.
   def default_allowed_ips
-    ApiKey.default_allowed_ips.map { |ip| ApiKey.format_ip(ip) }
+    ApiKey.formatted_default_allowed_ips
   end
 
-  # A configured default with no parseable entries (written around the
-  # validator) denies every inheriting key.
   def default_allowed_ips_invalid
     ApiKey.default_allowed_ips_invalid?
   end

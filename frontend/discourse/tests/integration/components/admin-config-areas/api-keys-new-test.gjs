@@ -1,5 +1,6 @@
-import { render } from "@ember/test-helpers";
+import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import ApiKeysNew from "discourse/admin/components/admin-config-areas/api-keys-new";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -13,75 +14,75 @@ module(
 
     hooks.beforeEach(function () {
       this.payloads = [];
+      this.defaults = ["0.0.0.0/0", "::/0"];
 
       pretender.get("/admin/api/keys/scopes.json", () =>
         response({
-          scopes: {
-            global: [
-              {
-                scope_id: "global:read",
-                key: "read",
-                name: "read",
-                params: null,
-                urls: [],
-              },
-            ],
-          },
+          default_allowed_ips: this.defaults,
+          scopes: {},
         })
       );
 
       pretender.post("/admin/api/keys", (request) => {
-        this.payloads.push(JSON.parse(request.requestBody));
+        const { key } = JSON.parse(request.requestBody);
+        this.payloads.push(key);
         return response({
-          key: { id: 1, key: "abcdef", truncated_key: "abcd" },
+          key: {
+            ...key,
+            id: 1,
+            key: "abcdef",
+            truncated_key: "abcd",
+            default_allowed_ips: this.defaults,
+          },
         });
       });
     });
 
-    test("shows a placeholder for allowed IPs", async function (assert) {
+    test("sends only the specified ranges, including the last typed address", async function (assert) {
       await render(<template><ApiKeysNew /></template>);
-
       assert
-        .dom("input[name='allowed_ips']")
-        .hasAttribute("placeholder", i18n("admin.api.allowed_ips_placeholder"));
-    });
-
-    test("sends parsed allowed IPs", async function (assert) {
-      await render(<template><ApiKeysNew /></template>);
-
+        .dom("select[name=ipMode]")
+        .hasValue("site", "starts with the default");
       await formKit().field("description").fillIn("restricted");
-      await formKit().field("allowed_ips").fillIn("192.0.2.1, 198.51.100.0/24");
+      await formKit().field("ipMode").select("only");
       await formKit().submit();
-
-      assert.deepEqual(this.payloads[0].key.allowed_ips, [
-        "192.0.2.1",
-        "198.51.100.0/24",
-      ]);
-    });
-
-    test("starts with the default token so new keys follow the site-wide list", async function (assert) {
-      await render(<template><ApiKeysNew /></template>);
-
-      assert.dom("input[name='allowed_ips']").hasValue("default");
-
-      await formKit().field("description").fillIn("inherits default");
+      assert.strictEqual(
+        this.payloads.length,
+        0,
+        "an empty custom list cannot create a key"
+      );
+      await fillIn("[data-name='ipAddresses'] input", "2001:db8::/32");
       await formKit().submit();
-
-      assert.deepEqual(this.payloads[0].key.allowed_ips, ["default"]);
-    });
-
-    test("requires at least one entry instead of creating a key that denies everything", async function (assert) {
-      await render(<template><ApiKeysNew /></template>);
-
-      await formKit().field("description").fillIn("restricted");
-      await formKit().field("allowed_ips").fillIn(" ,, | ");
-      await formKit().submit();
-
+      assert.deepEqual(
+        this.payloads[0].allowed_ips,
+        ["2001:db8::/32"],
+        "sends the range without default"
+      );
       assert
-        .form()
-        .field("allowed_ips")
-        .hasError(i18n("admin.api.allowed_ips_required"));
-      assert.strictEqual(this.payloads.length, 0, "does not create the key");
+        .dom(".generated-api-key__details .api-key-ip-summary")
+        .includesText("2001:db8::/32", "lists the range on the summary");
+    });
+
+    test("allows cancelling creation when the default blocks all requests", async function (assert) {
+      this.defaults = [];
+      const confirm = sinon
+        .stub(this.owner.lookup("service:dialog"), "confirm")
+        .resolves(false);
+      await render(<template><ApiKeysNew /></template>);
+      assert
+        .dom(".api-key-ip-summary__warning")
+        .includesText(
+          i18n("admin.api.ip.default_empty_blocked"),
+          "explains why access is blocked"
+        );
+      await formKit().field("description").fillIn("blocked");
+      await formKit().submit();
+      assert.strictEqual(
+        confirm.firstCall.args[0].message,
+        i18n("admin.api.ip.confirm_create_blocked"),
+        "confirms blocked access"
+      );
+      assert.strictEqual(this.payloads.length, 0, "cancel prevents creation");
     });
   }
 );
