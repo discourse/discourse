@@ -3,6 +3,7 @@
 describe "MCP content access" do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:group)
+  fab!(:moderator)
   fab!(:message) { Fabricate(:private_message_post, user:, recipient: Fabricate(:user)) }
 
   before do
@@ -769,6 +770,20 @@ describe "MCP content access" do
     call_tool("discourse_post_set_deleted", { post_id: reply.id, deleted: false })
     expect(response.status).to eq(200)
     expect(reply.reload.user_deleted).to eq(false)
+  end
+
+  it "refuses to recover a staff-deleted post the caller cannot see" do
+    user.update!(trust_level: TrustLevel[4])
+    topic = Fabricate(:topic, category: Fabricate(:category))
+    Fabricate(:post, topic:, user: moderator, post_number: 1)
+    reply = Fabricate(:post, topic:, user:, post_number: 2)
+    PostDestroyer.new(moderator, reply).destroy
+    authorize
+
+    call_tool("discourse_post_set_deleted", { post_id: reply.id, deleted: false })
+
+    expect(response.status).to eq(403)
+    expect(reply.reload.deleted_at).to be_present
   end
 
   it "excludes private search matches without revealing whether they exist" do
