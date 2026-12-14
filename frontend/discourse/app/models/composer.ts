@@ -105,6 +105,7 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   skipFormTemplate?: boolean;
+  markdownDraftCategoryId?: number;
   formTemplateId?: number;
   formTemplateDraft?: ComposerFormTemplateDraft | null;
   originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
@@ -601,7 +602,8 @@ export default class Composer extends RestModel {
       !this.replyingToTopic &&
       !this.editingPost &&
       this.siteSettings.enable_form_templates &&
-      !this.skipFormTemplate
+      !this.skipFormTemplate &&
+      this.categoryId !== this.markdownDraftCategoryId
     ) {
       return this.category?.form_template_ids;
     }
@@ -1354,6 +1356,13 @@ export default class Composer extends RestModel {
       this.formTemplateData && post.post_number === 1 && this.topic?.canEditTags
         ? serializeTags(this.tags ?? [])
         : null;
+    const formTagsChanged =
+      formTags &&
+      !deepEqual(
+        formTags,
+        serializeTags(this.originalTags ?? this.topic?.tags ?? [])
+      );
+    let formCategoryId: number | undefined;
 
     // Update the topic if we're editing the first post
     if (this.title && post.post_number === 1) {
@@ -1365,6 +1374,17 @@ export default class Composer extends RestModel {
         );
         if (formTags) {
           delete topicProps.tags;
+          // Validate a category move against the replacement tags in the post revision.
+          if (
+            formTagsChanged &&
+            this.categoryId &&
+            this.categoryId !== topic.category_id &&
+            !topic.is_shared_draft &&
+            !topic.isPrivateMessage
+          ) {
+            formCategoryId = this.categoryId;
+            delete topicProps.categoryId;
+          }
         }
         // user clicked "overwrite edits" button
         if (!this.editConflict) {
@@ -1403,14 +1423,11 @@ export default class Composer extends RestModel {
     };
 
     this.serialize(_update_serializer, props);
-    if (
-      formTags &&
-      !deepEqual(
-        formTags,
-        serializeTags(this.originalTags ?? this.topic?.tags ?? [])
-      )
-    ) {
+    if (formTagsChanged) {
       props.form_tags = formTags;
+      if (formCategoryId) {
+        props.category_id = formCategoryId;
+      }
       if (!this.editConflict && this.originalTags) {
         props.original_tags = serializeTags(this.originalTags);
       }
@@ -1447,6 +1464,9 @@ export default class Composer extends RestModel {
     return promise
       .then(() => {
         return post.save(props).then((result) => {
+          if (formCategoryId) {
+            this.topic?.set("category_id", formCategoryId);
+          }
           if (formTags && Array.isArray(result.responseJson?.tags)) {
             this.topic?.set("tags", result.responseJson.tags);
           }
@@ -1790,6 +1810,7 @@ export default class Composer extends RestModel {
       formSubmission: null,
       formTemplateData: null,
       skipFormTemplate: !!opts.skipFormTemplate,
+      markdownDraftCategoryId: undefined,
       formTemplateDraft: opts.formTemplateDraft,
       hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
       originalFormTemplateDraft: opts.originalFormTemplateDraft,
@@ -2001,6 +2022,14 @@ export default class Composer extends RestModel {
       }
 
       await Category.asyncFindById(categoryId).catch(() => {});
+      if (
+        this.creatingTopic &&
+        opts.formTemplateDraft &&
+        !this.activeFormTemplateDraft
+      ) {
+        // Keep the recovered Markdown instead of initializing a replacement form.
+        this.set("markdownDraftCategoryId", categoryId);
+      }
     });
 
     return promise.finally(() => {

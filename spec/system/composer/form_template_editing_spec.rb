@@ -58,18 +58,23 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("description", with: "")
   end
 
-  it "recovers only the rendered text when a category loses its form" do
+  it "recovers only the rendered text when a category replaces its form" do
     form_template.update!(output_template: "Details: {{ answers.description }}")
     visit "/new-topic?category_id=#{category.id}"
     find("input[name='description']").fill_in(with: "A saved draft")
     find("input[name='seats']").fill_in(with: "12345")
     composer.close
     expect(composer).to be_closed
-    category.update!(form_template_ids: [])
+    replacement = Fabricate(:form_template, template: "- id: replacement\n  type: input")
+    category.update!(form_template_ids: [replacement.id])
+    other_category = Fabricate(:category, form_template_ids: [replacement.id])
     drafts_page.visit(user)
     find(".post-list-item .resume-draft").click
     expect(page).to have_css("textarea.d-editor-input")
     expect(find("textarea.d-editor-input").value).to eq("Details: A saved draft")
+
+    composer.switch_category(other_category.name)
+    expect(page).to have_field("replacement")
   end
 
   it "reopens and edits a published form using its saved definition" do
@@ -189,6 +194,49 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_text(I18n.t("edit_conflict"))
     expect(topic.reload.title).to eq("A title changed by another editor")
     expect(topic.tags).to contain_exactly(tag)
+  end
+
+  it "moves the topic with its replacement tags in the form revision" do
+    SiteSetting.tagging_enabled = true
+    old_tag = Fabricate(:tag)
+    new_tag = Fabricate(:tag)
+    destination = Fabricate(:category)
+    destination.allowed_tags = [new_tag.name]
+    destination.save!
+    author = Fabricate(:trust_level_3)
+    sign_in(author)
+    submission =
+      FormTemplate::Submission.from_template(
+        form_template,
+        answers: {
+          "description" => "A sufficiently long description.",
+        },
+      )
+    topic = Fabricate(:topic, user: author, category:, tags: [old_tag])
+    form_post =
+      Fabricate(
+        :post,
+        topic:,
+        user: author,
+        post_number: 1,
+        raw: submission.render,
+        form_data: submission.to_h,
+      )
+    topic_page.visit_topic(topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    find("input[name='seats']").fill_in(with: "12")
+    chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
+    chooser.unselect_by_name(old_tag.name)
+    composer.switch_category(destination.name)
+    chooser.expand
+    chooser.select_row_by_name(new_tag.name)
+    chooser.collapse
+    composer.submit
+    expect(composer).to be_closed
+    page.refresh
+    expect(page).to have_css(".title-wrapper .topic-category", text: destination.name)
+    expect(topic_page).to have_topic_tag(new_tag.name)
+    expect(topic_page).to have_post_content(post_number: 1, content: "12")
   end
 
   it "saves the chooser and its topic tag together" do

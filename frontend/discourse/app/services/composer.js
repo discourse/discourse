@@ -354,6 +354,7 @@ export default class ComposerService extends Service {
     "model.category",
     "model.formSubmission",
     "model.skipFormTemplate",
+    "model.markdownDraftCategoryId",
     "model.action"
   )
   get formTemplateIds() {
