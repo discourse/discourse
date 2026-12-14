@@ -119,15 +119,18 @@ function toPikadayDate(date: DateArg) {
   return day ? moment(day).toDate() : null;
 }
 
-// Lenient format parsing misreads ISO and RFC 2822 dates, so stricter parsers
-// go first.
+// Lenient parsing skips what it can't match (`LL` reads 06/15/2025 as
+// January 6, 2015), so only complete matches count.
 function parseCalendarDate(value: string, format: string) {
   const date = [
-    moment(value, format, true),
+    moment(value, format),
     moment(value, moment.ISO_8601),
     moment(value, moment.RFC_2822),
-    moment(value, format),
-  ].find((candidate) => candidate.isValid());
+    moment(value, "L"),
+  ].find((candidate) => {
+    const { unusedTokens, unusedInput } = candidate.parsingFlags();
+    return candidate.isValid() && !unusedTokens.length && !unusedInput.length;
+  });
 
   return date?.toDate() ?? null;
 }
@@ -186,6 +189,11 @@ export default class DDateInput extends Component<DDateInputSignature> {
     return i18n("dates.placeholder");
   }
 
+  // The first sync would overwrite text typed while the picker loads.
+  get isLoading() {
+    return !this.#picker.value;
+  }
+
   get inputType() {
     return this.useNativePicker ? "date" : "text";
   }
@@ -235,9 +243,6 @@ export default class DDateInput extends Component<DDateInputSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysShort(),
       },
-      // Otherwise Pikaday parses text typed while it loaded and rewrites the
-      // field mid-typing; that text is committed below instead.
-      defaultDate: new Date(),
       parse: (value: string) => parseCalendarDate(value, format),
       // Pikaday's document-wide handler edits the date from keys pressed in
       // the field or anywhere else on the page.
@@ -255,29 +260,52 @@ export default class DDateInput extends Component<DDateInputSignature> {
       onSelect: (date: Date) => this.#handleSelection(date),
     });
 
+    picker.el.addEventListener("keydown", (event) =>
+      handleDayKeyDown(picker, event)
+    );
+
     if (bound) {
+      // Tab leaves the field, so ArrowDown enters the calendar, and Enter,
+      // Space, or Escape returns.
       field.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
           picker.hide();
+        } else if (event.key === "ArrowDown") {
+          event.preventDefault();
+          picker.show();
+          (
+            picker.el.querySelector<HTMLElement>(
+              "td.is-selected > .pika-day"
+            ) ??
+            picker.el.querySelector<HTMLElement>(
+              "td:not(.is-disabled) > .pika-day"
+            )
+          )?.focus();
         }
       });
-    } else {
-      picker.el.addEventListener("keydown", (event) =>
-        handleDayKeyDown(picker, event)
-      );
-    }
 
-    // A field left during loading never reaches Pikaday's change listener;
-    // one still focused commits on blur.
-    if (document.activeElement !== field) {
-      const typed = parseCalendarDate(field.value, format);
+      picker.el.addEventListener("keydown", (event) => {
+        const target = event.target as HTMLElement;
 
-      if (
-        typed &&
-        typed.getTime() !== toPikadayDate(this.args.date)?.getTime()
-      ) {
-        this.#handleSelection(typed);
-      }
+        if (event.key === "Tab") {
+          picker.hide();
+        } else if (["Enter", " ", "Escape"].includes(event.key)) {
+          event.preventDefault();
+
+          if (
+            event.key !== "Escape" &&
+            target.matches("td:not(.is-selected) > .pika-day")
+          ) {
+            // Selects through Pikaday's pointer handler.
+            target.dispatchEvent(
+              new MouseEvent("mousedown", { bubbles: true })
+            );
+          }
+
+          field.focus();
+          picker.hide();
+        }
+      });
     }
 
     return {
@@ -346,6 +374,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         max="9999-12-31"
         name={{@name}}
         placeholder={{this.placeholder}}
+        readonly={{this.isLoading}}
         tabindex={{@tabindex}}
         type={{this.inputType}}
         {{on "input" this.onChangeDate}}

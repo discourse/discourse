@@ -129,7 +129,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .hasAttribute("tabindex", "3");
   });
 
-  test("keeps calendar keys and focus in the field", async function (assert) {
+  test("handles calendar keys and focus", async function (assert) {
     const onChange = sinon.spy();
 
     await render(
@@ -159,14 +159,24 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       document.querySelector(".pika-single").classList.contains("is-hidden")
     );
     assert.dom(".date-picker").isFocused("picking a day keeps focus");
-    assert.deepEqual(
-      onChange.args.map(([date]) => date.format("YYYY-MM-DD")),
-      ["2019-01-10"]
-    );
 
     await click(".date-picker");
     await triggerKeyEvent(".date-picker", "keydown", "Escape");
     assert.dom(".pika-single").hasClass("is-hidden", "Escape closes the popup");
+
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+    assert
+      .dom("td.is-selected > .pika-day")
+      .isFocused("ArrowDown enters the calendar");
+
+    await triggerKeyEvent("td.is-selected > .pika-day", "keydown", "ArrowLeft");
+    await triggerKeyEvent("td.is-selected > .pika-day", "keydown", "Enter");
+    assert.dom(".date-picker").isFocused("Enter returns to the field");
+    assert.dom(".pika-single").hasClass("is-hidden");
+    assert.deepEqual(
+      onChange.args.map(([date]) => date.format("YYYY-MM-DD")),
+      ["2019-01-10", "2019-01-09"]
+    );
   });
 
   test("configures the calendar input", async function (assert) {
@@ -207,12 +217,14 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await fillIn(".date-picker", "2025-03-04");
     await fillIn(".date-picker", "2025-06-15T12:00:00");
     await fillIn(".date-picker", "16 Jun 2025 12:00:00 GMT");
+    await fillIn(".date-picker", "06/17/2025");
     await fillIn(".date-picker", "");
 
     assert.deepEqual(changes, [
       "2025-04-03",
       "2025-06-15",
       "2025-06-16",
+      "2025-06-17",
       undefined,
     ]);
   });
