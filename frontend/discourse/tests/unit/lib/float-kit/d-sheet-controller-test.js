@@ -43,16 +43,22 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     return controller;
   }
 
-  function stubOpeningLayout(controller) {
+  function stubLayout(controller, dimensions = sheetDimensions()) {
     controller.view = document.createElement("div");
     controller.content = document.createElement("div");
     controller.contentWrapper = document.createElement("div");
     controller.scrollContainer = document.createElement("div");
-    const dimensions = sheetDimensions();
     sinon
       .stub(DimensionCalculator.prototype, "calculateDimensions")
       .returns(dimensions);
     return dimensions;
+  }
+
+  function stubResizedLayout(controller, dimensions) {
+    stubLayout(controller, dimensions);
+    controller.detentMarkers = controller.detents.map(() =>
+      fixture().appendChild(document.createElement("div"))
+    );
   }
 
   async function openInstantStepController(frames) {
@@ -351,15 +357,10 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       progressValueAtDetents: [{ exact: 0 }, { exact: 0.6 }, { exact: 0.95 }],
     };
 
-    sinon
-      .stub(DimensionCalculator.prototype, "calculateDimensions")
-      .returns(newDimensions);
+    stubResizedLayout(controller, newDimensions);
     sinon.stub(controller.animationTravel, "recalculateAndTravel");
 
     controller.configure({ swipe: false });
-    controller.view = document.createElement("div");
-    controller.content = document.createElement("div");
-    controller.scrollContainer = document.createElement("div");
     controller.dimensions = {
       content: { travelAxis: { unitless: 100 } },
       exactProgressValueAtDetents: [0, 0.2, 0.55],
@@ -392,12 +393,27 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
+  test("resize waits for a disconnected marker to rejoin the sheet", function (assert) {
+    const controller = openSteppableController();
+    const previous = sheetDimensions([25, 50, 100]);
+    const resized = sheetDimensions([30, 60, 120]);
+    stubResizedLayout(controller, resized);
+    controller.dimensions = previous;
+    const marker = controller.detentMarkers[1];
+
+    marker.remove();
+    controller.recalculateDimensionsFromResize();
+    assert.strictEqual(controller.dimensions, previous);
+
+    fixture().append(marker);
+    controller.recalculateDimensionsFromResize();
+    assert.strictEqual(controller.dimensions, resized);
+  });
+
   test("a resize during a step does not cancel the accepted destination", async function (assert) {
     const frames = stubAnimationFrames();
     const controller = await openInstantStepController(frames);
-    sinon
-      .stub(DimensionCalculator.prototype, "calculateDimensions")
-      .returns(sheetDimensions([30, 60, 120]));
+    stubResizedLayout(controller, sheetDimensions([30, 60, 120]));
     controller.configure({
       onTravelStart: () => controller.recalculateDimensionsFromResize(),
       onTravelEnd: () => assert.step("finished"),
@@ -506,7 +522,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       exitingAnimationSettings: { skip: true },
       swipe: false,
     });
-    stubOpeningLayout(controller);
+    stubLayout(controller);
 
     const first = document.createElement("div");
     const second = document.createElement("div");
@@ -540,7 +556,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         enteringAnimationSettings: { skip: true },
         swipe: false,
       });
-      stubOpeningLayout(controller);
+      stubLayout(controller);
       controller.registerDetentMarker(fixture(), 0);
 
       controller.open();
@@ -578,7 +594,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
 
     const travel = sinon.stub(controller.animationTravel, "animateToDetent");
-    controller.dimensions = stubOpeningLayout(controller);
+    controller.dimensions = stubLayout(controller);
     await animationFrames.settle();
 
     assert.false(

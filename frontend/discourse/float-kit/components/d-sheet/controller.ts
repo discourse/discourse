@@ -221,11 +221,10 @@ export default class Controller {
   #configurationVersionBumpScheduled = false;
   #controlledActiveDetent: number | undefined;
   #defaultActiveDetent: number | undefined;
-  #dimensionRecalculationPending = false;
   #dimensionRecalculationScheduled = false;
   #dimensionsTrack: Track | null = null;
   #openingFallback?: number;
-  #progressBeforeDimensionRecalculation: number | null = null;
+  #pendingResizeProgress: number | null = null;
   #renderConfigurationPending = false;
   #trackDimensionRecalculationScheduled = false;
   #contentPlacement: Placement = "bottom";
@@ -567,6 +566,16 @@ export default class Controller {
     return this.stackingAdapter.isAnimating;
   }
 
+  get #restingProgress() {
+    const progressValues = this.dimensions?.progressValueAtDetents;
+
+    if (!progressValues?.length) {
+      return 0;
+    }
+
+    return progressValues[this.currentSegment[1]]?.exact ?? 1;
+  }
+
   get #animationTrack() {
     if (this.isOpening) {
       return this.animationTravel.trackFor("entering");
@@ -833,19 +842,11 @@ export default class Controller {
   }
 
   calculateDimensionsIfReady() {
-    if (
-      this.#renderConfigurationPending ||
-      !this.session ||
-      !this.view ||
-      !this.content ||
-      !this.scrollContainer ||
-      !this.detents.every((_, index) => this.detentMarkers[index]?.isConnected)
-    ) {
+    if (this.#renderConfigurationPending || !this.session) {
       return;
     }
 
-    if (this.#dimensionRecalculationPending) {
-      this.#dimensionRecalculationPending = false;
+    if (this.#pendingResizeProgress !== null) {
       this.recalculateDimensionsFromResize();
     } else if (!this.dimensions) {
       this.dimensions = this.#calculateDimensions();
@@ -971,19 +972,9 @@ export default class Controller {
   }
 
   setupResizeObserver() {
-    const canRecalculate = () => {
-      return Boolean(
-        this.isPresented &&
-        this.view &&
-        this.content &&
-        this.scrollContainer &&
-        this.dimensions
-      );
-    };
-
     this.observerManager.setupResizeObserver({
       onInitialContentResize: () => {
-        if (canRecalculate()) {
+        if (this.isPresented && this.dimensions) {
           this.recalculateDimensionsFromResize({
             correctScrollPosition: false,
           });
@@ -992,7 +983,7 @@ export default class Controller {
         }
       },
       onResize: () => {
-        if (canRecalculate()) {
+        if (this.isPresented && this.dimensions) {
           this.recalculateDimensionsFromResize();
         }
       },
@@ -1020,23 +1011,24 @@ export default class Controller {
   }
 
   recalculateDimensionsFromResize({ correctScrollPosition = true } = {}) {
-    const previousProgress =
-      this.#progressBeforeDimensionRecalculation ??
-      this.#currentProgressForDimensionRecalculation(this.dimensions);
     const dimensions = this.#calculateDimensions();
+    if (!dimensions) {
+      return;
+    }
+
+    const previousProgress =
+      this.#pendingResizeProgress ?? this.#restingProgress;
     const destinationDetent = this.#closestDetentToProgress(
       previousProgress,
       dimensions
     );
 
-    this.#progressBeforeDimensionRecalculation = null;
+    this.#pendingResizeProgress = null;
     this.dimensions = dimensions;
     this.setSegment([destinationDetent, destinationDetent]);
 
-    if (destinationDetent !== null) {
-      this.lastProcessedProgress =
-        dimensions.exactProgressValueAtDetents[destinationDetent];
-    }
+    this.lastProcessedProgress =
+      dimensions.exactProgressValueAtDetents[destinationDetent];
 
     if (
       correctScrollPosition &&
@@ -1302,8 +1294,7 @@ export default class Controller {
     this.shouldRenderView = true;
     this.currentSegment = [0, 0];
     this.lastProcessedProgress = null;
-    this.#dimensionRecalculationPending = false;
-    this.#progressBeforeDimensionRecalculation = null;
+    this.#pendingResizeProgress = null;
     this.travelProgress = 0;
     this.updateTravelRange(0, 0);
     if (!this.session) {
@@ -1439,24 +1430,17 @@ export default class Controller {
   }
 
   #invalidateDimensions() {
-    const shouldRecalculate =
-      this.dimensions !== null || this.#dimensionRecalculationPending;
-
-    if (this.dimensions && !this.#dimensionRecalculationPending) {
-      this.#progressBeforeDimensionRecalculation =
-        this.#currentProgressForDimensionRecalculation(this.dimensions);
+    if (this.dimensions) {
+      this.#pendingResizeProgress ??= this.#restingProgress;
     }
 
     this.cleanupIntersectionObserver();
     this.observerManager.resetResizeObservationCycle();
     this.dimensions = null;
 
-    if (!shouldRecalculate) {
-      return;
+    if (this.#pendingResizeProgress !== null) {
+      this.#scheduleDimensionRecalculation();
     }
-
-    this.#dimensionRecalculationPending = true;
-    this.#scheduleDimensionRecalculation();
   }
 
   #scheduleDimensionRecalculation() {
@@ -1478,16 +1462,6 @@ export default class Controller {
         this.calculateDimensionsIfReady();
       });
     });
-  }
-
-  #currentProgressForDimensionRecalculation(dimensions: Dimensions | null) {
-    const progressValues = dimensions?.progressValueAtDetents;
-
-    if (!progressValues?.length) {
-      return 0;
-    }
-
-    return progressValues[this.currentSegment[1]]?.exact ?? 1;
   }
 
   #closestDetentToProgress(progress: number, dimensions: Dimensions) {
@@ -1542,29 +1516,37 @@ export default class Controller {
     });
   }
 
-  #getDimensionCalculatorOptions() {
-    return {
-      swipeOutDisabledWithDetent: this.swipeOutDisabledWithDetent,
-      snapOutAcceleration: this.snapOutAcceleration,
-      snapToEndDetentsAcceleration: this.snapToEndDetentsAcceleration,
-      edgeAlignedNoOvershoot: this.edgeAlignedNoOvershoot,
-      webkitSmallSpacerMode: this.webkitSmallSpacerMode,
-    };
-  }
-
   #calculateDimensions() {
+    const { view, content } = this;
+    if (!view || !content || !this.scrollContainer) {
+      return null;
+    }
+
+    const detentMarkers = [];
+    for (let index = 0; index < this.detents.length; index++) {
+      const marker = this.detentMarkers[index];
+      if (!marker?.isConnected) {
+        return null;
+      }
+      detentMarkers.push(marker);
+    }
+
     const tracks = this.tracks;
     const calculator = new DimensionCalculator({
-      view: this.view!,
-      content: this.content!,
-      scrollContainer: this.scrollContainer!,
-      detentMarkers: this.detentMarkers as HTMLElement[],
+      view,
+      content,
+      detentMarkers,
     });
-
     const dimensions = calculator.calculateDimensions(
       tracks,
       this.contentPlacement,
-      this.#getDimensionCalculatorOptions()
+      {
+        swipeOutDisabledWithDetent: this.swipeOutDisabledWithDetent,
+        snapOutAcceleration: this.snapOutAcceleration,
+        snapToEndDetentsAcceleration: this.snapToEndDetentsAcceleration,
+        edgeAlignedNoOvershoot: this.edgeAlignedNoOvershoot,
+        webkitSmallSpacerMode: this.webkitSmallSpacerMode,
+      }
     );
 
     this.#dimensionsTrack = tracks;
@@ -1574,9 +1556,6 @@ export default class Controller {
   #recalculateDimensionsForCurrentTrack() {
     if (
       !this.isPresented ||
-      !this.view ||
-      !this.content ||
-      !this.scrollContainer ||
       !this.dimensions ||
       this.#dimensionsTrack === this.tracks
     ) {

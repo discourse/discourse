@@ -4,7 +4,6 @@ import type { Placement, SnapOutAcceleration, Track } from "./types.ts";
 interface Elements {
   view: HTMLElement;
   content: HTMLElement;
-  scrollContainer: HTMLElement;
   detentMarkers: HTMLElement[];
 }
 
