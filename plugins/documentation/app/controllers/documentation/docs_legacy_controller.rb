@@ -7,8 +7,7 @@ module ::Documentation
     skip_before_action :check_xhr, only: %i[redirect_url]
 
     def redirect_url
-      # if there is a `topic` parameter provided. try to redirect to the corresponding topic
-      if params.include?(:topic)
+      if params[:topic].present?
         topic = Topic.find_by(id: params[:topic].to_i)
         begin
           guardian.ensure_can_see!(topic)

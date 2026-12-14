@@ -55,6 +55,7 @@ RSpec.describe "Docs Category Sidebar" do
 
     it "keeps a local homepage inside the forum subfolder" do
       set_subfolder "/forum"
+      category.clear_url_cache
       SiteSetting.documentation_docs_legacy_enabled = true
       SiteSetting.documentation_homepage = "/about"
       source = Fabricate(:topic_with_op, category:, raw: "[Legacy Docs](/forum/docs)")
@@ -63,6 +64,8 @@ RSpec.describe "Docs Category Sidebar" do
       click_link "Legacy Docs"
 
       expect(page).to have_current_path("/forum/about")
+    ensure
+      category.clear_url_cache
     end
 
     it "keeps the query and fragment when redirecting to the homepage" do

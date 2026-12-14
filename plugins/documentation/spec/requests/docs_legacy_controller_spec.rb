@@ -76,6 +76,12 @@ RSpec.describe ::Documentation::DocsLegacyController do
           expect(response.status).to eq(302)
         end
 
+        it "redirects an empty topic to the homepage with the remaining query parameters" do
+          get "/docs?topic=&lang=en"
+
+          expect(response).to redirect_to("/redirect-test?lang=en")
+        end
+
         it "prefixes local homepage paths with the forum subfolder" do
           set_subfolder "/forum"
           SiteSetting.documentation_homepage = "/about"

@@ -80,6 +80,30 @@ RSpec.describe "Documentation sidebar organization" do
     expect(Category.find_by!(name: "Product guides")).to be_documentation_visual_index_active
   end
 
+  it "lets moderators use Documentation when enabled globally without a database override" do
+    SiteSetting.remove_override!(:documentation_enabled)
+    global_setting :documentation_enabled, true
+    SiteSetting.stubs(:shadowed_settings).returns(Set[:documentation_enabled])
+    SiteSetting.refresh!(refresh_theme_site_settings: false)
+    SiteSetting.moderators_manage_categories = true
+    sign_in(Fabricate(:moderator))
+
+    get "/categories/types.json"
+    type = response.parsed_body["types"].find { |entry| entry["id"] == "documentation" }
+    expect(type).to include("can_enable_plugin" => true)
+
+    post "/categories.json",
+         params: {
+           name: "Product guides",
+           category_type: "documentation",
+         },
+         as: :json
+
+    expect(response).to be_successful
+    expect(Category.find_by!(name: "Product guides")).to be_documentation_visual_index_active
+    expect(SiteSetting.provider.find(:documentation_enabled)).to be_nil
+  end
+
   it "prevents moderators from activating Documentation using a stale enabled setting" do
     SiteSetting.moderators_manage_categories = true
     sign_in(Fabricate(:moderator))

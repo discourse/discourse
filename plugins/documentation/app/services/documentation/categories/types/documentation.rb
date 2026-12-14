@@ -10,7 +10,7 @@ module Documentation
 
         class << self
           def enable_plugin
-            return if plugin_enabled? && enabled_in_store?
+            return if activation_confirmed?
 
             with_activation_lock do
               SiteSetting.current_transaction.after_rollback { refresh_after_rollback }
@@ -29,8 +29,7 @@ module Documentation
           alias_method :available?, :visible?
 
           def available_for?(guardian = nil)
-            # The process cache can reflect another admin's uncommitted activation.
-            super && (!guardian || guardian.is_admin? || enabled_in_store?)
+            super && (!guardian || guardian.is_admin? || activation_confirmed?)
           end
 
           def category_matches?(category)
@@ -144,7 +143,11 @@ module Documentation
 
           private
 
-          def enabled_in_store?
+          def activation_confirmed?
+            return false unless plugin_enabled?
+            return true if SiteSetting.shadowed_settings.include?(:documentation_enabled)
+
+            # The process cache can reflect another admin's uncommitted activation.
             setting = SiteSetting.provider.find(:documentation_enabled)
             return SiteSetting.defaults[:documentation_enabled] unless setting
 
