@@ -56,7 +56,7 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     };
   });
 
-  test("suggests a name once, then blocks a conflicting tool name", async function (assert) {
+  test("blocks a conflicting generated name until the user enters a different tool name", async function (assert) {
     Object.assign(model, {
       name: "",
       tool_name: "",
@@ -65,22 +65,28 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     });
     await renderForm(true, {}, [{ id: 2, tool_name: "find_topics" }]);
 
+    const generate = '[name="generate_tool_name"]';
+    const toolName = '[name="tool_name"]';
+    assert.dom(generate).isChecked();
+    assert.dom(toolName).doesNotExist();
+
     await fillIn('[name="name"]', "Find Topics");
     await triggerEvent('[name="name"]', "blur");
-    assert.dom('[name="tool_name"]').hasValue("find_topics");
-    assert.dom('[name="tool_name"]').hasAttribute("aria-invalid", "true");
+    assert.dom(generate).hasAttribute("aria-invalid", "true");
     await fillIn('[name="summary"]', "Find recent topics.");
     await click(".ai-tool-editor__save");
     assert.true(model.save.notCalled);
-    assert.dom('[name="tool_name"]').hasAttribute("aria-invalid", "true");
 
-    await fillIn('[name="tool_name"]', "find_forum_topics");
+    await click(generate);
+    assert.dom(toolName).hasValue("find_topics");
+    await fillIn(toolName, "find_forum_topics");
     await fillIn('[name="name"]', "Find Forum Topics");
     await triggerEvent('[name="name"]', "blur");
     await click(".ai-tool-editor__save");
 
     const saved = model.save.firstCall.args[0];
     assert.strictEqual(saved.tool_name, "find_forum_topics");
+    assert.false(Object.hasOwn(saved, "generate_tool_name"));
     assert.strictEqual(saved.description, saved.summary);
   });
 

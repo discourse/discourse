@@ -63,22 +63,21 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
-  async suggestToolName(data, set) {
-    if (this.args.isNew && !data.tool_name) {
-      const suggestion = generatedName(data.name);
-      if (suggestion) {
-        await set("tool_name", suggestion);
-        this.warnToolName();
-      }
-    }
-  }
-
-  @action
   async toggleSharedDescription(data, checked, { name, set }) {
     if (!checked && !data.description) {
       await set("description", data.summary);
     }
     await set(name, checked);
+  }
+
+  @action
+  async toggleGeneratedName(data, checked, { name, set }) {
+    this.#form.removeError(name);
+    if (!checked && !data.tool_name) {
+      await set("tool_name", generatedName(data.name));
+    }
+    await set(name, checked);
+    this.warnToolName(data, checked);
   }
 
   @action
@@ -125,21 +124,36 @@ export default class AiToolEditorForm extends Component {
   }
 
   @action
-  warnToolName() {
-    this.validateToolName(
-      { tool_name: this.#form.get("tool_name") },
-      this.#form
+  warnToolName(data, generateToolName) {
+    if (data.generate_tool_name !== generateToolName) {
+      return;
+    }
+    this.#form.removeError(
+      generateToolName ? "generate_tool_name" : "tool_name"
     );
+    this.validateToolName(data, this.#form);
   }
 
   @action
-  validateToolName(data, { addError, removeError }) {
-    const name = data.tool_name?.toLowerCase();
-    if (!name || (!this.args.isNew && data.tool_name === this.#savedToolName)) {
-      removeError("tool_name");
+  validateToolName(data, { addError }) {
+    const generated = data.generate_tool_name;
+    const toolName = generated ? generatedName(data.name) : data.tool_name;
+    const field = generated ? "generate_tool_name" : "tool_name";
+    const title = i18n(`discourse_ai.tools.${field}`);
+    if (!toolName) {
+      if (generated && data.name?.trim()) {
+        addError(field, {
+          title,
+          message: i18n("discourse_ai.tools.generated_tool_name_blank"),
+        });
+      }
+      return;
+    }
+    if (!this.args.isNew && toolName === this.#savedToolName) {
       return;
     }
 
+    const name = toolName.toLowerCase();
     const isReserved = this.args.settings?.reserved_tool_names?.includes(name);
     const isTaken = this.args.tools.content.some(
       (tool) =>
@@ -147,17 +161,13 @@ export default class AiToolEditorForm extends Component {
         (tool.tool_name || tool.name)?.toLowerCase() === name
     );
     if (isReserved || isTaken) {
-      addError("tool_name", {
-        title: i18n("discourse_ai.tools.tool_name"),
+      addError(field, {
+        title,
         message: i18n(
-          isReserved
-            ? "discourse_ai.tools.tool_name_reserved"
-            : "discourse_ai.tools.tool_name_taken",
+          `discourse_ai.tools.${generated ? "generated_" : ""}tool_name_${isReserved ? "reserved" : "taken"}`,
           { name }
         ),
       });
-    } else {
-      removeError("tool_name");
     }
   }
 
@@ -272,7 +282,9 @@ export default class AiToolEditorForm extends Component {
     return {
       id: tool.id,
       name,
-      tool_name: toolName || (this.args.isNew ? generatedName(name) : ""),
+      tool_name: toolName,
+      generate_tool_name:
+        this.args.isNew && (!toolName || toolName === generatedName(name)),
       description: summary === description ? "" : description,
       summary,
       use_shared_description: summary === description,
@@ -287,8 +299,14 @@ export default class AiToolEditorForm extends Component {
   }
 
   #saveData(data) {
-    const { use_shared_description: useSharedDescription, ...tool } =
-      toPlainObject(data);
+    const {
+      generate_tool_name: generateToolName,
+      use_shared_description: useSharedDescription,
+      ...tool
+    } = toPlainObject(data);
+    if (generateToolName) {
+      tool.tool_name = generatedName(tool.name);
+    }
     if (useSharedDescription) {
       tool.description = tool.summary;
     }
@@ -354,9 +372,7 @@ export default class AiToolEditorForm extends Component {
           @validation="required|length:1,100"
           as |field|
         >
-          <field.Control
-            {{on "blur" (fn this.suggestToolName data form.set)}}
-          />
+          <field.Control {{on "blur" (fn this.warnToolName data true)}} />
         </form.Field>
 
         <form.Field
@@ -372,17 +388,42 @@ export default class AiToolEditorForm extends Component {
         </form.Field>
 
         <div class="ai-tool-editor__agent-options">
-          <form.Field
-            @description={{i18n "discourse_ai.tools.tool_name_help"}}
-            @format="large"
-            @name="tool_name"
-            @title={{i18n "discourse_ai.tools.tool_name"}}
-            @type="input"
-            @validation="required|length:1,100"
-            as |field|
-          >
-            <field.Control {{on "blur" this.warnToolName}} />
-          </form.Field>
+          <div class="ai-tool-editor__agent-option">
+            {{#let (generatedName data.name) as |suggestion|}}
+              <form.Field
+                @helpText={{if
+                  (and data.generate_tool_name suggestion)
+                  (i18n
+                    "discourse_ai.tools.generated_tool_name" name=suggestion
+                  )
+                }}
+                @name="generate_tool_name"
+                @onSet={{fn this.toggleGeneratedName data}}
+                @title={{i18n "discourse_ai.tools.generate_tool_name"}}
+                @type="checkbox"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+            {{/let}}
+
+            {{#unless data.generate_tool_name}}
+              <form.Field
+                class="ai-tool-editor__agent-value"
+                @description={{i18n "discourse_ai.tools.tool_name_help"}}
+                @format="large"
+                @name="tool_name"
+                @title={{i18n "discourse_ai.tools.tool_name"}}
+                @type="input"
+                @validation="required|length:1,100"
+                as |field|
+              >
+                <field.Control
+                  {{on "blur" (fn this.warnToolName data false)}}
+                />
+              </form.Field>
+            {{/unless}}
+          </div>
 
           <div class="ai-tool-editor__agent-option">
             <form.Field
