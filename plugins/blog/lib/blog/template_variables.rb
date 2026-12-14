@@ -40,7 +40,8 @@ module ::Blog
             ArticleVariables.new(
               publication,
               preview_token: @preview_token,
-              co_author_users:,
+              credited_users:,
+              author_groups:,
               visible_tags:,
             ).summary(index:)
           end,
@@ -102,9 +103,9 @@ module ::Blog
       return if !@author
       {
         "name" => Revision.author_name(@author),
-        "username" => @author.username,
+        "username" => @author.try(:username) || @author.name,
         "url" => url(Revision.author_path(@author)),
-        "avatar_url" => UrlHelper.absolute(@author.avatar_template.gsub("{size}", "240")),
+        "avatar_url" => UrlHelper.absolute(author_avatar.gsub("{size}", "240")),
         "bio_html" => (TemplateRenderer::Html.new(ArticleHtml.render(author_bio)) if author_bio),
       }
     end
@@ -121,17 +122,34 @@ module ::Blog
       @tag&.description_cooked || author_bio
     end
 
-    # Bylines are public, but a bio follows the profile's visibility. Public
-    # profiles of inactive users show no bio either.
+    # A group without a flair image gets the avatar a user of that name would.
+    def author_avatar
+      return @author.avatar_template if !@author.is_a?(Group)
+      @author.flair_upload&.url || User.default_template(@author.name)
+    end
+
+    # Bylines are public, but a bio follows the profile's or the group's visibility.
+    # Public profiles of inactive users show no bio either.
     def author_bio
+      return group_bio if @author.is_a?(Group)
       return if !@author&.active? || !Guardian.new.can_see_profile?(@author)
       @author.user_profile&.bio_cooked.presence
     end
 
-    # One query for every card's co-authors.
-    def co_author_users
-      @co_author_users ||=
-        User.where(id: @publications.flat_map { _1.article.co_author_ids }).index_by(&:id)
+    def group_bio
+      @author.bio_cooked.presence if Guardian.new.can_see_group?(@author)
+    end
+
+    # One query for every card's chosen author and co-authors.
+    def credited_users
+      @credited_users ||=
+        User.where(id: @publications.flat_map { _1.article.credited_user_ids }).index_by(&:id)
+    end
+
+    # One query for every card's author group.
+    def author_groups
+      @author_groups ||=
+        Group.where(id: @publications.filter_map { _1.article.author_group_id }).index_by(&:id)
     end
 
     # One query for every card's tags.

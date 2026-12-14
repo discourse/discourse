@@ -4,6 +4,7 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
+import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
@@ -68,6 +69,12 @@ export default class BlogArticleSettings extends Component {
     }
     const url = new URL(blog.base_url, window.location.origin);
     return `${url.host}${url.pathname.replace(/\/$/, "")}/`;
+  }
+
+  // Nobody is credited twice: not the topic's owner, nor the chosen author.
+  @action
+  coAuthorExclusions(author) {
+    return [...this.args.model.coAuthorExclusions, ...author];
   }
 
   @action
@@ -144,6 +151,7 @@ export default class BlogArticleSettings extends Component {
       cover_url: publication.cover_url || "",
       cover_alt: publication.cover_alt || "",
       co_authors: publication.co_authors || [],
+      author: publication.author ? [publication.author] : [],
       featured: publication.featured,
       published_at: publication.published_at?.slice(0, 10) || "",
     };
@@ -263,6 +271,27 @@ export default class BlogArticleSettings extends Component {
           {{#if this.isArticle}}
             <form.Section @title={{i18n "blog.article_settings.options"}}>
               <form.Field
+                @description={{i18n "blog.author_hint"}}
+                @format="full"
+                @name="author"
+                @title={{i18n "blog.author"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <EmailGroupUserChooser
+                    @onChange={{field.set}}
+                    @options={{hash
+                      maximum=1
+                      includeGroups=true
+                      customSearchOptions=(hash blogAuthorGroups=true)
+                      excludedUsernames=draft.co_authors
+                    }}
+                    @value={{field.value}}
+                  />
+                </field.Control>
+              </form.Field>
+              <form.Field
                 @description={{i18n "blog.co_authors_hint"}}
                 @format="full"
                 @name="co_authors"
@@ -275,7 +304,7 @@ export default class BlogArticleSettings extends Component {
                     @onChange={{field.set}}
                     @options={{hash
                       maximum=10
-                      excludedUsernames=@model.coAuthorExclusions
+                      excludedUsernames=(this.coAuthorExclusions draft.author)
                     }}
                     @value={{field.value}}
                   />
