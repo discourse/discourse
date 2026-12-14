@@ -45,7 +45,8 @@ module Chat
     end
 
     def can_upsert_draft(guardian:, channel:)
-      guardian.can_chat? && guardian.can_join_chat_channel?(channel)
+      guardian.can_chat? && guardian.can_join_chat_channel?(channel) &&
+        guardian.can_post_in_chatable?(channel.chatable)
     end
 
     def check_thread_exists(params:, channel:)

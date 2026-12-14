@@ -800,6 +800,12 @@ class Guardian
     category_acl_reach.manage_private_space_ids.include?(category.id)
   end
 
+  def category_private_space_manage_ids
+    return [] if !category_acl_moderation_allowed?
+
+    category_acl_reach.manage_private_space_ids.to_a
+  end
+
   def legacy_category_group_moderator_scope
     Category.joins(category_moderation_groups: { group: :group_users }).where(
       group_users: {

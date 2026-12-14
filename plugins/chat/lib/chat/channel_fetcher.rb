@@ -85,7 +85,11 @@ module Chat
       if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
         Category.secured(guardian)
       else
-        Category.post_create_allowed(guardian)
+        manageable_ids = guardian.category_private_space_manage_ids
+        postable = Category.post_create_allowed(guardian)
+        return postable if manageable_ids.empty?
+
+        Category.where(id: postable.select(:id)).or(Category.where(id: manageable_ids))
       end
     end
 

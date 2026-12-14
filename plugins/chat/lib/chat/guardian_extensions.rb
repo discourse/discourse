@@ -80,11 +80,12 @@ module Chat
 
     # UI hint for the category page entry point. It mirrors the controller and
     # service create policies and is only offered to delegated (non-staff) actors.
+    # Managing a category is enough; no separate posting permission is required.
     def can_create_delegated_chat_channel?(category)
       return false if is_staff?
 
       SiteSetting.chat_enabled && can_chat? && SiteSetting.enable_public_channels &&
-        can_create_chat_channel?(category) && can_post_in_category?(category)
+        can_create_chat_channel?(category)
     end
 
     def can_delete_chat_channel?(channel = nil)
@@ -93,6 +94,12 @@ module Chat
 
     def can_manage_category_channel?(channel)
       !!channel&.category_channel? && can_manage_category_private_space?(channel.chatable)
+    end
+
+    # Managing a category grants access to its channels (open, read, follow)
+    # but not the right to speak in them; that stays with can_post_in_chatable?.
+    def can_access_managed_category_channel?(channel)
+      can_manage_category_channel?(channel) && can_see_chatable?(channel.chatable)
     end
 
     # Channel status intentionally has no bearing on whether the channel
@@ -199,6 +206,8 @@ module Chat
     def can_join_chat_channel?(chat_channel, post_allowed_category_ids: nil)
       return false if anonymous?
       return false unless can_chat?
+      return true if can_access_managed_category_channel?(chat_channel)
+
       can_preview_chat_channel?(chat_channel) &&
         can_post_in_chatable?(
           chat_channel.chatable,

@@ -418,6 +418,16 @@ after_initialize do
     include_condition: -> { SiteSetting.chat_enabled },
   ) { object.category_channels.exists? }
 
+  register_site_categories_callback do |categories, guardian|
+    next if guardian.is_staff? || !SiteSetting.chat_enabled || !guardian.can_chat?
+
+    categories.each do |category|
+      if guardian.can_create_delegated_chat_channel?(Category.new(id: category[:id]))
+        category[:can_create_chat_channel] = true
+      end
+    end
+  end
+
   add_to_serializer(
     :basic_category,
     :can_create_chat_channel,

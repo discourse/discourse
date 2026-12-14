@@ -82,12 +82,12 @@ RSpec.describe Chat::Channel do
       expect(capability(admin)).to eq(false)
     end
 
-    it "follows the posting gate" do
+    it "does not need a separate posting permission" do
       category.set_permissions(everyone: :readonly)
       category.save!
       grant(category, manage)
 
-      expect(capability(user.reload)).to eq(false)
+      expect(capability(user.reload)).to eq(true)
     end
 
     it "follows chat and public channel availability" do
@@ -160,6 +160,93 @@ RSpec.describe Chat::Channel do
     end
   end
 
+  describe "channel access without a category group" do
+    fab!(:private_group, :group)
+
+    before do
+      category.set_permissions(private_group => :full)
+      category.save!
+    end
+
+    it "opens, lists and follows the channel of the managed category only" do
+      other_category.set_permissions(private_group => :full)
+      other_category.save!
+      grant(category, manage)
+
+      expect(Chat::ChannelFetcher.find_with_access_check(channel.id, guardian)).to eq(channel)
+      expect {
+        Chat::ChannelFetcher.find_with_access_check(other_channel.id, guardian)
+      }.to raise_error(Discourse::InvalidAccess)
+      expect(
+        Chat::ChannelFetcher.secured_public_channels(guardian, following: false).map(&:id),
+      ).to eq([channel.id])
+    end
+
+    it "gives the lower tier no access" do
+      grant(category, moderate)
+
+      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+    end
+
+    it "does not grant the right to speak" do
+      grant(category, manage)
+
+      expect(guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(guardian.can_post_in_chatable?(category)).to eq(false)
+      expect(
+        Chat::CreateMessage.call(
+          params: {
+            chat_channel_id: channel.id,
+            message: "hello there",
+          },
+          guardian:,
+        ),
+      ).to fail_a_policy(:can_post_in_channel)
+
+      message = Fabricate(:chat_message, chat_channel: channel)
+      expect {
+        Chat::MessageReactor.new(user, channel).react!(
+          message_id: message.id,
+          react_action: :add,
+          emoji: "+1",
+        )
+      }.to raise_error(Discourse::InvalidAccess)
+    end
+
+    it "still requires global chat access" do
+      grant(category, manage)
+      SiteSetting.chat_allowed_groups = Fabricate(:group).id
+
+      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+    end
+  end
+
+  describe "Site payload" do
+    def site_category_flag(actor, target = category)
+      Site
+        .new(actor.guardian)
+        .categories
+        .find { |c| c[:id] == target.id }
+        &.dig(:can_create_chat_channel)
+    end
+
+    it "is per viewer and never leaks through the shared cache" do
+      grant(category, manage)
+
+      expect(site_category_flag(user.reload)).to eq(true)
+      expect(site_category_flag(Fabricate(:user))).to be_nil
+      expect(site_category_flag(user, other_category)).to be_nil
+      expect(site_category_flag(user)).to eq(true)
+    end
+
+    it "is absent for the lower tier and staff" do
+      grant(category, moderate)
+
+      expect(site_category_flag(user.reload)).to be_nil
+      expect(site_category_flag(admin)).to be_nil
+    end
+  end
+
   describe Chat::CreateCategoryChannel do
     subject(:result) { described_class.call(params:, guardian:) }
 
@@ -187,14 +274,13 @@ RSpec.describe Chat::Channel do
       expect(result).to fail_a_policy(:can_create_channel)
     end
 
-    it "keeps the posting gate and gives a read-only manager no channel or membership" do
-      category.set_permissions(everyone: :readonly)
+    it "lets a manager without any access group create in a restricted category" do
+      category.set_permissions(Fabricate(:group) => :full)
       category.save!
       grant(category, manage)
 
-      expect { expect(result).to fail_a_policy(:can_create_channel_in_category) }.not_to change {
-        [Chat::Channel.count, Chat::UserChatChannelMembership.count]
-      }
+      expect(result).to run_successfully
+      expect(result.channel.chatable).to eq(category)
     end
 
     it "keeps auto-join with staff" do

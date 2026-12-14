@@ -61,7 +61,9 @@ module Chat
         return Chat::Channel::Policy::MessageCreation.new(context).call
       end
 
-      guardian.can_join_chat_channel?(channel) && guardian.can_create_channel_message?(channel)
+      guardian.can_join_chat_channel?(channel) &&
+        guardian.can_post_in_chatable?(channel.chatable) &&
+        guardian.can_create_channel_message?(channel)
     end
 
     def threading_enabled_for_channel(channel:)

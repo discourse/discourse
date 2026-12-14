@@ -15,6 +15,7 @@ module Chat
     def react!(message_id:, react_action:, emoji:)
       emoji = Emoji.unicode_replacements[emoji] || emoji
       @guardian.ensure_can_join_chat_channel!(@chat_channel)
+      raise Discourse::InvalidAccess if !@guardian.can_post_in_chatable?(@chat_channel.chatable)
       @guardian.ensure_can_react!
       validate_channel_status!
       validate_reaction!(react_action, emoji)
