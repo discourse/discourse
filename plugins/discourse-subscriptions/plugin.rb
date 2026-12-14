@@ -16,7 +16,7 @@ require "stripe"
 # resources this plugin uses so workers do not lazy load them after fork.
 Stripe::Railtie.config.eager_load_namespaces.delete(Stripe) if defined?(Stripe::Railtie)
 
-if Rails.application.config.eager_load
+Rails.application.config.before_eager_load do
   [
     Stripe::Charge,
     Stripe::Checkout::Session,
