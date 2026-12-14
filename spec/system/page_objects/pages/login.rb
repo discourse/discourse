@@ -40,6 +40,21 @@ module PageObjects
         click("#login-button")
       end
 
+      def start_code_request(email)
+        click("#one-time-code-link")
+        find(".code-login-form__email-step input[type='email']").fill_in(with: email)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator(".code-login-form__continue").click
+        end
+      end
+
+      def start_account_creation(username)
+        fill_in("code-login-username", with: username)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator(".code-login-form__continue-to-site:not([disabled])").click
+        end
+      end
+
       def start_code_verification(code)
         page.driver.with_browser_page do |browser_page|
           browser_page.locator(".d-otp-input").fill(code)
@@ -48,6 +63,11 @@ module PageObjects
 
       def has_logged_in_user?
         has_css?(".header-dropdown-toggle.current-user")
+      end
+
+      def has_code_request_pending?(email)
+        has_field?("email", with: email, readonly: true) &&
+          has_css?(".code-login-form__continue[disabled]")
       end
 
       def has_resend_disabled?

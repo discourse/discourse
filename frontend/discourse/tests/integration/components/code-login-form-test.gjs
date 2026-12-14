@@ -13,6 +13,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import CodeLoginForm from "discourse/components/code-login-form";
 import ModalContainer from "discourse/components/modal-container";
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -27,8 +28,12 @@ function stubCodeRequest() {
   pretender.post("/session/login-code", () => response({ success: "OK" }));
 }
 
-async function goToCodeStep() {
-  await render(<template><CodeLoginForm /><ModalContainer /></template>);
+async function goToCodeStep(attempt) {
+  await render(
+    <template>
+      <CodeLoginForm @attempt={{attempt}} /><ModalContainer />
+    </template>
+  );
   await fillIn(
     ".code-login-form__email-step .form-kit__control-input",
     "user@example.com"
@@ -1380,7 +1385,7 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
           : response({ success: "OK" });
       });
 
-      await goToCodeStep();
+      await goToCodeStep(new LoginCodeAttempt());
       await fillIn(".d-otp-input", "123456");
       const file = await selectLocalAvatar();
       await fillIn("#code-login-username", "jane");

@@ -53,7 +53,11 @@ export default class CodeLoginForm extends Component {
   @service sessionStore;
 
   @tracked
-  email = this.args.attempt?.pending?.email ?? this.args.initialEmail ?? "";
+  email =
+    this.args.attempt?.sending?.email ??
+    this.args.attempt?.pending?.email ??
+    this.args.initialEmail ??
+    "";
   @tracked emailFormData = { email: this.email };
   @tracked codeError;
   @tracked notice;
@@ -110,9 +114,11 @@ export default class CodeLoginForm extends Component {
       return;
     }
 
-    const pending = this.args.attempt?.pending;
+    const { pending, sending } = this.args.attempt ?? {};
     this._step = pending ? "code" : (this.args.initialStep ?? "email");
-    if (this.isCodeStep) {
+    if (sending) {
+      this.#receiveCode(sending.promise);
+    } else if (this.isCodeStep) {
       this.startResendCooldown(pending?.resendAvailableAt);
     }
   }
@@ -310,7 +316,11 @@ export default class CodeLoginForm extends Component {
   }
 
   get resendDisabled() {
-    return this.resendCooldown > 0 || this.verifying;
+    return this.resendCooldown > 0 || this.verifying || this.sending;
+  }
+
+  get sending() {
+    return Boolean(this.args.attempt?.sending);
   }
 
   @action
@@ -330,6 +340,9 @@ export default class CodeLoginForm extends Component {
 
   @action
   async submitEmail(data) {
+    if (this.sending) {
+      return;
+    }
     this.email = data.email.trim();
     await this.sendCode();
   }
@@ -460,16 +473,14 @@ export default class CodeLoginForm extends Component {
           type: "POST",
           data,
         });
-      let result;
-      if (this.isSignupDetailsStep && !this.isInvite) {
-        result = await applyBehaviorTransformer("create-account", verify, {
-          codeLogin: true,
-        });
-      } else if (this.args.attempt) {
-        result = await this.args.attempt.verify(verify);
-      } else {
-        result = await verify();
-      }
+      const request =
+        this.isSignupDetailsStep && !this.isInvite
+          ? () =>
+              applyBehaviorTransformer("create-account", verify, {
+                codeLogin: true,
+              })
+          : verify;
+      const result = await this.#verifyRequest(request);
 
       if (this.isDestroying || !result) {
         return;
@@ -789,15 +800,20 @@ export default class CodeLoginForm extends Component {
     });
 
     try {
-      const result = await applyBehaviorTransformer(
-        "create-account",
-        () =>
-          ajax("/session/login-code/verify", {
-            type: "POST",
-            data,
-          }),
-        { codeLogin: true, data }
-      );
+      const request = () =>
+        applyBehaviorTransformer(
+          "create-account",
+          () =>
+            ajax("/session/login-code/verify", {
+              type: "POST",
+              data,
+            }),
+          { codeLogin: true, data }
+        );
+      const result = await this.#verifyRequest(request);
+      if (this.isDestroying || !result) {
+        return;
+      }
 
       if (result?.success === false && result.message) {
         this.codeError = result.message;
@@ -877,66 +893,14 @@ export default class CodeLoginForm extends Component {
     );
   }
 
-  async sendCode() {
+  sendCode() {
     this.codeError = null;
     this.notice = null;
     const attempt = this.args.attempt;
-
-    try {
-      if (this.isPasswordReset) {
-        await ajax("/session/forgot_password", {
-          type: "POST",
-          data: { login: this.email.trim() },
-        });
-        this.startResendCooldown();
-        return true;
-      }
-
-      const resend = this.isCodeStep;
-      const result = await applyBehaviorTransformer(
-        "request-login-code",
-        async () => {
-          const honeypot = await ajax("/session/hp.json");
-          return ajax("/session/login-code", {
-            type: "POST",
-            data: {
-              email: this.email,
-              signup: this.isSignup,
-              invite_key: this.isInvite ? this.args.inviteKey : undefined,
-              signup_context:
-                this.isSignup && this.args.signupContext
-                  ? this.args.signupContext
-                  : undefined,
-              password_confirmation: honeypot.value,
-              challenge: honeypot.challenge.split("").reverse().join(""),
-            },
-          });
-        },
-        { context: this.args.context, isInvite: this.isInvite, resend }
-      );
-
-      if (result?.success === false && result.message) {
-        this.codeError = result.message;
-        return false;
-      }
-
-      if (result?.error) {
-        this.codeError = result.error;
-        return false;
-      }
-
-      const resendAvailableAt = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
-      attempt?.codeSent(this.email, resendAvailableAt);
-      if (this.isDestroying) {
-        return false;
-      }
-      this.step = "code";
-      this.startResendCooldown(resendAvailableAt);
-      return true;
-    } catch (e) {
-      popupAjaxError(e);
-      return false;
-    }
+    const request = () => this.#sendCodeRequest();
+    return this.#receiveCode(
+      attempt ? attempt.send(this.email, request) : request()
+    );
   }
 
   startResendCooldown(resendAvailableAt) {
@@ -956,6 +920,74 @@ export default class CodeLoginForm extends Component {
       this.resendCooldown -= 1;
       this.tickCooldown();
     }, 1000);
+  }
+
+  async #receiveCode(promise) {
+    const result = await promise;
+    if (this.isDestroying || !result) {
+      return false;
+    }
+    if (result.error) {
+      this.codeError = result.error;
+      return false;
+    }
+
+    this.email = result.email;
+    this.step = "code";
+    this.startResendCooldown(result.resendAvailableAt);
+    return true;
+  }
+
+  async #sendCodeRequest() {
+    const email = this.email;
+    try {
+      if (this.isPasswordReset) {
+        await ajax("/session/forgot_password", {
+          type: "POST",
+          data: { login: email.trim() },
+        });
+        return { email };
+      }
+
+      const resend = this.isCodeStep;
+      const result = await applyBehaviorTransformer(
+        "request-login-code",
+        async () => {
+          const honeypot = await ajax("/session/hp.json");
+          return ajax("/session/login-code", {
+            type: "POST",
+            data: {
+              email,
+              signup: this.isSignup,
+              invite_key: this.isInvite ? this.args.inviteKey : undefined,
+              signup_context:
+                this.isSignup && this.args.signupContext
+                  ? this.args.signupContext
+                  : undefined,
+              password_confirmation: honeypot.value,
+              challenge: honeypot.challenge.split("").reverse().join(""),
+            },
+          });
+        },
+        { context: this.args.context, isInvite: this.isInvite, resend }
+      );
+
+      if (result?.success === false && result.message) {
+        return { error: result.message };
+      }
+
+      if (result?.error) {
+        return { error: result.error };
+      }
+
+      return {
+        email,
+        resendAvailableAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000,
+      };
+    } catch (e) {
+      popupAjaxError(e);
+      return false;
+    }
   }
 
   #autoCreateGeneratedAccount() {
@@ -1043,17 +1075,29 @@ export default class CodeLoginForm extends Component {
     }
   }
 
+  #verifyRequest(request) {
+    if (!this.args.attempt) {
+      return request();
+    }
+
+    return this.args.attempt.verify(request, (result) => {
+      if (!this.isDestroying) {
+        return this.#savePendingAvatar(result);
+      }
+    });
+  }
+
   async #savePendingAvatar(result) {
     const selection = this.pendingAvatar;
     if (!selection) {
       return;
     }
 
-    const user = User.create({
-      id: result.user.id,
-      username: result.user.username,
-    });
     try {
+      const user = User.create({
+        id: result.user.id,
+        username: result.user.username,
+      });
       await updateCsrfToken();
       if (selection.file && result.can_upload_avatar) {
         const data = new FormData();
@@ -1202,6 +1246,7 @@ export default class CodeLoginForm extends Component {
                 autocomplete="username"
                 autofocus="autofocus"
                 class={{if field.value "value-entered"}}
+                readonly={{this.sending}}
               />
             </form.Field>
 
@@ -1226,6 +1271,7 @@ export default class CodeLoginForm extends Component {
             <div class="code-login-form__email-actions">
               <form.Submit
                 class="btn-primary code-login-form__continue"
+                @disabled={{this.sending}}
                 @label="code_login.continue_button"
               />
 
@@ -1291,6 +1337,7 @@ export default class CodeLoginForm extends Component {
               <DButton
                 class="btn-flat code-login-form__change-email"
                 @action={{this.changeEmail}}
+                @disabled={{this.sending}}
                 @label="code_login.use_different_email"
               />
             {{/unless}}

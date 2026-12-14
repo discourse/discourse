@@ -69,6 +69,26 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
+  it "lets the user enter the code when they go back and forward before it is sent" do
+    login_page.open
+    cdp.with_paused_request(%r{/session/login-code$}) do |request|
+      login_page.start_code_request(user.email)
+      request.wait
+
+      page.execute_script("history.back()")
+      expect(page).to have_text(I18n.t("js.login.header_title"))
+      page.execute_script("history.forward()")
+      expect(page).to have_text(I18n.t("js.code_login.login_title"))
+      expect(login_page).to have_code_request_pending(user.email)
+      request.resume
+    end
+
+    expect(page).to have_text(user.email)
+    expect(login_page).to have_resend_disabled
+    fill_code(latest_emailed_code(user.email))
+    expect(login_page).to have_logged_in_user
+  end
+
   it "signs the user in even if they go back while the code is being verified" do
     start_code_login(user.email)
 
@@ -81,6 +101,24 @@ describe "Login via email code" do
       expect(page).to have_current_path("/login")
       expect(page).to have_text(I18n.t("js.login.header_title"))
       verification.resume
+    end
+
+    expect(page).to have_current_path("/")
+    expect(login_page).to have_logged_in_user
+  end
+
+  it "signs a new user in if they go back while their account is being created" do
+    email = "new.person@example.com"
+    start_code_login(email)
+    fill_code(latest_emailed_code(email))
+
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |creation|
+      login_page.start_account_creation("new-person")
+      creation.wait
+
+      page.execute_script("history.back()")
+      expect(page).to have_text(I18n.t("js.login.header_title"))
+      creation.resume
     end
 
     expect(page).to have_current_path("/")

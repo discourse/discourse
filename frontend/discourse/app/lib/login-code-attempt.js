@@ -16,33 +16,53 @@ export function redirectAfterLogin(redirectUrl) {
 
 // The login route outlives each form when browser history changes the login mode.
 export default class LoginCodeAttempt {
+  @tracked sending;
   @tracked verifying = false;
   pending;
 
-  codeSent(email, resendAvailableAt) {
-    this.pending = { email, resendAvailableAt };
+  send(email, request) {
+    this.sending ??= { email, promise: this.#send(request) };
+    return this.sending.promise;
   }
 
   clear() {
     this.pending = null;
   }
 
-  async verify(request) {
+  async verify(request, saveAvatar) {
     this.verifying = true;
     try {
       const result = await request();
-      // New accounts still need the form to finish any pending avatar upload.
       if (
         !result?.account_created &&
-        (result?.user || result?.success === "OK")
+        !result?.user &&
+        result?.success !== "OK"
       ) {
+        return result;
+      }
+
+      try {
+        if (result.account_created) {
+          await saveAvatar?.(result);
+        }
+      } finally {
         this.clear();
         redirectAfterLogin(result.redirect_url);
-        return;
+      }
+    } finally {
+      this.verifying = false;
+    }
+  }
+
+  async #send(request) {
+    try {
+      const result = await request();
+      if (result && !result.error) {
+        this.pending = result;
       }
       return result;
     } finally {
-      this.verifying = false;
+      this.sending = null;
     }
   }
 }
