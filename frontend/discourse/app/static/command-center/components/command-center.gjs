@@ -8,6 +8,8 @@ import { trustHTML } from "@ember/template";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
+import { emojiUnescape } from "discourse/lib/text";
+import { escapeExpression } from "discourse/lib/utilities";
 import {
   buildContext,
   executeItem,
@@ -26,7 +28,9 @@ import { sanitizeHexColor } from "discourse/static/command-center/url-utils";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DShortcut from "discourse/ui-kit/d-shortcut";
+import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dDiscourseTags from "discourse/ui-kit/helpers/d-discourse-tags";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
@@ -34,6 +38,8 @@ import { i18n } from "discourse-i18n";
 
 const ASYNC_DEBOUNCE_DELAY = 100;
 const ORDER_LOCK_DELAY = 200;
+const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
+const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
 
 function splitShortcutSequence(shortcut) {
   return shortcut ? shortcut.split(/\s+/).filter(Boolean) : [];
@@ -66,6 +72,146 @@ function squareSwatchStyle(colors) {
   return trustHTML(
     `background: linear-gradient(90deg, ${safeColors[0]} 50%, ${safeColors[1]} 50%)`
   );
+}
+
+function buildTopicMeta(item, taggingEnabled) {
+  const topic = item?.topic;
+  if (!topic) {
+    return null;
+  }
+
+  const categoryBadge = topic.category
+    ? dCategoryLink(topic.category, { link: false })
+    : null;
+  const hasCategory = Boolean(categoryBadge?.toString());
+
+  let tagsList = null;
+  if (taggingEnabled) {
+    if (typeof topic.get === "function") {
+      tagsList = dDiscourseTags(topic, { tagName: "span" });
+    } else if (topic.tags?.length) {
+      tagsList = dDiscourseTags(null, { tags: topic.tags, tagName: "span" });
+    }
+  }
+  const hasTags = Boolean(tagsList?.toString());
+
+  if (!hasCategory && !hasTags) {
+    return null;
+  }
+
+  return {
+    category: hasCategory ? categoryBadge : null,
+    tags: hasTags ? tagsList : null,
+  };
+}
+
+function renderHighlightedEmojiLabel(labelSegments) {
+  if (!labelSegments?.length) {
+    return null;
+  }
+
+  const escapedParts = labelSegments.map((segment) => ({
+    text: escapeExpression(segment.text || ""),
+    match: Boolean(segment.match),
+  }));
+  const escapedFull = escapedParts.map((part) => part.text).join("");
+  const emojiFull = emojiUnescape(escapedFull);
+
+  if (!emojiFull || emojiFull === escapedFull) {
+    return null;
+  }
+
+  if (!escapedParts.some((part) => part.match)) {
+    return trustHTML(emojiFull);
+  }
+
+  const isMatch = new Uint8Array(escapedFull.length);
+  let cursor = 0;
+  for (const part of escapedParts) {
+    if (part.match) {
+      isMatch.fill(1, cursor, cursor + part.text.length);
+    }
+    cursor += part.text.length;
+  }
+
+  const tokens = emojiFull.split(EMOJI_IMG_TAG_REGEX);
+  let pos = 0;
+  let html = "";
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!token) {
+      continue;
+    }
+
+    if (i % 2 === 1) {
+      const shortcodeMatch = escapedFull
+        .slice(pos)
+        .match(EMOJI_SHORTCODE_PREFIX_REGEX);
+      let nextPos = shortcodeMatch ? pos + shortcodeMatch[0].length : -1;
+
+      if (nextPos === -1) {
+        let nextPlain = "";
+        for (let j = i + 1; j < tokens.length; j += 2) {
+          if (tokens[j]) {
+            nextPlain = tokens[j];
+            break;
+          }
+        }
+        nextPos = nextPlain
+          ? escapedFull.indexOf(nextPlain, pos + 1)
+          : escapedFull.length;
+        if (nextPos === -1) {
+          nextPos = escapedFull.length;
+        }
+      }
+
+      let highlighted = false;
+      for (let k = pos; k < nextPos; k++) {
+        if (isMatch[k]) {
+          highlighted = true;
+          break;
+        }
+      }
+
+      html += highlighted
+        ? `<mark class="command-center__highlight">${token}</mark>`
+        : token;
+
+      if (shortcodeMatch || !(i + 1 < tokens.length && !tokens[i + 1])) {
+        pos = nextPos;
+      }
+      continue;
+    }
+
+    const found = escapedFull.indexOf(token, pos);
+    if (found === -1) {
+      html += token;
+      continue;
+    }
+
+    let runStart = 0;
+    while (runStart < token.length) {
+      const matched = isMatch[found + runStart] === 1;
+      let runEnd = runStart + 1;
+      while (
+        runEnd < token.length &&
+        (isMatch[found + runEnd] === 1) === matched
+      ) {
+        runEnd++;
+      }
+
+      const slice = token.slice(runStart, runEnd);
+      html += matched
+        ? `<mark class="command-center__highlight">${slice}</mark>`
+        : slice;
+      runStart = runEnd;
+    }
+
+    pos = found + token.length;
+  }
+
+  return trustHTML(html);
 }
 
 const CommandCenterItemBody = <template>
@@ -109,14 +255,35 @@ const CommandCenterItemBody = <template>
   </span>
   <span class="command-center__item-body">
     <span class="command-center__item-label">
-      {{~#each @item.labelSegments as |segment|~}}
-        {{~#if segment.match~}}
-          <mark class="command-center__highlight">{{segment.text}}</mark>
+      {{~#let
+        (renderHighlightedEmojiLabel @item.labelSegments)
+        as |emojiLabel|
+      ~}}
+        {{~#if emojiLabel~}}
+          {{~emojiLabel~}}
         {{~else~}}
-          {{segment.text}}
+          {{~#each @item.labelSegments as |segment|~}}
+            {{~#if segment.match~}}
+              <mark class="command-center__highlight">{{segment.text}}</mark>
+            {{~else~}}
+              {{segment.text}}
+            {{~/if~}}
+          {{~/each~}}
         {{~/if~}}
-      {{~/each~}}
+      {{~/let~}}
     </span>
+    {{#let (buildTopicMeta @item @taggingEnabled) as |topicMeta|}}
+      {{#if topicMeta}}
+        <span class="command-center__item-topic-meta">
+          {{#if topicMeta.category}}
+            {{topicMeta.category}}
+          {{/if}}
+          {{#if topicMeta.tags}}
+            {{topicMeta.tags}}
+          {{/if}}
+        </span>
+      {{/if}}
+    {{/let}}
     {{#if @item.subtitle}}
       <span class="command-center__item-subtitle">
         {{@item.subtitle}}
@@ -143,6 +310,7 @@ const CommandCenterItemBody = <template>
 export default class CommandCenter extends Component {
   @service a11y;
   @service keyValueStore;
+  @service siteSettings;
 
   @tracked query = this.args.initialQuery ?? "";
   @tracked scope = this.args.initialScope ?? null;
@@ -829,7 +997,7 @@ export default class CommandCenter extends Component {
                 @title="command_center.back_to_parent"
               />
               <span class="command-center__scope-label">
-                {{this.activeSubMenu.label}}
+                {{dReplaceEmoji this.activeSubMenu.label}}
               </span>
             </span>
           {{else if this.scopeLabel}}
@@ -915,7 +1083,10 @@ export default class CommandCenter extends Component {
                     {{on "click" (fn this.onSelectItem item)}}
                     {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
-                    <CommandCenterItemBody @item={{item}} />
+                    <CommandCenterItemBody
+                      @item={{item}}
+                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                    />
                   </a>
                 {{else}}
                   <button
@@ -939,7 +1110,10 @@ export default class CommandCenter extends Component {
                     {{on "click" (fn this.onSelectItem item)}}
                     {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
-                    <CommandCenterItemBody @item={{item}} />
+                    <CommandCenterItemBody
+                      @item={{item}}
+                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                    />
                   </button>
                 {{/if}}
               {{/each}}

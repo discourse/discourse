@@ -2364,4 +2364,53 @@ module("Unit | Service | command-center", function (hooks) {
       }
     }
   });
+
+  test("attaches topic metadata without a Topic subtitle on full-text search topic items", async function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      { id: 7, name: "Dev", slug: "dev", color: "0088CC" },
+    ]);
+
+    pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({
+        posts: [],
+        topics: [
+          {
+            id: 902,
+            title: "Topic with :rocket: emoji",
+            fancy_title: "Topic with :rocket: emoji",
+            slug: "topic-with-rocket-emoji",
+            category_id: 7,
+            tags: [{ id: 1, name: "release", slug: "release" }],
+          },
+        ],
+        users: [],
+        groups: [],
+      })
+    );
+
+    const asyncResults = await getAsyncItems({
+      query: "rocket",
+      context: buildContext(this.owner),
+    });
+    const topicItem = asyncResults.find((item) => item.id === "topic:902");
+
+    assert.strictEqual(
+      topicItem.subtitle,
+      undefined,
+      "omits generic Topic subtitle from topic search results"
+    );
+    assert.strictEqual(
+      topicItem.topic.category.name,
+      "Dev",
+      "attaches resolved category on the topic model"
+    );
+    assert.deepEqual(
+      topicItem.topic.tags,
+      [{ id: 1, name: "release", slug: "release" }],
+      "preserves topic tags on the attached topic model"
+    );
+  });
 });

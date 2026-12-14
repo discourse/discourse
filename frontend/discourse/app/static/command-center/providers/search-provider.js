@@ -419,12 +419,12 @@ async function fetchFullTextResults(term, context, signal) {
       items.push({
         id: `topic:${topic.id}`,
         label: topic.title || topic.fancyTitle,
-        subtitle: i18n("command_center.subtitles.topic"),
         icon: "comments",
         url: topic.url || getURL(`/t/${topic.slug}/${topic.id}`),
         group: "topics",
         modes: ["default"],
         keywords: [topic.title, topic.slug].filter(Boolean),
+        topic,
       });
     };
 

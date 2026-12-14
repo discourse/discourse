@@ -9,6 +9,7 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
@@ -51,6 +52,7 @@ acceptance("Command Center - Enabled", function (needs) {
   });
   needs.settings({
     enable_command_center: true,
+    enable_emoji: true,
     tagging_enabled: true,
     allow_uncategorized_topics: true,
   });
@@ -83,9 +85,17 @@ acceptance("Command Center - Enabled", function (needs) {
       })
     );
 
-    server.get("/search/query", () =>
-      helper.response(searchFixtures["search/query"])
-    );
+    server.get("/search/query", () => {
+      const payload = cloneJSON(searchFixtures["search/query"]);
+      const vagrantTopic = payload.topics.find((topic) => topic.id === 12170);
+      if (vagrantTopic) {
+        vagrantTopic.title =
+          "Development environment: Vagrant or Docker? :rocket:";
+        vagrantTopic.fancy_title = vagrantTopic.title;
+        vagrantTopic.tags = [{ id: 1, name: "vagrant", slug: "vagrant" }];
+      }
+      return helper.response(payload);
+    });
 
     server.post("/t/280/notifications", () => helper.response({}));
   });
@@ -182,6 +192,26 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom('[data-group="topics"] .command-center__item')
       .exists("loads async topic search results in main flow");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-label img.emoji[alt="rocket"]'
+      )
+      .exists("renders emojis inside topic search result title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-subtitle'
+      )
+      .doesNotExist("does not render Topic subtitle below topic title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta span.badge-category__wrapper'
+      )
+      .hasText("dev", "shows topic category badge below topic title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta .discourse-tags span.discourse-tag[data-tag-name="vagrant"]'
+      )
+      .exists("shows topic tags below topic title");
     assert
       .dom('[data-group="search"] .command-center__item')
       .exists("shows full-page search fallback option");
