@@ -16,6 +16,7 @@ describe "Admin Users Page" do
     expect(admin_groups_page).to have_groups(
       [
         "Admins",
+        "Bots",
         "group_a",
         "group_b",
         "group_c",

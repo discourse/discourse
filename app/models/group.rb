@@ -132,6 +132,7 @@ class Group < ActiveRecord::Base
     staff: 3,
     anonymous_users: 4,
     logged_in_users: 5,
+    bots: 6,
     trust_level_0: 10,
     trust_level_1: 11,
     trust_level_2: 12,
@@ -186,6 +187,7 @@ class Group < ActiveRecord::Base
             Group::AUTO_GROUPS[:anonymous_users],
             Group::AUTO_GROUPS[:logged_in_users],
             Group::AUTO_GROUPS[:everyone],
+            Group::AUTO_GROUPS[:bots],
           ]
       )
   end
@@ -599,6 +601,9 @@ class Group < ActiveRecord::Base
         group.messageable_level = ALIAS_LEVELS[:everyone]
       end
 
+      # Set once, not on every refresh, so admins can change or remove it
+      group.flair_icon = "robot" if AUTO_GROUPS[:bots] == id
+
       group.id = id
       group.save!
     end
@@ -647,6 +652,8 @@ class Group < ActiveRecord::Base
         "SELECT id FROM users WHERE trust_level >= #{id - 10} AND NOT staged"
       when :trust_level_0
         "SELECT id FROM users WHERE NOT staged"
+      when :bots
+        "SELECT id FROM users WHERE id <= 0"
       end
 
     added_user_ids = DB.query_single <<-SQL
@@ -659,6 +666,11 @@ class Group < ActiveRecord::Base
     SQL
 
     group.save!
+
+    if name == :bots && added_user_ids.present?
+      # New members only, so an admin clearing one bot's flair sticks
+      User.where(id: added_user_ids, flair_group_id: nil).update_all(flair_group_id: group.id)
+    end
 
     if added_user_ids.present?
       Jobs.enqueue(
@@ -690,7 +702,7 @@ class Group < ActiveRecord::Base
   end
 
   def self.reset_groups_user_count!(only_group_ids: [])
-    params = { auto_group_ids: AUTO_GROUP_IDS.keys }
+    params = { auto_group_ids: AUTO_GROUP_IDS.keys - [AUTO_GROUPS[:bots]] }
     params[:only_group_ids] = only_group_ids.map(&:to_i) if only_group_ids.present?
 
     DB.exec(<<~SQL, params)
@@ -725,6 +737,8 @@ class Group < ActiveRecord::Base
         "SELECT id FROM users WHERE (NOT admin AND NOT moderator) OR staged"
       when :trust_level_0, :trust_level_1, :trust_level_2, :trust_level_3, :trust_level_4
         "SELECT id FROM users WHERE trust_level < #{group.id - 10} OR staged"
+      when :bots
+        "SELECT id FROM users WHERE id > 0"
       end
 
     removed_user_ids = DB.query_single(<<~SQL)
@@ -989,7 +1003,7 @@ class Group < ActiveRecord::Base
   # Bots in built-in and hand-managed groups are incidental (e.g. the system user
   # as owner), but automatic groups maintained elsewhere may exist to hold bots.
   def hides_bot_members?
-    !automatic || AUTO_GROUP_IDS.key?(id)
+    !automatic || (AUTO_GROUP_IDS.key?(id) && id != AUTO_GROUPS[:bots])
   end
 
   def listed_users

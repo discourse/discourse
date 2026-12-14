@@ -310,6 +310,8 @@ def insert_automatic_group_users
         "id > 0 AND trust_level >= :min_trust_level AND NOT staged"
       when :trust_level_0
         "id > 0 AND NOT staged"
+      when :bots
+        "id <= 0"
       end
 
     DB.exec(<<~SQL, group_id: group_id, min_trust_level: group_id - 10)

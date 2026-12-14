@@ -2,9 +2,12 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 
 let _autoGroupFlair, _userGroupFlair, _noAutoFlair;
 
-// All automatic groups except "everyone" (which doesn't have flair)
+// Automatic groups whose flair depends on the user's role or trust level.
+// "everyone" has no flair and "bots" flair is chosen like a regular group.
 const FLAIR_AUTO_GROUP_IDS = Object.values(AUTO_GROUPS)
-  .filter((g) => g.id !== AUTO_GROUPS.everyone.id)
+  .filter(
+    (g) => g.id !== AUTO_GROUPS.everyone.id && g.id !== AUTO_GROUPS.bots.id
+  )
   .map((g) => g.id);
 
 export default function autoGroupFlairForUser(site, user) {
@@ -14,6 +17,11 @@ export default function autoGroupFlairForUser(site, user) {
 
   if (user.flair_group_id && _userGroupFlair[user.flair_group_id]) {
     return _userGroupFlair[user.flair_group_id];
+  }
+
+  // Bots show the bots group flair or nothing, never role or trust level flair
+  if (user.flair_group_id === AUTO_GROUPS.bots.id) {
+    return null;
   }
 
   if (!_autoGroupFlair) {
