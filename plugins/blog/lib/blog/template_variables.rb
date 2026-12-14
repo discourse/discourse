@@ -105,7 +105,7 @@ module ::Blog
         "name" => Revision.author_name(@author),
         "username" => @author.try(:username) || @author.name,
         "url" => url(Revision.author_path(@author)),
-        "avatar_url" => UrlHelper.absolute(author_avatar.gsub("{size}", "240")),
+        "avatar_url" => Revision.author_avatar_url(@author, size: 240),
         "bio_html" => (TemplateRenderer::Html.new(ArticleHtml.render(author_bio)) if author_bio),
       }
     end
@@ -120,12 +120,6 @@ module ::Blog
 
     def description_cooked
       @tag&.description_cooked || author_bio
-    end
-
-    # A group without a flair image gets the avatar a user of that name would.
-    def author_avatar
-      return @author.avatar_template if !@author.is_a?(Group)
-      @author.flair_upload&.url || User.default_template(@author.name)
     end
 
     # Bylines are public, but a bio follows the profile's or the group's visibility.
@@ -149,7 +143,10 @@ module ::Blog
     # One query for every card's author group.
     def author_groups
       @author_groups ||=
-        Group.where(id: @publications.filter_map { _1.article.author_group_id }).index_by(&:id)
+        Group
+          .includes(:flair_upload)
+          .where(id: @publications.filter_map { _1.article.author_group_id })
+          .index_by(&:id)
     end
 
     # One query for every card's tags.

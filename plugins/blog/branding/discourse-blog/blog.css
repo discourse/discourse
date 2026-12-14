@@ -53,8 +53,7 @@
   overflow-wrap: anywhere;
 }
 
-.discourse-journal__mark,
-.discourse-journal__avatar {
+.discourse-journal__mark {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -63,9 +62,6 @@
   font-family: var(--journal-sans);
   font-weight: 800;
   line-height: 1;
-}
-
-.discourse-journal__mark {
   width: 38px;
   height: 38px;
   border-radius: 50% 50% 50% 0;
@@ -315,10 +311,11 @@
 }
 
 .discourse-journal__avatar {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  font-size: 16px;
+  object-fit: cover;
 }
 
 .discourse-journal__replies {
