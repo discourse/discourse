@@ -13,7 +13,9 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DButton from "discourse/ui-kit/d-button";
 import DDateInput from "discourse/ui-kit/d-date-input";
+import DModal from "discourse/ui-kit/d-modal";
 
 const DEFAULT_DATE = moment("2019-01-29");
 
@@ -202,19 +204,43 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .isFocused();
   });
 
-  test("keeps focus in the field for a body-mounted calendar", async function (assert) {
+  test("works with a body-mounted calendar in a modal", async function (assert) {
+    const closeModal = sinon.spy();
+    const save = sinon.spy();
+
     await render(
       <template>
-        <DDateInput
-          @useGlobalPickerContainer={{true}}
-          @useNativePicker={{false}}
-        />
+        <DModal @closeModal={{closeModal}} @inline={{true}}>
+          <:body>
+            <DDateInput
+              @useGlobalPickerContainer={{true}}
+              @useNativePicker={{false}}
+            />
+          </:body>
+          <:footer>
+            <DButton
+              class="btn-primary"
+              @action={{save}}
+              @translatedLabel="Save"
+            />
+          </:footer>
+        </DModal>
       </template>
     );
-    await focus(".date-picker");
-    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+    await click(".date-picker");
 
-    assert.dom(".date-picker").isFocused();
+    await triggerKeyEvent(".date-picker", "keydown", "Enter");
+    assert.true(save.notCalled, "Enter stays with the field");
+
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+    await triggerKeyEvent(document.activeElement, "keydown", "ArrowRight");
+    assert
+      .dom("td.is-selected > .pika-day", document.body)
+      .isFocused("arrows navigate the calendar");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+    assert.true(closeModal.notCalled, "Escape closes only the calendar");
+    assert.dom(".date-picker").isFocused().hasAria("expanded", "false");
   });
 
   test("configures the calendar input", async function (assert) {

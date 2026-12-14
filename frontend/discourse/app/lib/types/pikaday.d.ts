@@ -9,6 +9,7 @@ declare module "pikaday" {
     gotoDate(date: Date): void;
     show(): void;
     hide(): void;
+    isVisible(): boolean;
     destroy(): void;
   }
 }

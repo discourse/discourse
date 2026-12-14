@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import type { MomentInput } from "moment";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import { handleDayKeyDown } from "discourse/ui-kit/d-date-picker";
 import { i18n } from "discourse-i18n";
@@ -30,6 +31,7 @@ type DateArg = DDateInputDate | Date | string | null | undefined;
 
 interface DateInputPicker {
   sync(date: DateArg, minDate: DateArg): void;
+  isOpen(): boolean;
   destroy(): void;
 }
 
@@ -77,7 +79,7 @@ interface DDateInputSignature {
     /** The id of an element to render the calendar into, instead of popping up. Read on mount. */
     containerId?: string;
 
-    /** Whether the calendar pops up from the document body instead of the component. Keyboard focus then stays in the field. */
+    /** Whether the calendar pops up from the document body instead of the component. */
     useGlobalPickerContainer?: boolean;
   };
   Element: HTMLDivElement;
@@ -177,6 +179,9 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
   #picker = tracked<DateInputPicker | null>(null);
 
+  // An open popup takes Escape from the modals and menus below it.
+  #escapeLayer = new EscapeLayer(this, () => !!this.#picker.value?.isOpen());
+
   get placeholder() {
     if (this.args.placeholder) {
       return this.args.placeholder;
@@ -259,6 +264,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
               .querySelectorAll("button")
               .forEach((button) => button.setAttribute("tabindex", "-1"))
         : undefined,
+      // Expanded, the field keeps Enter from modals, so it commits the text.
+      onOpen: bound
+        ? () => field.setAttribute("aria-expanded", "true")
+        : undefined,
+      onClose: bound
+        ? () => field.setAttribute("aria-expanded", "false")
+        : undefined,
       onSelect: (date: Date) => this.#handleSelection(date),
     });
 
@@ -267,12 +279,17 @@ export default class DDateInput extends Component<DDateInputSignature> {
     );
 
     if (bound) {
-      // Tab skips the popup, so ArrowDown enters it, unless it's outside the
-      // component, where a modal's keyboard handling would trap focus.
+      field.setAttribute("role", "combobox");
+      field.setAttribute("aria-haspopup", "grid");
+      field.setAttribute("aria-expanded", "false");
+      const isEscape = (event: KeyboardEvent) =>
+        event.key === "Escape" && this.#escapeLayer.isTop(event);
+
+      // Tab skips the popup, so ArrowDown enters it.
       field.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
+        if (isEscape(event)) {
           picker.hide();
-        } else if (event.key === "ArrowDown" && element.contains(picker.el)) {
+        } else if (event.key === "ArrowDown") {
           event.preventDefault();
           picker.show();
           (
@@ -301,11 +318,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
           );
         }
 
-        if (pick || event.key === "Escape") {
-          event.preventDefault();
+        if (pick || isEscape(event) || event.key === "Tab") {
+          // Tab then moves on from the field, wherever the popup is mounted.
+          if (event.key !== "Tab") {
+            event.preventDefault();
+          }
+
           field.focus();
-          picker.hide();
-        } else if (event.key === "Tab") {
           picker.hide();
         }
       });
@@ -340,6 +359,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
           picker.gotoDate(min);
         }
       },
+      isOpen: () => bound && picker.isVisible(),
       destroy: () => picker.destroy(),
     };
   }
@@ -364,6 +384,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
           toggleHasValueClass(input, value);
         }
       },
+      isOpen: () => false,
       destroy: () => {},
     });
   }
