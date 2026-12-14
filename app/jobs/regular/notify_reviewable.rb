@@ -81,18 +81,23 @@ class Jobs::NotifyReviewable < ::Jobs::Base
         target_id: Category.with_ancestors(reviewable.category_id).select(:id),
         permission: Acl::CategoryReach::GRANTED_PERMISSIONS,
       )
-    group_ids = grants.pluck(:allowed_group_ids).flatten.uniq
+    user_ids, group_ids = grants.pluck(:allowed_user_ids, :allowed_group_ids).transpose
     candidates =
       User
         .real
-        .where(id: grants.pluck(:allowed_user_ids).flatten.uniq)
-        .or(User.real.where(id: GroupUser.where(group_id: group_ids).select(:user_id)))
+        .where(id: user_ids.to_a.flatten.uniq)
+        .or(
+          User.real.where(
+            id: GroupUser.where(group_id: group_ids.to_a.flatten.uniq).select(:user_id),
+          ),
+        )
 
     candidates
       .where.not(id: @contacted.to_a)
       .find_each do |user|
-        next if !user.guardian.category_acl_moderation_ids.include?(reviewable.category_id)
-        next if !Reviewable.viewable_by(user, preload: false).exists?(id: reviewable.id)
+        guardian = user.guardian
+        next if !guardian.category_acl_moderation_ids.include?(reviewable.category_id)
+        next if !Reviewable.viewable_by(user, preload: false, guardian:).exists?(id: reviewable.id)
 
         notify_user(user, nil)
         @contacted << user.id

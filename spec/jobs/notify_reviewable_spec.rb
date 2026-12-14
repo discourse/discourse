@@ -213,6 +213,20 @@ RSpec.describe Jobs::NotifyReviewable do
         expect(recipients(item)).not_to include(acl_user.id)
       end
 
+      it "reads the grants once and each candidate's ACL reach once" do
+        grant(child_category, acl_user)
+        grant(parent_category, acl_group, apply_to_children: true)
+        job = described_class.new
+        allow(job).to receive(:notify_user)
+
+        queries = track_sql_queries { job.execute(reviewable_id: reviewable.id) }
+
+        expect(queries.grep(/"access_control_lists"."allowed_user_ids"/).size).to eq(1)
+        expect(queries.grep(/"checked_target_id"/).size).to eq(2)
+        expect(job).to have_received(:notify_user).with(acl_user, nil)
+        expect(job).to have_received(:notify_user).with(acl_group_user, nil)
+      end
+
       it "does not notify twice a user who is already contacted" do
         moderator = Fabricate(:moderator)
         grant(child_category, moderator)

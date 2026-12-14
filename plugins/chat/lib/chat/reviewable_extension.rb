@@ -10,11 +10,11 @@ module Chat
       def sti_class_mapping = { "ReviewableChatMessage" => Chat::ReviewableMessage }
       def polymorphic_class_mapping = { "ChatMessage" => Chat::Message }
 
-      def viewable_by(user, ...)
-        result = super
+      def viewable_by(user, guardian: nil, **options)
+        result = super(user, guardian:, **options)
         return result if user.blank? || user.admin?
 
-        allowed_category_ids = user.guardian.allowed_category_ids
+        allowed_category_ids = (guardian || user.guardian).allowed_category_ids
         inaccessible_category_condition =
           if allowed_category_ids.empty?
             "TRUE"
