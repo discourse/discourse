@@ -58,6 +58,7 @@ describe "Login via email code" do
     page.go_back
     expect(page).to have_current_path("/login")
     expect(page).to have_text(I18n.t("js.login.header_title"))
+    login_page.fill_username("other@example.com")
 
     page.go_forward
     expect(page).to have_current_path("/login?mode=code")

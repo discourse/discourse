@@ -52,12 +52,7 @@ export default class CodeLoginForm extends Component {
   @service modal;
   @service sessionStore;
 
-  @tracked
-  email =
-    this.args.attempt?.sending?.email ??
-    this.args.attempt?.pending?.email ??
-    this.args.initialEmail ??
-    "";
+  @tracked email = this.args.attempt?.email ?? this.args.initialEmail ?? "";
   @tracked emailFormData = { email: this.email };
   @tracked codeError;
   @tracked notice;

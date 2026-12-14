@@ -382,6 +382,54 @@ acceptance("Signing In with code", function (needs) {
       .hasValue("", "a new visit starts without the previous attempt");
   });
 
+  test("an explicit switch with a different email starts a new code login", async function (assert) {
+    const recipients = [];
+    pretender.post("/session/login-code", (request) => {
+      recipients.push(parsePostData(request.requestBody).email);
+      return response({ success: "OK" });
+    });
+
+    await visit("/login");
+    await fillIn("#login-account-name", "first@example.com");
+    await click("#one-time-code-link");
+    await click(".code-login-form__continue");
+
+    await visit("/login");
+    await fillIn("#login-account-name", "second@example.com");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue(
+        "second@example.com",
+        "offers the new address for confirmation"
+      );
+
+    await click(".code-login-form__continue");
+    await click(".code-login-form__resend");
+    assert.deepEqual(
+      recipients,
+      ["first@example.com", "second@example.com", "second@example.com"],
+      "both the new code and its resend go to the new address"
+    );
+  });
+
+  test("an explicit switch with the same email keeps the pending code", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+
+    await visit("/login");
+    await fillIn("#login-account-name", " Person@example.com ");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__instructions")
+      .includesText(
+        "person@example.com",
+        "ignores case and surrounding whitespace"
+      );
+  });
+
   test("a new code login can start after an approval confirmation", async function (assert) {
     pretender.post("/session/login-code", () => response({ success: "OK" }));
     pretender.post("/session/login-code/verify", () =>

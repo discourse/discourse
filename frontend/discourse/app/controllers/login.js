@@ -11,6 +11,7 @@ import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import { areCookiesEnabled } from "discourse/lib/utilities";
 import {
   getPasskeyCredential,
@@ -34,6 +35,7 @@ export default class LoginPageController extends Controller {
   @tracked loggingIn = false;
 
   @tracked loggedIn = false;
+  @tracked codeLoginAttempt = new LoginCodeAttempt();
   @tracked showLoginButtons = true;
   @tracked showLogin = true;
   @tracked showSecondFactor = false;
@@ -204,8 +206,13 @@ export default class LoginPageController extends Controller {
   @action
   showCodeLogin() {
     this.flash = null;
-    if (this.model.pendingApproval) {
-      this.model.clear();
+    const { email, pendingApproval } = this.codeLoginAttempt;
+    const loginEmail = this.loginEmail;
+    if (
+      pendingApproval ||
+      (email && loginEmail && email.toLowerCase() !== loginEmail.toLowerCase())
+    ) {
+      this.codeLoginAttempt = new LoginCodeAttempt();
     }
     this.loginMode = "code";
   }

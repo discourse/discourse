@@ -21,6 +21,10 @@ export default class LoginCodeAttempt {
   @tracked verifying = false;
   pending;
 
+  get email() {
+    return this.sending?.email ?? this.pending?.email;
+  }
+
   send(email, request) {
     this.sending ??= { email, promise: this.#send(request) };
     return this.sending.promise;

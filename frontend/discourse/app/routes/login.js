@@ -100,12 +100,9 @@ export default class extends DiscourseRoute {
     }
   }
 
-  model() {
-    return new LoginCodeAttempt();
-  }
-
   resetController(controller, isExiting) {
     if (isExiting) {
+      controller.codeLoginAttempt = new LoginCodeAttempt();
       controller.loginMode = null;
     }
   }
