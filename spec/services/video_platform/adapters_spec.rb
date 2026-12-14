@@ -44,7 +44,7 @@ RSpec.describe VideoPlatform::Adapters do
       expect(captured_body["protocol_version"]).to eq("v1")
       expect(captured_body.dig("profile", "packaging")).to eq("cmaf_hls")
       expect(captured_body.dig("profile", "hdr_to_sdr")).to eq(true)
-      expect(captured_body.dig("profile", "ladder_heights")).to eq([360, 540, 720, 1080])
+      expect(captured_body.dig("profile", "ladder_heights")).to eq([360, 720, 1080])
 
       sig = captured_headers["X-Discourse-Video-Signature"]
       ts = captured_headers["X-Discourse-Video-Timestamp"]
@@ -72,6 +72,32 @@ RSpec.describe VideoPlatform::Adapters do
       expect(
         provider.adapter_instance.verify_callback_token(cb_token, asset_token: "wrong"),
       ).to be_nil
+    end
+
+    it "defaults max_height to 2160 with the 360p-2160p ladder" do
+      default_provider =
+        VideoProvider.create!(
+          name: "Default Fleet",
+          adapter: "remote_transcoder",
+          config: {
+            "worker_url" => "https://transcoder.example.com",
+          },
+          credentials: {
+            shared_secret: "fleet_secret_123",
+          },
+        )
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: default_provider, state: :queued)
+
+      captured_body = nil
+      stub_request(:post, "https://transcoder.example.com/v1/jobs").to_return do |req|
+        captured_body = JSON.parse(req.body)
+        { status: 202, body: { job_id: "job_remote_default" }.to_json }
+      end
+
+      expect(default_provider.adapter_instance.submit(asset)).to eq(true)
+      expect(captured_body.dig("profile", "max_height")).to eq(2160)
+      expect(captured_body.dig("profile", "ladder_heights")).to eq([360, 720, 1080, 1440, 2160])
     end
 
     it "refuses to submit without a shared secret" do
@@ -253,7 +279,7 @@ RSpec.describe VideoPlatform::Adapters do
       ).to be_present
 
       video_heights = cmaf_group[:outputs].filter_map { |o| o.dig(:video_description, :height) }
-      expect(video_heights).to eq([360, 540, 720])
+      expect(video_heights).to eq([360, 720])
 
       first_video = cmaf_group[:outputs].first[:video_description]
       expect(first_video.dig(:codec_settings, :h264_settings, :rate_control_mode)).to eq("QVBR")
@@ -472,11 +498,75 @@ RSpec.describe VideoPlatform::Adapters do
         )
 
         expect(provider.adapter_instance.submit(asset)).to eq(true)
-        expect(requested_heights).to eq([360, 540, 720])
+        expect(requested_heights).to eq([360, 720])
         expect(requested_settings.dig("inputs", 0, "fileInput")).to eq(
           "s3://discourse-bucket/site1/original/1X/#{asset.upload.sha1}.mp4",
         )
         expect(asset.reload.has_audio).to eq(true)
+      end
+
+      context "with default max_height" do
+        let(:default_provider) do
+          VideoProvider.create!(
+            name: "MediaConvert 4K",
+            adapter: "aws_mediaconvert",
+            config: {
+              "role_arn" => "arn:aws:iam::123456789012:role/MediaConvert",
+              "region" => "us-east-1",
+              "endpoint" => "https://abc.mediaconvert.us-east-1.amazonaws.com",
+            },
+          )
+        end
+
+        it "includes 1440p and 2160p by default for 4K sources" do
+          asset_4k =
+            VideoAsset.create!(
+              upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+              video_provider: default_provider,
+              state: :queued,
+            )
+          stub_request(:post, "#{endpoint}/probe").to_return(
+            status: 200,
+            body: {
+              probeResults: [
+                {
+                  container: {
+                    tracks: [
+                      { trackType: "video", videoProperties: { width: 3840, height: 2160 } },
+                    ],
+                  },
+                },
+              ],
+            }.to_json,
+          )
+          expect(default_provider.adapter_instance.submit(asset_4k)).to eq(true)
+          expect(requested_heights).to eq([360, 720, 1080, 1440, 2160])
+        end
+
+        it "never upscales 1080p sources to 1440p or 2160p" do
+          asset_1080p =
+            VideoAsset.create!(
+              upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+              video_provider: default_provider,
+              state: :queued,
+            )
+          stub_request(:post, "#{endpoint}/probe").to_return(
+            status: 200,
+            body: {
+              probeResults: [
+                {
+                  container: {
+                    tracks: [
+                      { trackType: "video", videoProperties: { width: 1920, height: 1080 } },
+                    ],
+                  },
+                },
+              ],
+            }.to_json,
+          )
+          expect(default_provider.adapter_instance.submit(asset_1080p)).to eq(true)
+          expect(requested_heights).to eq([360, 720, 1080])
+        end
       end
     end
 

@@ -8,7 +8,8 @@ require "fileutils"
 module VideoPlatform
   module Adapters
     class BaseAdapter
-      DEFAULT_LADDER_HEIGHTS = [360, 540, 720, 1080].freeze
+      DEFAULT_LADDER_HEIGHTS = [360, 720, 1080, 1440, 2160].freeze
+      DEFAULT_MAX_HEIGHT = 2160
       DEFAULT_HTTP_TIMEOUT = 30
       POSTER_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
       MAX_POSTER_BYTES = 10.megabytes
@@ -488,7 +489,7 @@ module VideoPlatform
       end
 
       def configured_ladder_heights
-        max_h = config_value("max_height", 1080).to_i
+        max_h = config_value("max_height", DEFAULT_MAX_HEIGHT).to_i
         heights = config_value("ladder_heights")
         list = heights.is_a?(Array) && heights.any? ? heights.map(&:to_i) : DEFAULT_LADDER_HEIGHTS
         list.select { |h| h > 0 && h <= max_h }.sort.uniq

@@ -46,7 +46,7 @@ module VideoPlatform
         [
           { key: "worker_url", type: "url", required: true },
           { key: "callback_base_url", type: "url", required: false },
-          { key: "max_height", type: "integer", default: 1080 },
+          { key: "max_height", type: "integer", default: DEFAULT_MAX_HEIGHT },
           { key: "crf", type: "integer", default: 23 },
           { key: "video_codecs", type: "array", default: ["h264"] },
           { key: "fallback_mp4_enabled", type: "boolean", default: true },
@@ -322,7 +322,7 @@ module VideoPlatform
             packaging: "cmaf_hls",
             segment_duration_sec: 4,
             video_codecs: Array(config_value("video_codecs", ["h264"])),
-            max_height: config_value("max_height", 1080).to_i,
+            max_height: config_value("max_height", DEFAULT_MAX_HEIGHT).to_i,
             ladder_heights: configured_ladder_heights,
             rate_control: {
               mode: "crf",

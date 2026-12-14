@@ -77,7 +77,7 @@ module VideoPlatform
           { key: "region", type: "string", required: false },
           { key: "endpoint", type: "url", required: false },
           { key: "queue_arn", type: "string", required: false },
-          { key: "max_height", type: "integer", default: 1080 },
+          { key: "max_height", type: "integer", default: DEFAULT_MAX_HEIGHT },
           { key: "dash_enabled", type: "boolean", default: false },
           { key: "fallback_mp4_enabled", type: "boolean", default: true },
         ]
@@ -397,7 +397,10 @@ module VideoPlatform
                 },
                 video_description: {
                   height:
-                    size_within([720, config_value("max_height", 1080).to_i].min, source_height),
+                    size_within(
+                      [720, config_value("max_height", DEFAULT_MAX_HEIGHT).to_i].min,
+                      source_height,
+                    ),
                   scaling_behavior: "DEFAULT",
                   video_preprocessors: {
                     color_corrector: {
