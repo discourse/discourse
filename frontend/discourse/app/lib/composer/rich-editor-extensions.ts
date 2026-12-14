@@ -130,6 +130,8 @@ export interface PluginParams {
   pmCommands: typeof import("prosemirror-commands");
   /** ProseMirror list-schema module namespace. */
   pmSchemaList: typeof import("prosemirror-schema-list");
+  /** Extensions enabled for the editor instance after filtering by its Markdown options. */
+  extensions: readonly RichEditorExtension[];
   /** Schema used by the editor instance. */
   schema: Schema;
   /** Returns application context for the editor instance. */
@@ -360,16 +362,6 @@ export interface RichEditorExtension {
 
 const registeredExtensions: RichEditorExtension[] = [];
 let defaultExtensionsRegistered = false;
-let registrationVersion = 0;
-
-/**
- * Increments whenever the registered extension list changes, so derived
- * lookups can be memoized against it.
- */
-export function getRichEditorExtensionsVersion(): number {
-  return registrationVersion;
-}
-
 export function markDefaultExtensionsRegistered() {
   defaultExtensionsRegistered = true;
 }
@@ -385,7 +377,6 @@ export function areDefaultExtensionsRegistered() {
  */
 export function registerRichEditorExtension(extension: RichEditorExtension) {
   registeredExtensions.push(extension);
-  registrationVersion++;
 }
 
 export async function clearRichEditorExtensions() {
@@ -397,7 +388,6 @@ export async function clearRichEditorExtensions() {
   );
   registeredExtensions.length = 0;
   defaultExtensionsRegistered = false;
-  registrationVersion++;
   return module;
 }
 

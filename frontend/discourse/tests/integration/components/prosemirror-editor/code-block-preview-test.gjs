@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import {
+  findAll,
   render,
   settled,
   triggerEvent,
@@ -10,6 +11,7 @@ import { AllSelection, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { previewNodeViewFor } from "discourse/components/composer/preview-node-view";
 import {
+  getExtensions,
   registerRichEditorExtension,
   resetRichEditorExtensions,
 } from "discourse/lib/composer/rich-editor-extensions";
@@ -139,6 +141,54 @@ module(
         editorClass.value,
         markdown,
         "the fence marker is preserved"
+      );
+    });
+
+    test("uses previews from the editor's explicit extensions", async function (assert) {
+      const extensions = [
+        ...getExtensions().filter((item) => item !== extension),
+        { codeBlockPreviews: { local: PreviewStub } },
+      ];
+
+      const markdown = "```local\nexample\n```";
+
+      await render(
+        <template>
+          <ProsemirrorEditor @extensions={{extensions}} @value={{markdown}} />
+        </template>
+      );
+
+      assert
+        .dom(".cb-preview-stub")
+        .hasText("example", "the editor-local preview renders");
+    });
+
+    test("excludes previews whose markdown features the editor does not cook", async function (assert) {
+      registerRichEditorExtension({
+        markdownFeatures: ["topic-only-preview"],
+        codeBlockPreviews: { restricted: PreviewStub },
+      });
+      const markdownOptions = { featuresOverride: [] };
+      const markdown = "```restricted\nexample\n```";
+
+      await render(
+        <template>
+          <ProsemirrorEditor
+            @markdownOptions={{markdownOptions}}
+            @value={{markdown}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".cb-preview-stub")
+        .doesNotExist("the excluded preview does not render");
+      assert.dom("pre code").hasText("example", "the fence stays editable");
+      assert.false(
+        findAll("pre .code-language-select option:not(:first-child)").some(
+          (option) => option.value === "restricted"
+        ),
+        "the excluded preview is not offered by the picker"
       );
     });
 

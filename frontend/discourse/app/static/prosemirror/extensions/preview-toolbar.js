@@ -10,12 +10,12 @@ import { rovingButtonBar } from "discourse/lib/roving-button-bar";
 
 const MENU_PADDING = 8;
 
-function isPreviewBlock(node, schema) {
-  const previewSource = schema.nodes.preview_source;
+function isPreviewBlock(node, state) {
+  const previewSource = state.schema.nodes.preview_source;
 
   return (
     (!!previewSource && node.firstChild?.type === previewSource) ||
-    !!node.type.spec.isPreviewBlock?.(node)
+    !!node.type.spec.isPreviewBlock?.(node, state)
   );
 }
 
@@ -25,10 +25,11 @@ function isPreviewBlock(node, schema) {
  *
  * @returns {{ node: import("prosemirror-model").Node, pos: number }|null}
  */
-export function activePreviewBlock({ selection, schema }) {
+export function activePreviewBlock(state) {
+  const { selection } = state;
   if (
     selection instanceof NodeSelection &&
-    isPreviewBlock(selection.node, schema)
+    isPreviewBlock(selection.node, state)
   ) {
     return { node: selection.node, pos: selection.from };
   }
@@ -38,7 +39,7 @@ export function activePreviewBlock({ selection, schema }) {
   for (let depth = $head.depth; depth > 0; depth--) {
     const node = $head.node(depth);
 
-    if (isPreviewBlock(node, schema)) {
+    if (isPreviewBlock(node, state)) {
       return { node, pos: $head.before(depth) };
     }
   }
@@ -282,12 +283,12 @@ const extension = {
             return false;
           }
 
-          const { selection, schema } = view.state;
+          const { selection } = view.state;
 
           // only from the selected block: inside the source, Tab is typing
           if (
             !(selection instanceof NodeSelection) ||
-            !isPreviewBlock(selection.node, schema)
+            !isPreviewBlock(selection.node, view.state)
           ) {
             return false;
           }

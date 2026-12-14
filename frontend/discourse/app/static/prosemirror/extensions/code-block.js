@@ -12,10 +12,6 @@ import {
 import { Decoration, DecorationSet } from "prosemirror-view";
 import CodeBlockPreview from "discourse/components/composer/code-block-preview";
 import { registerPreviewNodeView } from "discourse/components/composer/preview-node-view";
-import {
-  getExtensions,
-  getRichEditorExtensionsVersion,
-} from "discourse/lib/composer/rich-editor-extensions";
 import { ensureHighlightJs } from "discourse/lib/highlight-syntax";
 import { createAiBadge } from "../lib/ai-badge.js";
 import GlimmerNodeView from "../lib/glimmer-node-view.js";
@@ -28,41 +24,29 @@ const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
 // positions of previewable blocks pinned to their code face
 const sourceModeKey = new PluginKey("code-block-source-mode");
 
-let previewsCache;
-let previewsCacheVersion = -1;
+function buildPreviewRegistry(extensions) {
+  const previews = new Map();
 
-// consulted from per-keystroke paths, so memoized against the registration
-// version rather than rescanning the extension list
-function registeredPreviews() {
-  const version = getRichEditorExtensionsVersion();
+  for (const { codeBlockPreviews } of extensions) {
+    for (const [name, component] of Object.entries(codeBlockPreviews ?? {})) {
+      const language = name.toLowerCase();
 
-  if (previewsCacheVersion !== version) {
-    previewsCacheVersion = version;
-    previewsCache = Object.create(null);
-
-    for (const { codeBlockPreviews } of getExtensions()) {
-      for (const [name, component] of Object.entries(codeBlockPreviews ?? {})) {
-        // hljs treats language names case-insensitively, so ```Mermaid must
-        // find the same preview as ```mermaid
-        const language = name.toLowerCase();
-
-        if (previewsCache[language] && previewsCache[language] !== component) {
-          // eslint-disable-next-line no-console
-          console.warn(
-            `Multiple code block previews registered for "${language}"; the last registration wins`
-          );
-        }
-
-        previewsCache[language] = component;
+      if (previews.has(language) && previews.get(language) !== component) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          `Multiple code block previews registered for "${language}"; the last registration wins`
+        );
       }
+
+      previews.set(language, component);
     }
   }
 
-  return previewsCache;
+  return previews;
 }
 
-function hasRegisteredPreviews() {
-  return Object.keys(registeredPreviews()).length > 0;
+function previewRegistry(state) {
+  return sourceModeKey.getState(state)?.previews;
 }
 
 // the language a block's info string declares: its first word, lowercased
@@ -70,31 +54,21 @@ function paramsLanguage(params) {
   return getCodeFenceInfo(params)?.tag?.toLowerCase();
 }
 
-function previewComponentForParams(params) {
-  const language = paramsLanguage(params);
-
-  return language ? registeredPreviews()[language] : undefined;
+function previewComponentForParams(params, previews) {
+  return previews?.get(paramsLanguage(params));
 }
 
-/**
- * The preview component registered for a `code_block`'s language, keyed on the
- * first word of its info string.
- *
- * @returns {unknown|undefined}
- */
-export function codeBlockPreviewComponent(node) {
-  if (node?.type?.name !== "code_block") {
-    return undefined;
+function codeBlockPreviewComponent(node, state) {
+  if (node?.type?.name === "code_block") {
+    return previewComponentForParams(node.attrs.params, previewRegistry(state));
   }
-
-  return previewComponentForParams(node.attrs.params);
 }
 
 // the pins are the decorations: the set maps through document changes on its
 // own, and returning it directly from the decorations prop avoids rebuilding
 // one per editor update
 function sourceModePins(state) {
-  return sourceModeKey.getState(state) ?? DecorationSet.empty;
+  return sourceModeKey.getState(state)?.pins ?? DecorationSet.empty;
 }
 
 function pinDecoration(pos, node, previewHeight) {
@@ -129,7 +103,7 @@ function isSourceMode(state, pos) {
 }
 
 function showsPreview(node, state, pos) {
-  return !!codeBlockPreviewComponent(node) && !isSourceMode(state, pos);
+  return !!codeBlockPreviewComponent(node, state) && !isSourceMode(state, pos);
 }
 
 /**
@@ -273,7 +247,7 @@ class CodeBlockWithLangSelectorNodeView {
       params: options ? `${language} ${options}` : language,
     });
 
-    if (previewComponentForParams(language)) {
+    if (previewComponentForParams(language, previewRegistry(this.view.state))) {
       tr.setMeta(sourceModeKey, { pins: [pos] });
     }
 
@@ -351,7 +325,7 @@ class CodeBlockWithLangSelectorNodeView {
     const languages = [
       ...new Set([
         ...hljs.listLanguages(),
-        ...Object.keys(registeredPreviews()),
+        ...(previewRegistry(this.view.state)?.keys() ?? []),
       ]),
     ].sort((a, b) => a.localeCompare(b));
 
@@ -374,7 +348,10 @@ class CodeBlockWithLangSelectorNodeView {
     }
 
     const { params } = this.node.attrs;
-    const language = previewComponentForParams(params)
+    const language = previewComponentForParams(
+      params,
+      previewRegistry(this.view.state)
+    )
       ? paramsLanguage(params)
       : (getCodeFenceInfo(params)?.tag ?? params);
     this.#select.firstChild.textContent = "";
@@ -415,7 +392,8 @@ class CodeBlockPreviewNodeView extends GlimmerNodeView {
     // prosemirror-view assigns it before syncing node views
     if (
       node.type !== this.node.type ||
-      codeBlockPreviewComponent(node) !== this.options.preview ||
+      codeBlockPreviewComponent(node, this.view.state) !==
+        this.options.preview ||
       paramsLanguage(node.attrs.params) !== this.options.language ||
       isSourceMode(this.view.state, this.getPos())
     ) {
@@ -431,7 +409,7 @@ function codeBlockNodeView(pluginParams) {
   const { session } = pluginParams.getContext();
 
   return (node, view, getPos) => {
-    const preview = codeBlockPreviewComponent(node);
+    const preview = codeBlockPreviewComponent(node, view.state);
     const pos = getPos();
 
     // empty blocks are pinned by the plugin before the view syncs, so the
@@ -473,7 +451,7 @@ function previewingAncestor($pos, state, pins = []) {
 
 // a text selection cannot stay in source that is not showing: there is no DOM
 // for it, and typing there would edit the document invisibly
-function containedSelection(state, pins, focusAtEnd) {
+function containedSelection(state, pins) {
   const { selection } = state;
 
   if (!(selection instanceof TextSelection)) {
@@ -490,10 +468,19 @@ function containedSelection(state, pins, focusAtEnd) {
   }
 
   if (head && anchor && head.pos === anchor.pos) {
-    if (focusAtEnd && selection.empty) {
-      const $end = state.doc.resolve(state.doc.content.size);
-      if (GapCursor.valid($end)) {
-        return new GapCursor($end);
+    if (
+      selection.empty &&
+      selection.$head.parentOffset === head.node.content.size
+    ) {
+      // A caret placed at the end of hidden source belongs after its block.
+      const $after = state.doc.resolve(head.pos + head.node.nodeSize);
+      if (GapCursor.valid($after)) {
+        return new GapCursor($after);
+      }
+
+      const $next = outsideBlock(state, head, 1);
+      if ($next) {
+        return new TextSelection($next);
       }
     }
 
@@ -699,9 +686,9 @@ function verticalArrowSelectsPreview(dir) {
 
 // a block with nothing to preview belongs on its code face, so the author can
 // write the source in the first place
-function emptyPreviewablePins(state) {
+function emptyPreviewablePins(state, previews = previewRegistry(state)) {
   // don't walk the document on every change when no preview is registered
-  if (!hasRegisteredPreviews()) {
+  if (!previews?.size) {
     return [];
   }
 
@@ -711,7 +698,7 @@ function emptyPreviewablePins(state) {
     if (node.type.name === "code_block") {
       if (
         node.content.size === 0 &&
-        codeBlockPreviewComponent(node) &&
+        previewComponentForParams(node.attrs.params, previews) &&
         !isSourceMode(state, pos)
       ) {
         pins.push(pos);
@@ -728,22 +715,25 @@ function emptyPreviewablePins(state) {
   return pins;
 }
 
-function sourceModePlugin() {
+function sourceModePlugin({ extensions }) {
+  const previews = buildPreviewRegistry(extensions);
+
   return new Plugin({
     key: sourceModeKey,
 
     state: {
-      init: (_, state) =>
-        DecorationSet.create(
+      init: (_, state) => ({
+        previews,
+        pins: DecorationSet.create(
           state.doc,
-          emptyPreviewablePins(state).map((pos) =>
+          emptyPreviewablePins(state, previews).map((pos) =>
             pinDecoration(pos, state.doc.nodeAt(pos))
           )
         ),
+      }),
 
-      apply(tr, pins, _oldState, newState) {
-        const before = pins;
-        pins = pins.map(tr.mapping, tr.doc);
+      apply(tr, { pins: before }, _oldState, newState) {
+        let pins = before.map(tr.mapping, tr.doc);
 
         const meta = tr.getMeta(sourceModeKey);
 
@@ -785,12 +775,13 @@ function sourceModePlugin() {
           const node = newState.doc.nodeAt(decoration.from);
 
           return (
-            !codeBlockPreviewComponent(node) ||
+            node?.type.name !== "code_block" ||
+            !previewComponentForParams(node.attrs.params, previews) ||
             decoration.to !== decoration.from + node.nodeSize
           );
         });
 
-        return stale.length ? pins.remove(stale) : pins;
+        return { previews, pins: stale.length ? pins.remove(stale) : pins };
       },
     },
 
@@ -827,11 +818,7 @@ function sourceModePlugin() {
       const pins = docChanged ? emptyPreviewablePins(state) : [];
       let tr = pins.length ? state.tr.setMeta(sourceModeKey, { pins }) : null;
 
-      // Focusing the composer should leave a caret after an opaque last block.
-      const focusAtEnd = transactions.some((transaction) =>
-        transaction.getMeta("focusAtEnd")
-      );
-      const selection = containedSelection(state, pins, focusAtEnd);
+      const selection = containedSelection(state, pins);
 
       if (selection) {
         tr = (tr ?? state.tr).setSelection(selection);
@@ -984,7 +971,7 @@ const extension = {
       createGapCursor: true,
       // the preview toolbar targets blocks that declare themselves preview
       // blocks, so the generic primitive needs no knowledge of this feature
-      isPreviewBlock: (node) => !!codeBlockPreviewComponent(node),
+      isPreviewBlock: (node, state) => !!codeBlockPreviewComponent(node, state),
       ...markdownSchema.nodes.code_block.spec,
       parseDOM: [
         {
@@ -1065,7 +1052,7 @@ const extension = {
     },
   }),
   plugins: [
-    sourceModePlugin(),
+    sourceModePlugin,
     () =>
       new Plugin({
         props: {

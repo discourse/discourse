@@ -79,6 +79,37 @@ RSpec.describe "Chat composer rich editor" do
     expect(page).to have_css("#reply-control .composer-popup", text: warning)
   end
 
+  it "keeps a pasted preview when the author presses Backspace once" do
+    theme = Fabricate(:theme)
+    theme.set_field(
+      target: :extra_js,
+      type: :js,
+      name: "discourse/api-initializers/chat-code-block-preview.gjs",
+      value: <<~JS,
+        import { apiInitializer } from "discourse/lib/api";
+
+        const Preview = <template><span class="test-chat-code-preview">{{@source}}</span></template>;
+
+        export default apiInitializer((api) => {
+          api.registerRichEditorExtension({ codeBlockPreviews: { mermaid: Preview } });
+        });
+      JS
+    )
+    theme.save!
+    SiteSetting.default_theme_id = theme.id
+    chat_page.visit_channel(channel_1)
+
+    PageObjects::CDP.new.copy_paste(
+      '<pre data-params="mermaid"><code>flowchart</code></pre>',
+      html: true,
+      css_selector: ".chat-composer__input.ProseMirror",
+    )
+    expect(page).to have_css(".test-chat-code-preview", exact_text: "flowchart")
+
+    channel_page.composer.input.send_keys(:backspace)
+    expect(page).to have_css(".test-chat-code-preview", exact_text: "flowchart")
+  end
+
   it "preserves list item boundaries when pasting a table cell into chat" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.input.click

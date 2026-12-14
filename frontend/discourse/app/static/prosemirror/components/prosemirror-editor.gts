@@ -200,6 +200,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         buildListNode: this.buildListNode,
         toggleRichEditor: this.args.toggleRichEditor,
       },
+      extensions: this.extensions,
       schema: this.schema,
       pmState: ProsemirrorState,
       pmModel: ProsemirrorModel,
