@@ -66,15 +66,12 @@ module DiscourseHub
   end
 
   def self.singular_action(action, rel_url, params = {}, raise_on_error: false)
-    connect_opts = connect_opts(params)
-
     response =
-      Excon.public_send(
+      Faraday.public_send(
         action,
         "#{hub_base_url}#{rel_url}",
-        { headers: { "Referer" => referer, "Accept" => accepts.join(", ") }, query: params }.merge(
-          connect_opts,
-        ),
+        params,
+        { "Referer" => referer, "Accept" => accepts.join(", ") },
       )
 
     if raise_on_error && response.status != 200
@@ -85,20 +82,16 @@ module DiscourseHub
   end
 
   def self.collection_action(action, rel_url, params = {}, raise_on_error: false)
-    connect_opts = connect_opts(params)
-
     response =
-      Excon.public_send(
+      Faraday.default_connection.run_request(
         action,
         "#{hub_base_url}#{rel_url}",
+        JSON[params],
         {
-          body: JSON[params],
-          headers: {
-            "Referer" => referer,
-            "Accept" => accepts.join(", "),
-            "Content-Type" => "application/json",
-          },
-        }.merge(connect_opts),
+          "Referer" => referer,
+          "Accept" => accepts.join(", "),
+          "Content-Type" => "application/json",
+        },
       )
 
     if (status = response.status) != 200
@@ -125,10 +118,6 @@ module DiscourseHub
 
   def self.response_body_log_message(body)
     "Discourse Hub returned a bad response body: #{body}"
-  end
-
-  def self.connect_opts(params = {})
-    params.delete(:connect_opts)&.except(:body, :headers, :query) || {}
   end
 
   def self.hub_base_url

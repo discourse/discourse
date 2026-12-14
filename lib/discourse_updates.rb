@@ -175,15 +175,7 @@ module DiscourseUpdates
     end
 
     def new_features_response_json
-      response =
-        Excon.new(new_features_full_endpoint_url).request(
-          expects: [200],
-          method: :Get,
-          connect_timeout: 5,
-          write_timeout: 5,
-          read_timeout: 5,
-        )
-      response.body
+      Faraday.new { |f| f.response :raise_error }.get(new_features_full_endpoint_url).body
     end
 
     def merge_new_features_with_upcoming_changes(new_features)

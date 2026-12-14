@@ -26,7 +26,6 @@ module DiscourseAi
         CSS_BUDGETS = { root: 6_000, key: 8_000, other: 4_000 }.freeze
 
         TIME_BUDGET = 20
-        REQUEST_TIMEOUT = 5
         MIN_REQUEST_TIME = 1
         MAX_REDIRECTS = 3
 
@@ -301,7 +300,6 @@ module DiscourseAi
           destination =
             FinalDestination.new(
               url,
-              timeout: [REQUEST_TIMEOUT, remaining].min,
               max_redirects: MAX_REDIRECTS,
               default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               headers: {

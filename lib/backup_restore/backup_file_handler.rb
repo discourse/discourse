@@ -4,6 +4,8 @@ module BackupRestore
   class BackupFileHandler
     OLD_DUMP_FILENAME = "dump.sql"
 
+    DownloadError = Class.new(RuntimeError)
+
     delegate :log, to: :@logger, private: true
 
     def initialize(logger, filename, current_db, root_tmp_directory: Rails.root, location: nil)
@@ -55,7 +57,7 @@ module BackupRestore
         skip_rate_limit: true,
         validate_uri: false,
         verbose: true,
-      )
+      ) or raise DownloadError, "Failed to download the backup archive."
     end
 
     protected

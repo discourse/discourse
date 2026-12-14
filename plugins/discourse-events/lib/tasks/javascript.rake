@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "open-uri"
-
 task "javascript:update_constants" => :environment do
   write_template(
     "../plugins/discourse-events/assets/javascripts/discourse/lib/constants.js",
@@ -33,7 +31,7 @@ task "javascript:update_constants" => :environment do
   holiday_regions = Holidays.available_regions.map(&:to_s) - unused_regions
 
   time_zone_to_region = {}
-  data = JSON.parse(URI.parse(timezone_definitions).open.read)
+  data = JSON.parse(Faraday.new { |f| f.response :raise_error }.get(timezone_definitions).body)
   data["zones"].sort.each do |timezone, timezone_data|
     country_code = timezone_data["countries"].first.downcase
 

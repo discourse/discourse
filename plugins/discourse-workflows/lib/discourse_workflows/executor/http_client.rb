@@ -8,7 +8,6 @@ module DiscourseWorkflows
 
       Response = Struct.new(:status, :headers, :body, :status_message, keyword_init: true)
 
-      TIMEOUT_SECONDS = 30
       DEFAULT_MAX_RETRIES = 0
       DEFAULT_RETRY_STATUSES = Set[429, 500, 502, 503, 504].freeze
       ERROR_BODY_MAX_BYTES = 10.kilobytes
@@ -85,14 +84,7 @@ module DiscourseWorkflows
       end
 
       def connection
-        @connection ||=
-          Faraday.new(nil, request: request_options) do |f|
-            f.adapter FinalDestination::FaradayAdapter
-          end
-      end
-
-      def request_options
-        { timeout: TIMEOUT_SECONDS, open_timeout: TIMEOUT_SECONDS, write_timeout: TIMEOUT_SECONDS }
+        @connection ||= Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
       end
 
       def max_retries(config, method)

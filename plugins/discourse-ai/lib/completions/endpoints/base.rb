@@ -38,6 +38,7 @@ module DiscourseAi
         # The alternative is to have per LLM timeouts but that would make it extra confusing for people
         # configuring. Let's try this simple solution first.
         TIMEOUT = 360
+        STREAM_DEADLINE = 30.minutes
 
         class << self
           def endpoint_for(llm_model)
@@ -514,8 +515,7 @@ module DiscourseAi
                 model_uri.port,
                 use_ssl: use_ssl?,
                 read_timeout: transport_timeout,
-                open_timeout: transport_timeout,
-                write_timeout: transport_timeout,
+                total_timeout: STREAM_DEADLINE,
               ) do |http|
                 if cancel_manager
                   cancel_manager_callback =

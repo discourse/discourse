@@ -32,7 +32,7 @@ class QuandoraApi
   end
 
   def request(url)
-    JSON.parse(Excon.get(url, headers: auth_header(@username, @password)))
+    JSON.parse(Faraday.get(url, nil, auth_header(@username, @password)).body)
   end
 
   def list_bases

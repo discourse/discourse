@@ -19,7 +19,7 @@ module Jobs
           return
         end
 
-      Net::HTTP.get(uri)
+      Faraday.get(uri)
     end
   end
 end

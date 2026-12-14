@@ -13,7 +13,6 @@ task "smoke:test" do
 
   puts "Testing: #{url}"
 
-  require "open-uri"
   require "net/http"
 
   uri = URI(url)
@@ -34,8 +33,17 @@ task "smoke:test" do
 
   loop do
     response =
-      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
-        http.request(request)
+      if defined?(FinalDestination::HTTP)
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.scheme == "https",
+          allow_private_addresses: true,
+        ) { |http| http.request(request) }
+      else
+        Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
+          http.request(request)
+        end
       end
 
     success = response.code == "200"

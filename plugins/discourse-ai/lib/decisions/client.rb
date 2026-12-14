@@ -8,10 +8,11 @@ module DiscourseAi
       ESTIMATED_PROMPT_TOKENS = 85
       ESTIMATED_TOKENS_PER_IMAGE = 1_000
 
-      def initialize(decision_model, timeout: 30, max_attempts: 3)
+      READ_TIMEOUT = 30
+
+      def initialize(decision_model, max_attempts: 3)
         @decision_model = decision_model
         @endpoint = Endpoints::Base.for(decision_model)
-        @timeout = timeout
         @max_attempts = max_attempts
       end
 
@@ -136,9 +137,8 @@ module DiscourseAi
                 uri.host,
                 uri.port,
                 use_ssl: uri.scheme == "https",
-                open_timeout: @timeout,
-                read_timeout: @timeout,
-                write_timeout: @timeout,
+                read_timeout: READ_TIMEOUT,
+                total_timeout: READ_TIMEOUT,
               ) { |http| http.request(request) }
             log.response_status = response.code.to_i
             log.raw_response_payload =

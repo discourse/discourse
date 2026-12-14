@@ -2,6 +2,7 @@
 
 require "yaml"
 require "fileutils"
+require_relative "../../../config/environment"
 require_relative "socialcast_api"
 
 def load_config(file)

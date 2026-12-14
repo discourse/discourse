@@ -221,8 +221,7 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
     begin
       user_json_response = connection.run_request(user_json_method, user_json_url, nil, headers)
     rescue Faraday::Error => e
-      failure_detail =
-        e.is_a?(Faraday::TimeoutError) ? "timed out after #{request_timeout_seconds}s" : "failed"
+      failure_detail = e.is_a?(Faraday::TimeoutError) ? "timed out" : "failed"
       Rails.logger.warn(
         "OAuth2 Basic: user_json request to #{user_json_log_url} #{failure_detail}: #{e.class}",
       )

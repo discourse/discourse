@@ -7,7 +7,6 @@ module Discourse
     API_ROOT = "https://api.github.com"
     ALLOWED_HOSTS = %w[api.github.com raw.githubusercontent.com].freeze
     DEFAULT_ACCEPT = "application/vnd.github+json"
-    TIMEOUT = 5
     ETAG_MAX_BYTES = 512.kilobytes
     MAX_REDIRECTS = 3
     REDIRECT_STATUSES = [301, 302, 307, 308].freeze
@@ -121,8 +120,6 @@ module Discourse
 
       connection.run_request(method, url, body && ::MultiJson.dump(body), headers) do |req|
         req.params.update(params) if params.present?
-        req.options.timeout = TIMEOUT
-        req.options.open_timeout = TIMEOUT
       end
     rescue Faraday::Error => e
       raise Error.new("GitHub API request failed: #{e.message}")

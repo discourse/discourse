@@ -33,19 +33,11 @@ module DiscourseAi
       MAX_TOOL_PAGES = 100
       MAX_DISCOVERED_TOOLS = 10_000
       MAX_TOOL_CATALOG_BYTES = 10.megabytes
-      TIMEOUT_ERRORS = [
-        Net::ReadTimeout,
-        Net::OpenTimeout,
-        Net::WriteTimeout,
-        Faraday::TimeoutError,
-      ].freeze
+      TIMEOUT_ERRORS = [Timeout::Error, Faraday::TimeoutError].freeze
       # SocketError covers FinalDestination::SSRFError.
       TRANSPORT_ERRORS = [
         *TIMEOUT_ERRORS,
-        SocketError,
-        IOError,
-        SystemCallError,
-        OpenSSL::SSL::SSLError,
+        *FinalDestination::REQUEST_ERRORS,
         Faraday::ConnectionFailed,
         Faraday::SSLError,
       ].freeze
@@ -339,8 +331,8 @@ module DiscourseAi
           uri.hostname,
           uri.port,
           use_ssl: uri.scheme == "https",
-          open_timeout: server.timeout_seconds,
           read_timeout: server.timeout_seconds,
+          total_timeout: server.timeout_seconds,
         ) do |http|
           request = FinalDestination::HTTP::Post.new(uri.request_uri)
           request["User-Agent"] = USER_AGENT
@@ -522,7 +514,7 @@ module DiscourseAi
 
         AiMcpServer.validate_hostname_public!(uri.hostname)
         uri
-      rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+      rescue SocketError, Timeout::Error, URI::InvalidURIError
         raise ConnectionBlockedError, I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable")
       end
 
@@ -536,6 +528,8 @@ module DiscourseAi
           ConnectionBlockedError.new(I18n.t("discourse_ai.mcp_servers.errors.dns_lookup_failed"))
         when FinalDestination::SSRFError
           ConnectionBlockedError.new(I18n.t("discourse_ai.mcp_servers.errors.connection_blocked"))
+        when FinalDestination::ResponseTooLarge
+          Error.new(I18n.t("discourse_ai.mcp_servers.errors.invalid_response"))
         when *TIMEOUT_ERRORS
           Error.new(I18n.t("discourse_ai.mcp_servers.errors.timeout"))
         else

@@ -4,9 +4,6 @@
 #
 desc "pre-stage assets on cdn"
 task "assets:prestage" => :environment do |t|
-  require "net/https"
-  require "uri"
-
   def get_assets(path)
     Dir
       .glob("#{Rails.root.join("public/assets/#{path}*")}")
@@ -24,7 +21,7 @@ task "assets:prestage" => :environment do |t|
   start = Time.now
 
   uri = URI.parse("https://client.cdn77.com/api/prefetch")
-  http = Net::HTTP.new(uri.host, uri.port)
+  http = FinalDestination::HTTP.new(uri.host, uri.port)
   http.use_ssl = true
 
   failed_assets = []

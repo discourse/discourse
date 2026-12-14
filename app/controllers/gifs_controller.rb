@@ -61,20 +61,16 @@ class GifsController < ApplicationController
 
   def proxy_klipy_request(url, query)
     response =
-      Excon.get(
+      Faraday.get(
         url,
-        headers: {
-          "Accept" => "application/json",
-        },
-        query: query.merge("key" => SiteSetting.klipy_api_key),
-        connect_timeout: 5,
-        read_timeout: 5,
+        query.merge("key" => SiteSetting.klipy_api_key),
+        { "Accept" => "application/json" },
       )
 
     render plain: redact_api_key(response.body.to_s),
            status: response.status,
            content_type: "application/json"
-  rescue Excon::Error
+  rescue Faraday::Error
     head :bad_gateway
   end
 

@@ -54,9 +54,11 @@ module DiscourseAi
             request["Metadata-Flavor"] = "Google"
 
             response =
-              Net::HTTP.start(uri.hostname, uri.port, read_timeout: 2, open_timeout: 2) do |http|
-                http.request(request)
-              end
+              FinalDestination::HTTP.start(
+                uri.hostname,
+                uri.port,
+                allow_private_addresses: true,
+              ) { |http| http.request(request) }
 
             if response.is_a?(Net::HTTPSuccess)
               JSON.parse(response.body)

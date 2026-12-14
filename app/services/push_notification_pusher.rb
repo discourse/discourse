@@ -2,7 +2,6 @@
 
 class PushNotificationPusher
   TOKEN_VALID_FOR_SECONDS = 5 * 60
-  CONNECTION_TIMEOUT_SECONDS = 5
   DELIVERY_DEADLINE_SECONDS = 10
   SLOW_DELIVERY_SECONDS = 3
   MAX_SUBSCRIPTIONS_PER_USER = 10
@@ -271,9 +270,6 @@ class PushNotificationPusher
           private_key: SiteSetting.vapid_private_key,
           expiration: TOKEN_VALID_FOR_SECONDS,
         },
-        open_timeout: CONNECTION_TIMEOUT_SECONDS,
-        read_timeout: CONNECTION_TIMEOUT_SECONDS,
-        ssl_timeout: CONNECTION_TIMEOUT_SECONDS,
         total_timeout: DELIVERY_DEADLINE_SECONDS,
       )
 

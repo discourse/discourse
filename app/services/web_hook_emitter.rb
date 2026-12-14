@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class WebHookEmitter
-  REQUEST_TIMEOUT = 20
-
   def initialize(webhook, webhook_event)
     @webhook = webhook
     @webhook_event = webhook_event
@@ -11,13 +9,7 @@ class WebHookEmitter
   def emit!(headers:, body:)
     uri = URI(@webhook.payload_url.strip)
 
-    connection_opts = {
-      request: {
-        write_timeout: REQUEST_TIMEOUT,
-        read_timeout: REQUEST_TIMEOUT,
-        open_timeout: REQUEST_TIMEOUT,
-      },
-    }
+    connection_opts = {}
 
     headers =
       DiscoursePluginRegistry.apply_modifier(:web_hook_event_headers, headers, body, @webhook_event)

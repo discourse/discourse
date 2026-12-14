@@ -51,7 +51,9 @@ module DiscourseId
 
         begin
           response =
-            Net::HTTP.start(uri.hostname, uri.port, use_ssl:) { |http| http.request(request) }
+            FinalDestination::HTTP.start(uri.hostname, uri.port, use_ssl:) do |http|
+              http.request(request)
+            end
         rescue StandardError => e
           error = "Request to '#{uri}' failed: #{e.message}."
           log_error(path, error)

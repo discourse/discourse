@@ -1193,7 +1193,7 @@ RSpec.describe Upload do
 
     it "correctly handles error when file has HTTP error" do
       white_image.stubs(:local?).returns(false)
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("Error", nil))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("Error"))
 
       expect(white_image.dominant_color).to eq(nil)
       expect(white_image.dominant_color(calculate_if_missing: true)).to eq("")

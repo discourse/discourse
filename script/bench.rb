@@ -345,12 +345,12 @@ begin
 
   if @mem_stats
     puts
-    puts open("http://127.0.0.1:#{@port}/admin/memory_stats", headers).read
+    puts Net::HTTP.get(URI("http://127.0.0.1:#{@port}/admin/memory_stats"), admin_headers)
   end
 
   if @dump_heap
     puts
-    puts open("http://127.0.0.1:#{@port}/admin/dump_heap", headers).read
+    puts Net::HTTP.get(URI("http://127.0.0.1:#{@port}/admin/dump_heap"), admin_headers)
   end
 
   File.open(@result_file, "wb") { |f| f.write(results) } if @result_file

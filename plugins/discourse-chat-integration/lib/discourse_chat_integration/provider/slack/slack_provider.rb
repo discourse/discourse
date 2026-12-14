@@ -376,7 +376,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   def self.slack_api_http
     http = FinalDestination::HTTP.new("slack.com", 443)
     http.use_ssl = true
-    http.read_timeout = 5 # seconds
     http
   end
 

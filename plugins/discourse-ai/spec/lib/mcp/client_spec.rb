@@ -160,6 +160,15 @@ RSpec.describe DiscourseAi::Mcp::Client do
       )
     end
 
+    it "reports a response over the size limit as invalid" do
+      stub_request(:post, server.url).to_raise(FinalDestination::ResponseTooLarge)
+
+      expect { described_class.new(server).list_tools }.to raise_error(
+        described_class::Error,
+        I18n.t("discourse_ai.mcp_servers.errors.invalid_response"),
+      )
+    end
+
     it "reports TLS failures as connection failures" do
       stub_request(:post, server.url).to_raise(OpenSSL::SSL::SSLError)
 

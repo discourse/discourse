@@ -47,7 +47,7 @@ class UserAvatarsController < ApplicationController
         "https://avatars.discourse-cdn.com/#{params[:version]}/letter/#{params[:letter]}/#{params[:color]}/#{params[:size]}.png",
         Time.new(1990, 01, 01),
       )
-    rescue OpenURI::HTTPError
+    rescue FinalDestination::HTTPError
       render_blank
     end
   end
@@ -149,7 +149,7 @@ class UserAvatarsController < ApplicationController
     else
       render_blank
     end
-  rescue OpenURI::HTTPError
+  rescue FinalDestination::HTTPError
     render_blank
   end
 
@@ -177,7 +177,6 @@ class UserAvatarsController < ApplicationController
           max_file_size: max_file_size,
           tmp_file_name: filename,
           follow_redirect: true,
-          read_timeout: 10,
         )
 
       return render_blank if tmp.nil?

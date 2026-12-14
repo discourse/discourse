@@ -240,7 +240,7 @@ module Onebox
         end
 
         def fetch_raw(url, headers)
-          URI.parse(url).open({ read_timeout: timeout }.merge(headers)).read
+          Onebox::Helpers.fetch_response(url, headers: headers.dup)
         end
 
         def data

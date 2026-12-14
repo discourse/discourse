@@ -158,8 +158,6 @@ class MethodProfiler
         MethodProfiler.patch(RedisClient::RubyConnection, %i[call_pipelined], :redis)
 
         MethodProfiler.patch(Net::HTTP, [:request], :net, no_recurse: true)
-
-        MethodProfiler.patch(Excon::Connection, [:request], :net)
         true
       end
   end

@@ -62,7 +62,7 @@ describe DiscourseMcp::OAuth do
           redirect_uris: published_uris,
         }.to_json,
         URI(client_id),
-      )
+      ).and_return(client_id)
     end
 
     it "keeps updating published registration details after an unchanged save" do
@@ -307,6 +307,40 @@ describe DiscourseMcp::OAuth do
     destination = instance_double(FinalDestination)
     allow(FinalDestination).to receive(:new).and_return(destination)
     allow(destination).to receive(:get).and_yield(response, nil, nil)
+
+    expect { described_class::ClientResolver.resolve!(client_id, user:) }.to raise_error(
+      Discourse::InvalidAccess,
+    )
+  end
+
+  it "rejects metadata whose response stopped before the end" do
+    SiteSetting.mcp_oauth_client_id_metadata_policy = "any_domain"
+    client_id = "https://client.example.com/oauth/client.json"
+    response = instance_double(Net::HTTPResponse, code: "200")
+    allow(response).to receive(:[]).with("Content-Type").and_return("application/json")
+    destination = instance_double(FinalDestination)
+    allow(FinalDestination).to receive(:new).and_return(destination)
+    allow(destination).to receive(:get).and_yield(
+      response,
+      {
+        client_id:,
+        client_name: "Client",
+        redirect_uris: ["https://client.example.com/callback"],
+      }.to_json,
+      nil,
+    ).and_return(nil)
+
+    expect { described_class::ClientResolver.resolve!(client_id, user:) }.to raise_error(
+      Discourse::InvalidAccess,
+    )
+  end
+
+  it "rejects metadata that cannot be fetched" do
+    SiteSetting.mcp_oauth_client_id_metadata_policy = "any_domain"
+    client_id = "https://client.example.com/oauth/client.json"
+    destination = instance_double(FinalDestination)
+    allow(FinalDestination).to receive(:new).and_return(destination)
+    allow(destination).to receive(:get).and_raise(Errno::ECONNREFUSED)
 
     expect { described_class::ClientResolver.resolve!(client_id, user:) }.to raise_error(
       Discourse::InvalidAccess,

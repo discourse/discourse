@@ -7,18 +7,15 @@ module Jobs
         RateLimiter.new(nil, "discourse_automation_call_zapier", 5, 30).performed!
 
         result =
-          Excon.post(
+          Faraday.post(
             args["webhook_url"],
-            body: args["context"].to_json,
-            headers: {
-              "Content-Type" => "application/json",
-              "Accept" => "application/json",
-            },
+            args["context"].to_json,
+            { "Content-Type" => "application/json", "Accept" => "application/json" },
           )
 
         if result.status != 200
           ::DiscourseAutomation::Logger.warn(
-            "Failed to call Zapier webhook at #{args["webhook_url"]} Status: #{result.status}: #{result.status_line}",
+            "Failed to call Zapier webhook at #{args["webhook_url"]} Status: #{result.status}: #{result.reason_phrase}",
           )
         end
       end

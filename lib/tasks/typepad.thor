@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "open-uri"
-
 class Typepad < Thor
   desc "import", "Imports posts from a Disqus XML export"
   method_option :file, aliases: "-f", required: true, desc: "The typepad file to import"
@@ -115,6 +113,10 @@ class Typepad < Thor
 
   private
 
+  def fetch_json(url)
+    ::JSON.parse(Faraday.new { |f| f.response :raise_error }.get(url).body)
+  end
+
   def clean_type!(type)
     type.downcase!
     type.gsub!(/ /, "_")
@@ -171,10 +173,8 @@ class Typepad < Thor
           from_redis = Discourse.redis.get("gplus:#{gplus_id}")
           if from_redis.blank?
             json =
-              ::JSON.parse(
-                open(
-                  "https://www.googleapis.com/plus/v1/people/#{gplus_id}?key=#{options[:google_api]}",
-                ).read,
+              fetch_json(
+                "https://www.googleapis.com/plus/v1/people/#{gplus_id}?key=#{options[:google_api]}",
               )
             from_redis = json["displayName"]
             Discourse.redis.set("gplus:#{gplus_id}", from_redis)
@@ -194,7 +194,7 @@ class Typepad < Thor
           fb_id = Regexp.last_match[1]
           from_redis = Discourse.redis.get("fb:#{fb_id}")
           if from_redis.blank?
-            json = ::JSON.parse(open("http://graph.facebook.com/#{fb_id}").read)
+            json = fetch_json("https://graph.facebook.com/#{fb_id}")
             from_redis = json["username"]
             Discourse.redis.set("fb:#{fb_id}", from_redis)
           end

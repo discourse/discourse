@@ -143,7 +143,7 @@ class TwitterApi
     end
 
     def http(uri)
-      Net::HTTP.new(uri.host, uri.port).tap { |http| http.use_ssl = true }
+      FinalDestination::HTTP.new(uri.host, uri.port).tap { |http| http.use_ssl = true }
     end
 
     def consumer_key

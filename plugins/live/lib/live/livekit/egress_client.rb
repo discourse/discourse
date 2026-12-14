@@ -10,10 +10,6 @@ module Live
     # structured result: the caller (RecordingManager) must know whether a
     # recording actually started before telling a room it is being recorded.
     class EgressClient
-      # Starting an egress spins up a recorder process on the media server,
-      # which is much slower than a RoomService metadata call.
-      TIMEOUT_SECONDS = 10
-
       class << self
         def start_room_composite(room, filepath:)
           output = { filepath: filepath }
@@ -60,15 +56,7 @@ module Live
           return { ok: false, error: "LiveKit is not configured" } unless Livekit.configured?
 
           response =
-            Twirp.post(
-              service: "Egress",
-              method: method,
-              body: body,
-              grants: {
-                roomRecord: true,
-              },
-              timeout: TIMEOUT_SECONDS,
-            )
+            Twirp.post(service: "Egress", method: method, body: body, grants: { roomRecord: true })
 
           if response.status == 200
             { ok: true, data: JSON.parse(response.body) }
