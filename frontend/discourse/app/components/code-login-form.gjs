@@ -1,6 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { associateDestroyableChild } from "@ember/destroyable";
 import { action } from "@ember/object";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -20,14 +23,10 @@ import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
-import { redirectAfterLogin } from "discourse/lib/login-code-attempt";
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import PasswordValidationHelper from "discourse/lib/password-validation-helper";
-import {
-  applyBehaviorTransformer,
-  applyValueTransformer,
-} from "discourse/lib/transformer";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { allowsImages } from "discourse/lib/uploads";
-import DiscourseURL from "discourse/lib/url";
 import UserFieldsValidationHelper from "discourse/lib/user-fields-validation-helper";
 import { emailValid } from "discourse/lib/utilities";
 import { getWebauthnCredential } from "discourse/lib/webauthn";
@@ -42,7 +41,6 @@ import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-templa
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const RESEND_COOLDOWN_SECONDS = 30;
 const SIGNUP_CONTINUATION_KEY = "email-code-signup-continuation";
 
 export default class CodeLoginForm extends Component {
@@ -52,9 +50,10 @@ export default class CodeLoginForm extends Component {
   @service modal;
   @service sessionStore;
 
-  @tracked email = this.args.attempt?.email ?? this.args.initialEmail ?? "";
-  @tracked emailFormData = { email: this.email };
-  @tracked codeError;
+  @tracked
+  emailFormData = {
+    email: this.args.attempt?.email ?? this.args.initialEmail ?? "",
+  };
   @tracked notice;
   @tracked resendCooldown = 0;
   @tracked otpGeneration = 0;
@@ -85,6 +84,12 @@ export default class CodeLoginForm extends Component {
   @tracked securityKeyRequired = false;
   @tracked securityKeyChallenge;
   @tracked securityKeyAllowedCredentialIds;
+  attempt =
+    this.args.attempt ??
+    associateDestroyableChild(
+      this,
+      new LoginCodeAttempt(this.args.initialStep)
+    );
   code = "";
   passwordValidationHelper = new PasswordValidationHelper(this);
   userFieldsValidationHelper = new UserFieldsValidationHelper({
@@ -99,22 +104,13 @@ export default class CodeLoginForm extends Component {
   #generatedUsernameAutoSubmits = 0;
   #usernameCheckSeq = 0;
   #usernameDebounce;
-  #verifying = tracked(false);
+  #followUpStep = tracked(undefined);
   @tracked _signupTrustLevel = 0;
-  @tracked _step;
 
   constructor() {
     super(...arguments);
-    if (this.isSignup && this.#restoreSignupContinuation()) {
-      return;
-    }
-
-    const { pending, sending } = this.args.attempt ?? {};
-    this._step = pending ? "code" : (this.args.initialStep ?? "email");
-    if (sending) {
-      this.#receiveCode(sending.promise);
-    } else if (this.isCodeStep) {
-      this.startResendCooldown(pending?.resendAvailableAt);
+    if (this.isSignup) {
+      this.#restoreSignupContinuation();
     }
   }
 
@@ -126,22 +122,12 @@ export default class CodeLoginForm extends Component {
     this.#clearPendingAvatarUrl();
   }
 
-  // Tracked-backed so the parent can react to step transitions via onStepChange.
+  get email() {
+    return this.attempt.email ?? this.emailFormData.email;
+  }
+
   get step() {
-    return this.args.attempt?.pendingApproval ? "pending-approval" : this._step;
-  }
-
-  set step(value) {
-    this._step = value;
-    this.args.onStepChange?.(value);
-  }
-
-  get verifying() {
-    return this.#verifying.value || this.args.attempt?.verifying === true;
-  }
-
-  set verifying(value) {
-    this.#verifying.value = value;
+    return this.#followUpStep.value ?? this.attempt.step;
   }
 
   get isSignup() {
@@ -244,7 +230,7 @@ export default class CodeLoginForm extends Component {
   }
 
   get continueDisabled() {
-    if (this.verifying || this.passwordValidation.failed) {
+    if (this.attempt.verifying || this.passwordValidation.failed) {
       return true;
     }
     return !this.usernameAvailable || this.usernameChecking;
@@ -311,11 +297,7 @@ export default class CodeLoginForm extends Component {
   }
 
   get resendDisabled() {
-    return this.resendCooldown > 0 || this.verifying || this.sending;
-  }
-
-  get sending() {
-    return Boolean(this.args.attempt?.sending);
+    return this.resendCooldown > 0 || this.attempt.busy;
   }
 
   @action
@@ -334,12 +316,8 @@ export default class CodeLoginForm extends Component {
   }
 
   @action
-  async submitEmail(data) {
-    if (this.sending) {
-      return;
-    }
-    this.email = data.email.trim();
-    await this.sendCode();
+  submitEmail(data) {
+    return this.#sendCode(data.email.trim());
   }
 
   @action
@@ -355,14 +333,8 @@ export default class CodeLoginForm extends Component {
   }
 
   @action
-  async requestCode() {
-    if (this.verifying) {
-      return;
-    }
-
-    this.verifying = true;
-    await this.sendCode();
-    this.verifying = false;
+  requestCode() {
+    return this.#sendCode();
   }
 
   @action
@@ -371,7 +343,7 @@ export default class CodeLoginForm extends Component {
       return;
     }
 
-    if (await this.sendCode()) {
+    if (await this.#sendCode()) {
       this.notice = i18n("code_login.code_resent");
       this.code = "";
       this.otpGeneration++;
@@ -381,12 +353,12 @@ export default class CodeLoginForm extends Component {
   @action
   changeEmail() {
     cancel(this.#cooldownTimer);
-    this.args.attempt?.clear();
+    this.emailFormData = { email: this.email };
+    this.attempt.changeEmail();
     this.accountPassword = "";
     this.showOptionalPassword = false;
     this.resendCooldown = 0;
     this.code = "";
-    this.codeError = null;
     this.notice = null;
     this.username = "";
     this.usernameAvailable = false;
@@ -398,15 +370,14 @@ export default class CodeLoginForm extends Component {
     this.#clearPendingAvatarUrl();
     this.otpGeneration++;
     this.#clearSignupContinuation();
-    this.emailFormData = { email: this.email };
-    this.step = "email";
+    this.#showStep();
     this.args.onChangeEmail?.();
   }
 
   @action
   codeChanged(value) {
     this.code = value;
-    this.codeError = null;
+    this.attempt.error = null;
   }
 
   @action
@@ -415,12 +386,10 @@ export default class CodeLoginForm extends Component {
       this.code = code;
     }
 
-    if (this.code.length < 6 || this.verifying) {
+    if (this.code.length < 6 || this.attempt.busy) {
       return;
     }
 
-    this.verifying = true;
-    this.codeError = null;
     this.notice = null;
 
     const data = {
@@ -459,121 +428,65 @@ export default class CodeLoginForm extends Component {
       data.signup_context = this.args.signupContext;
     }
 
-    try {
-      const endpoint = this.isPasswordReset
-        ? "/session/password-reset-code/verify"
-        : "/session/login-code/verify";
-      const verify = () =>
-        ajax(endpoint, {
-          type: "POST",
-          data,
-        });
-      const request =
-        this.isSignupDetailsStep && !this.isInvite
-          ? () =>
-              applyBehaviorTransformer("create-account", verify, {
-                codeLogin: true,
-              })
-          : verify;
-      const result = await this.#verifyRequest(request);
+    const result = await this.#verifyRequest(data);
 
-      if (this.isDestroying || !result) {
-        return;
-      }
+    if (this.isDestroying || !result) {
+      return;
+    }
 
-      if (result?.success === false && result.message) {
-        this.codeError = result.message;
-        return;
-      }
+    if (result.username_required) {
+      this.setupSignupDetails(result);
+      this.#showStep("signup-details");
+      return;
+    }
 
-      if (result?.username_required) {
-        this.setupSignupDetails(result);
-        this.step = "signup-details";
-        return;
-      }
+    if (result.username_errors) {
+      this.usernameError = result.username_errors.join(" ");
+      this.usernameAvailable = false;
+      return;
+    }
 
-      if (result?.username_errors) {
-        this.usernameError = result.username_errors.join(" ");
-        this.usernameAvailable = false;
-        return;
-      }
+    if (
+      (result.user_fields_required || result.name_required) &&
+      !this.isUserFieldsStep
+    ) {
+      this.nameRequired = !!result.name_required;
+      this.#showStep("user-fields");
+      return;
+    }
 
-      if (
-        (result?.user_fields_required || result?.name_required) &&
-        !this.isUserFieldsStep
-      ) {
-        this.nameRequired = !!result.name_required;
-        this.step = "user-fields";
-        return;
-      }
+    if (result.second_factor_required && !this.isSecondFactorStep) {
+      this.totpEnabled = result.totp_enabled;
+      this.backupCodesEnabled = result.backup_codes_enabled;
+      this.securityKeyRequired = result.security_key_required;
+      this.securityKeyChallenge = result.challenge;
+      this.securityKeyAllowedCredentialIds = result.allowed_credential_ids;
+      this.secondFactorMethod = result.security_key_required
+        ? SECOND_FACTOR_METHODS.SECURITY_KEY
+        : SECOND_FACTOR_METHODS.TOTP;
+      this.#showStep("second-factor");
+      return;
+    }
 
-      if (result?.second_factor_required && !this.isSecondFactorStep) {
-        this.totpEnabled = result.totp_enabled;
-        this.backupCodesEnabled = result.backup_codes_enabled;
-        this.securityKeyRequired = result.security_key_required;
-        this.securityKeyChallenge = result.challenge;
-        this.securityKeyAllowedCredentialIds = result.allowed_credential_ids;
-        this.secondFactorMethod = result.security_key_required
-          ? SECOND_FACTOR_METHODS.SECURITY_KEY
-          : SECOND_FACTOR_METHODS.TOTP;
-        this.step = "second-factor";
-        return;
+    if (result.error) {
+      if (this.isSecondFactorStep) {
+        this.securityKeyCredential = null;
+      } else if (this.isCodeStep) {
+        this.code = "";
+        this.otpGeneration++;
       }
+      return;
+    }
 
-      if (result?.error) {
-        if (this.isSecondFactorStep) {
-          this.securityKeyCredential = null;
-          this.codeError = result.error;
-        } else if (this.isUserFieldsStep || this.isSignupDetailsStep) {
-          this.codeError = result.error;
-        } else {
-          this.codeError = result.error;
-          this.code = "";
-          this.otpGeneration++;
-        }
-        return;
-      }
+    if (result.signup_details_required) {
+      this.#setupSignupContinuation(result);
+      this.#showStep("account-details");
+      return;
+    }
 
-      if (this.isPasswordReset) {
-        DiscourseURL.redirectTo(result.redirect_url);
-        return;
-      }
-
-      if (result?.signup_details_required) {
-        this.#setupSignupContinuation(result);
-        this.step = "account-details";
-        return;
-      }
-
-      if (result?.pending_approval) {
-        this.#clearSignupContinuation();
-        this.step = "pending-approval";
-        return;
-      }
-
-      if (result?.account_created) {
-        await this.#savePendingAvatar(result);
-        if (this.isDestroying) {
-          return;
-        }
-        redirectAfterLogin(result.redirect_url);
-        return;
-      }
-
-      redirectAfterLogin(result?.redirect_url);
-    } catch (e) {
-      if (this.isDestroying) {
-        return;
-      }
-      if (isReadOnlyError(e)) {
-        this.codeError = this.login.readOnlyLoginMessage;
-      } else {
-        popupAjaxError(e);
-      }
-    } finally {
-      if (!this.isDestroying) {
-        this.verifying = false;
-      }
+    if (result.pending_approval) {
+      this.#clearSignupContinuation();
+      this.#showStep();
     }
   }
 
@@ -591,7 +504,7 @@ export default class CodeLoginForm extends Component {
   @action
   passwordChanged(event) {
     this.accountPassword = event.target.value;
-    this.codeError = null;
+    this.attempt.error = null;
   }
 
   @action
@@ -776,9 +689,6 @@ export default class CodeLoginForm extends Component {
       return;
     }
 
-    this.verifying = true;
-    this.codeError = null;
-
     const data = {
       signup_token: this.signupToken,
       username: this.username.trim(),
@@ -794,61 +704,31 @@ export default class CodeLoginForm extends Component {
       data.user_fields[field.field.id] = field.value;
     });
 
-    try {
-      const sessionStore = this.sessionStore;
-      const request = () =>
-        applyBehaviorTransformer(
-          "create-account",
-          () =>
-            ajax("/session/login-code/verify", {
-              type: "POST",
-              data,
-            }),
-          { codeLogin: true, data }
-        );
-      const result = await this.#verifyRequest(request);
-      if (
-        result?.pending_approval &&
-        sessionStore.getObject(SIGNUP_CONTINUATION_KEY)?.signupToken ===
-          data.signup_token
-      ) {
-        sessionStore.remove(SIGNUP_CONTINUATION_KEY);
-      }
-      if (this.isDestroying || !result) {
-        return;
-      }
+    const sessionStore = this.sessionStore;
+    const result = await this.#verifyRequest(data);
+    if (
+      result?.pending_approval &&
+      sessionStore.getObject(SIGNUP_CONTINUATION_KEY)?.signupToken ===
+        data.signup_token
+    ) {
+      sessionStore.remove(SIGNUP_CONTINUATION_KEY);
+    }
+    if (this.isDestroying || !result) {
+      return;
+    }
 
-      if (result?.success === false && result.message) {
-        this.codeError = result.message;
-        return;
-      }
-
-      if (result?.pending_approval) {
-        this.accountPassword = "";
-        this.signupToken = null;
-        this.step = "pending-approval";
-      } else if (result?.error) {
-        if (result.password_error && this.accountPassword) {
-          this.passwordValidationHelper.rejectedPasswords.push(
-            this.accountPassword
-          );
-          this.passwordValidationHelper.rejectedPasswordsMessages.set(
-            this.accountPassword,
-            result.password_error
-          );
-        }
-        this.codeError = result.error;
-      } else {
-        redirectAfterLogin(result?.redirect_url);
-      }
-    } catch (e) {
-      if (isReadOnlyError(e)) {
-        this.codeError = this.login.readOnlyLoginMessage;
-      } else {
-        popupAjaxError(e);
-      }
-    } finally {
-      this.verifying = false;
+    if (result.pending_approval) {
+      this.accountPassword = "";
+      this.signupToken = null;
+      this.#showStep();
+    } else if (result.password_error && this.accountPassword) {
+      this.passwordValidationHelper.rejectedPasswords.push(
+        this.accountPassword
+      );
+      this.passwordValidationHelper.rejectedPasswordsMessages.set(
+        this.accountPassword,
+        result.password_error
+      );
     }
   }
 
@@ -868,7 +748,7 @@ export default class CodeLoginForm extends Component {
   @action
   secondFactorTokenChanged(value) {
     this.secondFactorToken = value;
-    this.codeError = null;
+    this.attempt.error = null;
   }
 
   @action
@@ -891,106 +771,50 @@ export default class CodeLoginForm extends Component {
         this.verifyCode();
       },
       (errorMessage) => {
-        this.codeError = errorMessage;
+        this.attempt.error = errorMessage;
       }
     );
   }
 
-  sendCode() {
-    this.codeError = null;
-    this.notice = null;
-    const attempt = this.args.attempt;
-    const request = () => this.#sendCodeRequest();
-    return this.#receiveCode(
-      attempt ? attempt.send(this.email, request) : request()
-    );
-  }
-
-  startResendCooldown(resendAvailableAt) {
+  @action
+  startResendCooldown() {
     cancel(this.#cooldownTimer);
-    this.resendCooldown = resendAvailableAt
-      ? Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000))
-      : RESEND_COOLDOWN_SECONDS;
-    this.tickCooldown();
+    this.resendCooldown = Math.max(
+      0,
+      Math.ceil((this.attempt.resendAvailableAt - Date.now()) / 1000)
+    );
+    this.#tickCooldown();
   }
 
-  tickCooldown() {
+  async #sendCode(email = this.email) {
+    this.notice = null;
+    try {
+      const sent = await this.attempt.send(email, this.args);
+      if (!sent || this.isDestroying) {
+        return false;
+      }
+      this.#showStep();
+      return true;
+    } catch (e) {
+      popupAjaxError(e);
+      return false;
+    }
+  }
+
+  #tickCooldown() {
     if (this.resendCooldown <= 0) {
       return;
     }
 
     this.#cooldownTimer = discourseLater(() => {
       this.resendCooldown -= 1;
-      this.tickCooldown();
+      this.#tickCooldown();
     }, 1000);
   }
 
-  async #receiveCode(promise) {
-    const result = await promise;
-    if (this.isDestroying || !result) {
-      return false;
-    }
-    if (result.error) {
-      this.codeError = result.error;
-      return false;
-    }
-
-    this.email = result.email;
-    this.step = "code";
-    this.startResendCooldown(result.resendAvailableAt);
-    return true;
-  }
-
-  async #sendCodeRequest() {
-    const email = this.email;
-    try {
-      if (this.isPasswordReset) {
-        await ajax("/session/forgot_password", {
-          type: "POST",
-          data: { login: email.trim() },
-        });
-        return { email };
-      }
-
-      const resend = this.isCodeStep;
-      const result = await applyBehaviorTransformer(
-        "request-login-code",
-        async () => {
-          const honeypot = await ajax("/session/hp.json");
-          return ajax("/session/login-code", {
-            type: "POST",
-            data: {
-              email,
-              signup: this.isSignup,
-              invite_key: this.isInvite ? this.args.inviteKey : undefined,
-              signup_context:
-                this.isSignup && this.args.signupContext
-                  ? this.args.signupContext
-                  : undefined,
-              password_confirmation: honeypot.value,
-              challenge: honeypot.challenge.split("").reverse().join(""),
-            },
-          });
-        },
-        { context: this.args.context, isInvite: this.isInvite, resend }
-      );
-
-      if (result?.success === false && result.message) {
-        return { error: result.message };
-      }
-
-      if (result?.error) {
-        return { error: result.error };
-      }
-
-      return {
-        email,
-        resendAvailableAt: Date.now() + RESEND_COOLDOWN_SECONDS * 1000,
-      };
-    } catch (e) {
-      popupAjaxError(e);
-      return false;
-    }
+  #showStep(followUpStep) {
+    this.#followUpStep.value = followUpStep;
+    this.args.onStepChange?.(this.step);
   }
 
   #autoCreateGeneratedAccount() {
@@ -1047,14 +871,14 @@ export default class CodeLoginForm extends Component {
       continuation.expiresAt <= Date.now()
     ) {
       this.#clearSignupContinuation();
-      return false;
+      return;
     }
 
-    this.email = continuation.email;
+    this.emailFormData = { email: continuation.email };
     this.signupToken = continuation.signupToken;
     this.username = continuation.username || "";
     this.nameRequired = this.site.full_name_required_for_signup;
-    this._step = "account-details";
+    this.#followUpStep.value = "account-details";
     schedule("afterRender", () => {
       if (!this.isDestroying) {
         this.args.onStepChange?.(this.step);
@@ -1063,7 +887,6 @@ export default class CodeLoginForm extends Component {
     if (this.username) {
       this.checkUsernameAvailability();
     }
-    return true;
   }
 
   #clearSignupContinuation() {
@@ -1078,16 +901,29 @@ export default class CodeLoginForm extends Component {
     }
   }
 
-  #verifyRequest(request) {
-    if (!this.args.attempt) {
-      return request();
-    }
-
-    return this.args.attempt.verify(request, (result) => {
-      if (!this.isDestroying) {
-        return this.#savePendingAvatar(result);
+  async #verifyRequest(data) {
+    try {
+      return await this.attempt.verify(data, {
+        context: this.args.context,
+        createAccount:
+          this.isAccountDetailsStep ||
+          (this.isSignupDetailsStep && !this.isInvite),
+        saveAvatar: (result) => {
+          if (!this.isDestroying) {
+            return this.#savePendingAvatar(result);
+          }
+        },
+      });
+    } catch (e) {
+      if (this.isDestroying) {
+        return;
       }
-    });
+      if (isReadOnlyError(e)) {
+        this.attempt.error = this.login.readOnlyLoginMessage;
+      } else {
+        popupAjaxError(e);
+      }
+    }
   }
 
   async #savePendingAvatar(result) {
@@ -1213,12 +1049,12 @@ export default class CodeLoginForm extends Component {
             <DButton
               class="btn-primary code-login-form__continue"
               @action={{this.requestCode}}
-              @isLoading={{this.verifying}}
+              @isLoading={{this.attempt.sending}}
               @label="invites.send_code"
             />
-            {{#if this.codeError}}
+            {{#if this.attempt.error}}
               <div class="code-login-form__error" role="alert">
-                {{this.codeError}}
+                {{this.attempt.error}}
               </div>
             {{/if}}
           </div>
@@ -1249,7 +1085,7 @@ export default class CodeLoginForm extends Component {
                 autocomplete="username"
                 autofocus="autofocus"
                 class={{if field.value "value-entered"}}
-                readonly={{this.sending}}
+                readonly={{this.attempt.sending}}
               />
             </form.Field>
 
@@ -1261,20 +1097,20 @@ export default class CodeLoginForm extends Component {
               @outletArgs={{lazyHash form=form context=@context}}
             />
 
-            {{#if this.codeError}}
+            {{#if this.attempt.error}}
               <div
                 aria-live="polite"
                 class="code-login-form__error"
                 role="alert"
               >
-                {{this.codeError}}
+                {{this.attempt.error}}
               </div>
             {{/if}}
 
             <div class="code-login-form__email-actions">
               <form.Submit
                 class="btn-primary code-login-form__continue"
-                @disabled={{this.sending}}
+                @disabled={{this.attempt.sending}}
                 @label="code_login.continue_button"
               />
 
@@ -1293,7 +1129,11 @@ export default class CodeLoginForm extends Component {
           </Form>
         {{/if}}
       {{else if this.isCodeStep}}
-        <div class="code-login-form__code-step">
+        <div
+          class="code-login-form__code-step"
+          {{didInsert this.startResendCooldown}}
+          {{didUpdate this.startResendCooldown this.attempt.resendAvailableAt}}
+        >
           {{#unless this.isSignup}}
             <h2 class="code-login-form__title">
               {{i18n "code_login.check_your_email"}}
@@ -1312,7 +1152,7 @@ export default class CodeLoginForm extends Component {
           {{/each}}
 
           <div aria-live="polite" class="code-login-form__error" role="alert">
-            {{this.codeError}}
+            {{this.attempt.error}}
           </div>
 
           {{#if this.notice}}
@@ -1325,7 +1165,8 @@ export default class CodeLoginForm extends Component {
             class="btn-primary code-login-form__verify"
             type="submit"
             @action={{this.verifyCode}}
-            @isLoading={{this.verifying}}
+            @disabled={{this.attempt.sending}}
+            @isLoading={{this.attempt.verifying}}
             @label="code_login.verify_button"
           />
 
@@ -1340,7 +1181,7 @@ export default class CodeLoginForm extends Component {
               <DButton
                 class="btn-flat code-login-form__change-email"
                 @action={{this.changeEmail}}
-                @disabled={{or this.sending this.verifying}}
+                @disabled={{this.attempt.busy}}
                 @label="code_login.use_different_email"
               />
             {{/unless}}
@@ -1449,7 +1290,7 @@ export default class CodeLoginForm extends Component {
           />
 
           <div aria-live="polite" class="code-login-form__error" role="alert">
-            {{this.codeError}}
+            {{this.attempt.error}}
           </div>
 
           <div class="code-login-form__actions">
@@ -1457,7 +1298,7 @@ export default class CodeLoginForm extends Component {
               class="btn-primary code-login-form__submit-approval"
               @action={{this.submitAccountDetails}}
               @disabled={{this.continueDisabled}}
-              @isLoading={{this.verifying}}
+              @isLoading={{this.attempt.verifying}}
               @label="code_login.submit_for_approval"
             />
           </div>
@@ -1477,7 +1318,7 @@ export default class CodeLoginForm extends Component {
               <button
                 aria-label={{i18n "code_login.change_avatar"}}
                 class="code-login-form__avatar"
-                disabled={{or this.verifying (not this.canEditAvatar)}}
+                disabled={{or this.attempt.verifying (not this.canEditAvatar)}}
                 title={{if
                   this.canEditAvatar
                   (i18n "code_login.change_avatar")
@@ -1501,7 +1342,7 @@ export default class CodeLoginForm extends Component {
 
               <CodeLoginUsernameField
                 @autocomplete="off"
-                @disabled={{this.verifying}}
+                @disabled={{this.attempt.verifying}}
                 @error={{this.usernameError}}
                 @onInput={{this.usernameChanged}}
                 @onRegenerate={{this.regenerateUsername}}
@@ -1518,18 +1359,18 @@ export default class CodeLoginForm extends Component {
             />
           {{/unless}}
 
-          {{#if this.codeError}}
+          {{#if this.attempt.error}}
             <p
               class="code-login-form__error"
               role="alert"
-            >{{this.codeError}}</p>
+            >{{this.attempt.error}}</p>
           {{/if}}
 
           <DButton
             class="btn-large btn-primary code-login-form__continue-to-site"
             @action={{this.continueAfterSignup}}
             @disabled={{this.continueDisabled}}
-            @isLoading={{this.verifying}}
+            @isLoading={{this.attempt.verifying}}
             @label="code_login.account_ready_continue"
           />
         </div>
@@ -1567,22 +1408,22 @@ export default class CodeLoginForm extends Component {
           </div>
 
           <div aria-live="polite" class="code-login-form__error" role="alert">
-            {{this.codeError}}
+            {{this.attempt.error}}
           </div>
 
           <DButton
             class="btn-primary code-login-form__verify"
             type="submit"
             @action={{this.submitUserFields}}
-            @isLoading={{this.verifying}}
+            @isLoading={{this.attempt.verifying}}
             @label="code_login.continue_button"
           />
         </div>
       {{else}}
         <div class="code-login-form__second-factor-step">
-          {{#if this.codeError}}
+          {{#if this.attempt.error}}
             <div class="code-login-form__error" role="alert">
-              {{this.codeError}}
+              {{this.attempt.error}}
             </div>
           {{/if}}
 
@@ -1614,7 +1455,7 @@ export default class CodeLoginForm extends Component {
               class="btn-primary code-login-form__verify"
               type="submit"
               @action={{this.submitSecondFactor}}
-              @isLoading={{this.verifying}}
+              @isLoading={{this.attempt.verifying}}
               @label="email_login.confirm_button"
             />
           {{/if}}

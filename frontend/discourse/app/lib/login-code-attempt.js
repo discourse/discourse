@@ -1,8 +1,13 @@
 import { tracked } from "@glimmer/tracking";
+import { isDestroying } from "@ember/destroyable";
+import { ajax } from "discourse/lib/ajax";
 import cookie, { removeCookie } from "discourse/lib/cookie";
+import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 
-export function redirectAfterLogin(redirectUrl) {
+const RESEND_COOLDOWN_MS = 30_000;
+
+function redirectAfterLogin(redirectUrl) {
   const destinationUrl = cookie("destination_url");
   if (redirectUrl) {
     DiscourseURL.redirectTo(redirectUrl);
@@ -14,67 +19,145 @@ export function redirectAfterLogin(redirectUrl) {
   }
 }
 
-// The login route outlives each form when browser history changes the login mode.
+// Only steps that can resume without retaining the user's code or credentials
+// belong to the attempt. The login controller keeps it across mode changes.
 export default class LoginCodeAttempt {
-  @tracked pendingApproval = false;
-  @tracked sending;
+  @tracked email;
+  @tracked error;
+  @tracked resendAvailableAt;
+  @tracked sending = false;
+  @tracked step;
   @tracked verifying = false;
-  pending;
 
-  get email() {
-    return this.sending?.email ?? this.pending?.email;
+  constructor(initialStep = "email") {
+    this.step = initialStep;
+    if (initialStep === "code") {
+      this.resendAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+    }
   }
 
-  send(email, request) {
-    this.sending ??= { email, promise: this.#send(request) };
-    return this.sending.promise;
+  get busy() {
+    return this.sending || this.verifying;
   }
 
-  clear() {
-    this.pending = null;
-    this.pendingApproval = false;
+  canResume(email) {
+    return (
+      this.step !== "pending-approval" &&
+      (!email ||
+        !this.email ||
+        this.email.toLowerCase() === email.toLowerCase())
+    );
   }
 
-  async verify(request, saveAvatar) {
-    this.verifying = true;
+  changeEmail() {
+    this.email = null;
+    this.step = "email";
+    this.error = null;
+    this.resendAvailableAt = null;
+  }
+
+  async send(email, options) {
+    if (this.busy) {
+      return false;
+    }
+
+    this.sending = true;
+    this.email = email;
+    this.error = null;
     try {
-      const result = await request();
+      const result = await this.#requestCode(email, options);
+      if (result?.error || result?.success === false) {
+        this.error = result.error || result.message;
+        return false;
+      }
+
+      this.step = "code";
+      this.resendAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+      return true;
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  async verify(data, { context, createAccount, saveAvatar }) {
+    if (this.busy) {
+      return;
+    }
+
+    this.verifying = true;
+    this.error = null;
+    try {
+      const endpoint =
+        context === "password-reset"
+          ? "/session/password-reset-code/verify"
+          : "/session/login-code/verify";
+      const request = () => ajax(endpoint, { type: "POST", data });
+      const result = createAccount
+        ? await applyBehaviorTransformer(
+            "create-account",
+            request,
+            data.signup_token ? { codeLogin: true, data } : { codeLogin: true }
+          )
+        : await request();
+
+      if (result?.error || result?.success === false) {
+        this.error = result.error || result.message;
+        return result;
+      }
+
       if (result?.pending_approval) {
-        this.pending = null;
-        this.pendingApproval = true;
+        this.step = "pending-approval";
         return result;
       }
 
-      if (
-        !result?.account_created &&
-        !result?.user &&
-        result?.success !== "OK"
-      ) {
-        return result;
+      if (result?.account_created || result?.user || result?.success === "OK") {
+        await this.#finishLogin(result, saveAvatar);
+        return;
       }
 
-      try {
-        if (result.account_created) {
-          await saveAvatar?.(result);
-        }
-      } finally {
-        this.clear();
-        redirectAfterLogin(result.redirect_url);
-      }
+      return result;
     } finally {
       this.verifying = false;
     }
   }
 
-  async #send(request) {
+  async #finishLogin(result, saveAvatar) {
     try {
-      const result = await request();
-      if (result && !result.error) {
-        this.pending = result;
+      if (result.account_created && !isDestroying(this)) {
+        await saveAvatar?.(result);
       }
-      return result;
     } finally {
-      this.sending = null;
+      if (!isDestroying(this)) {
+        redirectAfterLogin(result.redirect_url);
+      }
     }
+  }
+
+  #requestCode(email, { context, inviteKey, signupContext }) {
+    if (context === "password-reset") {
+      return ajax("/session/forgot_password", {
+        type: "POST",
+        data: { login: email.trim() },
+      });
+    }
+
+    return applyBehaviorTransformer(
+      "request-login-code",
+      async () => {
+        const honeypot = await ajax("/session/hp.json");
+        return ajax("/session/login-code", {
+          type: "POST",
+          data: {
+            email,
+            signup: context === "signup",
+            invite_key: context === "invite" ? inviteKey : undefined,
+            signup_context: context === "signup" ? signupContext : undefined,
+            password_confirmation: honeypot.value,
+            challenge: honeypot.challenge.split("").reverse().join(""),
+          },
+        });
+      },
+      { context, isInvite: context === "invite", resend: this.step === "code" }
+    );
   }
 }

@@ -210,6 +210,11 @@ export default class LoginPageController extends Controller {
     });
   }
 
+  resetLoginMode() {
+    this.codeLoginAttempt = new LoginCodeAttempt();
+    this.loginMode = null;
+  }
+
   @action
   showCodeLogin() {
     if (this.loginDisabled) {
@@ -217,12 +222,7 @@ export default class LoginPageController extends Controller {
     }
 
     this.flash = null;
-    const { email, pendingApproval } = this.codeLoginAttempt;
-    const loginEmail = this.loginEmail;
-    if (
-      pendingApproval ||
-      (email && loginEmail && email.toLowerCase() !== loginEmail.toLowerCase())
-    ) {
+    if (!this.codeLoginAttempt.canResume(this.loginEmail)) {
       this.codeLoginAttempt = new LoginCodeAttempt();
     }
     this.loginMode = "code";

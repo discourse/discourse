@@ -2,7 +2,6 @@ import { service } from "@ember/service";
 import cookie from "discourse/lib/cookie";
 import getURL from "discourse/lib/get-url";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
-import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import DiscourseURL from "discourse/lib/url";
 import {
   isValidDestinationUrl,
@@ -102,8 +101,7 @@ export default class extends DiscourseRoute {
 
   resetController(controller, isExiting) {
     if (isExiting) {
-      controller.codeLoginAttempt = new LoginCodeAttempt();
-      controller.loginMode = null;
+      controller.resetLoginMode();
     }
   }
 }
