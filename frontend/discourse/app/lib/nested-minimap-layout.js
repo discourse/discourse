@@ -11,6 +11,10 @@ const BASE_WIDTH_BY_DEPTH = [24, 17, 12, 8, 5];
 
 const excerptCache = new WeakMap();
 
+function normalizeWhitespace(text) {
+  return (text || "").replace(/\s+/g, " ").trim();
+}
+
 export function estimateMinimapPostHeight(post) {
   const cookedLen = post?.cooked?.length || 0;
   return 140 + Math.min(450, Math.round(cookedLen * 0.22));
@@ -40,21 +44,17 @@ export function extractPostExcerpt(post, maxLength = 140) {
     return "";
   }
 
-  const container = document.createElement("div");
-  container.innerHTML = rawHtml;
+  // DOMParser builds an inert document, so the post's images aren't fetched.
+  const body = new DOMParser().parseFromString(rawHtml, "text/html").body;
+  const fullText = normalizeWhitespace(body.textContent);
 
   // Strip Discourse quote blocks so previews don't repeat the parent comment.
-  for (const quote of container.querySelectorAll("aside.quote, blockquote")) {
+  for (const quote of body.querySelectorAll("aside.quote, blockquote")) {
     quote.remove();
   }
 
-  let text = (container.textContent || "").replace(/\s+/g, " ").trim();
-
-  // Fallback if the post consisted entirely of a quote.
-  if (!text) {
-    container.innerHTML = rawHtml;
-    text = (container.textContent || "").replace(/\s+/g, " ").trim();
-  }
+  // Fall back to the full text if the post consisted entirely of a quote.
+  let text = normalizeWhitespace(body.textContent) || fullText;
 
   if (text.length > maxLength) {
     text = `${text.slice(0, maxLength - 1).trimEnd()}…`;
