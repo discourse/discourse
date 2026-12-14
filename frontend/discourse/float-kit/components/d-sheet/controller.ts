@@ -191,8 +191,8 @@ export default class Controller {
   travelProgress = 0;
   sheetStackRegistry: SheetStackRegistry | null = null;
   sheetRegistry: SheetRegistry | null = null;
-  travelAnimations: AnimationRegistration[] = [];
-  stackingAnimations: AnimationRegistration[] = [];
+  readonly travelAnimations = new Set<AnimationRegistration>();
+  readonly stackingAnimations = new Set<AnimationRegistration>();
   onTravelStatusChange: Handler<"onTravelStatusChange"> | null = null;
   onTravelRangeChange: Handler<"onTravelRangeChange"> | null = null;
   onTravel: Handler<"onTravel"> | null = null;
@@ -684,16 +684,14 @@ export default class Controller {
   }
 
   aggregatedTravelCallback(progress: number, tween: AnimationFrame["tween"]) {
-    const animations = this.travelAnimations;
-    for (let i = 0, len = animations.length; i < len; i++) {
-      animations[i].callback(progress, tween);
+    for (const animation of this.travelAnimations) {
+      animation.callback(progress, tween);
     }
   }
 
   aggregatedStackingCallback(progress: number, tween: AnimationFrame["tween"]) {
-    const animations = this.stackingAnimations;
-    for (let i = 0, len = animations.length; i < len; i++) {
-      animations[i].callback(progress, tween);
+    for (const animation of this.stackingAnimations) {
+      animation.callback(progress, tween);
     }
   }
 

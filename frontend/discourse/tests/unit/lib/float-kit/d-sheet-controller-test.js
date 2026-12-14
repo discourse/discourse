@@ -577,7 +577,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         calls.push(`travel:${progress}:${range.start}-${range.end}`),
       onTravelStart: () => calls.push("start"),
     });
-    controller.travelAnimations.push({
+    controller.registerTravelAnimation({
       callback: (progress) => calls.push(`animation:${progress}`),
     });
     sinon
@@ -766,7 +766,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       );
     });
 
-    test("manual progress publishes before sharing one tween with outlets", function (assert) {
+    test("manual progress reaches the remaining outlets when the first unregisters", function (assert) {
       const calls = [];
       const tweens = [];
       const controller = createController();
@@ -775,20 +775,19 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       controller.configure({
         onTravel: () => calls.push("travel"),
       });
-      controller.travelAnimations.push(
-        {
-          callback(_progress, tween) {
-            calls.push("outlet:first");
-            tweens.push(tween);
-          },
+      const releaseFirst = controller.registerTravelAnimation({
+        callback(_progress, tween) {
+          calls.push("outlet:first");
+          tweens.push(tween);
+          releaseFirst();
         },
-        {
-          callback(_progress, tween) {
-            calls.push("outlet:second");
-            tweens.push(tween);
-          },
-        }
-      );
+      });
+      controller.registerTravelAnimation({
+        callback(_progress, tween) {
+          calls.push("outlet:second");
+          tweens.push(tween);
+        },
+      });
       sinon
         .stub(controller.stackingAdapter, "notifyBelowSheets")
         .callsFake(() => calls.push("below"));
@@ -840,7 +839,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         controller.configure({
           onTravel: () => callbacks.push("travel"),
         });
-        controller.travelAnimations.push({
+        controller.registerTravelAnimation({
           callback: () => callbacks.push("outlet"),
         });
         sinon
@@ -1279,7 +1278,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
       onTravelStart: () => calls.push("start"),
       swipe: false,
     });
-    controller.travelAnimations.push({
+    controller.registerTravelAnimation({
       callback: (progress) => calls.push(`animation:${progress}`),
     });
     sinon.stub(controller, "belowSheetsInStack").get(() => [

@@ -293,7 +293,7 @@ module("Unit | Lib | float-kit | animation-travel", function (hooks) {
     controller.onTravelStart = () => calls.push("start");
     controller.onTravel = () => calls.push("travel");
     controller.onTravelEnd = () => calls.push("end");
-    controller.travelAnimations.push({
+    controller.registerTravelAnimation({
       callback: () => calls.push("outlet"),
     });
     sinon

@@ -398,7 +398,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     );
 
     const registeredStack = registry.stacks.get(stackId);
-    const initialRegistration = registeredStack.stackingAnimations[0];
+    const [initialRegistration] = registeredStack.stackingAnimations;
 
     const sheet = { phase: "opening" };
     registry.registerSheetWithStack(stackId, sheet);
@@ -413,13 +413,12 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
         "the outlet reflects the staging update"
       );
     assert.strictEqual(
-      registeredStack.stackingAnimations.length,
+      registeredStack.stackingAnimations.size,
       1,
       "the outlet keeps one animation registration"
     );
-    assert.strictEqual(
-      registeredStack.stackingAnimations[0],
-      initialRegistration,
+    assert.true(
+      registeredStack.stackingAnimations.has(initialRegistration),
       "the staging-only render does not replace the animation registration"
     );
     registry.unregisterSheetFromStack(sheet);
@@ -519,7 +518,7 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     const { sheet } = this.owner
       .lookup("service:sheet-layer-store")
       .getRootByComponentId("cached-animation-stack");
-    const initialRegistration = sheet.stackingAnimations[0];
+    const [initialRegistration] = sheet.stackingAnimations;
 
     assert.true(
       "translateY" in initialRegistration.config,
@@ -529,13 +528,12 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     renderVersion.value++;
     await rerender();
 
-    assert.strictEqual(
-      sheet.stackingAnimations[0],
-      initialRegistration,
+    assert.true(
+      sheet.stackingAnimations.has(initialRegistration),
       "an unrelated render keeps the animation registration"
     );
     assert.strictEqual(
-      sheet.stackingAnimations.length,
+      sheet.stackingAnimations.size,
       1,
       "an unrelated render keeps exactly one animation registration"
     );
@@ -545,17 +543,17 @@ module("Integration | Component | FloatKit | DStack", function (hooks) {
     await rerender();
 
     assert.strictEqual(
-      sheet.stackingAnimations.length,
+      sheet.stackingAnimations.size,
       1,
       "a track change still leaves one animation registration"
     );
-    assert.notStrictEqual(
-      sheet.stackingAnimations[0],
-      initialRegistration,
+    assert.false(
+      sheet.stackingAnimations.has(initialRegistration),
       "a track change replaces the cached animation registration"
     );
+    const [replacement] = sheet.stackingAnimations;
     assert.true(
-      "translateX" in sheet.stackingAnimations[0].config,
+      "translateX" in replacement.config,
       "the replacement animation follows the horizontal track"
     );
   });

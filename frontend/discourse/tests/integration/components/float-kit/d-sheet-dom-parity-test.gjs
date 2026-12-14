@@ -1395,17 +1395,17 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
       "the stack advertises its composited animation properties"
     );
     assert.strictEqual(
-      stack.stackingAnimations.length,
+      stack.stackingAnimations.size,
       1,
       "mounting a sheet keeps the animation registration"
     );
 
-    stack.stackingAnimations[0].callback(1);
+    stack.aggregatedStackingCallback(1);
     consumerStyle.value = trustHTML(
       "color: blue; opacity: 0.6 !important; transform: rotate(15deg) !important; transform-origin: 25% 25%; will-change: contents;"
     );
     await settled();
-    stack.stackingAnimations[0].callback(0.5);
+    stack.aggregatedStackingCallback(0.5);
 
     registry.unregisterSheetFromStack(sheet);
     await settled();

@@ -46,7 +46,7 @@ interface TravelOptions {
   contentWrapper: HTMLElement | null;
   view: HTMLElement | null;
   tracks: Track;
-  travelAnimations: AnimationRegistration[];
+  travelAnimations: ReadonlySet<AnimationRegistration>;
   belowSheetsInStack: StackLayer[];
   setSegment(segment: Segment): void;
   swipeOutDisabledWithDetent: boolean;

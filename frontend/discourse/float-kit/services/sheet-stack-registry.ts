@@ -20,7 +20,7 @@ interface Stack {
   mounted: Set<Controller>;
   pendingOpens: Set<{ callback: () => void }>;
   flushing: boolean;
-  stackingAnimations: AnimationRegistration[];
+  stackingAnimations: Set<AnimationRegistration>;
   aggregatedStackingCallback(
     progress: number,
     tween: AnimationFrame["tween"]
@@ -50,7 +50,7 @@ export default class SheetStackRegistry extends Service {
       mounted: trackedSet<Controller>(),
       pendingOpens: new Set(),
       flushing: false,
-      stackingAnimations: [],
+      stackingAnimations: new Set(),
       aggregatedStackingCallback(progress, tween) {
         for (const animation of this.stackingAnimations) {
           animation.callback(progress, tween);

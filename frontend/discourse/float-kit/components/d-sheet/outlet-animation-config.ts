@@ -12,15 +12,12 @@ type Templates = Map<string, AnimationTemplate>;
 
 /** Attach an outlet for the lifetime of its modifier. */
 export function registerOutletAnimation(
-  animations: AnimationRegistration[],
+  animations: Set<AnimationRegistration>,
   animation: AnimationRegistration
 ) {
-  animations.push(animation);
+  animations.add(animation);
   return () => {
-    const index = animations.indexOf(animation);
-    if (index !== -1) {
-      animations.splice(index, 1);
-    }
+    animations.delete(animation);
   };
 }
 
