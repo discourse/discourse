@@ -52,12 +52,12 @@ module Boards
           end
         allowed_tags.unshift(nil) if categories_needed.present?
         allowed_tags.each do |candidate|
-          final_tag_names = column_tag_names | Array(candidate&.name)
-          new_tag_names = final_tag_names - existing_tag_names
+          submitted_tag_names = column_tag_names | Array(candidate&.name)
+          new_tag_names = submitted_tag_names - existing_tag_names
           if new_tag_names.present?
             saved_tags =
               DiscourseTagging.existing_tags_for_saving(
-                final_tag_names,
+                submitted_tag_names,
                 category:,
                 existing_tag_names:,
               )
@@ -76,8 +76,9 @@ module Boards
             next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
           end
 
+          final_tag_names = submitted_tag_names
           if parent_tag_ids.present?
-            final_tag_names |= Tag.where(id: parent_tag_ids).pluck(:name)
+            final_tag_names = submitted_tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
             conflicts =
               DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
                 nil,
@@ -91,7 +92,8 @@ module Boards
                    guardian,
                    topic.dup,
                    category,
-                   final_tag_names,
+                   submitted_tag_names,
+                   requirement_tags: final_tag_names,
                  )
             next
           end

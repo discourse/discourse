@@ -247,6 +247,50 @@ RSpec.describe Boards::Api::CardsController do
       expect(messages.first.data).to eq(reload_topic: true, client_id: "test-client")
     end
 
+    context "when the board requires a parent of the destination column's tag" do
+      fab!(:parent_tag, :tag)
+      fab!(:child_tag_group) do
+        Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [done_tag])
+      end
+      fab!(:protected_topic) { Fabricate(:topic_with_op, category:, user: outsider) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(tag_ids: [parent_tag.id])
+        sign_in(writer)
+      end
+
+      it "rejects a topic that would need changes the board writer cannot make" do
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_done.id,
+                 topic_id: protected_topic.id,
+               },
+             }
+
+        aggregate_failures do
+          expect(response.status).to eq(400)
+          expect(board.cards.where(topic: protected_topic)).to be_empty
+        end
+      end
+
+      it "adds a topic the board writer cannot edit when it already satisfies the constraints" do
+        protected_topic.tags = [done_tag, parent_tag]
+
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_done.id,
+                 topic_id: protected_topic.id,
+               },
+             }
+
+        expect(response.status).to eq(201)
+        expect(col_done.cards).to contain_exactly(have_attributes(topic: protected_topic))
+      end
+    end
+
     it "publishes a metadata-free update for a restricted topic card" do
       private_category = Fabricate(:private_category, group: Fabricate(:group))
       private_topic = Fabricate(:topic, category: private_category)

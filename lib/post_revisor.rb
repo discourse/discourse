@@ -168,11 +168,20 @@ class PostRevisor
         else
           tc.topic.tags.map(&:name)
         end
-      if new_category && tc.validate_tags_with_parents
-        tags = DiscourseTagging.tag_names_with_parents(tags, category: new_category)
-      end
+      requirement_tags =
+        if new_category && tc.validate_tags_with_parents
+          DiscourseTagging.tag_names_with_parents(tags, category: new_category)
+        else
+          tags
+        end
       if new_category &&
-           !DiscourseTagging.validate_category_tags(tc.guardian, tc.topic, new_category, tags)
+           !DiscourseTagging.validate_category_tags(
+             tc.guardian,
+             tc.topic,
+             new_category,
+             tags,
+             requirement_tags:,
+           )
         tc.check_result(false)
         next
       end

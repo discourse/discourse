@@ -574,6 +574,24 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(topic.tags).to contain_exactly(child_tag, destination_tag)
       end
 
+      it "adds the column tag's mandatory parent in a category that disallows global tags" do
+        child_tag = Fabricate(:tag)
+        child_group = Fabricate(:tag_group, parent_tag_id: destination_tag.id, tags: [child_tag])
+        restricted_category =
+          Fabricate(
+            :category,
+            allowed_tag_groups: [child_group.name],
+            allow_global_tags: false,
+            minimum_required_tags: 2,
+          )
+        destination.update!(move_to_category: restricted_category, tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(restricted_category)
+        expect(topic.tags).to contain_exactly(child_tag, destination_tag)
+      end
+
       it "rolls back the placement when the category requires a different tag" do
         original_category_id = topic.category_id
         required_group.update!(tags: [Fabricate(:tag)])

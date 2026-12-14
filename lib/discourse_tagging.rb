@@ -263,13 +263,19 @@ module DiscourseTagging
     Tag.where(id: tags.map(&:id)).to_a
   end
 
-  def self.validate_category_tags(guardian, model, category, tags = [])
+  def self.validate_category_tags(guardian, model, category, tags = [], requirement_tags: tags)
     existing_tags = tags.present? ? Tag.where(name: tags) : []
-    valid_tags = guardian.can_create_tag? ? tags : existing_tags
+    can_create_tags = guardian.can_create_tag?
+    valid_tags = can_create_tags ? tags : existing_tags
+    existing_requirement_tags =
+      requirement_tags == tags ? existing_tags : Tag.where(name: requirement_tags)
+    valid_requirement_tags = can_create_tags ? requirement_tags : existing_requirement_tags
 
     # all add to model (topic) errors
-    valid = validate_min_required_tags_for_category(guardian, model, category, valid_tags)
-    valid &&= validate_required_tags_from_group(guardian, model, category, existing_tags)
+    valid =
+      validate_min_required_tags_for_category(guardian, model, category, valid_requirement_tags)
+    valid &&=
+      validate_required_tags_from_group(guardian, model, category, existing_requirement_tags)
     valid &&= validate_category_restricted_tags(guardian, model, category, valid_tags)
     valid &&= validate_one_tag_from_group_per_topic(guardian, model, category, valid_tags)
 
