@@ -3,15 +3,15 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import {
-  categoryColorError,
-  categoryStyleErrors,
-} from "discourse/admin/lib/category-style-validation";
 import EmojiPickerContent from "discourse/components/emoji-picker/content";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FKErrors from "discourse/form-kit/components/fk/errors";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import categoryStyleType from "discourse/lib/category-style-type";
+import {
+  categoryColorError,
+  categoryStyleErrors,
+} from "discourse/lib/category-style-validation";
 import { categoryTextColor } from "discourse/lib/category-type-utils";
 import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 import DButton from "discourse/ui-kit/d-button";

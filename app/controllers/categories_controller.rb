@@ -256,6 +256,8 @@ class CategoriesController < ApplicationController
   end
 
   def update
+    return update_as_manager if !guardian.can_edit_category?(@category)
+
     guardian.ensure_can_edit!(@category)
     raise Discourse::InvalidParameters.new(:owner_user_ids) if params.key?(:owner_user_ids)
 
@@ -615,6 +617,74 @@ class CategoriesController < ApplicationController
       I18n.t("category_types.requires_plugin", type_name: category_type.to_s.humanize, plugin_name:)
     else
       I18n.t("category_types.not_available", type_name: category_type.to_s.humanize)
+    end
+  end
+
+  def update_as_manager
+    raise Discourse::InvalidAccess if !guardian.can_manage_category_settings?(@category)
+
+    submitted_keys = managed_submitted_keys
+    attributes = params.permit(*Categories::UpdateManagedCategory::ATTRIBUTES).to_h.symbolize_keys
+
+    Categories::UpdateManagedCategory.call(
+      guardian:,
+      params: {
+        category_id: @category.id,
+      },
+      attributes:,
+      submitted_keys:,
+      requested_permissions: managed_permissions_param,
+    ) do
+      on_success do |category:|
+        category = Category.find(category.id)
+        Category.set_permission!(guardian, category)
+        render json:
+                 success_json.merge(
+                   category: CategorySerializer.new(category, scope: guardian).serializable_hash,
+                 )
+      end
+      on_failed_contract { raise Discourse::InvalidParameters }
+      on_model_not_found(:category) { raise Discourse::NotFound }
+      on_failed_policy(:can_manage_category) { raise Discourse::InvalidAccess }
+      on_failed_policy(:attributes_allowed) { raise Discourse::InvalidParameters }
+      on_failed_step(:resolve_permissions) do |step|
+        render_json_error(step.error, status: :unprocessable_entity)
+      end
+      on_failed_step(:update_category) do |step|
+        render_json_error(step.error, status: :unprocessable_entity)
+      end
+      on_failed_policy(:visibility_unchanged) do
+        render_json_error(I18n.t("category.errors.invalid_permissions"), status: 422)
+      end
+      on_failed_policy(:reach_preserved) do
+        render_json_error(I18n.t("category.errors.invalid_permissions"), status: 422)
+      end
+      on_failure { render json: failed_json, status: :unprocessable_entity }
+    end
+  end
+
+  # Body and query keys the client really sent. The JSON wrapper Rails adds
+  # under the model name is only tolerated when it holds nothing extra.
+  def managed_submitted_keys
+    sent = request.request_parameters.merge(request.query_parameters).except("id", "format")
+    wrapper = sent.delete("category")
+    if wrapper && !(wrapper.is_a?(Hash) && wrapper.keys.all? { |key| sent.key?(key) })
+      raise Discourse::InvalidParameters.new(:category)
+    end
+
+    sent.keys.map(&:to_sym)
+  end
+
+  def managed_permissions_param
+    return {} if !params.key?(:permissions)
+
+    permissions = params[:permissions]
+    if !permissions.is_a?(ActionController::Parameters)
+      raise Discourse::InvalidParameters.new(:permissions)
+    end
+
+    permissions.to_unsafe_h.transform_values do |value|
+      Integer(value, exception: false) || raise(Discourse::InvalidParameters.new(:permissions))
     end
   end
 

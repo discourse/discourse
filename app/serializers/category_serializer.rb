@@ -130,16 +130,22 @@ class CategorySerializer < SiteCategorySerializer
       .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
   end
 
+  # Scoped managers get the group permission editor and nothing else of the
+  # editor payload.
+  def can_manage_category_settings?
+    scope&.can_manage_category_settings?(object)
+  end
+
   def include_group_permissions?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def include_available_groups?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def include_permission_groups?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def permission_groups
@@ -159,7 +165,9 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   def available_groups
-    Group.order(:name).pluck(:name) - group_permissions.map { |g| g[:group_name] }
+    groups = Group.order(:name)
+    groups = groups.visible_groups(scope.user, "groups.name ASC") if !can_edit_category?
+    groups.pluck(:name) - group_permissions.map { |g| g[:group_name] }
   end
 
   def can_delete

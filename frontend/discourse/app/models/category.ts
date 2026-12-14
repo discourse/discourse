@@ -1157,6 +1157,16 @@ export default class Category extends RestModel {
     return this.permission === PermissionType.FULL;
   }
 
+  /** Whether the viewer may open the category editor, as staff or as a scoped manager. */
+  get canOpenEditor(): boolean {
+    return !!(this.can_edit || this.can_manage_private_space);
+  }
+
+  /** The viewer reaches the editor only through a scoped private-space grant. */
+  get isManagedEdit(): boolean {
+    return !this.can_edit && !!this.can_manage_private_space;
+  }
+
   get subcategoryWithCreateTopicPermission() {
     return this.subcategories?.find(
       (subcategory) => subcategory.canCreateTopic
@@ -1268,6 +1278,56 @@ export default class Category extends RestModel {
     });
   }
 
+  /**
+   * The save a scoped manager is allowed to make. Only the ordinary settings the
+   * server allowlists are sent, and permissions only when they were edited.
+   */
+  saveAsManager(): Promise<{ category: CategoryFields }> {
+    this.styleType = this.style_type;
+
+    return ajax(`/categories/${this.id}`, {
+      contentType: "application/json",
+      data: JSON.stringify({
+        name: this.name,
+        slug: this.slug,
+        color: this.color,
+        text_color: this.text_color,
+        style_type: this.style_type,
+        emoji: this.emoji,
+        icon: this.icon,
+        topic_template: this.topic_template,
+        topic_title_placeholder: this.topic_title_placeholder,
+        all_topics_wiki: this.all_topics_wiki,
+        allow_unlimited_owner_edits_on_first_post:
+          this.allow_unlimited_owner_edits_on_first_post,
+        default_slow_mode_seconds: this.default_slow_mode_seconds,
+        auto_close_hours: this.auto_close_hours,
+        auto_close_based_on_last_post: this.get(
+          "auto_close_based_on_last_post"
+        ),
+        allow_badges: this.allow_badges,
+        sort_order: this.sort_order,
+        sort_ascending: this.sort_ascending,
+        topic_featured_link_allowed: this.topic_featured_link_allowed,
+        show_subcategory_list: this.show_subcategory_list,
+        num_featured_topics: this.num_featured_topics,
+        default_view: this.default_view,
+        subcategory_list_style: this.subcategory_list_style,
+        default_top_period: this.default_top_period,
+        navigate_to_first_post_after_read: this.get(
+          "navigate_to_first_post_after_read"
+        ),
+        search_priority: this.search_priority,
+        read_only_banner: this.read_only_banner,
+        default_list_filter: this.default_list_filter,
+        ...(this._permissionsChanged() && {
+          permissions: this._permissionsForUpdate(),
+        }),
+      }),
+      type: "PUT",
+    });
+  }
+
   destroy(this: never, ...args: never[]): never;
   destroy(): Promise<unknown>;
   destroy(): Promise<unknown> {
@@ -1365,6 +1425,15 @@ export default class Category extends RestModel {
 
   _pluginSaveProperties() {
     return extraSavePropertiesFor("category", this);
+  }
+
+  _permissionsChanged() {
+    const key = (permission: CategoryPermission) =>
+      `${permission.group_id}:${permission.permission_type}`;
+    const current = (this.permissions ?? []).map(key).sort();
+    const saved = (this.group_permissions ?? []).map(key).sort();
+
+    return JSON.stringify(current) !== JSON.stringify(saved);
   }
 
   _permissionsForUpdate() {

@@ -3,13 +3,13 @@ import Controller from "@ember/controller";
 import { action, getProperties } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
-import { categoryStyleErrors } from "discourse/admin/lib/category-style-validation";
 import {
   CREATE_CATEGORY_STEP,
   markOnboardingStepCompleted,
 } from "discourse/lib/admin-onboarding";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { categoryStyleErrors } from "discourse/lib/category-style-validation";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import getURL from "discourse/lib/get-url";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
@@ -79,6 +79,9 @@ function normalizeAcl(acl) {
     .sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id);
 }
 
+// The tabs a scoped manager can use; everything else is staff-only.
+const MANAGED_EDIT_TABS = ["general", "security", "settings", "topic-template"];
+
 const SHOW_ADVANCED_TABS_KEY = "category_edit_show_advanced_tabs";
 const DISCUSSION_TYPE_ID = "discussion";
 
@@ -138,11 +141,23 @@ export default class EditCategoryTabsController extends Controller {
    */
   afterResetCallbacks = [];
 
+  get isManagedEdit() {
+    return !!this.model?.isManagedEdit;
+  }
+
+  get managedTabs() {
+    return MANAGED_EDIT_TABS;
+  }
+
   get availableLocales() {
     return this.siteSettings.available_locales;
   }
 
   get dynamicCategoryTypeTabs() {
+    if (this.isManagedEdit) {
+      return [];
+    }
+
     return Object.values(this.model.categoryTypes ?? {}).filter(
       (type) => type.id !== "discussion" && type.visible
     );
@@ -274,6 +289,10 @@ export default class EditCategoryTabsController extends Controller {
 
   @action
   setSelectedTab(tab) {
+    if (this.isManagedEdit && !MANAGED_EDIT_TABS.includes(tab)) {
+      tab = "general";
+    }
+
     if (tab !== "general") {
       this.showAdvancedTabs = true;
     }
@@ -394,9 +413,10 @@ export default class EditCategoryTabsController extends Controller {
       this.model.set("permissions", []);
     }
 
+    // A scoped manager's reach comes from the grant, which the server keeps.
     let lostAccess;
     try {
-      lostAccess = await this.#wouldLoseAccess();
+      lostAccess = this.isManagedEdit ? false : await this.#wouldLoseAccess();
     } catch (error) {
       popupAjaxError(error);
       return;
@@ -419,11 +439,12 @@ export default class EditCategoryTabsController extends Controller {
       const previousTypes = new Set(
         Object.keys(this.model.categoryTypes ?? {})
       );
-      const result = await this.model.save(
-        category_type_ids,
-        this.#changedAcl(acl)
-      );
-      const siteTextsChanged = await this._saveSiteTexts();
+      const result = this.isManagedEdit
+        ? await this.model.saveAsManager()
+        : await this.model.save(category_type_ids, this.#changedAcl(acl));
+      const siteTextsChanged = this.isManagedEdit
+        ? false
+        : await this._saveSiteTexts();
       // The response is authoritative, and the route model may not be the site's cached category.
       if (Array.isArray(result.category.acl)) {
         this.model.set("acl", result.category.acl);
@@ -519,7 +540,7 @@ export default class EditCategoryTabsController extends Controller {
 
   @action
   deleteCategory() {
-    if (this.deleting || this.saving) {
+    if (this.deleting || this.saving || this.isManagedEdit) {
       return;
     }
 

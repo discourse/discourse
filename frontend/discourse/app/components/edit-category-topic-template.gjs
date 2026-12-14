@@ -1,5 +1,5 @@
-import { buildCategoryPanel } from "discourse/admin/components/edit-category-panel";
 import CategoryTopicTemplateEditor from "discourse/components/category-topic-template-editor";
+import { buildCategoryPanel } from "discourse/components/edit-category-panel";
 
 export default class EditCategoryTopicTemplate extends buildCategoryPanel(
   "topic-template"

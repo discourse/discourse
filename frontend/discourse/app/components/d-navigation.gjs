@@ -159,7 +159,7 @@ export default class DNavigation extends Component {
   }
 
   get showCategoryEdit() {
-    return this.args.category?.can_edit;
+    return this.args.category?.canOpenEditor;
   }
 
   get showTagEdit() {

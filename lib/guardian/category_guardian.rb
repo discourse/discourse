@@ -13,6 +13,12 @@ module CategoryGuardian
       (SiteSetting.moderators_manage_categories && is_moderator? && can_see_category?(category))
   end
 
+  # A scoped manager edits ordinary settings through Categories::UpdateManagedCategory,
+  # which is far narrower than can_edit_category?. Staff keep the regular editor.
+  def can_manage_category_settings?(category)
+    can_manage_category_private_space?(category) && can_see_category?(category)
+  end
+
   def can_edit_serialized_category?(category_id:, read_restricted:)
     is_admin? ||
       (

@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import EditCategoryTab from "discourse/admin/components/edit-category-tab";
 import BackButton from "discourse/components/back-button";
 import BreadCrumbs from "discourse/components/bread-crumbs";
+import EditCategoryTab from "discourse/components/edit-category-tab";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -54,15 +54,26 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
     >
 
       <:actions>
-        <DToggleSwitch
-          class="category-show-advanced-tabs-toggle"
-          @label="category.show_advanced"
-          @state={{@controller.showAdvancedTabs}}
-          {{on "click" @controller.toggleAdvancedTabs}}
-        />
+        {{#unless @controller.isManagedEdit}}
+          <DToggleSwitch
+            class="category-show-advanced-tabs-toggle"
+            @label="category.show_advanced"
+            @state={{@controller.showAdvancedTabs}}
+            {{on "click" @controller.toggleAdvancedTabs}}
+          />
+        {{/unless}}
       </:actions>
       <:tabs>
-        {{#if @controller.showAdvancedTabs}}
+        {{#if @controller.isManagedEdit}}
+          {{#each @controller.managedTabs as |tab|}}
+            <EditCategoryTab
+              @onSelect={{this.selectTab}}
+              @params={{@controller.parentParams}}
+              @selectedTab={{@controller.selectedTab}}
+              @tab={{tab}}
+            />
+          {{/each}}
+        {{else if @controller.showAdvancedTabs}}
           <EditCategoryTab
             @onSelect={{this.selectTab}}
             @params={{@controller.parentParams}}

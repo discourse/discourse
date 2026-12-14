@@ -24,7 +24,7 @@ export default class EditCategory extends DiscourseRoute {
   }
 
   async afterModel(model) {
-    if (!model.can_edit) {
+    if (!model.canOpenEditor) {
       this.router.replaceWith("/404");
       return;
     }

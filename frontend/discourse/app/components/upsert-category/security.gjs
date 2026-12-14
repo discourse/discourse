@@ -2,8 +2,8 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isNone } from "@ember/utils";
-import UpsertCategoryPermissionRow from "discourse/admin/components/upsert-category/permission-row";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import UpsertCategoryPermissionRow from "discourse/components/upsert-category/permission-row";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import Category from "discourse/models/category";
@@ -361,9 +361,11 @@ export default class UpsertCategorySecurity extends Component {
       {{/if}}
     {{/unless}}
 
-    <PluginOutlet
-      @name="category-custom-security"
-      @outletArgs={{lazyHash category=@category form=@form}}
-    />
+    {{#unless @category.isManagedEdit}}
+      <PluginOutlet
+        @name="category-custom-security"
+        @outletArgs={{lazyHash category=@category form=@form}}
+      />
+    {{/unless}}
   </template>
 }

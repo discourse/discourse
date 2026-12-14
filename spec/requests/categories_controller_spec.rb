@@ -2152,6 +2152,360 @@ RSpec.describe CategoriesController do
     end
   end
 
+  describe "#update as a scoped manager" do
+    fab!(:actor, :user)
+    fab!(:parent, :category)
+    fab!(:child) { Fabricate(:category_with_definition, parent_category: parent, name: "Before") }
+    fab!(:outside) { Fabricate(:category, name: "Outside") }
+    fab!(:group)
+    fab!(:other_group, :group)
+
+    let(:url) { "/categories/#{child.id}.json" }
+    let(:params) do
+      {
+        name: "After",
+        description: "A new description",
+        color: "00ff00",
+        text_color: "000000",
+        topic_template: "Template body",
+        search_priority: Searchable::PRIORITIES[:high],
+      }
+    end
+
+    before { SiteSetting.enable_category_moderation_acl = true }
+
+    def grant(category, permission, user: actor, cascade: true)
+      AccessControlList::Apply.call(
+        guardian: Fabricate(:admin).guardian,
+        params: {
+          acl_target_type: "Category",
+          acl_target_id: category.id,
+          acl_entries: [{ type: :user, id: user.id, permission:, apply_to_children: cascade }],
+          source: "core",
+          initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+        },
+      )
+    end
+
+    def unchanged?(category, **expected)
+      expect(category.reload).to have_attributes(**expected)
+    end
+
+    context "with a cascading manage grant" do
+      before do
+        grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces)
+        sign_in(actor)
+      end
+
+      it "saves the ordinary settings with the normal side effects" do
+        expect { put url, params: }.to change { UserHistory.where(category_id: child.id).count }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("category", "name")).to eq("After")
+        expect(child.reload).to have_attributes(
+          name: "After",
+          color: "00ff00",
+          text_color: "000000",
+          topic_template: "Template body",
+          search_priority: Searchable::PRIORITIES[:high],
+          parent_category_id: parent.id,
+        )
+        expect(child.topic.first_post.reload.raw).to eq("A new description")
+      end
+
+      it "edits the explicitly granted top-level category" do
+        put "/categories/#{parent.id}.json", params: { name: "Renamed parent" }
+
+        expect(response.status).to eq(200)
+        expect(parent.reload.name).to eq("Renamed parent")
+      end
+
+      it "rejects invalid values without saving" do
+        put url, params: params.merge(color: "not-a-color")
+
+        expect(response.status).to eq(422)
+        unchanged?(child, name: "Before")
+      end
+
+      it "rejects everything outside the allowlist and changes nothing" do
+        {
+          parent_category_id: outside.id,
+          position: 1,
+          custom_fields: {
+            a: "b",
+          },
+          category_setting_attributes: {
+            require_topic_approval: true,
+          },
+          category_types: ["discussion"],
+          acl: [{ type: "user", id: actor.id, permission: "moderate" }],
+          owner_user_ids: [actor.id],
+          moderating_group_ids: [group.id],
+          email_in: "a@example.com",
+          uploaded_logo_id: 1,
+          allowed_tags: ["tag"],
+          form_template_ids: [1],
+          unknown_field: "x",
+        }.each do |key, value|
+          put url, params: params.merge(key => value), as: :json
+
+          expect(response.status).to eq(400), "expected #{key} to be rejected"
+        end
+
+        unchanged?(child, name: "Before", parent_category_id: parent.id, position: child.position)
+        expect(UserHistory.where(category_id: child.id)).to be_empty
+      end
+
+      it "rejects a request without any allowlisted field" do
+        put url, params: {}
+
+        expect(response.status).to eq(400)
+      end
+
+      it "returns 403 for a category outside the grant" do
+        put "/categories/#{outside.id}.json", params: params
+
+        expect(response.status).to eq(403)
+        unchanged?(outside, name: "Outside")
+      end
+
+      it "cannot delete the category" do
+        delete "/categories/#{child.id}.json"
+
+        expect(response.status).to eq(403)
+        expect(Category.exists?(child.id)).to eq(true)
+      end
+
+      it "sees the group permission editor data and nothing staff-only" do
+        get "/c/#{child.id}/show.json"
+
+        category = response.parsed_body["category"]
+        expect(category).to include("group_permissions", "permission_groups", "available_groups")
+        expect(category).not_to include("email_in", "available_category_types", "acl")
+      end
+
+      context "with group permissions" do
+        before do
+          child.set_permissions(group.name => :full)
+          child.save!
+          parent.set_permissions(group.name => :full, other_group.name => :readonly)
+          parent.save!
+        end
+
+        let(:full) { CategoryGroup.permission_types[:full] }
+        let(:create_post) { CategoryGroup.permission_types[:create_post] }
+        let(:readonly) { CategoryGroup.permission_types[:readonly] }
+
+        def permissions_for(category)
+          category.reload.category_groups.pluck(:group_id, :permission_type).to_h
+        end
+
+        it "changes native group permissions within the parent's groups" do
+          put url,
+              params: {
+                permissions: {
+                  group.name => create_post,
+                  other_group.name => readonly,
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expect(permissions_for(child)).to eq(group.id => create_post, other_group.id => readonly)
+          expect(child.reload.read_restricted).to eq(true)
+          expect(UserHistory.where(category_id: child.id).pluck(:subject)).to be_present
+        end
+
+        it "rejects groups the parent does not grant" do
+          stranger = Fabricate(:group)
+
+          put url, params: { permissions: { stranger.name => full } }, as: :json
+
+          expect(response.status).to eq(422)
+          expect(permissions_for(child)).to eq(group.id => full)
+        end
+
+        it "rejects unknown groups and malformed permissions" do
+          [
+            { "no_such_group" => 1 },
+            { group.name => 9 },
+            { group.name => "full" },
+          ].each do |permissions|
+            put url, params: { permissions: }, as: :json
+
+            expect(response.status).to be_in([400, 422])
+          end
+          expect(permissions_for(child)).to eq(group.id => full)
+        end
+
+        it "keeps a private category private" do
+          put url, params: { permissions: { Group[:everyone].name => full } }, as: :json
+
+          expect(response.status).to eq(422)
+          expect(child.reload.read_restricted).to eq(true)
+          expect(permissions_for(child)).to eq(group.id => full)
+        end
+
+        it "does not open a private category to all members" do
+          parent.set_permissions(
+            group.name => :full,
+            Group[:trust_level_0].name => :full,
+            Group[:logged_in_users].name => :full,
+          )
+          parent.save!
+
+          [Group[:trust_level_0].name, Group[:logged_in_users].name].each do |name|
+            put url, params: { permissions: { group.name => full, name => full } }, as: :json
+
+            expect(response.status).to eq(422)
+          end
+          expect(permissions_for(child)).to eq(group.id => full)
+        end
+
+        it "keeps a public category public" do
+          public_child = Fabricate(:category_with_definition, parent_category: Fabricate(:category))
+          grant(public_child.parent_category, Category::ACL_PERMISSIONS.manage_private_spaces)
+
+          put "/categories/#{public_child.id}.json",
+              params: {
+                permissions: {
+                  group.name => full,
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(422)
+          expect(public_child.reload.read_restricted).to eq(false)
+          expect(public_child.category_groups).to be_empty
+        end
+
+        it "can lower the everyone permission of a public category" do
+          top = Fabricate(:category)
+          grant(top, Category::ACL_PERMISSIONS.manage_private_spaces)
+
+          put "/categories/#{top.id}.json",
+              params: {
+                permissions: {
+                  Group[:everyone].name => create_post,
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expect(top.reload.read_restricted).to eq(false)
+          expect(permissions_for(top)).to eq(Group::AUTO_GROUPS[:everyone] => create_post)
+        end
+
+        it "carries over permissions of groups the actor cannot see" do
+          hidden = Fabricate(:group, visibility_level: Group.visibility_levels[:owners])
+          parent.set_permissions(group.name => :full, hidden.name => :full)
+          parent.save!
+          child.set_permissions(group.name => :full, hidden.name => :readonly)
+          child.save!
+
+          put url, params: { permissions: { group.name => create_post } }, as: :json
+
+          expect(response.status).to eq(200)
+          expect(permissions_for(child)).to eq(group.id => create_post, hidden.id => readonly)
+        end
+
+        it "cannot assign a group the actor cannot see" do
+          hidden = Fabricate(:group, visibility_level: Group.visibility_levels[:owners])
+          parent.set_permissions(group.name => :full, hidden.name => :full)
+          parent.save!
+
+          put url, params: { permissions: { group.name => full, hidden.name => full } }, as: :json
+
+          expect(response.status).to eq(422)
+          expect(permissions_for(child)).to eq(group.id => full)
+        end
+      end
+    end
+
+    context "with a moderate-only grant" do
+      before do
+        grant(parent, Category::ACL_PERMISSIONS.moderate)
+        sign_in(actor)
+      end
+
+      it "is refused and changes nothing" do
+        put url, params: params
+
+        expect(response.status).to eq(403)
+        unchanged?(child, name: "Before")
+      end
+    end
+
+    context "with a grant that does not cascade" do
+      before do
+        grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces, cascade: false)
+        sign_in(actor)
+      end
+
+      it "edits the granted category but not its child" do
+        put url, params: params
+        expect(response.status).to eq(403)
+
+        put "/categories/#{parent.id}.json", params: { name: "Granted" }
+        expect(response.status).to eq(200)
+      end
+    end
+
+    context "when the moderation ACL setting is off" do
+      before do
+        grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces)
+        SiteSetting.enable_category_moderation_acl = false
+        sign_in(actor)
+      end
+
+      it "is refused" do
+        put url, params: params
+
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "without any grant" do
+      before { sign_in(actor) }
+
+      it "is refused for a regular user" do
+        put url, params: params
+
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "with staff" do
+      it "keeps the regular editor for admins, with fields the managed path rejects" do
+        sign_in(Fabricate(:admin))
+
+        put url, params: params.merge(position: 5, email_in: "a@example.com")
+
+        expect(response.status).to eq(200)
+        expect(child.reload).to have_attributes(name: "After", email_in: "a@example.com")
+      end
+
+      it "keeps the regular editor for managing moderators" do
+        SiteSetting.moderators_manage_categories = true
+        sign_in(Fabricate(:moderator))
+
+        put url, params: params.merge(slug: "moderated")
+
+        expect(response.status).to eq(200)
+        expect(child.reload.slug).to eq("moderated")
+      end
+
+      it "gives a moderator without edit rights no extra reach" do
+        SiteSetting.moderators_manage_categories = false
+        sign_in(Fabricate(:moderator))
+
+        put url, params: params
+
+        expect(response.status).to eq(403)
+      end
+    end
+  end
+
   describe "#create_restricted_child" do
     fab!(:actor, :user)
     fab!(:other_user, :user)
