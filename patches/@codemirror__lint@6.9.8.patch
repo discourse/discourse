@@ -59,7 +59,7 @@ diff --git a/dist/index.js b/dist/index.js
 @@ -868,4 +879,5 @@
      create() { return null; },
      update(tooltip, tr) {
-+        if (tooltip && removedSource(tr)) return null;
++        if (tooltip && (removedSource(tr) || tr.effects.some(e => e.is(setDiagnosticsEffect)))) return null;
          if (tooltip && tr.docChanged)
              tooltip = hideTooltip(tr, tooltip) ? null : { ...tooltip, pos: tr.changes.mapPos(tooltip.pos) };
 diff --git a/dist/index.cjs b/dist/index.cjs
@@ -123,6 +123,6 @@ diff --git a/dist/index.cjs b/dist/index.cjs
 @@ -870,4 +881,5 @@
      create() { return null; },
      update(tooltip, tr) {
-+        if (tooltip && removedSource(tr)) return null;
++        if (tooltip && (removedSource(tr) || tr.effects.some(e => e.is(setDiagnosticsEffect)))) return null;
          if (tooltip && tr.docChanged)
              tooltip = hideTooltip(tr, tooltip) ? null : { ...tooltip, pos: tr.changes.mapPos(tooltip.pos) };

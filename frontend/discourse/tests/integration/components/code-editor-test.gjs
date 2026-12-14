@@ -794,6 +794,23 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-lint-marker").doesNotExist();
   });
 
+  test("JSON lint dismisses the duplicate key tooltip when the first key is renamed", async function (assert) {
+    const value = '{\n  "name": 1,\n  "name": 2\n}';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+    await triggerEvent(".cm-lint-marker-warning", "mouseover");
+    await waitFor(".cm-tooltip-lint");
+
+    const view = codeEditorView();
+    const from = value.indexOf("name");
+    view.dispatch({ changes: { from, to: from + 4, insert: "city" } });
+    forceLinting(view);
+    await waitUntil(() => !find(".cm-lint-marker"));
+    assert.dom(".cm-tooltip-lint").doesNotExist();
+  });
+
   test("JSON lint finds duplicate keys beyond the initial viewport", async function (assert) {
     const value =
       "[\n" + '{"item":0},\n'.repeat(18000) + '{"tail":1,"tail":2}\n]';
