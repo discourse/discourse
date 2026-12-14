@@ -409,11 +409,10 @@ class PostsController < ApplicationController
     posts.each { |p| guardian.ensure_can_delete_post_or_topic!(p) }
 
     if guardian.in_own_content_deletion_group?
-      posts.each do |post|
-        if PostDestroyer.new(current_user, post).immediate_author_withdrawal?
-          rate_limit_post_deletion(post)
-        end
-      end
+      count =
+        posts.count { |post| PostDestroyer.new(current_user, post).immediate_author_withdrawal? }
+
+      rate_limit_post_deletions(count)
     end
 
     Post.transaction do

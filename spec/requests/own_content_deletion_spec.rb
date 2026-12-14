@@ -119,6 +119,67 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     expect(replies.drop(1).none? { |reply| reply.reload.trashed? }).to eq(true)
   end
 
+  it "preserves both deletion quotas when an oversized bulk withdrawal exceeds the daily limit" do
+    SiteSetting.max_post_deletions_per_minute = 3
+    SiteSetting.max_post_deletions_per_day = 2
+
+    replies = Array.new(3) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    minute_limiter = RateLimiter.new(author, "delete_post_per_min", 3, 1.minute)
+    daily_limiter = RateLimiter.new(author, "delete_post_per_day", 2, 1.day)
+
+    delete "/posts/destroy_many.json", params: { post_ids: replies.map(&:id) }
+
+    expect(response.status).to eq(429)
+    expect(replies.none? { |reply| reply.reload.trashed? }).to eq(true)
+
+    aggregate_failures do
+      expect(minute_limiter.remaining).to eq(3)
+      expect(daily_limiter.remaining).to eq(2)
+
+      delete "/posts/destroy_many.json", params: { post_ids: replies.first(2).map(&:id) }
+
+      expect(response.status).to eq(200)
+      expect(replies.first(2).all? { |reply| reply.reload.trashed? }).to eq(true)
+      expect(replies.last.reload).not_to be_trashed
+    end
+  end
+
+  it "preserves remaining deletion quotas when a bulk withdrawal exceeds the per-minute limit" do
+    SiteSetting.max_post_deletions_per_minute = 2
+    SiteSetting.max_post_deletions_per_day = 10
+
+    replies = Array.new(3) { create_post(topic: topic, user: author) }
+
+    sign_in(author)
+    RateLimiter.enable
+
+    minute_limiter = RateLimiter.new(author, "delete_post_per_min", 2, 1.minute)
+    daily_limiter = RateLimiter.new(author, "delete_post_per_day", 10, 1.day)
+
+    delete "/posts/#{replies.first.id}.json"
+    expect(response.status).to eq(200)
+
+    delete "/posts/destroy_many.json", params: { post_ids: replies.drop(1).map(&:id) }
+
+    expect(response.status).to eq(429)
+    expect(replies.drop(1).none? { |reply| reply.reload.trashed? }).to eq(true)
+
+    aggregate_failures do
+      expect(minute_limiter.remaining).to eq(1)
+      expect(daily_limiter.remaining).to eq(9)
+
+      delete "/posts/destroy_many.json", params: { post_ids: [replies.second.id] }
+
+      expect(response.status).to eq(200)
+      expect(replies.second.reload).to be_trashed
+      expect(replies.last.reload).not_to be_trashed
+    end
+  end
+
   it "preserves reply notifications across immediate author withdrawal and recovery" do
     notification = Fabricate(:replied_notification, user: ordinary_user, post: reply)
 
