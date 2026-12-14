@@ -130,12 +130,13 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
   });
 
   test("handles calendar keys and focus", async function (assert) {
-    const onChange = sinon.spy();
+    const date = tracked(DEFAULT_DATE);
+    const onChange = sinon.spy((value) => (date.value = value));
 
     await render(
       <template>
         <DDateInput
-          @date={{DEFAULT_DATE}}
+          @date={{date.value}}
           @format="YYYY-MM-DD"
           @onChange={{onChange}}
           @useNativePicker={{false}}
@@ -170,13 +171,35 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .isFocused("ArrowDown enters the calendar");
 
     await triggerKeyEvent("td.is-selected > .pika-day", "keydown", "ArrowLeft");
+    assert
+      .dom("td.is-selected > .pika-day")
+      .isFocused("arrows keep focus in the calendar");
+
     await triggerKeyEvent("td.is-selected > .pika-day", "keydown", "Enter");
     assert.dom(".date-picker").isFocused("Enter returns to the field");
     assert.dom(".pika-single").hasClass("is-hidden");
     assert.deepEqual(
-      onChange.args.map(([date]) => date.format("YYYY-MM-DD")),
+      onChange.args.map(([day]) => day.format("YYYY-MM-DD")),
       ["2019-01-10", "2019-01-09"]
     );
+  });
+
+  test("opens at the minimum's month", async function (assert) {
+    const min = moment().add(2, "months");
+
+    await render(
+      <template>
+        <DDateInput @relativeDate={{min}} @useNativePicker={{false}} />
+      </template>
+    );
+    await focus(".date-picker");
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+
+    assert
+      .dom(
+        `.pika-day[data-pika-month='${min.month()}'][data-pika-day='${min.date()}']`
+      )
+      .isFocused();
   });
 
   test("configures the calendar input", async function (assert) {
@@ -215,7 +238,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     );
 
     await fillIn(".date-picker", "2025-03-04");
-    await fillIn(".date-picker", "2025-06-15T12:00:00");
+    await fillIn(".date-picker", "  2025-06-15T12:00:00  ");
     await fillIn(".date-picker", "16 Jun 2025 12:00:00 GMT");
     await fillIn(".date-picker", "06/17/2025");
     await fillIn(".date-picker", "");

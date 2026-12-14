@@ -121,7 +121,8 @@ function toPikadayDate(date: DateArg) {
 
 // Lenient parsing skips what it can't match (`LL` reads 06/15/2025 as
 // January 6, 2015), so only complete matches count.
-function parseCalendarDate(value: string, format: string) {
+function parseCalendarDate(text: string, format: string) {
+  const value = text.trim();
   const date = [
     moment(value, format),
     moment(value, moment.ISO_8601),
@@ -189,7 +190,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
     return i18n("dates.placeholder");
   }
 
-  // The first sync would overwrite text typed while the picker loads.
+  /** The first sync would overwrite text typed while the picker loads. */
   get isLoading() {
     return !this.#picker.value;
   }
@@ -229,6 +230,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const field = element.querySelector<HTMLInputElement>(".date-picker")!;
     const format = this.args.format ?? "LL";
     const bound = container === null;
+    let min: Date | null = null;
 
     const picker = new Pikaday({
       field,
@@ -265,8 +267,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
     );
 
     if (bound) {
-      // Tab leaves the field, so ArrowDown enters the calendar, and Enter,
-      // Space, or Escape returns.
+      // Tab skips the popup, so ArrowDown enters it.
       field.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
           picker.hide();
@@ -275,7 +276,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
           picker.show();
           (
             picker.el.querySelector<HTMLElement>(
-              "td.is-selected > .pika-day"
+              "td.is-selected:not(.is-disabled) > .pika-day"
             ) ??
             picker.el.querySelector<HTMLElement>(
               "td:not(.is-disabled) > .pika-day"
@@ -286,23 +287,24 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
       picker.el.addEventListener("keydown", (event) => {
         const target = event.target as HTMLElement;
+        const pick = event.key === "Enter" || event.key === " ";
 
-        if (event.key === "Tab") {
-          picker.hide();
-        } else if (["Enter", " ", "Escape"].includes(event.key)) {
+        if (pick && target.matches("td:not(.is-selected) > .pika-day")) {
+          const { pikaYear, pikaMonth, pikaDay } = target.dataset;
+          picker.setDate(
+            moment([
+              Number(pikaYear),
+              Number(pikaMonth),
+              Number(pikaDay),
+            ]).toDate()
+          );
+        }
+
+        if (pick || event.key === "Escape") {
           event.preventDefault();
-
-          if (
-            event.key !== "Escape" &&
-            target.matches("td:not(.is-selected) > .pika-day")
-          ) {
-            // Selects through Pikaday's pointer handler.
-            target.dispatchEvent(
-              new MouseEvent("mousedown", { bubbles: true })
-            );
-          }
-
           field.focus();
+          picker.hide();
+        } else if (event.key === "Tab") {
           picker.hide();
         }
       });
@@ -311,15 +313,31 @@ export default class DDateInput extends Component<DDateInputSignature> {
     return {
       sync: (date, minDate) => {
         const day = toPikadayDate(date);
+        const newMin = toPikadayDate(minDate);
+        const dayChanged = day?.getTime() !== picker.getDate()?.getTime();
 
         // setDate dispatches change, shows the date's month and clamps it to
         // the minimum, so skip unchanged days and lift the minimum first.
-        if (day?.getTime() !== picker.getDate()?.getTime()) {
+        if (dayChanged) {
           picker.setMinDate(null);
           picker.setDate(day, true);
         }
 
-        picker.setMinDate(toPikadayDate(minDate));
+        // Redrawing drops the focus of a day in the calendar.
+        if (dayChanged || newMin?.getTime() !== min?.getTime()) {
+          picker.setMinDate(newMin);
+          min = newMin;
+        }
+
+        // Pikaday keeps showing a month before the minimum, with every day
+        // disabled.
+        const { year, month } = picker.calendars[0];
+        if (
+          min &&
+          year * 12 + month < min.getFullYear() * 12 + min.getMonth()
+        ) {
+          picker.gotoDate(min);
+        }
       },
       destroy: () => picker.destroy(),
     };
