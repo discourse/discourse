@@ -6096,6 +6096,48 @@ ru:
         categories: "Все категории"
     language_switcher:
       title: "Изменить язык сайта"
+    command_center:
+      clear_input: "Очистить"
+      back_to_parent: "Назад"
+      groups:
+        recent: "Недавние"
+        navigation: "Навигация"
+        user: "Аккаунт"
+        categories: "категории"
+        tags: "теги"
+        users: "По пользователям"
+        groups: "Группы"
+        topics: "Новые темы"
+        admin: "Администрирование"
+        reports: "отчетов"
+        admin_settings: "Настройки сайта"
+        search: "Искать"
+      scopes:
+        admin: "Администрирование"
+      actions:
+        create_topic: "Новая тема"
+        edit_category: "Редактировать категорию"
+        color_mode: "Цветовой режим"
+        log_out: "Выйти"
+        reply_to_topic: "Ответить на тему"
+        bookmark_topic: "Добавить тему в закладки"
+        edit_topic_bookmark: "Изменить закладку"
+        tracking_watching: "В наблюдаемых"
+        tracking_tracking: "В отслеживаемых"
+        tracking_regular: "Активный пользователь"
+        tracking_muted: "Выключенные"
+      subtitles:
+        discovery: "Обзорные страницы"
+        category: "Категория"
+        tag: "Теги"
+        user: "Пользователь"
+        group: "Группа"
+        topic: "Тема"
+        admin_page: "Администрирование"
+        admin_theme: "тема"
+        admin_report: "отчет"
+        admin_upcoming_change: "Предстоящее изменение"
+        active: "Активна"
   admin_js:
     type_to_filter: "Фильтрация настроек…"
     settings: "Настройки"
@@ -6496,9 +6538,6 @@ ru:
         trust_levels:
           title: "Уровни доверия"
           header_description: "Настройки уровня доверия позволяют вам точно настраивать требования и уведомления для системы развития вашего сообщества, которая автоматически повышает уровень доверия пользователей, если они демонстрируют последовательное и позитивное взаимодействие с вашим форумом"
-        user_api:
-          title: "Пользовательский API"
-          header_description: "Настройте, какие группы пользователей могут получить доступ к API, а также какие области действий разрешены"
         group_permissions:
           title: "Права доступа группы"
           header_description: "Здесь настраиваются все групповые права доступа приложения, регулирующие доступ к различным функциям Discourse"
@@ -7021,6 +7060,13 @@ ru:
         description_placeholder: Для чего будет использоваться этот ключ?
         save: Сохранить
         revoked: Отозван
+        expires: Срок действия
+        expired: Истекший срок
+        never_expires: Никогда
+        expiry:
+          title: Срок действия
+          never: Никогда
+          until: "Блокировка до %{date}"
         delete: Удалить навсегда
         not_shown_again: Этот ключ больше не будет отображаться. Прежде чем продолжить, обязательно сохраните его копию.
         continue: Продолжить
@@ -8438,6 +8484,13 @@ ru:
         not_found: "Пользователь не найден."
         invalid: "Вы не можете выдавать себя за этого пользователя."
         error: "Упс. Произошла непредвиденная ошибка."
+      bot_roles:
+        timeframe:
+          day: "1 день"
+          week: "1 неделя"
+          custom: "Установить дату и время"
+          forever: "Навсегда"
+        until: "Блокировка до %{date}"
       users:
         title: "Пользователи"
         description: "Просмотр пользователей и управление ими."

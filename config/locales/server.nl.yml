@@ -55,6 +55,7 @@ nl:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y om %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z om"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -793,6 +794,9 @@ nl:
         api_key:
           base:
             at_least_one_granular_scope: "er moet er minimaal één worden geselecteerd"
+          attributes:
+            expires_at:
+              in_the_past: "moet in de toekomst zijn."
       <<: *errors
   uncategorized_category_name: "Ongecategoriseerd"
   general_category_name: "Algemeen"
@@ -3029,6 +3033,18 @@ nl:
       (Als je *niet* om deze download hebt gevraagd, moet je je ernstig zorgen maken. Iemand heeft dan beheertoegang tot je website.)
     no_token: |
       Sorry, deze back-updownloadlink is al gebruikt of is verlopen.
+  bot_roles:
+    timeframes:
+      day: "1 dag"
+      week: "1 week"
+      forever: "voor altijd"
+    confirm:
+      grant: "Beheerderstoegang verlenen"
+      cancel: "Annuleren"
+    audit:
+      active: "actief"
+      revoked: "ingetrokken"
+      expired: "verlopen"
   admin_confirmation_mailer:
     title: "Beheerdersbevestiging"
     subject_template: "[%{email_prefix}] Bevestig nieuwe beheerdersaccount"
@@ -3097,6 +3113,9 @@ nl:
     spam: "Je bericht is gemarkeerd als **spam**: de community vindt dat het bericht een advertentie is, dat wil zeggen overdreven promotioneel van aard in plaats van nuttig of relevant voor het topic, zoals verwacht."
     notify_moderators: "Je bericht is gemarkeerd voor **aandacht van een moderator**: de community vindt dat iets in het bericht handmatige interventie door een medewerker vereist."
     needs_approval: "Je bericht is gemarkeerd **voor goedkeuring**: het is automatisch in de wachtrij geplaatst voor beoordeling door een medewerker om er zeker van te zijn dat het voldoet aan [onze communityrichtlijnen](%{base_path}/richtlijnen)."
+    removal:
+      chat_message: "chatbericht"
+      comment: "reactie"
     responder:
       off_topic: "Het is gemarkeerd als **off-topic**: de community vindt dat het niet goed bij het topic past, zoals momenteel bepaald door de titel en het eerste bericht."
       inappropriate: "Het bericht is gemarkeerd als **ongepast**: de community vindt het bericht beledigend, grof, hatelijk gedrag of een schending van [onze communityrichtlijnen](%{base_path}/guidelines)."

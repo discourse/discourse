@@ -185,6 +185,11 @@ sr:
           list_status:
             disabled: "Isključeno"
             active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           users: "Korisnici"
         tools_modal:

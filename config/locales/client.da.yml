@@ -4352,6 +4352,41 @@ da:
         multi_tag:
           default: "Emner tagget %{tags}"
         categories: "Alle kategorier"
+    command_center:
+      clear_input: "Ryd søgning"
+      back_to_parent: "Tilbage"
+      groups:
+        recent: "Nye"
+        navigation: "Navigation"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "tags"
+        users: "Brugere"
+        groups: "Grupper"
+        topics: "Emner"
+        admin: "Admin"
+        reports: "Rapporter"
+        search: "Søg"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nyt emne"
+        log_out: "Log ud"
+        reply_to_topic: "Besvar emne"
+        tracking_watching: "Overvåger"
+        tracking_tracking: "Følger"
+        tracking_regular: "Almindelig"
+        tracking_muted: "Stille!"
+      subtitles:
+        category: "Kategori"
+        tag: "Mærke"
+        user: "Bruger"
+        group: "Gruppe"
+        topic: "Emne"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv for at filtrere…"
     settings: "Indstillinger"
@@ -4570,8 +4605,6 @@ da:
           title: "Spam"
         trust_levels:
           title: "Tillidsniveauer"
-        user_api:
-          title: "Bruger API"
         group_permissions:
           title: "Gruppetilladelser"
         dashboard:
@@ -4912,6 +4945,13 @@ da:
         description_placeholder: Hvad skal denne nøgle bruges til?
         save: Gem
         revoked: Tilbagekaldt
+        expires: Udløber
+        expired: Udløbet
+        never_expires: Aldrig
+        expiry:
+          title: Udløber
+          never: Aldrig
+          until: "Indtil %{date}"
         not_shown_again: Denne nøgle vil ikke blive vist igen. Sørg for at tage en kopi før du fortsætter.
         continue: Fortsæt
         scopes:
@@ -5904,6 +5944,13 @@ da:
         help: "Brug dette værktøj til at udgive dig for en anden bruger til brug for debugging. Du skal logge ud når du er færdig."
         not_found: "Den bruger findes ikke."
         invalid: "Beklager, du kan ikke udgive dig for den bruger."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 uge"
+          custom: "Brugerdefineret dato og tid"
+          forever: "Forevigt"
+        until: "Indtil %{date}"
       users:
         title: "Brugere"
         create: "Tilføj admin-bruger"

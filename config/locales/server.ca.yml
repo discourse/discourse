@@ -45,6 +45,7 @@ ca:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -455,6 +456,10 @@ ca:
           attributes:
             word:
               too_many: "Massa paraules per a aquesta acció"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "ha de ser en el futur."
       <<: *errors
   uncategorized_category_name: "Sense categoria"
   general_category_name: "General"
@@ -1807,6 +1812,15 @@ ca:
     text_body_template: "Vet aquí la [descàrrega de la còpia de seguretat del lloc web](%{backup_file_path}) que heu sol·licitat. \n\nHem enviat aquest enllaç de descàrrega a la vostra adreça de correu validada per motius de seguretat. \n\n(Si *no* heu sol·licitat aquesta descàrrega, heu de preocupar-vos seriosament: algú té accés d'administrador al vostre lloc web.)\n"
     no_token: |
       Ho sentim, aquest enllaç de descàrrega de còpia de seguretat ja s'ha utilitzat o ha caducat.
+  bot_roles:
+    timeframes:
+      forever: "sempre"
+    confirm:
+      grant: "Atorga accés d'administrador"
+      cancel: "Cancel·la"
+    audit:
+      active: "actiu"
+      revoked: "revocat"
   admin_confirmation_mailer:
     title: "Confirmació d'administració"
     subject_template: "[%{email_prefix}] Confirmeu un nou compte d'administració"

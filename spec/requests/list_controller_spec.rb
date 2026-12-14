@@ -2606,6 +2606,16 @@ RSpec.describe ListController do
     describe "when filtering with the `category:<category_slug>` filter" do
       fab!(:topic_in_category) { Fabricate(:topic, category:) }
 
+      it "returns topics in the category when slug generation is disabled" do
+        SiteSetting.slug_generation_method = "none"
+        sign_in(user)
+        get "/filter.json", params: { q: "category:#{category.slug}" }
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] },
+        ).to contain_exactly(topic_in_category.id)
+      end
+
       it "does not return any topics when `q` query param is `category:private-category-slug` and user is not allowed to see category" do
         sign_in(user)
 

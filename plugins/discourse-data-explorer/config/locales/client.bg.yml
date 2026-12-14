@@ -9,11 +9,11 @@ bg:
     explorer:
       or: "или"
       ai:
-        generate: "Генраирай"
+        generate: "Генериране"
       help:
         label: "Помощ"
       schema:
-        filter: "Търсене ... "
+        filter: "Търсене..."
       types:
         bool:
           yes: "Да"

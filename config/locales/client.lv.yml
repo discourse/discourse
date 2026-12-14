@@ -2917,6 +2917,36 @@ lv:
     discovery:
       headings:
         categories: "Visas sadaļas"
+    command_center:
+      back_to_parent: "Atpakaļ"
+      groups:
+        recent: "Neseni"
+        navigation: "Pārvietošanās"
+        user: "Konts"
+        categories: "sadaļas"
+        tags: "birkas"
+        users: "Lietotāji"
+        groups: "Grupas"
+        topics: "Tēmas"
+        admin: "Administrators"
+        search: "Meklēt"
+      scopes:
+        admin: "Administrators"
+      actions:
+        create_topic: "Jauna tēma"
+        log_out: "Iziet"
+        tracking_watching: "Novērošana"
+        tracking_tracking: "Sekot"
+        tracking_regular: "Regulārs"
+        tracking_muted: "Klusināts"
+      subtitles:
+        category: "Sadaļa"
+        user: "Lietotājs"
+        group: "Grupa"
+        topic: "Tēmas"
+        admin_page: "Administrators"
+        admin_theme: "Tēma"
+        active: "Aktīvs"
   admin_js:
     settings: "Iestatījumi"
     admin:
@@ -3061,8 +3091,6 @@ lv:
           title: "Drošība"
         spam:
           title: "Spams"
-        user_api:
-          title: "Lietotāja API"
         dashboard:
           title: "Administrācijas panelis"
         users:
@@ -3272,6 +3300,11 @@ lv:
         show_details: Detaļas
         description: Apraksts
         save: Saglabāt
+        expires: Derīguma termiņš beidzas
+        never_expires: Nekad
+        expiry:
+          title: Derīguma termiņš beidzas
+          never: Nekad
         continue: Turpināt
         scopes:
           action: Darbība
@@ -3744,6 +3777,9 @@ lv:
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished.\nIzmanto šo rīku lai izkliktos (impersonate) par lietotāju priekš kļūdu (bugs) meklēšanas. Vajadzēs izlogoties pēc sesijas beigām."
         not_found: "Šāds lietotājs nav atrasts."
         invalid: "Piedod, tu nevari izlikties (impersonate) par šo lietotāju."
+      bot_roles:
+        timeframe:
+          custom: "Pielāgots datums un laiks"
       users:
         title: "Lietotāji"
         create: "Pievienot administratoru"

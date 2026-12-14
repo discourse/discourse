@@ -325,6 +325,7 @@ pl_PL:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -1248,6 +1249,9 @@ pl_PL:
             at_least_one_granular_scope: "co najmniej jeden musi być wybrany"
             read_only_scope: "musi to być globalny zakres odczytu"
             all_users_scope_requires_parameters: "Zakres %{scope_name} musi być ograniczony do określonych wartości dla %{parameters} , gdy klucz jest przeznaczony dla wszystkich użytkowników."
+          attributes:
+            expires_at:
+              in_the_past: "musi być w przyszłości"
       <<: *errors
   uncategorized_category_name: "Bez kategorii"
   general_category_name: "Ogólne"
@@ -3284,6 +3288,7 @@ pl_PL:
     mobile_footer_navigation: "Zastępuje przycisk menu w nagłówku mobilnym paskiem kart u dołu ekranu. Nawigacja w stopce zawiera karty dla każdego obszaru witryny, przycisk menu globalnego oraz przycisk do tworzenia nowej treści. Wtyczki mogą dodawać własne pozycje menu i menu podrzędne za pomocą nowego interfejsu API."
     user_profile_redesign: "Przeprojektowano profile użytkowników, wprowadzając uproszczony nagłówek, który wyświetla nazwę użytkownika, status i grupy na każdej stronie profilu, a także dodano sekcje O mnie, Statystyka i Odznaki do karty Podsumowanie."
     mobile_footer_navigation_tabs: "Wybierz, które karty i w jakiej kolejności będą się pojawiać, gdy włączona jest opcja {{setting:mobile_footer_navigation}}. Domyślnie są to karty zarejestrowane przez witrynę i jej wtyczki. Użytkownicy widzą tylko karty sekcji, do których mają dostęp."
+    enable_command_center: "Włącz skrót klawiaturowy Centrum dowodzenia (Cmd+K / Ctrl+K), żeby przechodzić do tras, uruchamiać działania kontekstowe i wyszukiwać w serwisie Discourse."
     enable_generated_llms_txt: "Generuje zwięzły plik /llms.txt, gdy nie przesłano pliku niestandardowego. Dokument opisuje publiczne ścieżki odnajdywania, preferowany interfejs Discourse MCP oraz odpowiedzialny dostęp agenta. Aby dostroić automatyczny dostęp, skonfiguruj {{setting:slow_down_crawler_user_agents}} i {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Obsługiwane tematy i listy tematów są obsługiwane w formacie Markdown za pośrednictwem adresów URL .md i żądań z nagłówkiem Accept: text/markdown. Zawsze obowiązują standardowe zasady widoczności i prywatności profilu."
     errors:
@@ -4014,6 +4019,18 @@ pl_PL:
       (Jeśli nie prosiłeś/łaś o ten link, powinieneś być poważnie zaniepokojony - ktoś ma dostęp admina do twojej strony).
     no_token: |
       Przepraszamy, ten link do pobrania backupu został wcześniej użyty lub wygasł.
+  bot_roles:
+    timeframes:
+      day: "1 dzień"
+      week: "1 tydzień"
+      forever: "zawsze"
+    confirm:
+      grant: "Przyznaj uprawnienia administratora"
+      cancel: "Anuluj"
+    audit:
+      active: "aktywny"
+      revoked: "unieważniono"
+      expired: "wygasło"
   admin_confirmation_mailer:
     title: "Potwierdzenie admina"
     subject_template: "[%{email_prefix}] Potwierdź nowe konto admina"
@@ -4082,6 +4099,17 @@ pl_PL:
     spam: "Twój wpis został oflagowany jako **spam**: społeczność czuje, że jest to reklama, czyli coś nadmiernie promującego, a nie użytecznego czy odnoszącego się do tematu."
     notify_moderators: "Twój wpis został oflagowany jako **do uwagi moderatora**: społeczność czuje, że wpis wymaga ręcznej interwencji członka personelu."
     needs_approval: "Twój wpis został oflagowany **do zatwierdzenia**: został automatycznie umieszczony w kolejce do sprawdzenia przez członka zespołu w celu sprawdzenia, czy spełnia [nasze wytyczne społeczności](%{base_path}/guidelines)."
+    removal:
+      chat_message: "wiadomość na czacie"
+      comment: "komentarz"
+      flagged_as: "Powód oflagowania: %{flag_type}"
+      unspecified: "Twój %{content} został oflagowany do sprawdzenia."
+      reasons:
+        off_topic: "Twój wpis %{content} został oflagowany jako **nie na temat**: społeczność uważa, że nie pasuje on do tematu, tak jak jest on obecnie zdefiniowany w tytule i pierwszym wpisie."
+        inappropriate: "Twój %{content} został oflagowany jako **niewłaściwy**: społeczność uważa, że jest on obraźliwy, obelżywy, szerzy nienawiść lub narusza [nasze wytyczne społeczności](%{base_path}/guidelines)."
+        illegal: "Twój %{content} został oflagowany jako **nielegalny**: społeczność uważa, że może łamać prawo."
+        spam: "Twój %{content} został oflagowany jako **spam**: społeczność uważa, że jest to reklama, coś, co ma charakter nadmiernie promocyjny, a nie jest przydatne lub istotne w kontekście tematu, jak można by się spodziewać."
+        notify_moderators: "Twój %{content} został oflagowany **do uwagi moderatora**: społeczność uważa, że coś w %{content} wymaga ręcznej interwencji członka personelu."
     responder:
       off_topic: "Wpis został oflagowany jako **nie na temat**: społeczność uważa, że nie pasuje on do tematu, który obecnie określa tytuł i pierwszy wpis."
       inappropriate: "Wpis został oflagowany jako **nieodpowiedni**: społeczność uważa, że jest on obraźliwy, stanowi przejaw nienawiści lub narusza [nasze wytyczne dla społeczności](%{base_path}/guidelines)."

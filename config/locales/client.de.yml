@@ -12,12 +12,12 @@ de:
       go_back: "Zurück"
       title: "Illegale Inhalte melden"
       content_url: "Genaue URL des Inhalts"
-      explanation: "Warum glaubst du, dass dieser Inhalt illegal ist?"
+      explanation: "Warum hältst du diesen Inhalt für rechtswidrig?"
       explanation_help: "Beschreibe den Sachverhalt und warum der Inhalt möglicherweise illegal ist. Du musst kein bestimmtes Gesetz nennen."
       name: "Vollständiger Name oder Organisationsname"
       email: "E-Mail-Adresse"
       declaration_section: "Erklärung"
-      declaration: "Ich bin in gutem Glauben überzeugt, dass die Tatsachen und Angaben in dieser Meldung wahr und vollständig sind"
+      declaration: "Ich bin fest davon überzeugt, dass die Fakten und Aussagen in diesem Bericht wahr und vollständig sind."
       submit: "Bericht absenden"
       get_email_code: "E-Mail-Code abrufen"
       resend_email_code: "Code erneut senden"
@@ -34,6 +34,7 @@ de:
     ace_editor:
       resize: "Größe des Code-Editors ändern"
     code_editor:
+      duplicate_json_key: 'Doppelter Schlüssel „%{key}“. Es wird nur der letzte Wert verwendet.'
       resize: "Größe des Code-Editors ändern"
       load_failed: "Der Code-Editor konnte nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen."
       tab_hint: "Drücke Escape und dann Tab, um den Fokus aus dem Editor zu verlassen."
@@ -49,7 +50,7 @@ de:
         by_word: "Ganze Wörter"
         replace_all: "Alle ersetzen"
         close: "Schließen"
-        go_to_line: "Gehe zu Zeile"
+        go_to_line: "Zur Zeile gehen"
         go: "Los"
         current_match: "Aktueller Treffer"
         on_line: "in Zeile"
@@ -613,7 +614,7 @@ de:
       pill: "Empfohlen"
       pm_title: "Vorgeschlagene Nachrichten"
     admin_onboarding_banner:
-      launch_in_easy_steps: "Richte deine Community ein"
+      launch_in_easy_steps: "Deine Community einrichten"
       launch_in_easy_steps_subtitle: "%{completed_steps} von %{step_count} Schritten abgeschlossen"
       congrats_onboarding_complete: "Herzlichen Glückwunsch zum Abschluss des Onboarding-Prozesses!"
       expand: "Einrichtungsschritte erweitern"
@@ -2199,7 +2200,7 @@ de:
         choose_new: "Wähle ein neues Passwort"
         choose: "Wähle ein Passwort"
         verify_identity: "Um fortzufahren, bestätige bitte deine Identität."
-        revoke_apps: "Auch von allen verbundenen Apps abmelden (empfohlen, wenn du glaubst, dass jemand anderes auf dein Konto zugegriffen hat)"
+        revoke_apps: "Auch von allen verbundenen Apps abmelden (empfohlen, wenn du vermutest, dass jemand anderes auf dein Konto zugegriffen hat)"
         title: "Passwort zurücksetzen"
         remove: "Passwort entfernen"
         remove_disabled: "Das Konto benötigt mindestens eine andere Anmeldemethode (z. B. einen Passkey oder ein verknüpftes externes Konto), bevor das Passwort entfernt werden kann."
@@ -4741,7 +4742,7 @@ de:
         title: "Einladen"
         username_placeholder: "Benutzername"
         action: "Einladung versenden"
-        help: "per E-Mail oder Benachrichtigung weitere Personen zu diesem Thema einladen"
+        help: "Weitere Personen per E-Mail oder Benachrichtigungen zu diesem Thema einladen"
         to_forum: "Wir werden eine kurze E-Mail versenden, die einen direkten Beitritt per Link ermöglicht."
         discourse_connect_enabled: "Gib den Benutzernamen der Person ein, die du zu diesem Thema einladen möchtest."
         to_topic_blank: "Gib den Benutzernamen oder die E-Mail-Adresse der Person ein, die du zu diesem Thema einladen möchtest."
@@ -5554,7 +5555,7 @@ de:
       description:
         spam: "Dieses Profil bewirbt Spam oder verlinkt darauf."
         inappropriate: "Dieses Profil enthält beleidigende oder unangemessene Inhalte."
-        illegal: "Ich glaube, dass dieses Profil illegale Inhalte enthält."
+        illegal: "Ich denke, dieses Profil enthält illegale Inhalte."
         notify_moderators: "Etwas anderes in diesem Profil erfordert die Aufmerksamkeit eines Moderators."
     flagging_topic:
       title: "Danke für deine Mithilfe!"
@@ -5832,6 +5833,7 @@ de:
         show_incoming_updated_topics: "Aktualisierte Themen anzeigen"
         search: "Suche"
         filter_sidebar: "Seitenleiste filtern"
+        command_center: "Befehlszentrale öffnen"
         help: "Tastenkombinationen anzeigen"
         toggle_bulk_select: "Massenauswahl umschalten"
         dismiss: "Ausgewählte Themen verwerfen"
@@ -6536,6 +6538,95 @@ de:
         categories: "Alle Kategorien"
     language_switcher:
       title: "Sprache der Website ändern"
+    command_center:
+      modal_title: "Befehlszentrale"
+      placeholder: "Gib einen Befehl ein oder suche …"
+      placeholder_admin: "Durchsuche Administratorseiten, Berichte und Einstellungen …"
+      placeholder_submenu: "%{title} filtern …"
+      clear_input: "Suche löschen"
+      clear_scope: "Bereich entfernen"
+      back_to_parent: "Zurück"
+      no_results: "Keine passenden Ergebnisse für „%{query}“"
+      no_items: "Gib etwas ein, um zu suchen oder einen Befehl auszuführen"
+      results_count:
+        one: "%{count} Ergebnis verfügbar"
+        other: "%{count} Ergebnisse verfügbar"
+      search_all: "Alles nach „%{query}“ durchsuchen"
+      copied_link: "Link zum Thema in die Zwischenablage kopiert"
+      groups:
+        recent: "Aktuell"
+        contextual: "Aktuelle Seite"
+        actions: "Befehle"
+        navigation: "Navigation"
+        user: "Konto"
+        categories: "Kategorien"
+        tags: "Schlagwörter"
+        users: "Benutzer"
+        groups: "Gruppen"
+        topics: "Themen"
+        admin: "Admin"
+        reports: "Berichte"
+        admin_settings: "Website-Einstellungen"
+        search: "Suche"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Neues Thema"
+        new_topic_in_category: "Neues Thema in %{category}"
+        edit_category: "Kategorie bearbeiten"
+        new_message: "Neue persönliche Nachricht"
+        go_to_profile: "Zum Profil gehen"
+        message_user: "Nachricht an @%{username}"
+        manage_user: "Benutzer im Administrationsbereich verwalten"
+        go_to_group: "Zur Gruppe gehen"
+        message_group: "Nachricht an %{group}"
+        manage_group: "Gruppe verwalten"
+        toggle_sidebar: "Navigationsmenü umschalten"
+        toggle_bulk_select: "Massenauswahl umschalten"
+        keyboard_shortcuts: "Tastenkombinationen"
+        color_mode: "Farbmodus"
+        color_mode_light: "Zum hellen Modus wechseln"
+        color_mode_dark: "Zum dunklen Modus wechseln"
+        color_mode_auto: "Zum automatischen Farbmodus wechseln"
+        log_out: "Abmelden"
+        reply_to_topic: "Auf Thema antworten"
+        bookmark_topic: "Thema mit Lesezeichen versehen"
+        edit_topic_bookmark: "Lesezeichen am Thema bearbeiten"
+        copy_topic_link: "Themenlink kopieren"
+        share_topic: "Thema teilen"
+        jump_to_first_post: "Zum ersten Beitrag springen"
+        jump_to_last_post: "Zum letzten Beitrag springen"
+        jump_to_unread_post: "Zum ungelesenen Beitrag springen"
+        topic_notifications: "Benachrichtigungsstufe des Themas ändern"
+        tracking_watching: "Beobachten"
+        tracking_tracking: "Verfolgen"
+        tracking_regular: "Regulär"
+        tracking_muted: "Stummgeschaltet"
+        search_this_topic: "In diesem Thema suchen"
+        open_topic_admin_menu: "Administrationsmenü des Themas öffnen"
+        pin_topic: "Thema anheften"
+        unpin_topic: "Thema loslösen"
+        close_topic: "Thema schließen"
+        open_topic: "Thema öffnen"
+        archive_topic: "Thema archivieren"
+        unarchive_topic: "Thema aus dem Archiv holen"
+        make_unlisted: "Thema unsichtbar machen"
+        make_listed: "Thema sichtbar machen"
+      subtitles:
+        discovery: "Discovery"
+        category: "Kategorie"
+        tag: "Schlagwort"
+        user: "Nutzer"
+        group: "Gruppe"
+        topic: "Thema"
+        command: "Befehl"
+        admin_page: "Admin"
+        admin_setting: "Website-Einstellung"
+        admin_theme: "Theme"
+        admin_component: "Theme-Komponente"
+        admin_report: "Bericht"
+        admin_upcoming_change: "Bevorstehende Änderung"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Zum Filtern hier eingeben …"
     settings: "Einstellungen"
@@ -7175,9 +7266,6 @@ de:
         trust_levels:
           title: "Vertrauensstufen"
           header_description: "Mit den Einstellungen für die Vertrauensstufe kannst du die Anforderungen und Benachrichtigungen für das Fortschrittssystem deiner Community feinabstimmen, das Benutzern automatisch in höhere Vertrauensstufen befördert, wenn sie beständiges, positives Engagement in deinem Forum zeigen"
-        user_api:
-          title: "Benutzer-API"
-          header_description: "Konfiguriere, welche Benutzergruppen auf die API zugreifen können und welche Bereiche erlaubt sind"
         group_permissions:
           title: "Gruppenberechtigungen"
           header_description: "Hier werden alle gruppenbasierten App-Berechtigungen verwaltet, die den Zugriff auf verschiedene Funktionen innerhalb von Discourse steuern"
@@ -8075,6 +8163,22 @@ de:
         save: Speichern
         new_key: Neuer Schlüssel
         revoked: Widerrufen
+        expires: Gültig bis
+        expired: Abgelaufen
+        never_expires: niemals
+        expiry:
+          title: Gültig bis
+          one_month: In 1 Monat
+          three_months: In 3 Monaten
+          six_months: In 6 Monaten
+          one_year: In 1 Jahr
+          custom: An einem bestimmten Datum
+          never: niemals
+          until: "Bis %{date}"
+          expires_at: Läuft ab am
+          timezone: "Die Zeiten beziehen sich auf deine lokale Zeitzone (%{zone})"
+          future: Wähle ein Datum und eine Uhrzeit in der Zukunft.
+          never_warning: Dieser Schlüssel funktioniert, bis er widerrufen wird. Lege ein Ablaufdatum fest, damit ein durchgesickerter oder vergessener Schlüssel von selbst ungültig wird.
         delete: Endgültig löschen
         not_shown_again: Dieser Schlüssel wird nicht noch einmal angezeigt. Stelle sicher, dass du eine Kopie hast, bevor du fortfährst.
         continue: Weiter
@@ -9545,6 +9649,71 @@ de:
         not_found: "Der Benutzer wurde nicht gefunden."
         invalid: "Entschuldige, du darfst nicht in die Rolle dieses Benutzers schlüpfen."
         error: "Hoppla. Ein unerwarteter Fehler ist aufgetreten."
+      bot_roles:
+        duration: "Wie lange soll das gelten?"
+        timeframe:
+          day: "1 tag"
+          week: "1 woche"
+          month: "1 Monat"
+          custom: "Datum und Uhrzeit auswählen"
+          forever: "Für immer"
+        timeframe_description:
+          custom: "Wähle den genauen Zeitpunkt, an dem es endet"
+          forever: "Kein Ablauf. Bleibt bestehen, bis es jemand entzieht"
+        grant_title:
+          admin: "Administrationsrechte an @%{username} vergeben"
+          moderator: "Moderationsrechte an @%{username} vergeben"
+        change_title:
+          admin: "Zeitraum der Administrationsrechte für @%{username} ändern"
+          moderator: "Zeitraum der Moderationsrechte für @%{username} ändern"
+        grant:
+          admin: "Administrationsrechte vergeben"
+          moderator: "Moderationsrechte vergeben"
+        grant_button:
+          admin: "Administrationsrechte vergeben …"
+          moderator: "Moderationsrechte vergeben …"
+        revoke:
+          admin: "Administrationsrechte entziehen"
+          moderator: "Moderationsrechte entziehen"
+        change: "Zeitraum ändern"
+        ends_at: "Endet am"
+        timezone: "Die Zeiten beziehen sich auf deine Zeitzone (%{zone})."
+        future_deadline: "Wähle ein Enddatum und eine Endzeit in der Zukunft."
+        forever_warning:
+          admin: "Der Administratorzugriff läuft nie ab. Er muss manuell entzogen werden."
+          moderator: "Die Moderatorrolle läuft nie ab. Sie muss manuell entzogen werden."
+        consequence:
+          admin: "Als Administrator kann @%{username} alle persönlichen Nachrichten und privaten Kategorien lesen, Website-Einstellungen ändern und API-Schlüssel erstellen."
+          moderator: "Als Moderator kann @%{username} gemeldete Inhalte bearbeiten sowie Benutzer sperren oder stummschalten."
+        key_consequence:
+          one: "Sein %{count} aktiver API-Schlüssel erhält Administratorzugriff innerhalb seiner Bereiche."
+          other: "Seine %{count} aktiven API-Schlüssel erhalten Administratorzugriff innerhalb ihrer Bereiche."
+        prompt_injection: "Nicht vertrauenswürdige Inhalte können einen automatisierten Bot dazu verleiten, Administratoraktionen auszuführen. Verwende nach Möglichkeit fein abgestufte API-Schlüssel-Bereiche."
+        confirm_hint: "Du bestätigst das mit Zwei-Faktor-Authentifizierung oder per E-Mail, falls du keine eingerichtet hast."
+        immediate_hint: "Wird sofort wirksam."
+        copy_key_warning: "Kopiere zuerst den API-Schlüssel auf dieser Seite. Wenn du mit Zwei-Faktor-Authentifizierung bestätigst, verlässt du diese Seite, und der Schlüssel kann nicht erneut angezeigt werden."
+        key_saved: "Ich habe den API-Schlüssel gespeichert"
+        save_key_first: "Bestätige, dass du den Schlüssel gespeichert hast, bevor du fortfährst."
+        email_sent: "Wir haben dir eine E-Mail geschickt, um den Administratorzugriff für @%{username} zu bestätigen. Öffne sie und folge dem Link innerhalb von 3 Stunden oder vor der gewählten Endzeit, je nachdem, was früher eintritt. Bis zu deiner Bestätigung ändert sich nichts."
+        pending: "Warten auf E-Mail-Bestätigung"
+        pending_detail: "@%{username} hat Administratorzugriff für %{timeframe} angefragt. Der Bestätigungslink läuft am %{date} ab. Eine neue Anfrage ersetzt diese."
+        until: "Bis %{date}"
+        expired: "Abgelaufen am %{date}, Entfernung ausstehend"
+        no_expiry: "Kein Ablaufdatum"
+        custom_timeframe: "einen benutzerdefinierten Zeitraum bis %{date}"
+        granted_by: "Verliehen von @%{username} am %{date}."
+        granted_on: "Verliehen am %{date}."
+        created_keys:
+          one: "%{count} API-Schlüssel, der während der Administratorrolle erstellt wurde"
+          other: "%{count} API-Schlüssel, die während der Administratorrolle erstellt wurden"
+        view_audited_keys: "Diese Schlüssel anzeigen"
+        key_filter: "API-Schlüssel, die der Bot während seiner Administratorrolle erstellt hat"
+        no_created_keys: "Während dieser Rollenvergabe wurden keine API-Schlüssel erstellt"
+        unmanaged: "Außerhalb dieser Seite festgelegt (vorgegeben oder durch ein Plug-in). Wird hier nicht verwaltet."
+        unmanaged_blocked: "Zeitlich begrenzte Rollen sind für Bots mit nicht verwalteten Rollen nicht verfügbar."
+        revoke_before_delete: "Entziehe die Administratorrechte, bevor du diesen Bot löschst."
+        new_bot_hint: "@%{username} hat keine Administrator- oder Moderatorrolle. Du kannst auf der Administrationsseite des Bots eine Rolle vergeben."
+        manage_after_key: "Ich habe den Schlüssel gespeichert, Rollen verwalten"
       users:
         title: "Benutzer"
         description: "Benutzer anzeigen und verwalten."
@@ -9751,7 +9920,7 @@ de:
         grant_admin_confirm: "Wir haben dir eine E-Mail geschickt, um den neuen Administrator zu überprüfen. Bitte öffne sie und folge den Anweisungen."
         revoke_moderation: "Moderationsrechte entziehen"
         grant_moderation: "Moderationsrechte vergeben"
-        grant_moderation_confirm: "Bist du sicher, dass du %{username} zum Moderator machen möchtest?"
+        grant_moderation_confirm: "Möchtest du wirklich %{username} zum Moderator machen?"
         unsuspend: "Entsperren"
         suspend: "Sperren"
         show_flags_received: "Erhaltene Meldungen anzeigen"

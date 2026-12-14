@@ -131,7 +131,8 @@ export default class BaseCustomSidebarSectionLink {
   get suffixArgs() {}
 
   /**
-   * @returns {string} Type of the hover button. Accepted value: icon
+   * Use "menu" to also open the action on right-click and long press.
+   * @returns {"icon" | "menu"} Type of the hover button
    */
   get hoverType() {}
 

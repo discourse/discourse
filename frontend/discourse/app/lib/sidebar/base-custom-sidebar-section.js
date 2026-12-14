@@ -17,6 +17,7 @@ export default class BaseCustomSidebarSection {
   }
 
   /**
+   * Set type to "menu" on an inline action to open it on header right-click.
    * @returns {Array} Actions for header options button
    */
   get actions() {}

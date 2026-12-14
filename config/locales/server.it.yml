@@ -48,6 +48,7 @@ it:
       date_only: "%B %-d, %Y"
       long: "%-d %B %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%d%m%YT%H%M%SZ"
   date:
     month_names:
@@ -775,6 +776,9 @@ it:
         api_key:
           base:
             at_least_one_granular_scope: "deve essere selezionato almeno uno"
+          attributes:
+            expires_at:
+              in_the_past: "deve essere in data futura."
       <<: *errors
   uncategorized_category_name: "Senza categoria"
   general_category_name: "Generale"
@@ -2859,6 +2863,18 @@ it:
       (Se *non hai* richiesto questo download, dovresti seriamente preoccuparti: qualcuno ha un accesso da amministratore al tuo sito.)
     no_token: |
       Spiacenti, questo collegamento per il download del backup è già stato utilizzato o è scaduto.
+  bot_roles:
+    timeframes:
+      day: "1 giorno"
+      week: "1 settimana"
+      forever: "per sempre"
+    confirm:
+      grant: "Assegna Accesso Amministratore"
+      cancel: "Annulla"
+    audit:
+      active: "attivo"
+      revoked: "revocata"
+      expired: "scaduto"
   admin_confirmation_mailer:
     title: "Conferma Amministratore"
     subject_template: "[%{email_prefix}] Conferma nuovo Account Amministratore"
@@ -2896,6 +2912,8 @@ it:
     illegal: "Il tuo messaggio è stato segnalato come **illegale**: la comunità ritiene che potrebbe infrangere la legge."
     spam: "Il tuo messaggio è stato segnalato come **spam**: la comunità ritiene che sia pubblicità o qualcosa di natura meramente promozionale invece di essere utile o rilevante per l'argomento, come invece ci si aspetterebbe."
     notify_moderators: "Il tuo messaggio è stato segnalato **all'attenzione dei moderatori**: la comunità ritiene che ci sia qualcosa nel messaggio che richiede l'intervento manuale di un membro dello staff."
+    removal:
+      chat_message: "messaggio di chat"
     responder:
       off_topic: "Il messaggio è stato segnalato come **fuori-tema**: la comunità ritiene che non sia adatto all'argomento, così come definito dal titolo e dal primo messaggio."
       inappropriate: "Il messaggio è stato segnalato come **inappropriato**: la community ritiene che sia offensivo, ingiurioso, oppure che inciti all'odio o rappresenti una violazione delle [nostre linee guida della community](%{base_path}/guidelines)."

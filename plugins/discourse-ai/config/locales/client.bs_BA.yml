@@ -189,6 +189,11 @@ bs_BA:
           list_status:
             disabled: "Neomogućen"
             active: "Active"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderacija"
           appearance: "Izgled"

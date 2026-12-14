@@ -238,6 +238,11 @@ id:
           list_status:
             disabled: "Dinonaktifkan"
             active: "Aktif"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           users: "Pengguna"
         tool_summary:

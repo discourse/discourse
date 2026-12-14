@@ -737,8 +737,11 @@ fr:
           list_status:
             disabled: "Désactivées"
             active: "Actif"
-          notice:
-            no_one: "personne"
+          setup:
+            roles:
+              title:
+                admin: "Administrateur"
+                moderator: "Modérateur"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

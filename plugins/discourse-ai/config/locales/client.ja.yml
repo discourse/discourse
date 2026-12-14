@@ -592,8 +592,11 @@ ja:
           list_status:
             disabled: "無効"
             active: "アクティブ"
-          notice:
-            no_one: "対象者なし"
+          setup:
+            roles:
+              title:
+                admin: "管理"
+                moderator: "モデレーター"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

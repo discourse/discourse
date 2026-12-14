@@ -319,6 +319,7 @@ sv:
       date_only: "%-d %B %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -1135,6 +1136,9 @@ sv:
             at_least_one_granular_scope: "minst ett måste väljas"
             read_only_scope: "måste vara den globala läsbehörigheten"
             all_users_scope_requires_parameters: "Om nyckeln gäller alla användare måste omfånget %{scope_name} begränsas till specifika värden för %{parameters}."
+          attributes:
+            expires_at:
+              in_the_past: "måste vara i framtiden."
       <<: *errors
   uncategorized_category_name: "Ej kategoriserad"
   general_category_name: "Allmänt"
@@ -3762,6 +3766,18 @@ sv:
       (Om du *inte* begärde den här nedladdningen, borde du vara allvarligt bekymrad - någon har administratörstillträde till din webbplats.)
     no_token: |
       Den här länken för säkerhetskopiehämtning har redan använts eller har gått ut.
+  bot_roles:
+    timeframes:
+      day: "1 dag"
+      week: "1 vecka"
+      forever: "för alltid"
+    confirm:
+      grant: "Bevilja administratörsbehörighet"
+      cancel: "Avbryt"
+    audit:
+      active: "aktiv"
+      revoked: "återkallad"
+      expired: "utgången"
   admin_confirmation_mailer:
     title: "Administratörsbekräftelse"
     subject_template: "[%{email_prefix}] Bekräfta nytt administratörskonto"
@@ -3830,6 +3846,9 @@ sv:
     spam: "Ditt inlägg blev flaggat som **skräppost**. Medlemmarna i forumet kände att det är reklam, något som är överdrivet säljande istället för att vara nyttigt eller relevant för ämnet."
     notify_moderators: "Ditt inlägg blev flaggat **för moderators uppmärksamhet**. Medlemmarna i forumet kände att något i inlägget kräver manuellt ingripande av personal."
     needs_approval: "Ditt inlägg har flaggats **för godkännande**: det har automatiskt lagts i granskningskön så att en medarbetare kan kontrollera att det följer [våra riktlinjer för gemenskapen](%{base_path}/guidelines)."
+    removal:
+      chat_message: "chattmeddelande"
+      comment: "kommentar"
     responder:
       off_topic: "Inlägget flaggades som **off-topic**: gemenskapen tycker inte att det passar in i ämnet, vilket för närvarande definieras av titeln samt det första inlägget."
       inappropriate: "Inlägget blev flaggat som **olämpligt**. Medlemmarna i forumet kände att det är störande, kränkande, hatiskt uppförande eller att det strider mot [våra riktlinjer](%{base_path}/guidelines)."
