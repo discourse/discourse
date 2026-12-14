@@ -12,14 +12,16 @@ function preventDefault(event) {
 // iOS home screen apps still click where the finger lifts, even when the
 // touchend is cancelled.
 function swallowReleaseClick(touchend) {
-  const swallow = (event) => {
-    window.removeEventListener("click", swallow, true);
-    if (event.timeStamp - touchend.timeStamp < 300) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  };
-  window.addEventListener("click", swallow, true);
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (event.timeStamp - touchend.timeStamp < 300) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    { capture: true, once: true }
+  );
 }
 
 export default class OnLongPress extends Modifier {
@@ -64,7 +66,9 @@ export default class OnLongPress extends Modifier {
       event.stopPropagation();
       if (this.suppressLinkActivation) {
         event.preventDefault();
-        swallowReleaseClick(event);
+        if (this.capabilities.isiOSPWA) {
+          swallowReleaseClick(event);
+        }
       }
     }
 

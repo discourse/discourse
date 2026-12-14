@@ -274,6 +274,9 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
 
   test("a fired touch hold keeps the rest of the touch off what opened under it", async function (assert) {
     setTouch(this.owner, true);
+    sinon
+      .stub(this.owner.lookup("service:capabilities"), "isiOSPWA")
+      .value(true);
     const openMenu = sinon.spy();
     const parentTouchMove = sinon.spy();
     const menuItemClick = sinon.spy();
