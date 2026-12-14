@@ -1285,7 +1285,10 @@ export default class SelectEngine {
       this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
         pick,
       ]);
-      this.#args.hooks.requestClose?.();
+      // A late update must not close the list over a search typed since it started.
+      if (!origin?.record || origin.record.query === this.queryKey) {
+        this.#args.hooks.requestClose?.();
+      }
     }
   }
 
@@ -1456,6 +1459,10 @@ export default class SelectEngine {
     work: (scope: SelectUpdateScope) => void | Promise<void>,
     opts?: { paste?: boolean }
   ): Promise<void> {
+    if (opts?.paste) {
+      // Pasted names are parsed for this context, which no request may have recorded yet.
+      this.#requestLoadContext ??= this.#contextSnapshot();
+    }
     return this.#selectionUpdates.update(work, opts);
   }
 
@@ -1940,12 +1947,13 @@ export default class SelectEngine {
     return this.#paged?.knownOptions() ?? this.#localOptions();
   }
 
-  /** Resolves the loader outside render when a query's first request starts. */
-  #resolveLoad(filter: string): NonNullable<SelectEngineInit["load"]> {
+  /**
+   * The load context as it is now. Arrays are copied: a caller editing one in place must not change
+   * a request already made, and the copy is what a later check compares against.
+   */
+  #contextSnapshot(): Readonly<Record<string, unknown>> {
     const context = this.#args.live.loadContext ?? {};
-    // Arrays are copied: a caller editing one in place must not change a request already made,
-    // and the copy is what a later check compares against.
-    const snapshot: Readonly<Record<string, unknown>> = Object.freeze(
+    return Object.freeze(
       Object.fromEntries(
         Reflect.ownKeys(context).map((key) => {
           const value: unknown = Reflect.get(context, key);
@@ -1956,6 +1964,11 @@ export default class SelectEngine {
         })
       )
     );
+  }
+
+  /** Resolves the loader outside render when a query's first request starts. */
+  #resolveLoad(filter: string): NonNullable<SelectEngineInit["load"]> {
+    const snapshot = this.#contextSnapshot();
     this.#requestLoadContext = snapshot;
     const load = this.#extensions.applyLoad(
       this.#args.load!,

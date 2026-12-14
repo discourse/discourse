@@ -1152,6 +1152,39 @@ module(
       assert.dom(optionNamed("Banana")).exists("its rows show once it lands");
     });
 
+    test("typing while a single select's paste resolves keeps the list open and the typed text", async function (assert) {
+      const parsed = deferred();
+      const onChange = sinon.spy();
+      const parsePaste = () => parsed.promise;
+
+      await render(
+        <template>
+          <DSelect
+            @onChange={{onChange}}
+            @options={{FRUIT}}
+            @parsePaste={{parsePaste}}
+            @variant="button"
+          />
+        </template>
+      );
+      await dSelect().open();
+      try {
+        paste(".d-select__filter", "Apple");
+        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
+        const input = find(".d-select__filter");
+        input.value = "Ban";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise((done) => setTimeout(done, 0));
+      } finally {
+        parsed.resolve([FRUIT[0]]);
+        await settled();
+      }
+
+      assert.strictEqual(onChange.lastCall?.args[0], 1, "the paste lands");
+      assert.dom(".d-select__filter").hasValue("Ban", "the typed text stays");
+      assert.dom(optionNamed("Banana")).exists("the list stays open");
+    });
+
     test("held chips stay while a paste resolves, followed by one placeholder", async function (assert) {
       const parsed = deferred();
       const parsePaste = () => parsed.promise;
