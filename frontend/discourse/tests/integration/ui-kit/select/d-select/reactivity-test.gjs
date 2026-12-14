@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { getDebugFunction, setDebugFunction } from "@ember/debug";
 import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
@@ -100,13 +101,13 @@ const FOLLOWED_ARGS = [
     (filter) => ({ id: filter, name: filter }),
     { allowCreate: true, query: "Pear" },
   ],
-  ["variant", "button", "static"],
 ];
 
 /** What the error calls an argument, its name, and two values for it. */
 const BUILT_AROUND_ARGS = [
   ["`@kind`", "kind", "probe", "other"],
   ["`@identifier`", "identifier", "one", "two"],
+  ["`@variant`", "variant", "button", "static"],
   ["`@valueField`", "valueField", undefined, "name"],
   ["`@normalizeKey`", "normalizeKey", undefined, (key) => key.toLowerCase()],
   ["Whether `@load` is given", "load", undefined, () => INITIAL_ITEMS],
@@ -624,6 +625,7 @@ module(
               @normalizeKey={{state.normalizeKey}}
               @options={{unless state.load state.options}}
               @valueField={{state.valueField}}
+              @variant={{state.variant}}
             />
           </template>
         );
@@ -643,6 +645,34 @@ module(
         );
       });
     }
+
+    test("in production, a changed @variant leaves the select as it was and usable by keyboard", async function (assert) {
+      const state = trackedObject({ variant: "button", value: null });
+      const onChange = (value) => (state.value = value);
+      await render(
+        <template>
+          <DSelect
+            @onChange={{onChange}}
+            @options={{INITIAL_ITEMS}}
+            @value={{state.value}}
+            @variant={{state.variant}}
+          />
+        </template>
+      );
+      // Production builds have no assertions.
+      const original = getDebugFunction("assert");
+      setDebugFunction("assert", () => {});
+      try {
+        state.variant = "static";
+        await settled();
+        await dSelect().open();
+        await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+        await triggerKeyEvent(document.activeElement, "keydown", "Enter");
+      } finally {
+        setDebugFunction("assert", original);
+      }
+      assert.strictEqual(state.value, INITIAL_ITEMS[0].id);
+    });
 
     test("an equal value for an argument the select is built around is no change", async function (assert) {
       const state = trackedObject({
