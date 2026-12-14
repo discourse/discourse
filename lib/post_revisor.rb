@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :skip_tag_change_notifications
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -59,6 +59,8 @@ class PostRevisor
       return if prev_tags == new_tags
 
       record_change("tags", prev_tags, new_tags)
+      return if skip_tag_change_notifications
+
       DB.after_commit do
         t = topic.reload
         post = t.ordered_posts.first
@@ -375,6 +377,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_tag_change_notifications Skip tag-change notifications and small action posts
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
@@ -455,6 +458,7 @@ class PostRevisor
     @silent = false
     @silent = @opts[:silent] if @opts.has_key?(:silent)
     @topic_changes.silent = @silent
+    @topic_changes.skip_tag_change_notifications = @opts[:skip_tag_change_notifications]
 
     @previous_last_editor_id = @post.last_editor_id
 

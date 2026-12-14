@@ -202,11 +202,11 @@ module Boards
       topic.reload
     end
 
-    def reconcile_topic_placement?(source_card:, card:, topic:, column:, constraint_fix:)
+    def reconcile_topic_placement?(source_card:, card:, topic:, column:, constraint_fix:, params:)
       return if source_card && source_card.column_id != card.column_id
 
       category_id = constraint_fix["category_id"] || column.move_to_category_id
-      return true if constraint_fix.present? && category_id && category_id != topic.category_id
+      return true if params.constraint_fix && category_id && category_id != topic.category_id
 
       tag_ids =
         ColumnTagResolver.resolve_tag_ids(
@@ -216,9 +216,9 @@ module Boards
       tag_ids.sort != topic.tag_ids.sort
     end
 
-    def apply_topic_placement(topic:, column:, guardian:, constraint_fix:)
+    def apply_topic_placement(topic:, column:, guardian:, constraint_fix:, params:)
       guardian.ensure_can_edit!(topic)
-      if constraint_fix.present?
+      if params.constraint_fix
         TopicMutator.apply_category_and_tags!(
           topic:,
           column:,

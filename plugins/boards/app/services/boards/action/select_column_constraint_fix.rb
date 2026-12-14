@@ -48,50 +48,49 @@ module Boards
       return {} if candidates.empty?
 
       categories.each do |category|
-        tag =
-          DiscourseTagging
-            .filter_allowed_tags(
-              guardian,
-              for_topic: true,
-              category:,
-              only_tag_names: candidates,
-              selected_tag_ids: column_tag_ids,
-              exclude_synonyms: true,
-            )
-            .sort_by(&:name)
-            .find do |candidate|
-              final_tag_ids = column_tag_ids | [candidate.id]
-              parent_tag_ids =
-                DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
-              next false if sibling_tags.keys.intersect?(parent_tag_ids)
+        allowed_tags =
+          DiscourseTagging.filter_allowed_tags(
+            guardian,
+            for_topic: true,
+            category:,
+            only_tag_names: candidates,
+            selected_tag_ids: column_tag_ids,
+            exclude_synonyms: true,
+          ).sort_by(&:name)
+        allowed_tags.each do |candidate|
+          final_tag_ids = column_tag_ids | [candidate.id]
+          parent_tag_ids =
+            DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
+          next if sibling_tags.keys.intersect?(parent_tag_ids)
 
-              tag_names = column_tag_names | [candidate.name]
-              final_tag_names = tag_names
-              if parent_tag_ids.present?
-                final_tag_names = tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
-                conflicts =
-                  DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
-                    nil,
-                    category,
-                    final_tag_names,
-                  )
-                next false if conflicts.present?
-              end
-
-              # A category revision validates the submitted tags before tagging adds parents.
-              validation_tag_names = category&.id == topic.category_id ? final_tag_names : tag_names
-              DiscourseTagging.validate_category_tags(
-                guardian,
-                topic.dup,
+          final_tag_names = column_tag_names | [candidate.name]
+          if parent_tag_ids.present?
+            final_tag_names |= Tag.where(id: parent_tag_ids).pluck(:name)
+            conflicts =
+              DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
+                nil,
                 category,
-                validation_tag_names,
+                final_tag_names,
               )
-            end
-        next unless tag
+            next if conflicts.present?
+          end
 
-        fix = { "tag_ids" => [tag.id] }
-        fix["category_id"] = category.id if categories_needed.present?
-        return fix
+          unless DiscourseTagging.validate_category_tags(
+                   guardian,
+                   topic.dup,
+                   category,
+                   final_tag_names,
+                 )
+            next
+          end
+
+          tag_ids = [candidate.id]
+          # A category revision checks the submitted tags before tagging adds parents.
+          tag_ids |= parent_tag_ids if category&.id != topic.category_id
+          fix = { "tag_ids" => tag_ids }
+          fix["category_id"] = category.id if categories_needed.present?
+          return fix
+        end
       end
 
       {}

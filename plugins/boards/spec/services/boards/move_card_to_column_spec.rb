@@ -391,6 +391,17 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(topic.reload.category).to eq(required_category)
         expect(topic.tags).to contain_exactly(required_tag)
       end
+
+      it "applies the category change when the repair tag's parent is required" do
+        child_tag = Fabricate(:tag)
+        Fabricate(:tag_group, parent_tag_id: required_tag.id, tags: [child_tag])
+        board.update!(tag_ids: [child_tag.id])
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(required_category)
+        expect(topic.tags).to contain_exactly(child_tag, required_tag)
+      end
     end
 
     context "when the destination and repair tags would exceed the topic tag limit" do
@@ -566,6 +577,27 @@ RSpec.describe Boards::MoveCardToColumn do
       before { board.update!(category_ids: [required_category.id]) }
 
       it { is_expected.to fail_a_step(:verify_board_constraints) }
+    end
+
+    context "when repairing a card already in its configured category column" do
+      fab!(:configured_category, :category)
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        board.update!(category_ids: [configured_category.id])
+        destination.update!(move_to_category: configured_category)
+      end
+
+      it "repairs the topic's category while preserving the existing card" do
+        original_position = card.position
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(card.reload.position).to eq(original_position)
+        expect(topic.reload.category).to eq(configured_category)
+      end
     end
 
     context "when repairing a card already in the destination would hide its topic" do

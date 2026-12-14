@@ -994,6 +994,36 @@ RSpec.describe Boards::Api::CardsController do
       expect(topic.reload.tags.map(&:name)).to include("done")
     end
 
+    it "records a category change without tag notifications when a column changes both" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.create_post_for_category_and_tag_changes = true
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff]
+      destination_category = Fabricate(:category)
+      topic = Fabricate(:topic_with_op, category:, user: writer)
+      card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      col_done.update!(move_to_category: destination_category)
+      sign_in(admin)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              column_id: col_done.id,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(card.reload.column).to eq(col_done)
+      expect(topic.reload.category).to eq(destination_category)
+      expect(topic.tags).to contain_exactly(done_tag)
+      change_posts = topic.posts.where(action_code: %w[category_changed tags_changed])
+      aggregate_failures do
+        expect(change_posts).to contain_exactly(
+          have_attributes(action_code: "category_changed", post_type: Post.types[:whisper]),
+        )
+        expect(Jobs::NotifyTagChange.jobs).to be_empty
+      end
+    end
+
     it "reorders within the same column" do
       card1 =
         board.cards.create!(

@@ -47,6 +47,7 @@ module Boards
             validate_post: false,
             bypass_rate_limiter: true,
             skip_revision: true,
+            skip_tag_change_notifications: true,
           )
         if !revised || topic.reload.category_id != category_id || (tag_ids - topic.tag_ids).present?
           raise Discourse::InvalidParameters.new(
