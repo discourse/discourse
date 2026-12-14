@@ -5,7 +5,16 @@
 </header>
 <div class="discourse-journal__listing">
   <div class="discourse-journal__toolbar">
+    {% if site.tags != empty %}
+    <details class="discourse-journal__dropdown">
+      <summary>{{ labels.tags }}</summary>
+      <ul class="discourse-journal__dropdown-panel --tags">
+        {% for tag in site.tags %}<li><a href="{{ tag.url }}">{{ tag.name }}</a></li>{% endfor %}
+      </ul>
+    </details>
+    {% else %}
     <a href="{{ site.archive_url }}">{{ labels.all_articles }} ↗</a>
+    {% endif %}
     <form class="discourse-journal__search" action="{{ site.archive_url }}" method="get" role="search">
       {% if page.preview_token %}<input type="hidden" name="blog_theme_preview" value="{{ page.preview_token }}">{% endif %}
       <input type="search" name="q" value="{{ page.query }}" maxlength="100" aria-label="{{ labels.search }}" placeholder="{{ labels.search_placeholder }}">
@@ -21,7 +30,7 @@
       <a class="discourse-journal__art" href="{{ article.url }}" tabindex="-1" aria-hidden="true"><span>{{ article.title }}</span><span class="discourse-journal__art-brand">{{ site.title }}</span></a>
       {% endif %}
       <div class="discourse-journal__card-content">
-        {% if article.featured %}<p class="discourse-journal__category">{{ labels.featured }}</p>{% endif %}
+        {% if article.tags.first %}<p class="discourse-journal__category"><a href="{{ article.tags.first.url }}">{{ article.tags.first.name }}</a></p>{% elsif article.featured %}<p class="discourse-journal__category">{{ labels.featured }}</p>{% endif %}
         <h2><a href="{{ article.url }}">{{ article.title }}</a></h2>
         <p class="discourse-journal__excerpt">{{ article.excerpt }}</p>
         <div class="discourse-journal__byline">
