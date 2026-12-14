@@ -6,7 +6,6 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
-import ForgotPassword from "discourse/components/modal/forgot-password";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";
 import valueEntered from "discourse/helpers/value-entered";
@@ -22,8 +21,6 @@ import { i18n } from "discourse-i18n";
 
 export default class LocalLoginForm extends Component {
   @service login;
-  @service modal;
-  @service siteSettings;
 
   @tracked maskPassword = true;
   @tracked processingEmailLink = false;
@@ -141,29 +138,6 @@ export default class LocalLoginForm extends Component {
   }
 
   @action
-  handleForgotPassword(event) {
-    event?.preventDefault();
-    this.args.flashChanged(null);
-
-    let filledLoginName = this.args.loginName;
-
-    // no spaces, at least one dot, one @ with one or more characters before & after
-    const likelyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-      filledLoginName?.trim()
-    );
-
-    if (this.siteSettings.hide_email_address_taken && !likelyEmail) {
-      filledLoginName = null;
-    }
-
-    this.modal.show(ForgotPassword, {
-      model: {
-        emailOrUsername: filledLoginName,
-      },
-    });
-  }
-
-  @action
   authenticateSecurityKey() {
     getWebauthnCredential(
       this.args.securityKeyChallenge,
@@ -253,7 +227,7 @@ export default class LocalLoginForm extends Component {
               href
               id="forgot-password-link"
               tabindex="2"
-              {{on "click" this.handleForgotPassword}}
+              {{on "click" @handleForgotPassword}}
             >
               {{i18n "forgot_password.action"}}
             </a>

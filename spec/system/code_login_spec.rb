@@ -7,6 +7,8 @@ describe "Login via email code" do
 
   fab!(:user) { Fabricate(:user, password: "supersecurepassword") }
 
+  let(:login_page) { PageObjects::Pages::Login.new }
+
   before do
     SiteSetting.enable_local_logins_via_email = true
     SiteSetting.enable_local_logins_via_code = true
@@ -88,8 +90,22 @@ describe "Login via email code" do
     screenshot_marker(label: "code-login-password-form")
 
     find("#one-time-code-link").click
+    expect(page).to have_current_path("/login?mode=code")
     expect(page).to have_css(".code-login-form__email-step")
+
+    page.go_back
+    expect(page).to have_current_path("/login")
+    expect(page).to have_text(I18n.t("js.login.header_title"))
+    login_page.click_login
+    expect(page).to have_text(I18n.t("js.login.blank_username_or_password"))
+
+    page.go_forward
+    expect(page).to have_current_path("/login?mode=code")
+    expect(page).to have_text(I18n.t("js.code_login.login_title"))
+    expect(page).to have_no_text(I18n.t("js.login.blank_username_or_password"))
+
     find(".code-login-form__password-toggle").click
+    expect(page).to have_current_path("/login")
     expect(page).to have_css("#login-account-name")
 
     find("#login-account-name").fill_in(with: user.username)

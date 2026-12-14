@@ -4,6 +4,7 @@ import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
+import ForgotPassword from "discourse/components/modal/forgot-password";
 import NotActivatedModal from "discourse/components/modal/not-activated";
 import { ajax } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
@@ -33,7 +34,6 @@ export default class LoginPageController extends Controller {
   @tracked loggingIn = false;
 
   @tracked loggedIn = false;
-  @tracked codeLoginSelected = false;
   @tracked showLoginButtons = true;
   @tracked showLogin = true;
   @tracked showSecondFactor = false;
@@ -69,11 +69,13 @@ export default class LoginPageController extends Controller {
     );
   }
 
+  get loginEmail() {
+    const email = this.loginName?.trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+  }
+
   get showCodeLoginForm() {
-    return (
-      this.canUseCodeLogin &&
-      (this.codeLoginSelected || this.loginMode === "code")
-    );
+    return this.canUseCodeLogin && this.loginMode === "code";
   }
 
   @computed("siteSettings.enable_local_logins_via_email")
@@ -137,6 +139,12 @@ export default class LoginPageController extends Controller {
     return this.loggingIn ? "login.logging_in" : "login.title";
   }
 
+  get loginHeaderTitle() {
+    return i18n(
+      this.showCodeLoginForm ? "code_login.login_title" : "login.header_title"
+    );
+  }
+
   get showSignupLink() {
     return this.application.canSignUp && !this.showSecondFactor;
   }
@@ -180,20 +188,31 @@ export default class LoginPageController extends Controller {
   }
 
   @action
+  handleForgotPassword(event) {
+    event.preventDefault();
+    this.flash = null;
+
+    this.modal.show(ForgotPassword, {
+      model: {
+        emailOrUsername: this.siteSettings.hide_email_address_taken
+          ? this.loginEmail || null
+          : this.loginName,
+      },
+    });
+  }
+
+  @action
   showCodeLogin() {
     this.flash = null;
-    this.codeLoginSelected = true;
+    this.loginMode = "code";
   }
 
   @action
   usePassword(email) {
-    if (typeof email === "string") {
+    if (typeof email === "string" && email !== this.loginEmail) {
       this.loginName = email;
     }
-    this.codeLoginSelected = false;
-    if (this.loginMode === "code") {
-      this.loginMode = "password";
-    }
+    this.loginMode = null;
   }
 
   @action

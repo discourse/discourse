@@ -15,6 +15,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 function sessionRequests() {
   return pretender.handledRequests.filter(
@@ -315,6 +316,9 @@ acceptance("Signing In with code", function (needs) {
 
     assert.dom(".code-login-form").exists("opens code login explicitly");
     assert
+      .dom(".login-title")
+      .hasText(i18n("code_login.login_title"), "identifies code login");
+    assert
       .dom(".code-login-form__email-step input")
       .hasValue("person@example.com", "preserves the entered email");
     assert
@@ -326,9 +330,28 @@ acceptance("Signing In with code", function (needs) {
 
     assert.dom("#login-form").exists("returns to password login");
     assert
+      .dom(".login-title")
+      .hasText(i18n("login.header_title"), "restores the welcome heading");
+    assert
       .dom("#login-account-name")
       .hasValue("updated@example.com", "preserves the updated email");
     assert.strictEqual(sessionRequests().length, 0, "does not submit a login");
+  });
+
+  test("keeps a username on the password form only", async function (assert) {
+    await visit("/login");
+    await fillIn("#login-account-name", "eviltrout");
+    await click("#one-time-code-link");
+
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("", "leaves the email field blank for a username");
+
+    await click(".code-login-form__password-toggle");
+
+    assert
+      .dom("#login-account-name")
+      .hasValue("eviltrout", "preserves the username when switching back");
   });
 
   test("only an available explicit code mode opens code login", async function (assert) {

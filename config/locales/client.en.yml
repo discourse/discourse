@@ -3277,6 +3277,7 @@ en:
       confirm_button: Finish Login
 
     code_login:
+      login_title: "Log in with a code"
       email_label: "Email"
       continue_button: "Continue"
       check_your_email: "Check your email"
@@ -3286,7 +3287,7 @@ en:
       resend_countdown: "Resend code (%{count}s)"
       code_resent: "We sent a new code."
       use_different_email: "Use a different email address"
-      use_password_instead: "Log in with your password instead"
+      use_password_instead: "Use password instead"
       email_me_code: "Email me a one-time login code"
       signup_title: "Create your account"
       signup_email_instructions: "Enter your email address to join this community."
