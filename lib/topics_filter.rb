@@ -537,6 +537,29 @@ class TopicsFilter
     SQL
   end
 
+  def parse_category_slugs(value)
+    if SiteSetting.slug_generation_method != "none"
+      match = value.match(CATEGORY_SLUGS_PATTERN)
+      return match && match[:category_slugs].split(match[:delimiter] || ",")
+    end
+
+    value
+      .delete_suffix(",")
+      .split(",", -1)
+      .map do |path|
+        break if path.empty?
+
+        parts = path.split(":", -1).map { |part| CGI.unescapeURIComponent(part) }
+        invalid =
+          parts.any? do |part|
+            part.empty? || !part.valid_encoding? || part.match?(Slug::CHAR_FILTER_REGEXP)
+          end
+        break if invalid
+
+        parts.join(":")
+      end
+  end
+
   def filter_categories(values:)
     include_category_ids = []
     exclude_category_ids = []
@@ -546,15 +569,14 @@ class TopicsFilter
       exclude_categories = key_prefix&.include?("-")
       exclude_subcategories = key_prefix&.include?("=")
 
-      match = value.match(CATEGORY_SLUGS_PATTERN)
+      slugs = parse_category_slugs(value)
 
-      if match.nil?
+      if slugs.blank?
         invalid_filter!("category:#{value}")
         @scope = @scope.none if !exclude_categories
         next
       end
 
-      slugs = match[:category_slugs].split(match[:delimiter] || ",")
       ids = category_ids_from_slugs(slugs, exclude_subcategories:)
 
       if exclude_categories
