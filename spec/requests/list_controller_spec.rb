@@ -1108,6 +1108,22 @@ RSpec.describe ListController do
       expect(response.body).to include(visible_first_post.raw)
     end
 
+    it "does not expose a whispered first post" do
+      whisper =
+        Fabricate(
+          :post,
+          topic:,
+          post_type: Post.types[:whisper],
+          raw: "whispered first post latest RSS secret",
+        )
+
+      get "/latest.rss"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(topic.title)
+      expect(response.body).not_to include(whisper.raw)
+    end
+
     it "renders latest RSS" do
       get "/latest.rss"
       expect(response.status).to eq(200)
