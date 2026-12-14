@@ -41,15 +41,15 @@ export function resolveTracksAndPlacement(
     };
   }
 
-  if (Array.isArray(tracks)) {
+  if (typeof tracks !== "string") {
     tracks = tracks.includes("left") ? "horizontal" : "vertical";
   }
 
-  const centered = tracks === "horizontal" || tracks === "vertical";
+  const placement =
+    tracks === "horizontal" || tracks === "vertical" ? "center" : tracks;
   return {
-    tracks: tracks as Track,
-    contentPlacement:
-      contentPlacement || (centered ? "center" : (tracks as Placement)),
+    tracks,
+    contentPlacement: contentPlacement || placement,
   };
 }
 
@@ -57,12 +57,13 @@ export function validateTracksPlacement(
   tracks?: Tracks | null,
   placement: Placement | null = null
 ) {
-  const hasMismatchedEdge = ["top", "bottom", "left", "right"].some(
-    (edge) => placement?.includes(edge) && tracks && tracks !== edge
-  );
+  if (!tracks || placement === "center") {
+    return true;
+  }
+
+  const hasMismatchedEdge = placement && tracks !== placement;
   const hasBidirectionalTracks =
-    !placement?.includes("center") &&
-    tracks &&
+    typeof tracks !== "string" &&
     ((tracks.includes("top") && tracks.includes("bottom")) ||
       (tracks.includes("left") && tracks.includes("right")));
 
