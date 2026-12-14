@@ -124,7 +124,7 @@ module DiscourseAi
         return unless checkpoint
 
         checkpoint[6] = (checkpoint[6] || metadata).merge(
-          scope.slice(*FORUM_IDS, "forum_reader_id", "pm_tags"),
+          scope.slice(*FORUM_IDS, "forum_reader_id"),
         )
       end
 
@@ -174,7 +174,6 @@ module DiscourseAi
 
       def remember_reads(scope)
         FORUM_IDS.each { |key| (@history_reads[key] ||= Set.new).merge(scope[key]) if scope[key] }
-        @history_reads["pm_tags"] = true if scope["pm_tags"]
       end
 
       def history_reads
@@ -201,7 +200,7 @@ module DiscourseAi
 
       def forum_reads_permitted?(scope)
         return false if scope["forum_reader_id"] && scope["forum_reader_id"] != @guardian.user&.id
-        return false if (scope["pm_tags"] || scope["pm_topic_ids"]) && !@guardian.can_tag_pms?
+        return false if scope["pm_topic_ids"] && !@guardian.can_tag_pms?
         return false if scope["tag_ids"] && !SiteSetting.tagging_enabled
 
         FORUM_IDS.all? do |key|

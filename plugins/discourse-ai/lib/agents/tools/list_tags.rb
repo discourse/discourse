@@ -36,7 +36,7 @@ module DiscourseAi
                 .pluck(:id, *column_names.keys)
             end
 
-          read_snapshot&.record_forum_reads(tag_ids: tags.map(&:first))
+          record_forum_reads(guardian, tag_ids: tags.map(&:first))
           @last_count = tags.length
 
           format_results(tags.map { |_, name, count| [name, count] }, column_names.values)

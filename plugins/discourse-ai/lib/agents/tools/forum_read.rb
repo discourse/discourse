@@ -21,6 +21,11 @@ module DiscourseAi
 
           Guardian.new
         end
+
+        # anonymous reads do not depend on the requester, so history need not recheck them
+        def record_forum_reads(guardian, **ids)
+          read_snapshot&.record_forum_reads(**ids) if guardian.authenticated?
+        end
       end
     end
   end

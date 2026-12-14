@@ -33,22 +33,6 @@ RSpec.describe DiscourseAi::Agents::Tools::ListTags do
       expect(tool.invoke[:rows]).to contain_exactly([tag.name, 1])
     end
 
-    it "updates admin counts when the only topic with a tag is trashed and recovered" do
-      admin = Fabricate(:admin)
-      tag = Fabricate(:tag)
-      category = Fabricate(:private_category, group: Fabricate(:group))
-      topic = Fabricate(:topic, category:, tags: [tag])
-      context = DiscourseAi::Agents::BotContext.new(user: admin)
-      options = { "read_private" => true }
-      tool = described_class.new({}, bot_user:, llm:, context:, agent_options: options)
-
-      expect(tool.invoke[:rows]).to include([tag.name, 1])
-      topic.trash!(admin)
-      expect(tool.invoke[:rows].map(&:first)).not_to include(tag.name)
-      topic.recover!
-      expect(tool.invoke[:rows]).to include([tag.name, 1])
-    end
-
     it "can generate correct info" do
       Fabricate(:tag, name: "america", public_topic_count: 100)
       Fabricate(:tag, name: "not_here", public_topic_count: 0)

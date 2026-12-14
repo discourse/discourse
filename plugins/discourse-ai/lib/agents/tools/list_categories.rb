@@ -43,11 +43,7 @@ module DiscourseAi
             rows.each { |row| row[-1] = nil if visible_parents.exclude?(row.last) }
           end
 
-          if guardian.authenticated? && read_snapshot
-            read_snapshot.record_forum_reads(
-              category_ids: rows.flat_map { |row| row.last(2) }.compact,
-            )
-          end
+          record_forum_reads(guardian, category_ids: rows.flat_map { |row| row.last(2) }.compact)
           @last_count = rows.length
 
           { rows: rows, column_names: columns.values }

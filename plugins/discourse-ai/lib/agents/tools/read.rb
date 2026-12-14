@@ -81,7 +81,8 @@ module DiscourseAi
           if guardian.can_see_tags?(topic)
             tags = topic.tags.visible(guardian).pluck(:id, :name).to_h
             if tags.present?
-              read_snapshot&.record_forum_reads(
+              record_forum_reads(
+                guardian,
                 tag_ids: tags.keys,
                 pm_topic_ids: topic.private_message? ? [topic.id] : [],
               )
