@@ -163,6 +163,7 @@ export interface CategoryFields {
   parent_category_id?: number | null;
   notification_level?: number | null;
   can_edit?: boolean;
+  can_manage_private_space?: boolean;
   can_delete?: true;
   cannot_delete_reason?: string;
   is_special?: true;

@@ -208,6 +208,10 @@ class Site
             read_restricted: category[:read_restricted],
           )
 
+          if @guardian.can_manage_category_private_space?(Category.new(id: category[:id]))
+            category[:can_manage_private_space] = true
+          end
+
           by_id[category[:id]] = category
         end
 
