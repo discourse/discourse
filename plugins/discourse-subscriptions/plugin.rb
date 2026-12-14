@@ -60,7 +60,7 @@ end
 
 require_relative "lib/discourse_subscriptions/engine"
 require_relative "lib/discourse_subscriptions/stripe_client"
-require_relative "app/controllers/concerns/stripe"
+require_relative "app/controllers/concerns/discourse_subscriptions/stripe"
 require_relative "app/controllers/concerns/group"
 
 after_initialize do
