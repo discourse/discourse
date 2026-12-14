@@ -2,6 +2,8 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import BoardsCardDetail from "discourse/plugins/boards/discourse/components/modal/boards-card-detail";
 import Board from "discourse/plugins/boards/discourse/models/board";
 
@@ -174,6 +176,50 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
       .dom(".discourse-boards-card-detail__notes")
       .doesNotExist("does not render the read-only notes");
     assert.false(cookedNotesRequested, "does not fetch the cooked notes");
+  });
+
+  test("creates a card assigned to a group", async function (assert) {
+    let submitted;
+    let includeGroups;
+    let closed = false;
+    const closeModal = () => (closed = true);
+    pretender.get("/u/search/users", (request) => {
+      includeGroups = request.queryParams.include_groups;
+      return response({ users: [], groups: [{ name: "reviewers" }] });
+    });
+    this.model = {
+      board: Board.create({ can_write: true }),
+      card: { title: "Review release", notes: "", tags: [] },
+      isNew: true,
+      onCreateCard: async (updates) => (submitted = updates),
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail
+          @closeModal={{closeModal}}
+          @inline={{true}}
+          @model={{this.model}}
+        />
+      </template>
+    );
+    const chooser = selectKit(".email-group-user-chooser");
+    await chooser.expand();
+    await chooser.fillInFilter("reviewers");
+    await chooser.selectRowByValue("reviewers");
+    await formKit().submit();
+
+    assert.strictEqual(
+      includeGroups,
+      "true",
+      "the assignee search includes groups"
+    );
+    assert.strictEqual(
+      submitted?.assigned_to_name,
+      "reviewers",
+      "creation submits the selected group"
+    );
+    assert.true(closed, "the modal closes after creating the card");
   });
 
   test("writers cannot paste files into the notes", async function (assert) {
