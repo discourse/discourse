@@ -1066,6 +1066,35 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a category revision would auto-assign a topic in an unassigning column" do
+      fab!(:topic) do
+        Fabricate(:post, user: acting_user, raw: "I've added this to my list for next week.").topic
+      end
+      fab!(:target_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        SiteSetting.assigns_by_staff_mention = true
+        SiteSetting.assign_self_regex = "\\bmy list\\b"
+        destination.update!(move_to_category: target_category, move_to_assigned: "nobody")
+      end
+
+      it "moves the card to the new category and leaves the topic unassigned" do
+        expect(Assignment.active.where(topic:)).to be_empty
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(target_category)
+        expect(Assignment.active.where(topic:)).to be_empty
+      end
+    end
+
     context "when a move hides the topic inside a caller transaction" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
       fab!(:source) { Fabricate(:boards_column, board:) }
@@ -1102,6 +1131,39 @@ RSpec.describe Boards::MoveCardToColumn do
       before { board.update!(category_ids: [required_category.id]) }
 
       it { is_expected.to fail_a_step(:verify_board_constraints) }
+    end
+
+    context "when a wiki editor can fix an existing destination card's tags" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:edit_group, :group)
+      fab!(:required_tag, :tag)
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.edit_wiki_post_allowed_groups = edit_group.id
+        SiteSetting.tag_topic_allowed_groups = edit_group.id
+        edit_group.add(acting_user)
+        Fabricate(
+          :access_control_list_with_groups,
+          target: board,
+          permission: "edit",
+          groups: [edit_group],
+        )
+        topic.first_post.update!(wiki: true)
+        board.update!(tag_ids: [required_tag.id])
+      end
+
+      it "applies the required tag and preserves the existing card" do
+        expect(acting_user.guardian.can_edit_tags?(topic)).to be(true)
+        expect(acting_user.guardian.can_edit?(topic)).to be(false)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.tags).to contain_exactly(required_tag)
+      end
     end
 
     context "when repairing a card already in its configured category column" do

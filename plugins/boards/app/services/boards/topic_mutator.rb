@@ -18,17 +18,13 @@ module Boards
     )
       category_id ||= column.move_to_category_id
       category_changes = category_id.present? && category_id != topic.category_id
-      assignee = assignment_change(topic, column, category_changes:, enforce_assignment:)
-      unless category_changes || assignee || status_changes?(topic, column) ||
-               tag_changes?(topic, column, tag_ids_to_add:)
-        return
-      end
-
-      user = guardian.user
-      raise Discourse::InvalidAccess.new unless user
-      raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
-
       apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+
+      assignee = assignment_change(topic, column, category_changes:, enforce_assignment:)
+      return unless assignee || status_changes?(topic, column)
+
+      guardian.ensure_can_edit!(topic) unless category_changes
+      user = guardian.user
       move_topic_assignment(topic, assignee, guardian, user, enforce_assignment:) if assignee
       move_topic_status(topic, column, guardian, user) if status_changes?(topic, column)
     end
@@ -40,6 +36,7 @@ module Boards
         return
       end
 
+      guardian.ensure_can_edit!(topic)
       category = Category.find_by(id: category_id)
       raise Discourse::NotFound unless category
       guardian.ensure_can_move_topic_to_category!(category)
@@ -78,20 +75,15 @@ module Boards
       end
     end
 
-    def self.tag_changes?(topic, column, tag_ids_to_add:)
-      current_tag_ids = topic.tag_ids
-      return false if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
-
-      resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
-      resolved_tag_ids.sort != current_tag_ids.sort
-    end
-    private_class_method :tag_changes?
-
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
-      resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
-      return if resolved_tag_ids.sort == topic.tag_ids.sort
+      current_tag_ids = topic.tag_ids
+      return if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
 
-      guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present?
+      resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
+      return if resolved_tag_ids.sort == current_tag_ids.sort
+
+      raise Discourse::InvalidAccess unless guardian.authenticated?
+      guardian.ensure_can_edit_tags!(topic) if tag_ids_to_add.present? || !guardian.can_edit?(topic)
       ensure_tag_limit!(resolved_tag_ids)
       updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
       board_tag_ids = column.board.tag_ids
@@ -120,7 +112,7 @@ module Boards
       name = column.move_to_assigned
       return if name.blank? || name == "*" || !defined?(::Assigner)
 
-      assignment = topic.assignment
+      assignment = topic.reload_assignment
       if name == "nobody"
         if assignment || topic.posts.joins(:assignment).where(assignments: { active: true }).exists?
           return :unassign

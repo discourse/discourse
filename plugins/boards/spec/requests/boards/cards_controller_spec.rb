@@ -796,6 +796,33 @@ RSpec.describe Boards::Api::CardsController do
       expect(topic.tags).to contain_exactly(urgent_tag)
     end
 
+    it "allows a wiki editor to apply a tag-only constraint fix when adding the topic" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.edit_wiki_post_allowed_groups = write_group.id
+      SiteSetting.tag_topic_allowed_groups = write_group.id
+      wiki_topic = Fabricate(:topic_with_op, category:, user: outsider)
+      wiki_topic.first_post.update!(wiki: true)
+      board.update!(tag_ids: [urgent_tag.id])
+      expect(writer.guardian.can_edit_tags?(wiki_topic)).to be(true)
+      expect(writer.guardian.can_edit?(wiki_topic)).to be(false)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: wiki_topic.id,
+             },
+             constraint_fix: {
+               tag_names: [urgent_tag.name],
+             },
+           }
+
+      expect(response.status).to eq(201)
+      expect(col_todo.cards.sole.topic).to eq(wiki_topic)
+      expect(wiki_topic.reload.tags).to contain_exactly(urgent_tag)
+    end
+
     it "rejects constraint_fix when creating a card without topic edit access" do
       SiteSetting.tagging_enabled = true
       allow(Boards::TopicSync).to receive(:sync_topic)

@@ -220,7 +220,6 @@ module Boards
     end
 
     def apply_topic_placement(topic:, column:, guardian:, constraint_fix:, params:)
-      guardian.ensure_can_edit!(topic)
       if params.constraint_fix
         TopicMutator.apply_category_and_tags!(
           topic:,
