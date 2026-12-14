@@ -14,10 +14,14 @@ module Boards
 
     model :board
     policy :can_write
-    model :card
-    policy :can_see_card_topic
-    policy :card_is_deletable
-    step :destroy
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :card
+      policy :can_see_card_topic
+      policy :card_is_deletable
+      step :destroy
+    end
 
     private
 
@@ -27,6 +31,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_card(board:, params:)

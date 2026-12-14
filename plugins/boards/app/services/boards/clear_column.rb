@@ -14,8 +14,12 @@ module Boards
 
     model :board
     policy :can_write
-    model :column
-    step :clear
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :column
+      step :clear
+    end
 
     private
 
@@ -25,6 +29,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_column(board:, params:)

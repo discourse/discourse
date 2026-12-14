@@ -157,6 +157,28 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       end
     end
 
+    context "when the first visible repair tag conflicts with a retained tag for an administrator" do
+      fab!(:acting_user, :admin)
+      fab!(:existing_tag, :tag)
+      fab!(:conflicting_tag) { Fabricate(:tag, name: "a-conflicting") }
+      fab!(:eligible_tag) { Fabricate(:tag, name: "b-eligible") }
+      fab!(:exclusive_group) do
+        Fabricate(:tag_group, tags: [existing_tag, conflicting_tag], one_per_topic: true)
+      end
+      fab!(:topic) { Fabricate(:topic, tags: [existing_tag]) }
+
+      let(:tags_needed) { [conflicting_tag.name, eligible_tag.name] }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(tag_ids: [conflicting_tag.id, eligible_tag.id])
+      end
+
+      it "chooses the compatible repair tag" do
+        expect(fix).to eq("tag_ids" => [eligible_tag.id])
+      end
+    end
+
     context "when the target category restricts the available tags" do
       fab!(:allowed_tag) { Fabricate(:tag, name: "b-allowed") }
       fab!(:other_tag) { Fabricate(:tag, name: "a-other") }

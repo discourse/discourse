@@ -782,6 +782,110 @@ RSpec.describe Boards::TopicSync do
     end
   end
 
+  describe ".backfill_board with a card moved after planning" do
+    subject(:result) { described_class.backfill_board(board) }
+
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:source) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:destination) { Fabricate(:boards_column, board:, tag: tag_b) }
+    fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      topic.tags = [tag_b]
+      allow(described_class).to receive(
+        :apply_bulk_changes,
+      ).and_wrap_original do |apply, target_board, **plan|
+        placement =
+          Boards::MoveCardToColumn.call(
+            guardian: admin.guardian,
+            params: {
+              board_id: board.id,
+              column_id: destination.id,
+              card_id: card.id,
+            },
+          )
+        expect(placement).to run_successfully
+
+        apply.call(target_board, **plan)
+      end
+    end
+
+    it "preserves the card ID in its new column" do
+      result
+
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card.id, column: destination),
+      )
+    end
+  end
+
+  describe ".sync_topic with a stale topic instance" do
+    subject(:result) { described_class.sync_topic(topic_snapshot) }
+
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:source) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:destination) { Fabricate(:boards_column, board:, tag: tag_b) }
+    fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+    let(:topic_snapshot) { Topic.find(topic.id) }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      topic.tags = [tag_a]
+    end
+
+    it "reconciles using the latest tags and preserves the moved card" do
+      expect(topic_snapshot.tag_ids).to contain_exactly(tag_a.id)
+      placement =
+        Boards::MoveCardToColumn.call(
+          guardian: admin.guardian,
+          params: {
+            board_id: board.id,
+            column_id: destination.id,
+            card_id: card.id,
+          },
+        )
+      expect(placement).to run_successfully
+
+      result
+
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card.id, column: destination),
+      )
+    end
+  end
+
+  describe "reconciling an untagged card outside a matching tagged column's retention limit" do
+    fab!(:older_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 2.days.ago) }
+    fab!(:newer_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:tagged_column) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:untagged_column) { Fabricate(:boards_column, board:) }
+    fab!(:older_card) do
+      Fabricate(:boards_topic_card, board:, column: untagged_column, topic: older_topic)
+    end
+    fab!(:newer_card) do
+      Fabricate(:boards_topic_card, board:, column: tagged_column, topic: newer_topic)
+    end
+
+    it "removes the untagged card during backfill" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+        described_class.backfill_board(board)
+      end
+
+      expect(board.cards).to contain_exactly(newer_card)
+    end
+
+    it "removes the untagged card during topic sync" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+        described_class.sync_topic(older_topic)
+      end
+
+      expect(board.cards).to contain_exactly(newer_card)
+    end
+  end
+
   describe ".sync_topic" do
     subject(:result) { described_class.sync_topic(topic) }
 

@@ -88,6 +88,27 @@ RSpec.describe Boards::Api::TopicMovesController do
       expect(board.cards).to be_empty
     end
 
+    it "rolls back the move when the destination category would hide the topic from the administrator" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      topic = Fabricate(:topic_with_op, category:)
+      board = Fabricate(:boards_board, created_by: admin)
+      destination = Fabricate(:boards_column, board:, move_to_category: private_category)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: destination.id,
+           }
+
+      aggregate_failures do
+        expect(response.status).to eq(403)
+        expect(topic.reload.category).to eq(category)
+        expect(board.cards.where(topic:)).to be_empty
+      end
+    end
+
     it "places a new topic card after the requested card in a tagged priority column" do
       SiteSetting.tagging_enabled = true
       column_tag = Fabricate(:tag)
@@ -146,6 +167,34 @@ RSpec.describe Boards::Api::TopicMovesController do
           have_attributes(id: card.id, column: sibling),
         )
         expect(topic.reload.tags).to contain_exactly(child_tag, parent_tag)
+      end
+    end
+
+    it "rejects an untagged destination when a hidden sibling tag must be retained" do
+      SiteSetting.tagging_enabled = true
+      actor = Fabricate(:trust_level_2)
+      hidden_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => 1 })
+      topic = Fabricate(:topic_with_op, category:, user: actor, tags: [hidden_tag])
+      board = Fabricate(:boards_board, created_by: actor, category_ids: [category.id])
+      sibling = Fabricate(:boards_column, board:, tag: hidden_tag)
+      destination = Fabricate(:boards_column, board:)
+      sibling_card = Fabricate(:boards_topic_card, board:, topic:, column: sibling)
+      sign_in(actor)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: destination.id,
+           }
+
+      aggregate_failures do
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("boards.errors.topic_does_not_match_constraints"),
+        )
+        expect(board.cards.where(topic:)).to contain_exactly(sibling_card)
+        expect(topic.reload.tags).to contain_exactly(hidden_tag)
       end
     end
 

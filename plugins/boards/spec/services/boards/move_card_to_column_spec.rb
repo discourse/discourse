@@ -357,6 +357,29 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(topic.reload.tags).to contain_exactly(child_tag, first_parent)
         end
       end
+
+      context "when repair replaces a sibling column's parent tag with the board's allowed parent" do
+        fab!(:source_tag, :tag)
+        fab!(:parent_column) { Fabricate(:boards_column, board:, tag: first_parent) }
+        fab!(:parent_card) { Fabricate(:boards_topic_card, board:, column: parent_column, topic:) }
+
+        before do
+          source.update!(tag: source_tag)
+          topic.update!(tags: [source_tag, first_parent])
+          board.update!(tag_ids: [second_parent.id])
+        end
+
+        it "moves the original card and removes the card for the replaced parent" do
+          expect(parent_column.cards).to contain_exactly(parent_card)
+          expect(result).to run_successfully
+          expect(topic.reload.tags).to contain_exactly(child_tag, second_parent)
+
+          Boards::TopicSync.backfill_board(board)
+
+          expect(destination.cards.sole).to eq(card)
+          expect(parent_column.cards.reload).to be_empty
+        end
+      end
     end
 
     context "when a board tag must replace a sibling column tag in the same group" do
@@ -835,6 +858,50 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(topic.reload).not_to be_closed
         end
       end
+
+      context "when the topic is already closed" do
+        fab!(:topic) { Fabricate(:topic_with_op, closed: true) }
+
+        it "creates a card without editing the topic" do
+          expect(acting_user.guardian.can_edit?(topic)).to be(false)
+
+          expect { expect(result).to run_successfully }.not_to change { topic.reload.attributes }
+
+          expect(destination.cards.sole.topic).to eq(topic)
+          expect(topic).to be_closed
+        end
+      end
+    end
+
+    context "when a topic the board editor cannot edit is already assigned to the destination assignee" do
+      fab!(:acting_user, :user)
+      fab!(:assignee, :moderator)
+
+      let(:assignment) { Fabricate(:topic_assignment, topic:, assigned_to: assignee) }
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        destination.update!(move_to_assigned: assignee.username)
+      end
+
+      it "creates a card and keeps the same active assignment" do
+        expect(acting_user.guardian.can_edit?(topic)).to be(false)
+        expect(assignment).to be_active
+
+        expect { expect(result).to run_successfully }.not_to change { topic.reload.attributes }
+
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.assignment).to eq(assignment)
+        expect(assignment.reload).to be_active
+      end
     end
 
     context "when the destination tag could not be applied" do
@@ -896,6 +963,24 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(topic.reload.category).to eq(original_category)
           expect(Assignment.where(target: topic)).to be_empty
           expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+
+      context "when the assignee already has an active assignment" do
+        let(:assignment) { Fabricate(:topic_assignment, topic:, assigned_to: assignee) }
+
+        it "rechecks access to the new category and preserves the original assignment" do
+          original_category = topic.category
+          expect(assignment).to be_active
+
+          expect(result).to fail_to_find_a_model(:card)
+          expect(result["result.model.card"].exception.message).to eq(
+            I18n.t("boards.errors.column_assignment_not_applied"),
+          )
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category).to eq(original_category)
+          expect(topic.assignment).to eq(assignment)
+          expect(assignment.reload).to be_active
         end
       end
     end
@@ -1045,6 +1130,30 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a newer topic moves into a full tagged column" do
+      fab!(:column_tag, :tag)
+      fab!(:older_topic) do
+        Fabricate(:topic, category: topic.category, tags: [column_tag], bumped_at: 2.days.ago)
+      end
+      fab!(:older_card) do
+        Fabricate(:boards_topic_card, board:, column: destination, topic: older_topic)
+      end
+
+      before do
+        SiteSetting.tagging_enabled = true
+        topic.update!(bumped_at: 1.day.ago)
+        board.update!(category_ids: [topic.category_id])
+        destination.update!(tag: column_tag)
+      end
+
+      it "evicts the older card without waiting for a board refresh" do
+        stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) { result }
+
+        expect(result).to run_successfully
+        expect(destination.cards).to contain_exactly(result[:card])
+      end
+    end
+
     context "when a rejected move would make a private topic public and assign it" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
       fab!(:public_category, :category)
@@ -1057,6 +1166,12 @@ RSpec.describe Boards::MoveCardToColumn do
       end
       fab!(:newer_card) do
         Fabricate(:boards_topic_card, board:, column: destination, topic: newer_topic)
+      end
+
+      let(:messages) do
+        MessageBus.track_publish do
+          stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) { result }
+        end
       end
 
       before do
@@ -1075,17 +1190,20 @@ RSpec.describe Boards::MoveCardToColumn do
         )
       end
 
-      it "rolls back the move and assignment without delivering an email or notification" do
+      it "rolls back the move and assignment without notifying anyone" do
         aggregate_failures do
-          expect do
-            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) { result }
-          end.not_to change { ActionMailer::Base.deliveries.size }
+          expect { messages }.not_to change { ActionMailer::Base.deliveries.size }
 
           expect(result).to fail_a_step(:verify_column_retention)
           expect(topic.reload.category).to eq(private_category)
           expect(topic.tags).to be_empty
+          expect(assignee.guardian.can_see?(topic)).to be(false)
           expect(Assignment.where(target: topic)).to be_empty
           expect(Notification.where(user: assignee, topic:)).to be_empty
+          expect(messages.map(&:channel)).not_to include(
+            "/staff/topic-assignment",
+            "/topic/#{topic.id}",
+          )
           expect(destination.cards).to contain_exactly(newer_card)
         end
       end
@@ -1127,15 +1245,28 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(result).to run_successfully
         expect(result[:card]).to eq(card.reload)
         expect(card.column).to eq(destination)
-        expect(events).to contain_exactly(
-          a_hash_including(
-            params: [
-              board,
-              a_hash_including(id: card.id, old_column_id: source.id, column_id: destination.id),
-              acting_user,
-            ],
-          ),
+        expect(events.sole.fetch(:params).first(3)).to match(
+          [
+            board,
+            a_hash_including(id: card.id, old_column_id: source.id, column_id: destination.id),
+            acting_user,
+          ],
         )
+      end
+
+      it "returns a successful move when realtime delivery fails after commit" do
+        allow(Boards::Publisher).to receive(:publish_card_moved!).and_raise(
+          IOError,
+          "simulated delivery error",
+        )
+        original_title = topic.title
+
+        logs = track_log_messages { expect(result).to run_successfully }
+
+        expect(logs.warnings).to include(a_string_including("simulated delivery error"))
+        expect(result[:card]).to eq(card)
+        expect(card.reload).to have_attributes(column: destination, topic:)
+        expect(topic.reload.title).to eq(original_title)
       end
     end
 

@@ -152,7 +152,19 @@ class TopicUser < ActiveRecord::Base
     def notification_level_change(user_id, topic_id, notification_level, reason_id)
       message = { notification_level_change: notification_level }
       message[:notifications_reason_id] = reason_id if reason_id
-      MessageBus.publish("/topic/#{topic_id}", message, user_ids: [user_id])
+      if DB.transaction_open?
+        DB.after_commit do
+          topic = Topic.find_by(id: topic_id)
+          user = User.find_by(id: user_id)
+          if user && topic && user.guardian.can_see_topic?(topic)
+            MessageBus.publish("/topic/#{topic_id}", message, user_ids: [user_id])
+          end
+        rescue StandardError => error
+          Discourse.warn_exception(error, message: "Failed to publish a topic notification level")
+        end
+      else
+        MessageBus.publish("/topic/#{topic_id}", message, user_ids: [user_id])
+      end
 
       DiscourseEvent.trigger(
         :topic_notification_level_changed,

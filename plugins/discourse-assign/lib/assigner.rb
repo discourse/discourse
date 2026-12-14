@@ -345,7 +345,7 @@ class ::Assigner
         status: status,
       )
 
-    first_post&.publish_change_to_clients!(:revised, reload_topic: true)
+    publish_topic_change_after_commit
     queue_notification(assignment) if should_notify
 
     # This assignment should never be notified
@@ -376,6 +376,8 @@ class ::Assigner
            )
         ActiveRecord.after_all_transactions_commit do
           Jobs.enqueue(:send_assignment_email, assignment_id: assignment.id)
+        rescue StandardError => error
+          Discourse.warn_exception(error, message: "Assign: failed to enqueue the assignment email")
         end
       end
     end
@@ -416,7 +418,7 @@ class ::Assigner
 
       return if first_post.blank?
 
-      first_post.publish_change_to_clients!(:revised, reload_topic: true)
+      publish_topic_change_after_commit
 
       Jobs.enqueue(
         :unassign_notification,
@@ -472,25 +474,52 @@ class ::Assigner
 
       DiscourseEvent.trigger(:unassigned, assignment, acting_user: @assigned_by)
 
-      if allowed_user_ids.present?
-        MessageBus.publish(
-          "/staff/topic-assignment",
-          {
-            type: "unassigned",
-            topic_id: topic.id,
-            post_id: post_target? && @target.id,
-            post_number: post_target? && @target.post_number,
-            assigned_type: assignment.assigned_to.is_a?(User) ? "User" : "Group",
-            assignment_note: nil,
-            assignment_status: nil,
-          },
-          user_ids: allowed_user_ids,
-        )
-      end
+      publish_unassignment_after_commit(assignment)
     end
   end
 
   private
+
+  def publish_topic_change_after_commit
+    topic_id = topic.id
+    ActiveRecord.after_all_transactions_commit do
+      post = Topic.find_by(id: topic_id)&.first_post
+      post&.publish_change_to_clients!(:revised, reload_topic: true)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Assign: failed to publish the topic change")
+    end
+  end
+
+  def publish_unassignment_after_commit(assignment)
+    topic_id = assignment.topic_id
+    post_id = post_target? && assignment.target_id
+
+    ActiveRecord.after_all_transactions_commit do
+      topic = Topic.find_by(id: topic_id)
+      target = post_id ? Post.find_by(id: post_id) : topic
+      next unless topic && target
+      next if Assignment.active.exists?(target:)
+
+      user_ids = DiscourseAssign::AssignmentPermissions.assignment_audience(target, topic:)
+      next if user_ids.empty?
+
+      MessageBus.publish(
+        "/staff/topic-assignment",
+        {
+          type: "unassigned",
+          topic_id:,
+          post_id:,
+          post_number: post_id && target.post_number,
+          assigned_type: assignment.assigned_to_type,
+          assignment_note: nil,
+          assignment_status: nil,
+        },
+        user_ids:,
+      )
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Assign: failed to publish the unassignment")
+    end
+  end
 
   def invite_user(user)
     return if topic.all_allowed_users.exists?(id: user.id)

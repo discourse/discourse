@@ -272,6 +272,16 @@ class Post < ActiveRecord::Base
   end
 
   def publish_change_to_clients!(type, opts = {})
+    if (type == :created || type == :revised) && DB.transaction_open?
+      DB.after_commit do
+        posts = type == :revised ? Post.with_deleted : Post.all
+        posts.find_by(id:)&.publish_change_to_clients!(type, opts)
+      rescue StandardError => error
+        Discourse.warn_exception(error, message: "Failed to publish a committed post change")
+      end
+      return
+    end
+
     # special failsafe for posts missing topics consistency checks should fix,
     # but message is safe to skip
     return unless topic

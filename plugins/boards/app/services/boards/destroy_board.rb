@@ -13,9 +13,11 @@ module Boards
 
     model :board
     policy :can_destroy
-    step :publish_update
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_destroy
+      step :publish_update
       step :destroy
       step :create_history
     end
@@ -28,6 +30,10 @@ module Boards
 
     def can_destroy(guardian:, board:)
       guardian.can_destroy_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def publish_update(board:, params:)

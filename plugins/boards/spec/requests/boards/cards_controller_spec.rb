@@ -39,6 +39,17 @@ RSpec.describe Boards::Api::CardsController do
     read_group.add(reader)
   end
 
+  shared_context "with a destination category hidden from the administrator" do
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:topic) { Fabricate(:topic_with_op, category:) }
+    fab!(:destination) { Fabricate(:boards_column, board:, move_to_category: private_category) }
+
+    before do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      sign_in(admin)
+    end
+  end
+
   describe "#show" do
     fab!(:card) { Fabricate(:boards_card, board:, column: col_todo, notes: "Some **bold** notes") }
 
@@ -112,6 +123,46 @@ RSpec.describe Boards::Api::CardsController do
   end
 
   describe "POST /boards/api/boards/:board_id/cards" do
+    it "honors the position anchor when creating a topic card" do
+      first_card = Fabricate(:boards_card, board:, column: col_todo, position: 0)
+      last_card = Fabricate(:boards_card, board:, column: col_todo, position: 100)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+               after_card_id: first_card.id,
+             },
+           }
+
+      expect(response.status).to eq(201)
+      expect(col_todo.cards.order(:position).ids).to eq(
+        [first_card.id, response.parsed_body.dig("card", "id"), last_card.id],
+      )
+    end
+
+    context "when placement would hide the topic from the administrator" do
+      include_context "with a destination category hidden from the administrator"
+
+      it "returns 404 and rolls back the topic and card changes" do
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: destination.id,
+                 topic_id: topic.id,
+               },
+             }
+
+        aggregate_failures do
+          expect(response.status).to eq(404)
+          expect(topic.reload.category).to eq(category)
+          expect(board.cards.where(topic:)).to be_empty
+        end
+      end
+    end
+
     it "creates a floater card" do
       sign_in(writer)
 
@@ -463,6 +514,39 @@ RSpec.describe Boards::Api::CardsController do
       expect(created_card).to be_present
     end
 
+    it "creates one topic card and one history entry when an insert races in the same column" do
+      inserted_competitor = false
+      allow(Boards::CardOrdering).to receive(
+        :append_to_column!,
+      ).and_wrap_original do |original, card, column|
+        unless inserted_competitor
+          Fabricate(:boards_topic_card, board:, column:, topic:, position: 0)
+          inserted_competitor = true
+        end
+
+        original.call(card, column)
+      end
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+             },
+           }
+
+      expect(inserted_competitor).to be(true)
+      expect(response.status).to eq(201)
+      card_id = response.parsed_body.dig("card", "id")
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card_id, column: col_todo),
+      )
+      expect(Boards::CardHistory.where(board:)).to contain_exactly(
+        have_attributes(card_id:, action: "card_created", acting_user: admin),
+      )
+    end
+
     it "returns 404 when topic does not exist" do
       sign_in(writer)
 
@@ -683,6 +767,35 @@ RSpec.describe Boards::Api::CardsController do
       expect(mismatched_topic.tags.map(&:name)).to include("create-ford")
     end
 
+    it "applies the selected category and its required tag together when adding a topic" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.create_topic_allowed_groups = write_group.id
+      SiteSetting.edit_post_allowed_groups = write_group.id
+      SiteSetting.tag_topic_allowed_groups = write_group.id
+      target_category =
+        Fabricate(:category, minimum_required_tags: 1, allowed_tags: [urgent_tag.name])
+      topic = Fabricate(:topic_with_op, category:, user: writer)
+      board.update!(category_ids: [target_category.id], tag_ids: [urgent_tag.id])
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+             },
+             constraint_fix: {
+               category_id: target_category.id,
+               tag_names: [urgent_tag.name],
+             },
+           }
+
+      expect(response.status).to eq(201)
+      expect(col_todo.cards.sole.topic).to eq(topic)
+      expect(topic.reload.category).to eq(target_category)
+      expect(topic.tags).to contain_exactly(urgent_tag)
+    end
+
     it "rejects constraint_fix when creating a card without topic edit access" do
       SiteSetting.tagging_enabled = true
       allow(Boards::TopicSync).to receive(:sync_topic)
@@ -751,6 +864,30 @@ RSpec.describe Boards::Api::CardsController do
   end
 
   describe "PUT /boards/api/boards/:board_id/cards/:id" do
+    context "when placement would hide the topic from the administrator" do
+      include_context "with a destination category hidden from the administrator"
+
+      fab!(:source_card) { Fabricate(:boards_topic_card, board:, column: col_todo, topic:) }
+
+      it "returns 404 and keeps the existing card in its source column" do
+        put "/boards/api/boards/#{board.id}/cards/#{source_card.id}.json",
+            params: {
+              card: {
+                column_id: destination.id,
+              },
+            }
+
+        aggregate_failures do
+          expect(response.status).to eq(404)
+          expect(topic.reload.category).to eq(category)
+          expect(board.cards.where(topic:)).to contain_exactly(
+            have_attributes(id: source_card.id, column: col_todo),
+          )
+          expect(Boards::CardHistory.where(card: source_card)).to be_empty
+        end
+      end
+    end
+
     it "moves a floater card between columns" do
       card =
         board.cards.create!(
@@ -1972,6 +2109,34 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
       expect(card.reload.column_id).to eq(col_ford.id)
       expect(car_topic.reload.tags.map(&:name)).to include("ford")
+    end
+
+    it "applies the selected category and its required tag together when moving a card" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.create_topic_allowed_groups = write_group.id
+      SiteSetting.edit_post_allowed_groups = write_group.id
+      SiteSetting.tag_topic_allowed_groups = write_group.id
+      car_category.update!(minimum_required_tags: 1, allowed_tags: [ford_tag.name])
+      boat_topic = Fabricate(:topic_with_op, category: boat_category, user: writer)
+      card = Fabricate(:boards_topic_card, board:, column: col_recent, topic: boat_topic)
+      board.update!(category_ids: [car_category.id], tag_ids: [ford_tag.id])
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              column_id: col_todo.id,
+            },
+            constraint_fix: {
+              category_id: car_category.id,
+              tag_names: [ford_tag.name],
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(col_todo.cards.sole).to eq(card)
+      expect(boat_topic.reload.category).to eq(car_category)
+      expect(boat_topic.tags).to contain_exactly(ford_tag)
     end
 
     it "rejects tag fix without topic edit access" do

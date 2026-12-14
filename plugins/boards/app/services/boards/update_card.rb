@@ -10,7 +10,7 @@ module Boards
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
-      attribute :check_column_retention, :boolean, default: true
+      attribute :verify_topic_placement, :boolean, default: true
     end
 
     params do
@@ -31,16 +31,19 @@ module Boards
 
     model :board
     policy :can_write
-    model :card
-    policy :can_see_card_topic
-    policy :notes_within_length_limit
-    model :column
-    step :capture_original_state
 
     transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :card
+      policy :can_see_card_topic
+      policy :notes_within_length_limit
+      model :column
+      step :capture_original_state
       step :resolve_promotion
       step :update_attributes
       step :place_and_save
+      step :prune_destination
       step :log_history
     end
 
@@ -52,6 +55,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_card(board:, params:)
@@ -88,18 +95,17 @@ module Boards
 
       topic = Topic.find_by(id: params.topic_id)
       raise Discourse::NotFound if topic.nil?
-      raise Discourse::InvalidAccess.new unless guardian.can_see?(topic)
+      raise Discourse::InvalidAccess.new unless guardian.can_discover_topic?(topic)
       if Category.exists?(topic_id: topic.id)
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
       end
 
-      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      repair =
+        ConstraintFixer.resolve(options.constraint_fix.presence || context[:constraint_fix], board:)
+      category_id = options.topic_category_id || repair[:category_id]
+      tag_ids_to_add = options.topic_tag_ids_to_add | repair[:tag_ids_to_add]
 
-      if constraint_fix.present?
-        ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
-      end
-
-      unless board.topic_will_match_after_mutation?(topic, column)
+      unless board.topic_will_match_after_mutation?(topic, column, category_id:, tag_ids_to_add:)
         raise Discourse::InvalidParameters.new(
                 I18n.t("boards.errors.topic_does_not_match_constraints"),
               )
@@ -107,6 +113,8 @@ module Boards
 
       card_assignee = card.assigned_to
       validate_assignment_carry_over!(card_assignee, column, guardian)
+      TopicMutator.apply!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+      TopicMutator.ensure_placement!(topic:, column:, guardian:)
 
       existing = board.cards.find_by(topic_id: topic.id, column_id: column.id)
       if existing
@@ -114,26 +122,21 @@ module Boards
           card,
           existing,
           column,
-          params,
           guardian,
           options:,
+          after_card_id: params.after_card_id,
         )
-        context[:promoted] = true
-        assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
-        return
+      else
+        card.topic_id = topic.id
+        card.title = nil
+        card.inline_onebox_data = nil
+        card.notes = nil
+        card.tag_ids = []
+        card.assigned_to_id = nil
+        card.assigned_to_type = nil
+        card.updated_by_id = guardian.user.id
       end
 
-      TopicMutator.apply!(topic:, column:, guardian:)
-      TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
-
-      card.topic_id = topic.id
-      card.title = nil
-      card.inline_onebox_data = nil
-      card.notes = nil
-      card.tag_ids = []
-      card.assigned_to_id = nil
-      card.assigned_to_type = nil
-      card.updated_by_id = guardian.user.id
       assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
       context[:promoted] = true
     end
@@ -192,17 +195,19 @@ module Boards
         column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
         if column_changed_for_topic_card
-          constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
-
-          if constraint_fix.present?
-            ConstraintFixer.apply!(fix: constraint_fix, board:, topic: card.topic, guardian:)
-          end
+          repair =
+            ConstraintFixer.resolve(
+              options.constraint_fix.presence || context[:constraint_fix],
+              board:,
+            )
+          category_id = options.topic_category_id || repair[:category_id]
+          tag_ids_to_add = options.topic_tag_ids_to_add | repair[:tag_ids_to_add]
 
           unless board.topic_will_match_after_mutation?(
                    card.topic,
                    column,
-                   category_id: options.topic_category_id,
-                   tag_ids_to_add: options.topic_tag_ids_to_add,
+                   category_id:,
+                   tag_ids_to_add:,
                  )
             raise Discourse::InvalidParameters.new(
                     I18n.t("boards.errors.topic_does_not_match_constraints"),
@@ -227,12 +232,12 @@ module Boards
             topic: card.topic,
             column:,
             guardian:,
-            category_id: options.topic_category_id,
-            tag_ids_to_add: options.topic_tag_ids_to_add,
+            category_id:,
+            tag_ids_to_add:,
             enforce_assignment: options.enforce_column_mutations,
           )
-          if options.check_column_retention
-            TopicSync.ensure_topic_retained_in_tagged_column!(topic: card.topic, column:)
+          if options.verify_topic_placement
+            TopicMutator.ensure_placement!(topic: card.topic, column:, guardian:)
           end
         end
 
@@ -257,12 +262,19 @@ module Boards
           card,
           existing,
           column,
-          params,
           guardian,
           options:,
+          after_card_id: params.after_card_id,
         )
       else
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.topic_already_in_column"))
+      end
+    end
+
+    def prune_destination(card:, column:, options:)
+      if options.verify_topic_placement && card.topic? &&
+           (context[:promoted] || context[:column_changed])
+        TopicSync.prune_tagged_column(column)
       end
     end
 
@@ -292,7 +304,7 @@ module Boards
       end
     end
 
-    def adopt_existing_topic_card!(floater, existing, column, params, guardian, options:)
+    def adopt_existing_topic_card!(floater, existing, column, guardian, options:, after_card_id:)
       floater.reload if floater.changed?
       floater_id = floater.id
 
@@ -303,16 +315,7 @@ module Boards
         existing = existing.lock!
         context[:original_column_id] = existing.column_id
         existing.updated_by_id = guardian.user.id
-        topic = existing.topic || Topic.find_by(id: params.topic_id)
-        raise Discourse::NotFound if topic.nil?
-        TopicMutator.apply!(topic:, column:, guardian:)
-        TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
-        CardOrdering.place_card!(
-          existing,
-          column:,
-          after_card_id: params.after_card_id,
-          position_first:,
-        )
+        CardOrdering.place_card!(existing, column:, after_card_id:, position_first:)
         existing.save!
         floater.destroy!
       end

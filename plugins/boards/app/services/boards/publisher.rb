@@ -4,6 +4,23 @@ module Boards
   module Publisher
     CHANNEL_PREFIX = "/boards"
 
+    def self.after_commit
+      ActiveRecord.after_all_transactions_commit do
+        yield
+      rescue StandardError => error
+        Discourse.warn_exception(error, message: "Boards: failed to publish an update")
+      end
+    end
+
+    def self.after_card_commit(card)
+      card_id = card.id
+      column_id = card.column_id
+      after_commit do
+        committed_card = Card.find_by(id: card_id, column_id:)
+        yield committed_card if committed_card
+      end
+    end
+
     def self.publish_card_created!(board, card_payload, client_id:)
       publish_card_event!(board, "card_created", card_payload, client_id:)
     end
@@ -21,6 +38,7 @@ module Boards
           board,
           card_payload.merge(old_column_id:),
           acting_user,
+          continue_on_error: true,
         )
       end
       publish_card_event!(board, "card_moved", card_payload, client_id:)
@@ -61,7 +79,7 @@ module Boards
       data = { reload_topic: true, client_id: }
       data[:refresh_stream] = true if refresh_stream
 
-      MessageBus.publish("/topic/#{topic.id}", data, topic.secure_audience_publish_messages)
+      publish_message("/topic/#{topic.id}", data, topic.secure_audience_publish_messages)
     end
 
     def self.publish_card_event!(board, type, card_payload, client_id:)
@@ -89,8 +107,15 @@ module Boards
         opts[:user_ids] = user_ids if user_ids.present?
       end
 
-      MessageBus.publish("#{CHANNEL_PREFIX}/#{board.id}", data, opts)
+      publish_message("#{CHANNEL_PREFIX}/#{board.id}", data, opts)
     end
     private_class_method :publish!
+
+    def self.publish_message(channel, data, options)
+      MessageBus.publish(channel, data, options)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Boards: failed to publish an update")
+    end
+    private_class_method :publish_message
   end
 end

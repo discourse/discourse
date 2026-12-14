@@ -2,6 +2,12 @@
 
 module Boards
   class TopicMutator
+    def self.ensure_placement!(topic:, column:, guardian:)
+      raise Discourse::NotFound unless guardian.can_discover_topic?(topic.reload)
+
+      TopicSync.ensure_topic_retained_in_column!(topic:, column:)
+    end
+
     def self.apply!(
       topic:,
       column:,
@@ -11,15 +17,20 @@ module Boards
       enforce_assignment: false
     )
       category_id ||= column.move_to_category_id
-      return unless mutates_topic?(topic, column, category_id:, tag_ids_to_add:)
+      category_changes = category_id.present? && category_id != topic.category_id
+      assignee = assignment_change(topic, column, category_changes:, enforce_assignment:)
+      unless category_changes || assignee || status_changes?(topic, column) ||
+               tag_changes?(topic, column, tag_ids_to_add:)
+        return
+      end
 
       user = guardian.user
       raise Discourse::InvalidAccess.new unless user
       raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
 
       apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
-      move_topic_assignment(topic, column, guardian, user, enforce_assignment:)
-      move_topic_status(topic, column, guardian, user)
+      move_topic_assignment(topic, assignee, guardian, user, enforce_assignment:) if assignee
+      move_topic_status(topic, column, guardian, user) if status_changes?(topic, column)
     end
 
     def self.apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
@@ -67,18 +78,14 @@ module Boards
       end
     end
 
-    def self.mutates_topic?(topic, column, category_id:, tag_ids_to_add:)
-      return true if category_id.present? && category_id != topic.category_id
-      return true if column.move_to_status.present?
-      return true if column.move_to_assigned.present? && column.move_to_assigned != "*"
-
+    def self.tag_changes?(topic, column, tag_ids_to_add:)
       current_tag_ids = topic.tag_ids
       return false if current_tag_ids.empty? && tag_ids_to_add.empty? && column.tag_id.blank?
 
       resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
       resolved_tag_ids.sort != current_tag_ids.sort
     end
-    private_class_method :mutates_topic?
+    private_class_method :tag_changes?
 
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
       resolved_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, tag_ids_to_add:)
@@ -109,18 +116,42 @@ module Boards
     end
     private_class_method :ensure_tag_limit!
 
-    def self.move_topic_assignment(topic, column, guardian, user, enforce_assignment:)
-      return if column.move_to_assigned.blank?
-      return unless defined?(::Assigner)
+    def self.assignment_change(topic, column, category_changes:, enforce_assignment:)
+      name = column.move_to_assigned
+      return if name.blank? || name == "*" || !defined?(::Assigner)
 
-      return if column.move_to_assigned == "*"
+      assignment = topic.assignment
+      if name == "nobody"
+        if assignment || topic.posts.joins(:assignment).where(assignments: { active: true }).exists?
+          return :unassign
+        end
 
+        return
+      end
+
+      assignee = User.find_by(username_lower: name.downcase) || Group.find_by(name:)
+      if assignee.nil? && enforce_assignment
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.column_assignment_not_applied"),
+              )
+      end
+      return if !category_changes && assignment&.active? && assignment.assigned_to == assignee
+
+      assignee
+    end
+    private_class_method :assignment_change
+
+    def self.status_changes?(topic, column)
+      column.move_to_status.present? && topic.closed? != (column.move_to_status == "closed")
+    end
+    private_class_method :status_changes?
+
+    def self.move_topic_assignment(topic, assignee, guardian, user, enforce_assignment:)
       validate_assignment_permission!(topic, guardian)
 
       assigner = ::Assigner.new(topic, user)
 
-      case column.move_to_assigned
-      when "nobody"
+      if assignee == :unassign
         assigner.unassign
         topic
           .posts
@@ -128,11 +159,7 @@ module Boards
           .where(assignments: { active: true })
           .find_each { |post| ::Assigner.new(post, user).unassign }
       else
-        target = User.find_by(username_lower: column.move_to_assigned.downcase)
-        target ||= Group.find_by(name: column.move_to_assigned)
-        return unless target || enforce_assignment
-
-        result = assigner.assign(target)
+        result = assigner.assign(assignee)
         already_assigned = %i[already_assigned group_already_assigned].include?(result[:reason])
         if enforce_assignment && !result[:success] && !already_assigned
           raise Discourse::InvalidParameters.new(
@@ -143,8 +170,6 @@ module Boards
     end
 
     def self.move_topic_status(topic, column, guardian, user)
-      return if column.move_to_status.blank?
-
       enabled = column.move_to_status == "closed"
       validate_status_permission!(topic, guardian, enabled)
       topic.update_status("closed", enabled, user)

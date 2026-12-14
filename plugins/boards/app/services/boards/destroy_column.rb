@@ -15,9 +15,11 @@ module Boards
 
     model :board
     policy :can_manage
-    model :column
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_manage
+      model :column
       step :create_history
       step :destroy_column
     end
@@ -32,6 +34,10 @@ module Boards
 
     def can_manage(guardian:, board:)
       guardian.can_manage_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_column(board:, params:)

@@ -18,15 +18,18 @@ module Boards
 
     model :board
     policy :can_write
-    model :topic
-    policy :can_see_topic
-    policy :can_edit_topic
-    model :column
-    policy :topic_matches_constraints
 
     transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :topic
+      policy :can_see_topic
+      policy :can_edit_topic
+      model :column
+      policy :topic_matches_constraints
       step :apply_topic_mutations
-      only_if(:tagged_column?) { step :verify_column_retention }
+      policy :can_see_topic
+      step :verify_column_retention
       model :card, :place_topic_card
     end
 
@@ -43,12 +46,16 @@ module Boards
       guardian.can_write_board?(board)
     end
 
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
+    end
+
     def fetch_topic(params:)
       Topic.find_by(id: params.topic_id)
     end
 
     def can_see_topic(topic:, guardian:)
-      guardian.can_see?(topic)
+      guardian.can_discover_topic?(topic)
     end
 
     def can_edit_topic(topic:, guardian:)
@@ -67,13 +74,9 @@ module Boards
       TopicMutator.apply!(topic:, column:, guardian:)
     end
 
-    def tagged_column?(column:)
-      column.tag_id.present?
-    end
-
     def verify_column_retention(topic:, column:)
-      unless TopicSync.retains_topic_in_tagged_column?(topic:, column:)
-        fail!(I18n.t("boards.errors.topic_outside_column_retention_limit"))
+      unless TopicSync.retains_topic_in_column?(topic:, column:)
+        fail!(TopicSync.placement_error(column))
       end
     end
 
@@ -90,6 +93,7 @@ module Boards
         CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
       end
 
+      TopicSync.prune_tagged_column(column)
       card
     end
 

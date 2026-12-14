@@ -68,6 +68,7 @@ module Boards
           step :verify_column_tags
           step :verify_board_constraints
           step :verify_column_retention
+          step :prune_destination
         end
         step :record_placement_change
       end
@@ -90,8 +91,7 @@ module Boards
     end
 
     def lock_board(board:)
-      # Topic sync must be able to check the board's foreign key while it holds card locks.
-      board.lock!("FOR NO KEY UPDATE")
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_column(board:, params:)
@@ -188,7 +188,7 @@ module Boards
           topic_category_id: category_id,
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
           enforce_column_mutations: true,
-          check_column_retention: false,
+          verify_topic_placement: false,
         }
         result =
           if source_card
@@ -261,8 +261,14 @@ module Boards
     end
 
     def verify_column_retention(topic:, column:)
-      if column.tag_id.present? && !TopicSync.retains_topic_in_tagged_column?(topic:, column:)
-        fail!(I18n.t("boards.errors.topic_outside_column_retention_limit"))
+      unless TopicSync.retains_topic_in_column?(topic:, column:)
+        fail!(TopicSync.placement_error(column))
+      end
+    end
+
+    def prune_destination(card:, column:, source_card:)
+      if source_card.blank? || source_card.column_id != card.column_id
+        TopicSync.prune_tagged_column(column)
       end
     end
 
@@ -296,20 +302,20 @@ module Boards
     end
 
     def publish_card_created(board:, card:)
-      ActiveRecord.after_all_transactions_commit do
+      Publisher.after_card_commit(card) do |committed_card|
         Publisher.publish_card_created!(
           board,
-          CardSerializer.new(card, root: false).as_json,
+          CardSerializer.new(committed_card, root: false).as_json,
           client_id: nil,
         )
       end
     end
 
     def publish_card_moved(board:, card:, source_card:, guardian:)
-      ActiveRecord.after_all_transactions_commit do
+      Publisher.after_card_commit(card) do |committed_card|
         Publisher.publish_card_moved!(
           board,
-          CardSerializer.new(card, root: false).as_json,
+          CardSerializer.new(committed_card, root: false).as_json,
           source_card.column_id,
           acting_user: guardian.user,
           client_id: nil,
@@ -318,18 +324,25 @@ module Boards
     end
 
     def publish_card_updated(board:, card:)
-      ActiveRecord.after_all_transactions_commit do
+      Publisher.after_card_commit(card) do |committed_card|
         Publisher.publish_card_updated!(
           board,
-          CardSerializer.new(card, root: false).as_json,
+          CardSerializer.new(committed_card, root: false).as_json,
           client_id: nil,
         )
       end
     end
 
     def publish_topic_memberships_changed(topic:)
-      ActiveRecord.after_all_transactions_commit do
-        Publisher.publish_topic_memberships_changed!(topic, client_id: nil, refresh_stream: true)
+      Publisher.after_commit do
+        committed_topic = Topic.find_by(id: topic.id)
+        if committed_topic
+          Publisher.publish_topic_memberships_changed!(
+            committed_topic,
+            client_id: nil,
+            refresh_stream: true,
+          )
+        end
       end
     end
   end

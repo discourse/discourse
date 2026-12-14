@@ -169,7 +169,12 @@ RSpec.describe Boards::Publisher do
       expect(messages.first.data[:card]).to eq(card_data)
       expect(events).to contain_exactly(
         event_name: :boards_card_moved,
-        params: [board, card_data.merge(old_column_id: old_column.id), admin],
+        params: [
+          board,
+          card_data.merge(old_column_id: old_column.id),
+          admin,
+          { continue_on_error: true },
+        ],
       )
     end
 

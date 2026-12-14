@@ -34,7 +34,6 @@ module Boards
       sibling_tag_ids = column.tag_id.blank? ? column.board.columns.filter_map(&:tag_id) : []
 
       categories.each do |category|
-        column_tag_ids = ColumnTagResolver.resolve_topic_tag_ids(topic:, column:, category:)
         allowed_tags =
           if tags_needed.present?
             DiscourseTagging.filter_allowed_tags(
@@ -42,7 +41,6 @@ module Boards
               for_topic: true,
               category:,
               only_tag_names: tags_needed,
-              selected_tag_ids: column_tag_ids,
               exclude_synonyms: true,
             ).sort_by(&:name)
           else
@@ -51,16 +49,12 @@ module Boards
         allowed_tags.unshift(nil) if categories_needed.present?
         allowed_tags.each do |candidate|
           final_tag_ids =
-            if candidate
-              ColumnTagResolver.resolve_topic_tag_ids(
-                topic:,
-                column:,
-                category:,
-                tag_ids_to_add: [candidate.id],
-              )
-            else
-              column_tag_ids
-            end
+            ColumnTagResolver.resolve_topic_tag_ids(
+              topic:,
+              column:,
+              category:,
+              tag_ids_to_add: Array(candidate&.id),
+            )
           next if candidate && final_tag_ids.exclude?(candidate.id)
 
           submitted_tag_names = Tag.where(id: final_tag_ids).pluck(:name)
@@ -75,8 +69,10 @@ module Boards
             next if (new_tag_names - saved_tags.map(&:name)).present?
           end
 
+          placement_changes =
+            category&.id != topic.category_id || final_tag_ids.sort != current_tag_ids.sort
           parent_tag_ids =
-            if category&.id != topic.category_id || final_tag_ids.sort != current_tag_ids.sort
+            if placement_changes
               DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
             else
               []
@@ -86,9 +82,8 @@ module Boards
             next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
           end
 
-          final_tag_names = submitted_tag_names
-          if parent_tag_ids.present?
-            final_tag_names = submitted_tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
+          final_tag_names = submitted_tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
+          if placement_changes
             conflicts =
               DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
                 nil,

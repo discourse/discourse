@@ -108,27 +108,34 @@ class Assignment < ActiveRecord::Base
   end
 
   def publish_topic_assignment
-    return if !assigned_to
+    ActiveRecord.after_all_transactions_commit do
+      assignment = Assignment.active.find_by(id:)
+      topic = assignment&.topic
+      target = assignment&.target
+      assignee = assignment&.assigned_to
+      next unless topic && target && assignee
 
-    allowed_user_ids =
-      DiscourseAssign::AssignmentPermissions.assignable_user_ids(target || topic).pluck(:id)
-    return if allowed_user_ids.blank?
+      user_ids = DiscourseAssign::AssignmentPermissions.assignment_audience(target, topic:)
+      next if user_ids.empty?
 
-    serializer_class = assigned_to_user? ? BasicUserSerializer : BasicGroupSerializer
-    MessageBus.publish(
-      "/staff/topic-assignment",
-      {
-        type: "assigned",
-        topic_id: topic_id,
-        post_id: target.is_a?(Post) && target.id,
-        post_number: target.is_a?(Post) && target.post_number,
-        assigned_type: assigned_to_type,
-        assigned_to: serializer_class.new(assigned_to, scope: Guardian.new, root: false).as_json,
-        assignment_note: note,
-        assignment_status: status,
-      },
-      user_ids: allowed_user_ids,
-    )
+      serializer_class = assignee.is_a?(User) ? BasicUserSerializer : BasicGroupSerializer
+      MessageBus.publish(
+        "/staff/topic-assignment",
+        {
+          type: "assigned",
+          topic_id: topic.id,
+          post_id: target.is_a?(Post) && target.id,
+          post_number: target.is_a?(Post) && target.post_number,
+          assigned_type: assignment.assigned_to_type,
+          assigned_to: serializer_class.new(assignee, scope: Guardian.new, root: false).as_json,
+          assignment_note: assignment.note,
+          assignment_status: assignment.status,
+        },
+        user_ids:,
+      )
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Assign: failed to publish the assignment")
+    end
   end
 
   private

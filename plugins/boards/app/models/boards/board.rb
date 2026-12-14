@@ -2,6 +2,7 @@
 
 module Boards
   class Board < ActiveRecord::Base
+    CARD_CHANGE_LOCK = "FOR NO KEY UPDATE"
     include ::AclTarget
 
     ACL_PERMISSIONS = Acl::Permissions.new(:view, :edit, :manage)

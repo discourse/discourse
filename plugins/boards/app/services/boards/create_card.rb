@@ -9,7 +9,7 @@ module Boards
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
-      attribute :check_column_retention, :boolean, default: true
+      attribute :verify_topic_placement, :boolean, default: true
     end
 
     params do
@@ -30,9 +30,11 @@ module Boards
 
     model :board
     policy :can_write
-    model :column
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :column
       step :create_card
       step :create_card_history
     end
@@ -45,6 +47,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock!(Board::CARD_CHANGE_LOCK)
     end
 
     def fetch_column(board:, params:)
@@ -69,74 +75,82 @@ module Boards
     end
 
     def build_topic_card(board, column, params, guardian, options:)
-      topic = Topic.find_by(id: params.topic_id)
-      raise Discourse::NotFound if topic.nil?
-      raise Discourse::NotFound unless guardian.can_see?(topic)
-      if Category.exists?(topic_id: topic.id)
-        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
-      end
-
-      Card.transaction do
-        constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
-
-        if constraint_fix.present?
-          ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
-        end
-
-        apply_mutations = apply_column_mutations?(topic, column, guardian, options:)
-        matches_destination =
-          if apply_mutations
-            board.topic_will_match_after_mutation?(
-              topic,
-              column,
-              category_id: options.topic_category_id,
-              tag_ids_to_add: options.topic_tag_ids_to_add,
-            )
-          else
-            (!board.has_constraints? || board.topic_matches?(topic)) &&
-              TopicSync.retains_topic_in_column?(topic:, column:)
+      retries = 0
+      begin
+        Card.transaction(requires_new: true) do
+          topic = Topic.find_by(id: params.topic_id)
+          raise Discourse::NotFound unless guardian.can_discover_topic?(topic)
+          if Category.exists?(topic_id: topic.id)
+            raise Discourse::InvalidParameters.new(
+                    I18n.t("boards.errors.category_definition_topic"),
+                  )
           end
 
-        unless matches_destination
-          raise Discourse::InvalidParameters.new(
-                  I18n.t("boards.errors.topic_does_not_match_constraints"),
-                )
+          repair =
+            ConstraintFixer.resolve(
+              options.constraint_fix.presence || context[:constraint_fix],
+              board:,
+            )
+          category_id = options.topic_category_id || repair[:category_id]
+          tag_ids_to_add = options.topic_tag_ids_to_add | repair[:tag_ids_to_add]
+
+          apply_mutations =
+            apply_column_mutations?(
+              topic,
+              column,
+              guardian,
+              options:,
+              category_id:,
+              tag_ids_to_add:,
+            )
+          matches_destination =
+            if apply_mutations
+              board.topic_will_match_after_mutation?(topic, column, category_id:, tag_ids_to_add:)
+            else
+              TopicSync.retains_topic_in_column?(topic:, column:)
+            end
+
+          unless matches_destination
+            raise Discourse::InvalidParameters.new(
+                    I18n.t("boards.errors.topic_does_not_match_constraints"),
+                  )
+          end
+
+          card = board.cards.find_or_initialize_by(topic_id: topic.id, column_id: column.id)
+          card.card_type = :topic
+          card.updated_by_id = guardian.user.id
+          card.created_by_id ||= guardian.user.id
+
+          if card.new_record? && params.after_card_id.blank?
+            CardOrdering.append_to_column!(card, column)
+          else
+            CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
+          end
+
+          card.save!
+          if apply_mutations
+            apply_column_mutations!(
+              topic,
+              column,
+              guardian,
+              options:,
+              category_id:,
+              tag_ids_to_add:,
+            )
+          end
+          TopicSync.prune_tagged_column(column) if options.verify_topic_placement
+          card
         end
+      rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
+        raise unless retries.zero? && unique_topic_card_violation?(error)
 
-        card = board.cards.find_or_initialize_by(topic_id: topic.id, column_id: column.id)
-        card.card_type = :topic
-        card.updated_by_id = guardian.user.id
-        card.created_by_id ||= guardian.user.id
-
-        if card.new_record?
-          CardOrdering.append_to_column!(card, column)
-        else
-          CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
-        end
-
-        card.save!
-        apply_column_mutations!(topic, column, guardian, options:) if apply_mutations
-        card
+        retries += 1
+        retry
       end
-    rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
-      unless unique_topic_card_violation?(error) ||
-               board.cards.where(topic_id: topic.id, column_id: column.id).exists?
-        raise
-      end
-
-      card = board.cards.find_by!(topic_id: topic.id, column_id: column.id)
-      card.updated_by_id = guardian.user.id
-      card.created_by_id ||= guardian.user.id
-      CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
-      card.save!
-      if apply_column_mutations?(topic, column, guardian, options:)
-        apply_column_mutations!(topic, column, guardian, options:)
-      end
-      card
     end
 
-    def apply_column_mutations?(topic, column, guardian, options:)
-      return true if options.topic_tag_ids_to_add.present? || options.topic_category_id.present?
+    def apply_column_mutations?(topic, column, guardian, options:, category_id:, tag_ids_to_add:)
+      return true if tag_ids_to_add.present? || category_id.present?
       configured =
         column.tag_id.present? || column.move_to_category_id.present? ||
           column.move_to_assigned.present? || column.move_to_status.present?
@@ -146,13 +160,13 @@ module Boards
       configured && guardian.can_edit?(topic)
     end
 
-    def apply_column_mutations!(topic, column, guardian, options:)
+    def apply_column_mutations!(topic, column, guardian, options:, category_id:, tag_ids_to_add:)
       TopicMutator.apply!(
         topic:,
         column:,
         guardian:,
-        category_id: options.topic_category_id,
-        tag_ids_to_add: options.topic_tag_ids_to_add,
+        category_id:,
+        tag_ids_to_add:,
         enforce_assignment: options.enforce_column_mutations,
       )
       board = column.board
@@ -161,9 +175,7 @@ module Boards
                 I18n.t("boards.errors.topic_does_not_match_constraints"),
               )
       end
-      if options.check_column_retention
-        TopicSync.ensure_topic_retained_in_tagged_column!(topic:, column:)
-      end
+      TopicMutator.ensure_placement!(topic:, column:, guardian:) if options.verify_topic_placement
     end
 
     def build_floater_card(board, column, params, guardian)
