@@ -67,6 +67,13 @@ export function isPushNotificationsEnabled(user) {
   );
 }
 
+export function isPushRestorePending(user) {
+  return (
+    isPushNotificationsEnabled(user) &&
+    keyValueStore.getItem(pendingRestoreKey(user)) === "true"
+  );
+}
+
 // Some browsers issue endpoints on the reserved .invalid TLD, which can never
 // receive a push and which the server ignores.
 function isRevoked(subscription) {
@@ -171,35 +178,38 @@ export function register(user, applicationServerKey) {
   );
 }
 
-export function subscribe(callback, applicationServerKey) {
+export async function subscribe(callback, applicationServerKey, user) {
   if (!isPushNotificationsSupported()) {
     return;
   }
 
-  return navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
-    return serviceWorkerRegistration.pushManager
-      .subscribe(pushSubscriptionOptions(applicationServerKey))
-      .then(async (subscription) => {
-        if (isRevoked(subscription)) {
-          await subscription.unsubscribe();
-          return false;
-        }
+  try {
+    const { pushManager } = await navigator.serviceWorker.ready;
+    const subscription = await pushManager.subscribe(
+      pushSubscriptionOptions(applicationServerKey)
+    );
+    if (isRevoked(subscription)) {
+      await subscription.unsubscribe();
+      return false;
+    }
 
-        const { opt_in_id: optInId } = await sendSubscriptionToServer(
-          subscription,
-          true
-        );
-        if (callback) {
-          callback(optInId);
-        }
-        return true;
-      })
-      .catch((e) => {
-        // eslint-disable-next-line no-console
-        console.error(e);
-        return false;
-      });
-  });
+    const { opt_in_id: optInId } = await sendSubscriptionToServer(
+      subscription,
+      true
+    ).catch(async (error) => {
+      // The server may have committed the first opt-in before the response was lost.
+      if (user && !isPushNotificationsEnabled(user)) {
+        await subscription.unsubscribe();
+      }
+      throw error;
+    });
+    callback?.(optInId);
+    return true;
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error(error);
+    return false;
+  }
 }
 
 export async function getCurrentPushSubscription() {

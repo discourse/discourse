@@ -11,6 +11,7 @@ import {
   consentPromptDismissedKey,
   isPushNotificationsEnabled,
   isPushNotificationsSupported,
+  isPushRestorePending,
   keyValueStore as pushNotificationKeyValueStore,
   optInKey,
   pendingRestoreKey,
@@ -138,10 +139,7 @@ export default class DesktopNotificationsService extends Service {
 
   shouldShowBrowserAlerts(user) {
     if (isPushNotificationsEnabled(user)) {
-      return (
-        pushNotificationKeyValueStore.getItem(pendingRestoreKey(user)) ===
-        "true"
-      );
+      return isPushRestorePending(user);
     }
     return keyValueStore.getItem("notifications-disabled") !== DISABLED;
   }
@@ -172,7 +170,11 @@ export default class DesktopNotificationsService extends Service {
   @action
   async disable() {
     const choice = this.#storedPushChoice;
-    if (choice == null ? this.isEnabledPush : choice === SUBSCRIBED) {
+    // A first opt-in may have reached the server without a local confirmation.
+    if (
+      this.isPushNotificationsPreferred ||
+      (choice == null ? this.isEnabledPush : choice === SUBSCRIBED)
+    ) {
       const key = optInKey(this.currentUser);
       const optInId =
         choice == null
@@ -221,16 +223,20 @@ export default class DesktopNotificationsService extends Service {
   @action
   async enable() {
     if (this.isPushNotificationsPreferred) {
-      const subscribed = await subscribePushNotification((optInId) => {
-        this.#optInId = optInId;
-        if (optInId) {
-          pushNotificationKeyValueStore.setItem(
-            optInKey(this.currentUser),
-            optInId
-          );
-        }
-        this.setIsEnabledPush(true);
-      }, this.siteSettings.vapid_public_key_bytes);
+      const subscribed = await subscribePushNotification(
+        (optInId) => {
+          this.#optInId = optInId;
+          if (optInId) {
+            pushNotificationKeyValueStore.setItem(
+              optInKey(this.currentUser),
+              optInId
+            );
+          }
+          this.setIsEnabledPush(true);
+        },
+        this.siteSettings.vapid_public_key_bytes,
+        this.isSubscribed ? null : this.currentUser
+      );
 
       if (!subscribed) {
         this.toasts.error({

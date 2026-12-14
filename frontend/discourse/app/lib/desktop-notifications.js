@@ -2,6 +2,7 @@ import { Promise } from "rsvp";
 import { getAbsoluteURL, withoutPrefix } from "discourse/lib/get-url";
 import KeyValueStore from "discourse/lib/key-value-store";
 import discourseLater from "discourse/lib/later";
+import { isPushRestorePending } from "discourse/lib/push-notifications";
 import DiscourseURL from "discourse/lib/url";
 import { formatUsername } from "discourse/lib/utilities";
 import Site from "discourse/models/site";
@@ -180,12 +181,19 @@ async function onNotification(data, siteSettings, user, appEvents) {
       notificationTitle,
       options,
       data.post_url,
-      appEvents
+      appEvents,
+      user
     );
   }
 }
 
-export async function showDesktopNotification(title, options, url, appEvents) {
+export async function showDesktopNotification(
+  title,
+  options,
+  url,
+  appEvents,
+  user
+) {
   let notification;
   try {
     notification = new Notification(title, options);
@@ -196,6 +204,13 @@ export async function showDesktopNotification(title, options, url, appEvents) {
     }
 
     const registration = await navigator.serviceWorker.ready;
+    if (
+      !isPushRestorePending(user) ||
+      user !== User.current() ||
+      user.isInDoNotDisturb()
+    ) {
+      return;
+    }
     return registration.showNotification(title, {
       ...options,
       data: { url: withoutPrefix(url || "/"), baseUrl: getAbsoluteURL("") },

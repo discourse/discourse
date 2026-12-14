@@ -324,41 +324,89 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     assert.false(service.isEnabledPush, "the toggle turns off");
   });
 
-  test("a conflict refreshes the ID for a separate explicit retry", async function (assert) {
-    sinon.stub(Notification, "permission").get(() => "granted");
-    sinon
-      .stub(navigator.serviceWorker, "controller")
-      .get(() => ({ state: "activated" }));
-    const subscription = { unsubscribe: sinon.stub().resolves(true) };
-    const pushManager = {
-      getSubscription: sinon.stub().resolves(subscription),
-    };
-    sinon
-      .stub(navigator.serviceWorker, "ready")
-      .get(() => Promise.resolve({ pushManager }));
-    const service = this.owner.lookup("service:desktop-notifications");
-    keyValueStore.setItem(optInKey(this.user), "previous");
-    const attempts = [];
-    pretender.post("/push_notifications/unsubscribe", (request) => {
-      attempts.push(parsePostData(request.requestBody).opt_in_id);
-      return attempts.length === 1
-        ? response(409, { opt_in_id: "current" })
-        : response(204);
-    });
+  for (const priorId of [undefined, "previous"]) {
+    test(`a conflict refreshes a ${priorId ? "stale" : "missing"} ID for an explicit retry`, async function (assert) {
+      sinon.stub(Notification, "permission").get(() => "granted");
+      sinon
+        .stub(navigator.serviceWorker, "controller")
+        .get(() => ({ state: "activated" }));
+      const subscription = { unsubscribe: sinon.stub().resolves(true) };
+      const pushManager = {
+        getSubscription: sinon.stub().resolves(subscription),
+      };
+      sinon
+        .stub(navigator.serviceWorker, "ready")
+        .get(() => Promise.resolve({ pushManager }));
+      const service = this.owner.lookup("service:desktop-notifications");
+      service.siteSettings.enable_desktop_push_notifications = true;
+      if (priorId) {
+        keyValueStore.setItem(optInKey(this.user), priorId);
+      } else {
+        keyValueStore.remove(userSubscriptionKey(this.user));
+      }
+      const attempts = [];
+      pretender.post("/push_notifications/unsubscribe", (request) => {
+        attempts.push(parsePostData(request.requestBody).opt_in_id);
+        return attempts.length === 1
+          ? response(409, { opt_in_id: "current" })
+          : response(204);
+      });
 
-    assert.false(await service.disable(), "conflict leaves push on");
-    assert.deepEqual(attempts, ["previous"], "no automatic retry");
-    assert.true(
-      subscription.unsubscribe.notCalled,
-      "browser registration survives"
-    );
-    assert.true(await service.disable(), "a new opt-out succeeds");
-    assert.deepEqual(
-      attempts,
-      ["previous", "current"],
-      "retry uses the confirmed ID"
-    );
-  });
+      assert.false(await service.disable(), "conflict leaves push on");
+      assert.deepEqual(attempts, [priorId], "no automatic retry");
+      assert.true(
+        subscription.unsubscribe.notCalled,
+        "browser registration survives"
+      );
+      assert.true(await service.disable(), "a new opt-out succeeds");
+      assert.deepEqual(
+        attempts,
+        [priorId, "current"],
+        "retry uses the confirmed ID"
+      );
+      assert.true(
+        subscription.unsubscribe.calledOnce,
+        "the current browser endpoint is removed"
+      );
+    });
+  }
+
+  for (const previouslySubscribed of [false, true]) {
+    test(`lost enable response with a ${previouslySubscribed ? "confirmed" : "first"} opt-in`, async function (assert) {
+      if (!previouslySubscribed) {
+        keyValueStore.remove(userSubscriptionKey(this.user));
+      }
+      sinon.stub(Notification, "permission").get(() => "granted");
+      sinon
+        .stub(navigator.serviceWorker, "controller")
+        .get(() => ({ state: "activated" }));
+      const subscription = {
+        toJSON: () => ({ endpoint: "live" }),
+        unsubscribe: sinon.stub().resolves(true),
+      };
+      const pushManager = { subscribe: sinon.stub().resolves(subscription) };
+      sinon
+        .stub(navigator.serviceWorker, "ready")
+        .get(() => Promise.resolve({ pushManager }));
+      const service = this.owner.lookup("service:desktop-notifications");
+      service.siteSettings.enable_desktop_push_notifications = true;
+      service.siteSettings.vapid_public_key_bytes = "1|2|3";
+      sinon.stub(console, "error");
+      pretender.post("/push_notifications/subscribe", () => response(502, {}));
+
+      assert.false(await service.enable(), "the server response was lost");
+      assert.strictEqual(
+        service.isSubscribed,
+        previouslySubscribed,
+        "the last confirmed choice survives"
+      );
+      assert.strictEqual(
+        subscription.unsubscribe.calledOnce,
+        !previouslySubscribed,
+        "only an unconfirmed first registration is revoked"
+      );
+    });
+  }
 
   test("worker fallback separates the site prefix from the click route", async function (assert) {
     setupURL(null, "https://example.com/forum", "/forum");
@@ -372,11 +420,39 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     sinon
       .stub(window, "Notification")
       .throws(new TypeError("Illegal constructor"));
+    const appEvents = this.owner.lookup("service:app-events");
+    keyValueStore.remove(userSubscriptionKey(this.user));
+    await showDesktopNotification(
+      "Private",
+      {},
+      "/forum/t/999",
+      appEvents,
+      this.user
+    );
+    assert.true(
+      showNotification.notCalled,
+      "permission alone never enables persistent alerts"
+    );
+    keyValueStore.setItem(userSubscriptionKey(this.user), "subscribed");
+    keyValueStore.setItem(pendingRestoreKey(this.user), "true");
+    const otherUser = { get: () => -1 };
+    await showDesktopNotification(
+      "Private",
+      {},
+      "/forum/t/999",
+      appEvents,
+      otherUser
+    );
+    assert.true(
+      showNotification.notCalled,
+      "another account cannot inherit the worker fallback"
+    );
     await showDesktopNotification(
       "Mention",
       { body: "Hello" },
       "/forum/t/123",
-      this.owner.lookup("service:app-events")
+      appEvents,
+      this.user
     );
     assert.true(
       showNotification.calledOnceWith(
