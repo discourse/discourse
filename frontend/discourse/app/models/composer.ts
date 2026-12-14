@@ -148,7 +148,7 @@ export interface ComposerOpenOptions {
   originalText?: string | null;
   originalTitle?: string | null;
   originalTags?: ComposerTags | null;
-  /** These draft keys are not the camelCase baselines read by _open. */
+  /** Drafts serialize the original values with snake_case keys. */
   original_text?: string | null;
   original_title?: string | null;
   original_tags?: ComposerTags | null;
@@ -1960,6 +1960,8 @@ export default class Composer extends RestModel {
         };
         this.setProperties({
           formSubmission: submission,
+          originalTitle: opts.original_title ?? this.originalTitle,
+          originalTags: opts.original_tags ?? this.originalTags,
           formTemplateId: submission.template_id,
           formTemplateDraft: opts.formTemplateDraft || draft,
           originalFormTemplateDraft: opts.originalFormTemplateDraft || draft,

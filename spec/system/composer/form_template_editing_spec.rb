@@ -157,6 +157,40 @@ RSpec.describe "Editable form submissions" do
     expect(Draft.where(user: user, draft_key: form_post.topic.draft_key)).to exist
   end
 
+  it "does not overwrite a concurrent topic edit when resuming a form draft" do
+    SiteSetting.tagging_enabled = true
+    tag = Fabricate(:tag)
+    submission =
+      FormTemplate::Submission.from_template(
+        form_template,
+        answers: {
+          "description" => "A sufficiently long description.",
+        },
+      )
+    form_post =
+      Fabricate(:post, user:, post_number: 1, raw: submission.render, form_data: submission.to_h)
+    topic = form_post.topic
+    topic_page.visit_topic(topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    find("input[name='seats']").fill_in(with: "12")
+    composer.close
+    expect(composer).to be_closed
+
+    PostRevisor.new(form_post).revise!(
+      Fabricate(:admin),
+      { title: "A title changed by another editor", tags: [tag.name] },
+      force_new_version: true,
+    )
+    expect(topic.reload.tags).to contain_exactly(tag)
+    drafts_page.visit(user)
+    find(".post-list-item .resume-draft").click
+    expect(page).to have_field("seats", with: "12")
+    composer.submit
+    expect(page).to have_text(I18n.t("edit_conflict"))
+    expect(topic.reload.title).to eq("A title changed by another editor")
+    expect(topic.tags).to contain_exactly(tag)
+  end
+
   it "saves the chooser and its topic tag together" do
     SiteSetting.tagging_enabled = true
     tag = Fabricate(:tag, name: "strategy")
