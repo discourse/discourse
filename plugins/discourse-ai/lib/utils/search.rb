@@ -131,18 +131,24 @@ module DiscourseAi
         else
           if SiteSetting.tagging_enabled
             if metadata_guardian
-              pm_tag_ids = Set.new
+              pm_tag_ids = {}
               tags =
                 posts.flat_map do |post|
                   topic = post.topic
                   next [] unless metadata_guardian.can_see_tags?(topic)
 
                   candidates = topic.tags.to_a
-                  pm_tag_ids.merge(candidates.map(&:id)) if topic.private_message?
+                  pm_tag_ids[topic.id] = candidates.map(&:id) if topic.private_message?
                   candidates
                 end
               visible_ids = DiscourseTagging.visible_tag_ids(tags, metadata_guardian)
-              yield visible_ids, pm_tag_ids.intersect?(visible_ids) if block_given?
+              if block_given?
+                pm_topic_ids =
+                  pm_tag_ids.filter_map do |topic_id, ids|
+                    topic_id if ids.any? { |id| visible_ids.include?(id) }
+                  end
+                yield visible_ids, pm_topic_ids
+              end
               hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
             else
               hidden_tags = DiscourseTagging.hidden_tag_names

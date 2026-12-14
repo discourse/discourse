@@ -34,7 +34,8 @@ module DiscourseAi
             parent_category_id: "parent_category_id",
           }
 
-          categories = Category.secured(forum_guardian)
+          guardian = forum_guardian
+          categories = Category.secured(guardian)
           rows = categories.limit(100).pluck(*columns.keys)
           parent_ids = rows.filter_map(&:last).uniq
           if parent_ids.present?
@@ -42,6 +43,11 @@ module DiscourseAi
             rows.each { |row| row[-1] = nil if visible_parents.exclude?(row.last) }
           end
 
+          if guardian.authenticated? && read_snapshot
+            read_snapshot.record_forum_reads(
+              category_ids: rows.flat_map { |row| row.last(2) }.compact,
+            )
+          end
           @last_count = rows.length
 
           { rows: rows, column_names: columns.values }

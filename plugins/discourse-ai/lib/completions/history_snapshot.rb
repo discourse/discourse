@@ -4,6 +4,7 @@ module DiscourseAi
   module Completions
     class HistorySnapshot
       VERSION = 2
+      FORUM_IDS = %w[tag_ids pm_topic_ids category_ids].freeze
 
       def self.post(post, guardian:, bot_usernames:, capture_metadata: true)
         new(:post, post, guardian, bot_usernames, capture_metadata: capture_metadata)
@@ -19,8 +20,8 @@ module DiscourseAi
         @thread_id = source.thread_id if kind == :chat
         @guardian = guardian
         @bots = bots
-        @history_tag_ids = Set.new
-        @tag_visibility = {}
+        @history_reads = {}
+        @visibility = FORUM_IDS.index_with { {} }
         @metadata = metadata_for(source.id) if capture_metadata
         @evidence_scope = {
           "user_id" => @guardian.user&.id,
@@ -30,10 +31,7 @@ module DiscourseAi
 
       def metadata
         @metadata ||= metadata_for(@source.id)
-        return @metadata if @history_tag_ids.empty?
-        result = @metadata.merge("tag_ids" => @history_tag_ids.to_a)
-        result["pm_tags"] = true if @history_pm_tags
-        result
+        @metadata.merge(history_reads)
       end
 
       def verify!
@@ -53,14 +51,16 @@ module DiscourseAi
         key = metadata.to_json
         return @checkpoint_validations[key] if @checkpoint_validations.key?(key)
         valid = matches_metadata?(metadata, metadata_for(metadata["source_id"]))
-        remember_tags(metadata) if valid
+        remember_reads(metadata) if valid
         @checkpoint_validations[key] = valid
       rescue ContextPreparation::Error
         false
       end
 
-      def evidence_scope
-        @evidence_scope
+      attr_reader :evidence_scope
+
+      def compressed_evidence_scope(scope = evidence_scope)
+        scope.merge(history_reads) { |_, current, previous| current | previous }
       end
 
       def record_forum_reader(user_id)
@@ -68,21 +68,23 @@ module DiscourseAi
         @evidence_scope["forum_reader_id"] = user_id if user_id != @evidence_scope["user_id"]
       end
 
-      def record_tag_ids(ids, pm_tags: false)
-        return if ids.empty?
-        @evidence_scope["pm_tags"] = true if pm_tags
-        @evidence_scope["tag_ids"] = Array(@evidence_scope["tag_ids"]) | ids.to_a
+      def record_forum_reads(tag_ids: [], pm_topic_ids: [], category_ids: [])
+        add_ids(@evidence_scope, "tag_ids", tag_ids)
+        add_ids(@evidence_scope, "pm_topic_ids", pm_topic_ids)
+        add_ids(@evidence_scope, "category_ids", category_ids)
       end
 
-      def preload_tag_visibility(prompts)
-        ids =
-          prompts.compact.flat_map do |entries|
-            entries.flat_map do |entry|
-              [entry[6], entry[7]].filter_map { |scope| scope["tag_ids"] if scope.is_a?(Hash) }
-                .flatten
+      def preload_forum_visibility(prompts)
+        ids = FORUM_IDS.index_with { Set.new }
+        prompts.compact.each do |entries|
+          entries.each do |entry|
+            [entry[6], entry[7]].each do |scope|
+              next unless scope.is_a?(Hash)
+              ids.each { |key, set| set.merge(scope[key]) if scope[key].is_a?(Array) }
             end
           end
-        load_tag_visibility(ids)
+        end
+        ids.each { |key, values| load_visibility(key, values) }
       end
 
       def authorized_evidence?(entries, requester_id: nil)
@@ -95,7 +97,7 @@ module DiscourseAi
           next legacy_allowed unless entry[7]
           next false unless permitted_evidence_scope?(entry[7])
 
-          remember_tags(entry[7])
+          remember_reads(entry[7])
           true
         end
       end
@@ -116,17 +118,14 @@ module DiscourseAi
               entry[0].to_s.start_with?(PromptMessagesBuilder::COMPRESSED_CONTEXT_PREFIX)
           end
         verify!
-        raw_context.each { |entry| entry[7] = evidence_scope }
+        # a checkpoint can retain verbatim tool results alongside its summary
+        scope = checkpoint ? compressed_evidence_scope : evidence_scope
+        raw_context.each { |entry| entry[7] = scope }
         return unless checkpoint
 
-        # a summary can include tags from earlier turns as well as this one
         checkpoint[6] = (checkpoint[6] || metadata).merge(
-          evidence_scope.slice("forum_reader_id", "pm_tags"),
+          scope.slice(*FORUM_IDS, "forum_reader_id", "pm_tags"),
         )
-        checkpoint[6]["pm_tags"] = true if @history_pm_tags
-        ids =
-          @history_tag_ids.to_a | Array(evidence_scope["tag_ids"]) | Array(checkpoint[6]["tag_ids"])
-        checkpoint[6] = checkpoint[6].merge("tag_ids" => ids) if ids.present?
       end
 
       def covered_position(checkpoint_metadata)
@@ -169,28 +168,49 @@ module DiscourseAi
         end
       end
 
-      def load_tag_visibility(ids)
-        missing = ids.uniq.reject { |id| @tag_visibility.key?(id) }
-        return if missing.empty?
-
-        visible = Tag.visible(@guardian).where(id: missing).pluck(:id).to_set
-        missing.each { |id| @tag_visibility[id] = visible.include?(id) }
+      def add_ids(scope, key, ids)
+        scope[key] = Array(scope[key]) | ids.to_a if ids.present?
       end
 
-      def remember_tags(scope)
-        @history_tag_ids.merge(scope["tag_ids"]) if scope["tag_ids"]
-        @history_pm_tags ||= scope["pm_tags"]
+      def remember_reads(scope)
+        FORUM_IDS.each { |key| (@history_reads[key] ||= Set.new).merge(scope[key]) if scope[key] }
+        @history_reads["pm_tags"] = true if scope["pm_tags"]
+      end
+
+      def history_reads
+        @history_reads.transform_values { |value| value.is_a?(Set) ? value.to_a : value }
+      end
+
+      def load_visibility(key, ids)
+        cache = @visibility.fetch(key)
+        missing = ids.reject { |id| cache.key?(id) }
+        return if missing.empty?
+
+        relation =
+          case key
+          when "tag_ids"
+            Tag.visible(@guardian)
+          when "pm_topic_ids"
+            @guardian.visible_topic_scope(Topic.private_messages)
+          when "category_ids"
+            Category.secured(@guardian)
+          end
+        visible = relation.where(id: missing.to_a).pluck(:id).to_set
+        missing.each { |id| cache[id] = visible.include?(id) }
       end
 
       def forum_reads_permitted?(scope)
         return false if scope["forum_reader_id"] && scope["forum_reader_id"] != @guardian.user&.id
-        return false if scope["pm_tags"] && !@guardian.can_tag_pms?
+        return false if (scope["pm_tags"] || scope["pm_topic_ids"]) && !@guardian.can_tag_pms?
+        return false if scope["tag_ids"] && !SiteSetting.tagging_enabled
 
-        ids = scope["tag_ids"]
-        return true if ids.nil?
-        return false unless SiteSetting.tagging_enabled && ids.is_a?(Array)
-        load_tag_visibility(ids)
-        ids.all? { |id| @tag_visibility[id] }
+        FORUM_IDS.all? do |key|
+          ids = scope[key]
+          next true if ids.nil?
+          next false unless ids.is_a?(Array)
+          load_visibility(key, ids)
+          ids.all? { |id| @visibility[key][id] }
+        end
       end
 
       def permitted_evidence_scope?(provenance)

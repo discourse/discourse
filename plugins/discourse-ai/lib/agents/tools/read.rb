@@ -81,7 +81,10 @@ module DiscourseAi
           if guardian.can_see_tags?(topic)
             tags = topic.tags.visible(guardian).pluck(:id, :name).to_h
             if tags.present?
-              record_tag_ids(tags.keys, pm_tags: topic.private_message?)
+              read_snapshot&.record_forum_reads(
+                tag_ids: tags.keys,
+                pm_topic_ids: topic.private_message? ? [topic.id] : [],
+              )
               content << "\ntags: #{tags.values.join(", ")}\n\n"
             end
           end

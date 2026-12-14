@@ -140,7 +140,7 @@ module DiscourseAi
               max_results: max_results,
               guardian:,
               hyde: SiteSetting.ai_embeddings_semantic_search_use_hyde,
-            ) { |ids, pm_tags| record_tag_ids(ids, pm_tags:) }
+            ) { |tag_ids, pm_topic_ids| read_snapshot&.record_forum_reads(tag_ids:, pm_topic_ids:) }
 
           @last_num_results = results[:rows]&.length || 0
           make_result_urls_absolute!(results) if options[:absolute_urls]

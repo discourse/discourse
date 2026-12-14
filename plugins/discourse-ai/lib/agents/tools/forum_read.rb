@@ -10,10 +10,6 @@ module DiscourseAi
           context.history_snapshot || context.parent_history_snapshot
         end
 
-        def record_tag_ids(ids, pm_tags: false)
-          read_snapshot&.record_tag_ids(ids, pm_tags:)
-        end
-
         def forum_guardian(private_access: options[:read_private])
           if private_access && context.user&.id
             guardian = context.forum_read_guardian || context.guardian || Guardian.new(context.user)
