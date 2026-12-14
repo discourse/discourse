@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
+require "active_support/concern"
+
 module Discourse
   module RejectMultiparameterParams
     CLOSING_PAREN_BYTE = ")".ord
-    PATTERN = /\([0-9]+[if]?\)\z/
+    PATTERN = /\A[a-zA-Z0-9_-]+\([0-9]+[if]?\)\z/
+    private_constant :CLOSING_PAREN_BYTE, :PATTERN
 
     def self.contains_multiparameter_key?(root)
       return false if !(root.is_a?(Hash) || root.is_a?(Array)) || root.empty?
@@ -11,7 +14,7 @@ module Discourse
       stack = nil
       current = root
 
-      loop do
+      while current
         if current.is_a?(Hash)
           current.each do |key, value|
             return true if multiparameter_key?(key)
@@ -24,8 +27,7 @@ module Discourse
           end
         end
 
-        break if stack.nil? || stack.empty?
-        current = stack.pop
+        current = stack&.pop
       end
 
       false
@@ -41,6 +43,14 @@ module Discourse
           return false
         end
 
+      if !str.encoding.ascii_compatible?
+        begin
+          str = str.encode(Encoding::UTF_8)
+        rescue EncodingError
+          return false
+        end
+      end
+
       return false if str.getbyte(-1) != CLOSING_PAREN_BYTE
 
       PATTERN.match?(str.valid_encoding? ? str : str.b)
@@ -48,7 +58,13 @@ module Discourse
     private_class_method :multiparameter_key?
 
     module Controller
-      def process_action(*)
+      extend ActiveSupport::Concern
+
+      included { prepend_before_action :reject_multiparameter_params }
+
+      private
+
+      def reject_multiparameter_params
         if Discourse::RejectMultiparameterParams.contains_multiparameter_key?(
              request.query_parameters,
            ) ||
@@ -57,8 +73,6 @@ module Discourse
              )
           raise ActionController::BadRequest, "Multiparameter parameters are not supported"
         end
-
-        super
       end
     end
   end
