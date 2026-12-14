@@ -1,18 +1,25 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { isKeyboardVisible } from "discourse/lib/utilities";
+import type DScrollView from "./view.gts";
+
+type Axis = "x" | "y";
+type Edge = `${Axis}${"Start" | "End"}`;
+
+export type ScrollGestureTrap = boolean | Partial<Record<Axis | Edge, boolean>>;
 
 export default class GestureTrapHandler {
   @tracked xTrap = false;
   @tracked yTrap = false;
   @tracked keyboardVisible = false;
+  declare view: DScrollView;
   #isAtStart = false;
   #isAtEnd = false;
-  #startSpyElement = null;
-  #endSpyElement = null;
-  #observer = null;
+  #startSpyElement: Element | null = null;
+  #endSpyElement: Element | null = null;
+  #observer: IntersectionObserver | null = null;
 
-  constructor(view) {
+  constructor(view: DScrollView) {
     this.view = view;
   }
 
@@ -84,22 +91,22 @@ export default class GestureTrapHandler {
     }
   }
 
-  registerStartSpy(element) {
+  registerStartSpy(element: Element) {
     this.#startSpyElement = element;
     this.#observer?.observe(element);
   }
 
-  unregisterStartSpy(element) {
+  unregisterStartSpy(element: Element) {
     this.#observer?.unobserve(element);
     this.#startSpyElement = null;
   }
 
-  registerEndSpy(element) {
+  registerEndSpy(element: Element) {
     this.#endSpyElement = element;
     this.#observer?.observe(element);
   }
 
-  unregisterEndSpy(element) {
+  unregisterEndSpy(element: Element) {
     this.#observer?.unobserve(element);
     this.#endSpyElement = null;
   }
@@ -122,7 +129,7 @@ export default class GestureTrapHandler {
     this.#endSpyElement = null;
   }
 
-  #getTrapValue(edge, axis) {
+  #getTrapValue(edge: Edge, axis: Axis) {
     const trap = this.view.args.scrollGestureTrap;
     if (typeof trap === "boolean") {
       return trap;
@@ -134,7 +141,11 @@ export default class GestureTrapHandler {
     return typeof trap[edge] === "boolean" ? trap[edge] : trap[axis] === true;
   }
 
-  #handleIntersection(axis, values, entries) {
+  #handleIntersection(
+    axis: Axis | null,
+    values: Record<Edge, boolean>,
+    entries: IntersectionObserverEntry[]
+  ) {
     for (const { target, isIntersecting } of entries) {
       const atStart = target === this.#startSpyElement;
       if (atStart) {

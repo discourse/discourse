@@ -1,24 +1,29 @@
 import { isCloneElement } from "discourse/float-kit/lib/utils";
 import { getScrollBehavior, isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
-import isTextInput from "./is-text-input.js";
+import isTextInput from "./is-text-input.ts";
+import type DScrollView from "./view.gts";
 
 export default class KeyboardFocusHandler {
+  declare view: DScrollView;
   keyboardAlreadyOpen = false;
   scrollTriggeredByFocus = false;
-  focusedElement = null;
+  focusedElement: HTMLElement | null = null;
   elementTop = 0;
   elementBottom = 0;
   scrollPortTop = 0;
   scrollPortBottom = 0;
-  resizeHandler = null;
-  #resizeTimeout = null;
+  resizeHandler: (() => void) | null = null;
+  #resizeTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(view) {
+  constructor(view: DScrollView) {
     this.view = view;
   }
 
-  handleFocus(event, shouldScrollIntoView) {
+  handleFocus(
+    event: FocusEvent,
+    shouldScrollIntoView: boolean | null | undefined
+  ) {
     const target = event.target;
     if (
       !this.view.viewElement ||
@@ -40,7 +45,7 @@ export default class KeyboardFocusHandler {
     this.scrollPortBottom = viewBounds.bottom;
 
     this.resizeHandler = () => {
-      clearTimeout(this.#resizeTimeout);
+      clearTimeout(this.#resizeTimeout!);
       if (!isKeyboardVisible()) {
         return;
       }
@@ -67,12 +72,12 @@ export default class KeyboardFocusHandler {
     this.#resizeTimeout = setTimeout(() => {
       this.#stopListening();
       if (!alreadyOpen) {
-        this.resizeHandler();
+        this.resizeHandler!();
       }
     }, 900);
   }
 
-  handleBlur({ target, relatedTarget }) {
+  handleBlur({ target, relatedTarget }: FocusEvent) {
     if (
       !isTextInput(target) ||
       isCloneElement(target) ||
@@ -98,7 +103,7 @@ export default class KeyboardFocusHandler {
     this.scrollTriggeredByFocus = false;
   }
 
-  #scrollIntoView(viewport) {
+  #scrollIntoView(viewport: { top: number; bottom: number }) {
     const scrollContainer = this.view.viewElement;
     if (!scrollContainer || !this.focusedElement) {
       return;
@@ -136,7 +141,7 @@ export default class KeyboardFocusHandler {
   }
 
   #stopListening() {
-    clearTimeout(this.#resizeTimeout);
+    clearTimeout(this.#resizeTimeout!);
     this.#resizeTimeout = null;
     if (this.resizeHandler) {
       window.visualViewport?.removeEventListener("resize", this.resizeHandler);

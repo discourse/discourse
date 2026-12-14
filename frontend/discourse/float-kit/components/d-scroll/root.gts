@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { registerDestructor } from "@ember/destroyable";
 import type Owner from "@ember/owner";
-import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.js";
+import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
 import ScrollController from "./controller.ts";
 
 export default class DScrollRoot extends Component<{

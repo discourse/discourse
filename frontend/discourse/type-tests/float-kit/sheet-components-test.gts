@@ -24,6 +24,15 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
     </DStack>
 
     <DSheet.Scroll.Root as |scroll|>
+      <DSheet.Scroll.View
+        @controller={{scroll}}
+        @onScrollStart={{hash dismissKeyboard=true}}
+        @scrollGestureTrap={{hash yEnd=true}}
+      >
+        <DSheet.Scroll.Content
+          @controller={{scroll}}
+        >List</DSheet.Scroll.Content>
+      </DSheet.Scroll.View>
       <DSheet.Scroll.Trigger
         @action={{hash type="scroll-by" progress=0.5}}
         @asChild={{true}}

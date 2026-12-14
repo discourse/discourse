@@ -1,7 +1,9 @@
 const FOCUS_PREVENTION_CONTAINER_SELECTOR =
   '[data-d-scroll~="scroll-container"], [data-d-sheet~="view"]';
 
-export function isColorOrSelect(element) {
+export function isColorOrSelect(
+  element: EventTarget | null
+): element is HTMLInputElement | HTMLSelectElement {
   if (!element) {
     return false;
   }
@@ -13,7 +15,8 @@ export function isColorOrSelect(element) {
   }
   return false;
 }
-export function isPasswordRelatedInput(element) {
+
+export function isPasswordRelatedInput(element: EventTarget | null) {
   if (!(element instanceof HTMLInputElement)) {
     return false;
   }
@@ -29,7 +32,8 @@ export function isPasswordRelatedInput(element) {
   }
   return false;
 }
-export function isNearViewportBottom(element) {
+
+export function isNearViewportBottom(element: Element) {
   const rect = element.getBoundingClientRect();
   const visualHeight = window.visualViewport?.height ?? 0;
   const distanceToBottom = visualHeight - rect.bottom;
@@ -37,11 +41,13 @@ export function isNearViewportBottom(element) {
     distanceToBottom > -rect.height / 2 && distanceToBottom < rect.height + 32
   );
 }
-export function isInsidePreventionContainer(element) {
+
+export function isInsidePreventionContainer(element: Element | null) {
   return findClosestFocusPreventionContainer(element)?.matches(
     '[data-d-scroll-focus-prevention="true"]'
   );
 }
-export function findClosestFocusPreventionContainer(element) {
-  return element?.closest(FOCUS_PREVENTION_CONTAINER_SELECTOR);
+
+export function findClosestFocusPreventionContainer(element: Element | null) {
+  return element?.closest<HTMLElement>(FOCUS_PREVENTION_CONTAINER_SELECTOR);
 }

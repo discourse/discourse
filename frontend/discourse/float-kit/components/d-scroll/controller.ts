@@ -2,7 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { cancel, scheduleOnce } from "@ember/runloop";
 import { prefersReducedMotion } from "discourse/lib/utilities";
-import type DScrollView from "./view.gjs";
+import type DScrollView from "./view.gts";
 
 type AnimationSettings = { skip?: boolean | "auto" | "default" } | null;
 
@@ -130,14 +130,14 @@ export default class ScrollController {
   }
 
   @action
-  registerStartSpacer(element: HTMLElement) {
+  registerStartSpacer(element: HTMLElement | null) {
     this.#unobserveElement(this.startSpacerElement);
     this.startSpacerElement = element;
     this.#observeElement(element);
   }
 
   @action
-  registerEndSpacer(element: HTMLElement) {
+  registerEndSpacer(element: HTMLElement | null) {
     this.#unobserveElement(this.endSpacerElement);
     this.endSpacerElement = element;
     this.#observeElement(element);

@@ -1,6 +1,6 @@
-const measuredDocuments = new WeakMap();
+const measuredDocuments = new WeakMap<Document, number>();
 
-export default function ensureScrollbarThickness(ownerDocument) {
+export default function ensureScrollbarThickness(ownerDocument: Document) {
   const body = ownerDocument?.body;
   if (!body) {
     return;

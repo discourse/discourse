@@ -8,14 +8,19 @@ import {
   isInsidePreventionContainer,
   isNearViewportBottom,
   isPasswordRelatedInput,
-} from "./focus-scroll-utils.js";
-import isTextInput from "./is-text-input.js";
+} from "./focus-scroll-utils.ts";
+import isTextInput from "./is-text-input.ts";
 
-const pendingFocusJobs = new Map();
-const preventers = new Set();
-let removeListeners;
+interface FocusJob {
+  clone: HTMLElement;
+  timeout: ReturnType<typeof setTimeout>;
+}
 
-function cancelPendingFocusJob(focusPreventionContainer) {
+const pendingFocusJobs = new Map<HTMLElement, FocusJob>();
+const preventers = new Set<HTMLElement>();
+let removeListeners: (() => void) | null | undefined;
+
+function cancelPendingFocusJob(focusPreventionContainer: HTMLElement) {
   const job = pendingFocusJobs.get(focusPreventionContainer);
 
   if (!job) {
@@ -28,9 +33,9 @@ function cancelPendingFocusJob(focusPreventionContainer) {
 }
 
 function schedulePendingFocusJob(
-  focusPreventionContainer,
-  relatedTarget,
-  clone
+  focusPreventionContainer: HTMLElement,
+  relatedTarget: HTMLElement,
+  clone: HTMLElement
 ) {
   cancelPendingFocusJob(focusPreventionContainer);
 
@@ -62,8 +67,8 @@ function schedulePendingFocusJob(
 }
 
 function setupGlobalListeners() {
-  const handleTouchStart = (event) => {
-    const target = event.target;
+  const handleTouchStart = (event: TouchEvent) => {
+    const target = event.target as Element | null;
     if (isInsidePreventionContainer(target)) {
       const focusPreventionContainer =
         findClosestFocusPreventionContainer(target);
@@ -81,8 +86,11 @@ function setupGlobalListeners() {
     });
   }
 
-  const handleBlur = (event) => {
-    const { target, relatedTarget } = event;
+  const handleBlur = (event: FocusEvent) => {
+    const { target, relatedTarget } = event as FocusEvent & {
+      target: Element;
+      relatedTarget: Element | null;
+    };
 
     if (!relatedTarget) {
       listenForTouchStart();
@@ -111,7 +119,7 @@ function setupGlobalListeners() {
       isTextInput(target) &&
       isNearViewportBottom(target)
     ) {
-      const clone = target.cloneNode(false);
+      const clone = target.cloneNode(false) as HTMLElement;
       clone.removeAttribute("id");
       clone.setAttribute("data-d-scroll-clone", "true");
       clone.style.setProperty("position", "fixed");
@@ -120,14 +128,14 @@ function setupGlobalListeners() {
       clone.style.setProperty("transform", "translateY(-3000px) scale(0)");
       document.documentElement.appendChild(clone);
       clone.focus({ preventScroll: true });
-      schedulePendingFocusJob(focusPreventionContainer, relatedTarget, clone);
+      schedulePendingFocusJob(focusPreventionContainer!, relatedTarget, clone);
     } else {
       relatedTarget.focus({ preventScroll: true });
     }
   };
 
-  const handleTouchEnd = (event) => {
-    const target = event.target;
+  const handleTouchEnd = (event: TouchEvent) => {
+    const target = event.target as Element | null;
     if (
       target === document.activeElement &&
       isTextInput(target) &&
@@ -140,8 +148,12 @@ function setupGlobalListeners() {
     }
   };
 
-  const handleFocusIn = (event) => {
-    const target = event.target;
+  const handleFocusIn = (event: FocusEvent) => {
+    const target = event.target as
+      | ((HTMLInputElement | HTMLTextAreaElement) & {
+          dScrollFocusedBefore?: boolean;
+        })
+      | null;
     if (
       target &&
       "setSelectionRange" in target &&
@@ -182,27 +194,34 @@ function setupGlobalListeners() {
   };
 }
 
-export default modifier((focusPreventionContainer, [enabled]) => {
-  if (!enabled) {
-    return;
-  }
-
-  focusPreventionContainer.setAttribute(
-    "data-d-scroll-focus-prevention",
-    "true"
-  );
-  if (capabilities.isWebKit && capabilities.isAppleMobile) {
-    removeListeners ??= setupGlobalListeners();
-  }
-  preventers.add(focusPreventionContainer);
-
-  return () => {
-    focusPreventionContainer.removeAttribute("data-d-scroll-focus-prevention");
-    cancelPendingFocusJob(focusPreventionContainer);
-    preventers.delete(focusPreventionContainer);
-    if (!preventers.size) {
-      removeListeners?.();
-      removeListeners = null;
+export default modifier(
+  (
+    focusPreventionContainer: HTMLElement,
+    [enabled]: [boolean | null | undefined]
+  ) => {
+    if (!enabled) {
+      return;
     }
-  };
-});
+
+    focusPreventionContainer.setAttribute(
+      "data-d-scroll-focus-prevention",
+      "true"
+    );
+    if (capabilities.isWebKit && capabilities.isAppleMobile) {
+      removeListeners ??= setupGlobalListeners();
+    }
+    preventers.add(focusPreventionContainer);
+
+    return () => {
+      focusPreventionContainer.removeAttribute(
+        "data-d-scroll-focus-prevention"
+      );
+      cancelPendingFocusJob(focusPreventionContainer);
+      preventers.delete(focusPreventionContainer);
+      if (!preventers.size) {
+        removeListeners?.();
+        removeListeners = null;
+      }
+    };
+  }
+);

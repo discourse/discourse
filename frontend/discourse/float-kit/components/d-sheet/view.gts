@@ -11,7 +11,7 @@ import type { BehaviorHandler } from "discourse/float-kit/lib/behavior-handler";
 import { capabilities } from "discourse/services/capabilities";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
 import mergeSheetAttributes from "../../modifiers/merge-sheet-attributes.js";
-import nativeFocusScrollPrevention from "../d-scroll/native-focus-scroll-prevention.js";
+import nativeFocusScrollPrevention from "../d-scroll/native-focus-scroll-prevention.ts";
 import Backdrop from "./backdrop.gts";
 import Content from "./content.gts";
 import type Controller from "./controller.js";

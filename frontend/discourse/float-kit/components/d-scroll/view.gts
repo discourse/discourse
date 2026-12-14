@@ -1,67 +1,140 @@
 import Component from "@glimmer/component";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
+import type Owner from "@ember/owner";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
-import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
+import {
+  type BehaviorHandler,
+  processBehavior,
+} from "discourse/float-kit/lib/behavior-handler";
 import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
-import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.js";
-import GestureTrapHandler from "./gesture-trap-handler.js";
-import isTextInput from "./is-text-input.js";
-import KeyboardFocusHandler from "./keyboard-focus-handler.js";
-import SafeAreaHandler from "./safe-area-handler.js";
-import ensureScrollbarThickness from "./scrollbar-thickness.js";
+import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
+import type SheetController from "../d-sheet/controller.js";
+import type {
+  default as ScrollController,
+  ScrollConfiguration,
+} from "./controller.ts";
+import GestureTrapHandler, {
+  type ScrollGestureTrap,
+} from "./gesture-trap-handler.ts";
+import isTextInput from "./is-text-input.ts";
+import KeyboardFocusHandler from "./keyboard-focus-handler.ts";
+import SafeAreaHandler, { type SafeAreaOptions } from "./safe-area-handler.ts";
+import ensureScrollbarThickness from "./scrollbar-thickness.ts";
 
-function notifyScroll(controller, onScroll, event) {
+interface ViewArgs extends ScrollConfiguration {
+  /** Controller yielded by the scroll root. */
+  controller: ScrollController;
+  /** Enclosing sheet used to determine the resting viewport. */
+  sheet?: SheetController | null;
+  /** Allow the browser to anchor the current scroll position. */
+  scrollAnchoring?: boolean | null;
+  /** Show the platform scrollbar. */
+  nativeScrollbar?: boolean | null;
+  /** Prevent automatic scrolling when an input gains focus. */
+  nativeFocusScrollPrevention?: boolean | null;
+  /** Allow scrolling past the edges of the content. */
+  scrollGestureOvershoot?: boolean | null;
+  /** CSS scroll padding applied to the viewport. */
+  scrollPadding?: string | null;
+  /** CSS name of the scroll-driven animation timeline. */
+  scrollTimelineName?: string | null;
+  /** Set to false while an enclosing sheet owns the gesture. */
+  scrollGesture?: "auto" | false | null;
+  /** How strictly to snap to scroll targets. */
+  scrollSnapType?: "mandatory" | "proximity" | false | null;
+  /** Keep gestures in the view at specific axes or edges. */
+  scrollGestureTrap?: ScrollGestureTrap | null;
+  /** Receive the current progress and distance as the view scrolls. */
+  onScroll?:
+    | ((
+        event: ReturnType<ScrollController["getScrollState"]> & {
+          nativeEvent: Event;
+        }
+      ) => void)
+    | null;
+  /** Customize how newly focused inputs are revealed. */
+  onFocusInside?: BehaviorHandler<"scrollIntoView", FocusEvent>;
+  /** Control keyboard dismissal when scrolling starts. */
+  onScrollStart?: BehaviorHandler<"dismissKeyboard", Event>;
+  /** The fallback for browsers without scrollend has no native event. */
+  onScrollEnd?: BehaviorHandler<never, Event | null>;
+}
+
+function notifyScroll(
+  controller: ScrollController,
+  onScroll: ViewArgs["onScroll"],
+  event: Event
+) {
   onScroll?.({
     ...controller.getScrollState(),
     nativeEvent: event,
   });
 }
 
-export default class DScrollView extends Component {
-  viewElement = null;
+export default class DScrollView extends Component<{
+  Element: HTMLDivElement;
+  Args: ViewArgs;
+  Blocks: { default: [] };
+}> {
+  viewElement: HTMLElement | null = null;
 
   keyboardHandler = new KeyboardFocusHandler(this);
   safeAreaHandler = new SafeAreaHandler(this);
   gestureTrapHandler = new GestureTrapHandler(this);
-  registerElement = modifier((element, [controller]) => {
-    ensureScrollbarThickness(element.ownerDocument);
-    this.viewElement = element;
-    controller.registerView(element);
-    controller.setupOverflowObserver();
+  registerElement = modifier(
+    (element: HTMLElement, [controller]: [ScrollController]) => {
+      ensureScrollbarThickness(element.ownerDocument);
+      this.viewElement = element;
+      controller.registerView(element);
+      controller.setupOverflowObserver();
 
-    return () => {
-      if (this.viewElement === element) {
-        this.#resetScrollingState();
-        this.viewElement = null;
-      }
+      return () => {
+        if (this.viewElement === element) {
+          this.#resetScrollingState();
+          this.viewElement = null;
+        }
 
-      controller.unregisterView(element);
-    };
-  });
-  manageGestureTrap = modifier(() => {
+        controller.unregisterView(element);
+      };
+    }
+  );
+  manageGestureTrap = modifier<
+    HTMLElement,
+    [ViewArgs["axis"], ViewArgs["scrollGestureTrap"], ViewArgs["pageScroll"]]
+  >(() => {
     this.gestureTrapHandler.setup();
 
     return () => this.gestureTrapHandler.teardown();
   });
-  manageSafeArea = modifier(() => {
+  manageSafeArea = modifier<
+    HTMLElement,
+    [ViewArgs["axis"], ViewArgs["safeArea"], ViewArgs["sheet"]]
+  >(() => {
     this.safeAreaHandler.setup();
 
     return () => this.safeAreaHandler.cleanup();
   });
 
-  registerStartSpy = modifier((element) => {
+  registerStartSpy = modifier((element: Element) => {
     this.gestureTrapHandler.registerStartSpy(element);
     return () => this.gestureTrapHandler.unregisterStartSpy(element);
   });
-  registerEndSpy = modifier((element) => {
+  registerEndSpy = modifier((element: Element) => {
     this.gestureTrapHandler.registerEndSpy(element);
     return () => this.gestureTrapHandler.unregisterEndSpy(element);
   });
   syncScrollTrapState = modifier(
-    (_element, [controller, scrollTrapX, scrollTrapY]) => {
+    (
+      _element: HTMLElement,
+      [controller, scrollTrapX, scrollTrapY]: [
+        ScrollController,
+        boolean,
+        boolean,
+      ]
+    ) => {
       controller.scrollTrapX = scrollTrapX;
       controller.scrollTrapY = scrollTrapY;
     }
@@ -69,8 +142,14 @@ export default class DScrollView extends Component {
 
   configureController = modifier(
     (
-      _element,
-      [controller, axis, pageScroll, safeArea, scrollAnimationSettings]
+      _element: HTMLElement,
+      [controller, axis, pageScroll, safeArea, scrollAnimationSettings]: [
+        ScrollController,
+        ViewArgs["axis"],
+        ViewArgs["pageScroll"],
+        ViewArgs["safeArea"],
+        ViewArgs["scrollAnimationSettings"],
+      ]
     ) => {
       controller.configure({
         axis,
@@ -82,12 +161,19 @@ export default class DScrollView extends Component {
   );
 
   listenForPageScroll = modifier(
-    (_element, [controller, pageScroll, onScroll]) => {
+    (
+      _element: HTMLElement,
+      [controller, pageScroll, onScroll]: [
+        ScrollController,
+        ViewArgs["pageScroll"],
+        ViewArgs["onScroll"],
+      ]
+    ) => {
       if (!pageScroll || typeof onScroll !== "function") {
         return;
       }
 
-      const handleScroll = (event) => {
+      const handleScroll = (event: Event) => {
         notifyScroll(controller, onScroll, event);
       };
 
@@ -97,20 +183,20 @@ export default class DScrollView extends Component {
     }
   );
 
-  #scrollEndTimeout = null;
+  #scrollEndTimeout: ReturnType<typeof setTimeout> | null = null;
 
   #isScrolling = false;
 
-  #repaintTimeout = null;
+  #repaintTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  #repaintElement = null;
+  #repaintElement: HTMLElement | null = null;
 
   #originalRepaintOpacity = "";
 
   #originalRepaintOpacityPriority = "";
 
-  constructor() {
-    super(...arguments);
+  constructor(...args: [owner: Owner, args: ViewArgs]) {
+    super(...args);
 
     const controller = this.controller;
     controller.registerViewOwner(this);
@@ -328,7 +414,7 @@ export default class DScrollView extends Component {
       .join(" ");
   }
 
-  updateSafeArea(options) {
+  updateSafeArea(options?: SafeAreaOptions) {
     return this.safeAreaHandler.update(options);
   }
 
@@ -341,7 +427,7 @@ export default class DScrollView extends Component {
   }
 
   @action
-  onScrollEvent(event) {
+  onScrollEvent(event: Event) {
     notifyScroll(this.controller, this.args.onScroll, event);
 
     if (!this.#isScrolling) {
@@ -362,7 +448,7 @@ export default class DScrollView extends Component {
   }
 
   @action
-  handleScrollEnd(event) {
+  handleScrollEnd(event: Event | null) {
     this.keyboardHandler.scrollTriggeredByFocus = false;
 
     processBehavior({
@@ -385,7 +471,7 @@ export default class DScrollView extends Component {
       activeElement.style.setProperty("opacity", "0.9999", "important");
     }
 
-    clearTimeout(this.#repaintTimeout);
+    clearTimeout(this.#repaintTimeout!);
     this.#repaintTimeout = setTimeout(() => {
       this.#repaintTimeout = null;
       this.#restoreRepaintElement();
@@ -393,7 +479,7 @@ export default class DScrollView extends Component {
   }
 
   @action
-  onFocusInsideEvent(event) {
+  onFocusInsideEvent(event: FocusEvent) {
     const target = event.target;
 
     if (target === this.viewElement) {
@@ -410,7 +496,7 @@ export default class DScrollView extends Component {
   }
 
   @action
-  onBlurInsideEvent(event) {
+  onBlurInsideEvent(event: FocusEvent) {
     this.keyboardHandler.handleBlur(event);
   }
 
@@ -458,7 +544,7 @@ export default class DScrollView extends Component {
     this.#originalRepaintOpacityPriority = "";
   }
 
-  #handleScrollStart(event) {
+  #handleScrollStart(event: Event) {
     const { dismissKeyboard } = processBehavior({
       nativeEvent: event,
       defaultBehavior: { dismissKeyboard: false },

@@ -1,26 +1,38 @@
 import Component from "@glimmer/component";
 import { modifier } from "ember-modifier";
-import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.js";
-import nativeFocusScrollPrevention from "./native-focus-scroll-prevention.js";
+import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
+import type ScrollController from "./controller.ts";
+import nativeFocusScrollPrevention from "./native-focus-scroll-prevention.ts";
 
-const registerContent = modifier((element, [controller]) => {
-  controller.registerContent(element);
+const registerContent = modifier(
+  (element: HTMLElement, [controller]: [ScrollController]) => {
+    controller.registerContent(element);
 
-  return () => controller.unregisterContent(element);
-});
+    return () => controller.unregisterContent(element);
+  }
+);
 
-const registerSpacer = modifier((element, [register]) => {
-  register(element);
-  return () => register(null);
-});
+const registerSpacer = modifier(
+  (
+    element: HTMLElement,
+    [register]: [ScrollController["registerStartSpacer"]]
+  ) => {
+    register(element);
+    return () => register(null);
+  }
+);
 
-function parentElement(element) {
+function parentElement(element: Element) {
   return element.parentElement;
 }
 
-export default class DScrollContent extends Component {
+export default class DScrollContent extends Component<{
+  Element: HTMLDivElement;
+  Args: { controller: ScrollController };
+  Blocks: { default: [] };
+}> {
   get view() {
-    return this.args.controller.viewOwner;
+    return this.args.controller.viewOwner!;
   }
 
   <template>

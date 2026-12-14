@@ -10,7 +10,10 @@ const NON_TEXT_INPUT_TYPES = new Set([
   "reset",
 ]);
 
-export default function isTextInput(element) {
+/** Whether focusing this element can bring up the on-screen keyboard. */
+export default function isTextInput(
+  element: EventTarget | null
+): element is HTMLElement {
   if (!element) {
     return false;
   }

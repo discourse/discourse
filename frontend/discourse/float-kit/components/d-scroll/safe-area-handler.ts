@@ -1,9 +1,21 @@
 import { action } from "@ember/object";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import { getScrollBehavior } from "discourse/lib/utilities";
+import type { ScrollConfiguration } from "./controller.ts";
+import type DScrollView from "./view.gts";
 
-export function waitForScrollEnd(element, callback, timeout = 300) {
-  let timeoutId;
+export interface SafeAreaOptions {
+  scrollIntoPlace?: boolean;
+  scrollBehavior?: ScrollBehavior;
+  safeArea?: ScrollConfiguration["safeArea"];
+}
+
+export function waitForScrollEnd(
+  element: HTMLElement,
+  callback: () => void,
+  timeout = 300
+) {
+  let timeoutId: ReturnType<typeof setTimeout>;
   let active = true;
   let lastScrollTop = element.scrollTop;
 
@@ -44,15 +56,19 @@ export function waitForScrollEnd(element, callback, timeout = 300) {
 }
 
 export default class SafeAreaHandler {
+  declare view: DScrollView;
   previousStartHeight = 0;
   previousEndHeight = 0;
-  updateTimeout = null;
-  readdListenerTimeout = null;
-  scrollEndCleanup = null;
-  initialUpdateTask = null;
-  viewElement = null;
+  updateTimeout: ReturnType<typeof setTimeout> | null = null;
+  readdListenerTimeout: ReturnType<typeof setTimeout> | null = null;
+  scrollEndCleanup: (() => void) | null = null;
+  initialUpdateTask:
+    | ReturnType<typeof scheduleOnce>
+    | ReturnType<typeof next>
+    | null = null;
+  viewElement: HTMLElement | null = null;
 
-  constructor(view) {
+  constructor(view: DScrollView) {
     this.view = view;
   }
 
@@ -103,8 +119,8 @@ export default class SafeAreaHandler {
   @action
   handleResize() {
     this.view.viewElement?.removeEventListener("scroll", this.handleScroll);
-    clearTimeout(this.updateTimeout);
-    clearTimeout(this.readdListenerTimeout);
+    clearTimeout(this.updateTimeout!);
+    clearTimeout(this.readdListenerTimeout!);
     this.updateTimeout = setTimeout(() => {
       this.update();
 
@@ -126,8 +142,8 @@ export default class SafeAreaHandler {
 
     window.visualViewport?.removeEventListener("resize", this.handleResize);
     this.viewElement?.removeEventListener("scroll", this.handleScroll);
-    clearTimeout(this.updateTimeout);
-    clearTimeout(this.readdListenerTimeout);
+    clearTimeout(this.updateTimeout!);
+    clearTimeout(this.readdListenerTimeout!);
     this.updateTimeout = null;
     this.readdListenerTimeout = null;
     this.viewElement = null;
@@ -169,7 +185,8 @@ export default class SafeAreaHandler {
   getSheetContentRestingBounds() {
     const sheet = this.view.args.sheet;
     const dimensions = sheet?.dimensions;
-    const sheetView = sheet?.view;
+    // TODO(typescript-pending): Controller infers view as null.
+    const sheetView = sheet?.view as HTMLElement | null | undefined;
 
     if (!dimensions || !sheetView) {
       return null;
@@ -210,7 +227,8 @@ export default class SafeAreaHandler {
     }
 
     const restingBounds = this.getSheetContentRestingBounds();
-    const sheetContent = sheet.content;
+    // TODO(typescript-pending): Controller infers content as null.
+    const sheetContent = sheet.content as HTMLElement | null;
 
     if (!restingBounds || !sheetContent) {
       return null;
@@ -229,7 +247,7 @@ export default class SafeAreaHandler {
     scrollIntoPlace = true,
     scrollBehavior = getScrollBehavior(),
     safeArea = this.view.args.safeArea,
-  } = {}) {
+  }: SafeAreaOptions = {}) {
     const { viewElement, controller } = this.view;
     if (!this.isNeeded || !viewElement) {
       return;

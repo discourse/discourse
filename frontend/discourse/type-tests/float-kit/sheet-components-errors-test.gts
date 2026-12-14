@@ -9,6 +9,11 @@ const Negatives: TOC<{ Args: { onChange: (id: string) => void } }> = <template>
   {{! @glint-expect-error - a view requires a controller from a sheet root }}
   <DSheet.View />
 
+  <DSheet.Scroll.Root as |scroll|>
+    {{! @glint-expect-error - only x and y are supported scroll axes }}
+    <DSheet.Scroll.View @axis="vertical" @controller={{scroll}} />
+  </DSheet.Scroll.Root>
+
   <DCard as |card|>
     {{! @glint-expect-error - bound triggers still validate their actions }}
     <card.Trigger @action="open">Open</card.Trigger>
