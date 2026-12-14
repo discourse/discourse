@@ -37,6 +37,16 @@
       var(--topic-avatar-width)
   );
 
+  &:not(:has(> .nested-view__controls)) {
+    --nested-controls-height: 0px;
+
+    #topic-footer-buttons.nested-view__topic-actions {
+      padding-bottom: 0.75em;
+      margin-bottom: 1em;
+      border-bottom: 1px solid var(--primary-low);
+    }
+  }
+
   &__header {
     margin-bottom: 1em;
     padding-bottom: 0.75em;
@@ -1624,6 +1634,40 @@ html.footer-nav-visible {
 }
 
 // ── Structural tree hairline scroller ─────────────────────────────
+.nested-sort-selector.--compact {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-down-1);
+
+  .nested-sort-selector__trigger.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.35em 0.45em;
+    min-height: auto;
+    line-height: var(--line-height-small);
+    color: var(--primary-high);
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+      background: var(--d-hover);
+    }
+  }
+
+  .nested-sort-selector__icon {
+    font-size: 0.9em;
+    color: var(--primary-medium);
+  }
+
+  .d-icon-angle-down {
+    font-size: 0.8em;
+    color: var(--primary-medium);
+  }
+}
+
 .nested-view-layout {
   &.--with-minimap {
     @media screen and (width >= 925px) {
@@ -1637,7 +1681,7 @@ html.footer-nav-visible {
               var(--topic-avatar-width)
           )
         )
-        76px;
+        128px;
       justify-content: center;
       column-gap: var(--space-5);
       align-items: start;
@@ -1674,21 +1718,42 @@ html.footer-nav-visible {
 .nested-minimap-rail {
   grid-area: minimap;
   position: sticky;
-  top: calc(var(--header-offset, 60px) + var(--space-6));
-  width: 76px;
+  top: calc(var(--header-offset, 60px) + var(--space-5));
+  width: 128px;
   box-sizing: border-box;
   z-index: z("timeline");
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-1);
   user-select: none;
+
+  &__controls {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding-right: 4px;
+    margin-bottom: var(--space-3);
+
+    .topic-admin-menu .btn {
+      height: 100%;
+    }
+  }
 
   &__header {
     display: flex;
     justify-content: flex-end;
-    padding-right: 2px;
+    padding-right: 4px;
     opacity: 0.65;
     transition: opacity 0.16s ease;
+  }
+
+  .nested-minimap__stage {
+    width: 72px;
   }
 
   &__footer {
@@ -1696,7 +1761,7 @@ html.footer-nav-visible {
     flex-direction: column;
     align-items: flex-end;
     gap: 2px;
-    padding-right: 2px;
+    padding-right: 4px;
     opacity: 0.35;
     transition: opacity 0.16s ease;
   }
@@ -1705,6 +1770,31 @@ html.footer-nav-visible {
     display: flex;
     align-items: center;
     gap: 2px;
+  }
+
+  &__footer-controls {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding-right: 4px;
+    margin-top: var(--space-3);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 0.2s ease-in;
+    }
+
+    &.--hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nested-view__floating-reply {
+      box-shadow: none;
+    }
   }
 
   &:hover,

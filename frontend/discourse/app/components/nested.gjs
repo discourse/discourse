@@ -1454,24 +1454,28 @@ export default class Nested extends Component {
             <NestedTopicActions @topic={{@topic}} />
           {{/if}}
 
-          <div class="nested-view__controls">
-            <div class="nested-view__controls-left">
-              <NestedSortSelector
-                @current={{@sort}}
-                @onChange={{@changeSort}}
-              />
-            </div>
+          {{#if (or (not this.showDesktopMinimap) @topic.has_activity_log)}}
+            <div class="nested-view__controls">
+              {{#unless this.showDesktopMinimap}}
+                <div class="nested-view__controls-left">
+                  <NestedSortSelector
+                    @current={{@sort}}
+                    @onChange={{@changeSort}}
+                  />
+                </div>
+              {{/unless}}
 
-            <div class="nested-view__controls-right">
-              {{#if @topic.has_activity_log}}
-                <DButton
-                  class="btn-flat nested-view__activity-link"
-                  @action={{@showActivityLog}}
-                  @label="nested_replies.activity_log.link"
-                />
-              {{/if}}
+              <div class="nested-view__controls-right">
+                {{#if @topic.has_activity_log}}
+                  <DButton
+                    class="btn-flat nested-view__activity-link"
+                    @action={{@showActivityLog}}
+                    @label="nested_replies.activity_log.link"
+                  />
+                {{/if}}
+              </div>
             </div>
-          </div>
+          {{/if}}
 
           {{#if this.showContextBanner}}
             <div class="nested-context-view__banner">
@@ -1597,7 +1601,7 @@ export default class Nested extends Component {
           @outletArgs={{lazyHash model=@topic}}
         />
 
-        {{#unless this.isMobileFocused}}
+        {{#if (and (not this.isMobileFocused) (not this.showDesktopMinimap))}}
           <NestedFloatingActions
             @minimapLabel={{this.minimapPositionLabel}}
             @onOpenMinimap={{this.openMinimapDrawer}}
@@ -1605,7 +1609,7 @@ export default class Nested extends Component {
             @showMinimapTrigger={{this.showMobileMinimapTrigger}}
             @topic={{@topic}}
           />
-        {{/unless}}
+        {{/if}}
 
         {{#if (and (not this.isMobileFocused) (not @hasMoreRoots))}}
           <PluginOutlet
@@ -1641,11 +1645,14 @@ export default class Nested extends Component {
           @fetchedChildrenCache={{@fetchedChildrenCache}}
           @hasMoreRoots={{@hasMoreRoots}}
           @loadMoreRoots={{@loadMoreRoots}}
+          @onChangeSort={{@changeSort}}
           @onCloseDrawer={{this.closeMinimapDrawer}}
           @onJumpToPost={{this.jumpToMinimapPost}}
           @onPositionChange={{this.updateMinimapPositionLabel}}
           @pinnedPostIds={{@pinnedPostIds}}
+          @replyAction={{fn @replyToPost @opPost 0}}
           @rootNodes={{@rootNodes}}
+          @sort={{@sort}}
           @topic={{@topic}}
           @totalRootCount={{@totalRootCount}}
           @viewportTracker={{this.viewportTracker}}

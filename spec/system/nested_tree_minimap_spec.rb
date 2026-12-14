@@ -93,10 +93,42 @@ RSpec.describe "Nested view structural tree minimap" do
     )
   end
 
+  it "hosts sort, admin menu, reply, and tracking on the desktop rail without duplicating bottom controls" do
+    composer = PageObjects::Components::Composer.new
+    nested_view.visit_nested(topic)
+
+    expect(page).to have_css(".nested-minimap-rail .nested-sort-selector.--compact")
+    expect(page).to have_css(".nested-sort-selector__trigger", count: 1)
+    expect(page).to have_no_css(".nested-view__controls")
+    expect(page).to have_no_css(".nested-view__floating-actions")
+
+    expect(nested_view).to have_admin_menu_button
+    expect(nested_view).to have_notification_button
+    expect(nested_view).to have_floating_reply_button
+
+    nested_view.click_sort("new")
+    expect(nested_view).to have_sort_active("new")
+
+    nested_view.change_notification_level(3)
+    expect(page).to have_css(
+      ".nested-minimap-rail .notifications-tracking-trigger-btn[data-level-id='3']",
+    )
+
+    nested_view.click_floating_reply_button
+    expect(composer).to be_opened
+    expect(nested_view).to have_no_floating_reply_button
+
+    composer.close
+    expect(composer).to be_closed
+    expect(nested_view).to have_floating_reply_button
+  end
+
   it "shows a mobile trigger pill and opens the minimap drawer on mobile", mobile: true do
     nested_view.visit_nested(topic)
 
     expect(page).to have_no_css(".nested-minimap-rail")
+    expect(page).to have_css(".nested-view__controls .nested-sort-selector")
+    expect(page).to have_css(".nested-view__floating-actions")
     expect(page).to have_css(".nested-view__minimap-trigger")
 
     find(".nested-view__minimap-trigger").click

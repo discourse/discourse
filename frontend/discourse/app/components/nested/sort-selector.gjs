@@ -32,6 +32,10 @@ export default class NestedSortSelector extends Component {
     return i18n(current?.labelKey || "nested_replies.sort.top");
   }
 
+  get placement() {
+    return this.args.placement || "bottom-start";
+  }
+
   @action
   onRegisterApi(api) {
     this.menuApi = api;
@@ -44,18 +48,29 @@ export default class NestedSortSelector extends Component {
   }
 
   <template>
-    <div class="nested-sort-selector">
-      <span class="nested-sort-selector__label">
-        {{i18n "nested_replies.sort.label"}}:
-      </span>
+    <div
+      class={{if
+        @compact
+        "nested-sort-selector --compact"
+        "nested-sort-selector"
+      }}
+    >
+      {{#unless @compact}}
+        <span class="nested-sort-selector__label">
+          {{i18n "nested_replies.sort.label"}}:
+        </span>
+      {{/unless}}
 
       <DMenu
         @identifier="nested-sort-selector"
         @onRegisterApi={{this.onRegisterApi}}
-        @placement="bottom-start"
+        @placement={{this.placement}}
         @triggerClass="btn-flat nested-sort-selector__trigger"
       >
         <:trigger>
+          {{#if @compact}}
+            {{dIcon "arrow-down-wide-short" class="nested-sort-selector__icon"}}
+          {{/if}}
           <span class="d-button-label">{{this.currentSortLabel}}</span>
           {{dIcon "angle-down"}}
         </:trigger>

@@ -1,24 +1,31 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import TopicAdminMenu from "discourse/components/topic-admin-menu";
+import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
+import lazyHash from "discourse/helpers/lazy-hash";
 import {
   buildMinimapLayout,
   extractPostExcerpt,
   findMinimapItemAtY,
 } from "discourse/lib/nested-minimap-layout";
+import TopicNotificationsButton from "discourse/select-kit/components/topic-notifications-button";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dPointerDrag from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { i18n } from "discourse-i18n";
+import NestedSortSelector from "./sort-selector.gjs";
 
-const DESKTOP_TRACK_WIDTH = 76;
+const DESKTOP_TRACK_WIDTH = 72;
 const DRAWER_TRACK_WIDTH = 84;
 const MIN_TRACK_HEIGHT = 64;
-const MAX_DESKTOP_TRACK_HEIGHT = 360;
+const MAX_DESKTOP_TRACK_HEIGHT = 320;
 const MAX_DRAWER_TRACK_HEIGHT = 280;
 const WAVE_RADIUS = 2;
 const WAVE_MAX_BOOST_PX = 20;
@@ -96,6 +103,9 @@ export default class NestedTreeMinimap extends Component {
   @tracked dragging = false;
   @tracked maxDesktopTrackHeight = MAX_DESKTOP_TRACK_HEIGHT;
   @tracked inViewportPostNumbers = new Set();
+
+  topicController = getOwner(this).lookup("controller:topic");
+  topicRoute = getOwner(this).lookup("route:topic");
 
   setupViewport = modifier((element) => {
     this.#viewportEl = element;
@@ -408,6 +418,27 @@ export default class NestedTreeMinimap extends Component {
     );
   }
 
+  get canCreatePost() {
+    return this.args.topic?.details?.can_create_post;
+  }
+
+  get showReplyButton() {
+    return !this.currentUser || this.canCreatePost;
+  }
+
+  get showSortControl() {
+    return Boolean(this.args.onChangeSort);
+  }
+
+  @action
+  reply() {
+    if (!this.currentUser) {
+      return getOwner(this).lookup("route:application").send("showLogin");
+    }
+
+    return this.args.replyAction?.();
+  }
+
   @action
   jumpToOp() {
     window.scrollTo({
@@ -631,7 +662,7 @@ export default class NestedTreeMinimap extends Component {
     const composerHeight = this.composer.visible
       ? document.getElementById("reply-control")?.offsetHeight || 0
       : 0;
-    const available = window.innerHeight - headerHeight - composerHeight - 160;
+    const available = window.innerHeight - headerHeight - composerHeight - 240;
     this.maxDesktopTrackHeight = Math.max(
       MIN_TRACK_HEIGHT,
       Math.min(MAX_DESKTOP_TRACK_HEIGHT, available)
@@ -1031,6 +1062,38 @@ export default class NestedTreeMinimap extends Component {
         aria-label={{i18n "nested_replies.minimap.aria_label"}}
         class="nested-minimap-rail"
       >
+        <div class="nested-minimap-rail__controls">
+          <TopicAdminMenu
+            @convertToPrivateMessage={{this.topicController.convertToPrivateMessage}}
+            @convertToPublicTopic={{this.topicController.convertToPublicTopic}}
+            @deleteTopic={{this.topicController.deleteTopic}}
+            @recoverTopic={{this.topicController.recoverTopic}}
+            @resetBumpDate={{this.topicController.resetBumpDate}}
+            @showChangeTimestamp={{this.topicRoute.showChangeTimestamp}}
+            @showFeatureTopic={{this.topicRoute.showFeatureTopic}}
+            @showTopicSlowModeUpdate={{this.topicRoute.showTopicSlowModeUpdate}}
+            @showTopicTimerModal={{this.topicRoute.showTopicTimerModal}}
+            @toggleArchived={{this.topicController.toggleArchived}}
+            @toggleClosed={{this.topicController.toggleClosed}}
+            @toggleMultiSelect={{this.topicController.toggleMultiSelect}}
+            @toggleVisibility={{this.topicController.toggleVisibility}}
+            @topic={{@topic}}
+          />
+
+          {{#if @topic.has_localized_content}}
+            <TopicContentLanguagePreferences />
+          {{/if}}
+
+          {{#if this.showSortControl}}
+            <NestedSortSelector
+              @compact={{true}}
+              @current={{@sort}}
+              @onChange={{@onChangeSort}}
+              @placement="bottom-end"
+            />
+          {{/if}}
+        </div>
+
         <div class="nested-minimap-rail__header">
           <button
             class={{dConcatClass
@@ -1173,6 +1236,36 @@ export default class NestedTreeMinimap extends Component {
               {{dIcon "angles-down"}}
             </button>
           </div>
+        </div>
+
+        <div
+          class={{dConcatClass
+            "nested-minimap-rail__footer-controls"
+            (if this.composer.visible "--hidden")
+          }}
+        >
+          <PluginOutlet
+            @name="nested-view-floating-actions"
+            @outletArgs={{lazyHash topic=@topic}}
+          />
+
+          {{#if this.showReplyButton}}
+            <DButton
+              class="btn-default create reply-to-post nested-view__floating-reply"
+              title={{i18n "topic.reply.help"}}
+              @action={{this.reply}}
+              @ariaLabel="topic.reply.title"
+              @icon="reply"
+            />
+          {{/if}}
+
+          {{#if this.currentUser}}
+            <TopicNotificationsButton
+              @contentClass="topic-timeline-notifications-tracking-content"
+              @expanded={{false}}
+              @topic={{@topic}}
+            />
+          {{/if}}
         </div>
       </aside>
     {{/if}}

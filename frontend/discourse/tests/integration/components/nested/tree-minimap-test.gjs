@@ -173,4 +173,45 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
     assert.deepEqual(jumpedTo, [2]);
     assert.true(closed);
   });
+
+  test("renders compact sort selector and reply action on the desktop rail", async function (assert) {
+    const selectedSorts = [];
+    let replyClicks = 0;
+    this.sort = "top";
+    this.onChangeSort = (sort) => selectedSorts.push(sort);
+    this.replyAction = () => replyClicks++;
+
+    await render(
+      <template>
+        <NestedTreeMinimap
+          @onChangeSort={{this.onChangeSort}}
+          @replyAction={{this.replyAction}}
+          @rootNodes={{this.rootNodes}}
+          @sort={{this.sort}}
+          @topic={{this.topic}}
+          @totalRootCount={{2}}
+        />
+      </template>
+    );
+
+    assert.dom(".nested-minimap-rail .nested-sort-selector.--compact").exists();
+    assert
+      .dom(".nested-minimap-rail .nested-sort-selector__label")
+      .doesNotExist("compact sort omits the verbose prefix label");
+    assert
+      .dom(".nested-minimap-rail .nested-sort-selector__trigger")
+      .hasText("Top");
+
+    await click(".nested-minimap-rail .nested-sort-selector__trigger");
+    await click(".dropdown-menu .btn:nth-of-type(1)");
+    assert.deepEqual(selectedSorts, ["top"]);
+
+    assert
+      .dom(".nested-minimap-rail__footer-controls .nested-view__floating-reply")
+      .exists();
+    await click(
+      ".nested-minimap-rail__footer-controls .nested-view__floating-reply"
+    );
+    assert.strictEqual(replyClicks, 1);
+  });
 });
