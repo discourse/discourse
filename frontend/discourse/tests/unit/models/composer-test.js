@@ -464,6 +464,24 @@ module("Unit | Model | composer", function (hooks) {
     plainCategory.set("form_template_ids", undefined);
   });
 
+  test("saving only a title preserves the answers behind recovered Markdown", async function (assert) {
+    this.siteSettings.enable_form_templates = false;
+    const composer = createComposer.call(this);
+    const formTemplateDraft = { id: 3, answers: { notes: "Omitted answer" } };
+    await composer.open({
+      action: CREATE_TOPIC,
+      draftKey: "new_topic",
+      draftSequence: 1,
+      categoryId: getOwner(this).lookup("service:site").categories[0].id,
+      formTemplateDraft,
+      reply: "Rendered body",
+    });
+    composer.set("title", "An updated draft title");
+    const saved = composer.serializeDraftData();
+    assert.deepEqual(saved.formTemplateDraft, formTemplateDraft);
+    assert.strictEqual(saved.markdownDraftCategoryId, undefined);
+  });
+
   test("editing a post that left form mode opens the markdown editor", async function (assert) {
     const store = getOwner(this).lookup("service:store");
     const post = store.createRecord("post", {

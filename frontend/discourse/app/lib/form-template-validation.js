@@ -48,12 +48,13 @@ export function collectFormTemplateAnswers(
     const values = formData.getAll(field.id);
     if (field.type === "checkbox") {
       answers[field.id] = values.length > 0;
+    } else if (field.type === "tag-chooser" && field.attributes?.multiple) {
+      const tags = values.filter((value) => value !== "");
+      if (tags.length) {
+        answers[field.id] = tags;
+      }
     } else if (values.length > 0) {
-      answers[field.id] =
-        field.type === "multi-select" ||
-        (field.type === "tag-chooser" && field.attributes?.multiple)
-          ? values
-          : values[0];
+      answers[field.id] = field.type === "multi-select" ? values : values[0];
     }
   }
 

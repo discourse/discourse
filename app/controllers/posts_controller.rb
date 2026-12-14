@@ -292,6 +292,10 @@ class PostsController < ApplicationController
     if post.is_first_post?
       if params[:title]
         guardian.ensure_can_edit_topic!(post.topic) if params[:title] != post.topic.title
+        if changes[:form_data] && params[:original_title].present? &&
+             params[:original_title] != post.topic.title
+          return render_json_error(I18n.t("edit_conflict"), status: :conflict)
+        end
         changes[:title] = params[:title]
       end
       changes[:category_id] = params[:post][:category_id] if params[:post][:category_id]
@@ -341,6 +345,9 @@ class PostsController < ApplicationController
     post_serializer.single_post_link_counts = link_counts[post.id] if link_counts.present?
 
     result = { post: post_serializer.as_json }
+    if changes[:form_data] && changes[:title]
+      result[:basic_topic] = BasicTopicSerializer.new(topic, scope: guardian, root: false).as_json
+    end
     if changes.key?(:tags)
       result[:tags] = topic
         .visible_tags(guardian)

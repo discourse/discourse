@@ -77,6 +77,56 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("replacement")
   end
 
+  it "keeps edited Markdown when forms are enabled again" do
+    visit "/new-topic?category_id=#{category.id}"
+    find("input[name='description']").fill_in(with: "A saved draft")
+    composer.close
+    expect(composer).to be_closed
+
+    SiteSetting.enable_form_templates = false
+    drafts_page.visit(user)
+    find(".post-list-item .resume-draft").click
+    composer.fill_content("My new Markdown after recovering the draft")
+    composer.close
+    expect(composer).to be_closed
+
+    SiteSetting.enable_form_templates = true
+    drafts_page.visit(user)
+    find(".post-list-item .resume-draft").click
+    composer.fill_title("A title for the recovered draft")
+    expect(page).to have_no_css("#form-template-form")
+    expect(composer).to have_content("My new Markdown after recovering the draft")
+    composer.create
+    expect(topic_page).to have_post_content(
+      post_number: 1,
+      content: "My new Markdown after recovering the draft",
+    )
+  end
+
+  it "publishes with an empty tag group and an optional multiple chooser" do
+    SiteSetting.tagging_enabled = true
+    group = Fabricate(:tag_group, tags: [Fabricate(:tag)])
+    form_template.update!(template: <<~YAML)
+      - id: description
+        type: input
+      - id: genre
+        type: tag-chooser
+        tag_group: "#{group.name}"
+        attributes:
+          multiple: true
+          none_label: None
+    YAML
+    group.tags.clear
+    visit "/new-topic?category_id=#{category.id}"
+    composer.fill_title("An invitation without a genre")
+    find("input[name='description']").fill_in(
+      with: "An invitation with a sufficiently long description.",
+    )
+    expect(page).to have_select("genre", selected: "None")
+    composer.create
+    expect(topic_page).to have_topic_title("An invitation without a genre")
+  end
+
   it "reopens and edits a published form using its saved definition" do
     submission =
       FormTemplate::Submission.from_template(
@@ -99,9 +149,11 @@ RSpec.describe "Editable form submissions" do
     expect(composer).to be_closed
     expect(PageObjects::Modals::DiscardDraft.new).to be_closed
     topic_page.click_post_action_button(form_post, :edit)
+    composer.fill_title("An updated topic title")
     find("input[name='description']").fill_in(with: "An updated sufficiently long description.")
     composer.submit
     expect(composer).to be_closed
+    expect(topic_page).to have_topic_title("An updated topic title")
     expect(topic_page).to have_post_content(
       post_number: 1,
       content: "An updated sufficiently long description.",
@@ -154,10 +206,13 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("seats", with: "12")
     expect(page).to have_field("notes", with: answers["notes"])
     expect(page).to have_field("description", with: answers["description"])
+    original_title = form_post.topic.title
+    composer.fill_title("A new title that must not be published")
     select "STRATEGY", from: "genre"
     composer.submit
     expect(page).to have_text(I18n.t("edit_conflict"))
     expect(form_post.reload.form_data.fetch("answers")).to eq(concurrent.answers)
+    expect(form_post.topic.reload.title).to eq(original_title)
     expect(form_post.topic.tags).to be_empty
     expect(Draft.where(user: user, draft_key: form_post.topic.draft_key)).to exist
   end

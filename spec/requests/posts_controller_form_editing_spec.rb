@@ -133,6 +133,25 @@ RSpec.describe PostsController do
   end
 
   describe "#update" do
+    it "rejects the form revision if the topic title changed before saving" do
+      sign_in(Fabricate(:admin))
+      title = form_post.topic.title
+      put "/posts/#{form_post.id}.json",
+          params: {
+            title: "My proposed title",
+            original_title: "A stale title",
+            post: {
+              form_template_data: { answers: answers.merge("confirmed" => true) }.to_json,
+              original_form_digest: submission.digest,
+            },
+          },
+          as: :json
+
+      expect(response.status).to eq(409)
+      expect(form_post.reload.form_submission.answers).to eq(answers)
+      expect(form_post.topic.title).to eq(title)
+    end
+
     it "commits tags with answers and leaves both alone on a stale save" do
       SiteSetting.tagging_enabled = true
       tag = Fabricate(:tag)

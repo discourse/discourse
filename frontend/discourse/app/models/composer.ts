@@ -153,6 +153,7 @@ export interface ComposerOpenOptions {
   original_text?: string | null;
   original_title?: string | null;
   original_tags?: ComposerTags | null;
+  markdownDraftCategoryId?: number;
   formTemplateId?: number;
   formTemplateDraft?: ComposerFormTemplateDraft | null;
   originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
@@ -236,6 +237,7 @@ const CLOSED = "closed",
     locale: "locale",
   },
   _draft_serializer: Record<string, string> = {
+    markdownDraftCategoryId: "markdownDraftCategoryId",
     formTemplateDraft: "formTemplateDraft",
     originalFormTemplateDraft: "originalFormTemplateDraft",
     originalFormDigest: "originalFormDigest",
@@ -394,6 +396,8 @@ export default class Composer extends RestModel {
   draftSaving = false;
   draftForceSave = false;
   showFullScreenExitPrompt = false;
+
+  #recoveredMarkdown?: string | null;
 
   @tracked _categoryId: number | null = null;
 
@@ -1351,7 +1355,8 @@ export default class Composer extends RestModel {
     const oldCooked = post.cooked;
     let promise: Promise<unknown> = Promise.resolve();
 
-    // Form tags must be committed by the same revision that checks the saved answers.
+    // Commit form titles and tags in the revision that checks the saved answers.
+    let formTitle: string | undefined;
     const formTags =
       this.formTemplateData && post.post_number === 1 && this.topic?.canEditTags
         ? serializeTags(this.tags ?? [])
@@ -1372,6 +1377,12 @@ export default class Composer extends RestModel {
         const topicProps = this.getProperties(
           Object.keys(_edit_topic_serializer)
         );
+        if (this.formTemplateData) {
+          if (this.titleDirty) {
+            formTitle = this.title;
+          }
+          delete topicProps.title;
+        }
         if (formTags) {
           delete topicProps.tags;
           // Validate a category move against the replacement tags in the post revision.
@@ -1423,6 +1434,10 @@ export default class Composer extends RestModel {
     };
 
     this.serialize(_update_serializer, props);
+    if (formTitle) {
+      props.form_title = formTitle;
+      props.original_title = this.originalTitle;
+    }
     if (formTagsChanged) {
       props.form_tags = formTags;
       if (formCategoryId) {
@@ -1464,6 +1479,11 @@ export default class Composer extends RestModel {
     return promise
       .then(() => {
         return post.save(props).then((result) => {
+          if (formTitle && result.responseJson?.basic_topic) {
+            const { title, fancy_title } = result.responseJson
+              .basic_topic as Pick<Topic, "title" | "fancy_title">;
+            this.topic?.setProperties({ title, fancy_title });
+          }
           if (formCategoryId) {
             this.topic?.set("category_id", formCategoryId);
           }
@@ -1673,6 +1693,16 @@ export default class Composer extends RestModel {
     const data = this.serialize(_draft_serializer);
     if (this.activeFormTemplateDraft) {
       delete data.reply;
+      delete data.markdownDraftCategoryId;
+    } else if (
+      this.markdownDraftCategoryId &&
+      this.markdownDraftCategoryId === this.categoryId &&
+      (!this.formTemplateDraft || this.reply !== this.#recoveredMarkdown)
+    ) {
+      delete data.formTemplateDraft;
+      delete data.originalFormTemplateDraft;
+    } else {
+      delete data.markdownDraftCategoryId;
     }
     if (this.originalFormDigest) {
       delete data.originalFormTemplateDraft;
@@ -1806,11 +1836,12 @@ export default class Composer extends RestModel {
       throw new Error("draft sequence is required");
     }
 
+    this.#recoveredMarkdown = opts.formTemplateDraft ? opts.reply : undefined;
     this.setProperties({
       formSubmission: null,
       formTemplateData: null,
       skipFormTemplate: !!opts.skipFormTemplate,
-      markdownDraftCategoryId: undefined,
+      markdownDraftCategoryId: opts.markdownDraftCategoryId,
       formTemplateDraft: opts.formTemplateDraft,
       hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
       originalFormTemplateDraft: opts.originalFormTemplateDraft,
