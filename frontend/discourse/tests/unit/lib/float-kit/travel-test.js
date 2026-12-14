@@ -376,6 +376,24 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancelTravel();
   });
 
+  test("canceling from a progress callback stops the remaining callbacks", function (assert) {
+    const frames = stubAnimationFrames();
+    const onTravel = sinon.spy();
+    const setSegment = sinon.spy();
+    const interrupt = sinon.spy(() => cancel());
+    const cancel = startSmoothTravel({
+      onTravel,
+      setSegment,
+      travelAnimations: [{ callback: interrupt }],
+    });
+
+    frames.flush(0, 1, 2, 20);
+    assert.true(interrupt.calledOnce);
+    assert.false(onTravel.called);
+    assert.false(setSegment.called);
+    assert.strictEqual(frames.size, 0);
+  });
+
   test("smooth travel reports exact terminal progress", async function (assert) {
     const frames = stubAnimationFrames();
     const calls = [];
