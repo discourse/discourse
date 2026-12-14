@@ -7015,7 +7015,6 @@ en:
         tag: "Tag"
         user: "User"
         group: "Group"
-        topic: "Topic"
         command: "Command"
         admin_page: "Admin"
         admin_setting: "Site setting"

@@ -254,6 +254,23 @@
     overflow-wrap: anywhere;
   }
 
+  &__item-topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
+
+    .badge-category__wrapper {
+      max-width: 100%;
+    }
+
+    .discourse-tags {
+      align-items: center;
+      font-size: var(--font-down-1);
+    }
+  }
+
   &__item-meta {
     display: inline-flex;
     align-items: center;

@@ -1385,6 +1385,11 @@ module("Unit | Service | command-center", function (hooks) {
   test("promotes groups with direct matches ahead of partial admin matches and caps topics at word tier", async function (assert) {
     resetUserSearchCache();
     updateCurrentUser({ id: 500, admin: true, moderator: false });
+    this.owner
+      .lookup("service:site")
+      .set("categories", [
+        { id: 7, name: "Dev", slug: "dev", color: "0088CC" },
+      ]);
 
     pretender.get("/u/search/users", () =>
       response({
@@ -1409,6 +1414,8 @@ module("Unit | Service | command-center", function (hooks) {
             title: "Elena onboarding guide",
             fancy_title: "Elena onboarding guide",
             slug: "elena-onboarding-guide",
+            category_id: 7,
+            tags: [{ id: 1, name: "onboarding", slug: "onboarding" }],
           },
         ],
         users: [],
@@ -1425,10 +1432,21 @@ module("Unit | Service | command-center", function (hooks) {
       MATCH_TIER.DIRECT,
       "assigns DIRECT matchTier to exact username match"
     );
+    const topicItem = asyncResults.find((item) => item.id === "topic:901");
     assert.strictEqual(
-      asyncResults.find((item) => item.id === "topic:901").matchTier,
+      topicItem.matchTier,
       MATCH_TIER.WORD,
       "caps topic prefix matches at WORD matchTier"
+    );
+    assert.strictEqual(
+      topicItem.topic.category.name,
+      "Dev",
+      "attaches resolved category on the topic model"
+    );
+    assert.deepEqual(
+      topicItem.topic.tags,
+      [{ id: 1, name: "onboarding", slug: "onboarding" }],
+      "preserves topic tags on the attached topic model"
     );
 
     const keys = groupItems([
