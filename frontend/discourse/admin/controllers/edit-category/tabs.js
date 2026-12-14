@@ -368,7 +368,7 @@ export default class EditCategoryTabsController extends Controller {
     }
 
     // eslint-disable-next-line no-unused-vars
-    const { visibility, category_type_ids, ...categoryData } = data;
+    const { visibility, category_type_ids, nameEdited, ...categoryData } = data;
     this.model.setProperties(categoryData);
 
     // Category serialization converts an empty permission list to staff-only access.

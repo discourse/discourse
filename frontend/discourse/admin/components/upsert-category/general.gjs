@@ -417,9 +417,13 @@ export default class UpsertCategoryGeneral extends Component {
 
   @action
   async onParentCategorySet(value, { set, name, index }) {
-    const previousDefaults = this.#typeDefaults;
     await set(name, value, { index });
-    await this.#updateTypeDefaults(previousDefaults);
+    if (
+      !this.isEditingExistingCategory &&
+      !this.args.transientData.nameEdited
+    ) {
+      await set("name", this.#typeDefaults.name);
+    }
     await this.onParentCategoryChange(value);
   }
 
@@ -493,7 +497,7 @@ export default class UpsertCategoryGeneral extends Component {
     const data = this.args.transientData;
     const next = this.#typeDefaults;
     const changes = {};
-    if (data.name === previous.name && next.name !== previous.name) {
+    if (!data.nameEdited && data.name !== next.name) {
       changes.name = next.name;
     }
 

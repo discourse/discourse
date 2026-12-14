@@ -253,6 +253,33 @@ acceptance("Category type setup page", function (needs) {
       .hasValue("Support", "the name is available under a different parent");
   });
 
+  test("changing the parent preserves an emoji picked before returning to the icon tab", async function (assert) {
+    pretender.get("/svg-sprite/picker-search", () =>
+      response({ icons: [{ id: "circle-question" }], has_more: false })
+    );
+    await visit("/new-category");
+    await click(".--category-type-support .category-type-cards__card-select");
+    await click(".category-style-trigger");
+    await click("[data-d-tab='emoji']");
+    await click(".emoji-picker__section [data-emoji='smiley_cat']");
+    await click(".category-style-trigger");
+    await click("[data-d-tab='icon']");
+    await click(".category-style-trigger");
+
+    const parent = selectKit(".category-chooser");
+    await parent.expand();
+    await parent.selectRowByValue(6);
+    assert.dom("input.category-name").hasValue("Support");
+    assert.dom(".category-style-trigger .d-icon-circle-question").exists();
+
+    await click(".category-style-trigger");
+    await click("[data-d-tab='emoji']");
+    await click(".category-style-trigger");
+    assert
+      .dom(".category-style-trigger img.emoji")
+      .hasAttribute("title", "smiley_cat");
+  });
+
   test("the default name follows the most recently selected type", async function (assert) {
     await visit("/new-category");
     await click(
@@ -363,6 +390,27 @@ acceptance("Category type setup page", function (needs) {
     assert
       .dom("input.category-name")
       .hasValue("Feature requests", "keeps the name entered by the user");
+  });
+
+  test("a manual name that matches a later type stays manual until reset", async function (assert) {
+    await visit("/new-category");
+    await click(
+      ".--category-type-discussion .category-type-cards__card-select"
+    );
+    await fillIn("input.category-name", "Ideas");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    await click(".edit-category-security a");
+    await click(".edit-category-general a");
+    await click('.category-type-selector button[title="Ideas"]');
+    assert.dom("input.category-name").hasValue("Ideas");
+
+    await click(".d-floating-control-bar .btn-default");
+    assert.dom("input.category-name").hasValue("Discussion");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    assert.dom("input.category-name").hasValue("Ideas");
   });
 
   test("a taken name leaves the field ready for the next default", async function (assert) {

@@ -159,6 +159,14 @@ export default class CategoryNameStyle extends Component {
   }
 
   @action
+  async setName(value, { set }) {
+    await set("name", value);
+    if (this.args.category.id == null && !this.args.data.nameEdited) {
+      await set("nameEdited", true);
+    }
+  }
+
+  @action
   async setStyleValue(style, name, value) {
     await this.args.form.set(name, value);
     this.revalidateStyle(style);
@@ -191,6 +199,7 @@ export default class CategoryNameStyle extends Component {
         @disabled={{@category.isUncategorizedCategory}}
         @format="max"
         @name="name"
+        @onSet={{this.setName}}
         @title={{i18n "category.name_and_style"}}
         @type="input"
         @validation="required"
