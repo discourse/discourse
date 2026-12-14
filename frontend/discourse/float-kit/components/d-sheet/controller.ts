@@ -20,6 +20,7 @@ import DimensionCalculator, {
 import DOMAttributes from "./dom-attributes.ts";
 import FocusManagement from "./focus-management.ts";
 import ObserverManager from "./observer-manager.ts";
+import { registerOutletAnimation } from "./outlet-animation-config.ts";
 import type Root from "./root.gts";
 import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
 import SheetSession from "./sheet-session.ts";
@@ -1281,26 +1282,12 @@ export default class Controller {
 
   @action
   registerStackingAnimation(animation: AnimationRegistration) {
-    this.stackingAnimations.push(animation);
-
-    return () => {
-      const index = this.stackingAnimations.indexOf(animation);
-      if (index !== -1) {
-        this.stackingAnimations.splice(index, 1);
-      }
-    };
+    return registerOutletAnimation(this.stackingAnimations, animation);
   }
 
   @action
   registerTravelAnimation(animation: AnimationRegistration) {
-    this.travelAnimations.push(animation);
-
-    return () => {
-      const index = this.travelAnimations.indexOf(animation);
-      if (index !== -1) {
-        this.travelAnimations.splice(index, 1);
-      }
-    };
+    return registerOutletAnimation(this.travelAnimations, animation);
   }
 
   removeAllOutletPersistedStyles() {

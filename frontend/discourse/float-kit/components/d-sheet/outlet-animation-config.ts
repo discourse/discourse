@@ -3,11 +3,37 @@ import { toKebabCase, TRANSFORM_PROPS } from "./css-utils.ts";
 import type {
   AnimationFrame,
   AnimationProperties,
+  AnimationRegistration,
   AnimationTemplate,
   OutletAnimation,
 } from "./types.ts";
 
 type Templates = Map<string, AnimationTemplate>;
+
+/** Attach an outlet for the lifetime of its modifier. */
+export function registerOutletAnimation(
+  animations: AnimationRegistration[],
+  animation: AnimationRegistration
+) {
+  animations.push(animation);
+  return () => {
+    const index = animations.indexOf(animation);
+    if (index !== -1) {
+      animations.splice(index, 1);
+    }
+  };
+}
+
+/** Resolve flat property maps and the explicit properties wrapper. */
+export function animationProperties(
+  config: OutletAnimation | null | undefined
+) {
+  return (
+    config && Object.hasOwn(config, "properties")
+      ? config.properties
+      : (config ?? {})
+  ) as AnimationProperties;
+}
 
 function addTransformTemplate(
   templates: Templates,
@@ -34,11 +60,7 @@ export function normalizeOutletAnimationConfig(
   const staticStyles = new Map<string, string>();
   const willChangeProperties = new Set<string>();
 
-  const properties = (
-    config && Object.hasOwn(config, "properties")
-      ? config.properties
-      : (config ?? {})
-  ) as AnimationProperties;
+  const properties = animationProperties(config);
 
   for (const [property, value] of Object.entries(properties)) {
     if (!value || property === "willChange") {

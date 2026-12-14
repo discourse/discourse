@@ -7,6 +7,7 @@ import type Controller from "./controller.ts";
 import { toKebabCase } from "./css-utils.ts";
 import type { Dimensions } from "./dimensions-calculator.ts";
 import {
+  animationProperties,
   createOutletAnimationKeyframe,
   normalizeOutletAnimationConfig,
 } from "./outlet-animation-config.ts";
@@ -14,7 +15,6 @@ import type { StackLayer } from "./stacking-adapter.ts";
 import TravelLifecycle from "./travel-lifecycle.ts";
 import type {
   AnimationOptions,
-  AnimationProperties,
   AnimationRegistration,
   Edge,
   OutletAnimation,
@@ -227,9 +227,7 @@ export function notifySheetsBelow(
 }
 
 function getTransformOrigin(config: OutletAnimation) {
-  const properties =
-    config && Object.hasOwn(config, "properties") ? config.properties : config;
-  const transformOrigin = (properties as AnimationProperties)?.transformOrigin;
+  const transformOrigin = animationProperties(config)?.transformOrigin;
   return typeof transformOrigin === "string" ? transformOrigin : undefined;
 }
 

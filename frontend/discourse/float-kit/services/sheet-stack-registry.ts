@@ -7,6 +7,7 @@ import {
 } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
 import type Controller from "discourse/float-kit/components/d-sheet/controller";
+import { registerOutletAnimation } from "discourse/float-kit/components/d-sheet/outlet-animation-config";
 import type {
   AnimationFrame,
   AnimationRegistration,
@@ -85,14 +86,7 @@ export default class SheetStackRegistry extends Service {
       return () => {};
     }
 
-    stack.stackingAnimations.push(animation);
-
-    return () => {
-      const index = stack.stackingAnimations.indexOf(animation);
-      if (index !== -1) {
-        stack.stackingAnimations.splice(index, 1);
-      }
-    };
+    return registerOutletAnimation(stack.stackingAnimations, animation);
   }
 
   /** Includes closed views that still own outlet styles. */
