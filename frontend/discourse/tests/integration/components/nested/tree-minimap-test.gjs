@@ -82,9 +82,6 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
     assert
       .dom('.nested-minimap__bar[data-minimap-post="3"]')
       .hasClass("--op", "marks OP bar");
-    assert
-      .dom(".nested-minimap__more-btn")
-      .includesText("+6 more threads", "shows remaining unloaded thread count");
 
     const viewport = document.querySelector(".nested-minimap__viewport");
     const rect = viewport.getBoundingClientRect();

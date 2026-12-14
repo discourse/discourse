@@ -293,22 +293,6 @@ export default class NestedTreeMinimap extends Component {
     return Math.max(loaded, reported);
   }
 
-  get unloadedRootCount() {
-    if (!this.args.hasMoreRoots) {
-      return 0;
-    }
-    return Math.max(0, this.totalRoots - this.layout.rootCount);
-  }
-
-  get moreThreadsLabel() {
-    if (this.unloadedRootCount > 0) {
-      return i18n("nested_replies.minimap.more_threads", {
-        count: this.unloadedRootCount,
-      });
-    }
-    return i18n("nested_replies.minimap.more_threads_generic");
-  }
-
   get currentRootIndex() {
     if (this.atOp || !this.activeItem) {
       return 0;
@@ -508,11 +492,6 @@ export default class NestedTreeMinimap extends Component {
         this.args.onCloseDrawer?.();
       }
     }
-  }
-
-  @action
-  loadMoreRoots() {
-    return this.args.loadMoreRoots?.();
   }
 
   @action
@@ -1042,15 +1021,6 @@ export default class NestedTreeMinimap extends Component {
                     />
                   </div>
                 </div>
-
-                {{#if @hasMoreRoots}}
-                  <DButton
-                    class="btn-flat btn-small nested-minimap__more-btn"
-                    @action={{this.loadMoreRoots}}
-                    @disabled={{@loadingMore}}
-                    @translatedLabel={{this.moreThreadsLabel}}
-                  />
-                {{/if}}
               </div>
             </div>
           </div>
@@ -1172,20 +1142,6 @@ export default class NestedTreeMinimap extends Component {
         </div>
 
         <div class="nested-minimap-rail__footer">
-          {{#if @hasMoreRoots}}
-            <button
-              class="btn-flat nested-minimap__more-btn"
-              disabled={{@loadingMore}}
-              type="button"
-              {{on "click" this.loadMoreRoots}}
-            >
-              {{#if @loadingMore}}
-                {{dIcon "spinner" class="fa-spin"}}
-              {{/if}}
-              <span>{{this.moreThreadsLabel}}</span>
-            </button>
-          {{/if}}
-
           <div class="nested-minimap-rail__nav">
             <button
               aria-label={{i18n "nested_replies.minimap.prev_thread"}}

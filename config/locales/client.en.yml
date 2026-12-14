@@ -4648,10 +4648,6 @@ en:
         depth_label: "Depth %{depth}"
         pinned: "Pinned"
         collapsed: "Collapsed"
-        more_threads:
-          one: "+%{count} more thread"
-          other: "+%{count} more threads"
-        more_threads_generic: "Load more threads"
         hidden_replies:
           one: "+%{count} hidden"
           other: "+%{count} hidden"

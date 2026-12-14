@@ -1640,7 +1640,6 @@ export default class Nested extends Component {
           @expansionState={{@expansionState}}
           @fetchedChildrenCache={{@fetchedChildrenCache}}
           @hasMoreRoots={{@hasMoreRoots}}
-          @loadingMore={{@loadingMore}}
           @loadMoreRoots={{@loadMoreRoots}}
           @onCloseDrawer={{this.closeMinimapDrawer}}
           @onJumpToPost={{this.jumpToMinimapPost}}

@@ -1897,21 +1897,6 @@ html.footer-nav-visible {
     }
   }
 
-  &__more-btn {
-    padding: 0.15em 0.25em;
-    min-height: auto;
-    font-size: var(--font-down-3);
-    font-weight: 500;
-    color: var(--primary-medium);
-    gap: var(--space-1);
-    white-space: nowrap;
-
-    &:hover:not(:disabled) {
-      color: var(--tertiary);
-      background: transparent;
-    }
-  }
-
   &__step-btn {
     padding: 0.2em 0.3em;
     min-height: auto;
