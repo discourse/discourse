@@ -6439,13 +6439,6 @@ en:
                 label: "Sign up"
               invite_only:
                 label: "Invite only"
-          must_approve_users:
-            description: "Do you want to approve member accounts?"
-            choices:
-              "no":
-                label: "No, new members can join immediately"
-              "yes":
-                label: "Yes, new members must be approved by moderators"
 
   search_logs:
     graph_title: "Search Count"
