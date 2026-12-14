@@ -335,6 +335,9 @@ class CategoriesController < ApplicationController
       on_failed_policy(:access_group_selectable) do
         raise Discourse::InvalidParameters.new(:access_group_id)
       end
+      on_failed_step(:create_category) do |step|
+        render_json_error(step.error, status: :unprocessable_entity)
+      end
       on_failure { render json: failed_json, status: :unprocessable_entity }
     end
   end

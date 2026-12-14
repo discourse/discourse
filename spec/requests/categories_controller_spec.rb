@@ -2238,6 +2238,15 @@ RSpec.describe CategoriesController do
         expect(response.status).to eq(422)
       end
 
+      it "returns the save validation message for a duplicate name" do
+        Fabricate(:category, name: "Delegated space", parent_category: parent)
+
+        expect { post url, params: }.not_to change { Category.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Category Name has already been taken"])
+      end
+
       it "requires a name" do
         expect { post url, params: { description: "x" } }.not_to change { Category.count }
 
