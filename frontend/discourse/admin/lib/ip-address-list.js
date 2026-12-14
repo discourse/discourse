@@ -6,6 +6,13 @@ export function splitIpEntries(raw) {
   return (raw ?? "").split(/[,|\s]+/).filter(Boolean);
 }
 
+export function splitIpSettingEntries(raw) {
+  return (raw ?? "")
+    .split(/[|,\n]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
 export function isValidIpAddress(entry) {
   if (typeof entry !== "string") {
     return false;

@@ -1,4 +1,5 @@
 import { allowsAnyIp } from "discourse/admin/lib/api-key-ips";
+import { splitIpSettingEntries } from "discourse/admin/lib/ip-address-list";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
@@ -24,7 +25,7 @@ export async function apiKeyIpConfirmation(value) {
   let prompt = "prompt";
   if (!value) {
     prompt = "clear";
-  } else if (allowsAnyIp(value.split("|"))) {
+  } else if (allowsAnyIp(splitIpSettingEntries(value))) {
     prompt = "open";
   }
   return Number.isInteger(count) && count > 0

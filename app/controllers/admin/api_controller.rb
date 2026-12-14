@@ -116,13 +116,15 @@ class Admin::ApiController < Admin::AdminController
   end
 
   def update
-    api_key = ApiKey.find(params[:id])
     attrs = update_params
-    ApiKey.transaction do
-      next unless api_key.update(attrs)
-
-      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: loggable_changes(api_key))
-    end
+    api_key =
+      ApiKey.transaction do
+        key = ApiKey.lock.find(params[:id])
+        if key.update(attrs)
+          log_api_key(key, UserHistory.actions[:api_key_update], changes: loggable_changes(key))
+        end
+        key
+      end
     return render_json_error(api_key) if api_key.errors.any?
 
     render_serialized(api_key, ApiKeySerializer, root: "key")

@@ -1,5 +1,6 @@
 import { getOwner } from "@ember/owner";
 import {
+  clearRender,
   click,
   fillIn,
   find,
@@ -1669,6 +1670,30 @@ module(
         this.body.api_key_default_allowed_ips,
         "0.0.0.0/0|::/0|198.51.100.0/24",
         "saves the pending address without Enter"
+      );
+    });
+
+    test("edits a saved list that uses commas and newlines", async function (assert) {
+      await clearRender();
+      await renderSetting({
+        setting: "test_ip_allowlist",
+        value: "192.0.2.1, 198.51.100.0/24\n2001:db8::/32",
+        type: "list",
+        list_type: "ip_address",
+      });
+      const body = captureSave("test_ip_allowlist");
+      const row = '[data-setting="test_ip_allowlist"]';
+      assert
+        .dom(`${row} .ip-address-list__item`)
+        .exists({ count: 3 }, "shows each saved entry separately");
+
+      await click(`${row} .ip-address-list__remove`);
+      await click(`${row} .setting-controls__ok`);
+
+      assert.strictEqual(
+        body.test_ip_allowlist,
+        "198.51.100.0/24|2001:db8::/32",
+        "saves the remaining entries with pipe separators"
       );
     });
 

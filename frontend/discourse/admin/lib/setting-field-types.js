@@ -11,7 +11,10 @@ import UploadedImageListControl from "discourse/admin/components/setting-field/u
 import ValueListControl, {
   VARIANTS as VALUE_LIST_VARIANTS,
 } from "discourse/admin/components/setting-field/value-list";
-import { validateIpList } from "discourse/admin/lib/ip-address-list";
+import {
+  splitIpSettingEntries,
+  validateIpList,
+} from "discourse/admin/lib/ip-address-list";
 import {
   CUSTOM_CONTROL,
   registerSettingFieldType,
@@ -43,5 +46,8 @@ for (const [type, renderer] of Object.entries(RENDERERS)) {
 registerSettingFieldType("ip_address_list", {
   ...CUSTOM_CONTROL,
   renderer: IpAddressListControl,
-  validate: (value) => validateIpList(value ? value.split("|") : []),
+  validate(value) {
+    const entries = splitIpSettingEntries(value);
+    return validateIpList(!entries.length && value?.trim() ? [""] : entries);
+  },
 });

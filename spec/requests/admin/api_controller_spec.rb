@@ -421,6 +421,15 @@ RSpec.describe Admin::ApiController do
         expect(response.status).to eq(400)
       end
 
+      it "locks the key row before replacing and auditing its IP policy" do
+        queries = track_sql_queries { update_ips(%w[198.51.100.0/24 default]) }
+
+        expect(response.status).to eq(200)
+        expect(queries.grep(/SELECT .*FROM "api_keys".*FOR UPDATE/i)).to have_attributes(size: 1)
+        expect(restricted_key.reload.allowed_ips_acl).to eq(%w[198.51.100.0/24 default])
+        expect(UserHistory.last.previous_value).to eq("allowed_ips: 192.0.2.0/24")
+      end
+
       it "persists and audits prefix-only CIDR changes" do
         expect { update_ips(%w[192.0.2.0/28]) }.to change(UserHistory, :count).by(1)
 
