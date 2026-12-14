@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe "Board card synchronization after topic tags change" do
+RSpec.describe "Board card synchronization after topic changes" do
   fab!(:admin)
   fab!(:category)
   fab!(:source_tag, :tag)
   fab!(:destination_tag, :tag)
-  fab!(:topic) { Fabricate(:topic, category:, tags: [source_tag]) }
+  fab!(:topic) { Fabricate(:topic_with_op, category:, tags: [source_tag]) }
   fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
   fab!(:source) { Fabricate(:boards_column, board:, tag: source_tag) }
   fab!(:destination) { Fabricate(:boards_column, board:, tag: destination_tag) }
@@ -22,6 +22,22 @@ RSpec.describe "Board card synchronization after topic tags change" do
         expect(
           DiscourseTagging.tag_topic_by_names(topic, admin.guardian, [destination_tag.name]),
         ).to be(true)
+        expect(board.cards.where(topic:)).to contain_exactly(card)
+      end
+
+      expect(board.cards.where(topic:)).to contain_exactly(have_attributes(column: destination))
+    end
+  end
+
+  it "reconciles stale cards after the topic closure commits" do
+    topic.tags = [destination_tag]
+    expect(board.cards.where(topic:)).to contain_exactly(card)
+
+    aggregate_failures do
+      Topic.transaction(requires_new: true) do
+        topic.update_status("closed", true, admin)
+
+        expect(topic.reload).to be_closed
         expect(board.cards.where(topic:)).to contain_exactly(card)
       end
 

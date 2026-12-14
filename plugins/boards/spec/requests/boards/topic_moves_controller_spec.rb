@@ -88,6 +88,31 @@ RSpec.describe Boards::Api::TopicMovesController do
       expect(board.cards).to be_empty
     end
 
+    it "places a new topic card after the requested card in a tagged priority column" do
+      SiteSetting.tagging_enabled = true
+      column_tag = Fabricate(:tag)
+      anchor_topic = Fabricate(:topic, category:, tags: [column_tag])
+      following_topic = Fabricate(:topic, category:, tags: [column_tag])
+      board = Fabricate(:boards_board, created_by: admin, category_ids: [category.id])
+      column = Fabricate(:boards_column, board:, tag: column_tag, default_sort: "priority")
+      anchor_card =
+        Fabricate(:boards_topic_card, board:, column:, topic: anchor_topic, position: 100)
+      Fabricate(:boards_topic_card, board:, column:, topic: following_topic, position: 200)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: topic.id,
+             to_column_id: column.id,
+             after_card_id: anchor_card.id,
+           }
+
+      expect(response.status).to eq(201)
+      expect(column.cards.order(:position).pluck(:topic_id)).to eq(
+        [anchor_topic.id, topic.id, following_topic.id],
+      )
+    end
+
     it "rejects an untagged destination when the topic's child tag retains a sibling's tag" do
       SiteSetting.tagging_enabled = true
       parent_tag = Fabricate(:tag)

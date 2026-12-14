@@ -150,22 +150,18 @@ after_initialize do
     Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
   end
 
-  on(:topic_tags_changed) do |topic, _|
-    topic_id = topic&.id
-    next unless topic_id
+  %i[topic_tags_changed topic_status_updated].each do |event|
+    on(event) do |topic|
+      topic_id = topic&.id
+      next unless topic_id
 
-    # Card placement can hold a card lock while waiting for the topic's tag locks.
-    ActiveRecord.after_all_transactions_commit do
-      Boards::TopicSync.sync_topic(Topic.find_by(id: topic_id))
-    rescue StandardError => e
-      Rails.logger.warn("Boards: failed to sync topic #{topic_id}: #{e.message}")
+      # Card placement can hold a card lock while waiting for topic changes to commit.
+      ActiveRecord.after_all_transactions_commit do
+        Boards::TopicSync.sync_topic(Topic.find_by(id: topic_id))
+      rescue StandardError => e
+        Rails.logger.warn("Boards: failed to sync topic #{topic_id}: #{e.message}")
+      end
     end
-  end
-
-  on(:topic_status_updated) do |topic, _, _|
-    Boards::TopicSync.sync_topic(topic)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
   end
 
   on(:topic_recovered) do |topic, _|

@@ -83,7 +83,7 @@ module Boards
       card.assign_attributes(card_type: :topic, updated_by_id: guardian.user.id)
       card.created_by_id ||= guardian.user.id
 
-      if card.new_record?
+      if card.new_record? && params.after_card_id.blank?
         CardOrdering.append_to_column!(card, column)
         card.save!
       else
