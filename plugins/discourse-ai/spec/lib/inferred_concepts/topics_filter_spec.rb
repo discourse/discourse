@@ -111,6 +111,16 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter("#{query} concept:\"C++\"")).to contain_exactly(k8s_topic.id, both_topic.id)
     end
 
+    it "counts unquoted concept names containing apostrophes separately" do
+      kubernetes.update!(name: "Kubernetes's")
+      helm.update!(name: "Helm's")
+      query = Array.new(19, "status:open").join(" ")
+
+      expect { filter("#{query} concept:Kubernetes's+Helm's") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
     it "matches any concept when comma-separated" do
       expect(filter("concept:kubernetes,helm")).to contain_exactly(
         k8s_topic.id,

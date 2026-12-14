@@ -408,7 +408,7 @@ class TopicsFilter
   def filter_conditions_count(filter, value)
     if %w[tag users group].include?(filter) ||
          DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
-      return value.gsub(/#{QUOTED_VALUE_PATTERN}/, "").count("+") + 1
+      return value.gsub(/(\A|[,+])(?:#{QUOTED_VALUE_PATTERN})/, '\1').count("+") + 1
     end
 
     1
