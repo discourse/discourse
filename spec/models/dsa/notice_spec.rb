@@ -93,9 +93,18 @@ RSpec.describe Dsa::Notice do
         ## Forged heading after the pasted block
       MD
 
-      fragment = Nokogiri::HTML5.fragment(PrettyText.cook(notice.summary))
+      Fabricate(:private_category, slug: "redundancies", group: Group[:staff])
 
-      expect(fragment.css("a.hashtag-cooked, a.mention, a.mention-group, img, time")).to be_empty
+      fragment =
+        Nokogiri::HTML5.fragment(
+          PrettyText.cook(notice.summary, user_id: Discourse::SYSTEM_USER_ID),
+        )
+
+      expect(
+        fragment.css(
+          "a.hashtag-cooked, span.hashtag-raw, a.mention, a.mention-group, img, span.discourse-local-date",
+        ),
+      ).to be_empty
       expect(fragment.css("code").map(&:text)).to include(attributes[:name].squish)
       expect(fragment.css("h1, h2, h3")).to be_empty
       expect(fragment.css("pre > code").map { |code| code.text.strip }).to eq(

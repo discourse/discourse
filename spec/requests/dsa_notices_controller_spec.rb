@@ -175,6 +175,7 @@ RSpec.describe DsaNoticesController do
           group: Group[:staff],
         )
       Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: ["project-falcon"])
+      notice[:name] = "Alex Morgan #redundancies"
       notice[
         :explanation
       ] = "I believe the content at this address is illegal, see #redundancies #project-falcon for details."
@@ -197,10 +198,11 @@ RSpec.describe DsaNoticesController do
 
       fragment = Nokogiri::HTML5.fragment(response.parsed_body["cooked"])
       expect(fragment.text).to include(
-        "Alex Morgan",
+        "Alex Morgan #redundancies",
         "I believe the content at this address is illegal, see #redundancies #project-falcon for details.",
       )
       expect(fragment.text).not_to include(category.name)
+      expect(created_notice.post.topic.excerpt).not_to include(category.name)
       expect(fragment.css("a.hashtag-cooked")).to be_empty
       expect(fragment.css("a").map { |link| link["href"] }).to include(notice[:content_url])
       expect(fragment.at_css('a[href^="mailto:"]')).to be_present
