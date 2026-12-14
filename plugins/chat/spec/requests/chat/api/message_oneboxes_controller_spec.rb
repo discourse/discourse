@@ -72,15 +72,37 @@ RSpec.describe Chat::Api::MessageOneboxesController do
     end
   end
 
-  it "requires permission-checked lookup even for links to public categories on a login-required site" do
-    sign_in(other_reader)
-    public_message = Fabricate(:chat_message, chat_channel: Fabricate(:category_channel))
-    url = public_message.full_url
+  it "returns a full composer preview only to a reader who can open the message" do
+    url = source_message.full_url
+    sign_in(reader)
 
-    get "/onebox.json", params: { url:, refresh: "true" }
+    get "/onebox.json", params: { url:, refresh: "false" }
 
     expect(response.status).to eq(200)
-    expect(response.body).not_to include(public_message.message)
+    expect(response.headers["Cache-Control"]).to include("no-store")
+    expect(response.body).to include(source_message.message)
+
+    sign_in(other_reader)
+
+    get "/onebox.json", params: { url:, refresh: "false" }
+
+    expect(response.status).to eq(200)
+    expect(response.body).not_to include(source_message.message)
+  end
+
+  it "returns an inline composer preview only to a reader who can open the message" do
+    url = source_message.full_url
+    sign_in(reader)
+
+    get "/inline-onebox.json", params: { urls: [url] }
+
+    expect(response.status).to eq(200)
+    expect(response.headers["Cache-Control"]).to include("no-store")
+    expect(response.parsed_body["inline-oneboxes"]).to eq(
+      [{ "url" => url, "title" => "#{reader.username} in ##{source_channel.name}" }],
+    )
+
+    sign_in(other_reader)
 
     get "/inline-onebox.json", params: { urls: [url] }
 

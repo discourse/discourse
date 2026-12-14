@@ -34,6 +34,8 @@ module Chat
           route = message_route(link[:url])
           [link, route] if route
         end
+      return [] if routes.empty?
+
       messages =
         Message
           .where(id: routes.map { |_, route| route[:message_id] })
