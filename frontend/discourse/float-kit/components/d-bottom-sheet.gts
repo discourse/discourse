@@ -1,15 +1,22 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
+import type { WithBoundArgs } from "@glint/template";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import concatClass from "discourse/ui-kit/helpers/d-concat-class";
+import type Controller from "./d-sheet/controller.ts";
+import type { PresentationArgs } from "./d-sheet/types.ts";
 
 const DETENTS = Object.freeze(["66vh"]);
 const SCROLL_GESTURE_TRAP = Object.freeze({ yEnd: true });
 const SCROLL_START_BEHAVIOR = Object.freeze({ dismissKeyboard: true });
 
-const BottomSheetScrollArea = <template>
+const BottomSheetScrollArea: TemplateOnlyComponent<{
+  Args: { sheet: Controller; reachedLastDetent: boolean };
+  Blocks: { default: [] };
+}> = <template>
   <DSheet.Scroll.Root class="bottom-sheet__scroll-root" as |controller|>
     <DSheet.Scroll.View
       class="bottom-sheet__scroll-view"
@@ -30,7 +37,10 @@ const BottomSheetScrollArea = <template>
   </DSheet.Scroll.Root>
 </template>;
 
-class ExpandableView extends Component {
+class ExpandableView extends Component<{
+  Args: { sheet: Controller };
+  Blocks: { default: [boolean] };
+}> {
   @tracked isExpanded = false;
 
   get travelHandler() {
@@ -38,14 +48,14 @@ class ExpandableView extends Component {
   }
 
   @action
-  handleTravel(event) {
+  handleTravel(event: { progress: number }) {
     if (event.progress < 0.999) {
       this.args.sheet.view?.focus();
     }
   }
 
   @action
-  handleTravelRangeChange({ start, end }) {
+  handleTravelRangeChange({ start, end }: { start: number; end: number }) {
     // On iOS the next swipe can start while the sheet is still bouncing.
     if (this.args.sheet.isOpen && start === 2 && end === 2) {
       this.isExpanded = true;
@@ -66,7 +76,14 @@ class ExpandableView extends Component {
   </template>
 }
 
-const BottomSheetInnerContent = <template>
+const BottomSheetInnerContent: TemplateOnlyComponent<{
+  Args: {
+    sheet: Controller;
+    expandable: boolean;
+    handleAction: "step" | "dismiss";
+  };
+  Blocks: { default: [] };
+}> = <template>
   <DSheet.Backdrop @sheet={{@sheet}} @themeColorDimming="auto" />
   <DSheet.Content @sheet={{@sheet}} as |ContentTag|>
     <ContentTag
@@ -89,7 +106,24 @@ const BottomSheetInnerContent = <template>
   </DSheet.Content>
 </template>;
 
-const BottomSheetContent = <template>
+const BottomSheetContent: TemplateOnlyComponent<{
+  Args: { sheet: Controller; expandable?: boolean };
+  Blocks: {
+    default: [
+      {
+        ScrollArea: WithBoundArgs<
+          typeof BottomSheetScrollArea,
+          "sheet" | "reachedLastDetent"
+        >;
+        Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet">;
+        dismiss: () => void;
+        /** Only available on expandable sheets. */
+        expand?: () => void;
+        isExpanded?: boolean;
+      },
+    ];
+  };
+}> = <template>
   <DSheet.Portal
     @sheet={{@sheet}}
     @shouldRenderView={{@sheet.shouldRenderView}}
@@ -136,7 +170,27 @@ const BottomSheetContent = <template>
   </DSheet.Portal>
 </template>;
 
-export default class DBottomSheet extends Component {
+/** A bottom-aligned sheet with an optional intermediate stop. */
+export default class DBottomSheet extends Component<{
+  Element: HTMLDivElement;
+  Args: PresentationArgs & {
+    /** Open at partial height and let the user expand to the full height. */
+    expandable?: boolean;
+  };
+  Blocks: {
+    default: [
+      {
+        Trigger: WithBoundArgs<typeof DSheet.Trigger, "sheet" | "forComponent">;
+        Content: WithBoundArgs<
+          typeof BottomSheetContent,
+          "sheet" | "expandable"
+        >;
+        present: () => void;
+        dismiss: () => void;
+      },
+    ];
+  };
+}> {
   get componentId() {
     return this.args.componentId ?? guidFor(this);
   }

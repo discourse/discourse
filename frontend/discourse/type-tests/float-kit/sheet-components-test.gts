@@ -1,4 +1,5 @@
 import type { TOC } from "@ember/component/template-only";
+import DBottomSheet from "discourse/float-kit/components/d-bottom-sheet";
 import DCard from "discourse/float-kit/components/d-card";
 import DSheet from "discourse/float-kit/components/d-sheet";
 import DStack from "discourse/float-kit/components/d-stack";
@@ -11,6 +12,17 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
         <content.Trigger @action="dismiss">Close</content.Trigger>
       </card.Content>
     </DCard>
+
+    <DBottomSheet @expandable={{true}} as |sheet|>
+      <sheet.Trigger>Open</sheet.Trigger>
+      <sheet.Content as |content|>
+        {{#if content.expand}}
+          <button type="button" {{on "click" content.expand}}>Expand</button>
+        {{/if}}
+        <content.ScrollArea>Items</content.ScrollArea>
+        <content.Trigger @action="dismiss">Close</content.Trigger>
+      </sheet.Content>
+    </DBottomSheet>
 
     <DStack as |stack|>
       <stack.Content as |parent|>
