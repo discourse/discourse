@@ -132,6 +132,13 @@ RSpec.describe Chat::Channel do
       expect(result).to fail_a_policy(:delegated_create_is_ordinary)
     end
 
+    it "keeps threading with staff" do
+      grant(category, manage)
+      params[:threading_enabled] = true
+
+      expect(result).to fail_a_policy(:delegated_create_is_ordinary)
+    end
+
     it "still lets staff set auto-join" do
       expect(
         described_class.call(params: params.merge(auto_join_users: true), guardian: admin.guardian),
@@ -152,6 +159,24 @@ RSpec.describe Chat::Channel do
 
       expect(result).to run_successfully
       expect(channel.reload).to have_attributes(name: "renamed", description: "new description")
+    end
+
+    it "preserves existing staff-managed settings on a metadata-only edit" do
+      grant(category, manage)
+      channel.update!(
+        auto_join_users: true,
+        threading_enabled: true,
+        allow_channel_wide_mentions: false,
+      )
+      Chat::AutoJoinChannels.expects(:call).never
+
+      expect(result).to run_successfully
+      expect(channel.reload).to have_attributes(
+        name: "renamed",
+        auto_join_users: true,
+        threading_enabled: true,
+        allow_channel_wide_mentions: false,
+      )
     end
 
     it "rejects delegated changes to bulk or site-wide settings" do

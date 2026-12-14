@@ -84,9 +84,9 @@ module Chat
       guardian.can_post_in_category?(category)
     end
 
-    # Auto-join is a site-wide bulk effect, so it stays with staff.
+    # Auto-join and threading have bulk or site-wide effects, so they stay with staff.
     def delegated_create_is_ordinary(guardian:, params:)
-      guardian.is_staff? || !params.auto_join_users
+      guardian.is_staff? || !(params.auto_join_users || params.threading_enabled)
     end
 
     def category_channel_does_not_exist(category:, params:)
