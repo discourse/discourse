@@ -24,22 +24,21 @@ module Boards
         end
       return if categories.empty?
 
-      column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
+      current_tag_ids = topic.tag_ids
+      column_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids:, column:)
       column_tag_names = Tag.where(id: column_tag_ids).pluck(:name)
       existing_tag_names = topic.tags.pluck(:name)
+      board_tag_ids = column.board.tag_ids
       sibling_tags =
         Tag
           .where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
           .pluck(:id, :name)
           .to_h
       candidates = Array(tags_needed) - sibling_tags.values
-      return {} if tags_needed.present? && candidates.empty?
 
       categories.each do |category|
         allowed_tags =
-          if tags_needed.blank?
-            [nil]
-          else
+          if candidates.present?
             DiscourseTagging.filter_allowed_tags(
               guardian,
               for_topic: true,
@@ -48,7 +47,10 @@ module Boards
               selected_tag_ids: column_tag_ids,
               exclude_synonyms: true,
             ).sort_by(&:name)
+          else
+            []
           end
+        allowed_tags.unshift(nil) if categories_needed.present?
         allowed_tags.each do |candidate|
           final_tag_names = column_tag_names | Array(candidate&.name)
           new_tag_names = final_tag_names - existing_tag_names
@@ -64,8 +66,15 @@ module Boards
 
           final_tag_ids = column_tag_ids | Array(candidate&.id)
           parent_tag_ids =
-            DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
+            if category&.id != topic.category_id || final_tag_ids.sort != current_tag_ids.sort
+              DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values.flatten
+            else
+              []
+            end
           next if sibling_tags.keys.intersect?(parent_tag_ids)
+          if board_tag_ids.present? || (candidate.nil? && tags_needed.present?)
+            next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
+          end
 
           if parent_tag_ids.present?
             final_tag_names |= Tag.where(id: parent_tag_ids).pluck(:name)

@@ -461,6 +461,18 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(topic.reload.category).to eq(required_category)
         expect(topic.tags).to contain_exactly(child_tag, required_tag)
       end
+
+      it "repairs the category when the column tag's read-only parent satisfies the board" do
+        child_tag = Fabricate(:tag)
+        required_group.update!(permissions: { "everyone" => :readonly, "staff" => :full })
+        Fabricate(:tag_group, parent_tag_id: required_tag.id, tags: [child_tag])
+        destination.update!(tag: child_tag)
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(required_category)
+        expect(topic.tags).to contain_exactly(child_tag, required_tag)
+      end
     end
 
     context "when the destination and repair tags would exceed the topic tag limit" do
