@@ -216,6 +216,7 @@ RSpec.describe StaticController do
         expect(response.status).to eq(200)
         expect(response.body).to include(I18n.t("js.guidelines"))
         expect(response.body).to include("<title>Guidelines - Discourse</title>")
+        expect(response.parsed_body.at_css(".cooked p")).to be_present
       end
     end
 
@@ -226,6 +227,7 @@ RSpec.describe StaticController do
 
           expect(response.status).to eq(200)
           expect(response.body).to include(text)
+          expect(response.parsed_body.at_css(".cooked p")).to be_present
         end
       end
 
