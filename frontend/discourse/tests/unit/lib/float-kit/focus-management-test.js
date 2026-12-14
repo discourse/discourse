@@ -5,6 +5,28 @@ import FocusManagement from "discourse/float-kit/components/d-sheet/focus-manage
 module("Unit | Lib | float-kit | focus-management", function (hooks) {
   setupTest(hooks);
 
+  test.each(
+    "autofocus skips unavailable controls",
+    ["disabled fieldset", "hidden fieldset"],
+    function (assert, state) {
+      const view = document.createElement("div");
+      const group = document.createElement("fieldset");
+      if (state === "disabled fieldset") {
+        group.disabled = true;
+      } else {
+        group.style.visibility = "hidden";
+      }
+      group.append(document.createElement("input"));
+      const button = document.createElement("button");
+      view.append(group, button);
+      document.querySelector("#qunit-fixture").append(view);
+
+      new FocusManagement({ view }).executeAutoFocusOnPresent();
+
+      assert.strictEqual(document.activeElement, button);
+    }
+  );
+
   test("a null focus option preserves focus when the sheet opens", function (assert) {
     const outside = document.createElement("button");
     const view = document.createElement("div");

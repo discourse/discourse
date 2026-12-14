@@ -20,24 +20,28 @@ const FOCUSABLE_SELECTOR = [
 const TABBABLE_SELECTOR = `:is(${FOCUSABLE_SELECTOR}):not([hidden]):not([tabindex^="-"])`;
 
 function canReceiveFocus(element: Element) {
-  return !element.closest("[aria-hidden='true'], [inert]") && visible(element);
+  if (
+    element.matches(":disabled") ||
+    element.closest("[aria-hidden='true'], [inert]") ||
+    !visible(element)
+  ) {
+    return false;
+  }
+
+  const { visibility } = getComputedStyle(element);
+  return visibility !== "hidden" && visibility !== "collapse";
 }
 
 export function isFocusable(element: Element) {
   return element.matches(FOCUSABLE_SELECTOR) && canReceiveFocus(element);
 }
 
-// Deactivating a sheet also removes tab stops that are temporarily hidden.
-export function getAllTabbableElements(container: Element) {
+export function getTabbableElements(container: HTMLElement): HTMLElement[];
+export function getTabbableElements(container: Element): Element[];
+export function getTabbableElements(container: Element) {
   const elements = [...container.querySelectorAll(TABBABLE_SELECTOR)];
   if (container.matches(TABBABLE_SELECTOR)) {
     elements.unshift(container);
   }
-  return elements;
-}
-
-export function getTabbableElements(container: HTMLElement): HTMLElement[];
-export function getTabbableElements(container: Element): Element[];
-export function getTabbableElements(container: Element) {
-  return getAllTabbableElements(container).filter(canReceiveFocus);
+  return elements.filter(canReceiveFocus);
 }
