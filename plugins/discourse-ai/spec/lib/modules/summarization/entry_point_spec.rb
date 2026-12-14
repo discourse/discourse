@@ -478,6 +478,22 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "defers summary locks until the review finishes and rolls back the hide if cleanup fails" do
+      reply = Fabricate(:post, topic: Fabricate(:post).topic)
+      AiSummary.stubs(:drop_for_hidden_posts!).raises(ActiveRecord::StatementInvalid)
+      review_finished = false
+
+      expect do
+        Post.transaction do
+          reply.hide!(PostActionType.types[:inappropriate])
+          review_finished = true
+        end
+      end.to raise_error(ActiveRecord::StatementInvalid)
+
+      expect(review_finished).to be(true)
+      expect(reply.reload).not_to be_hidden
+    end
+
     it "drops the gist and summary when silencing a new user hides their reply" do
       first_post = Fabricate(:post)
       reply =

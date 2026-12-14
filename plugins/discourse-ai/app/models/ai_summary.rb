@@ -25,8 +25,8 @@ class AiSummary < ActiveRecord::Base
     attributes.merge!(new(attributes).cooked_attributes)
 
     strategy.target.with_lock do
-      if !lock_summary_writer?(strategy.target) ||
-           (source_sha && source_changed?(strategy, og_content, source_sha))
+      lock_summary_topics!([strategy.target.id]) if strategy.target.is_a?(Topic)
+      if source_sha && source_changed?(strategy, og_content, source_sha)
         next new(attributes.merge(updated_at: Time.zone.now)).tap(&:mark_as_outdated)
       end
 
@@ -44,12 +44,7 @@ class AiSummary < ActiveRecord::Base
   def self.drop_for_hidden_posts!(posts)
     transaction do
       locations = hidden_post_locations(posts)
-      # A move or quote may own the topic row and need the post we just hid.
-      # Serialize with summary writers independently of the topic row.
-      DB.exec(<<~SQL, ids: locations.keys)
-        SELECT pg_advisory_xact_lock(hashtext('ai_summary_topic'), id)
-        FROM topics WHERE id IN (:ids) ORDER BY id
-      SQL
+      lock_summary_topics!(locations.keys)
       summaries =
         where(target_type: "Topic", target_id: locations.keys)
           .select(:id, :target_id, :updated_at, :highest_target_number)
@@ -125,16 +120,15 @@ class AiSummary < ActiveRecord::Base
     build_sha(strategy.as_llm_messages(content).to_json)
   end
 
-  def self.lock_summary_writer?(target)
-    return true unless target.is_a?(Topic)
-
-    # The writer already holds the topic row, so it must never wait on a hide.
-    DB.query_single(
-      "SELECT pg_try_advisory_xact_lock(hashtext('ai_summary_topic'), ?)",
-      target.id,
-    ).first
+  def self.lock_summary_topics!(topic_ids)
+    # A move or quote may own the topic row and need the post we just hid.
+    # Serialize with summary writers independently of the topic row.
+    DB.exec(<<~SQL, ids: topic_ids)
+        SELECT pg_advisory_xact_lock(hashtext('ai_summary_topic'), id)
+        FROM topics WHERE id IN (:ids) ORDER BY id
+      SQL
   end
-  private_class_method :lock_summary_writer?
+  private_class_method :lock_summary_topics!
 
   def self.source_changed?(strategy, og_content, source_sha)
     summarized_ids = og_content.map { it[:id] }
