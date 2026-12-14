@@ -722,60 +722,51 @@ class Post < ActiveRecord::Base
       topic_including_deleted.read_restricted_category?
   end
 
-  def self.trigger_hidden_events(posts)
-    return if posts.empty?
-
-    DiscourseEvent.trigger(:posts_hidden, posts)
-    posts.each { |post| DiscourseEvent.trigger(:post_hidden, post) }
-  end
-
   def hide!(post_action_type_id, reason = nil, custom_message: nil, message_options: {})
     return if hidden?
 
-    hiding_again = should_reset_bumped_at = false
-    did_hide =
-      Post.transaction do
-        reload(lock: true)
-        next if hidden?
-
-        hiding_again = hidden_at.present?
-        should_reset_bumped_at = is_last_reply? && !whisper?
-        reason ||=
-          Post.hidden_reasons[
-            hiding_again ? :flag_threshold_reached_again : :flag_threshold_reached
-          ]
-
-        self.skip_validation = true
-        should_update_user_stat = true
-
-        update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
-
-        if is_first_post?
-          topic.update_excerpt(nil)
-          topic.localizations.update_all(excerpt: nil)
+    reason ||=
+      (
+        if hidden_at
+          Post.hidden_reasons[:flag_threshold_reached_again]
+        else
+          Post.hidden_reasons[:flag_threshold_reached]
         end
+      )
 
-        any_visible_posts_in_topic =
-          Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
+    hiding_again = hidden_at.present?
+    should_reset_bumped_at = is_last_reply? && !whisper?
 
-        if is_first_post? || !any_visible_posts_in_topic
-          topic.update_status(
-            "visible",
-            false,
-            Discourse.system_user,
-            { visibility_reason_id: Topic.visibility_reasons[:op_flag_threshold_reached] },
-          )
-          should_update_user_stat = false
-        end
+    Post.transaction do
+      self.skip_validation = true
+      should_update_user_stat = true
 
-        # We need to do this because TopicStatusUpdater also does the decrement
-        # and we don't want to double count for the OP.
-        UserStatCountUpdater.decrement!(self) if should_update_user_stat
+      update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
 
-        Post.trigger_hidden_events([self])
-        true
+      if is_first_post?
+        topic.update_excerpt(nil)
+        topic.localizations.update_all(excerpt: nil)
       end
-    return unless did_hide
+
+      any_visible_posts_in_topic =
+        Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
+
+      if is_first_post? || !any_visible_posts_in_topic
+        topic.update_status(
+          "visible",
+          false,
+          Discourse.system_user,
+          { visibility_reason_id: Topic.visibility_reasons[:op_flag_threshold_reached] },
+        )
+        should_update_user_stat = false
+      end
+
+      # We need to do this because TopicStatusUpdater also does the decrement
+      # and we don't want to double count for the OP.
+      UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
+    end
 
     # inform user
     if user.present?
@@ -799,13 +790,7 @@ class Post < ActiveRecord::Base
       )
     end
 
-    # A review transaction may still hold the post lock needed by a move or quote.
-    if should_reset_bumped_at
-      bumped_topic_id = topic_id
-      ActiveRecord.after_all_transactions_commit do
-        Topic.transaction { Topic.lock.find_by(id: bumped_topic_id)&.reset_bumped_at }
-      end
-    end
+    topic.reset_bumped_at if should_reset_bumped_at
   end
 
   def unhide!

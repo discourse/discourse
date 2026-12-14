@@ -478,22 +478,6 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
-    it "defers summary locks until the review finishes and rolls back the hide if cleanup fails" do
-      reply = Fabricate(:post, topic: Fabricate(:post).topic)
-      AiSummary.stubs(:drop_for_hidden_posts!).raises(ActiveRecord::StatementInvalid)
-      review_finished = false
-
-      expect do
-        Post.transaction do
-          reply.hide!(PostActionType.types[:inappropriate])
-          review_finished = true
-        end
-      end.to raise_error(ActiveRecord::StatementInvalid)
-
-      expect(review_finished).to be(true)
-      expect(reply.reload).not_to be_hidden
-    end
-
     it "drops the gist and summary when silencing a new user hides their reply" do
       first_post = Fabricate(:post)
       reply =
@@ -508,97 +492,6 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       UserSilencer.silence(reply.user, Discourse.system_user)
 
       expect(AiSummary.where(target: reply.topic)).to be_empty
-    end
-
-    it "clears cached summaries even if AI is disabled while posts are hidden" do
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      topic = Fabricate(:post).topic
-      reply = Fabricate(:post, topic:, user:)
-      other = Fabricate(:post, user:)
-      moderated = Fabricate(:post)
-      Fabricate(:topic_ai_gist, target: topic, highest_target_number: reply.post_number)
-      Fabricate(:ai_summary, target: other.topic)
-      Fabricate(:topic_ai_gist, target: moderated.topic)
-
-      SiteSetting.discourse_ai_enabled = false
-      UserSilencer.silence(user, Discourse.system_user)
-      moderated.hide!(PostActionType.types[:inappropriate])
-      SiteSetting.discourse_ai_enabled = true
-
-      expect(AiSummary.where(target: [topic, other.topic, moderated.topic])).to be_empty
-    end
-
-    it "keeps summaries that predate a silenced reply and cannot cover its post number" do
-      topic = Fabricate(:post).topic
-      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: 1)
-      Fabricate(:ai_summary, target: topic, highest_target_number: 0)
-      freeze_time(1.minute.from_now)
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      Fabricate(:post, topic:, user:)
-
-      UserSilencer.silence(user, Discourse.system_user)
-
-      expect(AiSummary.where(target: topic)).to contain_exactly(gist)
-    end
-
-    it "drops a gist if its reply was renumbered and re-dated after generation" do
-      topic = Fabricate(:post).topic
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      reply = Fabricate(:post, topic:, user:)
-      gist = Fabricate(:topic_ai_gist, target: topic, highest_target_number: reply.post_number)
-      freeze_time(1.minute.from_now)
-      reply.update_columns(post_number: reply.post_number + 1, created_at: Time.zone.now)
-      StaffActionLogger.new(Discourse.system_user).log_topic_timestamps_changed(
-        topic,
-        Time.zone.now,
-        topic.created_at,
-      )
-
-      UserSilencer.silence(user, Discourse.system_user)
-
-      expect(AiSummary.exists?(gist.id)).to eq(false)
-    end
-
-    it "drops a retained source gist but keeps a newer summary after a move" do
-      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
-      source = Fabricate(:post).topic
-      destination = Fabricate(:post).topic
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      reply = Fabricate(:post, topic: source, user:)
-      Fabricate(:topic_ai_gist, target: source, highest_target_number: reply.post_number)
-      PostMover.new(source, Fabricate(:admin), [reply.id]).to_topic(destination.id)
-      freeze_time(1.minute.from_now)
-      replacement = Fabricate(:ai_summary, target: source)
-
-      UserSilencer.silence(user, Discourse.system_user)
-
-      expect(AiSummary.where(target: source)).to contain_exactly(replacement)
-    end
-
-    it "drops the source gist if a silenced reply moves before post_hidden is dispatched" do
-      SiteSetting.ai_summary_backfill_maximum_topics_per_hour = 0
-      source = Fabricate(:post).topic
-      destination = Fabricate(:post).topic
-      user = Fabricate(:user, trust_level: TrustLevel[0])
-      reply = Fabricate(:post, topic: source, user:)
-      Fabricate(:topic_ai_gist, target: source, highest_target_number: reply.post_number)
-      destination_gist = Fabricate(:topic_ai_gist, target: destination)
-      admin = Fabricate(:admin)
-
-      # Interleave a move immediately after the hide without relying on thread timing.
-      moved = false
-      move_reply =
-        proc do
-          next if moved || !DB.query_single("SELECT hidden FROM posts WHERE id = ?", reply.id).first
-          moved = true
-          PostMover.new(source, admin, [reply.id]).to_topic(destination.id)
-        end
-      ActiveSupport::Notifications.subscribed(move_reply, "sql.active_record") do
-        UserSilencer.silence(user, admin)
-      end
-
-      expect(reply.reload.topic_id).to eq(destination.id)
-      expect(AiSummary.where(target: [source, destination])).to contain_exactly(destination_gist)
     end
 
     describe "post_destroyed event" do

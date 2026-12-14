@@ -1073,15 +1073,13 @@ class TopicsController < ApplicationController
     previous_timestamp = topic.first_post.created_at
 
     begin
-      TopicTimestampChanger
-        .new(topic: topic, timestamp: timestamp)
-        .change! do
-          StaffActionLogger.new(current_user).log_topic_timestamps_changed(
-            topic,
-            Time.zone.at(timestamp),
-            previous_timestamp,
-          )
-        end
+      TopicTimestampChanger.new(topic: topic, timestamp: timestamp).change!
+
+      StaffActionLogger.new(current_user).log_topic_timestamps_changed(
+        topic,
+        Time.zone.at(timestamp),
+        previous_timestamp,
+      )
 
       render json: success_json
     rescue ActiveRecord::RecordInvalid, TopicTimestampChanger::InvalidTimestampError

@@ -25,7 +25,6 @@ class AiSummary < ActiveRecord::Base
     attributes.merge!(new(attributes).cooked_attributes)
 
     strategy.target.with_lock do
-      lock_summary_topics!([strategy.target.id]) if strategy.target.is_a?(Topic)
       if source_sha && source_changed?(strategy, og_content, source_sha)
         next new(attributes.merge(updated_at: Time.zone.now)).tap(&:mark_as_outdated)
       end
@@ -40,60 +39,6 @@ class AiSummary < ActiveRecord::Base
     topic_ids = Post.with_deleted.where(id: post_id).select(:topic_id)
     where(target_type: "Topic", target_id: topic_ids).delete_all
   end
-
-  def self.drop_for_hidden_posts!(posts)
-    transaction do
-      locations = hidden_post_locations(posts)
-      lock_summary_topics!(locations.keys)
-      summaries =
-        where(target_type: "Topic", target_id: locations.keys)
-          .select(:id, :target_id, :updated_at, :highest_target_number)
-          .order(:id)
-          .lock
-          .to_a
-      next if summaries.empty?
-
-      changes =
-        UserHistory
-          .where(
-            topic_id: locations.keys,
-            action: UserHistory.actions.values_at(:topic_timestamps_changed, :topic_published),
-          )
-          .group(:topic_id)
-          .maximum(:created_at)
-
-      stale =
-        summaries.select do |summary|
-          changed_at = changes[summary.target_id]
-          locations
-            .fetch(summary.target_id)
-            .any? do |number, created_at, moved_at|
-              next false if moved_at && summary.updated_at > moved_at
-
-              # Renumbering and timestamp changes can each make one bound unreliable.
-              summary.highest_target_number.zero? || summary.highest_target_number >= number ||
-                summary.updated_at >= created_at || (changed_at && changed_at >= summary.updated_at)
-            end
-        end
-      where(id: stale.map(&:id)).delete_all
-    end
-  end
-
-  def self.hidden_post_locations(posts)
-    locations = Hash.new { |topics, id| topics[id] = [] }
-    posts.each { |post| locations[post.topic_id] << [post.post_number, post.created_at, nil] }
-
-    # A retained summary can still contain a moved reply. Copies have separate IDs.
-    posts_by_id = posts.index_by(&:id)
-    moves = MovedPost.where(new_post_id: posts_by_id.keys).where("old_post_id = new_post_id")
-    moves
-      .pluck(:old_topic_id, :old_post_id, :old_post_number, :created_at)
-      .each do |topic_id, post_id, number, moved_at|
-        locations[topic_id] << [number, posts_by_id.fetch(post_id).created_at, moved_at]
-      end
-    locations
-  end
-  private_class_method :hidden_post_locations
 
   # Drops a topic's summaries, or only those updated since `time` when given.
   # When the block returns true, the stale summaries are kept, to be replaced in place.
@@ -119,16 +64,6 @@ class AiSummary < ActiveRecord::Base
   def self.build_source_sha(strategy, content)
     build_sha(strategy.as_llm_messages(content).to_json)
   end
-
-  def self.lock_summary_topics!(topic_ids)
-    # A move or quote may own the topic row and need the post we just hid.
-    # Serialize with summary writers independently of the topic row.
-    DB.exec(<<~SQL, ids: topic_ids)
-        SELECT pg_advisory_xact_lock(hashtext('ai_summary_topic'), id)
-        FROM topics WHERE id IN (:ids) ORDER BY id
-      SQL
-  end
-  private_class_method :lock_summary_topics!
 
   def self.source_changed?(strategy, og_content, source_sha)
     summarized_ids = og_content.map { it[:id] }

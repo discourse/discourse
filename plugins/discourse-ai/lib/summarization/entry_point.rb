@@ -136,13 +136,7 @@ module DiscourseAi
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
 
-        # Stored summaries survive disabling the plugin and are reused when it is re-enabled.
-        DiscourseEvent.on(:posts_hidden) do |posts| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-          # Review actions still need flaggers' stats. Take summary locks last, before commit.
-          Post.connection.current_transaction.before_commit do
-            AiSummary.drop_for_hidden_posts!(posts)
-          end
-        end
+        plugin.on(:post_hidden) { |post| AiSummary.drop_since!(post.topic_id) }
 
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)
