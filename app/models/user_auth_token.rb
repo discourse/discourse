@@ -63,10 +63,10 @@ class UserAuthToken < ActiveRecord::Base
     return if impersonated_user_id.blank?
     return if impersonation_expires_at.blank? || impersonation_expires_at.past?
 
-    guardian = Guardian.new(acting_user)
+    actor = BotRoleGrant.enforce_for_request!(acting_user)
     puppet = User.eager_load(:user_option).find_by(id: impersonated_user_id)
 
-    return if !guardian.can_impersonate?(puppet)
+    return if !actor&.guardian&.can_impersonate?(puppet)
 
     puppet.tap do |user|
       user.is_impersonating = true

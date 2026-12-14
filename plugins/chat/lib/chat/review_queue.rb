@@ -75,7 +75,7 @@ module Chat
           )
 
         if opts[:take_action]
-          reviewable.perform(guardian.user, :agree_and_delete)
+          reviewable.perform(guardian.user, :agree_and_delete, take_action: true)
           Chat::Publisher.publish_delete!(chat_message.chat_channel, chat_message)
         else
           enforce_auto_silence_threshold(reviewable)

@@ -1473,6 +1473,60 @@ RSpec.describe Post do
       post.cook(post.raw)
     end
 
+    it "uses an explicit rendering user without changing edit attribution" do
+      post.save
+      post.reload
+
+      rendering_user = Fabricate(:user)
+      original_last_editor_id = post.last_editor_id
+      post.rendering_user_id = rendering_user.id
+
+      PostAnalyzer
+        .any_instance
+        .expects(:cook)
+        .with(
+          post.raw,
+          {
+            cook_method: Post.cook_methods[:regular],
+            user_id: rendering_user.id,
+            hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            post_id: post.id,
+          },
+        )
+
+      post.cook(post.raw)
+
+      expect(post.last_editor_id).to eq(original_last_editor_id)
+    end
+
+    it "does not resolve a hashtag hidden from the explicit rendering user" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rendering-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post = Fabricate(:post, user: author, last_editor_id: author.id)
+
+      rendered_post.rendering_user_id = rendering_user.id
+
+      expect(rendered_post.cook("#rendering-secret")).not_to include(category.name)
+    end
+
+    it "retains an explicit rendering user across reloads and rebakes" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rebake-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post =
+        Fabricate(:post, user: author, last_editor_id: author.id, raw: "#rebake-secret")
+
+      rendered_post.rendering_user_id = rendering_user.id
+      rendered_post.save!
+
+      reloaded_post = Post.find(rendered_post.id)
+      reloaded_post.rebake!
+
+      expect(reloaded_post.reload.cooked).not_to include(category.name)
+      expect(reloaded_post.rendering_user_id).to eq(rendering_user.id)
+    end
+
     it "does not resolve a hashtag that one of the post's writers cannot see" do
       category = Fabricate(:private_category, group: Fabricate(:group), slug: "secret-plans")
       admin = Fabricate(:admin)

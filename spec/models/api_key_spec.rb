@@ -70,6 +70,25 @@ RSpec.describe ApiKey do
     end
   end
 
+  describe "expiry" do
+    it "only lets new keys expire in the future" do
+      expect(ApiKey.new(expires_at: 1.minute.ago)).not_to be_valid
+      expect(ApiKey.new(expires_at: 1.minute.from_now)).to be_valid
+    end
+
+    it "excludes expired keys from active keys" do
+      freeze_time
+      never = Fabricate(:api_key)
+      later = Fabricate(:api_key, expires_at: 1.day.from_now)
+      expired = Fabricate(:api_key, expires_at: 1.day.from_now)
+      expired.update_columns(expires_at: Time.current)
+
+      expect(ApiKey.active).to contain_exactly(never, later)
+      expect(expired).to be_expired
+      expect(later).not_to be_expired
+    end
+  end
+
   it "generates a key when saving" do
     api_key = ApiKey.new
     api_key.save!

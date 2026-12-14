@@ -3,6 +3,8 @@
 class ReviewableQueuedPost < Reviewable
   include ReviewableActionBuilder
 
+  MAX_REVISE_FIELD_LENGTH = 2000
+
   def self.action_aliases
     { discard_post: :reject_post, delete_user_block: :delete_and_block_user }
   end
@@ -207,6 +209,11 @@ class ReviewableQueuedPost < Reviewable
   end
 
   def perform_revise_and_reject_post(performed_by, args)
+    # The feedback PM skips post validations, so these must be bounded here.
+    %i[revise_reason revise_feedback revise_custom_reason].each do |key|
+      raise Discourse::InvalidParameters.new(key) if args[key].to_s.length > MAX_REVISE_FIELD_LENGTH
+    end
+
     has_contact_user = SiteSetting.site_contact_username.present?
     is_new_topic = topic.blank?
 
