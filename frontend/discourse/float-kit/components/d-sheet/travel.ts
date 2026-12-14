@@ -138,7 +138,8 @@ function getTravelSegment(
     return [0, 0];
   }
   if (progress > 1) {
-    return [1, 1];
+    const lastDetent = detents.length - 1;
+    return [lastDetent, lastDetent];
   }
 
   // Prefer the later detent when tolerance ranges overlap.
@@ -469,11 +470,8 @@ export function executeSheetTravel(options: SmoothTravel) {
   for (let i = 0; i < progressValuesArray.length - 1; i += 8) {
     filteredProgressValues.push(progressValuesArray[i]);
   }
-  if (progressValuesArray.length % 8 !== 0) {
-    filteredProgressValues.push(
-      progressValuesArray[progressValuesArray.length - 1]
-    );
-  }
+  const lastSample = progressValuesArray[progressValuesArray.length - 1];
+  filteredProgressValues.push(lastSample);
 
   const useLinearEasing = supportsLinearEasing();
   const animationOptions = {
@@ -483,7 +481,7 @@ export function executeSheetTravel(options: SmoothTravel) {
   };
   // With linear() the easing curve supplies all intermediate samples.
   const samples = useLinearEasing
-    ? [filteredProgressValues[0], filteredProgressValues.at(-1)!]
+    ? [filteredProgressValues[0], lastSample]
     : filteredProgressValues;
 
   const animateContent = () => {

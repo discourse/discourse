@@ -107,6 +107,31 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
     cancelTravel();
   });
 
+  test.each(
+    "sampled travel reaches its destination on an eight-frame boundary",
+    [true, false],
+    function (assert, linearEasing) {
+      const frames = stubAnimationFrames();
+      const animate = sinon.stub().returns(new FakeAnimation());
+      sinon.stub(CSS, "supports").returns(linearEasing);
+      const cancel = startSmoothTravel({
+        animationConfig: { duration: 16, easing: "linear" },
+        travelAnimations: [
+          {
+            config: { opacity: ({ progress }) => progress },
+            target: { animate },
+          },
+        ],
+      });
+
+      frames.flush(0, 1);
+      const [keyframes] = animate.firstCall.args;
+      assert.strictEqual(keyframes[0].opacity, 0);
+      assert.strictEqual(keyframes.at(-1).opacity, 1);
+      cancel();
+    }
+  );
+
   test("smooth travel positions the scroll container once", function (assert) {
     const frames = stubAnimationFrames();
     const scrollCalls = [];
@@ -159,6 +184,31 @@ module("Unit | Lib | float-kit | travel", function (hooks) {
       ],
       "the base includes the middle sheet and the middle only sees the moving sheet"
     );
+    cancelTravel();
+  });
+
+  test("overshooting full height keeps the sheet at its last detent", function (assert) {
+    const frames = stubAnimationFrames();
+    const onTravel = sinon.spy();
+    const setSegment = sinon.spy();
+    const cancelTravel = startSmoothTravel({
+      dimensions: sheetDimensions([30, 60]),
+      destinationDetent: 2,
+      contentWrapper: {
+        getBoundingClientRect() {
+          return { left: 0, top: -3 };
+        },
+      },
+      onTravel,
+      setSegment,
+    });
+
+    frames.flush(0, 1, 2);
+
+    const { progress, range } = onTravel.firstCall.args[0];
+    assert.true(progress > 1, "the sheet has moved past full height");
+    assert.deepEqual(range, { start: 2, end: 2 });
+    assert.true(setSegment.calledOnceWithExactly([2, 2]));
     cancelTravel();
   });
 
