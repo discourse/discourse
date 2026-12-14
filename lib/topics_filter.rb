@@ -22,7 +22,8 @@ class TopicsFilter
 
   # Query planning cost is superlinear in the number of subqueries and joins.
   MAX_FILTERS = 20
-  private_constant :MAX_FILTERS
+  MAX_CATEGORY_SLUGS = 100
+  private_constant :MAX_FILTERS, :MAX_CATEGORY_SLUGS
 
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
@@ -85,14 +86,20 @@ class TopicsFilter
 
     filters = Hash.new { |hash, key| hash[key] = [] }
     filters_count = 0
+    category_slugs_count = 0
 
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
       filter = FILTER_ALIASES[key] || key
       filters_count += filter_conditions_count(filter, value)
+      category_slugs_count += value.count(",") + 1 if filter == "category"
 
       if filters_count > MAX_FILTERS
         raise Discourse::InvalidParameters,
               "Too many topic filter conditions (maximum #{MAX_FILTERS})"
+      end
+      if category_slugs_count > MAX_CATEGORY_SLUGS
+        raise Discourse::InvalidParameters,
+              "Too many category filter slugs (maximum #{MAX_CATEGORY_SLUGS})"
       end
 
       filters[filter] << [key_prefix, value]
@@ -399,8 +406,6 @@ class TopicsFilter
   end
 
   def filter_conditions_count(filter, value)
-    return value.count(",") + 1 if filter == "category"
-
     if %w[tag users group].include?(filter) ||
          DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
       return value.gsub(/#{QUOTED_VALUE_PATTERN}/, "").count("+") + 1
@@ -813,13 +818,13 @@ class TopicsFilter
 
       tagged_topics = TopicTag.where(tag_id: tag_ids).select(:topic_id)
 
-      if match[:delimiter] != ","
+      if match[:delimiter] == "+"
         tagged_topics = tagged_topics.group(:topic_id).having("COUNT(*) = ?", tag_ids.size)
       end
 
       @scope =
         if key_prefix == "-"
-          @scope.where.not(id: tagged_topics)
+          @scope.where.not(tagged_topics.where("topic_tags.topic_id = topics.id").arel.exists)
         else
           @scope.where(id: tagged_topics)
         end

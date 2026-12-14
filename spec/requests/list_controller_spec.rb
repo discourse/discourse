@@ -2476,14 +2476,17 @@ RSpec.describe ListController do
       expect(sql_queries.map { |sql| sql.scan('FROM "topic_tags"').size }.max).to eq(20)
     end
 
-    it "rejects over-budget category filters instead of returning partially filtered results" do
+    it "accepts dashboard-style filters with more than 20 categories" do
       categories = Fabricate.times(21, :category)
+      matching_topic = Fabricate(:topic, category: categories.last)
+      query = "status:open created-after:2000-01-01 =category:#{categories.map(&:slug).join(",")}"
 
-      get "/filter.json", params: { q: "category:#{categories.map(&:slug).join(",")}" }
+      get "/filter.json", params: { q: query }
 
-      expect(response.status).to eq(400)
-      expect(response.parsed_body["errors"].join).to include("maximum 20")
-      expect(response.parsed_body).not_to have_key("topic_list")
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
+        [matching_topic.id],
+      )
     end
 
     it "returns category definition topics if `show_category_definitions_in_topic_lists` site setting is enabled" do
