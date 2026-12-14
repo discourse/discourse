@@ -232,8 +232,15 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
 
   test("recurrence end keeps the picked day in the event timezone", async function (assert) {
     await renderAdvanced(
-      eventWith({ recurrence: "every_day", timezone: "Pacific/Kiritimati" })
+      eventWith({
+        recurrence: "every_day",
+        recurrence_until: "2026-06-14 23:59",
+        timezone: "Pacific/Kiritimati",
+      })
     );
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-14", "reads an offset-less end in the event timezone");
 
     await fillIn(".recurrence-until .date-picker", "2026-06-15");
 

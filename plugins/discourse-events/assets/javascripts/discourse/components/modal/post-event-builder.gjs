@@ -73,10 +73,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get recurrenceUntil() {
-    return (
-      this.event.recurrenceUntil &&
-      moment(this.event.recurrenceUntil).tz(this.event.timezone || "UTC")
-    );
+    return eventDateInTimezone(this.event.recurrenceUntil, this.event.timezone);
   }
 
   get event() {
