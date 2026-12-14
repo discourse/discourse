@@ -93,6 +93,28 @@ module("Unit | Lib | float-kit | safe-area-handler", function (hooks) {
     handler.cleanup();
   });
 
+  test("only the latest resize can restore the scroll listener", function (assert) {
+    const viewElement = document.createElement("div");
+    const handler = new SafeAreaHandler({ viewElement });
+    const listen = sinon.spy(viewElement, "addEventListener");
+    sinon.stub(handler, "update");
+
+    handler.handleResize();
+    clock.tick(100);
+    handler.handleResize();
+    clock.tick(150);
+    assert.false(listen.called, "the first resize was superseded");
+
+    clock.tick(100);
+    assert.true(listen.calledOnceWith("scroll", handler.handleScroll));
+
+    handler.handleResize();
+    clock.tick(10);
+    handler.cleanup();
+    clock.tick(250);
+    assert.true(listen.calledOnce, "cleanup cancels the pending listener");
+  });
+
   test("predicts safe-area bounds at a sheet's resting detent", function (assert) {
     const viewportHeight = window.innerHeight;
     const viewElement = document.createElement("div");

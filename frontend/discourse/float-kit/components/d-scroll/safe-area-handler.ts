@@ -59,14 +59,13 @@ export default class SafeAreaHandler {
   declare view: DScrollView;
   previousStartHeight = 0;
   previousEndHeight = 0;
-  updateTimeout: ReturnType<typeof setTimeout> | null = null;
-  readdListenerTimeout: ReturnType<typeof setTimeout> | null = null;
   scrollEndCleanup: (() => void) | null = null;
   initialUpdateTask:
     | ReturnType<typeof scheduleOnce>
     | ReturnType<typeof next>
     | null = null;
   viewElement: HTMLElement | null = null;
+  #resizeTimeout?: ReturnType<typeof setTimeout>;
 
   constructor(view: DScrollView) {
     this.view = view;
@@ -85,9 +84,7 @@ export default class SafeAreaHandler {
     this.viewElement = this.view.viewElement;
 
     window.visualViewport.addEventListener("resize", this.handleResize);
-    this.viewElement?.addEventListener("scroll", this.handleScroll, {
-      once: true,
-    });
+    this.#listenForScroll();
 
     if (this.view.args.sheet) {
       this.initialUpdateTask = next(this, this.scheduleInitialUpdate);
@@ -119,16 +116,10 @@ export default class SafeAreaHandler {
   @action
   handleResize() {
     this.view.viewElement?.removeEventListener("scroll", this.handleScroll);
-    clearTimeout(this.updateTimeout!);
-    clearTimeout(this.readdListenerTimeout!);
-    this.updateTimeout = setTimeout(() => {
+    clearTimeout(this.#resizeTimeout);
+    this.#resizeTimeout = setTimeout(() => {
+      this.#resizeTimeout = setTimeout(() => this.#listenForScroll(), 200);
       this.update();
-
-      this.readdListenerTimeout = setTimeout(() => {
-        this.view.viewElement?.addEventListener("scroll", this.handleScroll, {
-          once: true,
-        });
-      }, 200);
     }, 1);
   }
 
@@ -142,10 +133,8 @@ export default class SafeAreaHandler {
 
     window.visualViewport?.removeEventListener("resize", this.handleResize);
     this.viewElement?.removeEventListener("scroll", this.handleScroll);
-    clearTimeout(this.updateTimeout!);
-    clearTimeout(this.readdListenerTimeout!);
-    this.updateTimeout = null;
-    this.readdListenerTimeout = null;
+    clearTimeout(this.#resizeTimeout);
+    this.#resizeTimeout = undefined;
     this.viewElement = null;
   }
 
@@ -312,6 +301,12 @@ export default class SafeAreaHandler {
         viewElement.scrollTo({ top: 0, behavior: "instant" });
       }
       setSpacerHeights();
+    });
+  }
+
+  #listenForScroll() {
+    this.view.viewElement?.addEventListener("scroll", this.handleScroll, {
+      once: true,
     });
   }
 }
