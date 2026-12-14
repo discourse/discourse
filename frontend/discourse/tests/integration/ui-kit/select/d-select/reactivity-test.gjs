@@ -947,7 +947,7 @@ module(
       }
     });
 
-    test("typing during a context reload brings back no row from the old context", async function (assert) {
+    test("typing or clearing the search during a context reload brings back no row from the old context", async function (assert) {
       const state = contextState();
       const onChange = sinon.spy();
       const pending = [];
@@ -1007,6 +1007,13 @@ module(
           .find((option) => option.textContent.includes("Cat 1"))
           ?.click();
         assert.true(onChange.notCalled, "nor can one be clicked");
+
+        type("");
+        await beforeFeedback();
+        assert.false(
+          optionLabels().some((label) => label.startsWith("Cat 1")),
+          "nor do they return once the search is cleared"
+        );
 
         await answerPending();
         type("2");

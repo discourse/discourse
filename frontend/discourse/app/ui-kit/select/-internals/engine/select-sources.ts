@@ -464,7 +464,7 @@ export class PagedSource {
       Promise.resolve(answer).catch(() => {});
       query.started = () => answer;
       query.startedAbort = controller;
-      query.replacesRows = wasSynchronous;
+      query.replacesRows ||= wasSynchronous;
       return;
     }
     this.#acceptPage(query, answer as SelectLoadResult);
