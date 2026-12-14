@@ -59,6 +59,9 @@ module("Integration | Component | CommandCenter", function (hooks) {
     assert
       .dom(".command-center__footer")
       .doesNotExist("does not render footer hints bar");
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides anonymous sign-up CTA for logged-in users");
 
     await fillIn(".command-center__input", "cat");
 
@@ -881,5 +884,73 @@ module("Integration | Component | CommandCenter", function (hooks) {
         '[data-command-id="topic:101"] .command-center__item-topic-meta .discourse-tags'
       )
       .doesNotExist("hides topic tags when tagging_enabled is false");
+  });
+});
+
+module("Integration | Component | CommandCenter | anonymous", function (hooks) {
+  setupRenderingTest(hooks, { anonymous: true });
+
+  test("renders sign-up and login CTAs based on site settings", async function (assert) {
+    this.siteSettings.allow_new_registrations = true;
+    this.siteSettings.invite_only = false;
+    this.siteSettings.enable_discourse_connect = false;
+
+    const closeSpy = sinon.spy();
+    const applicationRoute = this.owner.lookup("route:application");
+    const sendStub = sinon.stub(applicationRoute, "send");
+
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_signup_cta"),
+        "shows sign-up recommendation message for open registration"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .exists("renders Sign up button when registration is open");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button alongside Sign up");
+
+    await click(".command-center__anon-signup");
+    assert.true(closeSpy.calledOnce, "closes Command Center before sign-up");
+    assert.true(
+      sendStub.calledOnceWithExactly("showCreateAccount"),
+      "triggers showCreateAccount on application route"
+    );
+
+    this.siteSettings.invite_only = true;
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_login_cta"),
+        "shows login recommendation when sign-ups are closed"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .doesNotExist("hides Sign up button when invite_only is true");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button when sign-ups are closed");
+
+    await click(".command-center__anon-login");
+    assert.true(
+      sendStub.calledWithExactly("showLogin"),
+      "triggers showLogin on application route"
+    );
+
+    this.owner.lookup("service:site").set("isReadOnly", true);
+    await render(<template><CommandCenter /></template>);
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides CTA in read-only mode");
   });
 });
