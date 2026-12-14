@@ -4,6 +4,12 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
+  def secret_setting
+    response.parsed_body["site_settings"].find do |setting|
+      setting["setting"] == "discourse_connect_secret"
+    end
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -37,6 +43,62 @@ RSpec.describe Admin::SiteSettingsController do
         site_setting_names =
           response.parsed_body["site_settings"].map { |setting| setting["setting"] }
         expect(site_setting_names).not_to include("plugin_setting")
+      end
+
+      context "with secret site settings" do
+        before do
+          SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+          SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        end
+
+        it "returns the value and default to an admin browser session" do
+          get "/admin/site_settings.json"
+
+          expect(secret_setting["value"]).to eq("shjkfdhsfkjh2")
+          expect(secret_setting["default"]).to eq("")
+          expect(secret_setting["secret"]).to eq(true)
+        end
+      end
+    end
+
+    context "when authenticated with an all-users read-only API key" do
+      let(:api_key) { Fabricate(:read_only_api_key, user: nil, created_by: admin) }
+
+      let(:api_headers) { { "Api-Key" => api_key.key, "Api-Username" => admin.username } }
+
+      before do
+        SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+        SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        SiteSetting.enable_discourse_connect = true
+      end
+
+      it "does not expose the value or default of secret site settings" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "does not expose the value or default of secret site settings to a read-scoped user API key" do
+        user_api_key =
+          UserApiKey.create!(user_id: admin.id, scopes: [UserApiKeyScope.new(name: "read")])
+
+        get "/admin/site_settings.json", headers: { "User-Api-Key" => user_api_key.key }
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "still serializes non-secret site settings as an admin browser session does" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        title = response.parsed_body["site_settings"].find { |s| s["setting"] == "title" }
+        expect(title["value"]).to eq(SiteSetting.title)
+        expect(title["default"]).to eq(SiteSetting.defaults.get(:title).to_s)
       end
     end
 
@@ -75,7 +137,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.status).to eq(404)
       end
 
-      it "should return correct user count for default categories change" do
+      it "returns correct user count for default categories change" do
         category_id = Fabricate(:category).id
 
         put "/admin/site_settings/default_categories_watching/user_count.json",
@@ -95,7 +157,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.parsed_body["user_count"]).to eq(User.real.where(staged: false).count - 1)
       end
 
-      it "should return correct user count for default tags change" do
+      it "returns correct user count for default tags change" do
         tag = Fabricate(:tag)
 
         put "/admin/site_settings/default_tags_watching/user_count.json",
@@ -181,7 +243,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.parsed_body["user_count"]).to eq(1)
         end
 
-        it "should return correct user count for boolean setting" do
+        it "returns correct user count for boolean setting" do
           expect_user_count(
             site_setting_name: "default_other_external_links_in_new_tab",
             user_setting_name: "external_links_in_new_tab",
@@ -190,7 +252,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should return correct user count for 'text_size_key'" do
+        it "returns correct user count for 'text_size_key'" do
           expect_user_count(
             site_setting_name: "default_text_size",
             user_setting_name: "text_size_key",
@@ -201,7 +263,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should return correct user count for 'title_count_mode_key'" do
+        it "returns correct user count for 'title_count_mode_key'" do
           expect_user_count(
             site_setting_name: "default_title_count_mode",
             user_setting_name: "title_count_mode_key",
@@ -355,7 +417,7 @@ RSpec.describe Admin::SiteSettingsController do
         let!(:user1) { Fabricate(:user) }
         let!(:user2) { Fabricate(:user) }
 
-        it "should update all existing user options" do
+        it "updates all existing user options" do
           SiteSetting.default_email_in_reply_to = true
 
           user2.user_option.email_in_reply_to = true
@@ -371,7 +433,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(user2.user_option.email_in_reply_to).to eq(false)
         end
 
-        it "should not update existing user options" do
+        it "does not update existing user options" do
           expect {
             put "/admin/site_settings/default_email_in_reply_to.json",
                 params: {
@@ -380,7 +442,7 @@ RSpec.describe Admin::SiteSettingsController do
           }.not_to change { UserOption.where(email_in_reply_to: false).count }
         end
 
-        it "should update `email_digests` column in existing user options" do
+        it "updates `email_digests` column in existing user options" do
           UserOption.last.update(email_digests: false)
 
           expect {
@@ -475,7 +537,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should update existing users user preference" do
+        it "updates existing users user preference" do
           put "/admin/site_settings/default_categories_watching.json",
               params: {
                 default_categories_watching: category_ids.last(2).join("|"),
@@ -510,7 +572,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should not update existing users user preference" do
+        it "does not update existing users user preference" do
           expect {
             put "/admin/site_settings/default_categories_watching.json",
                 params: {
@@ -548,7 +610,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should publish a MessageBus informing the correct groups" do
+        it "publishes a MessageBus informing the correct groups" do
           messages =
             MessageBus.track_publish("/site_setting/default_categories_watching/process") do
               put "/admin/site_settings/default_categories_watching.json",
@@ -577,7 +639,7 @@ RSpec.describe Admin::SiteSettingsController do
           TagUser.create!(tag_id: tags.last.id, notification_level: tracking, user: user2)
         end
 
-        it "should update existing users user preference" do
+        it "updates existing users user preference" do
           put "/admin/site_settings/default_tags_watching.json",
               params: {
                 default_tags_watching: tags.last(2).pluck(:name).join("|"),
@@ -596,7 +658,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should not update existing users user preference" do
+        it "does not update existing users user preference" do
           expect {
             put "/admin/site_settings/default_tags_watching.json",
                 params: {
@@ -618,7 +680,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should publish a MessageBus informing the correct groups" do
+        it "publishes a MessageBus informing the correct groups" do
           messages =
             MessageBus.track_publish("/site_setting/default_tags_watching/process") do
               put "/admin/site_settings/default_tags_watching.json",
