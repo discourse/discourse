@@ -573,18 +573,12 @@ function buildGlobalActions(context) {
   return items;
 }
 
-const EXPLICIT_MODIFIER_PREFIX =
-  /^(mod|meta|command|cmd|ctrl|control|alt|option)\+/i;
-
 function formatPopupShortcut(shortcut) {
   if (!shortcut) {
     return undefined;
   }
 
-  const normalized = shortcut.toLowerCase();
-  return EXPLICIT_MODIFIER_PREFIX.test(normalized)
-    ? normalized
-    : `mod+${normalized}`;
+  return `mod+${shortcut.toLowerCase()}`;
 }
 
 function buildPopupMenuItem(option, { composer, resolveToolbarEvent }) {
@@ -669,14 +663,11 @@ function buildComposerActions(context) {
 
   const resolveToolbarEvent = () =>
     context.composerToolbarEvent || composer.createToolbarEvent?.() || null;
+  const hasEditor = Boolean(resolveToolbarEvent());
 
   const items = [];
 
-  if (
-    resolveToolbarEvent() &&
-    currentUser &&
-    currentUser.link_posting_access !== "none"
-  ) {
+  if (hasEditor && currentUser && currentUser.link_posting_access !== "none") {
     items.push({
       id: "composer:insert-link",
       label: i18n("command_center.actions.insert_link"),
@@ -710,13 +701,15 @@ function buildComposerActions(context) {
     });
   }
 
-  for (const option of composer.popupMenuOptions || []) {
-    const item = buildPopupMenuItem(option, {
-      composer,
-      resolveToolbarEvent,
-    });
-    if (item) {
-      items.push(item);
+  if (hasEditor) {
+    for (const option of composer.popupMenuOptions || []) {
+      const item = buildPopupMenuItem(option, {
+        composer,
+        resolveToolbarEvent,
+      });
+      if (item) {
+        items.push(item);
+      }
     }
   }
 
@@ -743,7 +736,11 @@ function buildComposerActions(context) {
     perform: () => composer.toggleFullscreen(),
   });
 
-  if (composer.allowUpload && document.getElementById("file-uploader")) {
+  if (
+    hasEditor &&
+    composer.allowUpload &&
+    document.getElementById("file-uploader")
+  ) {
     items.push({
       id: "composer:upload-file",
       label: i18n("command_center.actions.upload_file"),

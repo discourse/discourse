@@ -2501,8 +2501,8 @@ module("Unit | Service | command-center", function (hooks) {
       );
       assert.strictEqual(
         customDetailsItem?.shortcut,
-        "alt+d",
-        "preserves explicit modifier shortcuts on popup menu options"
+        "mod+alt+d",
+        "prepends mod+ to popup menu option shortcuts to match DEditor bindings"
       );
 
       const hiddenItems = getSyncItems({
@@ -2572,6 +2572,102 @@ module("Unit | Service | command-center", function (hooks) {
     } finally {
       realComposer.set("model", null);
       clearPopupMenuOptions();
+    }
+  });
+
+  test("hides editor-dependent composer actions when no editor is registered", async function (assert) {
+    const realComposer = this.owner.lookup("service:composer");
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "open",
+    });
+
+    const existingUploader = document.getElementById("file-uploader");
+    let tempUploader = null;
+    if (!existingUploader) {
+      tempUploader = document.createElement("input");
+      tempUploader.id = "file-uploader";
+      tempUploader.type = "file";
+      document.body.appendChild(tempUploader);
+    }
+
+    try {
+      const noEditorComposer = {
+        model: realComposer.model,
+        allowPreview: true,
+        allowUpload: true,
+        popupMenuOptions: realComposer.popupMenuOptions,
+        createToolbarEvent: () => null,
+        togglePreview: () => {},
+        toggleFullscreen: () => {},
+      };
+
+      const noEditorContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: null }),
+        composer: noEditorComposer,
+      };
+
+      const noEditorIds = getSyncItems({
+        query: "",
+        context: noEditorContext,
+      }).map((item) => item.id);
+
+      assert.false(
+        noEditorIds.includes("composer:insert-link"),
+        "hides insert-link on empty query when no editor is registered"
+      );
+      assert.false(
+        noEditorIds.some((id) => id.startsWith("composer:popup:")),
+        "hides popup menu options on empty query when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "insert table", context: noEditorContext }).some(
+          (item) => item.id === "composer:popup:toggle-spreadsheet"
+        ),
+        "hides insert-table search match when no editor is registered"
+      );
+      assert.false(
+        getSyncItems({ query: "upload file", context: noEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "hides upload-file search match when no editor is registered"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-preview"),
+        "keeps toggle-preview available without an editor"
+      );
+      assert.true(
+        noEditorIds.includes("composer:toggle-fullscreen"),
+        "keeps toggle-fullscreen available without an editor"
+      );
+
+      const withEditorContext = {
+        ...buildContext(this.owner, {
+          composerToolbarEvent: {
+            state: {},
+            selected: { start: 0, end: 0, value: "" },
+            getText: () => "",
+          },
+        }),
+        composer: noEditorComposer,
+      };
+
+      assert.true(
+        getSyncItems({
+          query: "insert table",
+          context: withEditorContext,
+        }).some((item) => item.id === "composer:popup:toggle-spreadsheet"),
+        "includes insert-table when an editor is registered"
+      );
+      assert.true(
+        getSyncItems({ query: "upload file", context: withEditorContext }).some(
+          (item) => item.id === "composer:upload-file"
+        ),
+        "includes upload-file when an editor is registered"
+      );
+    } finally {
+      realComposer.set("model", null);
+      tempUploader?.remove();
     }
   });
 
