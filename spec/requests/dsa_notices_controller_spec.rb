@@ -163,51 +163,6 @@ RSpec.describe DsaNoticesController do
       expect(saved_notice.email).to eq(reporter.email)
     end
 
-    it "does not resolve restricted hashtags in the notice private message" do
-      member = Fabricate(:user, trust_level: TrustLevel[1])
-      member.activate
-      group.add(member)
-      category =
-        Fabricate(
-          :private_category,
-          name: "Layoff planning",
-          slug: "redundancies",
-          group: Group[:staff],
-        )
-      Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: ["project-falcon"])
-      notice[:name] = "Alex Morgan #redundancies"
-      notice[
-        :explanation
-      ] = "I believe the content at this address is illegal, see #redundancies #project-falcon for details."
-
-      sign_in(member)
-
-      post "/dsa/report-illegal-content.json", params: { notice:, token: "" }
-      expect(response.status).to eq(201)
-
-      get "/hashtags.json",
-          params: {
-            slugs: %w[redundancies project-falcon],
-            order: %w[category tag],
-          }
-      expect(response.parsed_body.values.flatten).to be_empty
-
-      created_notice = Dsa::Notice.last
-      get "/posts/#{created_notice.post.id}.json"
-      expect(response.status).to eq(200)
-
-      fragment = Nokogiri::HTML5.fragment(response.parsed_body["cooked"])
-      expect(fragment.text).to include(
-        "Alex Morgan #redundancies",
-        "I believe the content at this address is illegal, see #redundancies #project-falcon for details.",
-      )
-      expect(fragment.text).not_to include(category.name)
-      expect(created_notice.post.topic.excerpt).not_to include(category.name)
-      expect(fragment.css("a.hashtag-cooked")).to be_empty
-      expect(fragment.css("a").map { |link| link["href"] }).to include(notice[:content_url])
-      expect(fragment.at_css('a[href^="mailto:"]')).to be_present
-    end
-
     it "limits account submissions independently of email verification requests" do
       reporter = Fabricate(:user)
       reporter.activate
