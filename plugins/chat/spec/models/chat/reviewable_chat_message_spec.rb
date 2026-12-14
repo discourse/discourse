@@ -56,6 +56,19 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
   end
 
   describe "#perform" do
+    it "links to the channel timeline when staff remove a thread's original message" do
+      Jobs.run_immediately!
+      chat_channel.update!(threading_enabled: true)
+      Fabricate(:chat_thread, channel: chat_channel, original_message: chat_message)
+
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
+      expect(link&.[]("href")).to end_with("#{chat_channel.relative_url}/#{chat_message.id}")
+    end
+
     it "suspends the author and deletes the flagged message" do
       reviewable.update!(target_created_by: user)
 

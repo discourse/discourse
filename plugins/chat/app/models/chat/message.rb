@@ -430,6 +430,12 @@ module Chat
       "#{Discourse.base_url_no_prefix}#{url}"
     end
 
+    def removal_notice_url
+      return "#{chat_channel.url}/#{id}" if thread_om?
+
+      full_url
+    end
+
     def url
       if in_thread?
         "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/t/#{thread_id}/#{id}"

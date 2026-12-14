@@ -167,7 +167,7 @@ class ReviewableAiChatMessage < Reviewable
           chat_message.message,
           *chat_message.uploads.pluck(:original_filename),
         ].compact_blank.join("\n"),
-        context_url: chat_message.full_url,
+        context_url: chat_message.removal_notice_url,
       }
     end
   end
