@@ -1,14 +1,13 @@
 const MAX_VISUAL_DEPTH = 4;
 const TRACK_PADDING_X = 4;
 const TRACK_PADDING_Y = 8;
-const INDENT_STEP_PX = 6;
 const ROOT_BAR_HEIGHT = 2;
 const CHILD_BAR_HEIGHT = 1.5;
 const COLLAPSED_BAR_HEIGHT = 1.5;
 const ROW_GAP_PX = 5;
 const ROOT_GAP_PX = 10;
 
-const BASE_WIDTH_BY_DEPTH = [18, 13, 11, 9, 8];
+const BASE_WIDTH_BY_DEPTH = [24, 17, 12, 8, 5];
 
 const excerptCache = new WeakMap();
 
@@ -65,21 +64,16 @@ export function extractPostExcerpt(post, maxLength = 140) {
   return text;
 }
 
-function computeTickWidth(post, visualDepth, maxWidth, isCollapsed) {
+function computeTickWidth(visualDepth, maxWidth, isCollapsed) {
   const base =
     BASE_WIDTH_BY_DEPTH[
       Math.min(visualDepth, BASE_WIDTH_BY_DEPTH.length - 1)
-    ] || 8;
+    ] || 5;
   if (isCollapsed) {
-    return Math.min(maxWidth, Math.max(8, base - 2));
+    return Math.min(maxWidth, Math.max(8, base));
   }
 
-  // Keep ticks calm and rhythmic, adding only a subtle length cue for longer posts.
-  const len = post?.cooked?.length || 0;
-  const nuance = Math.round(
-    Math.min(1, Math.log1p(len) / Math.log1p(1600)) * 4
-  );
-  return Math.min(maxWidth, base + nuance);
+  return Math.min(maxWidth, base);
 }
 
 /**
@@ -110,10 +104,11 @@ export function buildMinimapLayout({
   let hasPinned = false;
   let hasUnread = false;
 
-  const maxBarRight = Math.max(
+  const rightEdge = Math.max(
     TRACK_PADDING_X + 24,
     trackWidth - TRACK_PADDING_X
   );
+  const maxBarWidth = Math.max(24, rightEdge - TRACK_PADDING_X);
 
   const resolveChildren = (node) => {
     const postNumber = node?.post?.post_number;
@@ -179,19 +174,13 @@ export function buildMinimapLayout({
 
     const isRoot = depth === 0;
     const visualDepth = Math.min(depth, MAX_VISUAL_DEPTH);
-    const x = TRACK_PADDING_X + visualDepth * INDENT_STEP_PX;
-    const availableWidth = Math.max(10, maxBarRight - x);
     const height = isCollapsed
       ? COLLAPSED_BAR_HEIGHT
       : isRoot
         ? ROOT_BAR_HEIGHT
         : CHILD_BAR_HEIGHT;
-    const width = computeTickWidth(
-      post,
-      visualDepth,
-      availableWidth,
-      isCollapsed
-    );
+    const width = computeTickWidth(visualDepth, maxBarWidth, isCollapsed);
+    const x = rightEdge - width;
 
     const totalDescendants =
       post.total_descendant_count || post.direct_reply_count || 0;
@@ -334,7 +323,8 @@ export function buildMinimapLayout({
     totalWeight,
     rootCount: rootBands.length,
     trackWidth,
-    maxBarRight,
+    rightEdge,
+    maxBarWidth,
     hasOP,
     hasPinned,
     hasUnread,

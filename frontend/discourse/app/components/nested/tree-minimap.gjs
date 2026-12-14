@@ -21,7 +21,7 @@ const MIN_TRACK_HEIGHT = 64;
 const MAX_DESKTOP_TRACK_HEIGHT = 360;
 const MAX_DRAWER_TRACK_HEIGHT = 280;
 const WAVE_RADIUS = 2;
-const WAVE_MAX_BOOST_PX = 18;
+const WAVE_MAX_BOOST_PX = 20;
 const VIEWPORT_BOOST_PX = 5;
 
 const VISIBLE_POST_CONTENT_SELECTOR = [
@@ -75,7 +75,7 @@ const MinimapTicks = <template>
         height={{item.renderHeight}}
         rx={{item.renderRadius}}
         width={{item.renderWidth}}
-        x={{item.x}}
+        x={{item.renderX}}
         y={{item.renderY}}
       />
     {{/each}}
@@ -225,7 +225,7 @@ export default class NestedTreeMinimap extends Component {
     const hoveredIdx = this.hoveredItem?.index ?? null;
     const inView = this.inViewportPostNumbers;
     const activePostNumber = this.atOp ? null : this.activeItem?.postNumber;
-    const maxBarRight = this.layout.maxBarRight;
+    const { rightEdge, maxBarWidth } = this.layout;
 
     return items.map((item, idx) => {
       const isInViewport = inView.has(item.postNumber);
@@ -243,9 +243,10 @@ export default class NestedTreeMinimap extends Component {
       const viewportBoost = isInViewport ? VIEWPORT_BOOST_PX : 0;
       const waveBoost = wave > 0 ? Math.round(wave * WAVE_MAX_BOOST_PX) : 0;
       const renderWidth = Math.min(
-        maxBarRight - item.x,
+        maxBarWidth,
         item.width + Math.max(viewportBoost, waveBoost)
       );
+      const renderX = rightEdge - renderWidth;
       const renderHeight = isHovered
         ? item.height + 0.75
         : isInViewport || wave > 0.45
@@ -255,6 +256,7 @@ export default class NestedTreeMinimap extends Component {
 
       return {
         ...item,
+        renderX,
         renderWidth,
         renderHeight,
         renderY,

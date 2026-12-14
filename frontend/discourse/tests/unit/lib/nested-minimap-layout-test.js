@@ -78,9 +78,16 @@ module("Unit | Lib | nested-minimap-layout", function () {
     assert.true(bar3.isOP);
     assert.true(bar4.isRoot);
     assert.true(bar4.isUnread);
-    assert.true(bar2.x > bar1.x, "depth 1 is indented past root");
-    assert.true(bar3.x > bar2.x, "depth 2 is indented past depth 1");
+    assert.true(bar2.x > bar1.x, "depth 1 starts further right than root");
+    assert.true(bar3.x > bar2.x, "depth 2 starts further right than depth 1");
     assert.strictEqual(bar4.x, bar1.x, "second root returns to root column");
+    for (const bar of layout.items) {
+      assert.strictEqual(
+        bar.x + bar.width,
+        layout.rightEdge,
+        `post ${bar.postNumber} anchors flush to the right edge`
+      );
+    }
   });
 
   test("omits children of collapsed posts and tracks hidden reply count", function (assert) {
