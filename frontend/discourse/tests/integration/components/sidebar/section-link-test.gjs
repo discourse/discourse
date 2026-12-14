@@ -314,16 +314,6 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
 
     find(".menu-item").click();
     assert.true(menuItemClick.calledOnce, "the next click goes through");
-
-    dispatch("touchstart");
-    await settled();
-    dispatch("touchend");
-    await settled();
-    find(".menu-item").click();
-    assert.true(
-      menuItemClick.calledTwice,
-      "without a click on release, the guard lets go shortly after"
-    );
   });
 
   test("hover action is not rendered on touch devices with a narrow viewport", async function (assert) {

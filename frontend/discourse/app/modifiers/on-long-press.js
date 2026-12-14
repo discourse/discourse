@@ -9,40 +9,23 @@ function preventDefault(event) {
   event.preventDefault();
 }
 
-// Swallows the click that may follow this touch. Returns a function that
-// releases the guard shortly after, since clicks from assistive tech come
-// without a new touch.
-function swallowNextClick() {
-  let timer;
-
-  const release = () => {
-    cancel(timer);
-    window.removeEventListener("click", swallow, true);
-    window.removeEventListener("touchstart", release, true);
-  };
+// iOS home screen apps still click where the finger lifts, even when the
+// touchend is cancelled.
+function swallowReleaseClick(touchend) {
   const swallow = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    release();
+    window.removeEventListener("click", swallow, true);
+    if (event.timeStamp - touchend.timeStamp < 300) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
-
   window.addEventListener("click", swallow, true);
-  window.addEventListener("touchstart", release, {
-    capture: true,
-    passive: true,
-  });
-
-  return () => {
-    cancel(timer);
-    timer = discourseLater(release, 500);
-  };
 }
 
 export default class OnLongPress extends Modifier {
   @service capabilities;
 
   #pressTriggered = false;
-  #releaseClickGuard = null;
   #startX;
   #startY;
 
@@ -81,12 +64,11 @@ export default class OnLongPress extends Modifier {
       event.stopPropagation();
       if (this.suppressLinkActivation) {
         event.preventDefault();
+        swallowReleaseClick(event);
       }
     }
 
     this.#pressTriggered = false;
-    this.#releaseClickGuard?.();
-    this.#releaseClickGuard = null;
     this.element.removeEventListener("touchmove", this.handleTouchMove);
     this.element.removeEventListener("touchend", this.onCancel);
     this.element.removeEventListener("touchcancel", this.onCancel);
@@ -99,7 +81,7 @@ export default class OnLongPress extends Modifier {
   handleTouchMove(event) {
     if (this.#pressTriggered) {
       if (this.suppressLinkActivation) {
-        // Ancestors' swipe handlers would drag their panel under the open menu.
+        // Keeps ancestor swipe handlers from dragging their panel.
         event.stopPropagation();
       }
       return;
@@ -144,11 +126,6 @@ export default class OnLongPress extends Modifier {
 
       this.#pressTriggered = true;
       this.onLongPressEnd?.(this.element, event);
-      if (this.suppressLinkActivation && this.#pressTriggered) {
-        // What opened lands under the finger, where iOS as a home screen app
-        // still clicks on release.
-        this.#releaseClickGuard = swallowNextClick();
-      }
     }, 400);
   }
 
