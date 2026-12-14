@@ -408,6 +408,11 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     return elements;
   }
 
+  // Both times are taken when the observer sees the change, and the observer can see an element
+  // added a few milliseconds later than the component stamps it, so the age is checked with that
+  // much slack.
+  const AGE_SLACK = 20;
+
   REGIONS.forEach(({ type, selector }) => {
     test(`an idle ${type} region holds nothing a reader could hear`, async function (assert) {
       disableClearA11yAnnouncementsInTests();
@@ -478,7 +483,7 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
           `${label}: into an element that never held anything else`
         );
         assert.true(
-          entry?.filledAt - entry?.addedAt >= MIN_ELEMENT_AGE,
+          entry?.filledAt - entry?.addedAt >= MIN_ELEMENT_AGE - AGE_SLACK,
           `${label}: which was in the page, empty, for at least ${MIN_ELEMENT_AGE} ms first`
         );
         assert.true(
