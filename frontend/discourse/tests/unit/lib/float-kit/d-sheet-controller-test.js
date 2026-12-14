@@ -9,6 +9,7 @@ import {
   sheetDimensions,
   stubAnimationFrames,
 } from "discourse/tests/helpers/d-sheet-animation";
+import { fixture } from "discourse/tests/helpers/qunit-helpers";
 
 module("Unit | FloatKit | d-sheet controller", function (hooks) {
   setupTest(hooks);
@@ -496,24 +497,27 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     );
   });
 
-  test("skipping entry waits for the mounted sheet's layout before opening", async function (assert) {
+  test("skipping entry waits for every marker even when they mount out of order", async function (assert) {
     const frames = stubAnimationFrames();
     const controller = createController();
     controller.configure({
+      detents: ["25vh"],
       enteringAnimationSettings: { skip: true },
       exitingAnimationSettings: { skip: true },
       swipe: false,
     });
     stubOpeningLayout(controller);
 
-    controller.open();
-    await frames.settle();
-    assert.true(controller.isOpening, "the detent marker has not mounted yet");
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+    fixture().append(first, second);
 
-    controller.registerDetentMarker(
-      document.querySelector("#qunit-fixture"),
-      0
-    );
+    controller.open();
+    controller.registerDetentMarker(second, 1);
+    await frames.settle();
+    assert.true(controller.isOpening, "the first marker has not mounted yet");
+
+    controller.registerDetentMarker(first, 0);
     await frames.settle();
     assert.true(controller.isOpen);
     assert.strictEqual(controller.activeDetent, 1);
@@ -537,10 +541,7 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
         swipe: false,
       });
       stubOpeningLayout(controller);
-      controller.registerDetentMarker(
-        document.querySelector("#qunit-fixture"),
-        0
-      );
+      controller.registerDetentMarker(fixture(), 0);
 
       controller.open();
       await frames.settle();
@@ -1375,6 +1376,19 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.true(controller.isDestroyed);
     assert.false(animate.called);
     assert.false(onTravelStatusChange.called);
+  });
+
+  test("cleanup while resetting the travel range cancels a remount", async function (assert) {
+    const controller = openSteppableController();
+    await Promise.resolve();
+    controller.handleSwipeOut();
+    controller.configure({ onTravelRangeChange: () => controller.cleanup() });
+
+    controller.open();
+    controller.mount();
+
+    assert.true(controller.isDestroyed);
+    assert.false(controller.shouldRenderView);
   });
 
   test("cleanup during a range change stops the pending detent notification", async function (assert) {

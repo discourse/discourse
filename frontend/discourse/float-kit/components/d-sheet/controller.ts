@@ -835,21 +835,13 @@ export default class Controller {
   }
 
   calculateDimensionsIfReady() {
-    if (this.#renderConfigurationPending || this.isClosed) {
-      return;
-    }
-
-    const expectedMarkerCount = this.detents.length;
-    const registeredMarkers = this.detentMarkers.slice(0, expectedMarkerCount);
-    const hasRequiredMarkers =
-      registeredMarkers.length === expectedMarkerCount &&
-      registeredMarkers.every((marker) => marker?.isConnected);
-
     if (
+      this.#renderConfigurationPending ||
+      !this.session ||
       !this.view ||
       !this.content ||
       !this.scrollContainer ||
-      !hasRequiredMarkers
+      !this.detents.every((_, index) => this.detentMarkers[index]?.isConnected)
     ) {
       return;
     }
@@ -861,7 +853,7 @@ export default class Controller {
       this.dimensions = this.#calculateDimensions();
       this.setInitialScrollPosition();
     }
-    this.session!.elementsRegistered();
+    this.session.elementsRegistered();
   }
 
   setInitialScrollPosition() {
@@ -1316,8 +1308,11 @@ export default class Controller {
     this.#progressBeforeDimensionRecalculation = null;
     this.travelProgress = 0;
     this.updateTravelRange(0, 0);
+    if (!this.session) {
+      return;
+    }
     this.focusManagement.capturePreviouslyFocusedElement();
-    this.session!.mount();
+    this.session.mount();
   }
 
   @action
