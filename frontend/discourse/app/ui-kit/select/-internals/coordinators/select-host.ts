@@ -90,6 +90,8 @@ export interface SelectHostInit {
   isLive: () => boolean;
   /** Identity of the current interaction session. */
   session: () => unknown;
+  /** Focuses the element that controls the list: its search, or the trigger. */
+  focusControl: () => void;
   /** Clears the engine query and the host's editing state together. */
   clearQuery: () => void;
   /** Requests dismissal when the host has an open overlay. */
@@ -280,7 +282,13 @@ export default class SelectHost {
       },
     });
     const { reason, config } = change;
+    const rowHadFocus = document
+      .getElementById(this.#init.getListboxId())
+      ?.contains(document.activeElement);
     this.#init.args.onChange?.(nextValue, payload, { reason, config });
+    if (rowHadFocus) {
+      this.#recoverFocus();
+    }
   }
 
   /** Consumes parsed pastes while keeping selection and query cleanup under one authority. */
@@ -334,5 +342,21 @@ export default class SelectHost {
       },
       { paste: true }
     );
+  }
+
+  /**
+   * A change can remove the focused row, as `@hideSelected` and `@minChars` do. When no other row
+   * took the focus, the page would keep it and a screen reader would lose its place.
+   */
+  #recoverFocus(): void {
+    schedule("afterRender", () => {
+      if (
+        !isDestroying(this) &&
+        this.#init.isLive() &&
+        document.activeElement === document.body
+      ) {
+        this.#init.focusControl();
+      }
+    });
   }
 }

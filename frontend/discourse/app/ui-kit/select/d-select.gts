@@ -561,6 +561,7 @@ export default class DSelect extends Component<DSelectSignature> {
       this.interaction.isExpanded &&
       !this.interaction.isClosing,
     session: () => this.interaction.session,
+    focusControl: () => this.interaction.focusControl(),
     clearQuery: () => {
       this.engine.setFilter("");
       this.interaction.queryActive = false;
