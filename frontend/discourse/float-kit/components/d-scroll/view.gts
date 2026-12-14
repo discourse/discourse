@@ -8,6 +8,7 @@ import {
   type BehaviorHandler,
   processBehavior,
 } from "discourse/float-kit/lib/behavior-handler";
+import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import { isKeyboardVisible } from "discourse/lib/utilities";
 import { capabilities } from "discourse/services/capabilities";
 import mergeScrollAttributes from "../../modifiers/merge-scroll-attributes.ts";
@@ -189,11 +190,7 @@ export default class DScrollView extends Component<{
 
   #repaintTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  #repaintElement: HTMLElement | null = null;
-
-  #originalRepaintOpacity = "";
-
-  #originalRepaintOpacityPriority = "";
+  #repaintStyles?: InlineStyles;
 
   constructor(...args: [owner: Owner, args: ViewArgs]) {
     super(...args);
@@ -204,7 +201,7 @@ export default class DScrollView extends Component<{
     registerDestructor(this, () => {
       controller.unregisterViewOwner(this);
       this.#resetScrollingState();
-      this.#restoreRepaintElement();
+      this.#restoreRepaintStyles();
       this.keyboardHandler.cleanup();
       this.safeAreaHandler.cleanup();
       this.gestureTrapHandler.cleanup();
@@ -462,19 +459,16 @@ export default class DScrollView extends Component<{
       return;
     }
 
-    if (this.#repaintTimeout === null) {
-      this.#repaintElement = activeElement;
-      this.#originalRepaintOpacity =
-        activeElement.style.getPropertyValue("opacity");
-      this.#originalRepaintOpacityPriority =
-        activeElement.style.getPropertyPriority("opacity");
-      activeElement.style.setProperty("opacity", "0.9999", "important");
+    if (this.#repaintTimeout !== null) {
+      clearTimeout(this.#repaintTimeout);
+    } else {
+      this.#repaintStyles = new InlineStyles(activeElement.style);
+      this.#repaintStyles.set("opacity", "0.9999", "important");
     }
 
-    clearTimeout(this.#repaintTimeout!);
     this.#repaintTimeout = setTimeout(() => {
       this.#repaintTimeout = null;
-      this.#restoreRepaintElement();
+      this.#restoreRepaintStyles();
     }, 55);
   }
 
@@ -512,36 +506,14 @@ export default class DScrollView extends Component<{
     this.#isScrolling = false;
   }
 
-  #restoreRepaintElement() {
+  #restoreRepaintStyles() {
     if (this.#repaintTimeout !== null) {
       clearTimeout(this.#repaintTimeout);
       this.#repaintTimeout = null;
     }
 
-    if (!this.#repaintElement) {
-      return;
-    }
-
-    const repaintElement = this.#repaintElement;
-    this.#repaintElement = null;
-
-    if (
-      repaintElement.style.getPropertyValue("opacity") === "0.9999" &&
-      repaintElement.style.getPropertyPriority("opacity") === "important"
-    ) {
-      if (this.#originalRepaintOpacity === "") {
-        repaintElement.style.removeProperty("opacity");
-      } else {
-        repaintElement.style.setProperty(
-          "opacity",
-          this.#originalRepaintOpacity,
-          this.#originalRepaintOpacityPriority
-        );
-      }
-    }
-
-    this.#originalRepaintOpacity = "";
-    this.#originalRepaintOpacityPriority = "";
+    this.#repaintStyles?.restoreAll();
+    this.#repaintStyles = undefined;
   }
 
   #handleScrollStart(event: Event) {

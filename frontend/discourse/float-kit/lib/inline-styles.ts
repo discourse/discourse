@@ -24,7 +24,7 @@ export default class InlineStyles {
   }
 
   /** Repeated writes keep the consumer's last value and priority for restoration. */
-  set(property: string, value: string | number | null) {
+  set(property: string, value: string | number | null, priority?: "important") {
     let state = this.#ownedStyle(property);
     if (!state) {
       state = {
@@ -36,7 +36,8 @@ export default class InlineStyles {
 
     this.#style.setProperty(
       property,
-      typeof value === "number" ? String(value) : value
+      typeof value === "number" ? String(value) : value,
+      priority
     );
     state.writtenValue = this.#style.getPropertyValue(property);
     state.writtenPriority = this.#style.getPropertyPriority(property);
