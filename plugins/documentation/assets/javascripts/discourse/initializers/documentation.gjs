@@ -1,6 +1,7 @@
 import { schedule } from "@ember/runloop";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import DiscourseURL from "discourse/lib/url";
+import DiscourseURL, { searchParamsFromPath } from "discourse/lib/url";
+import { ID_CONSTRAINT } from "discourse/models/topic";
 import { i18n } from "discourse-i18n";
 import ComposerSidebarPlacement from "../components/composer-sidebar-placement.gjs";
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
@@ -39,7 +40,7 @@ export default {
 
       const docsPath = container.lookup("service:site").docs_legacy_path;
       if (docsPath) {
-        // Hand site-specific paths to Rails after Ember's navigation guards run.
+        // Match site-specific paths after Ember's navigation guards run.
         const legacyPaths = new Set([`/${docsPath}`, "/knowledge-explorer"]);
         api.modifyClass(
           "route:unknown",
@@ -53,7 +54,17 @@ export default {
                 }
 
                 const anchor = transition._discourse_anchor;
+                const hash = anchor ? `#${anchor}` : "";
                 transition.abort();
+
+                const params = searchParamsFromPath(url);
+                const topicId = params.get("topic");
+                if (ID_CONSTRAINT.test(topicId)) {
+                  params.delete("topic");
+                  const query = params.size ? `?${params}` : "";
+                  DiscourseURL.routeTo(`/t/topic/${topicId}${query}${hash}`);
+                  return;
+                }
 
                 const { model } = container.lookup("service:composer");
                 // anyDirty skips translated titles because canEditTitle is false.
@@ -72,7 +83,7 @@ export default {
                   }
                 }
 
-                DiscourseURL.redirectTo(anchor ? `${url}#${anchor}` : url);
+                DiscourseURL.redirectTo(`${url}${hash}`);
               }
             }
         );

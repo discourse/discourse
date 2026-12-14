@@ -6,6 +6,7 @@ RSpec.describe "Docs Category Sidebar" do
   fab!(:source_topic) do
     Fabricate(:topic, category: category).tap { |t| Fabricate(:post, topic: t, raw: <<~MD) }
         - [Link to /docs?topic=ID](/docs?topic=#{topic.id})
+        - [Link to a topic section](/docs?topic=#{topic.id}&lang=en#guides)
         - [Link to /docs](/docs)
         - [Link to a section](/docs?lang=en#guides)
         - [Unrelated link](/docs-archive)
@@ -24,13 +25,29 @@ RSpec.describe "Docs Category Sidebar" do
   end
 
   context "when clicking a link to /docs?topic=ID" do
-    it "redirects to the topic if docs legacy mode is enabled" do
+    it "opens the topic with the remaining query parameters and fragment" do
       SiteSetting.documentation_docs_legacy_enabled = true
+
+      topic_page.visit_topic(source_topic)
+      click_link "Link to a topic section"
+
+      expect(topic_page).to have_topic_title(topic.title)
+      expect(page).to have_current_path(
+        /#{Regexp.escape(topic.relative_url)}\?lang=en#guides\z/,
+        url: true,
+      )
+    end
+
+    it "follows a deleted topic's permalink to its replacement" do
+      SiteSetting.documentation_docs_legacy_enabled = true
+      replacement = Fabricate(:topic_with_op, category:)
+      topic.trash!(Discourse.system_user)
+      Fabricate(:permalink, url: topic.relative_url, topic: replacement)
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs?topic=#{topic.id}']").click
 
-      expect(topic_page).to have_topic_title(topic.title)
+      expect(topic_page).to have_topic_title(replacement.title)
     end
 
     it "404s if docs legacy mode is disabled" do
