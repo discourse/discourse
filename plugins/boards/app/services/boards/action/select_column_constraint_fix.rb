@@ -82,8 +82,8 @@ module Boards
             next unless board_tag_ids.intersect?(final_tag_ids | parent_tag_ids)
           end
 
-          final_tag_names = submitted_tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
           if placement_changes
+            final_tag_names = submitted_tag_names | Tag.where(id: parent_tag_ids).pluck(:name)
             conflicts =
               DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
                 nil,
@@ -91,17 +91,18 @@ module Boards
                 final_tag_names,
               )
             next if conflicts.present?
-          end
 
-          unless DiscourseTagging.validate_category_tags(
-                   guardian,
-                   topic.dup,
-                   category,
-                   submitted_tag_names,
-                   requirement_tags: final_tag_names,
-                   category_restriction_tags: (new_tag_names if category&.id == topic.category_id),
-                 )
-            next
+            unless DiscourseTagging.validate_category_tags(
+                     guardian,
+                     topic.dup,
+                     category,
+                     submitted_tag_names,
+                     requirement_tags: final_tag_names,
+                     category_restriction_tags:
+                       (new_tag_names if category&.id == topic.category_id),
+                   )
+              next
+            end
           end
 
           fix = {}

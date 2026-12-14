@@ -231,6 +231,31 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(destination.cards.sole).to eq(card)
         expect(topic.reload.category_id).to eq(original_category_id)
       end
+
+      context "when the topic predates its current category's required tags" do
+        fab!(:acting_user, :trust_level_2)
+        fab!(:current_category, :category)
+        fab!(:topic) { Fabricate(:topic_with_op, category: current_category, user: acting_user) }
+        fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+        before do
+          SiteSetting.tagging_enabled = true
+          current_category.update!(minimum_required_tags: 1)
+          Fabricate(
+            :access_control_list_with_users,
+            target: board,
+            permission: "edit",
+            users: [acting_user],
+          )
+        end
+
+        it "moves the card while keeping the topic's category and tags" do
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.category).to eq(current_category)
+          expect(topic.tags).to be_empty
+        end
+      end
     end
 
     context "when the first category offered for a category-only fix requires more tags" do
