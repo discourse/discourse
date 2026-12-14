@@ -55,6 +55,16 @@ module CategoryGuardian
     Category.post_create_allowed(self).exists?(id: category.id)
   end
 
+  # Posting right from the category's own permissions only, ignoring the
+  # participation scoped managers get. Guards actions that cross the category
+  # boundary, such as inviting or notifying other people.
+  def can_natively_post_in_category?(category)
+    return false unless category
+    return false if is_anonymous?
+    return true if is_admin?
+    Category.post_create_allowed(self, managers: false).exists?(id: category.id)
+  end
+
   def can_edit_category_description?(category)
     can_perform_action_available_to_group_moderators?(category.topic)
   end
