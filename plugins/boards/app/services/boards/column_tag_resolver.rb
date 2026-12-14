@@ -10,7 +10,18 @@ module Boards
 
       category =
         category_id == topic.category_id ? topic.category : Category.find_by(id: category_id)
-      tag_ids | DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
+      parent_tag_ids = DiscourseTagging.missing_tag_parents(tag_ids, category:).values.flatten
+      return tag_ids if parent_tag_ids.empty?
+
+      projected_tag_ids = tag_ids | parent_tag_ids
+      projected_tags = Tag.where(id: projected_tag_ids).pluck(:name)
+      if DiscourseTagging.filter_tags_violating_one_tag_from_group_per_topic(
+           nil,
+           category,
+           projected_tags,
+         ).empty?
+        projected_tag_ids
+      end
     end
 
     def self.resolve_tag_ids(current_tag_ids:, column:)

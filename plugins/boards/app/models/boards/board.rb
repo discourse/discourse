@@ -211,6 +211,8 @@ module Boards
           category_id: effective_category_id,
           tag_ids_to_add:,
         )
+      return false unless effective_tag_ids
+
       (tag_ids.blank? || tag_ids.intersect?(effective_tag_ids)) &&
         !sibling_tag_ids.intersect?(effective_tag_ids)
     end

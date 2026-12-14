@@ -194,6 +194,22 @@ RSpec.describe Boards::CheckBoardTopicConstraintMismatches do
         end
       end
 
+      context "when the target column tag would add two mutually exclusive parent tags" do
+        before do
+          SiteSetting.tagging_enabled = true
+          Fabricate(:tag_group, tags: [board_tag, other_board_tag], one_per_topic: true)
+          Fabricate(:tag_group, tags: [target_tag], parent_tag_id: board_tag.id)
+          Fabricate(:tag_group, tags: [target_tag], parent_tag_id: other_board_tag.id)
+          board.update!(tag_ids: [board_tag.id, other_board_tag.id])
+          target_column.update!(tag: target_tag)
+        end
+
+        it "offers the two parent tags as alternatives for an explicit repair" do
+          expect(result).to run_successfully
+          expect(result[:tags_needed]).to contain_exactly(board_tag.name, other_board_tag.name)
+        end
+      end
+
       context "when only a sibling column tag matches" do
         fab!(:topic) { Fabricate(:topic, category:, tags: [sibling_tag]) }
 

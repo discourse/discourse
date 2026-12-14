@@ -289,6 +289,31 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the destination tag has mutually exclusive implicit parents" do
+      fab!(:first_parent) { Fabricate(:tag, name: "first-parent") }
+      fab!(:second_parent) { Fabricate(:tag, name: "second-parent") }
+      fab!(:child_tag, :tag)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(:tag_group, tags: [first_parent, second_parent], one_per_topic: true)
+        Fabricate(:tag_group, tags: [child_tag], parent_tag_id: first_parent.id)
+        Fabricate(:tag_group, tags: [child_tag], parent_tag_id: second_parent.id)
+        board.update!(tag_ids: [first_parent.id, second_parent.id])
+        destination.update!(tag: child_tag)
+      end
+
+      it "moves the existing card after selecting one parent explicitly" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.tags).to contain_exactly(child_tag, first_parent)
+      end
+    end
+
     context "when a board tag must replace a sibling column tag in the same group" do
       fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
       fab!(:reviewed_tag) { Fabricate(:tag, name: "reviewed") }

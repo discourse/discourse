@@ -60,18 +60,19 @@ module Boards
     def fetch_tags_needed(topic:, target_column:, board:, guardian:, categories_needed:)
       return [] if board.tag_ids.empty?
 
-      effective_tag_ids =
+      tags_match =
         if categories_needed.present?
-          ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column: target_column)
-        else
-          ColumnTagResolver.projected_topic_tag_ids(
-            topic:,
-            column: target_column,
-            category_id: target_column.move_to_category_id || topic.category_id,
+          board.tag_ids.intersect?(
+            ColumnTagResolver.resolve_tag_ids(
+              current_tag_ids: topic.tag_ids,
+              column: target_column,
+            ),
           )
+        else
+          board.topic_will_match_after_mutation?(topic, target_column)
         end
 
-      return [] if board.tag_ids.intersect?(effective_tag_ids)
+      return [] if tags_match
 
       Tag.visible(guardian).where(id: board.tag_ids).order(:name).pluck(:name)
     end

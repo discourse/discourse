@@ -78,6 +78,35 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       end
     end
 
+    context "when the topic's current category is read-only for the board editor" do
+      fab!(:read_group, :group)
+      fab!(:current_category) do
+        Fabricate(
+          :private_category,
+          group: read_group,
+          permission_type: CategoryGroup.permission_types[:readonly],
+        )
+      end
+      fab!(:configured_category, :category)
+      fab!(:topic) { Fabricate(:topic, category: current_category) }
+      fab!(:board) { Fabricate(:boards_board, created_by: acting_user) }
+
+      let(:categories_needed) { [current_category.id] }
+
+      before do
+        read_group.add(acting_user)
+        board.update!(category_ids: [current_category.id])
+        column.update!(move_to_category: configured_category)
+      end
+
+      it "chooses the topic's current category as an override" do
+        expect(acting_user.guardian.can_see?(topic)).to be(true)
+        expect(acting_user.guardian.can_move_topic_to_category?(current_category)).to be(false)
+
+        expect(fix).to eq("category_id" => current_category.id)
+      end
+    end
+
     context "when multiple tags are offered, including a sibling column's tag" do
       fab!(:sibling_tag) { Fabricate(:tag, name: "a-sibling") }
       fab!(:first_eligible_tag) { Fabricate(:tag, name: "b-eligible") }

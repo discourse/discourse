@@ -17,12 +17,11 @@ module Boards
           categories_needed
             .filter_map { |id| by_id[id] }
             .select do |category|
-              if category.id != topic.category_id && category.uncategorized? &&
-                   !SiteSetting.allow_uncategorized_topics
-                next false
-              end
+              next false unless guardian.can_see_category?(category)
+              next true if category.id == topic.category_id
+              next false if category.uncategorized? && !SiteSetting.allow_uncategorized_topics
 
-              guardian.can_see_category?(category) && guardian.can_move_topic_to_category?(category)
+              guardian.can_move_topic_to_category?(category)
             end
         else
           [column.move_to_category || topic.category]
