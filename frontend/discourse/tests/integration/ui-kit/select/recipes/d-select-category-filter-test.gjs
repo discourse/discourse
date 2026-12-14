@@ -289,21 +289,30 @@ module(
 
         await render(
           <template>
-            <div class="all"><DSelectCategoryFilter /></div>
-            <div class="held"><DSelectCategoryFilter
-                @parentCategory={{parent}}
-                @value={{value}}
-              /></div>
-            <div class="none"><DSelectCategoryFilter
-                @parentCategory={{parent}}
-                @value={{NO_CATEGORIES_ID}}
-              /></div>
+            <div class="list-controls">
+              <span
+                class="probe"
+                style="color: var(--d-nav-border-color--active)"
+              >probe</span>
+              <div class="all"><DSelectCategoryFilter /></div>
+              <div class="held"><DSelectCategoryFilter
+                  @parentCategory={{parent}}
+                  @value={{value}}
+                /></div>
+              <div class="none"><DSelectCategoryFilter
+                  @parentCategory={{parent}}
+                  @value={{NO_CATEGORIES_ID}}
+                /></div>
+            </div>
           </template>
         );
 
-        assert.dom(select(".all").element()).doesNotHaveClass("--filtering");
-        assert.dom(select(".held").element()).hasClass("--filtering");
-        assert.dom(select(".none").element()).hasClass("--filtering");
+        const active = getComputedStyle(find(".probe")).color;
+        const border = (selector) =>
+          getComputedStyle(select(selector).element()).borderTopColor;
+        assert.notStrictEqual(border(".all"), active, "all is not a filter");
+        assert.strictEqual(border(".held"), active);
+        assert.strictEqual(border(".none"), active);
       });
     });
 

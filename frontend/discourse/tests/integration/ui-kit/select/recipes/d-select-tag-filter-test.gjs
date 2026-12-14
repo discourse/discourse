@@ -270,7 +270,7 @@ module(
             if (rule.cssRules) {
               collect(rule.cssRules);
             }
-            if (rule.selectorText?.includes("d-select-tag-filter")) {
+            if (rule.selectorText?.includes("d-select__trigger")) {
               selectors.push(...rule.selectorText.split(","));
             }
           }
