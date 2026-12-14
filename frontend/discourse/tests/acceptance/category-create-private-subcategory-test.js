@@ -73,7 +73,10 @@ acceptance("Create private subcategory", function (needs) {
     await visit("/c/bug");
     assert
       .dom(BUTTON)
-      .hasText(i18n("category.create_private_subcategory.button"));
+      .hasAttribute(
+        "title",
+        i18n("category.create_private_subcategory.button")
+      );
 
     await click(BUTTON);
     assert.dom(MODAL).exists();

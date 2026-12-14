@@ -20,7 +20,7 @@ export default class CreatePrivateSubcategoryButton extends Component {
         class="btn-default create-private-subcategory"
         @action={{this.openModal}}
         @icon="lock"
-        @label="category.create_private_subcategory.button"
+        @title="category.create_private_subcategory.button"
       />
     {{/if}}
   </template>
