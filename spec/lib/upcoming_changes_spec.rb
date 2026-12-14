@@ -1081,7 +1081,8 @@ RSpec.describe UpcomingChanges do
     end
 
     it "maps each upcoming change to the latest status_changed new_value and timestamp" do
-      travel_to Time.zone.parse("2024-06-01 12:00:00") do
+      beta_at = Time.zone.parse("2024-06-01 12:00:00")
+      travel_to beta_at do
         UpcomingChangeEvent.create!(
           event_type: :status_changed,
           upcoming_change_name: "timeline_status_setting",
@@ -1107,7 +1108,12 @@ RSpec.describe UpcomingChanges do
       result = described_class.current_statuses
 
       expect(result["timeline_status_setting"]).to eq(
-        { status: "stable", changed_at: latest_event.created_at, was_conditionally_displayed: nil },
+        {
+          status: "stable",
+          changed_at: latest_event.created_at,
+          was_conditionally_displayed: nil,
+          first_whats_new_at: beta_at,
+        },
       )
     end
 

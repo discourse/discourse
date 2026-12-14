@@ -66,6 +66,7 @@ RSpec.describe Jobs::CheckNewFeatures do
     freeze_time
     stub_new_features_endpoint(feature1, feature2, pending_feature)
     UpcomingChanges.stubs(:permanent_upcoming_changes).returns([])
+    UpcomingChanges.stubs(:whats_new_upcoming_changes).returns([])
   end
 
   after { DiscourseUpdates.clean_state }
@@ -102,6 +103,24 @@ RSpec.describe Jobs::CheckNewFeatures do
         .where(notification_type: Notification.types[:new_features], read: false)
         .count,
     ).to eq(1)
+  end
+
+  it "keeps Beta upcoming changes out of daily new feature notifications" do
+    mock_upcoming_change_metadata(enable_upload_debug_mode: { status: :beta })
+    UpcomingChanges.unstub(:whats_new_upcoming_changes)
+    UpcomingChanges.clear_caches!
+    stub_new_features_endpoint(
+      feature1.merge(upcoming_change_setting_name: "enable_upload_debug_mode"),
+    )
+
+    described_class.new.execute({})
+
+    expect(DiscourseUpdates.latest_new_feature_created_at).to be_present
+    expect(
+      admin1.notifications.where(notification_type: Notification.types[:new_features]),
+    ).to be_empty
+  ensure
+    UpcomingChanges.clear_caches!
   end
 
   context "when the site is brand new (< 1 hour old)" do

@@ -94,6 +94,7 @@ module Jobs
       new_features = DiscourseUpdates.new_features
       DiscourseUpdates.merge_new_features_with_upcoming_changes(
         new_features&.map { |item| item.symbolize_keys } || [],
+        permanent_only: true,
       )
     end
   end

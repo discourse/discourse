@@ -1,19 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseUpdates do
-  # DiscourseUpdates merges against UpcomingChanges.permanent_upcoming_changes; stub it
-  # so these examples do not depend on which settings are marked permanent in
-  # site_settings.yml.
-  def stub_permanent_upcoming_changes!(changes)
-    UpcomingChanges.stubs(:permanent_upcoming_changes).returns(changes)
-  end
-
-  def stub_merge_uc_example_status!(uc_status)
-    if uc_status == :permanent
-      stub_permanent_upcoming_changes!(permanent_upcoming_changes)
-    else
-      stub_permanent_upcoming_changes!([])
-    end
+  def stub_whats_new_upcoming_changes!(changes)
+    UpcomingChanges.stubs(:whats_new_upcoming_changes).returns(changes)
   end
 
   def stub_data(latest, missing, updated_at)
@@ -189,7 +178,7 @@ RSpec.describe DiscourseUpdates do
     end
 
     before(:each) do
-      stub_permanent_upcoming_changes!([])
+      stub_whats_new_upcoming_changes!([])
 
       Discourse.redis.del "new_features_last_seen_user_#{admin.id}"
       Discourse.redis.del "new_features_last_seen_user_#{admin2.id}"
@@ -375,7 +364,7 @@ RSpec.describe DiscourseUpdates do
         Discourse.redis.del("new_features_last_seen_user_#{admin.id}")
         Discourse.redis.set("new_features", MultiJson.dump([]))
 
-        stub_permanent_upcoming_changes!(permanent_upcoming_changes)
+        stub_whats_new_upcoming_changes!(permanent_upcoming_changes)
 
         UpcomingChanges.stubs(:image_exists?).returns(true)
         UpcomingChanges.stubs(:image_data).returns(
@@ -408,7 +397,7 @@ RSpec.describe DiscourseUpdates do
       ]
     end
 
-    before { stub_permanent_upcoming_changes!([]) }
+    before { stub_whats_new_upcoming_changes!([]) }
 
     after { DiscourseUpdates.clean_state }
 
@@ -474,7 +463,7 @@ RSpec.describe DiscourseUpdates do
     end
 
     before do
-      stub_permanent_upcoming_changes!([])
+      stub_whats_new_upcoming_changes!([])
       DiscourseUpdates.clean_state
     end
 
@@ -494,6 +483,44 @@ RSpec.describe DiscourseUpdates do
         Discourse.redis.set("new_features_last_seen_user_#{admin.id}", feature_date.iso8601)
         expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
       end
+    end
+
+    it "marks an older authored entry as unseen when its upcoming change reaches Beta" do
+      freeze_time
+      authored_feature = {
+        title: "Upload debugging",
+        created_at: 1.day.ago.iso8601,
+        upcoming_change_setting_name: "enable_upload_debug_mode",
+      }
+      DiscourseUpdates.update_new_features(MultiJson.dump(sample_features + [authored_feature]))
+      DiscourseUpdates.mark_new_features_as_seen(admin.id)
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
+
+      beta_at = Time.current
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          previous_value: "experimental",
+          new_value: "beta",
+        },
+        created_at: beta_at,
+      )
+      stub_whats_new_upcoming_changes!([{ setting: :enable_upload_debug_mode }])
+      UpcomingChanges.clear_caches!
+      DiscourseUpdates.refresh_latest_new_feature_created_at!
+
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(true)
+      entries =
+        DiscourseUpdates.merge_new_features_with_upcoming_changes(
+          DiscourseUpdates.new_features.map(&:symbolize_keys),
+        )
+      expect(entries.last).to eq(authored_feature)
+
+      DiscourseUpdates.mark_new_features_as_seen(admin.id, entries:)
+
+      expect(DiscourseUpdates.new_features_last_seen(admin.id).to_i).to eq(beta_at.to_i)
+      expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
     end
 
     it "queues a refresh, instead of deriving inline, when the timestamp is missing" do
@@ -528,19 +555,19 @@ RSpec.describe DiscourseUpdates do
       )
     end
 
-    context "when there are no permanent upcoming changes" do
-      before { stub_merge_uc_example_status!(:beta) }
+    context "when there are no eligible upcoming changes" do
+      before { stub_whats_new_upcoming_changes!([]) }
 
-      it "returns the same new_features array without modification" do
-        features = [{ title: "Feed item", description: "From meta", created_at: 1.hour.ago.to_s }]
+      it "keeps an unrelated feed item" do
+        feature = { title: "Feed item", description: "From meta", created_at: 1.hour.ago.to_s }
 
-        result = described_class.merge_new_features_with_upcoming_changes(features)
-        expect(result).to eq(features)
+        result = described_class.merge_new_features_with_upcoming_changes([feature])
+        expect(result).to eq([feature])
       end
     end
 
     context "when the feed already includes a feature for an upcoming change" do
-      before { stub_merge_uc_example_status!(:permanent) }
+      before { stub_whats_new_upcoming_changes!(permanent_upcoming_changes) }
 
       let(:upcoming_change_setting_name) { "enable_upload_debug_mode" }
       let(:feed_feature) do
@@ -561,39 +588,7 @@ RSpec.describe DiscourseUpdates do
           new_features = [feed_feature.deep_dup]
           result = described_class.merge_new_features_with_upcoming_changes(new_features)
 
-          expect(result.map { |r| r[:upcoming_change_setting_name] }).to include(
-            "enable_upload_debug_mode",
-          )
-          row = feature_for_uc_setting(result)
-          expect(row[:title]).to eq("Official feed title")
-          expect(row[:description]).to eq("Marketing copy from the new features feed")
-          expect(row[:link]).to eq("https://meta.discourse.org/t/feed-release-note")
-          expect(row[:screenshot_url]).to eq("https://meta.discourse.org/feed-screenshot.png")
-          expect(row[:upcoming_change_setting_name]).to eq("enable_upload_debug_mode")
-        end
-      end
-
-      context "when the upcoming change is not permanent" do
-        before { stub_merge_uc_example_status!(:beta) }
-
-        it "excludes the item from the new features feed" do
-          new_features = [feed_feature.deep_dup]
-          result = described_class.merge_new_features_with_upcoming_changes(new_features)
-          expect(result.map { |r| r[:upcoming_change_setting_name] }).not_to include(
-            "enable_upload_debug_mode",
-          )
-        end
-      end
-
-      context "when this site does not have any permanent upcoming changes" do
-        before { stub_merge_uc_example_status!(:beta) }
-
-        it "excludes the feed item with the upcoming_change_setting_name" do
-          new_features = [feed_feature.deep_dup]
-          result = described_class.merge_new_features_with_upcoming_changes(new_features)
-          expect(result.map { |r| r[:upcoming_change_setting_name] }).not_to include(
-            "enable_upload_debug_mode",
-          )
+          expect(result).to eq([feed_feature])
         end
       end
 
@@ -640,7 +635,7 @@ RSpec.describe DiscourseUpdates do
         end
 
         it "keeps the feed item when no upcoming changes are currently permanent" do
-          stub_permanent_upcoming_changes!([])
+          stub_whats_new_upcoming_changes!([])
           record_status_change("permanent", was_conditionally_displayed: true)
 
           result = described_class.merge_new_features_with_upcoming_changes([feed_feature.deep_dup])
@@ -669,7 +664,7 @@ RSpec.describe DiscourseUpdates do
       context "when the upcoming change is permanent but hidden on this site" do
         # Conditionally hidden changes are left out of the permanent list even
         # though the setting still exists.
-        before { stub_permanent_upcoming_changes!([]) }
+        before { stub_whats_new_upcoming_changes!([]) }
 
         it "excludes the feed item even though this site recorded it as permanent" do
           record_status_change("permanent")
@@ -702,10 +697,18 @@ RSpec.describe DiscourseUpdates do
         expect(feature[:released_at]).to eq_time(event_time)
       end
 
-      it "uses the latest status_changed-to-permanent event when several exist" do
+      it "dates a generated entry from when the change first reached Beta" do
         freeze_time
-        older = 5.days.ago
-        newer = 1.day.ago
+        beta_at = 5.days.ago
+        UpcomingChangeEvent.create!(
+          event_type: :status_changed,
+          upcoming_change_name: "enable_upload_debug_mode",
+          event_data: {
+            "previous_value" => "experimental",
+            "new_value" => "beta",
+          },
+          created_at: beta_at,
+        )
         UpcomingChangeEvent.create!(
           event_type: :status_changed,
           upcoming_change_name: "enable_upload_debug_mode",
@@ -713,21 +716,12 @@ RSpec.describe DiscourseUpdates do
             "previous_value" => "beta",
             "new_value" => "permanent",
           },
-          created_at: older,
-        )
-        UpcomingChangeEvent.create!(
-          event_type: :status_changed,
-          upcoming_change_name: "enable_upload_debug_mode",
-          event_data: {
-            "previous_value" => "stable",
-            "new_value" => "permanent",
-          },
-          created_at: newer,
+          created_at: 1.day.ago,
         )
 
         result = described_class.merge_new_features_with_upcoming_changes([])
 
-        expect(feature_for_uc_setting(result)[:created_at]).to eq_time(newer)
+        expect(feature_for_uc_setting(result)[:created_at]).to eq_time(beta_at)
       end
 
       it "falls back to the current time when no matching event exists" do
@@ -738,15 +732,16 @@ RSpec.describe DiscourseUpdates do
         end
       end
 
-      it "ignores status_changed events that did not transition to permanent" do
+      it "ignores status events below Beta when dating the generated entry" do
         freeze_time do
           UpcomingChangeEvent.create!(
             event_type: :status_changed,
             upcoming_change_name: "enable_upload_debug_mode",
             event_data: {
-              "previous_value" => "experimental",
-              "new_value" => "stable",
+              "previous_value" => nil,
+              "new_value" => "experimental",
             },
+            created_at: 1.day.ago,
           )
 
           result = described_class.merge_new_features_with_upcoming_changes([])
