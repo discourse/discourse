@@ -63,6 +63,38 @@ RSpec.describe "Documentation sidebar organization" do
     SiteSetting.provider = original_provider
   end
 
+  it "persists activation when another transaction has only enabled the cached setting" do
+    SiteSetting.provider.destroy(:documentation_enabled)
+    expect(SiteSetting.documentation_enabled).to be(true)
+
+    post "/categories.json",
+         params: {
+           name: "Product guides",
+           category_type: "documentation",
+         },
+         as: :json
+
+    expect(response).to be_successful
+    SiteSetting.refresh!(refresh_theme_site_settings: false)
+    expect(SiteSetting.documentation_enabled).to be(true)
+    expect(Category.find_by!(name: "Product guides")).to be_documentation_visual_index_active
+  end
+
+  it "prevents moderators from activating Documentation using a stale enabled setting" do
+    SiteSetting.moderators_manage_categories = true
+    sign_in(Fabricate(:moderator))
+    SiteSetting.provider.destroy(:documentation_enabled)
+
+    post "/categories.json",
+         params: {
+           name: "Product guides",
+           category_type: "documentation",
+         },
+         as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
   it "prevents moderators from enabling Documentation through category creation" do
     SiteSetting.documentation_enabled = false
     SiteSetting.moderators_manage_categories = true

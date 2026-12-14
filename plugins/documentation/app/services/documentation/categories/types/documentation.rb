@@ -10,14 +10,12 @@ module Documentation
 
         class << self
           def enable_plugin
-            return if plugin_enabled?
+            return if plugin_enabled? && enabled_in_store?
 
-            # A rollback restores the database but leaves the setting cached in this process.
-            ::Category.current_transaction.after_rollback do
-              SiteSetting.refresh!(refresh_theme_site_settings: false)
-              SiteSetting.notify_clients!(:documentation_enabled)
+            with_activation_lock do
+              SiteSetting.current_transaction.after_rollback { refresh_after_rollback }
+              SiteSetting.documentation_enabled = true
             end
-            SiteSetting.documentation_enabled = true
           end
 
           def plugin_enabled?
@@ -29,6 +27,11 @@ module Documentation
           end
 
           alias_method :available?, :visible?
+
+          def available_for?(guardian = nil)
+            # The process cache can reflect another admin's uncommitted activation.
+            super && (!guardian || guardian.is_admin? || enabled_in_store?)
+          end
 
           def category_matches?(category)
             visible? && plugin_enabled? && category.custom_fields[CUSTOM_FIELD] == true
@@ -140,6 +143,29 @@ module Documentation
           end
 
           private
+
+          def enabled_in_store?
+            setting = SiteSetting.provider.find(:documentation_enabled)
+            return SiteSetting.defaults[:documentation_enabled] unless setting
+
+            SiteSetting.type_supervisor.to_rb_value(:documentation_enabled, setting.value)
+          end
+
+          def with_activation_lock
+            # The setting may not have a row to lock on first activation.
+            SiteSetting.transaction do
+              DB.exec("SELECT pg_advisory_xact_lock(hashtext(?))", "documentation:activation")
+              yield
+            end
+          end
+
+          def refresh_after_rollback
+            # The transaction lock is released before rollback callbacks run.
+            with_activation_lock do
+              SiteSetting.refresh!(refresh_theme_site_settings: false)
+              SiteSetting.notify_clients!(:documentation_enabled)
+            end
+          end
 
           def initialize_index(category, sections, guardian)
             if sections.nil? || sections == []
