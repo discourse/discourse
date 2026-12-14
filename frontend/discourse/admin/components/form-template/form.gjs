@@ -27,6 +27,31 @@ export default class FormTemplateForm extends Component {
 
   @tracked showFormTemplateFormPreview;
 
+  outputLanguageOptions = {
+    base: "text",
+    scope: { answers: {} },
+    filters: ["default", "join"],
+    tags: [
+      "#",
+      "assign",
+      "break",
+      "capture",
+      "case",
+      "comment",
+      "continue",
+      "cycle",
+      "decrement",
+      "echo",
+      "for",
+      "if",
+      "ifchanged",
+      "increment",
+      "liquid",
+      "raw",
+      "tablerow",
+      "unless",
+    ],
+  };
   outputData = { outputTemplate: this.args.model?.output_template || "" };
   isEditing = this.args.model?.id ? true : false;
 
@@ -217,6 +242,7 @@ export default class FormTemplateForm extends Component {
 
       <div class="control-group">
         <CodeEditor
+          class="form-templates__structure-editor"
           @language="yaml"
           @onChange={{fn (mut this.templateContent)}}
           @value={{this.templateContent}}
@@ -235,10 +261,26 @@ export default class FormTemplateForm extends Component {
           }}
           @name="outputTemplate"
           @title={{i18n "admin.form_templates.new_template_form.output.label"}}
-          @type="textarea"
+          @type="custom"
           as |field|
         >
-          <field.Control placeholder={{this.outputPlaceholder}} />
+          <field.Control>
+            <CodeEditor
+              class="form-templates__output-editor"
+              @describedBy={{field.describedBy}}
+              @disabled={{field.disabled}}
+              @inputId={{field.id}}
+              @invalid={{if field.error true}}
+              @labelledBy={{field.labelId}}
+              @language="liquid"
+              @languageOptions={{this.outputLanguageOptions}}
+              @lineWrapping={{true}}
+              @onChange={{field.set}}
+              @placeholder={{this.outputPlaceholder}}
+              @resizable={{true}}
+              @value={{field.value}}
+            />
+          </field.Control>
         </form.Field>
       </Form>
 

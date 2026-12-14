@@ -205,15 +205,12 @@ export default <template>
             >
               {{#if @controller.editingTopic}}
                 <div class="edit-topic-title">
-                  <PrivateMessageGlyph
-                    @shouldShow={{@controller.model.isPrivateMessage}}
-                  />
-
                   <TopicTitleEditor
                     @buffered={{@controller.buffered}}
                     @bufferedTitle={{@controller.buffered.title}}
                     @isEditingLocalization={{@controller.editingTopicLocalization}}
                     @model={{@controller.model}}
+                    @onTranslationTitleChange={{@controller.updateTranslationTitle}}
                     @translationLocale={{@controller.translationLocale}}
                     @translationTitle={{@controller.translationTitle}}
                   />

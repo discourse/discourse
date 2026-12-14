@@ -1112,7 +1112,6 @@ sv:
           existing_bot: "Använd en befintlig bot"
           new_bot: "Skapa en ny bot"
           bot_user: "Botkonto"
-          bot_unavailable: "Det länkade kontot måste vara aktivt, tillhöra en interaktiv bot och sakna behörighet som administratör eller moderator."
           choose_bot: "Välj en bot…"
           picker_hint: "Endast interaktiva botkonton visas. Du kan också %{link}."
           no_candidates: "Det finns inga interaktiva botkonton att ansluta ännu. Välj Skapa en ny bot eller %{link}."
@@ -1151,27 +1150,15 @@ sv:
             title: "AI-botfunktionen är avstängd"
             connecting: "En bot som du ansluter kan fortfarande omnämnas eller få personliga meddelanden, men den erbjuds inte i AI-konversationer."
             connected: "Användare kan fortfarande omnämna boten eller skicka personliga meddelanden till den, men den erbjuds inte i AI-konversationer."
-            ai_agents:
-              one: "När funktionen aktiveras erbjuds även upp till %{count} AI-agent i AI-konversationer för %{groups}."
-              other: "När funktionen aktiveras erbjuds även upp till %{count} AI-agenter i AI-konversationer för %{groups}."
-            no_one: "ingen"
-            models:
-              one: "Den svarar med %{models}."
-              other: "De svarar med %{models}."
-            no_models:
-              one: "Den kan inte svara förrän %{model} har lagts till."
-              other: "De kan inte svara förrän %{model} har lagts till."
             model: "en modell"
-            bot_accounts:
-              one: "Då skapas %{count} botkonto."
-              other: "Då skapas %{count} botkonton."
             no_agents: "Inga andra AI-agenter läggs till på sidan för AI-konversationer."
-            sidebar_link: "Medlemmar i tillåtna grupper får en länk till en AI-bot i sidopanelen."
-            header_button: "Medlemmar i tillåtna grupper får en knapp för AI-boten i sidhuvudet."
             enable: "Aktivera AI-botfunktionen"
             review: "Granska under Funktioner"
-            refresh: "Uppdatera sidan för att se AI-botens länk i sidopanelen."
           setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
             title: "Konfiguration"
             feature_on: "AI-botfunktionen är aktiverad"
             feature_on_detail: "Medlemmar i tillåtna grupper kan starta konversationer med den här boten."
@@ -1184,18 +1171,11 @@ sv:
             granular_keys: "Detaljerade nycklar kan inte lyssna efter meddelanden. Skapa en nyckel här för att ansluta boten."
             generate_key: "Skapa nyckel"
             access: "Vem kan använda den här boten?"
-            mention_or_message: "Omnämnanden eller direktmeddelanden:"
-            ai_conversations: "Sidan för AI-konversationer:"
-            combined_groups: "%{agent_groups} och dessutom (%{site_groups})"
-            no_access: "Inga grupper har behörighet"
             site_setting: "Webbplatsinställning"
             posted: "Inlägg sedan anslutningen"
             not_posted: "Inga inlägg sedan anslutningen"
             last_post: "Senaste inlägget %{time}"
-            test_message: "Ge boten instruktionerna och skicka sedan ett testmeddelande."
-            test_message_no_key: "Skapa en nyckel, ge boten instruktionerna och skicka sedan ett testmeddelande."
             talk: "Prata med den här boten"
-          api_key: "Botens API-nyckel"
           instructions:
             title: "Instruktioner för boten"
             description: "Klistra in de här instruktionerna i agenten eller tjänsten som kör boten. Ange API-nyckeln separat i tjänstens säkra lagring av hemligheter."

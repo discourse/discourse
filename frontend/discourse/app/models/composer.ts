@@ -899,7 +899,12 @@ export default class Composer extends RestModel {
     });
   }
 
-  @computed("minimumPostLength", "replyLength", "canEditTopicFeaturedLink")
+  @computed(
+    "minimumPostLength",
+    "replyLength",
+    "canEditTopicFeaturedLink",
+    "featuredLink"
+  )
   get missingReplyCharacters() {
     if (
       this.get("post.post_type") === this.site.get("post_types.small_action") ||

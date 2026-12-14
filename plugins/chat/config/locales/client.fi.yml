@@ -603,6 +603,10 @@ fi:
         options:
           frequent: "Yleisimmin käytetyt chat-reaktiot"
           custom: "Mukautetut reaktiot"
+      command_center:
+        group: "Chat"
+        new_message: "Uusi chat-viesti"
+        chat_with_group: "Chat-keskustelu käyttäjän %{group} kanssa"
     notifications:
       chat_invitation: "kutsui sinut liittymään chat-kanavalle"
       chat_invitation_html: "<span>%{username}</span> <span>kutsui sinut liittymään chat-kanavalle</span>"

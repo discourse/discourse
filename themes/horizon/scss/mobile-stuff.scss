@@ -104,11 +104,26 @@
   #topic-title {
     @include viewport.until(sm) {
       .title-wrapper {
+        --topic-title-metadata-order: -1;
         gap: var(--space-2);
       }
 
-      .topic-category {
-        order: -1;
+      .edit-tags__wrapper {
+        .selected-choice.tag-choice {
+          font-size: var(--font-down-2-rem);
+          padding-inline: var(--space-half);
+          gap: var(--space-half);
+        }
+
+        .multi-select-filter {
+          flex-basis: 1.5em;
+          min-width: 1.5em;
+          margin-inline-start: 0;
+
+          &:focus-within {
+            flex-basis: 10em;
+          }
+        }
       }
 
       .badge-category__wrapper {

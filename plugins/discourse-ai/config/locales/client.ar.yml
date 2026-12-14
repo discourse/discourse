@@ -817,8 +817,11 @@ ar:
           list_status:
             disabled: "متوقفة"
             active: "نشطة"
-          notice:
-            no_one: "لا أحد"
+          setup:
+            roles:
+              title:
+                admin: "مسؤول"
+                moderator: "مشرف"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

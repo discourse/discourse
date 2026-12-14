@@ -50,7 +50,7 @@ jobs:
           bundle clean
 
       - name: pnpm install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --no-trust-lockfile
 
       - name: Bundler checksums
         if: ${{ !cancelled() }}

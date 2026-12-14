@@ -127,6 +127,7 @@ en:
         it on the blog.
       path_taken: is reserved or already belongs to another article
       co_authors_invalid: "must be up to %{count} different active users, not including the article's author"
+      author_invalid: The author must be a user, or a group made on this site that you can see.
       canonical_url_invalid: must be a full http or https address
       path_format: "Start the format with / and include {slug} or {id}. Only {year}, {month}, {day}, {slug} and {id} can be used, and the first segment cannot be a reserved blog address such as /tag."
       future_date:

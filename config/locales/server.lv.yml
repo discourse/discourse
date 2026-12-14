@@ -145,11 +145,6 @@ lv:
       admins: "Administratori"
       moderators: "Moderātori"
       staff: "Personāls"
-  education:
-    until_posts:
-      zero: "%{count} raksti"
-      one: "%{count} raksts"
-      other: "%{count} raksti"
   activerecord:
     attributes:
       category:
@@ -539,6 +534,11 @@ lv:
   admin:
     email:
       sent_test: "nosūtīts!"
+  bot_roles:
+    confirm:
+      cancel: "Atcelt"
+    audit:
+      active: "aktīvs"
   system_messages:
     queued_by_staff:
       title: "Ieraksts gaida apstiprinājumu"

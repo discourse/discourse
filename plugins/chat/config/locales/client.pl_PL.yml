@@ -903,6 +903,16 @@ pl_PL:
         options:
           frequent: "Najczęściej używane reakcje na czacie"
           custom: "Niestandardowe reakcje"
+      command_center:
+        group: "Czat"
+        channel_subtitle: "Kanał czatu"
+        dm_subtitle: "Wiadomość bezpośrednia"
+        new_message: "Nowa wiadomość czatu"
+        toggle_drawer: "Przełącz szufladę czatu"
+        chat_with_user: "Czatuj z @%{username}"
+        chat_with_group: "Czat z grupą %{group}"
+        user_cannot_chat: "Czat nie jest dostępny dla użytkownika @%{username}."
+        group_cannot_chat: "Czat nie jest dostępny dla grupy %{group}."
     notifications:
       chat_invitation: "zaprosił Cię do dołączenia do kanału czatu"
       chat_invitation_html: "<span>%{username}</span> <span>zaprosił Cię do dołączenia do kanału czatu</span>"

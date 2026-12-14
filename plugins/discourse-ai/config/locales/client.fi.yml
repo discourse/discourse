@@ -487,6 +487,11 @@ fi:
           list_status:
             disabled: "Pois käytöstä"
             active: "Aktiivinen"
+          setup:
+            roles:
+              title:
+                admin: "Ylläpitäjä"
+                moderator: "Valvoja"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

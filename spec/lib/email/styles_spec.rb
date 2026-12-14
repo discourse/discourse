@@ -145,6 +145,11 @@ RSpec.describe Email::Styles do
       expect(frag.at("a")["href"]).to eq(original_url)
     end
 
+    it "wraps long lines in Markdown code blocks" do
+      frag = html_fragment(PrettyText.cook("```markdown\n#{"word " * 200}\n```"))
+      expect(frag.at("pre code")["style"]).to include("white-space:pre-wrap")
+    end
+
     it "replaces hashtag-cooked text with raw #hashtag" do
       category = Fabricate(:category, name: "dev", slug: "dev")
       post = Fabricate(:post, raw: "this is #dev")

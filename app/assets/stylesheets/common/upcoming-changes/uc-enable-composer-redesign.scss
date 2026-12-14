@@ -426,10 +426,14 @@
   @include viewport.until(sm) {
     .reply-area {
       background: var(--secondary);
-      padding: 0 0 max(env(safe-area-inset-bottom), var(--space-2)) !important;
+      padding: 0 0
+        var(
+          --composer-keyboard-padding,
+          max(env(safe-area-inset-bottom), var(--space-2))
+        ) !important;
 
       html.keyboard-visible & {
-        padding-bottom: var(--space-2) !important;
+        --composer-keyboard-padding: var(--space-2);
       }
     }
 

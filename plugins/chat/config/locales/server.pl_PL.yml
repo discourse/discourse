@@ -38,6 +38,24 @@ pl_PL:
       chat_upload_not_allowed_secure_uploads: "Przesyłanie plików na czacie nie jest dozwolone, gdy włączone jest ustawienie bezpiecznego przesyłania."
       allow_chat_in_anonymous_mode_invalid: "To ustawienie wymaga wcześniejszego włączenia opcji 'allow anonymous mode'."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Oflagowana wiadomość czatu została usunięta przez personel"
+      subject_template: "Oflagowana wiadomość czatu została usunięta przez personel"
+      message_reference: "twoja wiadomość na czacie"
+      text_body_template: |
+        Witaj,
+
+        To automatyczna wiadomość od %{site_name} informująca, że użytkownik %{message_reference} został usunięty.
+
+        %{flag_reason}
+
+        Ta wiadomość na czacie została oznaczona przez społeczność, a członek personelu zdecydował się ją usunąć.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Zapoznaj się z naszymi [wytycznymi społeczności](%{base_url}/guidelines) w celu uzyskania szczegółowych informacji.
     private_channel_title: "Kanał %{id}"
     chat_channel_archive_complete:
       title: "Archiwizacja kanału czatu ukończona"

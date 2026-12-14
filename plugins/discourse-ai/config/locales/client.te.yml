@@ -192,6 +192,11 @@ te:
           list_status:
             disabled: "నిలిపివేయబడింది"
             active: "క్రియాశీల"
+          setup:
+            roles:
+              title:
+                admin: "నిర్వాహకుడు"
+                moderator: "నిర్వాహకుడు"
         tool_groups:
           moderation: "మోడరేషన్"
           appearance: "స్వరూపం"

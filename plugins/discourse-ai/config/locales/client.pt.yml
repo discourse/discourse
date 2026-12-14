@@ -291,6 +291,11 @@ pt:
           list_status:
             disabled: "Desativado"
             active: "Ativo"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderação"
           appearance: "Aparência"
@@ -522,6 +527,7 @@ pt:
           tooltip:
             actions:
               disable: "Desativar"
+        search_placeholder: "Pesquisar ou perguntar à IA"
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"

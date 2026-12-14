@@ -3830,6 +3830,41 @@ ko:
         multi_tag:
           default: "토픽에%{tags}태그가 달렸습니다"
         categories: "모든 카테고리"
+    command_center:
+      clear_input: "검색 지우기"
+      back_to_parent: "뒤로"
+      groups:
+        recent: "최근"
+        navigation: "내비게이션"
+        user: "계정"
+        categories: "카테고리"
+        tags: "태그"
+        users: "사용자들"
+        groups: "그룹"
+        topics: "글"
+        admin: "관리자"
+        reports: "보고서"
+        search: "검색"
+      scopes:
+        admin: "관리자"
+      actions:
+        create_topic: "새 글"
+        log_out: "로그아웃"
+        reply_to_topic: "댓글 쓰기"
+        tracking_watching: "모든 알림"
+        tracking_tracking: "알림"
+        tracking_regular: "일반"
+        tracking_muted: "알림끔"
+      subtitles:
+        category: "카테고리"
+        tag: "태그"
+        user: "사용자"
+        group: "그룹"
+        topic: "글"
+        admin_page: "관리자"
+        admin_theme: "테마"
+        admin_report: "보고서"
+        active: "활성화 사용자"
   admin_js:
     type_to_filter: "필터 입력..."
     settings: "설정"
@@ -4014,8 +4049,6 @@ ko:
           title: "보안"
         spam:
           title: "스팸"
-        user_api:
-          title: "사용자 API"
         dashboard:
           title: "대시보드"
         users:
@@ -4312,6 +4345,12 @@ ko:
         description_placeholder: 이 키의 용도가 무엇인가요?
         save: 저장
         revoked: 취소됨
+        expires: 만료
+        expired: 만료됨
+        never_expires: 알림 받지 않기
+        expiry:
+          title: 만료
+          never: 알림 받지 않기
         not_shown_again: 이 키는 다시 표시되지 않습니다. 계속하기 전에 사본을 만드세요.
         continue: 계속
         scopes:
@@ -5128,6 +5167,10 @@ ko:
         help: "이 툴을 사용하면 디버깅을 위해 사용자 계정으로 로그인할 수 있습니다. 사용이 끝나면 로그아웃해야 합니다."
         not_found: "이 사용자를 찾을 수 없습니다."
         invalid: "이 사용자를 가장할 수 없습니다."
+      bot_roles:
+        timeframe:
+          custom: "사용자 지정 날짜 및 시간"
+          forever: "영원히"
       users:
         title: "사용자"
         create: "관리자 사용자 추가"

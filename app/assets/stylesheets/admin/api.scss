@@ -22,6 +22,40 @@
   }
 }
 
+.admin-api_keys__sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+
+  .d-icon {
+    font-size: var(--font-down-1);
+
+    &.is-hidden {
+      visibility: hidden;
+    }
+  }
+
+  html.discourse-no-touch &:hover {
+    color: var(--primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+    border-radius: var(--d-border-radius);
+  }
+}
+
 // Api keys
 .admin-api-keys {
   .form-kit__container-optional {
