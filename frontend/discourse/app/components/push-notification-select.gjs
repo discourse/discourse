@@ -85,17 +85,12 @@ export default class PushNotificationSelect extends Component {
       return;
     }
 
-    if (!this.desktopNotifications.isSubscribed) {
-      try {
-        await this.desktopNotifications.enable();
-      } catch {
-        // handled by the subscription check below
-      }
-
-      if (!this.desktopNotifications.isSubscribed) {
-        this.level = "none";
-        return;
-      }
+    if (
+      !this.desktopNotifications.isSubscribed &&
+      !(await this.desktopNotifications.enable())
+    ) {
+      this.level = "none";
+      return;
     }
 
     await this.persistLevel(value);

@@ -153,38 +153,48 @@ async function onNotification(data, siteSettings, user, appEvents) {
   const showNotifications = canUserReceiveNotifications(user) && liveEnabled;
 
   if (showNotifications) {
-    const notificationTitle =
-      data.translated_title ||
-      i18n(i18nKey(data.notification_type), {
-        site_title: siteSettings.title,
-        topic: data.topic_title,
-        username: formatUsername(data.username),
-        group_name: data.group_name,
-      });
-
-    const notificationIcon =
-      siteSettings.site_logo_small_url || siteSettings.site_logo_url;
-    const notificationTag =
-      "discourse-notification-" +
-      siteSettings.title +
-      "-" +
-      (data.topic_id || 0);
-
     await requestPermission();
-
-    const options = {
-      body: data.excerpt,
-      icon: notificationIcon,
-      tag: notificationTag,
-    };
+    const { title, options } = notificationDetails(data, siteSettings);
     return showDesktopNotification(
-      notificationTitle,
+      title,
       options,
       data.post_url,
       appEvents,
       user
     );
   }
+}
+
+export function notificationDetails(data, siteSettings) {
+  const notificationTitle =
+    data.translated_title ||
+    i18n(i18nKey(data.notification_type), {
+      site_title: siteSettings.title,
+      topic: data.topic_title,
+      username: formatUsername(data.username),
+      group_name: data.group_name,
+    });
+
+  const notificationIcon =
+    siteSettings.site_logo_small_url || siteSettings.site_logo_url;
+  const notificationTag =
+    "discourse-notification-" + siteSettings.title + "-" + (data.topic_id || 0);
+
+  return {
+    title: notificationTitle,
+    options: {
+      body: data.excerpt,
+      icon: notificationIcon,
+      tag: notificationTag,
+    },
+  };
+}
+
+export function showWorkerNotification(registration, title, options, url) {
+  return registration.showNotification(title, {
+    ...options,
+    data: { url: withoutPrefix(url || "/"), baseUrl: getAbsoluteURL("") },
+  });
 }
 
 export async function showDesktopNotification(
@@ -211,10 +221,7 @@ export async function showDesktopNotification(
     ) {
       return;
     }
-    return registration.showNotification(title, {
-      ...options,
-      data: { url: withoutPrefix(url || "/"), baseUrl: getAbsoluteURL("") },
-    });
+    return showWorkerNotification(registration, title, options, url);
   }
 
   notification.addEventListener(

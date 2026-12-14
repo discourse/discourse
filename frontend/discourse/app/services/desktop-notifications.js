@@ -4,6 +4,8 @@ import Service, { service } from "@ember/service";
 import {
   confirmNotification,
   context,
+  notificationDetails,
+  showWorkerNotification,
 } from "discourse/lib/desktop-notifications";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import KeyValueStore from "discourse/lib/key-value-store";
@@ -21,6 +23,7 @@ import {
   userSubscriptionKey as pushNotificationUserSubscriptionKey,
   withPushLock,
 } from "discourse/lib/push-notifications";
+import { isPrimaryTab } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 
 const keyValueStore = new KeyValueStore(context);
@@ -105,7 +108,9 @@ export default class DesktopNotificationsService extends Service {
     const choice = this.#storedPushChoice;
     return choice == null
       ? enabled
-      : this.isGrantedPermission && choice === SUBSCRIBED;
+      : this.isGrantedPermission &&
+          choice === SUBSCRIBED &&
+          !isPushRestorePending(this.currentUser);
   }
 
   get isPushNotificationsPreferred() {
@@ -139,9 +144,24 @@ export default class DesktopNotificationsService extends Service {
 
   shouldShowBrowserAlerts(user) {
     if (isPushNotificationsEnabled(user)) {
-      return isPushRestorePending(user);
+      return this.isGrantedPermission && isPushRestorePending(user);
     }
     return keyValueStore.getItem("notifications-disabled") !== DISABLED;
+  }
+
+  async showMobileAlert(data) {
+    const user = this.currentUser;
+    if (!this.#canShowMobileAlert(user)) {
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    if (!(await isPrimaryTab()) || !this.#canShowMobileAlert(user)) {
+      return;
+    }
+
+    const { title, options } = notificationDetails(data, this.siteSettings);
+    return showWorkerNotification(registration, title, options, data.post_url);
   }
 
   setIsEnabledBrowser(value) {
@@ -223,6 +243,14 @@ export default class DesktopNotificationsService extends Service {
   @action
   async enable() {
     if (this.isPushNotificationsPreferred) {
+      if (!this.isGrantedPermission && this.#storedPushChoice === SUBSCRIBED) {
+        // Other tabs can see the replacement before registration completes.
+        pushNotificationKeyValueStore.setItem(
+          pendingRestoreKey(this.currentUser),
+          "true"
+        );
+      }
+
       const subscribed = await subscribePushNotification(
         (optInId) => {
           this.#optInId = optInId;
@@ -249,16 +277,25 @@ export default class DesktopNotificationsService extends Service {
 
       return subscribed;
     } else {
-      await Notification.requestPermission((permission) => {
-        confirmNotification(this.siteSettings);
-        if (permission === "granted") {
-          this.setIsEnabledBrowser(true);
-          return true;
-        } else {
-          return false;
-        }
-      });
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        return false;
+      }
+      confirmNotification(this.siteSettings);
+      this.setIsEnabledBrowser(true);
+      return true;
     }
+  }
+
+  #canShowMobileAlert(user) {
+    return (
+      user &&
+      user === this.currentUser &&
+      !document.hidden &&
+      this.isGrantedPermission &&
+      !user.isInDoNotDisturb() &&
+      isPushRestorePending(user)
+    );
   }
 
   async #restorePush(user) {

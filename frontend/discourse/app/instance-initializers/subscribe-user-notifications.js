@@ -68,9 +68,9 @@ class SubscribeUserNotificationsInit {
       this.pmTopicTrackingState.startTracking();
     }
 
-    if (!isTesting()) {
-      this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
+    this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
 
+    if (!isTesting()) {
       initDesktopNotifications(this.messageBus, this.desktopNotifications);
       this.desktopNotifications.initializePush();
     }
@@ -274,14 +274,16 @@ class SubscribeUserNotificationsInit {
 
   @bind
   onAlert(data) {
-    if (!this.capabilities.isMobileDevice) {
-      return onDesktopNotification(
-        data,
-        this.siteSettings,
-        this.currentUser,
-        this.appEvents
-      );
+    if (this.capabilities.isMobileDevice) {
+      return this.desktopNotifications.showMobileAlert(data);
     }
+
+    return onDesktopNotification(
+      data,
+      this.siteSettings,
+      this.currentUser,
+      this.appEvents
+    );
   }
 }
 
