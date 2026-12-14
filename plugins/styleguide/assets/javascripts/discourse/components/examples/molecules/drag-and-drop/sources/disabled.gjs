@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";

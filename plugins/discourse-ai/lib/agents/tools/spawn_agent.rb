@@ -101,13 +101,7 @@ module DiscourseAi
         def invoke
           @result =
             SubagentRunner
-              .new(
-                parent_agent: agent,
-                child_id: agent_id,
-                prompt: prompt,
-                context: context,
-                parent_llm: llm,
-              )
+              .new(parent_agent: agent, child_id: agent_id, prompt: prompt, context: context)
               .run { |delegated_prompt| yield(delegated_prompt) if block_given? }
         end
 

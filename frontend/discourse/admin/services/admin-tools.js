@@ -6,6 +6,7 @@ import DeleteUserPostsProgressModal from "discourse/admin/components/modal/delet
 import PenalizeUserModal from "discourse/admin/components/modal/penalize-user";
 import AdminUser from "discourse/admin/models/admin-user";
 import { ajax } from "discourse/lib/ajax";
+import { escapeExpression } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
 // A service that can act as a bridge between the front end Discourse application
@@ -115,6 +116,7 @@ export default class AdminToolsService extends Service {
         penaltyType: type,
         postId: opts.postId,
         postEdit: opts.postEdit,
+        canRemoveProfileContent: opts.canRemoveProfileContent,
         reviewableId: opts.reviewableId,
         dsaClassification: opts.dsaClassification,
         user: loadedUser,
@@ -180,10 +182,12 @@ export default class AdminToolsService extends Service {
         I18n.messageFormat("flagging.delete_confirm_MF", {
           POSTS: adminUser.get("post_count"),
           TOPICS: adminUser.get("topic_count"),
-          email:
-            adminUser.get("email") || i18n("flagging.hidden_email_address"),
-          ip_address:
-            adminUser.get("ip_address") || i18n("flagging.ip_address_missing"),
+          email: escapeExpression(
+            adminUser.get("email") || i18n("flagging.hidden_email_address")
+          ),
+          ip_address: escapeExpression(
+            adminUser.get("ip_address") || i18n("flagging.ip_address_missing")
+          ),
         })
       );
 

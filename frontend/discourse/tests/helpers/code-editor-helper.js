@@ -1,4 +1,5 @@
 import { settled } from "@ember/test-helpers";
+import { completeFromList, CompletionContext } from "@codemirror/autocomplete";
 
 /**
  * The editor view behind a rendered code editor, for tests that need to read
@@ -27,4 +28,28 @@ export async function fillInCodeEditor(target, value) {
   });
 
   await settled();
+}
+
+/**
+ * The labels the language's completion sources return at `pos` when asked
+ * explicitly, before the editor filters them by what is typed. Reading the
+ * sources makes an empty list a settled answer; override sources are not read.
+ *
+ * @param {import("@codemirror/view").EditorView} view
+ * @param {number} [pos] defaults to the end of the document
+ */
+export async function codeEditorCompletions(view, pos = view.state.doc.length) {
+  const context = new CompletionContext(view.state, pos, true, view);
+  const results = await Promise.all(
+    view.state
+      .languageDataAt("autocomplete", pos)
+      .map((source) =>
+        (typeof source === "function" ? source : completeFromList(source))(
+          context
+        )
+      )
+  );
+  return results.flatMap(
+    (result) => result?.options.map((option) => option.label) ?? []
+  );
 }

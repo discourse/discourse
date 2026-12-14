@@ -202,8 +202,8 @@ export default class UppyUpload {
           this.config.validateUploadedFilesOptions
         );
         const isValid =
-          validateUploadedFile(currentFile, validationOpts) &&
-          this.config.isUploadedFileAllowed(currentFile);
+          this.config.isUploadedFileAllowed(currentFile) &&
+          validateUploadedFile(currentFile, validationOpts);
         Object.assign(this, {
           uploadProgress: 0,
           uploading: isValid && this.config.autoStartUploads,

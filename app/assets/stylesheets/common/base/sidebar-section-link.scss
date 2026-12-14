@@ -7,6 +7,21 @@
   --d-sidebar-section-link-emoji-size: 1em;
 }
 
+@mixin sidebar-section-link-highlight {
+  background: var(--d-sidebar-highlight-background);
+  color: var(--d-sidebar-highlight-color);
+  outline: none;
+
+  .prefix-text {
+    background: var(--d-sidebar-highlight-prefix-background);
+    color: var(--d-sidebar-highlight-prefix-color);
+  }
+
+  .sidebar-section-link-suffix.icon.unread svg {
+    color: var(--d-sidebar-highlight-suffix-color);
+  }
+}
+
 .sidebar-section-link-wrapper {
   display: flex;
   align-items: center;
@@ -19,18 +34,13 @@
     font-size: var(--font-down-1-rem);
   }
 
+  &.has-long-press-menu .sidebar-section-link {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
   &.--hovering .sidebar-section-link {
-    background: var(--d-sidebar-highlight-background);
-    color: var(--d-sidebar-highlight-color);
-
-    .prefix-text {
-      background: var(--d-sidebar-highlight-prefix-background);
-      color: var(--d-sidebar-highlight-prefix-color);
-    }
-
-    .sidebar-section-link-suffix.icon.unread svg {
-      color: var(--d-sidebar-highlight-suffix-color);
-    }
+    @include sidebar-section-link-highlight;
   }
 
   .sidebar-section-link {
@@ -41,19 +51,14 @@
     border-radius: var(--token-radius-normal);
     gap: var(--d-sidebar-section-link-prefix-margin-right);
 
-    &:focus-visible,
-    &:hover {
-      background: var(--d-sidebar-highlight-background);
-      color: var(--d-sidebar-highlight-color);
-      outline: none;
+    &:focus-visible {
+      @include sidebar-section-link-highlight;
+    }
 
-      .prefix-text {
-        background: var(--d-sidebar-highlight-prefix-background);
-        color: var(--d-sidebar-highlight-prefix-color);
-      }
-
-      .sidebar-section-link-suffix.icon.unread svg {
-        color: var(--d-sidebar-highlight-suffix-color);
+    // touch browsers leave :hover stuck on the link a scroll started on
+    @media (hover: hover) {
+      &:hover {
+        @include sidebar-section-link-highlight;
       }
     }
 
@@ -125,7 +130,7 @@
     }
 
     .sidebar-section-link-content-text {
-      @include ellipsis;
+      @include sidebar-section-label;
       min-width: 0;
       flex: 0 1 auto;
 
@@ -255,14 +260,21 @@
   }
 
   .sidebar-section-link-hover {
+    display: flex;
+    justify-content: flex-end;
     margin-left: auto;
 
     .sidebar-section-hover-button {
+      flex-shrink: 0;
       opacity: 0;
       color: var(--d-sidebar-highlight-color);
       border: none;
       height: 100%;
       padding-inline: var(--space-1);
+
+      &:focus-visible {
+        opacity: 1;
+      }
 
       &:focus,
       .discourse-no-touch & {
@@ -293,11 +305,22 @@
     &:hover .sidebar-section-hover-button {
       opacity: 1;
     }
+
+    // the hidden button overlaps the end of the text instead of taking its
+    // space, without moving or catching clicks meant for the link
+    &:not(.--hovering, :hover)
+      .sidebar-section-link-hover:not(:has(:focus-visible)) {
+      width: 0;
+
+      .sidebar-section-hover-button {
+        pointer-events: none;
+      }
+    }
   }
 
   // devices without hover can't reveal the button, so it stays visible
   @media (hover: none) {
-    .sidebar-section-hover-button {
+    .sidebar-section-link-hover .sidebar-section-hover-button {
       opacity: 1;
     }
   }

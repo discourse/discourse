@@ -38,6 +38,7 @@ bg:
         user_duration:
           one: "%{count} ден"
           other: "%{count} дни"
+        user_message: "Съобщение до потребителя"
         posts_label: "Публикации"
         category_label: "Категория"
         category_fields:
@@ -50,7 +51,7 @@ bg:
         suspend_user: "Спиране на потребителя"
         silence_user: "Заглушаване на потребителя"
         search: "Търсене"
-        time: "Време "
+        time: "Време"
         summarize: "Обобщаване"
       tool_help:
         create_category: "Създай нова категория"

@@ -11,6 +11,7 @@ class Admin::EmailTemplatesController < Admin::AdminController
     @email_keys ||=
       %w[
         admin_confirmation_mailer
+        bot_admin_confirmation_mailer
         custom_invite_forum_mailer
         custom_invite_mailer
         download_backup_mailer
@@ -23,6 +24,7 @@ class Admin::EmailTemplatesController < Admin::AdminController
         new_version_mailer
         new_version_mailer_with_notes
         password_reset_code_mailer
+        session_confirmation_code_mailer
         system_messages.backup_failed
         system_messages.backup_succeeded
         system_messages.bulk_invite_failed
@@ -65,6 +67,7 @@ class Admin::EmailTemplatesController < Admin::AdminController
         system_messages.flags_agreed_and_post_deleted_for_responders
         system_messages.flags_disagreed
         system_messages.ignored_users_summary
+        system_messages.moderator_silence
         system_messages.new_user_of_the_month
         system_messages.pending_users_reminder
         system_messages.post_hidden
@@ -98,8 +101,6 @@ class Admin::EmailTemplatesController < Admin::AdminController
         user_notifications.account_deleted
         user_notifications.account_exists
         user_notifications.account_second_factor_disabled
-        user_notifications.account_silenced
-        user_notifications.account_silenced_forever
         user_notifications.account_suspended
         user_notifications.account_suspended_forever
         user_notifications.activation_reminder

@@ -17,6 +17,14 @@ nl:
         desktop: Desktop
         mobile: Mobiel
         save: Opslaan
+        about_tab: Over
+        blog_slug: Slug
+        settings_tab: Instellingen
+        theme_tab: Thema
+        column_name: Naam
+        column_category: Categorie
+        column_status: Status
+        needs_attention: Vereist aandacht
         path_formats:
           custom: Aangepast
         back_to_themes: Terug naar thema's
@@ -41,6 +49,7 @@ nl:
           title: titel
           body: inhoud
           tags: tags
+        settings_button: Instellingen
       review:
         create: Link maken
         copy: Kopiëren
@@ -57,7 +66,13 @@ nl:
         edit: Bewerken
         status: Status
         replies: Antwoorden
+        title: Titel
+        page: Pagina
+      all: Alles
       drafts: Concepten
+      pages: Pagina's
       preview: Voorbeeld
+      article_settings:
+        kind_page: Pagina
       unpublish: Depubliceren
       appearance_link: Vormgeving

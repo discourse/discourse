@@ -6,7 +6,29 @@
 
 bg:
   js:
+    user:
+      date_of_birth:
+        user_title: "Днес е рожденият ти ден!"
+        title: "Днес е рожденият ми ден!"
+        label: "Рожден ден"
     cakeday:
       today: "Днес"
       tomorrow: "Утре"
+      upcoming: "Предстоящи"
       all: "Всички"
+    birthdays:
+      title: "Рождени дни"
+      month:
+        title: "Рождени дни през месеца на"
+      upcoming:
+        title: "Рождени дни през %{start_date} - %{end_date}"
+      today:
+        title: "Рождени дни на %{date}"
+    anniversaries:
+      title: "Годишнини"
+      month:
+        title: "Годишнини през месеца на"
+      upcoming:
+        title: "Годишнини за %{start_date} - %{end_date}"
+      today:
+        title: "Годишнини за %{date}"

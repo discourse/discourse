@@ -4,7 +4,9 @@ import {
   find,
   render,
   rerender,
+  settled,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -55,6 +57,62 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       );
   });
 
+  test("a clipped label reveals updated text while its link keeps keyboard focus", async function (assert) {
+    const title = tracked("Brief");
+    await render(
+      <template>
+        <div style="width: 160px">
+          <SectionLink
+            @badgeText="2"
+            @content={{title.value}}
+            @hoverType="icon"
+            @hoverValue="ellipsis-vertical"
+            @route="discovery.latest"
+          />
+        </div>
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    const label = find(".sidebar-section-link-content-text");
+    assert
+      .dom(label)
+      .doesNotHaveAttribute("data-d-scroll-overflow", "short text fits");
+    assert.strictEqual(label.tabIndex, -1, "the text is outside the tab order");
+
+    const rowHeight = link.offsetHeight;
+    link.focus({ focusVisible: true });
+    title.value = "Updated conversation title";
+    await rerender();
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+    const scrolls = !forcedColors && !reducedMotion;
+    if (scrolls) {
+      await waitUntil(() => label.hasAttribute("data-d-scroll-at-end"), {
+        timeout: 5000,
+      });
+    }
+    assert.true(
+      label.scrollWidth > label.clientWidth,
+      "the long name is clipped"
+    );
+    assert.strictEqual(link.offsetHeight, rowHeight, "the row stays one line");
+    assert.strictEqual(
+      getComputedStyle(label).textOverflow,
+      forcedColors ? "ellipsis" : "clip"
+    );
+    assert.strictEqual(label.scrollLeft !== 0, scrolls);
+    assert.dom(link).isFocused("the link stays focused during the reveal");
+    assert
+      .dom(".sidebar-section-link-content-badge")
+      .hasText("2", "the badge stays outside the scrolling label");
+
+    link.blur();
+    assert.strictEqual(label.scrollLeft, 0, "leaving restores the start");
+  });
+
   test("target attribute for link", async function (assert) {
     const template = <template>
       <SectionLink @href="https://discourse.org" @linkName="test" />
@@ -72,6 +130,66 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     await render(template);
 
     assert.dom("a").hasAttribute("target", "_blank");
+  });
+
+  test("right-click follows the current hover action on a sidebar link", async function (assert) {
+    setTouch(this.owner, false);
+    const type = tracked("menu");
+    const openMenu = (_event, onClose) => {
+      assert.step("menu");
+      onClose();
+    };
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{openMenu}}
+          @hoverType={{type.value}}
+          @hoverValue="gear"
+          @linkName="test"
+          @route="discovery.latest"
+        />
+      </template>
+    );
+
+    const rightClick = () =>
+      find(".sidebar-section-link-content-text").dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+      );
+
+    assert
+      .dom(".sidebar-section-hover-button .d-icon-gear")
+      .exists("the menu uses its configured icon");
+    assert.false(rightClick(), "the menu replaces the native menu");
+    type.value = "icon";
+    await rerender();
+    assert.true(rightClick(), "a different hover action keeps the native menu");
+    assert.verifySteps(["menu"], "only the menu action ran");
+  });
+
+  test("a hover callback controls the click event", async function (assert) {
+    setTouch(this.owner, false);
+    const hoverAction = (event, onClose) => {
+      assert.false(
+        event.defaultPrevented,
+        "the callback receives an uncanceled click"
+      );
+      assert.false(event.cancelBubble, "the callback controls propagation");
+      event.preventDefault();
+      onClose();
+    };
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{hoverAction}}
+          @hoverType="icon"
+          @hoverValue="ellipsis-vertical"
+          @href="/latest"
+        />
+      </template>
+    );
+    await triggerEvent(".sidebar-section-link", "contextmenu");
+    await click(".sidebar-section-hover-button");
   });
 
   test("hover action is rendered on non-touch devices", async function (assert) {
@@ -95,15 +213,76 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert.dom(".sidebar-section-link-wrapper").hasClass("--hovering");
   });
 
+  test("a touch hold opens the sidebar link menu and consumes its release", async function (assert) {
+    setTouch(this.owner, true);
+    const openMenu = sinon.spy();
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{openMenu}}
+          @hoverType="menu"
+          @hoverValue="gear"
+          @route="discovery.latest"
+        />
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    function dispatch(type, x = 0) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      event.touches = [{ clientX: x, clientY: 0 }];
+      return link.dispatchEvent(event);
+    }
+
+    dispatch("touchstart");
+    assert.true(dispatch("touchend"), "ordinary taps can follow the link");
+    dispatch("touchstart");
+    dispatch("touchmove", 30);
+    await settled();
+    assert.true(
+      openMenu.notCalled,
+      "tapping and scrolling leave the menu closed"
+    );
+
+    dispatch("touchstart");
+    dispatch("touchmove", 2);
+    assert.false(
+      dispatch("contextmenu"),
+      "the browser link menu is suppressed"
+    );
+    await settled();
+    assert.false(
+      dispatch("contextmenu"),
+      "the native menu stays suppressed after the hold fires"
+    );
+    assert.true(
+      openMenu.calledOnce,
+      "the hold and native contextmenu open the menu once"
+    );
+    assert.false(dispatch("touchend"), "releasing cannot activate the link");
+    assert.true(openMenu.calledOnce, "release does not reopen the menu");
+    assert.false(
+      dispatch("contextmenu"),
+      "a subsequent right-click opens the row menu"
+    );
+    assert.true(
+      openMenu.calledTwice,
+      "the independent right-click opens it once"
+    );
+  });
+
   test("hover action is not rendered on touch devices with a narrow viewport", async function (assert) {
     setTouch(this.owner, true);
     sinon
       .stub(this.owner.lookup("service:capabilities"), "viewport")
       .value({ sm: false });
 
+    const openMenu = () => assert.step("menu");
     const template = <template>
       <SectionLink
-        @hoverType="icon"
+        @hoverAction={{openMenu}}
+        @hoverType="menu"
         @hoverValue="ellipsis-vertical"
         @linkName="test"
         @route="discovery.latest"
@@ -115,6 +294,11 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert
       .dom(".sidebar-section-hover-button")
       .doesNotExist("does not clutter the narrow layout with a button");
+    await triggerEvent(".sidebar-section-link", "contextmenu");
+    assert.verifySteps(
+      ["menu"],
+      "the hidden action is available by right-click"
+    );
   });
 
   test("hover action is rendered on touch devices with a wide viewport, without the hovering state", async function (assert) {
@@ -140,6 +324,141 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert
       .dom(".sidebar-section-link-wrapper")
       .doesNotHaveClass("--hovering", "emulated hover does not set the state");
+  });
+
+  test("the homepage preserves sidebar scrolling when active links render or reactivate", async function (assert) {
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => "/");
+    const active = tracked(true);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <div style="height: 600px"></div>
+          <SectionLink
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{active.value}}
+          />
+          <div style="height: 600px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    assert.strictEqual(scroller.scrollTop, 0, "a fresh load stays at the top");
+
+    active.value = false;
+    await rerender();
+    scroller.scrollTop = 100;
+    active.value = true;
+    await rerender();
+
+    assert.strictEqual(
+      scroller.scrollTop,
+      100,
+      "reactivation preserves the existing scroll position"
+    );
+  });
+
+  test("returning home reveals an active link above the visible area", async function (assert) {
+    const currentURL = tracked("/categories");
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => currentURL.value);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <SectionLink
+            @currentWhen={{true}}
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{true}}
+          />
+          <div style="height: 1200px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    scroller.scrollTop = 500;
+    currentURL.value = "/";
+    await rerender();
+
+    assert.dom("a.active").exists("the homepage link stays highlighted");
+    assert.true(scroller.scrollTop < 500, "returning home scrolls upward");
+    assert.true(
+      find(".sidebar-section-link-wrapper").getBoundingClientRect().top >=
+        scroller.getBoundingClientRect().top - 1,
+      "the active link is visible below the top edge"
+    );
+
+    scroller.scrollTop = 100;
+    await rerender();
+
+    assert.strictEqual(
+      scroller.scrollTop,
+      100,
+      "manual scrolling is preserved"
+    );
+  });
+
+  test("leaving the homepage reveals a link that stays active", async function (assert) {
+    const currentURL = tracked("/");
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => currentURL.value);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <div style="height: 600px"></div>
+          <SectionLink
+            @currentWhen={{true}}
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{true}}
+          />
+          <div style="height: 600px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    assert.dom("a.active").exists("the homepage link is active");
+    assert.strictEqual(scroller.scrollTop, 0, "home stays at the top");
+
+    currentURL.value = "/categories";
+    await rerender();
+
+    assert.dom("a.active").exists("the same link remains active");
+    assert.true(scroller.scrollTop > 0, "leaving home reveals the active link");
+
+    currentURL.value = "/";
+    await rerender();
+    scroller.scrollTop = 100;
+    await rerender();
+
+    assert.strictEqual(scroller.scrollTop, 100, "home allows manual scrolling");
+
+    currentURL.value = "/categories";
+    await rerender();
+
+    assert.true(
+      scroller.scrollTop > 100,
+      "leaving home reveals the link again"
+    );
   });
 
   test("scrollIntoView measures against the scrolling ancestor, not the window", async function (assert) {

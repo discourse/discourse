@@ -1,6 +1,7 @@
 import { find, render, triggerEvent } from "@ember/test-helpers";
 import "discourse/static/dev-tools/styles.css";
 import { module, test } from "qunit";
+import { setEnvironment } from "discourse/lib/environment";
 import Toolbar from "discourse/static/dev-tools/toolbar";
 import { CORE_TOOLS } from "discourse/static/dev-tools/tools";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -22,6 +23,7 @@ const EXPECTED_ORDER = [
   "verbose-localization",
   "styleguide",
   "bundle-analyzer",
+  "become-admin",
   "disable-dev-tools",
 ];
 
@@ -34,6 +36,7 @@ const SELECTORS = {
   "verbose-localization": ".toggle-verbose-localization",
   styleguide: ".open-styleguide",
   "bundle-analyzer": ".bundle-analyzer-button",
+  "become-admin": ".become-admin",
   "disable-dev-tools": ".disable-dev-tools",
 };
 
@@ -70,6 +73,10 @@ function declaredTop() {
 
 module("Integration | Component | DevTools | Toolbar", function (hooks) {
   setupRenderingTest(hooks);
+
+  hooks.afterEach(function () {
+    setEnvironment("qunit-testing");
+  });
 
   test("dragging the gripper moves the toolbar by the pointer's travel", async function (assert) {
     await render(<template><Toolbar /></template>);
@@ -251,6 +258,7 @@ module("Integration | Component | DevTools | Toolbar", function (hooks) {
 
   test("renders every tool, in order, between the gripper and the disable button", async function (assert) {
     this.site.can_see_styleguide = true;
+    setEnvironment("development");
 
     await render(<template><Toolbar /></template>);
 
@@ -295,6 +303,29 @@ module("Integration | Component | DevTools | Toolbar", function (hooks) {
     assert
       .dom(".open-styleguide .d-icon-paintbrush")
       .exists("the link uses the styleguide icon");
+  });
+
+  test("renders Become Admin as a key link with a title in development", async function (assert) {
+    setEnvironment("development");
+
+    await render(<template><Toolbar /></template>);
+
+    assert
+      .dom("a.become-admin")
+      .hasAttribute(
+        "href",
+        "/session-become-admin/",
+        "links to the admin sign-in route"
+      )
+      .hasAttribute("title", "Become Admin", "shows the label on hover")
+      .hasAttribute("aria-label", "Become Admin", "names the icon-only link");
+    assert.dom(".become-admin .d-icon-key").exists("uses the key icon");
+  });
+
+  test("omits Become Admin outside development", async function (assert) {
+    await render(<template><Toolbar /></template>);
+
+    assert.dom(".become-admin").doesNotExist("the link is development-only");
   });
 
   test("styles links and buttons as consistent toolbar controls", async function (assert) {

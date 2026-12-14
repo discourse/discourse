@@ -21,6 +21,7 @@ et:
       topic_not_found: "Teemat ei leitud"
     oauth:
       approve: "Autoriseeri"
+      cancel: "Loobu"
   llms_txt:
     sections:
       optional: "Valikuline"
@@ -44,6 +45,7 @@ et:
       date_only: "%-d. %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B. %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -276,10 +278,6 @@ et:
       admins: "Adminnid"
       moderators: "Moderaatorid"
       staff: "Meeskond"
-  education:
-    until_posts:
-      one: "%{count} postitus"
-      other: "%{count} postitust"
   activerecord:
     attributes:
       category:
@@ -289,6 +287,8 @@ et:
         featured_link: "Põhiloo viide"
         category_id: "Foorum"
       post:
+        raw: "Sisu"
+      post_localization:
         raw: "Sisu"
       user_profile:
         bio_raw: "Minust"
@@ -480,6 +480,8 @@ et:
     already_done: "Vabandust, see konto kinnitamise link ei kehti enam. Äkki on Teie konto juba aktiveeritud?"
     approval_required: "Enne, kui saate foorumit kasutada, peab moderaator Teie uue konto käsitsi kinnitama. Konto kinnitamise kohta tuleb teade meilile."
     missing_session: "Me ei saa kontrollida kas Teie konto on loodud, palun kontrolli et brauseris oleks küpsised lubatud."
+    admin_confirm:
+      cancel: "Loobu"
   reviewable_score_types:
     needs_approval:
       title: "Vajab kinnitust"
@@ -890,6 +892,15 @@ et:
   admin:
     email:
       sent_test: "saadetud!"
+  bot_roles:
+    timeframes:
+      day: "1 päev"
+      week: "1 nädal"
+      forever: "igavesti"
+    confirm:
+      cancel: "Loobu"
+    audit:
+      active: "aktiivne"
   flags_dispositions:
     agreed: "Täname, et teada andsite. Tegeleme sellega."
   system_messages:
@@ -1198,6 +1209,8 @@ et:
         title: "Jah"
       approve_post:
         title: "Jah"
+      deny_and_delete_post:
+        complete: "Postitus kustutatud."
       approve_post_closed:
         title: "Jah"
       reject_post_bundle:

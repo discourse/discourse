@@ -11,6 +11,7 @@ RSpec.describe "Admin Assistant appearance changes" do
   end
 
   let(:chat_page) { PageObjects::Pages::Chat.new }
+  let(:chat_channel) { PageObjects::Pages::ChatChannel.new }
   let(:channel) { Fabricate(:direct_message_channel, users: [admin, ai_agent.user]) }
   let(:theme) { Theme.foundation_theme }
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
@@ -72,17 +73,6 @@ RSpec.describe "Admin Assistant appearance changes" do
     )
   end
 
-  # Giving a theme new palettes recompiles its stylesheets during the request,
-  # which takes longer than clicks normally wait for the page to settle. That
-  # wait reads the global setting, which `using_wait_time` doesn't change.
-  def approve_with_stylesheet_compilation
-    wait_time = Capybara.default_max_wait_time
-    Capybara.default_max_wait_time = 30
-    click_button(approve_label)
-  ensure
-    Capybara.default_max_wait_time = wait_time
-  end
-
   it "saves new palettes to preview, then makes them live, each once approved" do
     generated =
       DiscourseAi::Agents::Tools::GenerateAppearanceChange.new(
@@ -91,10 +81,11 @@ RSpec.describe "Admin Assistant appearance changes" do
         llm: nil,
         context:,
       ).invoke
-    post_approval_card(
-      DiscourseAi::Agents::Tools::SaveAppearanceChange,
-      { draft_token: generated[:draft_token] },
-    )
+    save_card =
+      post_approval_card(
+        DiscourseAi::Agents::Tools::SaveAppearanceChange,
+        { draft_token: generated[:draft_token] },
+      )
 
     chat_page.visit_channel(channel)
     expect(page).to have_css(".chat-confirmation__title", text: "Save palettes: Acme")
@@ -114,14 +105,28 @@ RSpec.describe "Admin Assistant appearance changes" do
       visible: false,
     )
 
-    post_approval_card(
-      DiscourseAi::Agents::Tools::ActivateAppearanceChange,
-      { appearance_change_id: appearance_change.id },
-    )
+    activate_card =
+      post_approval_card(
+        DiscourseAi::Agents::Tools::ActivateAppearanceChange,
+        { appearance_change_id: appearance_change.id },
+      )
     chat_page.visit_channel(channel)
-    expect(page).to have_css(".chat-confirmation__title", text: "Make live: Acme")
 
-    approve_with_stylesheet_compilation
+    within(chat_channel.message_by_id(save_card.id)) do
+      expect(page).to have_text("Approved by @#{admin.username}")
+      expect(page).to have_no_button(approve_label)
+    end
+
+    within(chat_channel.message_by_id(activate_card.id)) do
+      expect(page).to have_css(".chat-confirmation__title", text: "Make live: Acme")
+      expect(page).to have_button(approve_label)
+
+      # Keep the core and plugin CSS already loaded by the chat page. This spec
+      # checks which palette stylesheet is served, not the recompilation of
+      # every stylesheet that can depend on the default palette.
+      Stylesheet::Manager.cache.stubs(:clear)
+      click_button(approve_label)
+    end
     expect(page).to have_text("Approved by @#{admin.username}", count: 2)
     expect(theme.reload).to have_attributes(
       color_scheme_id: appearance_change.light_color_scheme_id,

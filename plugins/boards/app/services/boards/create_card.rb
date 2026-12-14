@@ -19,6 +19,7 @@ module Boards
 
       validates :board_id, presence: true
       validates :column_id, presence: true
+      validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
     end
 
     model :board
@@ -128,6 +129,7 @@ module Boards
           card_type: :floater,
           title: params.title,
           notes: params.notes,
+          notes_editor_id: guardian.user.id,
           tag_ids:,
           assigned_to: resolve_assignee(params.assigned_to_name, guardian),
           created_by_id: guardian.user.id,

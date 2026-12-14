@@ -13,13 +13,31 @@ module PageObjects
       end
 
       def has_revoked_api_key_listed?(name)
-        row = page.find(table_selector, text: name)
-        row.has_css?(badge_selector, text: I18n.t("admin_js.admin.api_keys.revoked"))
+        row_for_description(name).has_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api_keys.revoked"),
+        )
       end
 
       def has_unrevoked_api_key_listed?(name)
-        row = page.find(table_selector, text: name)
-        row.has_no_css?(badge_selector, text: I18n.t("admin_js.admin.api_keys.revoked"))
+        row_for_description(name).has_no_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api_keys.revoked"),
+        )
+      end
+
+      def has_expired_api_key_listed?(name)
+        row_for_description(name).has_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api.expired"),
+        )
+      end
+
+      def has_no_expired_api_key_listed?(name)
+        row_for_description(name).has_no_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api.expired"),
+        )
       end
 
       def has_no_api_key_listed?(name)
@@ -28,6 +46,10 @@ module PageObjects
 
       def has_generated_api_key?
         page.has_css?(".generated-api-key")
+      end
+
+      def has_no_generated_api_key?
+        page.has_no_css?(".generated-api-key")
       end
 
       def has_copy_button?
@@ -63,6 +85,11 @@ module PageObjects
         page.find("button", text: I18n.t("admin_js.admin.api_keys.undo_revoke")).click
       end
 
+      def restore_from_list(description)
+        row_for_description(description).find(".fk-d-menu__trigger").click
+        click_button(I18n.t("admin_js.admin.api_keys.undo_revoke"))
+      end
+
       def click_delete
         page.find("button", text: I18n.t("admin_js.admin.api_keys.delete")).click
       end
@@ -90,6 +117,10 @@ module PageObjects
       end
 
       private
+
+      def row_for_description(name)
+        page.find(".d-table__row .key-description", text: name).ancestor(".d-table__row")
+      end
 
       def table_selector
         ".admin-api_keys__items"

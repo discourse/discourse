@@ -51,6 +51,7 @@ export default class AdminUsersListShowController extends Controller {
   lastSelected = null;
 
   #page = 1;
+  #refreshSequence = 0;
 
   #results = trackedArray();
   #canLoadMore = true;
@@ -72,6 +73,10 @@ export default class AdminUsersListShowController extends Controller {
     }
 
     if (this.showPostCount) {
+      colCount += 1;
+    }
+
+    if (this.showInteractive) {
       colCount += 1;
     }
 
@@ -112,6 +117,10 @@ export default class AdminUsersListShowController extends Controller {
 
   get showLastEmailed() {
     return this.query !== "bots";
+  }
+
+  get showInteractive() {
+    return this.query === "bots";
   }
 
   get showPostCount() {
@@ -372,6 +381,7 @@ export default class AdminUsersListShowController extends Controller {
     }
 
     const page = this.#page;
+    const sequence = ++this.#refreshSequence;
     this.refreshing = true;
 
     return AdminUser.findAll(this.query, {
@@ -384,13 +394,20 @@ export default class AdminUsersListShowController extends Controller {
       page,
     })
       .then((result) => {
+        // A newer filter refresh can finish before an older request.
+        if (sequence !== this.#refreshSequence) {
+          return;
+        }
+
         this.#results[page] = result;
         if (result.length < USERS_PER_PAGE) {
           this.#canLoadMore = false;
         }
       })
       .finally(() => {
-        this.refreshing = false;
+        if (sequence === this.#refreshSequence) {
+          this.refreshing = false;
+        }
       });
   }
 }

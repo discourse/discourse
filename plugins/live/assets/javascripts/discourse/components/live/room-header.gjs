@@ -4,10 +4,11 @@ import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ChatNavbar from "discourse/plugins/chat/discourse/components/chat/navbar" with {
+import ChatNavbar from "discourse/plugins/chat/api/chat-navbar" with {
   discourseImport: "optional",
 };
 import roomIcon, { roomBadge } from "../../lib/live/room-icon.js";
+import { isStageSpeaker } from "../../lib/live/stage-roles.js";
 import LiveRoomInfoModal from "../modal/live-room-info.gjs";
 import LiveRecordingBadge from "./recording-badge.gjs";
 import LiveTranscriptBadge from "./transcript-badge.gjs";
@@ -68,11 +69,43 @@ export default class LiveRoomHeader extends Component {
   }
 
   get participantCountLabel() {
-    const count = this.args.room.active_participants?.length;
-    if (!count) {
-      return null;
+    const participants = this.args.room.active_participants || [];
+    const reconnecting = participants.filter(
+      (participant) => participant.reconnecting
+    ).length;
+    const present = participants.length - reconnecting;
+    const parts = [];
+
+    if (this.args.room.room_type === "stage") {
+      const speakers = participants.filter(
+        (participant) =>
+          !participant.reconnecting && isStageSpeaker(participant)
+      ).length;
+      const listeners = present - speakers;
+      if (speakers > 0) {
+        parts.push(
+          i18n("live.room_page.stage_speaker_count", { count: speakers })
+        );
+      }
+      if (listeners > 0) {
+        parts.push(
+          i18n("live.room_page.stage_listener_count", { count: listeners })
+        );
+      }
+    } else if (present > 0) {
+      parts.push(i18n("live.room_page.participant_count", { count: present }));
     }
-    return i18n("live.room_page.participant_count", { count });
+
+    // A member the server lost contact with may still be receiving the room's
+    // media, so they stay counted here even though they are not confirmed
+    // present.
+    if (reconnecting > 0) {
+      parts.push(
+        i18n("live.room_page.reconnecting_count", { count: reconnecting })
+      );
+    }
+
+    return parts.length ? parts.join(" · ") : null;
   }
 
   @action

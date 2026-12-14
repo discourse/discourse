@@ -282,6 +282,36 @@ module PrettyText
     end
   end
 
+  def self.scan_bbcode_tags(raw, tag:)
+    protect { v8.call("__PrettyText.scanBBCodeTags", raw.to_s, tag.to_s) }
+  end
+
+  def self.mark_bbcode_tags(raw, tag:, attribute:, prefix:, candidate: nil)
+    protect do
+      v8.call(
+        "__PrettyText.markBBCodeTags",
+        raw.to_s,
+        tag.to_s,
+        attribute.to_s,
+        prefix.to_s,
+        candidate,
+      )
+    end
+  end
+
+  def self.rewrite_bbcode_tag(raw, tag:, candidate:, expected_opening:, changes:)
+    protect do
+      v8.call(
+        "__PrettyText.rewriteBBCodeTag",
+        raw.to_s,
+        tag.to_s,
+        candidate,
+        expected_opening,
+        changes.stringify_keys,
+      )
+    end
+  end
+
   def self.unescape_emoji(title)
     return title unless SiteSetting.enable_emoji? && title
 
@@ -728,7 +758,14 @@ module PrettyText
     rval = nil
     @mutex.synchronize do
       rval = yield
-      v8.low_memory_notification if GlobalSetting.mini_racer_single_threaded
+      collect = GlobalSetting.mini_racer_single_threaded
+      if collect && Rails.env.test?
+        # Amortize explicit collections in test runs; automatic GC still runs between notifications.
+        @v8_calls_since_gc ||= 0
+        collect = @v8_calls_since_gc.zero?
+        @v8_calls_since_gc = (@v8_calls_since_gc + 1) % 256
+      end
+      v8.low_memory_notification if collect
     end
     rval
   end

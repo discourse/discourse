@@ -16,10 +16,13 @@ module ::Blog
       cover_upload_id
       cover_alt
       co_author_ids
+      author_user_id
+      author_group_id
       page
     ].freeze
     MAX_PATH_LENGTH = 240
     MAX_CO_AUTHORS = 10
+    AUTHOR_KEYS = %w[author_user_id author_group_id].freeze
     # Encoded "+" and ",", and encoded UTF-8 bytes, so imported paths keep non-ASCII slugs.
     # Other encoded ASCII stays out: it could hide a separator, a dot segment or a control character.
     PATH_SEGMENT = /(?:[a-zA-Z0-9_+.,-]|%2[bBcC]|%[89a-fA-F]\h)+/
@@ -27,6 +30,7 @@ module ::Blog
     # Invisible or unassigned characters would make a path display as something it isn't.
     HIDDEN_PATH_CHARACTERS = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Z}]/
 
+    belongs_to :blog, class_name: "Blog::Instance"
     belongs_to :topic
     belongs_to :draft_topic, class_name: "Topic", optional: true
     belongs_to :discussion_topic, class_name: "Topic", optional: true
@@ -61,12 +65,14 @@ module ::Blog
     validate :absolute_canonical_url
     validates :cover_alt, length: { maximum: 500 }, exclusion: { in: [nil] }
     validate :image_cover_upload
-    validate :credited_co_authors, if: :co_author_ids_changed?
+    validate :credited_co_authors, if: -> { co_author_ids_changed? || author_user_id_changed? }
     validates :featured, inclusion: { in: [true, false] }
     validates :page, inclusion: { in: [true, false] }
     validate :available_path
     validate :decodable_path
     validate :valid_publication_date
+    validate :movable_to_blog, if: :will_save_change_to_blog_id?
+    after_initialize :assign_blog, if: :new_record?
     before_validation :initialize_topics, on: :create
     before_save :capture_live_article, if: :will_save_change_to_published_revision_id?
     after_create :capture_initial_publication
@@ -78,12 +84,27 @@ module ::Blog
     scope :articles, -> { where(page: false) }
     scope :pages, -> { where(page: true) }
 
+    # Follows rebakes without being asked, so it only copies while the discussion
+    # post still has the approved text. The rake task copies regardless.
+    def self.refresh_rebaked!
+      refreshed =
+        joins(:published_revision, discussion_topic: :first_post)
+          .where("blog_revisions.data->>'raw' = posts.raw")
+          .where("blog_publications.cooked IS DISTINCT FROM posts.cooked")
+          .preload(:cover_upload, discussion_topic: %i[first_post image_upload])
+          .find_each
+          .count(&:refresh_article!)
+      AnonymousResponses.expire! if refreshed.positive?
+      refreshed
+    end
+
     def self.publicly_visible
       return none unless Configuration.public_enabled?
-      topics = Topic.secured.visible.listable_topics.where(category_id: SiteSetting.blog_category)
+      topics = Topic.secured.visible.listable_topics.where(category_id: Instance.category_ids)
       topics = topics.where.not(id: Category.select(:topic_id).where.not(topic_id: nil))
       topics = topics.where.not(id: SharedDraft.select(:topic_id))
       joins(:published_revision, discussion_topic: :first_post)
+        .where(blog_id: Instance.cached.select(&:published).map(&:id))
         .where(published: true, discussion_topic_id: topics.select(:id))
         .where("blog_publications.published_at <= ?", Time.current)
         .where(posts: { hidden: false, deleted_at: nil, post_type: Post.types[:regular] })
@@ -111,7 +132,7 @@ module ::Blog
     def self.editable_for(topic, guardian)
       return if !UpcomingChanges.enabled?(:blog_enabled)
       return if topic.private_message?
-      categories = [SiteSetting.blog_category.to_i, SiteSetting.blog_drafts_category.to_i]
+      categories = [*Instance.category_ids, SiteSetting.blog_drafts_category.to_i]
       return if categories.exclude?(topic.category_id)
       return if !guardian.is_blog_contributor?
 
@@ -119,12 +140,18 @@ module ::Blog
       publication if guardian.can_edit_blog_topic?(publication.editable_topic)
     end
 
-    def self.default_path(topic, date: nil, slug: topic.slug, page: false)
-      format = page ? PathFormat.new("/{slug}") : PathFormat.current
+    def self.default_path(
+      topic,
+      blog: Instance.default_blog,
+      date: nil,
+      slug: topic.slug,
+      page: false
+    )
+      format = page ? PathFormat.new("/{slug}") : PathFormat.for_blog(blog)
       slug = visible_slug(slug).presence || topic.id.to_s
       date ||= Time.current
       path = format.render(slug:, id: topic.id, date:, max_length: MAX_PATH_LENGTH)
-      return path if !reserved_path?(path)
+      return path if !reserved_path?(path) && !blog_slug_path?(path, blog)
 
       format.render(slug: "#{slug}-#{topic.id}", id: topic.id, date:, max_length: MAX_PATH_LENGTH)
     end
@@ -157,12 +184,35 @@ module ::Blog
       path.to_s.split("/").intersect?(%w[. ..])
     end
 
+    # Other blogs live at /blog/<slug>, so the default blog's articles may not
+    # start with a blog's slug.
+    def self.blog_slug_path?(path, blog)
+      return false if !blog&.is_default?
+      segment = path.to_s.downcase.split("/")[1]
+      Instance.cached.any? { |other| !other.is_default? && other.slug == segment }
+    end
+
     def self.reserved_path?(path)
       segments = path.to_s.downcase.split("/").drop(1)
       # Some blog routes accept an optional format, so "/about.json" resolves like "/about".
       names = [segments.first.to_s, segments.first.to_s.sub(/\.[^.]*\z/, "")]
       names.intersect?(RESERVED_SEGMENTS) ||
         (segments.size == 1 && names.intersect?(Routes::RESERVED_EXACT_SEGMENTS))
+    end
+
+    # Blogs are few and cached, so reading a publication's blog never queries.
+    # Rows the previous code writes during a deploy have no blog until the
+    # post-deploy migration fills it in.
+    def blog
+      return Instance.default_blog if blog_id.nil?
+      Instance.find_cached(blog_id) || super
+    end
+
+    # Once an article has a discussion, it belongs to that discussion's blog. A
+    # topic already in a blog's public category becomes its own discussion.
+    def blog_movable?
+      published_revision_id_in_database.nil? && discussion_topic_id_in_database.nil? &&
+        category_blog.nil?
     end
 
     def publicly_visible?
@@ -181,6 +231,13 @@ module ::Blog
       values = attributes.slice(*METADATA).as_json.merge(draft_metadata)
       values["published_at"] ||= published_at&.iso8601
       values
+    end
+
+    def generated_paths
+      return if published_revision_id || draft_metadata["custom_path"]
+      { article: false, page: true }.transform_values do |page|
+        generated_path(published_at, page:) || path
+      end
     end
 
     # Names of the article pieces that differ between the working copy and the live revision.
@@ -202,6 +259,8 @@ module ::Blog
           metadata["cover_upload_id"].to_s != live["cover_upload_id"].to_s ||
             metadata["cover_alt"].to_s != live["cover_alt"].to_s,
         "co_authors" => Array(metadata["co_author_ids"]) != Array(live["co_author_ids"]),
+        "author" =>
+          metadata.values_at(*AUTHOR_KEYS).map(&:to_s) != live.values_at(*AUTHOR_KEYS).map(&:to_s),
         "featured" => metadata["featured"] != live["featured"],
         "page" => metadata["page"].present? != live["page"].present?,
         "tags" => source.tags.visible(Guardian.new).pluck(:name).sort != Array(live["tags"]).sort,
@@ -231,20 +290,21 @@ module ::Blog
       )
     end
 
-    # Rebakes leave published articles alone, so bulk imports that rebake after
-    # publishing copy the discussion post's new HTML across explicitly.
+    # Copies the discussion post's HTML across after a rebake, unless the article
+    # was published again in the meantime.
     def refresh_article!
       post = discussion_topic&.first_post
       return false if !published_revision_id || post.blank? || post.cooked.blank?
-      update_columns(
+      refreshed = {
         cooked: post.cooked,
         image_url: Revision.image_url_for(cover_upload || discussion_topic.image_upload),
         word_count: Revision.word_count(post.cooked),
-      )
+      }
+      Publication.where(id:, published_revision_id:).update_all(refreshed).positive?
     end
 
     def url
-      "#{Configuration.base_url}#{published_revision&.data&.fetch("path") || path}"
+      "#{Configuration.base_url(blog)}#{published_revision&.data&.fetch("path") || path}"
     end
 
     def preview_url
@@ -270,7 +330,9 @@ module ::Blog
     end
 
     def stage_metadata(changes)
-      changes = changes.to_h.stringify_keys.slice(*METADATA)
+      changes = changes.to_h.stringify_keys
+      moved = move_to_blog(changes["blog_id"])
+      changes = changes.slice(*METADATA)
       staged = editorial_metadata
       values = staged.merge(changes)
       values["published_at"] = published_at if published_revision_id &&
@@ -278,7 +340,8 @@ module ::Blog
       live = attributes.slice(*METADATA)
       assign_attributes(values.slice(*METADATA))
       custom_path = staged["custom_path"] || path != staged["path"]
-      if !published_revision_id && changes.keys.intersect?(%w[published_at page]) && !custom_path
+      regenerate = moved || changes.keys.intersect?(%w[published_at page])
+      if !published_revision_id && regenerate && !custom_path
         self.path = generated_path(published_at) || path
       end
       return self if invalid?
@@ -358,6 +421,8 @@ module ::Blog
         cover_upload_id: data["cover_upload_id"].presence,
         cover_alt: data["cover_alt"].to_s,
         co_author_ids: Array(data["co_author_ids"]),
+        author_user_id: data["author_user_id"].presence,
+        author_group_id: data["author_group_id"].presence,
         featured: data["featured"],
         page: data["page"].present?,
         published_at: release_date(revision),
@@ -381,12 +446,12 @@ module ::Blog
     def generated_path(date, title: nil, page: self.page)
       source = editable_topic
       slug = title ? source.slug_for_topic(title) : source.slug
-      generated = self.class.default_path(source, date:, slug:, page:)
+      generated = self.class.default_path(source, blog:, date:, slug:, page:)
       generated if path_available?(generated)
     end
 
     def path_available?(candidate)
-      !Path.where(path: candidate).where.not(publication_id: id).exists?
+      !Path.where(blog_id: blog.id, path: candidate).where.not(publication_id: id).exists?
     end
 
     def draft_date_changed?(value)
@@ -413,6 +478,8 @@ module ::Blog
         canonical_url
         cover_upload_id
         cover_alt
+        author_user_id
+        author_group_id
       ]
       submitted = submitted_revision.data
       live = published_revision.data
@@ -424,9 +491,44 @@ module ::Blog
     def initialize_topics
       if topic.category_id == SiteSetting.blog_drafts_category.to_i
         self.draft_topic ||= topic
-      elsif topic.category_id == SiteSetting.blog_category.to_i
+      elsif Instance.category_ids.include?(topic.category_id)
         self.discussion_topic ||= topic
       end
+    end
+
+    # Unsaved publications are serialized and previewed too, so they need a blog
+    # from the start. A topic in a blog's public category can only be published
+    # there, since its discussion stays in that category.
+    def assign_blog
+      self.blog_id ||= (category_blog || Instance.default_blog).id
+    end
+
+    def category_blog
+      category_id = topic&.category_id
+      category_id && Instance.cached.find { |blog| blog.category_id == category_id }
+    end
+
+    # A publisher approved and scheduled the article for the blog it was on, so
+    # moving it needs a new approval.
+    def move_to_blog(id)
+      return false if id.blank? || id.to_i == blog_id
+      self.blog_id = id.to_i
+      assign_attributes(
+        submitted_revision: nil,
+        approved_revision: nil,
+        scheduled_revision: nil,
+        scheduled_at: nil,
+        scheduler_id: nil,
+        schedule_token: nil,
+      )
+      true
+    end
+
+    def movable_to_blog
+      return errors.add(:blog_id, :invalid) if Instance.find_cached(blog_id).nil?
+      return if blog_movable?
+      return if new_record? && blog_id == category_blog&.id
+      errors.add(:blog_id, I18n.t("blog.errors.blog_fixed"))
     end
 
     def capture_live_article
@@ -446,6 +548,8 @@ module ::Blog
           data: Revision.capture(self, topic),
         )
       update!(published_revision: revision, last_published_at: updated_at)
+      # That save replaced this one's changes, so the after_save no longer sees the cover.
+      retain_cover_uploads
     end
 
     def available_path
@@ -472,7 +576,8 @@ module ::Blog
       errors.add(:cover_upload_id, :invalid)
     end
 
-    # The topic's owner is already credited, and only real users have author pages.
+    # The topic's owner and a chosen author are credited already, and only real users have
+    # author pages.
     def credited_co_authors
       return if valid_co_authors?
       errors.add(:co_author_ids, I18n.t("blog.errors.co_authors_invalid", count: MAX_CO_AUTHORS))
@@ -481,7 +586,7 @@ module ::Blog
     def valid_co_authors?
       ids = co_author_ids
       return false if ids.size > MAX_CO_AUTHORS || ids.uniq != ids
-      return false if ids.include?(editable_topic&.user_id)
+      return false if ids.intersect?([author_user_id, editable_topic&.user_id])
       User.human_users.where(id: ids).count == ids.size
     end
 
@@ -502,7 +607,7 @@ module ::Blog
       return false if persisted? && !will_save_change_to_path?
       # Dated archive imports may use the otherwise reserved editorial prefix.
       return false if path.to_s.match?(%r{\A/blog/archive/\d{4}/\d{2}/\d{2}/[^/]+\z})
-      self.class.reserved_path?(path)
+      self.class.reserved_path?(path) || self.class.blog_slug_path?(path, blog)
     end
 
     def valid_publication_date
@@ -542,6 +647,9 @@ end
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #  approved_revision_id  :bigint
+#  author_group_id       :integer
+#  author_user_id        :integer
+#  blog_id               :bigint           not null
 #  cover_upload_id       :integer
 #  discussion_topic_id   :bigint
 #  draft_topic_id        :bigint
@@ -554,9 +662,9 @@ end
 #
 # Indexes
 #
-#  idx_blog_publications_scheduled_at                     (scheduled_at) WHERE (scheduled_at IS NOT NULL)
-#  index_blog_publications_on_discussion_topic_id         (discussion_topic_id) UNIQUE
-#  index_blog_publications_on_draft_topic_id              (draft_topic_id) UNIQUE
-#  index_blog_publications_on_published_and_published_at  (published,published_at)
-#  index_blog_publications_on_topic_id                    (topic_id) UNIQUE
+#  idx_blog_publications_on_blog_id_published_at   (blog_id,published,published_at)
+#  idx_blog_publications_scheduled_at              (scheduled_at) WHERE (scheduled_at IS NOT NULL)
+#  index_blog_publications_on_discussion_topic_id  (discussion_topic_id) UNIQUE
+#  index_blog_publications_on_draft_topic_id       (draft_topic_id) UNIQUE
+#  index_blog_publications_on_topic_id             (topic_id) UNIQUE
 #

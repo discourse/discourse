@@ -67,12 +67,14 @@ pl_PL:
     discourse_post_event_enabled: "Włącza funkcje zdarzeń. Uwaga: wymagane jest również włączenie opcji {{setting:discourse_events_enabled}}."
     displayed_invitees_limit: "Ogranicza liczbę zaproszeń wyświetlanych w wydarzeniu."
     display_post_event_date_on_topic_title: "Wyświetla datę wydarzenia po tytule tematu."
+    discourse_post_event_recurring_topic_mode: "Wybierz sposób, w jaki wydarzenia cykliczne korzystają z tematów. Utworzenie nowego tematu zachowuje ukończone wystąpienie w jego oryginalnym temacie. To ustawienie ma zastosowanie do istniejących i nowo utworzonych wydarzeń cyklicznych."
     use_local_event_date: "Użyj daty lokalnej po tytule tematu zamiast czasu względnego."
     discourse_post_event_allowed_on_groups: "Grupy, które mogą tworzyć wydarzenia."
     discourse_post_event_allowed_custom_fields: "Umożliwia każdemu zdarzeniu ustawienie wartości pól niestandardowych."
     discourse_post_event_allowed_custom_fields_invalid: "Te nazwy pól niestandardowych są nieprawidłowe: %{names}. Nazwy muszą zaczynać się i kończyć literą lub cyfrą, a jako separatory należy używać kropek, myślników lub podkreśleń (na przykład: dress_code, live-stream, q.and.a)."
     discourse_post_event_allowed_custom_fields_collision: "Te niestandardowe nazwy pól odpowiadają tej samej nazwie po znormalizowaniu kropek, myślników i wielkości liter: %{names}. Każde pole niestandardowe musi być unikatowe."
     discourse_post_event_allowed_custom_fields_reserved: "Te niestandardowe nazwy pól są zarezerwowane przez wbudowane opcje zdarzeń (na przykład nazwa, adres URL, status, lokalizacja): %{names}. Wybierz inne nazwy."
+    discourse_post_event_max_attendees_limit: "Maksymalna liczba uczestników, którzy potwierdzili udział w wydarzeniu. Jest to również najwyższa wartość maksymalnej liczby uczestników, jaką może ustawić organizator wydarzenia, i dotyczy to również wydarzeń, w których nie ustalono tej wartości."
     discourse_post_event_edit_notifications_time_extension: "Wydłuża (w minutach) okres po zakończeniu wydarzenia, w którym osoby zaproszone są nadal powiadamiane o edycji w oryginalnym poście."
     holiday_calendar_topic_id: "Identyfikator tematu kalendarza świąt/nieobecności personelu."
     holiday_status_emoji: Określa emoji używane dla statusu świąt.
@@ -217,11 +219,23 @@ pl_PL:
           recurrence_until_must_be_a_valid_date: "Data zakończenia powtarzania musi być prawidłową datą."
           invalid_max_attendees: "Maksymalna liczba uczestników musi być liczbą z przedziału od 1 do %{maximum}."
           invalid_reminders: "Nieprawidłowe przypomnienia: %{reminders}."
+          too_many_reminders:
+            notification:
+              one: "Zdarzenie może mieć maksymalnie %{count} przypomnienie o powiadomieniu."
+              few: "Zdarzenie może mieć maksymalnie %{count} przypomnienia o powiadomieniu."
+              many: "Zdarzenie może mieć maksymalnie %{count} przypomnień o powiadomieniu."
+              other: "Zdarzenie może mieć maksymalnie %{count} przypomnień o powiadomieniu."
+            bump_topic:
+              one: "Zdarzenie może mieć maksymalnie %{count} przypomnienie o podbiciu tematu."
+              few: "Zdarzenie może mieć maksymalnie %{count} przypomnienia o podbiciu tematu."
+              many: "Zdarzenie może mieć maksymalnie %{count} przypomnień o podbiciu tematu."
+              other: "Zdarzenie może mieć maksymalnie %{count} przypomnień o podbiciu tematu."
           invalid_recurrence: "Powtarzalność musi być jedną z następujących wartości: %{recurrences}."
           invalid_timezone: "Strefa czasowa nie została rozpoznana."
           invalid_url: "Adres URL musi być prawidłowym adresem internetowym."
           invalid_recording_url: "Nagranie musi być prawidłowym adresem internetowym."
           acting_user_not_allowed_to_create_event: "Bieżący użytkownik nie ma uprawnień do tworzenia wydarzeń."
+          acting_user_not_allowed_to_establish_recurring_topic: "Aby utworzyć cykliczne wydarzenie tworzące nowe tematy, musisz mieć możliwość tworzenia tematów w tej kategorii."
           acting_user_not_allowed_to_act_on_this_event: "Obecny użytkownik nie może działać w związku z tym wydarzeniem."
           invalid_allowed_groups: "Nieprawidłowe dozwolone grupy."
           invalid_hosts: "Do tego wydarzenia nie można dodać jednego lub więcej hostów."
@@ -245,3 +259,7 @@ pl_PL:
   discourse_push_notifications:
     popup:
       event_reminder: "Przypomnienie o wydarzeniu"
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Zobacz wydarzenia"

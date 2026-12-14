@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -19,6 +18,13 @@ import Row from "discourse/plugins/styleguide/discourse/components/styleguide/co
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example" with {
   discourseImport: "optional",
 };
+
+class DemoChannelComposer extends Channel {
+  get presenceChannelName() {
+    // The fabricated channel has no server-side presence channel.
+    return null;
+  }
+}
 
 export default class ChatStyleguideChatComposer extends Component {
   @service chatChannelComposer;
@@ -48,7 +54,7 @@ export default class ChatStyleguideChatComposer extends Component {
   <template>
     <StyleguideExample @title="<ChatComposer>">
       <StyleguideComponent>
-        <Channel
+        <DemoChannelComposer
           @channel={{this.channel}}
           @onSendMessage={{this.onSendMessage}}
         />

@@ -18,7 +18,7 @@ module DiscourseAi
           {
             name:,
             description:
-              "For theme changes beyond colors and fonts, such as layout, HTML or JavaScript: explains how to build them with the administrator's own AI app through this site's MCP server. Reports what still has to be turned on, setup steps for their app, which apps are connected and their latest theme changes, and a first message to send the app. Changes nothing.",
+              "For theme changes that generate_appearance_change can't make, such as layout, HTML or JavaScript: explains how to build them with the administrator's own AI app through this site's MCP server. Reports what still has to be turned on, setup steps for their app, which apps are connected and their latest theme changes, and a first message to send the app. Changes nothing.",
             parameters: [
               {
                 name: "app",
@@ -69,7 +69,7 @@ module DiscourseAi
             built_in_options:,
             manage: {
               your_connected_apps:
-                "#{Discourse.base_url}/u/#{context.user.encoded_username}/preferences/mcp-authorizations",
+                "#{Discourse.base_url}/u/#{context.user.encoded_username}/preferences/security",
               all_connections: "#{Discourse.base_url}/admin/config/mcp/authorizations",
               tools_apps_can_use: "#{Discourse.base_url}/admin/config/mcp/capabilities",
             },

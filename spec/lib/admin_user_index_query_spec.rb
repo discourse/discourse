@@ -186,7 +186,7 @@ RSpec.describe AdminUserIndexQuery do
   describe "staff account types" do
     fab!(:admin) { Fabricate(:admin, created_at: 2.days.ago) }
     fab!(:moderator) { Fabricate(:moderator, created_at: 1.day.ago) }
-    fab!(:bot) { Fabricate(:admin, id: -100, created_at: Time.zone.now) }
+    fab!(:bot) { Fabricate(:admin, id: -100, username: "staffbot", created_at: Time.zone.now) }
     fab!(:user)
 
     it "defaults missing or unknown account types to human staff before paginating" do

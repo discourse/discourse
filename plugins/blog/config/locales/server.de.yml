@@ -5,19 +5,160 @@
 # https://translate.discourse.org/
 
 de:
+  dashboard:
+    problem:
+      blog_not_ready: "Der Blog kann keine Artikel veröffentlichen. %{reason} <a href='%{base_path}/admin/site_settings/category/all_results?filter=%{setting}'>Einstellung überprüfen</a>"
+      blog_not_ready_without_setting: "Der Blog kann keine Artikel veröffentlichen. %{reason}"
+      blog_not_ready_for_blog: "„%{blog_name}“ kann keine Artikel veröffentlichen. %{reason} <a href='%{base_path}/admin/plugins/blog/blogs/%{blog_id}/settings'>Blog überprüfen</a>"
+  site_settings:
+    blog_custom_themes_enabled: Erlaubt der Website, Blog-Themes zu erstellen, anzupassen und zu importieren. Wenn deaktiviert, verwenden Blogs die integrierten Designs.
+    blog_max_instances: Die maximale Anzahl an Blogs, die diese Website haben kann.
+    blog_custom_domains_enabled: Erlaubt es, einen Blog über eine eigene Domain statt über die Adresse der Community bereitzustellen.
+    blog_role_groups_enabled: Erlaubt der Website, festzulegen, welche Gruppen die Blog-Rollen „Mitwirkender“, „Redakteur“ und „Veröffentlicher“ innehaben. Wenn deaktiviert, haben nur Teammitglieder diese Rollen.
+    blog_contributor_groups: Gruppen, die eigene Blog-Entwürfe schreiben und einreichen können. Diese Gruppen können die private Entwurfskategorie sehen. Dies gewährt keine Team-Berechtigungen im Forum.
+    blog_editor_groups: Gruppen, die jeden Blog-Entwurf, den sie sehen können, bearbeiten und einreichen können. Diese Gruppen können die private Entwurfskategorie sehen. Für die Veröffentlichung ist die Rolle „Veröffentlicher“ erforderlich.
+    blog_publisher_groups: Gruppen, die Blog-Überarbeitungen, die sie sehen können, genehmigen, veröffentlichen, zurückziehen und planen können. Veröffentlicher dürfen ihre eigene Arbeit genehmigen. Diese Gruppen können die private Entwurfskategorie sehen und Themen in der öffentlichen Blog-Kategorie erstellen. Administratoren behalten immer Zugriff.
+    blog_enabled: "Ein Blog, der auf deiner Community aufbaut. Schreibe und überprüfe Artikel gemeinsam mit deinem Redaktionsteam, veröffentliche sie unter /blog in einem eigenen Design und lass Leser jeden Artikel in einem verknüpften Thema diskutieren."
+    blog_drafts_category: Die private Kategorie für redaktionelle Entwürfe. Sie wird vom Blog erstellt und verwaltet, und nur die Blog-Rollengruppen können sie sehen. Die URLs hochgeladener Dateien sind nicht privat, wenn sichere Uploads deaktiviert sind.
+  activerecord:
+    attributes:
+      blog/publication:
+        canonical_url: Kanonische URL
+        co_author_ids: Co-Verfasser
   blog:
     home: Startseite
+    continue_reading: Weiterlesen
     posted_by: Beiträge von
     permalink: Permalink
+    comments: Kommentare
+    twitter_updates: Twitter-Updates
+    on_social: In sozialen Netzwerken
+    community_activity: Aktivität in der Community
+    online_content: Inhalte im Netz
+    recent_questions: Neueste Fragen
+    recent_answers: Neueste Antworten
+    syndication: Syndizierung
     time_ago: "vor %{time}"
+    discussion_load_error: "Die eingebettete Diskussion konnte nicht geladen werden. Aktualisiere diese Seite, um es erneut zu versuchen, oder nutze oben „In der Community öffnen“."
+    lightbox:
+      close: Bild schließen
+      dialog: Vergrößertes Artikelbild
+      open: Bild ansehen
+      open_with_description: "Bild ansehen: %{description}"
+      original: Original öffnen
+    skip_content: Zum Inhalt springen
+    navigation: Blog-Navigation
     archive: Archiv
     about: Details
     community: Community
+    rss: RSS
     preview: Vorschau
+    preview_notice: Nur berechtigte Redakteure können diese Vorschau sehen. Speichere die Veröffentlichungseinstellungen, bevor du Änderungen in der Vorschau ansiehst.
+    back_to_editor: Zurück zum Thema
+    editor: Schreibe in der Community
+    footer: Geschrieben in Discourse. Offen für Unterhaltung.
+    from_the_blog: Notizen aus der Community
+    tagged: Abgelegt unter %{tag}
     author: Autor
+    author_separator: ", "
+    last_author_separator: " und "
     search: Suche
+    search_placeholder: Artikeltitel und Auszüge durchsuchen
+    featured: Hervorgehoben
+    reading_time:
+      one: "%{count} Min. Lesezeit"
+      other: "%{count} Min. Lesezeit"
     replies:
       one: "%{count} Antwort"
       other: "%{count} Antworten"
+    empty_title: Hier ist noch nichts
+    empty_body: Neue Beiträge erscheinen hier, sobald sie veröffentlicht werden.
+    pagination: Artikelseiten
+    newer: Neuere Artikel
+    older: Ältere Artikel
+    all_articles: Alle Artikel
+    updated: Aktualisiert am %{date}
+    view_topic: In der Community ansehen
+    discussion: Die Unterhaltung
+    open_discussion: In der Community öffnen
+    discussion_closed: Diese Unterhaltung ist für neue Antworten geschlossen. Du kannst die Diskussion unten weiterhin lesen.
+    discussion_description: Du hast einen Gedanken oder eine Frage? Nimm unten mit deinem Community-Konto an der Diskussion teil.
+    join_community: Werde Teil der Community
+    not_found_title: Diese Seite ist nicht verfügbar
+    not_found_body: Sie wurde möglicherweise verschoben, in die Entwürfe zurückgestellt oder noch nicht veröffentlicht.
+    categories:
+      public: Blog
+      public_named: "%{name}-Blog"
+      public_description: Diskussionen zu veröffentlichten Blogartikeln. Für jeden Artikel wird bei der Veröffentlichung hier ein Thema erstellt, und jeder kann darauf antworten.
+      drafts: Blog-Entwürfe
+      drafts_description: Entwürfe von Blogartikeln, verwaltet vom Blog. Nur die Gruppen der Blog-Autoren, -Redakteure und -Herausgeber können diese Kategorie sehen; andere hinzugefügte Gruppen werden entfernt. Ändere diese Gruppen in den Blog-Einstellungen.
+    errors:
+      private_site: Der Blog erfordert eine öffentliche Website mit deaktivierten sicheren Uploads. Entwurfstexte bleiben privat, aber hochgeladene Dateien sind ohne sichere Uploads nicht zugriffsgeschützt.
+      anonymous_uploads: "Der Blog erfordert, dass anonyme Benutzer hochgeladene Dateien herunterladen können. Deaktiviere prevent_anons_from_downloading_files, bevor du Reviews veröffentlichst oder teilst."
+      category: Die Blog-Kategorie muss öffentlich sein. Wähle in den Blog-Einstellungen eine öffentliche Kategorie aus oder leere die Einstellung, damit beim Veröffentlichen des ersten Artikels eine erstellt wird.
+      category_unavailable: Die öffentliche Blog-Kategorie konnte nicht erstellt werden. Versuche es erneut oder wähle in den Blog-Einstellungen eine aus.
+      drafts_category_unavailable: Die private Entwurfskategorie konnte nicht vorbereitet werden. Versuche es erneut.
+      drafts_category_public: Die Entwurfskategorie des Blogs ist für alle zugänglich, daher ist die redaktionelle Arbeit pausiert. Entferne die Gruppe „everyone“ in den Sicherheitseinstellungen dieser Kategorie.
+      blog_category_is_drafts: Die Entwurfskategorie ist privat und kann daher keine Diskussionen eines Blogs enthalten. Wähle eine andere Kategorie.
+      blog_fixed: Ein Artikel bleibt in dem Blog, in dem er veröffentlicht wurde.
+      blog_slug_locked: Dieser Blog hat veröffentlichte Artikel, daher kann sein Slug nicht geändert werden.
+      blog_category_locked: Dieser Blog hat veröffentlichte Artikel, daher kann seine Diskussionskategorie nicht geändert werden.
+      blog_unpublished: "„%{name}“ ist noch nicht veröffentlicht. Veröffentliche den Blog im Administrationsbereich, bevor du Artikel darin veröffentlichst."
+      blog_has_articles: Hebe die Veröffentlichung der Artikel dieses Blogs auf oder entferne sie, bevor du den Blog löschst.
+      blog_limit:
+        one: "Diese Website kann nur %{count} Blog haben."
+        other: "Diese Website kann bis zu %{count} Blogs haben."
+      default_blog_published: Der Hauptblog ist immer veröffentlicht.
+      default_blog_undeletable: Der Hauptblog kann nicht gelöscht werden.
+      path_format_blog_slug: "Jede Artikeladresse würde mit „%{slug}“ beginnen, der Adresse eines anderen Blogs. Wähle ein anderes Format."
+      blog_slug_in_use: Ein anderer Blog verwendet diesen Slug bereits. Wähle einen anderen.
+      blog_slug_reserved: Diese Adresse wird vom Blog selbst verwendet. Wähle eine andere.
+      blog_slug_taken: Ein Artikel im Hauptblog beginnt bereits mit dieser Adresse. Wähle eine andere.
+      blog_url_unavailable: Eigene Domains sind auf dieser Website nicht verfügbar.
+      blog_url_forum_host: Die eigene Domain eines Blogs muss sich von der Domain der Community unterscheiden.
+      category_name_taken: "Eine Kategorie mit dem Namen „%{name}“ existiert bereits, daher kann der Blog keine eigene erstellen. Wähle in den Blog-Einstellungen die öffentliche Blog-Kategorie aus."
+      published_page: Hebe die Veröffentlichung dieses Themas als Seite auf, bevor du es im Blog veröffentlichst.
+      path_taken: ist reserviert oder gehört bereits zu einem anderen Artikel
+      co_authors_invalid: "muss aus bis zu %{count} verschiedenen aktiven Benutzern bestehen, den Verfasser des Artikels nicht mitgezählt"
+      canonical_url_invalid: muss eine vollständige http- oder https-Adresse sein
+      path_format: "Beginne das Format mit / und füge {slug} oder {id} ein. Es können nur {year}, {month}, {day}, {slug} und {id} verwendet werden, und das erste Segment darf keine reservierte Blog-Adresse wie /tag sein."
+      future_date: darf nicht in der Zukunft liegen. Nutze die Zeitplan-Steuerung, um einen Artikel zu einem späteren Zeitpunkt zu veröffentlichen.
+      color: "Verwende genau sechs Hexadezimalziffern, ohne vorangestelltes #."
+    latest_stories: Neueste Beiträge
+    explore_archive: Archiv durchstöbern
+    customizations_disabled: Benutzerdefiniertes CSS und JavaScript sind für diesen Seitenaufruf deaktiviert.
     themes:
+      custom_unavailable: Benutzerdefinierte Themes sind auf dieser Website nicht verfügbar. Wähle eines der integrierten Designs.
+      sample_article: Beispielartikel (kein öffentlicher Artikel ausgewählt)
+      sample_body: Veröffentliche einen Artikel, um in dieser Referenz dessen tatsächlichen Inhalt zu sehen.
+      preview_diagnostic: "%{template}, Zeile %{line}: %{message}"
+      template_invalid: "Gib eine gültige Liquid-Vorlage mit höchstens 65.536 Bytes an."
+      template_parse_error: "Ungültiges Liquid-Template: %{error}"
       default: Standard
+      descriptions:
+        default: Das schlichte, ruhige Leselayout, das im Blog integriert ist.
+        broadsheet: Ein redaktionelles Zeitungslayout mit Serifen-Überschriften und einem nummerierten Raster für Beiträge.
+        discourse-blog: Abgerundete Karten auf einem sanften lavendelfarbenen Hintergrund mit einem hervorgehobenen Aufmacher-Artikel.
+      invalid: "Gib einen Namen (bis zu 100 Zeichen), sechsstellige hexadezimale Farben sowie CSS/JavaScript mit jeweils höchstens 65.536 Bytes an."
+      limit: Du kannst bis zu 30 Blog-Themes speichern. Lösche zuerst ein nicht verwendetes Theme.
+      stale: Dieses Theme wurde geändert. Lade es neu und überprüfe den neuesten Entwurf, bevor du fortfährst.
+      active_delete: Aktiviere ein anderes Theme, bevor du dieses löschst.
+      repository_invalid: Verwende die URL eines öffentlichen HTTPS-Git-Repositorys ohne Anmeldedaten, Abfrageparameter oder Fragmente.
+      archive_invalid: "Die ZIP-Datei ist ungültig, enthält zu viele Dateien oder übergroße Theme-Dateien."
+      manifest_invalid: Das Theme muss ein gültiges Manifest blog-theme.json (Version 1 oder 2) enthalten.
+      file_too_large: "%{file} überschreitet die zulässige Dateigröße."
+      preview: "Theme-Vorschau: %{name}"
+      preview_notice: Diese Vorschau ist nur über diesen temporären Vorschau-Link sichtbar. Der Live-Blog wurde nicht verändert.
+      exit_preview: Vorschau beenden
+    review:
+      page_title: Entwurfsprüfung
+      javascript_required: Aktiviere JavaScript, um diesen gemeinsamen Entwurf zu lesen und Feedback zu geben.
+      unavailable: Dieser Link zur Überprüfung ist abgelaufen, wurde widerrufen oder ist nicht mehr verfügbar.
+      limit: Dieser Entwurf hat bereits 20 aktive Überprüfungslinks. Widerrufe einen, bevor du einen weiteren erstellst.
+      feedback_limit: Diese Überprüfung hat ihr Feedback-Limit erreicht. Wende dich an den Redakteur, um einen neuen Überprüfungslink zu erhalten.
+    editorial:
+      access_lost: Die geplante Veröffentlichung wurde abgebrochen, da sich der Zugriff des Veröffentlichers oder die Berechtigung des Artikels geändert hat. Überprüfe die Berechtigungen und die private Quelle und plane die Veröffentlichung dann erneut.
+      private_source: Redaktionelle Themen müssen in ihrer privaten Entwurfskategorie bleiben. Veröffentliche stattdessen eine genehmigte Überarbeitung.
+      stale: Diese Überarbeitung ist nicht mehr die aktuell eingereichte oder genehmigte Überarbeitung. Lade die Seite neu und überprüfe sie erneut.
+      approval_required: Genehmige eine eingereichte Überarbeitung, bevor du sie veröffentlichst oder planst.
+      schedule_time: Wähle einen Veröffentlichungszeitpunkt, der mindestens eine Minute in der Zukunft und innerhalb des nächsten Jahres liegt.

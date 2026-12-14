@@ -8,6 +8,11 @@ import { sanitize as sanitizeHtml } from "pretty-text/sanitizer";
 import * as avatarUtils from "discourse/lib/avatar-utils";
 import loadPluginFeatures from "discourse/static/markdown-it/features";
 import DiscourseMarkdownIt from "discourse-markdown-it";
+import {
+  markBBCodeTags,
+  rewriteBBCodeTag,
+  scanBBCodeTags,
+} from "discourse-markdown-it/bbcode-rewriter";
 import { resetTranslationTree } from "discourse-markdown-it/features/emoji";
 import {
   scanHashtags,
@@ -91,6 +96,18 @@ export class PrettyTextRubyInterface {
       tagName,
       attributes
     );
+  }
+
+  static scanBBCodeTags(raw, tag) {
+    return scanBBCodeTags(raw, tag);
+  }
+
+  static markBBCodeTags(raw, tag, attribute, prefix, candidate) {
+    return markBBCodeTags(raw, tag, attribute, prefix, candidate);
+  }
+
+  static rewriteBBCodeTag(raw, tag, candidate, expectedOpening, changes) {
+    return rewriteBBCodeTag(raw, tag, candidate, expectedOpening, changes);
   }
 
   static sanitize(html, allowListOptions) {

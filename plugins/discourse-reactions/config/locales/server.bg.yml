@@ -7,5 +7,6 @@
 bg:
   reports:
     reactions:
+      title: "Реакции"
       labels:
         day: "Ден"

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action, get } from "@ember/object";
 import AdminReportTableHeader from "discourse/admin/components/admin-report-table-header";
 import AdminReportTableRow from "discourse/admin/components/admin-report-table-row";

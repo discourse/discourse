@@ -24,6 +24,32 @@ class CategoryUpdater
     ).update
   end
 
+  def self.valid?(category, attributes)
+    attributes = attributes.with_indifferent_access
+    return false unless valid_description?(category, attributes[:description])
+
+    attributes.assert_valid_keys(*category.attribute_names)
+    begin
+      category.assign_attributes(attributes)
+      category.valid?
+    ensure
+      category.restore_attributes
+    end
+  rescue ArgumentError => error
+    category.errors.add(:base, error.message)
+    false
+  end
+
+  def self.valid_description?(category, description)
+    return true if description.blank? || description.length <= MAX_DESCRIPTION_LENGTH
+
+    category.errors.add(
+      :base,
+      I18n.t("category.errors.description_too_long", count: MAX_DESCRIPTION_LENGTH),
+    )
+    false
+  end
+
   def initialize(
     guardian,
     category,
@@ -42,19 +68,12 @@ class CategoryUpdater
 
   def update
     guardian.ensure_can_edit!(category)
-
     if attributes[:parent_category_id].present?
       parent_category = Category.find_by(id: attributes[:parent_category_id])
       guardian.ensure_can_edit!(parent_category) if parent_category.present?
     end
 
-    if attributes[:description].present? && attributes[:description].length > MAX_DESCRIPTION_LENGTH
-      category.errors.add(
-        :base,
-        I18n.t("category.errors.description_too_long", count: MAX_DESCRIPTION_LENGTH),
-      )
-      return false
-    end
+    return false unless self.class.valid_description?(category, attributes[:description])
 
     Category.transaction do
       begin

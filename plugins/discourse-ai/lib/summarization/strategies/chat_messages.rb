@@ -4,6 +4,8 @@ module DiscourseAi
   module Summarization
     module Strategies
       class ChatMessages < Base
+        MAX_MESSAGES = 500
+
         def type
           AiSummary.summary_types[:complete]
         end
@@ -12,42 +14,90 @@ module DiscourseAi
           nil # We don't persist so we can return nil.
         end
 
-        def initialize(target, since)
+        def resource_url
+          nil
+        end
+
+        def initialize(target, since = nil, after_message_id: nil)
           super(target)
           @since = since
+          @after_message_id = after_message_id
         end
 
         def targets_data
-          target
-            .chat_messages
-            .where("chat_messages.created_at > ?", since.hours.ago)
-            .includes(:user)
-            .order(created_at: :asc)
-            .pluck(:id, :username_lower, :message, :updated_at)
-            .map { { id: _1, poster: _2, text: _3, last_version_at: _4 } }
+          return @targets_data if defined?(@targets_data)
+
+          relation =
+            target
+              .chat_messages
+              .excluding_deleted_threads
+              .joins(:user)
+              .left_joins(:thread)
+              .where("chat_messages.message <> ''")
+
+          if after_message_id.present?
+            relation = relation.where("chat_messages.id > ?", after_message_id).order(id: :desc)
+          else
+            relation =
+              relation.where("chat_messages.created_at > ?", since.hours.ago).order(
+                created_at: :desc,
+                id: :desc,
+              )
+          end
+
+          include_name = SiteSetting.enable_names && !SiteSetting.prioritize_username_in_ux
+          columns = %w[
+            chat_messages.id
+            users.username
+            chat_messages.message
+            chat_messages.updated_at
+            chat_threads.title
+          ]
+          columns << "users.name" if include_name
+
+          rows = relation.limit(MAX_MESSAGES).pluck(*columns).reverse
+
+          @targets_data =
+            rows.map do |id, username, message, updated_at, thread_title, name|
+              poster = (include_name && name.presence) || username
+              {
+                id: id,
+                poster: poster,
+                text: message,
+                last_version_at: updated_at,
+                thread_title: thread_title,
+              }
+            end
+        end
+
+        def format_item(item)
+          if item[:thread_title].present?
+            "#{item[:poster]} (in thread \"#{item[:thread_title]}\"): #{item[:text]}\n"
+          else
+            "#{item[:poster]}: #{item[:text]}\n"
+          end
         end
 
         def as_llm_messages(contents)
           content_title = target.name
-          input =
-            contents.map { |item| "(#{item[:id]} #{item[:poster]} said: #{item[:text]} " }.join
+          input = contents.map { |item| format_item(item) }.join
 
           [{ type: :user, content: <<~TEXT.strip }]
-            #{content_title.present? ? "These texts come from a chat channel called " + content_title + ".\n" : ""}
-            
-            Here are the texts, inside <input></input> XML tags:
+            #{content_title.present? ? "These messages come from a chat channel called #{content_title}.\n" : ""}
+            Here are the chat messages, inside <input></input> XML tags:
 
             <input>
               #{input}
             </input>
 
-            Generate a summary of the given chat messages.
+            Generate a concise, coherent summary of the chat messages above.
+            Maintain the original language.
           TEXT
         end
 
         private
 
-        attr_reader :since
+        attr_reader :since, :after_message_id
       end
     end
   end

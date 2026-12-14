@@ -8,7 +8,7 @@ bg:
   reports:
     unaccepted-policies:
       labels:
-        topic_id: Тема ID
+        topic_id: ID на тема
   unsubscribe:
     policy_emails:
       never: Никога

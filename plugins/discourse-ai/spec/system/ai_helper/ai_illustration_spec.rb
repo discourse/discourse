@@ -2,13 +2,14 @@
 
 RSpec.describe "Saving illustrated post images" do
   fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:fake_model)
   fab!(:category)
   let(:composer) { PageObjects::Components::Composer.new }
   let(:menu) { PageObjects::Components::AiComposerHelperMenu.new }
 
   before do
     enable_current_plugin
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = fake_model.id
     SiteSetting.ai_helper_enabled = true
     Fabricate(
       :ai_tool,

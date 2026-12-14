@@ -13,6 +13,8 @@ sv:
   site_settings:
     discourse_subscriptions_enabled: Aktivera tillägget för Discourse-prenumerationer.
     discourse_subscriptions_extra_nav_subscribe: Visa prenumerationsknappen i den primära navigeringen
+    discourse_subscriptions_pricing_table_id: Lägg till värdet för pricing-table-id från inbäddningskoden för Pricing Table här.
+    discourse_subscriptions_pricing_table_enabled: Knappen Prenumerera visar Stripe Pricing Table inbäddad på webbplatsen och använder Stripe Checkout.
     discourse_subscriptions_public_key: Stripe-publiceringsnyckel
     discourse_subscriptions_secret_key: Stripe hemlig nyckel
     discourse_subscriptions_webhook_secret: Stripe Webhook-hemlighet
@@ -25,6 +27,8 @@ sv:
     discourse_subscriptions_campaign_banner_bg_image: Ladda upp en anpassad bild som ska användas som bakgrund på kampanjbanderollen.
     discourse_subscriptions_campaign_show_contributors: Visa avatarer för de senaste inköpen av prenumerationsprodukter.
     discourse_subscriptions_campaign_product: Stripe-produkt-id för plats dit understödjare skickas när de klickar på knappen i kampanjen. Om den här inställningen är tom skickas understödjarna till produkternas huvudsida.
+    discourse_subscriptions_enable_automatic_tax: Aktiverar automatisk beräkning av skattesatser för alla fakturor som skapas för prenumerationen.
+    discourse_subscriptions_enable_verbose_logging: Aktiverar mer detaljerad loggning för att underlätta felsökning. Låt inte inställningen vara aktiverad permanent i produktionsmiljön.
     errors:
       discourse_patrons_amount_must_be_currency: "Valutasumman måste vara utan valutasymbol (ex 1,50)"
   js:
@@ -58,6 +62,16 @@ sv:
         refresh_page: Kampanjdata synkroniseras nu från Stripe i bakgrunden. Uppdatera sidan om en stund för att ladda den uppdaterade informationen.
         supporter: Understödjare
         supporters: Understödjare
+        confirm_creation_title: Vill du skapa en kampanj för din gemenskap automatiskt?
+        confirm_creation: |-
+          <p>Om du fortsätter skapas:</p>
+
+          <ul>
+          <li>En grupp där bidragsgivarna belönas med en egen titel och ett märke på profilbilden</li>
+          <li>En Stripe-produkt med förinställda priser (per månad och per år) som användarna kan köpa för att stödja webbplatsen.</li>
+          </ul>
+
+          <p>Vill du fortsätta?</p>
         created: Din kampanj genom ett klick är skapad och klar att börja! Omdirigerar till kampanjinställningarna.
       one_time_payment: Engångsbetalning
       plans:
@@ -105,6 +119,11 @@ sv:
         no_products: Det finns för tillfället inga produkter tillgängliga.
         unauthenticated: Logga in eller skapa ett konto för att prenumerera.
         invalid_coupon: Du angav en ogiltig kupongkod. Försök igen.
+        invalid_cardholder_name: Kortinnehavarens namn måste anges.
+        invalid_cardholder_country: Land måste anges.
+        invalid_cardholder_state: Delstat måste anges.
+        invalid_cardholder_province: Provins måste anges.
+        transaction_error: Ett fel uppstod när betalningen skulle behandlas. Försök igen.
         card:
           title: Betalning
         customer:
@@ -115,67 +134,264 @@ sv:
         purchased: Köpt
         go_to_billing: Gå till fakturering
         already_purchased: Tack så mycket för ditt tidigare köp av den här produkten!
+        cardholder_name: Kortinnehavarens namn
+        cardholder_address:
+          line1: Gatuadress
+          city: Ort
+          state: Delstat/region
+          province: Provins
+          country: Land
+          postal_code: Postnummer
         countries:
+          AF: "Afghanistan"
+          AX: "Åland"
+          AL: "Albanien"
+          DZ: "Algeriet"
+          AS: "Amerikanska Samoa"
+          AD: "Andorra"
+          AO: "Angola"
+          AI: "Anguilla"
+          AQ: "Antarktis"
+          AG: "Antigua och Barbuda"
           AR: "Argentina"
+          AM: "Armenien"
+          AW: "Aruba"
           AU: "Australien"
           AT: "Österrike"
+          AZ: "Azerbajdzjan"
+          BS: "Bahamas"
+          BH: "Bahrain"
+          BD: "Bangladesh"
+          BB: "Barbados"
+          BY: "Belarus"
+          BE: "Belgien"
+          BZ: "Belize"
+          BJ: "Benin"
+          BM: "Bermuda"
+          BT: "Bhutan"
+          BO: "Bolivia"
+          BQ: "Karibiska Nederländerna"
+          BA: "Bosnien och Hercegovina"
+          BW: "Botswana"
+          BV: "Bouvetön"
           BR: "Brasilien"
+          IO: "Brittiska territoriet i Indiska oceanen"
+          BN: "Brunei"
+          BG: "Bulgarien"
+          BF: "Burkina Faso"
+          BI: "Burundi"
+          KH: "Kambodja"
+          CM: "Kamerun"
           CA: "Kanada"
+          CV: "Kap Verde"
+          KY: "Caymanöarna"
+          CF: "Centralafrikanska republiken"
+          TD: "Tchad"
           CL: "Chile"
+          CN: "Kina"
+          CX: "Julön"
+          CC: "Kokosöarna (Keelingöarna)"
           CO: "Colombia"
+          KM: "Komorerna"
+          CG: "Kongo-Brazzaville"
+          CD: "Kongo-Kinshasa"
+          CK: "Cooköarna"
           CR: "Costa Rica"
+          CI: "Elfenbenskusten"
           HR: "Kroatien"
+          CU: "Kuba"
+          CW: "Curaçao"
+          CY: "Cypern"
           CZ: "Tjeckien"
           DK: "Danmark"
+          DJ: "Djibouti"
+          DM: "Dominica"
+          DO: "Dominikanska republiken"
+          EC: "Ecuador"
+          EG: "Egypten"
+          SV: "El Salvador"
+          GQ: "Ekvatorialguinea"
+          ER: "Eritrea"
           EE: "Estland"
+          ET: "Etiopien"
+          FK: "Falklandsöarna (Malvinas)"
+          FO: "Färöarna"
+          FJ: "Fiji"
           FI: "Finland"
           FR: "Frankrike"
+          GF: "Franska Guyana"
+          PF: "Franska Polynesien"
+          TF: "Franska sydterritorierna"
+          GA: "Gabon"
+          GM: "Gambia"
           GE: "Georgien"
           DE: "Tyskland"
           GH: "Ghana"
+          GI: "Gibraltar"
           GR: "Grekland"
+          GL: "Grönland"
+          GD: "Grenada"
+          GP: "Guadeloupe"
+          GU: "Guam"
+          GT: "Guatemala"
           GG: "Guernsey"
+          GN: "Guinea"
+          GW: "Guinea-Bissau"
+          GY: "Guyana"
+          HT: "Haiti"
+          HM: "Heardön och McDonaldöarna"
+          VA: "Heliga stolen (Vatikanstaten)"
+          HN: "Honduras"
           HK: "Hongkong"
           HU: "Ungern"
           IS: "Island"
           IN: "Indien"
+          ID: "Indonesien"
+          IR: "Iran"
+          IQ: "Irak"
           IE: "Irland"
           IM: "Isle of Man"
+          IL: "Israel"
           IT: "Italien"
+          JM: "Jamaica"
           JP: "Japan"
           JE: "Jersey"
+          JO: "Jordanien"
+          KZ: "Kazakstan"
+          KE: "Kenya"
+          KI: "Kiribati"
+          KP: "Nordkorea"
+          KR: "Sydkorea"
+          KW: "Kuwait"
+          KG: "Kirgizistan"
+          LA: "Laos"
           LV: "Lettland"
+          LB: "Libanon"
+          LS: "Lesotho"
+          LR: "Liberia"
+          LY: "Libyen"
           LI: "Liechtenstein"
           LT: "Litauen"
           LU: "Luxemburg"
+          MO: "Macao"
+          MK: "Nordmakedonien"
+          MG: "Madagaskar"
+          MW: "Malawi"
           MY: "Malaysia"
+          MV: "Maldiverna"
+          ML: "Mali"
+          MT: "Malta"
+          MH: "Marshallöarna"
+          MQ: "Martinique"
+          MR: "Mauretanien"
+          MU: "Mauritius"
+          YT: "Mayotte"
           MX: "Mexiko"
+          FM: "Mikronesien"
+          MD: "Moldavien"
+          MC: "Monaco"
+          MN: "Mongoliet"
+          ME: "Montenegro"
           MS: "Montserrat"
           MA: "Marocko"
+          MZ: "Moçambique"
+          MM: "Myanmar"
+          NA: "Namibia"
+          NR: "Nauru"
+          NP: "Nepal"
           NL: "Nederländerna"
+          NC: "Nya Kaledonien"
           NZ: "Nya Zeeland"
+          NI: "Nicaragua"
+          NE: "Niger"
           NG: "Nigeria"
+          NU: "Niue"
+          NF: "Norfolkön"
+          MP: "Nordmarianerna"
           "NO": "Norge"
+          OM: "Oman"
+          PK: "Pakistan"
+          PW: "Palau"
+          PS: "Palestinska territorierna"
+          PA: "Panama"
+          PG: "Papua Nya Guinea"
+          PY: "Paraguay"
           PE: "Peru"
           PH: "Filippinerna"
+          PN: "Pitcairnöarna"
           PL: "Polen"
           PT: "Portugal"
+          PR: "Puerto Rico"
+          QA: "Qatar"
+          RE: "Réunion"
           RO: "Rumänien"
           RU: "Ryska federationen"
+          RW: "Rwanda"
+          BL: "S:t Barthélemy"
+          SH: "S:t Helena, Ascension och Tristan da Cunha"
+          KN: "S:t Kitts och Nevis"
+          LC: "S:t Lucia"
+          MF: "Saint-Martin (franska delen)"
+          PM: "S:t Pierre och Miquelon"
+          VC: "S:t Vincent och Grenadinerna"
+          WS: "Samoa"
+          SM: "San Marino"
+          ST: "São Tomé och Príncipe"
           SA: "Saudiarabien"
+          SN: "Senegal"
+          RS: "Serbien"
+          SC: "Seychellerna"
+          SL: "Sierra Leone"
           SG: "Singapore"
+          SX: "Sint Maarten (nederländska delen)"
           SK: "Slovakien"
           SI: "Slovenien"
+          SB: "Salomonöarna"
+          SO: "Somalia"
           ZA: "Sydafrika"
+          GS: "Sydgeorgien och Sydsandwichöarna"
+          SS: "Sydsudan"
           ES: "Spanien"
+          LK: "Sri Lanka"
+          SD: "Sudan"
+          SR: "Surinam"
+          SJ: "Svalbard och Jan Mayen"
+          SZ: "Eswatini"
           SE: "Sverige"
           CH: "Schweiz"
+          SY: "Syrien"
+          TW: "Taiwan"
+          TJ: "Tadzjikistan"
+          TZ: "Tanzania"
           TH: "Thailand"
+          TL: "Östtimor"
+          TG: "Togo"
+          TK: "Tokelauöarna"
+          TO: "Tonga"
+          TT: "Trinidad och Tobago"
           TN: "Tunisien"
           TR: "Turkiet"
+          TM: "Turkmenistan"
+          TC: "Turks- och Caicosöarna"
+          TV: "Tuvalu"
+          UG: "Uganda"
           UA: "Ukraina"
+          AE: "Förenade Arabemiraten"
           GB: "Storbritannien"
           US: "USA"
+          UM: "USA:s yttre öar"
+          UY: "Uruguay"
+          UZ: "Uzbekistan"
+          VU: "Vanuatu"
+          VE: "Venezuela"
+          VN: "Vietnam"
+          VG: "Brittiska Jungfruöarna"
+          VI: "Amerikanska Jungfruöarna"
+          WF: "Wallis- och Futunaöarna"
+          EH: "Västsahara"
+          YE: "Jemen"
+          ZM: "Zambia"
+          ZW: "Zimbabwe"
       billing:
         name: Fullständigt namn
         email: E-postadress
@@ -188,6 +404,8 @@ sv:
         confirm_payment: Bekräfta betalning
         success: Gå tillbaka
       admin:
+        unconfigured: "Stripe är inte korrekt konfigurerat. Mer information finns i <a href='%{url}' target='_blank'>dokumentationen på Discourse Meta</a>."
+        configure_stripe: Gå till inställningarna
         dashboard:
           title: Översiktspanel
           table:
@@ -218,6 +436,7 @@ sv:
             active_help: Avaktivera denna tills din produkt är redo för kunder.
             created_at: Skapade
             updated_at: Uppdaterade
+          product_help: Innan kunder kan prenumerera på din webbplats måste du skapa minst en produkt och en tillhörande prisplan.
         plans:
           title: Prisplaner
           operations:

@@ -36,3 +36,7 @@ pl_PL:
       description: "Wymień najnowsze reakcje."
       labels:
         day: "Dzień"
+  mcp:
+    oauth:
+      scopes:
+        discourse_reactions_write: "Reaguj na wpisy"

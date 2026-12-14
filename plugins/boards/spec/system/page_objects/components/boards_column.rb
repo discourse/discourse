@@ -51,8 +51,8 @@ module PageObjects
       end
 
       def has_color?(color)
-        color = color.delete_prefix("#")
-        find_column["style"].include?("--discourse-boards-column-color: ##{color};")
+        color = color.delete_prefix("#").downcase
+        find_column["style"].downcase.include?("--discourse-boards-column-color: ##{color};")
       end
     end
   end

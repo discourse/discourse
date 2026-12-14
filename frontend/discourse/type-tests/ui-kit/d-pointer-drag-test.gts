@@ -1,5 +1,3 @@
-// Keep this file free of @glint-expect-error directives so broken positive
-// invocations cannot be masked by a negative assertion.
 import dPointerDrag, {
   type DPointerDragArgs,
   registerPointerDrag,

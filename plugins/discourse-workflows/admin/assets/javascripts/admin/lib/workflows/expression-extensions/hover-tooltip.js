@@ -1,6 +1,8 @@
 import { lookupWorkflowMethodDoc, walkScope } from "../expression-context.js";
 import { lookupDollarVarDoc } from "./dollar-vars.js";
 
+export const HOVER_TIME = 400;
+
 function renderTooltipContent(doc) {
   if (!doc) {
     return null;
@@ -43,9 +45,55 @@ function makeTooltip(jsNode, content) {
   };
 }
 
+function keepHoverOnRedraw(ViewPlugin) {
+  return ViewPlugin.fromClass(
+    class {
+      lastMove = null;
+
+      update({ docChanged }) {
+        if (docChanged) {
+          this.lastMove = null;
+        }
+      }
+
+      docViewUpdate(view) {
+        const event = this.lastMove;
+        if (!event || event.target.isConnected) {
+          return;
+        }
+
+        // Evaluation decorations can replace the span under a stationary
+        // pointer. CodeMirror drops the pending hover if its target is gone.
+        view.requestMeasure({
+          read: () => view.root.elementFromPoint(event.clientX, event.clientY),
+          write: (target) => {
+            if (this.lastMove === event && view.contentDOM.contains(target)) {
+              target.dispatchEvent(new MouseEvent("mousemove", event));
+            }
+          },
+        });
+      }
+
+      destroy() {
+        this.lastMove = null;
+      }
+    },
+    {
+      eventObservers: {
+        mousemove(event) {
+          this.lastMove = event.buttons ? null : event;
+        },
+        mouseleave() {
+          this.lastMove = null;
+        },
+      },
+    }
+  );
+}
+
 export function buildHoverTooltip({ cmLanguage, cmView, utils }, { scope }) {
   const { syntaxTree } = cmLanguage;
-  const { hoverTooltip } = cmView;
+  const { hoverTooltip, ViewPlugin } = cmView;
   const {
     isInsideExpressionAt,
     resolveNodeValue,
@@ -53,7 +101,7 @@ export function buildHoverTooltip({ cmLanguage, cmView, utils }, { scope }) {
     globalDocs,
   } = utils;
 
-  return hoverTooltip(
+  const tooltip = hoverTooltip(
     (view, pos) => {
       const tree = syntaxTree(view.state);
       const doc = view.state.doc;
@@ -114,6 +162,8 @@ export function buildHoverTooltip({ cmLanguage, cmView, utils }, { scope }) {
 
       return null;
     },
-    { hoverTime: 400 }
+    { hoverTime: HOVER_TIME }
   );
+
+  return [tooltip, keepHoverOnRedraw(ViewPlugin)];
 }

@@ -167,6 +167,9 @@ RSpec.describe SchemaSettingsObjectValidator do
         { tags_property: [{ "name" => tag_1.name }] },
       ]
 
+      # Load translation overrides before measuring the validator's SQL.
+      I18n.overrides_by_locale(I18n.locale)
+
       queries =
         track_sql_queries do
           expect(described_class.validate_objects(schema:, objects:)).to eq(

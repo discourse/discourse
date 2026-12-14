@@ -317,17 +317,14 @@
       margin-top: 18px;
       min-height: 35px;
 
-      .input-setting-textarea {
+      .form-kit__control-textarea {
         height: unset;
+        min-height: unset;
       }
     }
 
     .setting-label {
       overflow-wrap: break-word;
-
-      @include viewport.from(md) {
-        width: 25%;
-      }
 
       h3 {
         margin-top: 0;
@@ -523,18 +520,10 @@
 
     td.hex {
       width: 160px;
-
-      .color-picker {
-        display: inline-flex;
-      }
     }
 
     td.actions {
       width: 200px;
-    }
-
-    .color-picker input {
-      margin-bottom: 0;
     }
 
     th.overridden {
@@ -600,18 +589,6 @@
         display: table-cell;
       }
     }
-  }
-}
-
-.theme-install-card {
-  &__external-links {
-    display: flex;
-    margin-bottom: 1em;
-    flex-direction: column;
-  }
-
-  &__install-button {
-    width: 100%;
   }
 }
 
@@ -894,8 +871,6 @@
     }
 
     .code-editor {
-      height: calc(100vh - 450px);
-      min-height: 200px;
       box-shadow: var(--shadow-footer-nav);
       border-radius: 4px;
     }
@@ -912,6 +887,16 @@
         margin-left: auto;
       }
     }
+  }
+
+  &__structure-editor {
+    height: calc(100vh - 450px);
+    min-height: 200px;
+  }
+
+  &__output-editor {
+    height: 150px;
+    min-height: 5rem;
   }
 
   &__editor {

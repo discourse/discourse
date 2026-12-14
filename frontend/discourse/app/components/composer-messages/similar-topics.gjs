@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import ComposerTipCloseButton from "discourse/components/composer-tip-close-button";
 import Topic from "discourse/components/search-menu/results/type/topic";
 import { i18n } from "discourse-i18n";

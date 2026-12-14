@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import BlogThemeEditor from "../../../../components/blog-theme-editor.gjs";
 
 export default <template>

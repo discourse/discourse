@@ -25,6 +25,12 @@ const SENTIMENT_SETTING_LABELS = {
 
 // Choice settings whose options must be created elsewhere first.
 const CREATE_CHOICE_LINKS = {
+  ai_reviewable_action_decision_model: {
+    route: "adminPlugins.show.discourse-ai-models.new",
+    query: { type: "decision" },
+    labelKey: "discourse_ai.features.review_queue.add_model",
+    descriptionKey: "discourse_ai.features.review_queue.no_models",
+  },
   ai_embeddings_selected_model: {
     route: "adminPlugins.show.discourse-ai-models.new",
     query: { type: "embedding" },
@@ -133,7 +139,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     if (success) {
       this.toasts.success({
         data: { message: i18n("saved") },
-        duration: 2000,
+        duration: "short",
       });
 
       this.router.refresh("adminPlugins.show.discourse-ai-features");
@@ -142,7 +148,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
         data: {
           message: i18n("discourse_ai.features.settings_save_error"),
         },
-        duration: 4000,
+        duration: "long",
       });
     }
   }

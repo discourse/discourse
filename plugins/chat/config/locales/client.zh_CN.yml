@@ -10,6 +10,18 @@ zh_CN:
       site_settings:
         categories:
           chat: 聊天
+        sections:
+          chat_general: "常规"
+        units:
+          messages:
+            other: "消息"
+        chat_preferred_index:
+          channels: "频道"
+          my_threads: "我的对话"
+        chat_archive_destination_topic_status:
+          archived: "已归档"
+          open: "已打开"
+          closed: "已关闭"
   js:
     admin:
       site_settings:
@@ -44,6 +56,7 @@ zh_CN:
         chat_messages:
           other: "%{formatted_number} 条聊天消息"
     chat:
+      new_chat: "新聊天"
       homepage_option: "聊天频道"
       edit_category:
         tab_title: "聊天"
@@ -85,6 +98,10 @@ zh_CN:
       no_pinned_messages: "此频道中没有置顶消息。"
       pin_message: "置顶消息"
       unpin_message: "取消置顶消息"
+      broadcast_to_channel: "发送至 #%{channelName}"
+      remove_broadcast_from_channel: "从 #%{channelName} 中移除"
+      broadcast_to_dm: "也请通过主私信发送。"
+      remove_broadcast_from_dm: "从主私信中移除"
       pinned: "已置顶"
       browse_all_channels: "浏览所有频道"
       see_in: "参见"
@@ -344,6 +361,7 @@ zh_CN:
         ethereal: "空灵的玻璃"
       title: "聊天"
       title_capitalized: "聊天"
+      chat_with_user: "与 %{username} 聊天"
       disabled:
         title: "您已禁用聊天"
         body: "重新打开它，即可查看频道和消息。"
@@ -525,10 +543,13 @@ zh_CN:
           other: "<span>%{commaSeparatedUsernames} 和其他 %{count} 人回应了 </span>:%{emoji}:"
       composer:
         toggle_toolbar: "切换工具栏"
+        rich_text: "富文本"
         italic_text: "斜体"
         bold_text: "粗体"
         code_text: "代码文本"
         send: "发送"
+        broadcast_label: "同时发送至 #%{channelName}"
+        broadcast_label_dm: "也请通过主私信发送。"
       quote:
         original_channel: '最初在<a href="%{channelLink}">%{channel}</a>中发送。'
         copy_success: "聊天引用已复制到剪贴板"
@@ -574,9 +595,6 @@ zh_CN:
         history_label: "历史记录"
         members_label: "成员"
       admin:
-        bot_discoverability:
-          label: "在聊天中显示"
-          description: "让用户在发起聊天私信时找到这个机器人。"
         title: "聊天"
         export_messages:
           title: "导出聊天消息"
@@ -588,6 +606,7 @@ zh_CN:
         short_title: 搜索
         title: 搜索聊天
         aria_label: "切换到聊天搜索"
+        channel_aria_label: "搜索此频道"
         no_results: "找不到结果"
         sort:
           relevance: "相关性"
@@ -707,25 +726,14 @@ zh_CN:
         action: "举报消息"
       anonymous_flagging:
         description: "如需举报非法内容，请联系 <a href='mailto:%{email}?subject=Illegal content: %{channel_title}&body=This chat message %{url} contains illegal content.'>%{email}</a>"
-      emoji_picker:
-        favorites: "常用"
-        smileys_&_emotion: "笑脸和情感"
-        objects: "物体"
-        people_&_body: "人和身体"
-        travel_&_places: "旅行和地点"
-        animals_&_nature: "动物和自然"
-        food_&_drink: "食品和饮料"
-        activities: "活动"
-        flags: "旗帜"
-        symbols: "符号"
-        search_placeholder: "按表情符号名称和别名搜索…"
-        no_results: "没有结果"
       thread:
         title: "标题"
         view_thread: 查看消息串
         replies:
           other: "%{count} 个回复"
         label: 消息串
+        broadcast_also_sent_to: "已发送至"
+        broadcast_sent_from_thread: "发自主题帖"
         close: "关闭消息串"
         original_message:
           started_by: "发起人"
@@ -766,6 +774,11 @@ zh_CN:
         options:
           frequent: "最常用的聊天回应"
           custom: "自定义回应"
+      command_center:
+        group: "聊天"
+        channel_subtitle: "聊天频道"
+        new_message: "新的聊天消息"
+        chat_with_group: "与 %{group} 聊天"
     notifications:
       chat_invitation: "邀请您加入聊天频道"
       chat_invitation_html: "<span>%{username}</span><span> 邀请您加入一个聊天频道</span>"

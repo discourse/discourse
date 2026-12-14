@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -44,7 +43,7 @@ class DiscourseIdAdmin extends Component {
             data: {
               message: i18n("admin.config.discourse_id.regenerate_success"),
             },
-            duration: 3000,
+            duration: "short",
           });
         } catch (error) {
           popupAjaxError(error);

@@ -12,7 +12,7 @@ import { helperContext } from "discourse/lib/helpers";
 import type { LinkMatcher } from "discourse/lib/link-matcher";
 import type SiteSettingsService from "discourse/services/site-settings";
 import { i18n } from "discourse-i18n";
-import { serializeBBCodeAttr as sharedSerializeBBCodeAttr } from "discourse-markdown-it/features/bbcode-block";
+import { serializeBBCodeAttr as serializeBBCodeAttrFromParser } from "discourse-markdown-it/features/bbcode-block";
 
 export { parseBBCodeTag } from "discourse-markdown-it/features/bbcode-block";
 
@@ -336,11 +336,28 @@ export function humanizeList<T>(
 }
 
 /**
- * Serializes a BBCode attribute using the shared Markdown parser helper.
- * Keeps the existing typed public API for frontend callers.
+ * Serializes a value for use in a BBCode attribute.
+ *
+ * Automatically determines whether quotes are needed based on the value content.
+ * Quotes are required when the value contains whitespace or `]` characters.
+ * When the value contains quotation marks, cycles through supported quote pairs
+ * to find one that doesn't conflict with the value's content.
+ *
+ * @param value - The attribute value to serialize
+ * @param name - The attribute name
+ * @returns The serialized attribute (e.g., ` name=value` or ` name="value"`) or empty string if value is falsy
+ *
+ * @example
+ * ```js
+ * serializeBBCodeAttr("12:00:00", "time") // returns ' time=12:00:00'
+ * serializeBBCodeAttr("YYYY-MM-DD HH:mm", "format") // returns ' format="YYYY-MM-DD HH:mm"'
+ * serializeBBCodeAttr('Design "Gems"', "channel") // returns " channel='Design \"Gems\"'"
+ * serializeBBCodeAttr("Sam's \"Release\"", "title") // returns ' title=«Sam's "Release"»'
+ * serializeBBCodeAttr(null, "time") // returns ''
+ * ```
  */
 export function serializeBBCodeAttr(value: unknown, name: string): string {
-  return sharedSerializeBBCodeAttr(value, name);
+  return serializeBBCodeAttrFromParser(value, name);
 }
 
 /**

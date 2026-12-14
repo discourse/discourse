@@ -29,6 +29,31 @@ RSpec.describe DiscourseAi::AiBot::BotController do
       expect(response.status).to eq(403)
     end
 
+    it "omits another author's hidden post when selecting the latest debug log" do
+      debug_group = Fabricate(:group, users: [user])
+      SiteSetting.ai_bot_debugging_allowed_groups = debug_group.id.to_s
+      visible_post = Fabricate(:post, user: debug_bot_user)
+      hidden_post = Fabricate(:post, topic: visible_post.topic, user: debug_bot_user, hidden: true)
+      later_post = Fabricate(:post, topic: visible_post.topic, user: user)
+      visible_log =
+        AiApiAuditLog.create!(
+          post_id: visible_post.id,
+          topic_id: visible_post.topic_id,
+          provider_id: 1,
+          feature_name: "ai_bot",
+          created_at: 1.minute.ago,
+        )
+      AiApiAuditLog.create!(
+        post_id: hidden_post.id,
+        topic_id: hidden_post.topic_id,
+        provider_id: 1,
+        feature_name: "ai_bot",
+      )
+      get "/discourse-ai/ai-bot/post/#{later_post.id}/show-debug-info"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["id"]).to eq(visible_log.id)
+    end
+
     it "does not disclose hidden whisper audit logs" do
       debug_group = Fabricate(:group)
       debug_group.add(user)
@@ -846,6 +871,35 @@ RSpec.describe DiscourseAi::AiBot::BotController do
       expect(reply_post.custom_fields[DiscourseAi::AiBot::POST_AI_LLM_MODEL_ID_FIELD].to_i).to eq(
         original_llm_id.to_i,
       )
+    end
+  end
+
+  describe "#check_access" do
+    fab!(:bot_user) { Fabricate(:bot, interactive_bot: true) }
+    fab!(:outsider, :user)
+    fab!(:group)
+    fab!(:agent) do
+      Fabricate(:ai_agent, external_bot: true, user: bot_user, allowed_group_ids: [group.id])
+    end
+
+    before do
+      SiteSetting.ai_bot_enabled = true
+      group.add(user)
+    end
+
+    it "reports whether a user is in the agent's allowed groups" do
+      sign_in(bot_user)
+
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: user.username }
+      expect(response.parsed_body).to eq("allowed" => true)
+
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: outsider.username }
+      expect(response.parsed_body).to eq("allowed" => false)
+    end
+
+    it "is only available to external bots" do
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: user.username }
+      expect(response.status).to eq(404)
     end
   end
 

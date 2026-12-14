@@ -65,7 +65,7 @@ module DiscourseAi::AiBot::UserFlair
   private_class_method :preserve_historical_group_users!
 
   def self.associated_user_ids(user_ids: nil)
-    agents = AiAgent.with_user
+    agents = AiAgent.with_llm_replies.with_user
     models = LlmModel.with_user
     legacy_users = UserCustomField.where(name: DiscourseAi::AiBot::HISTORICAL_AI_USER_CUSTOM_FIELD)
 
