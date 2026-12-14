@@ -1807,6 +1807,11 @@ pl_PL:
         few: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
         many: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
         other: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
+      delete_site_default: "To jest domyślny model Twojej witryny. Potwierdź, że chcesz wyczyścić ustawienia domyślne i usunąć ten model."
+      delete_site_default_in_use: "To jest domyślny model Twojej witryny i nadal jest potrzebny. Wybierz inny domyślny model przed jego usunięciem."
+      delete_site_default_changed: "Domyślny model witryny został zmieniony. Otwórz ponownie okno dialogowe usuwania, aby sprawdzić, co zostanie zmienione."
+      delete_agent_update_failed: "Nie udało się przełączyć agenta %{agent} na domyślny model witryny. %{errors}"
+      cannot_delete_builtin: "Nie można usunąć wbudowanego modelu."
       cannot_edit_builtin: "Nie możesz edytować wbudowanego modelu."
     agents:
       malformed_examples: "Podane przykłady mają błędny format."

@@ -238,8 +238,11 @@ hu:
           list_status:
             disabled: "Kikapcsolva"
             active: "Aktív"
-          notice:
-            no_one: "senki"
+          setup:
+            roles:
+              title:
+                admin: "Adminisztrátor"
+                moderator: "Moderátor"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

@@ -171,6 +171,11 @@ th:
           list_status:
             disabled: "ปิดใช้งานแล้ว"
             active: "ใช้งานอยู่"
+          setup:
+            roles:
+              title:
+                admin: "ผู้ดูแลระบบ"
+                moderator: "ผู้ดูแล"
         tool_groups:
           users: "ผู้ใช้"
         tool_summary:

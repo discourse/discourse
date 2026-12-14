@@ -3836,6 +3836,39 @@ hy:
         multi_tag:
           default: "%{tags} թեգով թեմաներ "
         categories: "Բոլոր կատեգորիաները"
+    command_center:
+      clear_input: "Մաքրել որոնումը"
+      back_to_parent: "Ետ"
+      groups:
+        recent: "Վերջին "
+        navigation: "Նավիգացիա"
+        user: "Հաշիվ"
+        categories: "կատեգորիաներ"
+        tags: "պիտակներ"
+        users: "Օգտատերեր"
+        groups: "Խմբեր"
+        topics: "Թեմաներ"
+        admin: "Ադմին"
+        reports: "Հաշվետվություններ"
+        search: "Որոնում"
+      scopes:
+        admin: "Ադմին"
+      actions:
+        create_topic: "Նոր Թեմա"
+        log_out: "Դուրս Գրվել"
+        reply_to_topic: "Պատասխանել թեմային"
+        tracking_watching: "Դիտում Եմ"
+        tracking_tracking: "Հետևում Եմ"
+        tracking_regular: "Սովորական"
+        tracking_muted: "Խլացված"
+      subtitles:
+        category: "Կատեգորիա"
+        user: "Օգտատեր"
+        group: "Խմբավորել"
+        topic: "Թեմա"
+        admin_page: "Ադմին"
+        admin_theme: "Թեմա"
+        active: "Ակտիվ"
   admin_js:
     settings: "Կարգավորումներ"
     admin:
@@ -3993,8 +4026,6 @@ hy:
           title: "Անվտանգություն"
         spam:
           title: "Սպամ"
-        user_api:
-          title: "Օգտատիրոջ API"
         dashboard:
           title: "Կառավարման վահանակ"
         users:
@@ -4274,6 +4305,13 @@ hy:
         description_placeholder: 'Ինչի՞ համար է օգտագործվելու այս բանալին:'
         save: Պահպանել
         revoked: Հետկանչված
+        expires: Ժամկետը լրանում է
+        expired: Ժամկետանց
+        never_expires: Երբեք
+        expiry:
+          title: Ժամկետը լրանում է
+          never: Երբեք
+          until: "Մինչև %{date}"
         not_shown_again: 'Այս բանալին՝ էլ երբեք չի ցուցադրվի: Համոզվեք, որ պատճենահանել եք՝ նախքան շարունակելը:'
         continue: Շարունակել
         scopes:
@@ -4987,6 +5025,11 @@ hy:
         help: "Օգտագործեք այս գործիքը՝ վրիպազերծման նպատակով օգտատիրոջ հաշիվը նմանակելու համար: Դուք պետք է ավարտելուց հետո դուրս գրվեք:"
         not_found: "Այդ օգտատերը չի գտնվել:"
         invalid: "Ներողություն, Դուք չեք կարող նմանակել այդ օգտատիրոջը:"
+      bot_roles:
+        timeframe:
+          custom: "Սահմանեք հիշեցումների ամսաթիվն ու ժամանակը:"
+          forever: "Ընդմիշտ"
+        until: "Մինչև %{date}"
       users:
         title: "Օգտատերեր"
         create: "Ավելացնել Ադմին Օգտատեր"

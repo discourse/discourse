@@ -223,6 +223,11 @@ ko:
           list_status:
             disabled: "비활성"
             active: "활성화 사용자"
+          setup:
+            roles:
+              title:
+                admin: "관리자"
+                moderator: "운영자"
         tool_groups:
           moderation: "관리"
           appearance: "외관"

@@ -222,6 +222,11 @@ da:
           list_status:
             disabled: "Deaktiveret"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

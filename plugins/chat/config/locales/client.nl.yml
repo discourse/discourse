@@ -703,6 +703,10 @@ nl:
         options:
           frequent: "Meest gebruikte chatreacties"
           custom: "Aangepaste reacties"
+      command_center:
+        group: "Chat"
+        new_message: "Nieuw chatbericht"
+        chat_with_group: "Chatten met %{group}"
     notifications:
       chat_invitation: "heeft je uitgenodigd om deel te nemen aan een chatkanaal"
       chat_invitation_html: "<span>%{username}</span> <span>heeft je uitgenodigd voor een chatkanaal</span>"

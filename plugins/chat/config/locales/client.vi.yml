@@ -283,6 +283,8 @@ vi:
         options:
           frequent: "Các phản ứng chat được sử dụng phổ biến nhất"
           custom: "Tùy chỉnh phản ứng"
+      command_center:
+        group: "Trò chuyện"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
       chat_watched_thread_label:

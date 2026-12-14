@@ -5896,6 +5896,49 @@ he:
         categories: "כל הקטגוריות"
     language_switcher:
       title: "החלפת שפת האתר"
+    command_center:
+      clear_input: "פינוי החיפוש"
+      back_to_parent: "חזרה"
+      groups:
+        recent: "לאחרונה"
+        navigation: "ניווט"
+        user: "חשבון"
+        categories: "קטגוריות"
+        tags: "תגיות"
+        users: "משתמשים"
+        groups: "קבוצות"
+        topics: "נושאים"
+        admin: "הנהלה"
+        reports: "דוחות"
+        admin_settings: "הגדרות האתר"
+        search: "חיפוש"
+      scopes:
+        admin: "הנהלה"
+      actions:
+        create_topic: "נושא חדש"
+        edit_category: "עריכת קטגוריה"
+        color_mode: "מצב צבע"
+        log_out: "התנתקות"
+        reply_to_topic: "הגב לנושא"
+        bookmark_topic: "סימון נושא"
+        edit_topic_bookmark: "עריכת סימניית נושא"
+        share_topic: "שיתוף נושא"
+        tracking_watching: "צופים"
+        tracking_tracking: "מעקב"
+        tracking_regular: "רגילה"
+        tracking_muted: "בהשתקה"
+      subtitles:
+        discovery: "חשיפה"
+        category: "קטגוריה"
+        tag: "תגית"
+        user: "משתמש"
+        group: "קבוצה"
+        topic: "נושא"
+        admin_page: "הנהלה"
+        admin_theme: "תמה"
+        admin_report: "דוח"
+        admin_upcoming_change: "שינוי צפוי"
+        active: "פעיל"
   admin_js:
     type_to_filter: "יש להקליד לסינון…"
     settings: "הגדרות"
@@ -6299,9 +6342,6 @@ he:
         trust_levels:
           title: "דרגות אמון"
           header_description: "הגדרת דרגות האימון מאפשרת לך לכוון את הדרישות וההתראות למערכת ההתקדמות של הקהילה שלך, שמקדמת משתמשים אוטומטית לדרגות אמון גבוהות יותר עקב הפגנת מעורבות עקבית וחיובית מול הפורום"
-        user_api:
-          title: "API של משתמש"
-          header_description: "להגדיר אילו קבוצות משתמשים יכולות לגשת ל־API, לרבות גבולות הרשאות"
         group_permissions:
           title: "הרשאות קבוצתיות"
           header_description: "כל הרשאות היישום הקבוצתיות מנוהלות כאן, הן שולטות בגישה למגוון יכולות ב־Discourse"
@@ -6814,6 +6854,13 @@ he:
         description_placeholder: למה ישמש המפתח הזה?
         save: שמירה
         revoked: נשל
+        expires: תפוג
+        expired: לא בתוקף
+        never_expires: לעולם לא
+        expiry:
+          title: תפוג
+          never: לעולם לא
+          until: "עד %{date}"
         delete: מחיקה לצמיתות
         not_shown_again: המפתח הזה לא יוצג עוד. נא לוודא שהעתקת אותו לפני המשך הפעילות שלך.
         continue: המשך
@@ -8221,6 +8268,12 @@ he:
         not_found: "לא ניתן למצוא את המשתמש הזה."
         invalid: "סליחה, אך אינך מורשה להתחזות למשתמש הזה."
         error: "אופס, אירעה שגיאה בלתי צפויה."
+      bot_roles:
+        timeframe:
+          day: "יום"
+          custom: "תאריך ושעה מותאמים אישית"
+          forever: "לנצח"
+        until: "עד %{date}"
       users:
         title: "משתמשים"
         description: "הצגת וניהול משתמשים."

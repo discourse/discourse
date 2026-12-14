@@ -4815,6 +4815,42 @@ fa_IR:
         multi_tag:
           default: "موضوعات برچسب خورده %{tags}"
         categories: "همه‌ی دسته‌بندی‌ها"
+    command_center:
+      clear_input: "پاک کردن جستجو"
+      back_to_parent: "بازگشت"
+      groups:
+        recent: "اخیر"
+        navigation: "ناوبری"
+        user: "حساب کاربری"
+        categories: "دسته‌بندی‌ها"
+        tags: "برچسب‌ها"
+        users: "کاربران"
+        groups: "گروه‌ها"
+        topics: "موضوعات"
+        admin: "مدیر کل"
+        reports: "گزارش"
+        admin_settings: "تنظیمات سایت"
+        search: "جستجو"
+      scopes:
+        admin: "مدیر کل"
+      actions:
+        create_topic: "موضوع جدید"
+        log_out: "خروج"
+        reply_to_topic: "پاسخ به مبحث"
+        tracking_watching: "مشاهده"
+        tracking_tracking: "پیگیری"
+        tracking_regular: "عادی"
+        tracking_muted: "خاموش"
+      subtitles:
+        category: "دسته‌بندی"
+        tag: "برچسب"
+        user: "کاربر"
+        group: "گروه"
+        topic: "موضوع"
+        admin_page: "مدیر کل"
+        admin_theme: "قالب"
+        admin_report: "گزارش"
+        active: "فعال"
   admin_js:
     type_to_filter: "برای فیلتر کردن تایپ کنید..."
     settings: "تنظیمات"
@@ -5029,9 +5065,6 @@ fa_IR:
         trust_levels:
           title: "سطوح اعتماد"
           header_description: "تنظیمات سطح اعتماد به شما این امکان را می دهد که الزامات و اعلان‌ها را برای سیستم پیشرفت جامعه خود تنظیم کنید. همزمان که آنها تعامل مثبت و منسجمی را با انجمن شما نشان می‌دهند، به طور خودکار به سطوح اعتماد بالاتر ارتقا می‌یابند"
-        user_api:
-          title: "API کاربر"
-          header_description: "پیکربندی کنید که کدام گروه های کاربری می توانند به API دسترسی داشته باشند و همچنین کدام دامنه‌ها مجاز هستند"
         group_permissions:
           title: "مجوزهای گروه"
           header_description: "همه مجوزهای برنامه مبتنی بر گروه در اینجا مدیریت می‌شوند که دسترسی به ویژگی های مختلف در Discourse را کنترل می‌کنند"
@@ -5428,6 +5461,13 @@ fa_IR:
         description_placeholder: این کلید برای چه مواردی استفاده خواهد شد؟
         save: ذخیره
         revoked: ابطال شد
+        expires: انقضاء
+        expired: منقضی شده
+        never_expires: هرگز
+        expiry:
+          title: انقضاء
+          never: هرگز
+          until: "تا %{date}"
         delete: حذف دائمی
         not_shown_again: این کلید دیگر نمایش داده نمی شود. قبل از ادامه، حتما رونوشت بردارید.
         continue: ادامه
@@ -6622,6 +6662,13 @@ fa_IR:
         help: "با استفاده از ابزار جعل هویت کردن یک حساب کاربری را برای اشکال زدایی انتخاب نمایید، شما باید بعد از اتمام کار یک بار خارج شوید."
         not_found: "چنین کاربری یافت نمی‌شود."
         invalid: "متأسفیم، شما نمی‌توانید خود را به جای این کاربر جا بزنید."
+      bot_roles:
+        timeframe:
+          day: "۱ روز"
+          week: "۱ هفته"
+          custom: "تاریخ و زمان سفارشی"
+          forever: "همیشه"
+        until: "تا %{date}"
       users:
         title: "کاربران"
         description: "مشاهده و مدیریت کاربران"

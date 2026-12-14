@@ -7213,6 +7213,51 @@ ar:
         categories: "جميع الفئات"
     language_switcher:
       title: "تغيير لغة الموقع"
+    command_center:
+      clear_input: "مسح البحث"
+      back_to_parent: "رجوع"
+      groups:
+        recent: "الحديثة"
+        navigation: "التنقل"
+        user: "الحساب"
+        categories: "الفئات"
+        tags: "الوسوم"
+        users: "المستخدمون"
+        groups: "المجموعات"
+        topics: "الموضوعات"
+        admin: "مسؤول"
+        reports: "التقريران"
+        admin_settings: "إعدادات الموقع"
+        search: "البحث"
+      scopes:
+        admin: "مسؤول"
+      actions:
+        create_topic: "موضوع جديد"
+        edit_category: "تعديل الفئة"
+        toggle_bulk_select: "تشغيل التحديد الجماعي"
+        color_mode: "وضع اللون"
+        log_out: "تسجيل الخروج"
+        reply_to_topic: "الرد على الموضوع"
+        bookmark_topic: "وضع إشارة مرجعية علي الموضوع"
+        edit_topic_bookmark: "تعديل إشارة مرجعية للموضوع"
+        share_topic: "مشاركة الموضوع"
+        tracking_watching: "المراقبة"
+        tracking_tracking: "التتبُّع"
+        tracking_regular: "منتظمة"
+        tracking_muted: "المكتومة"
+        close_topic: "إغلاق الموضوع"
+      subtitles:
+        discovery: "اكتشاف"
+        category: "الفئة"
+        tag: "الوسم"
+        user: "المستخدم"
+        group: "المجموعة"
+        topic: "الموضوع"
+        admin_page: "مسؤول"
+        admin_theme: "السمة"
+        admin_report: "التقرير"
+        admin_upcoming_change: "التغيير القادم"
+        active: "نشطة"
   admin_js:
     type_to_filter: "اكتب للتصفية…"
     settings: "الإعدادات"
@@ -7670,9 +7715,6 @@ ar:
         trust_levels:
           title: "مستويات الثقة"
           header_description: "تتيح لك إعدادات مستوى الثقة ضبط المتطلبات والإشعارات لنظام تقدُّم مجتمعك، والذي يعمل تلقائيًا على ترقية المستخدمين إلى مستويات ثقة أعلى عندما يُظهِرون مشاركة إيجابية ومتسقة مع منتداك"
-        user_api:
-          title: "واجهة برمجة التطبيقات للمستخدم"
-          header_description: "تكوين مجموعات المستخدمين التي يمكنها الوصول إلى واجهة برمجة التطبيقات، وكذلك المجالات المسموح بها"
         group_permissions:
           title: "أذونات المجموعة"
           header_description: "تتم إدارة جميع إذونات التطبيق المستندة إلى المجموعة هنا، والتي تتحكَّم في الوصول إلى ميزات مختلفة داخل Discourse"
@@ -8461,6 +8503,13 @@ ar:
         description_placeholder: ما الذي سيتم استخدام هذا المفتاح فيه؟
         save: حفظ
         revoked: تم الإلغاء
+        expires: وقت الانتهاء
+        expired: انتهى
+        never_expires: أبدًا
+        expiry:
+          title: وقت الانتهاء
+          never: أبدًا
+          until: "حتى %{date}"
         delete: الحذف بشكلٍ دائم
         not_shown_again: لن يتم عرض هذا المفتاح مرة أخرى. تأكَّد من أخذ نسخة قبل المتابعة.
         continue: متابعة
@@ -9940,6 +9989,11 @@ ar:
         not_found: "يتعذَّر العثور على هذا المستخدم."
         invalid: "عذرًا، لا يمكنك انتحال شخصية هذا المستخدم."
         error: "عذرًا، حدث خطأ غير متوقع."
+      bot_roles:
+        timeframe:
+          custom: "تاريخ ووقت مخصَّصان"
+          forever: "للأبد"
+        until: "حتى %{date}"
       users:
         title: "المستخدمون"
         description: "عرض المستخدمين وإدراتهم."

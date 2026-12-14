@@ -432,8 +432,11 @@ lt:
           list_status:
             disabled: "Išjungta"
             active: "Aktyvus"
-          notice:
-            no_one: "niekas"
+          setup:
+            roles:
+              title:
+                admin: "Administratorius"
+                moderator: "Moderatorius"
         tool_groups:
           content: "Turinys"
           categories_tags: "Kategorijos ir žymos"

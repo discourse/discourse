@@ -7014,6 +7014,50 @@ lt:
         categories: "Visos kategorijos"
     language_switcher:
       title: "Keisti svetainės kalbą"
+    command_center:
+      clear_input: "Išvalyti paiešką"
+      back_to_parent: "Atgal"
+      groups:
+        recent: "Naujausios"
+        navigation: "Navigacija"
+        user: "Paskyra"
+        categories: "kategorijos"
+        tags: "žymos"
+        users: "Vartotojai"
+        groups: "Grupės"
+        topics: "Temos"
+        admin: "Administratorius"
+        reports: "Pranešimai"
+        admin_settings: "Svetainės nustatymai"
+        search: "Paieška"
+      scopes:
+        admin: "Administratorius"
+      actions:
+        create_topic: "Nauja tema"
+        edit_category: "Redaguoti kategoriją"
+        toggle_bulk_select: "Perjungti masinį pasirinkimą"
+        color_mode: "Spalvų režimas"
+        log_out: "Atsijungti"
+        reply_to_topic: "Atsakyti į temą"
+        bookmark_topic: "Žymos tema"
+        edit_topic_bookmark: "Redaguoti temos žymą"
+        share_topic: "Bendrinti temą"
+        tracking_watching: "Stebiu"
+        tracking_tracking: "Seku"
+        tracking_regular: "Nuolatinės"
+        tracking_muted: "Nutyldita"
+      subtitles:
+        discovery: "Atradimas"
+        category: "Kategorija"
+        tag: "Žymėti"
+        user: "Narys"
+        group: "Grupė"
+        topic: "Tema"
+        command: "Komanda"
+        admin_page: "Administratorius"
+        admin_theme: "Tema"
+        admin_upcoming_change: "Būsimi pakeitimai"
+        active: "Aktyvus"
   admin_js:
     type_to_filter: "Įveskite tekstą, kad filtruotumėte…"
     settings: "Nustatymai"
@@ -7651,9 +7695,6 @@ lt:
         trust_levels:
           title: "Pasitikėjimo lygiai"
           header_description: "Pasitikėjimo lygio nustatymai leidžia tiksliai suderinti jūsų bendruomenės pažangos sistemos reikalavimus ir pranešimus; ši sistema automatiškai paaukština vartotojų pasitikėjimo lygį, kai jie nuosekliai ir aktyviai dalyvauja jūsų forume"
-        user_api:
-          title: "Nario API"
-          header_description: "Konfigūruokite, kurios vartotojų grupės gali pasiekti API, taip pat kurios taikymo sritys yra leidžiamos"
         group_permissions:
           title: "Grupės leidimai"
           header_description: "Čia valdomi visi su grupiniai leidimai, kurie reguliuoja prieigą prie įvairių „Discourse“ funkcijų"
@@ -8616,6 +8657,13 @@ lt:
         description_placeholder: Kam bus naudojamas šis raktas?
         save: Saugoti
         revoked: Atšauktas
+        expires: Galiojimo laikas baigiasi
+        expired: Baigėsi galiojimo laikas
+        never_expires: Niekada
+        expiry:
+          title: Galiojimo laikas baigiasi
+          never: Niekada
+          until: "Iki %{date}"
         delete: Ištrinti visam laikui
         not_shown_again: Šis raktas daugiau nebus rodomas. Prieš tęsdami būtinai nukopijuokite.
         continue: Tęsti
@@ -9400,6 +9448,11 @@ lt:
         not_found: "Šis vartotojas nerastas"
         invalid: "Atsiprašome, bet negalite apsimesti šiuo vartotoju"
         error: "Oi. Įvyko netikėta klaida."
+      bot_roles:
+        timeframe:
+          custom: "Pasirinktinė data ir laikas"
+          forever: "Amžinai"
+        until: "Iki %{date}"
       users:
         title: "Vartotojai"
         create: "Pridėti vartotoją, kaip Administratorių"

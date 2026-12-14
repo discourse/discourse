@@ -46,6 +46,7 @@ id:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -582,6 +583,10 @@ id:
           attributes:
             linkable_type:
               invalid: "tidak valid"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "harus di masa depan."
       <<: *errors
   uncategorized_category_name: "Tidak dikategorikan"
   general_category_name: "Umum"
@@ -1358,6 +1363,17 @@ id:
       blank: "tidak boleh kosong."
       not_allowed: "tidak diijinkan dari penyedia layanan email ini. Silahkan gunakan alamat email yang lain."
       blocked: "tidak diperbolehkan."
+  bot_roles:
+    timeframes:
+      forever: "selamanya"
+    confirm:
+      grant: "Berikan Akses Admin"
+      cancel: "Batal"
+    audit:
+      active: "aktif"
+  flag_reasons:
+    removal:
+      chat_message: "pesan obrolan"
   system_messages:
     queued_by_staff:
       title: "Pesan Membutuhkan Persetujuan"

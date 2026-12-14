@@ -196,6 +196,11 @@ ca:
           list_status:
             disabled: "Desactivat"
             active: "Actiu"
+          setup:
+            roles:
+              title:
+                admin: "Administració"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderació"
           appearance: "Aparença"

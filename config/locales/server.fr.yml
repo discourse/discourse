@@ -56,6 +56,7 @@ fr:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -824,6 +825,9 @@ fr:
         api_key:
           base:
             at_least_one_granular_scope: "au moins une portée doit être sélectionnée"
+          attributes:
+            expires_at:
+              in_the_past: "doit être dans le futur"
       <<: *errors
   uncategorized_category_name: "Sans catégorie"
   general_category_name: "Général"
@@ -3322,6 +3326,18 @@ fr:
       (Si vous *n'avez pas* effectué cette demande, il y a lieu de vous inquiéter : quelqu'un a accès à l'administration de votre site.)
     no_token: |
       Nous sommes désolés, ce lien de téléchargement a déjà été utilisé ou a expiré.
+  bot_roles:
+    timeframes:
+      day: "1 jour"
+      week: "1 semaine"
+      forever: "toujours"
+    confirm:
+      grant: "Accorder l'accès d'administrateur"
+      cancel: "Annuler"
+    audit:
+      active: "actif "
+      revoked: "révoquée"
+      expired: "expiré "
   admin_confirmation_mailer:
     title: "Confirmation de l'administrateur"
     subject_template: "[%{email_prefix}] Confirmer votre nouveau compte"
@@ -3390,6 +3406,9 @@ fr:
     spam: "Votre publication a été signalée comme étant du **contenu indésirable** : la communauté considère qu'il s'agit d'une publicité ou du contenu trop promotionnel au lieu d'être utile et pertinent au regard du sujet."
     notify_moderators: "Votre message a été **signalé aux modérateurs** : la communauté considère qu'il nécessite l'intervention d'un responsable."
     needs_approval: "Votre publication a été signalée **pour validation** : elle a été automatiquement placée dans la file d'attente afin qu'un responsable vérifie qu'elle respecte [les règles de notre communauté](%{base_path}/guidelines)."
+    removal:
+      chat_message: "message de discussion"
+      comment: "commentaire"
     responder:
       off_topic: "Ce message a été signalé comme étant **hors sujet** : la communauté considère qu'il ne correspond pas au sujet en question tel que défini par son titre et son premier message."
       inappropriate: "Le message a été signalé comme étant **inapproprié** : la communauté estime qu'il est offensant, abusif, qu'il s'agit d'un comportement haineux ou qu'il enfreint les [règles de la communauté](%{base_path}/guidelines)."

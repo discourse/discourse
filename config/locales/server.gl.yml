@@ -46,6 +46,7 @@ gl:
       date_only: "%-d de %B, %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -525,6 +526,10 @@ gl:
           attributes:
             word:
               too_many: "Demasiadas palabras para esa acción"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "debe ser no futuro."
       <<: *errors
   uncategorized_category_name: "Sen categoría"
   general_category_name: "Xeral"
@@ -2067,6 +2072,18 @@ gl:
       (Se vostede *non* solicitou esta descarga, debería preocuparse seriamente: alguén ten acceso como administrador ao seu sitio.)
     no_token: |
       Esta ligazón de descarga de copia de seguranza xa expirou ou foi utilizada.
+  bot_roles:
+    timeframes:
+      day: "1 día"
+      week: "1 semana"
+      forever: "sempre"
+    confirm:
+      grant: "Conceder permiso de administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "activo"
+      revoked: "revogada"
+      expired: "caducou"
   admin_confirmation_mailer:
     title: "Confirmación do administrador"
     subject_template: "[%{email_prefix}] Confirmar nova conta de administrador"

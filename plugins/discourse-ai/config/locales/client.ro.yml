@@ -245,8 +245,11 @@ ro:
           list_status:
             disabled: "Dezactivate"
             active: "Activă"
-          notice:
-            no_one: "nimeni"
+          setup:
+            roles:
+              title:
+                admin: "Administrator"
+                moderator: "Moderator"
         tool_groups:
           content: "Conținut"
           categories_tags: "Categorii și etichete"
