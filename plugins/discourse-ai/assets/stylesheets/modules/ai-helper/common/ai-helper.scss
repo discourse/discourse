@@ -233,8 +233,9 @@
 
 // Suggest Titles Related
 .showing-ai-suggestions {
-  #edit-title {
-    padding-right: 2em;
+  #edit-title,
+  .edit-title__wrapper .expanding-text-area::after {
+    padding-inline-end: 2em;
   }
 }
 
@@ -256,7 +257,7 @@
 
   .edit-topic-title & {
     background: var(--primary-low);
-    right: var(--space-1);
+    inset-inline-end: var(--space-1);
     bottom: 50%;
     border-radius: var(--d-input-border-radius); // to match surrounding input
     padding: 0.4em;

@@ -73,7 +73,9 @@ interface RowContext<T> {
 /** The imperative handle registered via `@onRegisterApi`. */
 export interface DVirtualListApi {
   /**
-   * Scroll a row into view.
+   * Scroll a row into view. Without an alignment, or with `"auto"`, the list moves
+   * only as far as the row needs, except that a row taller than the viewport less
+   * the gap below it shows from its start.
    *
    * @param index - Absolute index in `@items`.
    * @param opts - Placement within the viewport, and how to animate getting there.
@@ -216,8 +218,9 @@ interface DVirtualListSignature<T> {
      * A list container keeps its native markers unless it also carries a `@role`,
      * since suppressing them costs the implicit list semantics some screen readers
      * derive from the marker. The container's own box spacing is zeroed either
-     * way, so a consumer that wants visible markers owns both `list-style` and the
-     * indent they need.
+     * way, apart from the gap `--d-virtual-list-padding-block` adds before the
+     * first row and after the last, so a consumer that wants visible markers owns
+     * both `list-style` and the indent they need.
      */
     as?: string;
     /** Gives consumers a stable hook for sizing and styling the scroll viewport. */
@@ -396,9 +399,23 @@ interface DVirtualListSignature<T> {
  * The consumer must give the outer viewport a nonzero height. Without one,
  * windowing has no visible area and renders no rows.
  *
+ * For space before the first row and after the last, set
+ * `--d-virtual-list-padding-block` on the list, its viewport or an ancestor, in
+ * any length unit. A row revealed by scrolling or the keyboard stops that far
+ * from the viewport's edge too, except that one taller than the viewport less
+ * that gap shows from its start, one gap below the top edge. An empty list gets no gap, so space the `empty`
+ * block yourself.
+ *
+ * The token is read on mount and when the viewport's size changes. After
+ * changing it any other way, such as by toggling a class, call
+ * `remeasureViewport()`. Don't pad the viewport itself: its block padding is
+ * held at zero.
+ *
  * `@stickyCount` keeps that many leading rows mounted and stacked at the top while
  * scrolling. Put these rows first in `@items` and give them an opaque background.
  * Their measured height reserves scroll padding so revealed rows remain below them.
+ * Leave the viewport room for the pinned rows, a row and the gap below it, or a
+ * revealed row's start can stay behind the pinned rows.
  * The render-all fallback leaves every row in normal flow.
  *
  * Simple consumers yield content and let the primitive wrap it in a measured,
@@ -494,7 +511,9 @@ export default class DVirtualList<T> extends Component<
       }
       if (index < (this.args.stickyCount ?? 0)) {
         element.style.position = "sticky";
-        element.style.top = `${start}px`;
+        // Row offsets include the gap before the list, but a pinned row sticks
+        // at the scroller's edge.
+        element.style.top = `${start - this._paddingStart}px`;
         element.style.zIndex = "1";
         element.style.removeProperty("transform");
         element.style.removeProperty("inset-inline");
@@ -518,6 +537,13 @@ export default class DVirtualList<T> extends Component<
    * stays the same nodes, and a click pressed on one still lands.
    */
   #rowContexts = new Map<VirtualKey, RowContext<T>>();
+
+  /**
+   * The gap before the first row, as last published. Tracked so pinned rows move
+   * when it changes, even if a row's `start` stays the same, as when the gap grows
+   * by exactly as much as a pinned row above shrinks.
+   */
+  @tracked _paddingStart = 0;
 
   @tracked _api: DVirtualListApi | null = null;
 
@@ -598,7 +624,11 @@ export default class DVirtualList<T> extends Component<
     virtualItems: readonly VirtualItem[];
     totalSize: number;
     range: VisibleRange | null;
+    paddingStart: number;
   }) {
+    if (state.paddingStart !== this._paddingStart) {
+      this._paddingStart = state.paddingStart;
+    }
     this._virtualItems = state.virtualItems;
   }
 

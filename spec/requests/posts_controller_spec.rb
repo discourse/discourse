@@ -124,6 +124,33 @@ RSpec.describe PostsController do
       expect(parsed["cooked"]).to eq(new_post.cooked)
     end
 
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: post_by_user.topic)
+      reply =
+        Fabricate(
+          :post,
+          topic: post_by_user.topic,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.parsed_body).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
     it "localizes posts from Accept-Language for clients classified as crawlers" do
       SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
@@ -1781,6 +1808,17 @@ RSpec.describe PostsController do
 
       expect(response.status).to be_between(200, 499)
       expect(elapsed).to be < 2
+    end
+
+    it "cooks a post with a src-less iframe containing long whitespace runs" do
+      sign_in(user_trust_level_0)
+
+      raw =
+        "<iframe allow='\n\n#{"[a] " * 50}\n\n</iframe '>\n\n[a]: /u \"x#{" " * 30_000}x\"\n\nHere is the map of the place."
+
+      post "/posts.json", params: { raw: raw, title: "a src-less iframe topic title" }
+
+      expect(response.status).to eq(200)
     end
 
     it "prevents regular users from publishing a global banner while creating a topic" do
@@ -5354,6 +5392,41 @@ RSpec.describe PostsController do
       get "/posts.json"
 
       expect(response.parsed_body["latest_posts"].first["excerpt"]).to eq("翻訳された本文")
+    end
+
+    def replies_to_whispered_parent(count)
+      topic = Fabricate(:post).topic
+      parent = Fabricate(:post, topic: topic)
+      replies =
+        Array.new(count) do
+          Fabricate(
+            :post,
+            topic: topic,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      replies
+    end
+
+    it "omits reply-to details for whisper parents with the same number of parent lookups for one or many replies" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      replies = replies_to_whispered_parent(1)
+      sign_in(user)
+      get "/posts.json"
+
+      parent_lookups_for_one = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+      replies += replies_to_whispered_parent(3)
+      parent_lookups_for_many = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+
+      replies_json =
+        response.parsed_body["latest_posts"].select do |post_json|
+          replies.map(&:id).include?(post_json["id"])
+        end
+      expect(replies_json.size).to eq(4)
+      expect(replies_json.flat_map(&:keys)).not_to include("reply_to_user", "reply_to_post_number")
+      expect(parent_lookups_for_many.count).to eq(parent_lookups_for_one.count)
     end
 
     context "with private posts" do

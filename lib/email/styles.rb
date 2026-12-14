@@ -298,6 +298,7 @@ module Email
         "pre code",
         "display: block; background-color: #{CODE_BACKGROUND_COLOR}; color: #222222; overflow: auto; padding: 5px;",
       )
+      style("pre code.lang-markdown", "white-space: pre-wrap;")
       style("pre.onebox code", "white-space: normal;")
       style("pre code li", "white-space: pre;")
       style(

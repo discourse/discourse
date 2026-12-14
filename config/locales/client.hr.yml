@@ -275,6 +275,8 @@ hr:
         name: poljski
       pt:
         name: portugalski
+      pt_BR:
+        name: brazilski portugalski
       ro:
         name: rumunjski
       ru:

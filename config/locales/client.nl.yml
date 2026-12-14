@@ -269,6 +269,8 @@ nl:
         name: Pools
       pt:
         name: Portugees
+      pt_BR:
+        name: Portugees (Brazilië)
       ro:
         name: Roemeens
       ru:

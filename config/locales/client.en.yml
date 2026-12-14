@@ -28,6 +28,7 @@ en:
     ace_editor:
       resize: "Resize code editor"
     code_editor:
+      duplicate_json_key: 'Duplicate key "%{key}". Only the last value is used.'
       resize: "Resize code editor"
       load_failed: "The code editor couldn't load. Reload the page to try again."
       tab_hint: "Press Escape, then Tab to move focus out of the editor."
@@ -6193,6 +6194,7 @@ en:
         show_incoming_updated_topics: "Show updated topics"
         search: "Search"
         filter_sidebar: "Filter sidebar"
+        command_center: "Open command center"
         help: "Open keyboard help"
         toggle_bulk_select: "Toggle bulk select"
         dismiss: "Dismiss selected topics"
@@ -6933,6 +6935,96 @@ en:
     language_switcher:
       title: "Change site language"
 
+    command_center:
+      modal_title: "Command center"
+      placeholder: "Type a command or search..."
+      placeholder_admin: "Search admin pages, reports, and settings..."
+      placeholder_submenu: "Filter %{title}..."
+      clear_input: "Clear search"
+      clear_scope: "Remove scope"
+      back_to_parent: "Back"
+      no_results: "No matching results for \"%{query}\""
+      no_items: "Start typing to search or run a command"
+      results_count:
+        one: "%{count} result available"
+        other: "%{count} results available"
+      search_all: "Search all for \"%{query}\""
+      copied_link: "Topic link copied to clipboard"
+      groups:
+        recent: "Recent"
+        contextual: "Current page"
+        actions: "Commands"
+        navigation: "Navigation"
+        user: "Account"
+        categories: "Categories"
+        tags: "Tags"
+        users: "Users"
+        groups: "Groups"
+        topics: "Topics"
+        admin: "Admin"
+        reports: "Reports"
+        admin_settings: "Site settings"
+        search: "Search"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "New topic"
+        new_topic_in_category: "New topic in %{category}"
+        edit_category: "Edit category"
+        new_message: "New personal message"
+        go_to_profile: "Go to profile"
+        message_user: "Message @%{username}"
+        manage_user: "Manage user in admin"
+        go_to_group: "Go to group"
+        message_group: "Message %{group}"
+        manage_group: "Manage group"
+        toggle_sidebar: "Toggle navigation menu"
+        toggle_bulk_select: "Toggle bulk select"
+        keyboard_shortcuts: "Keyboard shortcuts"
+        color_mode: "Color mode"
+        color_mode_light: "Switch to light mode"
+        color_mode_dark: "Switch to dark mode"
+        color_mode_auto: "Switch to automatic color mode"
+        log_out: "Log out"
+        reply_to_topic: "Reply to topic"
+        bookmark_topic: "Bookmark topic"
+        edit_topic_bookmark: "Edit topic bookmark"
+        copy_topic_link: "Copy topic link"
+        share_topic: "Share topic"
+        jump_to_first_post: "Jump to first post"
+        jump_to_last_post: "Jump to last post"
+        jump_to_unread_post: "Jump to unread post"
+        topic_notifications: "Change topic notification level"
+        tracking_watching: "Watching"
+        tracking_tracking: "Tracking"
+        tracking_regular: "Regular"
+        tracking_muted: "Muted"
+        search_this_topic: "Search in this topic"
+        open_topic_admin_menu: "Open topic admin menu"
+        pin_topic: "Pin topic"
+        unpin_topic: "Unpin topic"
+        close_topic: "Close topic"
+        open_topic: "Open topic"
+        archive_topic: "Archive topic"
+        unarchive_topic: "Unarchive topic"
+        make_unlisted: "Make topic unlisted"
+        make_listed: "Make topic listed"
+      subtitles:
+        discovery: "Discovery"
+        category: "Category"
+        tag: "Tag"
+        user: "User"
+        group: "Group"
+        topic: "Topic"
+        command: "Command"
+        admin_page: "Admin"
+        admin_setting: "Site setting"
+        admin_theme: "Theme"
+        admin_component: "Theme component"
+        admin_report: "Report"
+        admin_upcoming_change: "Upcoming change"
+        active: "Active"
+
   # This section is exported to the javascript for i18n in the admin section
   admin_js:
     # This is a text input placeholder, keep the translation short
@@ -7582,9 +7674,6 @@ en:
         trust_levels:
           title: "Trust levels"
           header_description: "Trust level settings allow you to fine-tune the requirements and notifications for your community’s progression system, which automatically promotes users to higher trust levels as they demonstrate consistent, positive engagement with your forum"
-        user_api:
-          title: "User API"
-          header_description: "Configure which user groups can access the API, as well as which scopes are allowed"
         group_permissions:
           title: "Group permissions"
           header_description: "All group-based app permissions are managed here, which control access to various features within Discourse"
@@ -8495,6 +8584,22 @@ en:
         save: Save
         new_key: New key
         revoked: Revoked
+        expires: Expires
+        expired: Expired
+        never_expires: Never
+        expiry:
+          title: Expires
+          one_month: In 1 month
+          three_months: In 3 months
+          six_months: In 6 months
+          one_year: In 1 year
+          custom: On a specific date
+          never: Never
+          until: "Until %{date}"
+          expires_at: Expires at
+          timezone: "Times are in your local time zone (%{zone})"
+          future: Choose a date and time in the future.
+          never_warning: This key will keep working until it is revoked. Set an expiry so a leaked or forgotten key stops working on its own.
         delete: Permanently delete
         not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
         continue: Continue
@@ -9988,6 +10093,71 @@ en:
         invalid: "Sorry, you may not impersonate that user."
         error: "Oops. An unexpected error occurred."
 
+      bot_roles:
+        duration: "How long should this last?"
+        timeframe:
+          day: "1 day"
+          week: "1 week"
+          month: "1 month"
+          custom: "Custom date and time"
+          forever: "Forever"
+        timeframe_description:
+          custom: "Pick the exact moment it ends"
+          forever: "No expiry. Stays until someone revokes it"
+        grant_title:
+          admin: "Grant admin access to @%{username}"
+          moderator: "Grant moderation to @%{username}"
+        change_title:
+          admin: "Change the admin timeframe for @%{username}"
+          moderator: "Change the moderation timeframe for @%{username}"
+        grant:
+          admin: "Grant admin"
+          moderator: "Grant moderation"
+        grant_button:
+          admin: "Grant admin…"
+          moderator: "Grant moderation…"
+        revoke:
+          admin: "Revoke admin"
+          moderator: "Revoke moderation"
+        change: "Change timeframe"
+        ends_at: "Ends at"
+        timezone: "Times are in your time zone (%{zone})."
+        future_deadline: "Choose an end date and time in the future."
+        forever_warning:
+          admin: "Admin access will never expire. Someone has to revoke it by hand."
+          moderator: "The moderator role will never expire. Someone has to revoke it by hand."
+        consequence:
+          admin: "While admin, @%{username} can read all personal messages and private categories, change site settings and create API keys."
+          moderator: "While moderator, @%{username} can act on flagged content and suspend or silence users."
+        key_consequence:
+          one: "Its %{count} active API key gains admin access within its scopes."
+          other: "Its %{count} active API keys gain admin access within their scopes."
+        prompt_injection: "Untrusted content can trick an automated bot into taking admin actions. Use granular API key scopes where possible."
+        confirm_hint: "You'll confirm this with two-factor authentication, or by email if you have none set up."
+        immediate_hint: "Takes effect immediately."
+        copy_key_warning: "Copy the API key on this page first. Confirming with two-factor authentication leaves this page, and the key can't be shown again."
+        key_saved: "I've saved the API key"
+        save_key_first: "Confirm you've saved the key before continuing."
+        email_sent: "We've sent you an email to confirm admin access for @%{username}. Open it and follow the link within 3 hours or before the chosen end time, whichever is sooner. Nothing changes until you confirm."
+        pending: "Waiting for email confirmation"
+        pending_detail: "@%{username} requested admin for %{timeframe}. The confirmation link expires at %{date}. Making a new request will replace this one."
+        until: "Until %{date}"
+        expired: "Expired %{date}, removal pending"
+        no_expiry: "No expiry"
+        custom_timeframe: "a custom timeframe ending %{date}"
+        granted_by: "Granted by @%{username} on %{date}."
+        granted_on: "Granted on %{date}."
+        created_keys:
+          one: "%{count} API key created while admin"
+          other: "%{count} API keys created while admin"
+        view_audited_keys: "View these keys"
+        key_filter: "API keys created by the bot during its admin grant"
+        no_created_keys: "No API keys created during this grant"
+        unmanaged: "Set outside this page (seeded or by a plugin). Not managed here."
+        unmanaged_blocked: "Timed roles aren't available for bots with unmanaged roles."
+        revoke_before_delete: "Revoke admin access before deleting this bot."
+        new_bot_hint: "@%{username} has no admin or moderator role. You can grant a role from the bot's admin page."
+        manage_after_key: "I've saved the key, manage roles"
       users:
         title: "Users"
         description: "View and manage users."

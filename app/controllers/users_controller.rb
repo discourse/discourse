@@ -1525,7 +1525,31 @@ class UsersController < ApplicationController
           groups.where("lower(groups.name) IN (?)", usernames).limit(limit)
         end
 
-      to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      if params[:include_groups] == "true" && params[:include_messageable_groups] == "true"
+        groups = groups.to_a
+        messageable_group_ids =
+          if groups.present?
+            Group.messageable(current_user).where(id: groups.map(&:id)).pluck(:id).to_set
+          else
+            Set.new
+          end
+
+        to_render[:groups] = groups.map do |m|
+          {
+            name: m.name,
+            full_name: m.full_name,
+            messageable:
+              messageable_group_ids.include?(m.id) && (!guardian.is_silenced? || m.staff?) &&
+                !!DiscoursePluginRegistry.apply_modifier(
+                  :guardian_can_send_private_message,
+                  target: m,
+                  user: current_user,
+                ),
+          }
+        end
+      else
+        to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      end
     end
 
     render json: to_render

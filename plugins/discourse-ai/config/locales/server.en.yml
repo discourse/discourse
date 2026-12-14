@@ -425,6 +425,7 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      api_run_failed: "The custom AI tool could not complete."
       catalog_names:
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
@@ -819,6 +820,7 @@ en:
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
         interactive_bot_required: "Choose an active interactive bot without staff permissions"
+        connected_bot_required: "The linked account must be an active interactive bot with no unmanaged staff roles"
         bot_already_connected: "This bot is already connected to an agent"
         api_key_description: "External AI agent: %{name}"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
@@ -1812,6 +1814,11 @@ en:
       delete_failed:
         one: "We couldn't delete this model because %{settings} is using it. Update the setting and try again."
         other: "We couldn't delete this model because %{settings} are using it. Update the settings and try again."
+      delete_site_default: "This is your site’s default model. Confirm that you want to clear the default and delete this model."
+      delete_site_default_in_use: "This is your site’s default model and it’s still needed. Choose another default model before deleting it."
+      delete_site_default_changed: "The site default model changed. Open the delete dialog again to review what will change."
+      delete_agent_update_failed: "We couldn't switch %{agent} to the site default model. %{errors}"
+      cannot_delete_builtin: "You can't delete a built-in model."
       cannot_edit_builtin: "You can't edit a built-in model."
 
     agents:

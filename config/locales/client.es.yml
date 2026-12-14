@@ -269,6 +269,8 @@ es:
         name: Polaco
       pt:
         name: Portugués
+      pt_BR:
+        name: Portugués (Brasil)
       ro:
         name: Rumano
       ru:

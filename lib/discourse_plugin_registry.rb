@@ -83,6 +83,7 @@ class DiscoursePluginRegistry
   define_register :bot_creation_params, Hash
 
   define_filtered_register :first_admin_bootstrap
+  define_filtered_register :bot_role_return_destinations
 
   define_filtered_register :staff_user_custom_fields
   define_filtered_register :public_user_custom_fields
