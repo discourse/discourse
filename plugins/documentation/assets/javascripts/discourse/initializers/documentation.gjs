@@ -1,4 +1,5 @@
 import { schedule } from "@ember/runloop";
+import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL, { searchParamsFromPath } from "discourse/lib/url";
 import { ID_CONSTRAINT } from "discourse/models/topic";
@@ -17,6 +18,29 @@ import {
   inDocSimpleMode,
 } from "../lib/simple-mode.js";
 import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
+
+function localHomepageUrl(homepage, router, params, anchor) {
+  // Ember can drop query parameters the destination route doesn't declare.
+  if (!homepage || params.size || homepage.includes("?")) {
+    return;
+  }
+
+  const target = URL.parse(getURL(homepage), window.location.origin);
+  if (
+    target?.origin !== window.location.origin ||
+    !target.pathname.startsWith(router.rootURL)
+  ) {
+    return;
+  }
+
+  const route = router.recognize(target.pathname);
+  if (route && route.name !== "unknown") {
+    if (anchor) {
+      target.hash = anchor;
+    }
+    return target.href;
+  }
+}
 
 export default {
   name: "documentation",
@@ -59,19 +83,31 @@ export default {
 
                 const params = searchParamsFromPath(url);
                 const topicId = params.get("topic");
+                params.delete("topic");
                 if (ID_CONSTRAINT.test(topicId)) {
-                  params.delete("topic");
                   const query = params.size ? `?${params}` : "";
                   DiscourseURL.routeTo(`/t/topic/${topicId}${query}${hash}`);
                   return;
                 }
 
-                const { model } = container.lookup("service:composer");
-                // anyDirty skips translated titles because canEditTitle is false.
+                const homepage =
+                  !topicId &&
+                  localHomepageUrl(
+                    siteSettings.documentation_homepage,
+                    this.router,
+                    params,
+                    anchor
+                  );
+                if (homepage) {
+                  DiscourseURL.routeTo(homepage);
+                  return;
+                }
+
+                const { model, hasFormTemplate } = container.lookup("service:composer");
+                // Drafts omit form answers, and anyDirty skips translated titles.
                 if (
-                  model &&
-                  !model.canSaveDraft &&
-                  (model.anyDirty || model.titleDirty)
+                  hasFormTemplate ||
+                  (model && !model.canSaveDraft && (model.anyDirty || model.titleDirty))
                 ) {
                   const dialog = container.lookup("service:dialog");
                   const confirmed = await dialog.deleteConfirm({

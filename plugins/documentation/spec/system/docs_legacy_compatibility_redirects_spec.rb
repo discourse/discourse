@@ -70,9 +70,35 @@ RSpec.describe "Docs Category Sidebar" do
       expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
     end
 
-    it "asks before leaving an unsaved post translation" do
+    it "keeps form template answers when opening a local homepage" do
       SiteSetting.documentation_docs_legacy_enabled = true
       SiteSetting.documentation_homepage = "/about"
+      SiteSetting.enable_form_templates = true
+      form_category = Fabricate(:category, form_template_ids: [Fabricate(:form_template).id])
+      sign_in(Fabricate(:user, refresh_auto_groups: true))
+      composer = PageObjects::Components::Composer.new
+
+      topic_page.visit_topic(source_topic)
+      expect(topic_page).to have_topic_title(source_topic.title)
+      send_keys("c")
+      composer.switch_category(form_category.name)
+      composer.fill_title("Getting started with the product")
+      composer.fill_form_template_field("input", "Alex Smith")
+
+      click_link "Link to a section"
+      PageObjects::Components::Dialog.new.click_no
+      expect(page).to have_field("name", with: "Alex Smith")
+
+      click_link "Link to /docs", exact: true
+
+      expect(page).to have_current_path("/about")
+      expect(composer).to have_input_title("Getting started with the product")
+      expect(page).to have_field("name", with: "Alex Smith")
+    end
+
+    it "asks before reloading for a server-only homepage with an unsaved post translation" do
+      SiteSetting.documentation_docs_legacy_enabled = true
+      SiteSetting.documentation_homepage = "/about.json"
       SiteSetting.content_localization_supported_locales = "en|fr"
       SiteSetting.content_localization_enabled = true
       SiteSetting.post_menu += "|addTranslation"
@@ -95,7 +121,7 @@ RSpec.describe "Docs Category Sidebar" do
       fill_in "translated-topic-title", with: "Un titre traduit"
       topic_page.within_post(1) { click_link "Link to /docs", exact: true }
       dialog.click_danger
-      expect(page).to have_current_path("/about")
+      expect(page).to have_current_path("/about.json")
     end
 
     it "keeps a local homepage inside the forum subfolder" do
