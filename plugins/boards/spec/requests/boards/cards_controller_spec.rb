@@ -1309,6 +1309,46 @@ RSpec.describe Boards::Api::CardsController do
       end
     end
 
+    it "refreshes the initiating browser when a move evicts an older card from a full column" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.create_topic_allowed_groups = write_group.id
+      SiteSetting.edit_post_allowed_groups = write_group.id
+      SiteSetting.tag_topic_allowed_groups = write_group.id
+      topic.update!(tags: [urgent_tag], bumped_at: 1.day.ago)
+      older_topic = Fabricate(:topic, category:, tags: [done_tag], bumped_at: 2.days.ago)
+      col_todo.update!(tag: urgent_tag)
+      card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      Fabricate(:boards_topic_card, board:, column: col_done, topic: older_topic)
+      board.update!(category_ids: [category.id])
+      sign_in(writer)
+
+      messages =
+        MessageBus.track_publish("/boards/#{board.id}") do
+          stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+            put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+                params: {
+                  client_id: "test-client",
+                  card: {
+                    column_id: col_done.id,
+                  },
+                }
+          end
+        end
+
+      expect(response.status).to eq(200)
+      expect(col_done.cards).to contain_exactly(card)
+      expect(board.cards.where(topic: older_topic)).to be_empty
+      expect(messages).to include(
+        have_attributes(
+          data: {
+            type: "board_updated",
+            client_id: nil,
+          },
+          group_ids: include(write_group.id),
+        ),
+      )
+    end
+
     it "rejects a move that requires changing tags when the topic owner cannot tag topics" do
       SiteSetting.tagging_enabled = true
       SiteSetting.create_topic_allowed_groups = write_group.id

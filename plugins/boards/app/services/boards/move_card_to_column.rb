@@ -268,7 +268,7 @@ module Boards
 
     def prune_destination(card:, column:, source_card:)
       if source_card.blank? || source_card.column_id != card.column_id
-        TopicSync.prune_tagged_column(column)
+        TopicSync.prune_tagged_column(column, publish_update: false)
       end
     end
 

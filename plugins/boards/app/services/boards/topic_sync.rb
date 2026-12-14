@@ -40,15 +40,17 @@ module Boards
       raise Discourse::InvalidParameters.new(placement_error(column))
     end
 
-    def self.prune_tagged_column(column)
+    def self.prune_tagged_column(column, publish_update: true)
       return if column.tag_id.blank?
 
       retained_topics = retained_column_topics(listable_board_topics(column.board), column)
-      column
-        .cards
-        .where(card_type: :topic)
-        .where.not(topic_id: retained_topics.select(:id))
-        .delete_all
+      deleted =
+        column
+          .cards
+          .where(card_type: :topic)
+          .where.not(topic_id: retained_topics.select(:id))
+          .delete_all
+      publish_after_commit(column.board) if publish_update && deleted.positive?
     end
 
     def self.backfill_board(board)
@@ -115,7 +117,7 @@ module Boards
         board
           .columns
           .where(id: plan.fetch(:to_create).pluck(:column_id))
-          .each { |column| prune_tagged_column(column) }
+          .each { |column| prune_tagged_column(column, publish_update: false) }
         publish_after_commit(board)
       end
     end

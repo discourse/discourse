@@ -256,6 +256,32 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(topic.tags).to be_empty
         end
       end
+
+      context "when an editor cannot change the topic and its current category is offered second" do
+        fab!(:acting_user, :trust_level_2)
+        fab!(:current_category, :category)
+        fab!(:other_category, :category)
+        fab!(:topic) { Fabricate(:topic_with_op, category: current_category) }
+        fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+        before do
+          Fabricate(
+            :access_control_list_with_users,
+            target: board,
+            permission: "edit",
+            users: [acting_user],
+          )
+          board.update!(category_ids: [other_category.id, current_category.id])
+        end
+
+        it "moves the card without changing the topic's allowed category" do
+          expect(acting_user.guardian.can_edit?(topic)).to be(false)
+
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.category).to eq(current_category)
+        end
+      end
     end
 
     context "when the first category offered for a category-only fix requires more tags" do
@@ -659,6 +685,23 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(card.reload.column).to eq(source)
           expect(topic.reload.tags).to contain_exactly(source_tag, unrelated_tag)
           expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+
+      context "when a later repair tag fits the limit" do
+        fab!(:dependent_tag) { Fabricate(:tag, name: "a-dependent") }
+        fab!(:eligible_tag) { Fabricate(:tag, name: "b-eligible") }
+
+        before do
+          SiteSetting.max_tags_per_topic = 3
+          Fabricate(:tag_group, parent_tag_id: source_tag.id, tags: [dependent_tag])
+          board.update!(tag_ids: [dependent_tag.id, eligible_tag.id])
+        end
+
+        it "chooses the repair tag that fits after resolving the destination tags" do
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.tags).to contain_exactly(unrelated_tag, destination_tag, eligible_tag)
         end
       end
     end
