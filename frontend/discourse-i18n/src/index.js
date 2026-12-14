@@ -191,47 +191,29 @@ export class I18n {
 
   interpolate(message, options, scope) {
     options = this.prepareOptions(options);
-    let value;
 
     if (message === undefined) {
       // Throw a generic error to be caught in _translate()
       throw new Error();
     }
 
-    const placeholders = this.findPlaceholders(message);
-    if (placeholders.size === 0) {
+    if (!message) {
       return message;
     }
 
-    for (const [name, placeholderValues] of placeholders) {
-      if (typeof options[name] === "string") {
-        // The dollar sign (`$`) is a special replace pattern, and `$&` inserts
-        // the matched string. Thus dollars signs need to be escaped with the
-        // special pattern `$$`, which inserts a single `$`.
-        // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#Specifying_a_string_as_a_parameter
-        value = options[name].replace(/\$/g, "$$$$");
-      } else {
-        value = options[name];
+    return message.replace(PLACEHOLDER, (placeholder, name) => {
+      if (this.isValidNode(options, name)) {
+        return options[name];
       }
 
-      for (const placeholder of placeholderValues) {
-        if (!this.isValidNode(options, name)) {
-          value = "[missing " + placeholder + " value]";
+      const missing = "[missing " + placeholder + " value]";
 
-          if (this.testing) {
-            throw new I18nMissingInterpolationArgument(`${scope}: ${value}`);
-          }
-        }
-
-        let regex = new RegExp(
-          placeholder.replace(/\{/gm, "\\{").replace(/\}/gm, "\\}")
-        );
-
-        message = message.replace(regex, value);
+      if (this.testing) {
+        throw new I18nMissingInterpolationArgument(`${scope}: ${missing}`);
       }
-    }
 
-    return message;
+      return missing;
+    });
   }
 
   /**
