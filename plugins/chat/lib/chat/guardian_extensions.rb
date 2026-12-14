@@ -206,13 +206,19 @@ module Chat
     def can_join_chat_channel?(chat_channel, post_allowed_category_ids: nil)
       return false if anonymous?
       return false unless can_chat?
-      return true if can_access_managed_category_channel?(chat_channel)
-
       can_preview_chat_channel?(chat_channel) &&
         can_post_in_chatable?(
           chat_channel.chatable,
           post_allowed_category_ids: post_allowed_category_ids,
         )
+    end
+
+    # Read/open/follow policy. Managers of a category reach its channels without
+    # a posting permission; every mutation keeps using can_join_chat_channel?.
+    def can_access_chat_channel?(chat_channel)
+      return false if anonymous? || !can_chat?
+
+      can_access_managed_category_channel?(chat_channel) || can_join_chat_channel?(chat_channel)
     end
 
     def can_post_in_chatable?(chatable, post_allowed_category_ids: nil)

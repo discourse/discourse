@@ -185,14 +185,26 @@ RSpec.describe Chat::Channel do
     it "gives the lower tier no access" do
       grant(category, moderate)
 
-      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(guardian.can_access_chat_channel?(channel)).to eq(false)
     end
 
     it "does not grant the right to speak" do
       grant(category, manage)
 
-      expect(guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(guardian.can_access_chat_channel?(channel)).to eq(true)
       expect(guardian.can_post_in_chatable?(category)).to eq(false)
+      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(guardian.can_flag_in_chat_channel?(channel)).to eq(false)
+      expect(guardian.can_manage_chat_channel_pins?(channel)).to eq(false)
+      expect(
+        Chat::InviteUsersToChannel.call(
+          guardian:,
+          params: {
+            channel_id: channel.id,
+            user_ids: [Fabricate(:user).id],
+          },
+        ),
+      ).to fail_a_policy(:can_join_channel)
       expect(
         Chat::CreateMessage.call(
           params: {
@@ -217,7 +229,7 @@ RSpec.describe Chat::Channel do
       grant(category, manage)
       SiteSetting.chat_allowed_groups = Fabricate(:group).id
 
-      expect(guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(guardian.can_access_chat_channel?(channel)).to eq(false)
     end
   end
 

@@ -138,7 +138,7 @@ module Chat
       if @opts.key?(:can_join_chat_channel)
         data[:can_join_chat_channel] = @opts[:can_join_chat_channel]
       else
-        data[:can_join_chat_channel] = scope.can_join_chat_channel?(object)
+        data[:can_join_chat_channel] = scope.can_access_chat_channel?(object)
       end
 
       data[:can_flag] = scope.can_flag_in_chat_channel?(

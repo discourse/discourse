@@ -105,7 +105,7 @@ class Chat::Api::ChannelsController < Chat::ApiController
   end
 
   def show
-    channel = channel_from_params
+    channel = accessible_channel_from_params
     render_serialized(
       channel,
       Chat::ChannelSerializer,
@@ -116,10 +116,10 @@ class Chat::Api::ChannelsController < Chat::ApiController
   end
 
   def update
-    params_to_edit = editable_params(params, channel_from_params)
+    params_to_edit = editable_params(params, accessible_channel_from_params)
     params_to_edit.each { |k, v| params_to_edit[k] = nil if v.is_a?(String) && v.blank? }
     if ActiveRecord::Type::Boolean.new.deserialize(params_to_edit[:auto_join_users])
-      auto_join_limiter(channel_from_params).performed!
+      auto_join_limiter(accessible_channel_from_params).performed!
     end
 
     Chat::UpdateChannel.call(service_params.deep_merge(params: params_to_edit.to_unsafe_h)) do
@@ -145,15 +145,25 @@ class Chat::Api::ChannelsController < Chat::ApiController
 
   def channel_from_params
     @channel ||=
-      begin
-        channel = Chat::Channel.find(params.require(:channel_id))
-        if allow_anonymous_public_chat_access?
-          raise Discourse::NotFound if !guardian.can_preview_anonymous_public_chat_channel?(channel)
-        else
-          guardian.ensure_can_join_chat_channel!(channel)
-        end
-        channel
+      find_channel_from_params { |channel| guardian.ensure_can_join_chat_channel!(channel) }
+  end
+
+  # Read/open/follow/edit endpoints; everything else keeps the join check.
+  def accessible_channel_from_params
+    @accessible_channel ||=
+      find_channel_from_params do |channel|
+        raise Discourse::InvalidAccess if !guardian.can_access_chat_channel?(channel)
       end
+  end
+
+  def find_channel_from_params
+    channel = Chat::Channel.find(params.require(:channel_id))
+    if allow_anonymous_public_chat_access?
+      raise Discourse::NotFound if !guardian.can_preview_anonymous_public_chat_channel?(channel)
+    else
+      yield channel
+    end
+    channel
   end
 
   def membership_from_params

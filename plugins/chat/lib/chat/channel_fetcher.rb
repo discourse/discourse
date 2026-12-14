@@ -449,7 +449,7 @@ module Chat
       chat_channel = base_channel_relation.find_by_id_or_slug(channel_id_or_slug)
 
       raise Discourse::NotFound if chat_channel.blank?
-      raise Discourse::InvalidAccess if !guardian.can_join_chat_channel?(chat_channel)
+      raise Discourse::InvalidAccess if !guardian.can_access_chat_channel?(chat_channel)
 
       chat_channel
     end
