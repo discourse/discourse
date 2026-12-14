@@ -117,7 +117,9 @@ class PushNotificationPusher
   end
 
   def self.subscriptions(user)
-    user.push_subscriptions.with_unexpired_login.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
+    user.push_subscriptions.with_unexpired_login.newest_registration_first.limit(
+      MAX_SUBSCRIPTIONS_PER_USER,
+    )
   end
 
   def self.clear_subscriptions(user)
@@ -219,18 +221,16 @@ class PushNotificationPusher
     total_kept = 0
 
     stale_ids =
-      subscriptions
-        .order(id: :desc)
-        .filter_map do |subscription|
-          if !trusted?(subscription)
-            next subscription.id if untrusted_kept >= MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER
-            untrusted_kept += 1
-          end
-
-          next subscription.id if total_kept >= MAX_SUBSCRIPTIONS_PER_USER
-          total_kept += 1
-          nil
+      subscriptions.newest_registration_first.filter_map do |subscription|
+        if !trusted?(subscription)
+          next subscription.id if untrusted_kept >= MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER
+          untrusted_kept += 1
         end
+
+        next subscription.id if total_kept >= MAX_SUBSCRIPTIONS_PER_USER
+        total_kept += 1
+        nil
+      end
 
     PushSubscription.where(id: stale_ids).delete_all if stale_ids.present?
   end
@@ -281,7 +281,8 @@ class PushNotificationPusher
         subscription.error_count >= MAX_UNTRUSTED_ERRORS
       end
 
-    expired ? subscription.destroy! : subscription.save!
+    # Delivery failures must not advance the registration timestamp used for pruning.
+    expired ? subscription.destroy! : subscription.save!(touch: false)
   end
 
   def self.monotonic_now

@@ -432,6 +432,52 @@ RSpec.describe PushNotificationPusher do
         )
       end
 
+      it "keeps a device that rotated its keys when another device reaches the subscription cap" do
+        freeze_time
+        devices =
+          Fabricate.times(
+            PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER,
+            :bound_push_subscription,
+            user:,
+          )
+        refreshed = devices.first
+        freeze_time 1.minute.from_now
+        PushNotificationPusher.subscribe(
+          user,
+          { endpoint: refreshed.parsed_data["endpoint"], keys: { p256dh: "rotated", auth: "new" } },
+          "false",
+          user_auth_token_id: refreshed.user_auth_token_id,
+        )
+
+        expect(PushNotificationPusher.subscriptions(user).first).to eq(refreshed)
+
+        freeze_time 1.minute.from_now
+        subscribe("https://fcm.googleapis.com/fcm/send/new-device")
+
+        expect(user.push_subscriptions.pluck(:user_auth_token_id)).to match_array(
+          [user_auth_token_id, refreshed.user_auth_token_id] +
+            devices.drop(2).map(&:user_auth_token_id),
+        )
+      end
+
+      it "does not give a failed delivery priority over a newer registration" do
+        freeze_time
+        oldest = create_untrusted_subscription("https://push.example.org/old")
+        newer = create_untrusted_subscription("https://push.example.org/newer")
+        freeze_time 1.minute.from_now
+        WebPush.stubs(:payload_send).raises(Net::ReadTimeout.new)
+        PushNotificationPusher.push_untrusted(user, { title: "test" }, subscription_id: oldest.id)
+        expect(oldest.reload.error_count).to eq(1)
+
+        freeze_time 1.minute.from_now
+        endpoint = "https://push.example.org/newest"
+        subscribe(endpoint)
+
+        expect(
+          user.push_subscriptions.map { |row| row.parsed_data["endpoint"] },
+        ).to contain_exactly(newer.parsed_data["endpoint"], endpoint)
+      end
+
       it "keeps the newest ten subscriptions with at most two on untrusted hosts" do
         trusted = Array.new(10) { |index| "https://fcm.googleapis.com/fcm/send/#{index}" }
         untrusted = Array.new(3) { |index| "https://push.attacker.test/#{index}" }
