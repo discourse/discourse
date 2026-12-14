@@ -200,7 +200,7 @@ class AiAgent < ActiveRecord::Base
       agent_cache[key] ||= AiAgent
         .where(enabled: true)
         .joins(:user)
-        .includes(:user)
+        .includes(user: :bot_role_grants)
         .filter_map do |agent|
           next if agent.external_bot? && !agent.interactive_speaker?
           {
@@ -518,7 +518,11 @@ class AiAgent < ActiveRecord::Base
   end
 
   def interactive_speaker?
-    user&.active? && user.interactive_bot? && !user.staff?
+    return false if !user&.active? || !user.interactive_bot?
+    return true if !user.staff?
+    return false if !external_bot? || new_record? || will_save_change_to_user_id?
+
+    BotRoleGrant.manages_all_staff_roles?(user)
   end
 
   def needs_user?
@@ -761,7 +765,8 @@ class AiAgent < ActiveRecord::Base
   def external_bot_configuration
     if new_record? || will_save_change_to_user_id? || (enabled? && will_save_change_to_enabled?)
       if !interactive_speaker?
-        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.interactive_bot_required"))
+        message = new_record? ? :interactive_bot_required : :connected_bot_required
+        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.#{message}"))
       elsif LlmModel.exists?(user_id:)
         errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_already_connected"))
       else

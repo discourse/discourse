@@ -947,6 +947,10 @@ class Plugin::Instance
     seed_data[key] = value
   end
 
+  def register_bot_role_return_destination(name, &resolver)
+    DiscoursePluginRegistry.register_bot_role_return_destination([name.to_s, resolver], self)
+  end
+
   # The callback receives the first admin after moderation has been granted.
   def register_first_admin_bootstrap(&block)
     DiscoursePluginRegistry.register_first_admin_bootstrap(block, self)
