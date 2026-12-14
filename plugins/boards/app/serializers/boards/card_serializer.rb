@@ -55,19 +55,13 @@ module Boards
       object.attachments.map do |upload|
         url = "#{object.relative_url}/attachments/#{upload.id}"
         inline_image = FileHelper.is_inline_image?(upload.original_filename)
-        heif = FileHelper.heif_extension?(upload.extension)
         {
           id: upload.id,
           original_filename: upload.original_filename,
           human_filesize: upload.human_filesize,
-          image: inline_image || heif,
+          image: inline_image,
           url:,
-          preview_url:
-            if inline_image
-              url
-            elsif heif
-              "#{url}?preview=1"
-            end,
+          preview_url: inline_image ? url : nil,
         }
       end
     end

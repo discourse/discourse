@@ -29,8 +29,6 @@ module Boards
           upload = card.attachments.find_by(id: params[:upload_id])
           raise Discourse::NotFound if upload.blank?
 
-          return redirect_to_attachment_preview(upload) if params[:preview] == "1"
-
           force_download = !FileHelper.is_inline_image?(upload.original_filename)
           expires_now
 
@@ -250,29 +248,6 @@ module Boards
       end
 
       private
-
-      def redirect_to_attachment_preview(upload)
-        raise Discourse::NotFound unless FileHelper.heif_extension?(upload.extension)
-
-        expires_now
-        hijack do
-          thumbnail = OptimizedImage.create_for(upload, 120, 120, format: "jpg")
-          if thumbnail&.url.blank?
-            head :not_found
-          else
-            url =
-              if upload.secure?
-                Discourse.store.signed_url_for_path(
-                  thumbnail.url,
-                  include_content_disposition: false,
-                )
-              else
-                Discourse.store.cdn_url(thumbnail.url)
-              end
-            redirect_to url, allow_other_host: true
-          end
-        end
-      end
 
       def with_visible_card
         Boards::FetchCard.call(service_params.deep_merge(params: { card_id: params[:id] })) do

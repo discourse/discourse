@@ -398,7 +398,7 @@ describe "Boards Board Viewer" do
       board_viewer.click_floater_card("Task with attachments")
       expect(board_viewer).to have_card_attachment("image.png", image: true)
       expect(board_viewer).to have_card_attachment("utf-8.txt")
-      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: true)
+      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: false)
     end
 
     it "lets the user preview card attachments before publishing the topic" do

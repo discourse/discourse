@@ -125,6 +125,16 @@ RSpec.describe Boards::Api::CardsController do
       expect(response).to redirect_to(upload.short_path)
     end
 
+    it "lets a board reader download an HEIC attachment" do
+      heic = Fabricate(:upload, original_filename: "photo.heic", extension: "heic")
+      Fabricate(:upload_reference, target: card, upload: heic)
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}/attachments/#{heic.id}"
+
+      expect(response).to redirect_to("#{heic.short_path}?dl=1")
+    end
+
     it "denies access to a user without board read permission" do
       sign_in(outsider)
 

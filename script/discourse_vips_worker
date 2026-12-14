@@ -334,9 +334,7 @@ class DiscourseVipsWorker
         allowed = loaders.values
         if !input_format.empty?
           loader =
-            loaders
-              .merge("heic" => "VipsForeignLoadHeif", "heif" => "VipsForeignLoadHeif")
-              .fetch(input_format.downcase) { raise ArgumentError, "unsupported input format" }
+            loaders.fetch(input_format.downcase) { raise ArgumentError, "unsupported input format" }
           allowed = [loader]
         end
         block_loaders(allowed: allowed)

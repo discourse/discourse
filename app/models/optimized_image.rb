@@ -41,8 +41,7 @@ class OptimizedImage < ActiveRecord::Base
     # no extension so try to guess it
     upload.fix_image_extension if !upload.extension
 
-    if !upload.extension.match?(SUPPORTED_EXTENSIONS) &&
-         !(opts[:format] == "jpg" && FileHelper.heif_extension?(upload.extension))
+    if !upload.extension.match?(SUPPORTED_EXTENSIONS)
       if opts[:raise_on_error]
         raise InvalidAccess
       else
@@ -198,9 +197,7 @@ class OptimizedImage < ActiveRecord::Base
       extension = File.extname(opts[:filename] || ext_path || path)[1..-1]
     end
 
-    heif_source =
-      opts[:format] == "jpg" && path != ext_path && FileHelper.heif_extension?(extension)
-    if !heif_source && !SUPPORTED_EXTENSIONS.match?(extension)
+    if !extension || !extension.match?(SUPPORTED_EXTENSIONS)
       raise Discourse::InvalidAccess.new("Unsupported extension: #{extension}")
     end
     extension

@@ -30,10 +30,6 @@ class FileHelper
     filename.match?(inline_images_regexp)
   end
 
-  def self.heif_extension?(extension)
-    /\Ahei[cf]\z/i.match?(extension)
-  end
-
   def self.is_svg?(filename)
     filename.match?(/\.svg\z/i)
   end
