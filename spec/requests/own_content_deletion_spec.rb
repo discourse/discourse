@@ -21,6 +21,44 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
   end
 
+  it "preserves delayed topic deletion when the per-minute deletion limit is zero" do
+    SiteSetting.max_post_deletions_per_minute = 0
+    SiteSetting.max_post_deletions_per_day = 100
+
+    first_post = create_post(user: author)
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/t/#{first_post.topic_id}.json"
+
+    aggregate_failures do
+      expect(response.status).to eq(200)
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post).to be_user_deleted
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(first_post.topic.reload).not_to be_trashed
+    end
+  end
+
+  it "preserves delayed topic deletion when the daily deletion limit is zero" do
+    SiteSetting.max_post_deletions_per_minute = 10
+    SiteSetting.max_post_deletions_per_day = 0
+
+    first_post = create_post(user: author)
+    sign_in(author)
+    RateLimiter.enable
+
+    delete "/t/#{first_post.topic_id}.json"
+
+    aggregate_failures do
+      expect(response.status).to eq(200)
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post).to be_user_deleted
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(first_post.topic.reload).not_to be_trashed
+    end
+  end
+
   it "enforces the per-minute deletion limit during immediate topic withdrawal" do
     SiteSetting.max_post_deletions_per_minute = 2
     SiteSetting.max_post_deletions_per_day = 100

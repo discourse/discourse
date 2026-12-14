@@ -434,6 +434,10 @@ class PostDestroyer
     return false unless @user.id == @post.user_id && guardian.in_own_content_deletion_group?
     return false unless guardian.can_delete_post_or_topic?(@post)
 
+    # Preserve ordinary delayed topic deletion when immediate withdrawal is disabled.
+    return false if SiteSetting.max_post_deletions_per_minute < 1
+    return false if SiteSetting.max_post_deletions_per_day < 1
+
     # Preserve the published page and its URL during reversible author deletion.
     return false if @post.is_first_post? && @topic&.published_page
 
