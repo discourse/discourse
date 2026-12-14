@@ -1597,7 +1597,7 @@ export default class Nested extends Component {
           @outletArgs={{lazyHash model=@topic}}
         />
 
-        {{#if (and (not this.isMobileFocused) (not this.showDesktopMinimap))}}
+        {{#unless this.isMobileFocused}}
           <NestedFloatingActions
             @minimapLabel={{this.minimapPositionLabel}}
             @onOpenMinimap={{this.openMinimapDrawer}}
@@ -1605,7 +1605,7 @@ export default class Nested extends Component {
             @showMinimapTrigger={{this.showMobileMinimapTrigger}}
             @topic={{@topic}}
           />
-        {{/if}}
+        {{/unless}}
 
         {{#if (and (not this.isMobileFocused) (not @hasMoreRoots))}}
           <PluginOutlet
@@ -1646,7 +1646,6 @@ export default class Nested extends Component {
           @onJumpToPost={{this.jumpToMinimapPost}}
           @onPositionChange={{this.updateMinimapPositionLabel}}
           @pinnedPostIds={{@pinnedPostIds}}
-          @replyAction={{fn @replyToPost @opPost 0}}
           @rootNodes={{@rootNodes}}
           @topic={{@topic}}
           @totalRootCount={{@totalRootCount}}

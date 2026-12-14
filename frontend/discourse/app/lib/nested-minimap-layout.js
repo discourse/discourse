@@ -1,13 +1,14 @@
-const MAX_VISUAL_DEPTH = 5;
-const TRACK_PADDING_X = 8;
+const MAX_VISUAL_DEPTH = 4;
+const TRACK_PADDING_X = 4;
 const TRACK_PADDING_Y = 8;
-const INDICATOR_GUTTER = 12;
-const INDENT_STEP_PX = 9;
-const ROOT_BAR_HEIGHT = 5;
-const CHILD_BAR_HEIGHT = 3.5;
-const COLLAPSED_BAR_HEIGHT = 3;
-const ROW_GAP_PX = 3;
-const ROOT_GAP_PX = 7;
+const INDENT_STEP_PX = 6;
+const ROOT_BAR_HEIGHT = 2;
+const CHILD_BAR_HEIGHT = 1.5;
+const COLLAPSED_BAR_HEIGHT = 1.5;
+const ROW_GAP_PX = 5;
+const ROOT_GAP_PX = 10;
+
+const BASE_WIDTH_BY_DEPTH = [18, 13, 11, 9, 8];
 
 const excerptCache = new WeakMap();
 
@@ -20,7 +21,7 @@ export function estimateMinimapPostHeight(post) {
  * Extracts a clean plain-text excerpt for a post, stripping leading blockquotes
  * so hover previews show the commenter's own words.
  */
-export function extractPostExcerpt(post, maxLength = 120) {
+export function extractPostExcerpt(post, maxLength = 140) {
   if (!post) {
     return "";
   }
@@ -64,22 +65,25 @@ export function extractPostExcerpt(post, maxLength = 120) {
   return text;
 }
 
-function computeBarWidth(post, availableWidth, isRoot, isCollapsed) {
-  const minWidth = Math.max(18, Math.round(availableWidth * 0.34));
+function computeTickWidth(post, visualDepth, maxWidth, isCollapsed) {
+  const base =
+    BASE_WIDTH_BY_DEPTH[
+      Math.min(visualDepth, BASE_WIDTH_BY_DEPTH.length - 1)
+    ] || 8;
   if (isCollapsed) {
-    return Math.round(availableWidth * 0.52);
+    return Math.min(maxWidth, Math.max(8, base - 2));
   }
 
+  // Keep ticks calm and rhythmic, adding only a subtle length cue for longer posts.
   const len = post?.cooked?.length || 0;
-  // Logarithmic curve: short 40-char replies ~48%, long 1500-char essays ~96%.
-  const ratio = Math.min(1, Math.log1p(len) / Math.log1p(1800));
-  const baseMin = isRoot ? 0.5 : 0.38;
-  const scaled = availableWidth * (baseMin + (0.98 - baseMin) * ratio);
-  return Math.max(minWidth, Math.min(availableWidth, Math.round(scaled)));
+  const nuance = Math.round(
+    Math.min(1, Math.log1p(len) / Math.log1p(1600)) * 4
+  );
+  return Math.min(maxWidth, base + nuance);
 }
 
 /**
- * Builds the 2D structural silhouette for the nested replies tree minimap.
+ * Builds the 2D structural hairline layout for the nested replies tree scroller.
  * Pure, deterministic, and cycle-safe.
  */
 export function buildMinimapLayout({
@@ -91,7 +95,7 @@ export function buildMinimapLayout({
   pinnedPostIds = [],
   currentUserId = null,
   maxDepth = null,
-  trackWidth = 144,
+  trackWidth = 76,
 } = {}) {
   const items = [];
   const rootBands = [];
@@ -106,9 +110,9 @@ export function buildMinimapLayout({
   let hasPinned = false;
   let hasUnread = false;
 
-  const usableRight = Math.max(
-    TRACK_PADDING_X + 36,
-    trackWidth - TRACK_PADDING_X - INDICATOR_GUTTER
+  const maxBarRight = Math.max(
+    TRACK_PADDING_X + 24,
+    trackWidth - TRACK_PADDING_X
   );
 
   const resolveChildren = (node) => {
@@ -176,13 +180,18 @@ export function buildMinimapLayout({
     const isRoot = depth === 0;
     const visualDepth = Math.min(depth, MAX_VISUAL_DEPTH);
     const x = TRACK_PADDING_X + visualDepth * INDENT_STEP_PX;
-    const availableWidth = Math.max(20, usableRight - x);
+    const availableWidth = Math.max(10, maxBarRight - x);
     const height = isCollapsed
       ? COLLAPSED_BAR_HEIGHT
       : isRoot
         ? ROOT_BAR_HEIGHT
         : CHILD_BAR_HEIGHT;
-    const width = computeBarWidth(post, availableWidth, isRoot, isCollapsed);
+    const width = computeTickWidth(
+      post,
+      visualDepth,
+      availableWidth,
+      isCollapsed
+    );
 
     const totalDescendants =
       post.total_descendant_count || post.direct_reply_count || 0;
@@ -296,15 +305,11 @@ export function buildMinimapLayout({
         yStart,
         yEnd,
         bandHeight: Math.max(0, yEnd - yStart),
-        spineX: TRACK_PADDING_X + 2,
-        spineYStart: bandYStart + ROOT_BAR_HEIGHT,
-        spineYEnd: lastItem.y + lastItem.height / 2,
         hasChildren: bandEndIndex > bandStartIndex,
       });
     }
   }
 
-  // Normalize cumulative document weights to 0..1 for smooth scrubbing fallback.
   if (totalWeight > 0) {
     for (const item of items) {
       item.normStart = item.cumWeightStart / totalWeight;
@@ -329,7 +334,7 @@ export function buildMinimapLayout({
     totalWeight,
     rootCount: rootBands.length,
     trackWidth,
-    indicatorX: trackWidth - TRACK_PADDING_X - 3,
+    maxBarRight,
     hasOP,
     hasPinned,
     hasUnread,

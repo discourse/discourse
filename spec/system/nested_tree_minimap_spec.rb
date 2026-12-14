@@ -61,21 +61,9 @@ RSpec.describe "Nested view structural tree minimap" do
     )
     expect(page).to have_css(".nested-minimap__bar.--op[data-minimap-post='#{child1.post_number}']")
 
-    # At the top with a short OP, all 4 replies are in view and the lens must
-    # span from the first visible bar through the last visible bar.
-    expect(
-      try_until_success do
-        lens_covers_all = page.evaluate_script(<<~JS)
-          (() => {
-            const lens = document.querySelector(".nested-minimap__lens").getBoundingClientRect();
-            const first = document.querySelector('.nested-minimap__bar[data-minimap-post="#{root1.post_number}"]').getBoundingClientRect();
-            const last = document.querySelector('.nested-minimap__bar[data-minimap-post="#{root2.post_number}"]').getBoundingClientRect();
-            return lens.top <= first.top + 1 && lens.bottom >= last.bottom - 1;
-          })()
-        JS
-        expect(lens_covers_all).to eq(true)
-      end,
-    ).to be_truthy
+    # At the top with a short OP, all 4 replies are in view and every visible
+    # hairline tick should illuminate with `--in-viewport`.
+    expect(page).to have_css(".nested-minimap__bar.--in-viewport", count: 4)
 
     # Hovering over a bar shows the preview tooltip with author and excerpt.
     page.execute_script(<<~JS)

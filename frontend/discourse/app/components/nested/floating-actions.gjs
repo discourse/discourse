@@ -43,11 +43,10 @@ export default class NestedFloatingActions extends Component {
     <div
       class={{dConcatClass
         "nested-view__floating-actions"
-        (if @inline "--inline")
         (if this.composer.visible "--hidden")
       }}
     >
-      {{#if (and @showMinimapTrigger (not @inline))}}
+      {{#if @showMinimapTrigger}}
         <button
           aria-label={{i18n "nested_replies.minimap.open_drawer"}}
           class="btn btn-default nested-view__minimap-trigger"

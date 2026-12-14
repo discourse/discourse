@@ -88,6 +88,11 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
 
     const viewport = document.querySelector(".nested-minimap__viewport");
     const rect = viewport.getBoundingClientRect();
+    const restWidth = Number(
+      document
+        .querySelector('.nested-minimap__bar[data-minimap-post="2"]')
+        .getAttribute("width")
+    );
     await triggerEvent(viewport, "pointermove", { clientY: rect.top + 10 });
 
     assert.dom(".nested-minimap-tooltip").exists();
@@ -95,6 +100,14 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
     assert
       .dom(".nested-minimap-tooltip__excerpt")
       .includesText("First root thread about minimap geometry.");
+    assert.true(
+      Number(
+        document
+          .querySelector('.nested-minimap__bar[data-minimap-post="2"]')
+          .getAttribute("width")
+      ) > restWidth,
+      "hovered tick elongates with the magnification wave"
+    );
 
     await click('.nested-minimap__step-btn[title="Next thread"]');
     assert.deepEqual(

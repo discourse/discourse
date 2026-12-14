@@ -14,14 +14,16 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dPointerDrag from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { i18n } from "discourse-i18n";
-import NestedFloatingActions from "./floating-actions.gjs";
 
-const DESKTOP_TRACK_WIDTH = 148;
-const DRAWER_TRACK_WIDTH = 140;
-const MIN_TRACK_HEIGHT = 84;
-const MAX_DESKTOP_TRACK_HEIGHT = 320;
+const DESKTOP_TRACK_WIDTH = 76;
+const DRAWER_TRACK_WIDTH = 84;
+const MIN_TRACK_HEIGHT = 64;
+const MAX_DESKTOP_TRACK_HEIGHT = 360;
 const MAX_DRAWER_TRACK_HEIGHT = 280;
-const MIN_LENS_HEIGHT = 12;
+const WAVE_RADIUS = 2;
+const WAVE_MAX_BOOST_PX = 18;
+const VIEWPORT_BOOST_PX = 5;
+
 const VISIBLE_POST_CONTENT_SELECTOR = [
   ".nested-view__roots .nested-post:not(.nested-post--cloaked) > .nested-post__main > .nested-post__article[data-post-number]:not([hidden])",
   ".nested-view__roots .nested-post:not(.nested-post--cloaked) > .nested-post__main > .nested-post__collapsed-bar[data-post-number]",
@@ -35,78 +37,47 @@ function prefersReducedMotion() {
   );
 }
 
-const MinimapSvg = <template>
+function setsEqual(a, b) {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const val of a) {
+    if (!b.has(val)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const MinimapTicks = <template>
   <svg
     aria-hidden="true"
     class="nested-minimap__svg"
-    height={{@layout.contentHeight}}
+    height={{@contentHeight}}
     viewBox={{@viewBox}}
     width={{@trackWidth}}
   >
-    {{#each @layout.rootBands as |band|}}
-      {{#if
-        (or
-          (eq band.rootIndex @hoveredRootIndex)
-          (eq band.rootIndex @activeRootIndex)
-        )
-      }}
-        <rect
-          class={{dConcatClass
-            "nested-minimap__root-band"
-            (if (eq band.rootIndex @hoveredRootIndex) "--hovered")
-          }}
-          height={{band.bandHeight}}
-          rx="3"
-          width={{@trackWidth}}
-          x="0"
-          y={{band.yStart}}
-        />
-      {{/if}}
-      {{#if band.hasChildren}}
-        <line
-          class="nested-minimap__spine"
-          x1={{band.spineX}}
-          x2={{band.spineX}}
-          y1={{band.spineYStart}}
-          y2={{band.spineYEnd}}
-        />
-      {{/if}}
-    {{/each}}
-
-    {{#each @layout.items as |item|}}
+    {{#each @items as |item|}}
       <rect
         class={{dConcatClass
           "nested-minimap__bar"
           (if item.isRoot "--root" "--child")
           (if item.isOP "--op")
           (if item.isPinned "--pinned")
+          (if item.isUnread "--unread")
           (if item.isCollapsed "--collapsed")
-          (if (gt item.hiddenReplies 0) "--has-hidden")
-          (if (eq item.postNumber @activePostNumber) "--active")
-          (if (eq item.postNumber @hoveredPostNumber) "--hovered")
+          (if item.isInViewport "--in-viewport")
+          (if item.isActive "--active")
+          (if item.isHovered "--hovered")
+          (if item.isWaveNeighbor "--wave")
         }}
         data-minimap-post={{item.postNumber}}
-        height={{item.height}}
-        rx={{if item.isRoot "2" "1.5"}}
-        width={{item.width}}
+        height={{item.renderHeight}}
+        rx={{item.renderRadius}}
+        width={{item.renderWidth}}
         x={{item.x}}
-        y={{item.y}}
+        y={{item.renderY}}
       />
-      {{#if item.isOP}}
-        <circle
-          class="nested-minimap__dot --op"
-          cx={{@layout.indicatorX}}
-          cy={{item.centerY}}
-          r="2.4"
-        />
-      {{else if item.isUnread}}
-        <circle
-          class="nested-minimap__dot --unread"
-          cx={{@layout.indicatorX}}
-          cy={{item.centerY}}
-          r="2.2"
-        />
-      {{/if}}
     {{/each}}
   </svg>
 </template>;
@@ -124,6 +95,7 @@ export default class NestedTreeMinimap extends Component {
   @tracked hoveredItem = null;
   @tracked dragging = false;
   @tracked maxDesktopTrackHeight = MAX_DESKTOP_TRACK_HEIGHT;
+  @tracked inViewportPostNumbers = new Set();
 
   setupViewport = modifier((element) => {
     this.#viewportEl = element;
@@ -137,6 +109,7 @@ export default class NestedTreeMinimap extends Component {
       this.#rootsResizeObserver = null;
     };
   });
+
   setupMapGroup = modifier((element) => {
     this.#mapGroupEl = element;
     this.#applyPanOffset();
@@ -146,15 +119,7 @@ export default class NestedTreeMinimap extends Component {
       }
     };
   });
-  setupLens = modifier((element) => {
-    this.#lensEl = element;
-    this.#scheduleViewportSync();
-    return () => {
-      if (this.#lensEl === element) {
-        this.#lensEl = null;
-      }
-    };
-  });
+
   setupTooltip = modifier((element) => {
     this.#tooltipEl = element;
     this.#applyTooltipPosition();
@@ -164,13 +129,12 @@ export default class NestedTreeMinimap extends Component {
       }
     };
   });
+
   #viewportEl = null;
   #mapGroupEl = null;
-  #lensEl = null;
   #tooltipEl = null;
   #scrollFrame = null;
   #rootsResizeObserver = null;
-
   #treeChangeFrame = null;
   #contentOffsetY = 0;
   #tooltipY = 0;
@@ -241,7 +205,6 @@ export default class NestedTreeMinimap extends Component {
 
   @cached
   get layout() {
-    // Establish reactive dependency on tree mutations (collapse/expand/load children).
     void this.treeVersion;
     return buildMinimapLayout({
       rootNodes: this.args.rootNodes || [],
@@ -253,6 +216,54 @@ export default class NestedTreeMinimap extends Component {
       currentUserId: this.currentUser?.id ?? null,
       maxDepth: this.siteSettings.nested_replies_max_depth,
       trackWidth: this.trackWidth,
+    });
+  }
+
+  @cached
+  get renderedItems() {
+    const items = this.layout.items;
+    const hoveredIdx = this.hoveredItem?.index ?? null;
+    const inView = this.inViewportPostNumbers;
+    const activePostNumber = this.atOp ? null : this.activeItem?.postNumber;
+    const maxBarRight = this.layout.maxBarRight;
+
+    return items.map((item, idx) => {
+      const isInViewport = inView.has(item.postNumber);
+      const isActive = item.postNumber === activePostNumber;
+      const isHovered = idx === hoveredIdx;
+
+      let wave = 0;
+      if (hoveredIdx !== null) {
+        const dist = Math.abs(idx - hoveredIdx);
+        if (dist <= WAVE_RADIUS) {
+          wave = Math.cos((dist / (WAVE_RADIUS + 1)) * (Math.PI / 2)) ** 1.6;
+        }
+      }
+
+      const viewportBoost = isInViewport ? VIEWPORT_BOOST_PX : 0;
+      const waveBoost = wave > 0 ? Math.round(wave * WAVE_MAX_BOOST_PX) : 0;
+      const renderWidth = Math.min(
+        maxBarRight - item.x,
+        item.width + Math.max(viewportBoost, waveBoost)
+      );
+      const renderHeight = isHovered
+        ? item.height + 0.75
+        : isInViewport || wave > 0.45
+          ? item.height + 0.35
+          : item.height;
+      const renderY = item.centerY - renderHeight / 2;
+
+      return {
+        ...item,
+        renderWidth,
+        renderHeight,
+        renderY,
+        renderRadius: renderHeight / 2,
+        isInViewport,
+        isActive,
+        isHovered,
+        isWaveNeighbor: !isHovered && wave > 0.15,
+      };
     });
   }
 
@@ -349,7 +360,7 @@ export default class NestedTreeMinimap extends Component {
   get previewExcerpt() {
     return extractPostExcerpt(
       this.previewItem?.post,
-      this.isDrawer ? 160 : 110
+      this.isDrawer ? 160 : 135
     );
   }
 
@@ -392,14 +403,6 @@ export default class NestedTreeMinimap extends Component {
       return null;
     }
     return i18n("nested_replies.minimap.hidden_replies", { count });
-  }
-
-  get hoveredRootIndex() {
-    return this.hoveredItem?.rootIndex ?? null;
-  }
-
-  get activeRootIndex() {
-    return this.atOp ? null : (this.activeItem?.rootIndex ?? null);
   }
 
   get canStepPrev() {
@@ -558,7 +561,7 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
 
-    this.#positionLensAroundItem(item);
+    this.#panAroundItem(item);
 
     if (!this.isDrawer) {
       this.#scrollPageToItem(item, { instant: true });
@@ -647,7 +650,7 @@ export default class NestedTreeMinimap extends Component {
     const composerHeight = this.composer.visible
       ? document.getElementById("reply-control")?.offsetHeight || 0
       : 0;
-    const available = window.innerHeight - headerHeight - composerHeight - 230;
+    const available = window.innerHeight - headerHeight - composerHeight - 160;
     this.maxDesktopTrackHeight = Math.max(
       MIN_TRACK_HEIGHT,
       Math.min(MAX_DESKTOP_TRACK_HEIGHT, available)
@@ -673,8 +676,8 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
     const clamped = Math.max(
-      0,
-      Math.min(Math.max(0, this.trackHeight - 64), this.#tooltipY - 24)
+      -8,
+      Math.min(Math.max(0, this.trackHeight - 72), this.#tooltipY - 28)
     );
     this.#tooltipEl.style.transform = `translateY(${clamped}px)`;
   }
@@ -683,35 +686,30 @@ export default class NestedTreeMinimap extends Component {
     if (this.#mapGroupEl) {
       this.#mapGroupEl.style.transform = `translateY(${-this.#contentOffsetY}px)`;
     }
+    if (this.#viewportEl) {
+      const maxOffset = Math.max(
+        0,
+        this.layout.contentHeight - this.trackHeight
+      );
+      this.#viewportEl.classList.toggle(
+        "--fade-top",
+        maxOffset > 0 && this.#contentOffsetY > 2
+      );
+      this.#viewportEl.classList.toggle(
+        "--fade-bottom",
+        maxOffset > 0 && this.#contentOffsetY < maxOffset - 2
+      );
+    }
   }
 
-  #positionLensAroundItem(item) {
-    if (!this.#lensEl) {
-      return;
-    }
+  #panAroundItem(item) {
     const contentHeight = this.layout.contentHeight;
     const trackHeight = this.trackHeight;
-    const lensHeight = Math.min(
-      trackHeight,
-      Math.max(MIN_LENS_HEIGHT, Math.round(trackHeight * 0.18))
-    );
     const maxOffset = Math.max(0, contentHeight - trackHeight);
     const centerProgress =
       contentHeight > 0 ? item.y / Math.max(1, contentHeight) : 0;
-
     this.#contentOffsetY = maxOffset * Math.max(0, Math.min(1, centerProgress));
     this.#applyPanOffset();
-
-    const lensTop = Math.max(
-      0,
-      Math.min(
-        trackHeight - lensHeight,
-        item.y - lensHeight / 2 - this.#contentOffsetY
-      )
-    );
-    this.#lensEl.style.opacity = "1";
-    this.#lensEl.style.transform = `translateY(${lensTop}px)`;
-    this.#lensEl.style.height = `${lensHeight}px`;
   }
 
   #observeRootsResize() {
@@ -795,14 +793,12 @@ export default class NestedTreeMinimap extends Component {
     const viewingOp =
       rootsRect && rootsRect.top > anchorY + 48 && window.scrollY < 260;
 
+    const nextVisible = new Set();
     let minIdx = Infinity;
     let maxIdx = -1;
     let anchorItem = null;
     let bestAnchorDistance = Infinity;
 
-    // Measure each uncloaked post's OWN content element (article, collapsed bar,
-    // or placeholder) rather than the outer `.nested-post` wrapper, which also
-    // encloses all of a post's descendants.
     const ownElements = document.querySelectorAll(
       VISIBLE_POST_CONTENT_SELECTOR
     );
@@ -822,6 +818,7 @@ export default class NestedTreeMinimap extends Component {
         continue;
       }
 
+      nextVisible.add(postNumber);
       if (idx < minIdx) {
         minIdx = idx;
       }
@@ -839,9 +836,6 @@ export default class NestedTreeMinimap extends Component {
       }
     }
 
-    // Fallback to scroll ratio only if `.nested-view__roots` is actually in view
-    // (e.g. during a fast jump before cloaked nodes uncloak). Do not fabricate a
-    // selection when a tall OP covers the entire viewport above the roots.
     const rootsInViewport =
       rootsRect &&
       rootsRect.height > 0 &&
@@ -859,13 +853,18 @@ export default class NestedTreeMinimap extends Component {
       );
       const startItem = findMinimapItemAtY(items, ratioTop * contentHeight);
       const endItem = findMinimapItemAtY(items, ratioBottom * contentHeight);
-      if (startItem) {
+      if (startItem && endItem) {
         minIdx = startItem.index;
-        anchorItem = startItem;
-      }
-      if (endItem) {
         maxIdx = endItem.index;
+        anchorItem = startItem;
+        for (let i = minIdx; i <= maxIdx; i++) {
+          nextVisible.add(items[i].postNumber);
+        }
       }
+    }
+
+    if (!setsEqual(this.inViewportPostNumbers, nextVisible)) {
+      this.inViewportPostNumbers = nextVisible;
     }
 
     if (viewingOp) {
@@ -890,44 +889,20 @@ export default class NestedTreeMinimap extends Component {
       this.args.onPositionChange?.(nextLabel);
     }
 
-    const hasVisibleRange = minIdx <= maxIdx && items[minIdx] && items[maxIdx];
-
-    if (!hasVisibleRange) {
-      this.#contentOffsetY = 0;
-      this.#applyPanOffset();
-      if (this.#lensEl) {
-        this.#lensEl.style.opacity = "0";
-      }
-      return;
-    }
-
-    const first = items[minIdx];
-    const last = items[maxIdx];
-    const rawTop = Math.max(0, first.y - 3);
-    const rawBottom = Math.min(contentHeight, last.y + last.height + 3);
-    const rawHeight = Math.max(MIN_LENS_HEIGHT, rawBottom - rawTop);
-
-    const lensHeight = Math.min(trackHeight, rawHeight);
     const maxOffset = Math.max(0, contentHeight - trackHeight);
-    if (maxOffset > 0) {
-      const denom = Math.max(1, contentHeight - lensHeight);
-      const progress = Math.max(0, Math.min(1, rawTop / denom));
-      this.#contentOffsetY = progress * maxOffset;
+    if (maxOffset > 0 && minIdx <= maxIdx && items[minIdx] && items[maxIdx]) {
+      const first = items[minIdx];
+      const last = items[maxIdx];
+      const midY = (first.y + last.y + last.height) / 2;
+      const desiredOffset = midY - trackHeight / 2;
+      this.#contentOffsetY = Math.max(0, Math.min(maxOffset, desiredOffset));
+    } else if (minIdx === Infinity) {
+      this.#contentOffsetY = 0;
     } else {
       this.#contentOffsetY = 0;
     }
 
     this.#applyPanOffset();
-
-    if (this.#lensEl) {
-      const lensTop = Math.max(
-        0,
-        Math.min(trackHeight - lensHeight, rawTop - this.#contentOffsetY)
-      );
-      this.#lensEl.style.opacity = "1";
-      this.#lensEl.style.transform = `translateY(${lensTop}px)`;
-      this.#lensEl.style.height = `${lensHeight}px`;
-    }
   }
 
   <template>
@@ -1057,21 +1032,13 @@ export default class NestedTreeMinimap extends Component {
                   }}
                 >
                   <div class="nested-minimap__pan" {{this.setupMapGroup}}>
-                    <MinimapSvg
-                      @activePostNumber={{this.activeItem.postNumber}}
-                      @activeRootIndex={{this.activeRootIndex}}
-                      @hoveredPostNumber={{this.hoveredItem.postNumber}}
-                      @hoveredRootIndex={{this.hoveredRootIndex}}
-                      @layout={{this.layout}}
+                    <MinimapTicks
+                      @contentHeight={{this.layout.contentHeight}}
+                      @items={{this.renderedItems}}
                       @trackWidth={{this.trackWidth}}
                       @viewBox={{this.svgViewBox}}
                     />
                   </div>
-                  <div
-                    aria-hidden="true"
-                    class="nested-minimap__lens"
-                    {{this.setupLens}}
-                  ></div>
                 </div>
 
                 {{#if @hasMoreRoots}}
@@ -1102,13 +1069,8 @@ export default class NestedTreeMinimap extends Component {
             type="button"
             {{on "click" this.jumpToOp}}
           >
-            {{dIcon "angles-up"}}
-            <span>{{i18n "nested_replies.minimap.op"}}</span>
+            {{this.positionLabel}}
           </button>
-
-          <div class="nested-minimap-rail__status">
-            <span class="nested-minimap__counter">{{this.positionLabel}}</span>
-          </div>
         </div>
 
         <div class="nested-minimap__stage">
@@ -1139,22 +1101,13 @@ export default class NestedTreeMinimap extends Component {
             }}
           >
             <div class="nested-minimap__pan" {{this.setupMapGroup}}>
-              <MinimapSvg
-                @activePostNumber={{this.activeItem.postNumber}}
-                @activeRootIndex={{this.activeRootIndex}}
-                @hoveredPostNumber={{this.hoveredItem.postNumber}}
-                @hoveredRootIndex={{this.hoveredRootIndex}}
-                @layout={{this.layout}}
+              <MinimapTicks
+                @contentHeight={{this.layout.contentHeight}}
+                @items={{this.renderedItems}}
                 @trackWidth={{this.trackWidth}}
                 @viewBox={{this.svgViewBox}}
               />
             </div>
-
-            <div
-              aria-hidden="true"
-              class="nested-minimap__lens"
-              {{this.setupLens}}
-            ></div>
           </div>
 
           {{#if this.hoveredItem}}
@@ -1182,10 +1135,10 @@ export default class NestedTreeMinimap extends Component {
                       "nested_replies.minimap.collapsed"
                     }}</span>
                 {{/if}}
+                <span
+                  class="nested-minimap-tooltip__location"
+                >{{this.previewLocationLabel}}</span>
               </div>
-              <div
-                class="nested-minimap-tooltip__location"
-              >{{this.previewLocationLabel}}</div>
               {{#if this.previewExcerpt}}
                 <p
                   class="nested-minimap-tooltip__excerpt"
@@ -1216,22 +1169,22 @@ export default class NestedTreeMinimap extends Component {
           {{/if}}
         </div>
 
-        {{#if @hasMoreRoots}}
-          <button
-            class="btn-flat nested-minimap__more-btn"
-            disabled={{@loadingMore}}
-            type="button"
-            {{on "click" this.loadMoreRoots}}
-          >
-            {{#if @loadingMore}}
-              {{dIcon "spinner" class="fa-spin"}}
-            {{/if}}
-            <span>{{this.moreThreadsLabel}}</span>
-          </button>
-        {{/if}}
+        <div class="nested-minimap-rail__footer">
+          {{#if @hasMoreRoots}}
+            <button
+              class="btn-flat nested-minimap__more-btn"
+              disabled={{@loadingMore}}
+              type="button"
+              {{on "click" this.loadMoreRoots}}
+            >
+              {{#if @loadingMore}}
+                {{dIcon "spinner" class="fa-spin"}}
+              {{/if}}
+              <span>{{this.moreThreadsLabel}}</span>
+            </button>
+          {{/if}}
 
-        <div class="nested-minimap-rail__nav">
-          <div class="nested-minimap-rail__stepper">
+          <div class="nested-minimap-rail__nav">
             <button
               aria-label={{i18n "nested_replies.minimap.prev_thread"}}
               class="btn-flat nested-minimap__step-btn"
@@ -1252,25 +1205,16 @@ export default class NestedTreeMinimap extends Component {
             >
               {{dIcon "chevron-down"}}
             </button>
+            <button
+              aria-label={{i18n "nested_replies.minimap.bottom_title"}}
+              class="btn-flat nested-minimap__step-btn"
+              title={{i18n "nested_replies.minimap.bottom_title"}}
+              type="button"
+              {{on "click" this.jumpToEnd}}
+            >
+              {{dIcon "angles-down"}}
+            </button>
           </div>
-
-          <button
-            class="btn-flat nested-minimap__endpoint"
-            title={{i18n "nested_replies.minimap.bottom_title"}}
-            type="button"
-            {{on "click" this.jumpToEnd}}
-          >
-            <span>{{i18n "nested_replies.minimap.bottom"}}</span>
-            {{dIcon "angles-down"}}
-          </button>
-        </div>
-
-        <div class="nested-minimap-rail__actions">
-          <NestedFloatingActions
-            @inline={{true}}
-            @replyAction={{@replyAction}}
-            @topic={{@topic}}
-          />
         </div>
       </aside>
     {{/if}}
