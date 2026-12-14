@@ -8,7 +8,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 module("Integration | Service | chat-message-oneboxes", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("keeps an outgoing quote visible through acknowledgement and processing", async function (assert) {
+  test("only expands chat links with a cooked onebox marker", async function (assert) {
     this.currentUser.can_chat = true;
     this.siteSettings.chat_enabled = true;
     this.siteSettings.login_required = true;
@@ -21,11 +21,11 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
         <div class="chat-transcript-datetime"><a href="${url}"></a></div>
         <div class="chat-transcript-messages">Quoted message</div>
       </div>`;
-    let requests = 0;
-    pretender.post("/chat/api/message-oneboxes", () => {
-      requests++;
+    const requests = [];
+    pretender.post("/chat/api/message-oneboxes", ({ requestBody }) => {
+      requests.push(JSON.parse(requestBody));
       return response(200, {
-        oneboxes: requests === 1 ? [{ url, html: quote }] : [],
+        oneboxes: [{ url, html: quote, title: "sam in #general" }],
       });
     });
 
@@ -36,35 +36,35 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     );
     const body = find("[data-test-message-body]");
     const oneboxes = this.owner.lookup("service:chat-message-oneboxes");
-    const message = { processed: false };
     const renderCooked = (cooked) => {
       const [fragment] = domFromString(`<div>${cooked}</div>`);
       body.replaceChildren(fragment);
-      run(() => oneboxes.decorate(fragment, message));
+      run(() => oneboxes.decorate(fragment));
     };
 
     renderCooked(`<p>${anchor}</p>`);
     await settled();
-    assert
-      .dom(".chat-transcript-messages")
-      .hasText("Quoted message", "the staged message expands");
+    assert.deepEqual(requests, [], "an unmarked link needs no lookup");
 
-    renderCooked(`<p>${anchor}</p>`);
-    assert
-      .dom(".chat-transcript-messages")
-      .exists("the acknowledged message has its quote immediately");
-
-    message.processed = true;
-    const processed = `<div data-internal-chat-link="block">${anchor}</div>`;
-    renderCooked(processed);
-    assert
-      .dom(".chat-transcript-messages")
-      .exists("the processed message has its quote immediately");
-    assert.strictEqual(requests, 1, "all send updates share one lookup");
-
-    renderCooked(processed);
+    renderCooked(`
+      <p>${anchor}</p>
+      <div data-internal-chat-link="block">${anchor}</div>
+      <p><a data-internal-chat-link="inline" href="${fullUrl}">${fullUrl}</a></p>
+    `);
     await settled();
-    assert.strictEqual(requests, 2, "a later render checks permissions again");
-    assert.dom(".chat-transcript").doesNotExist("a denied preview stays plain");
+    assert.deepEqual(
+      requests,
+      [{ links: [{ url, block: true }] }],
+      "marked links share a lookup"
+    );
+    assert
+      .dom(".chat-transcript-messages")
+      .hasText("Quoted message", "the block marker renders a quote");
+    assert
+      .dom("a.inline-onebox")
+      .hasText("sam in #general", "the inline marker renders a title");
+    assert
+      .dom("p:first-child a")
+      .hasText(fullUrl, "the unmarked link stays plain");
   });
 });

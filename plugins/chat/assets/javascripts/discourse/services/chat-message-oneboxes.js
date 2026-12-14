@@ -1,4 +1,4 @@
-import { schedule, scheduleOnce } from "@ember/runloop";
+import { scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import domFromString from "discourse/lib/dom-from-string";
@@ -18,9 +18,8 @@ export default class ChatMessageOneboxes extends Service {
 
   #pending = new Map();
   #seen = new WeakSet();
-  #outgoingPreviews = new WeakMap();
 
-  decorate(element, message) {
+  decorate(element) {
     if (
       !this.currentUser?.can_chat ||
       !this.siteSettings.chat_enabled ||
@@ -30,15 +29,7 @@ export default class ChatMessageOneboxes extends Service {
       return;
     }
 
-    let previews = this.#outgoingPreviews.get(message);
-    if (previews && message.processed) {
-      // The final cook can arrive in multiple decorated fragments.
-      schedule("afterRender", () => this.#outgoingPreviews.delete(message));
-    }
-
-    for (const target of element.querySelectorAll(
-      `${MARKER}, a[href*="/chat/c/"]`
-    )) {
+    for (const target of element.querySelectorAll(MARKER)) {
       if (
         this.#seen.has(target) ||
         target.closest(".chat-transcript, aside.onebox")
@@ -46,25 +37,19 @@ export default class ChatMessageOneboxes extends Service {
         continue;
       }
 
-      const mode = target.dataset.internalChatLink;
-      const anchor = mode === "block" ? target.querySelector("a") : target;
+      const block = target.dataset.internalChatLink === "block";
+      const anchor = block ? target.querySelector("a") : target;
       if (!anchor?.matches("a[href]")) {
         continue;
       }
 
-      const href = anchor.getAttribute("href");
       let destination;
       try {
-        destination = new URL(href, window.location.href);
+        destination = new URL(
+          anchor.getAttribute("href"),
+          window.location.href
+        );
       } catch {
-        continue;
-      }
-
-      if (
-        !mode &&
-        (anchor.closest(MARKER) ||
-          ![href, destination.href].includes(anchor.textContent.trim()))
-      ) {
         continue;
       }
 
@@ -73,32 +58,8 @@ export default class ChatMessageOneboxes extends Service {
         continue;
       }
 
-      const paragraph = anchor.parentElement;
-      const legacyBlock =
-        !mode &&
-        paragraph?.tagName === "P" &&
-        paragraph.parentElement === element &&
-        paragraph.children.length === 1 &&
-        paragraph.textContent.trim() === anchor.textContent.trim();
-
       this.#seen.add(target);
-      if (!previews && message?.processed === false) {
-        previews = new Map();
-        this.#outgoingPreviews.set(message, previews);
-      }
-
-      const placement = {
-        element: legacyBlock ? paragraph : target,
-        block: mode === "block" || legacyBlock,
-        legacyBlock,
-        previews,
-      };
-      const preview = previews?.get(url);
-      if (preview && (!placement.block || preview.html)) {
-        this.#render(placement, preview);
-      } else {
-        this.#enqueue(url, placement);
-      }
+      this.#enqueue(url, { element: target, block });
     }
   }
 
@@ -172,9 +133,6 @@ export default class ChatMessageOneboxes extends Service {
       }
 
       for (const target of targets) {
-        if (preview.html || !target.previews?.has(url)) {
-          target.previews?.set(url, preview);
-        }
         if (!target.element.isConnected) {
           continue;
         }
@@ -202,7 +160,7 @@ export default class ChatMessageOneboxes extends Service {
     }
   }
 
-  #render({ element, block, legacyBlock }, preview) {
+  #render({ element, block }, preview) {
     if (!block) {
       element.textContent = preview.title;
       element.classList.add("inline-onebox");
@@ -221,10 +179,6 @@ export default class ChatMessageOneboxes extends Service {
     date.textContent = (timezone ? timestamp.tz(timezone) : timestamp).format(
       i18n("dates.long_no_year")
     );
-    if (legacyBlock) {
-      element.replaceWith(quote);
-    } else {
-      element.replaceChildren(quote);
-    }
+    element.replaceChildren(quote);
   }
 }
