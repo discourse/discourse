@@ -59,6 +59,53 @@ RSpec.describe Chat::Channel do
     end
   end
 
+  describe "category page create capability" do
+    def capability(actor, target = category)
+      BasicCategorySerializer
+        .new(target, scope: actor.guardian, root: nil)
+        .as_json
+        .key?(:can_create_chat_channel)
+    end
+
+    it "is offered to a scoped manager of that category only" do
+      grant(category, manage)
+
+      expect(capability(user.reload)).to eq(true)
+      expect(capability(user, other_category)).to eq(false)
+      expect(capability(Fabricate(:user))).to eq(false)
+    end
+
+    it "is not offered for the lower tier or to staff" do
+      grant(category, moderate)
+
+      expect(capability(user.reload)).to eq(false)
+      expect(capability(admin)).to eq(false)
+    end
+
+    it "follows the posting gate" do
+      category.set_permissions(everyone: :readonly)
+      category.save!
+      grant(category, manage)
+
+      expect(capability(user.reload)).to eq(false)
+    end
+
+    it "follows chat and public channel availability" do
+      grant(category, manage)
+
+      SiteSetting.enable_public_channels = false
+      expect(capability(user.reload)).to eq(false)
+
+      SiteSetting.enable_public_channels = true
+      SiteSetting.chat_allowed_groups = Fabricate(:group).id
+      expect(capability(user.reload)).to eq(false)
+
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.chat_enabled = false
+      expect(capability(user.reload)).to eq(false)
+    end
+  end
+
   describe "guardian" do
     it "allows a scoped manager on channels of that category only" do
       grant(category, manage)

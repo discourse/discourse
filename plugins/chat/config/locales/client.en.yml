@@ -530,6 +530,7 @@ en:
           sign_up: "Sign up"
 
       create_channel:
+        category_button: "Create chat channel"
         threading:
           label: "Enable threading"
         auto_join_users:

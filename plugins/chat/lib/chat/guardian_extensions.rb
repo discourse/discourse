@@ -78,6 +78,15 @@ module Chat
       is_staff? || can_manage_category_private_space?(category)
     end
 
+    # UI hint for the category page entry point. It mirrors the controller and
+    # service create policies and is only offered to delegated (non-staff) actors.
+    def can_create_delegated_chat_channel?(category)
+      return false if is_staff?
+
+      SiteSetting.chat_enabled && can_chat? && SiteSetting.enable_public_channels &&
+        can_create_chat_channel?(category) && can_post_in_category?(category)
+    end
+
     def can_delete_chat_channel?(channel = nil)
       is_staff? || can_manage_category_channel?(channel)
     end

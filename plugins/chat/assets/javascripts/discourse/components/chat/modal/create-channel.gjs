@@ -55,13 +55,33 @@ export default class ChatModalCreateChannel extends Component {
   };
   #generateSlugHandler = null;
 
+  constructor() {
+    super(...arguments);
+
+    if (this.fixedCategory) {
+      const name = this.fixedCategory.name;
+      this.category = this.fixedCategory;
+      this.formData.chatable_id = this.fixedCategory.id;
+      this.formData.name = name;
+      this.#debouncedGenerateSlug(name);
+    }
+  }
+
   willDestroy() {
     super.willDestroy(...arguments);
     cancel(this.#generateSlugHandler);
   }
 
+  // Set when opened from a category page by a delegated actor, who may not
+  // pick another category or use the staff-only auto-join and threading options.
+  get fixedCategory() {
+    return this.args.model?.category;
+  }
+
   get autoJoinAvailable() {
-    return this.siteSettings.max_chat_auto_joined_users > 0;
+    return (
+      !this.fixedCategory && this.siteSettings.max_chat_auto_joined_users > 0
+    );
   }
 
   get categoryName() {
@@ -317,36 +337,53 @@ export default class ChatModalCreateChannel extends Component {
             <field.Control />
           </form.Field>
 
-          <form.Field
-            @format="full"
-            @name="chatable_id"
-            @onSet={{this.onCategoryChange}}
-            @title={{i18n "chat.create_channel.choose_category.label"}}
-            @type="custom"
-            @validation="required"
-            as |field|
-          >
-            <field.Control>
-              <CategoryChooser
-                @onChange={{field.set}}
-                @options={{hash
-                  none="chat.create_channel.choose_category.none"
-                }}
-                @value={{field.value}}
-              />
-
-              {{#if this.categoryPermissionsHint}}
-                <div
-                  class={{dConcatClass
-                    "chat-modal-create-channel__hint"
-                    (if this.loadingPermissionHint "loading-permissions")
+          {{#if this.fixedCategory}}
+            <form.Field
+              @format="full"
+              @name="chatable_id"
+              @title={{i18n "chat.create_channel.choose_category.label"}}
+              @type="custom"
+              as |field|
+            >
+              <field.Control>
+                <span class="chat-modal-create-channel__fixed-category">
+                  {{this.fixedCategory.name}}
+                </span>
+              </field.Control>
+            </form.Field>
+          {{else}}
+            <form.Field
+              @format="full"
+              @name="chatable_id"
+              @onSet={{this.onCategoryChange}}
+              @title={{i18n "chat.create_channel.choose_category.label"}}
+              @type="custom"
+              @validation="required"
+              as |field|
+            >
+              <field.Control>
+                <CategoryChooser
+                  @onChange={{field.set}}
+                  @options={{hash
+                    none="chat.create_channel.choose_category.none"
                   }}
-                >
-                  {{this.categoryPermissionsHint}}
-                </div>
-              {{/if}}
-            </field.Control>
-          </form.Field>
+                  @value={{field.value}}
+                />
+
+                {{#if this.categoryPermissionsHint}}
+                  <div
+                    class={{dConcatClass
+                      "chat-modal-create-channel__hint"
+                      (if this.loadingPermissionHint "loading-permissions")
+                    }}
+                  >
+                    {{this.categoryPermissionsHint}}
+                  </div>
+                {{/if}}
+              </field.Control>
+            </form.Field>
+
+          {{/if}}
 
           {{#if this.siteSettings.enable_emoji}}
             <form.Field
@@ -387,17 +424,19 @@ export default class ChatModalCreateChannel extends Component {
             </form.Field>
           {{/if}}
 
-          <form.Field
-            @format="full"
-            @name="threading_enabled"
-            @title={{i18n "chat.create_channel.threading.label"}}
-            @type="checkbox"
-            as |field|
-          >
-            <field.Control>
-              {{i18n "chat.settings.channel_threading_description"}}
-            </field.Control>
-          </form.Field>
+          {{#unless this.fixedCategory}}
+            <form.Field
+              @format="full"
+              @name="threading_enabled"
+              @title={{i18n "chat.create_channel.threading.label"}}
+              @type="checkbox"
+              as |field|
+            >
+              <field.Control>
+                {{i18n "chat.settings.channel_threading_description"}}
+              </field.Control>
+            </form.Field>
+          {{/unless}}
         </Form>
       </:body>
       <:footer>

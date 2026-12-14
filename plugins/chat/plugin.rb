@@ -418,6 +418,12 @@ after_initialize do
     include_condition: -> { SiteSetting.chat_enabled },
   ) { object.category_channels.exists? }
 
+  add_to_serializer(
+    :basic_category,
+    :can_create_chat_channel,
+    include_condition: -> { scope&.can_create_delegated_chat_channel?(object) },
+  ) { true }
+
   on(:site_setting_changed) do |name, old_value, new_value|
     user_option_field = Chat::RETENTION_SETTINGS_TO_USER_OPTION_FIELDS[name.to_sym]
     begin
