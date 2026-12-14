@@ -15,14 +15,14 @@ import {
 } from "./config-normalizer.ts";
 import DetentManager from "./detent-manager.ts";
 import DimensionCalculator from "./dimensions-calculator.js";
-import DOMAttributes from "./dom-attributes.js";
+import DOMAttributes from "./dom-attributes.ts";
 import FocusManagement from "./focus-management.ts";
-import ObserverManager from "./observer-manager.js";
+import ObserverManager from "./observer-manager.ts";
 import type Root from "./root.gts";
 import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
 import SheetSession from "./sheet-session.ts";
 import StackingAdapter from "./stacking-adapter.js";
-import TimeoutManager from "./timeout-manager.js";
+import TimeoutManager from "./timeout-manager.ts";
 import { resolveTravelTrack } from "./travel.js";
 import type { AnimationFrame, Placement, Track } from "./types.ts";
 import type View from "./view.gts";

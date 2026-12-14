@@ -1,12 +1,13 @@
 import { cancel } from "@ember/runloop";
 import InlineStyles from "discourse/float-kit/lib/inline-styles";
 import discourseLater from "discourse/lib/later";
+import type Controller from "./controller.ts";
 
 export default class DOMAttributes {
-  #cancelOverflow;
+  #cancelOverflow?: (() => void) | null;
   #controller;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.#controller = controller;
   }
 
@@ -63,7 +64,7 @@ export default class DOMAttributes {
     this.#controller.scrollContainer?.style.removeProperty("scroll-snap-type");
   }
 
-  temporarilyHideOverflow(duration) {
+  temporarilyHideOverflow(duration: number) {
     const { scrollContainer } = this.#controller;
     if (!scrollContainer) {
       return;
