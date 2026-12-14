@@ -164,9 +164,7 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from PG::ReadOnlySqlTransaction do |e|
-    Discourse.received_postgres_readonly!
-    Rails.logger.error("#{e.class} #{e.message}: #{e.backtrace.join("\n")}")
-    rescue_with_handler(Discourse::ReadOnly.new) || raise
+    handle_postgres_readonly(e)
   end
 
   rescue_from ActionController::ParameterMissing do |e|
@@ -204,6 +202,7 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from ActiveRecord::StatementInvalid do |e|
+    next handle_postgres_readonly(e) if e.cause.is_a?(PG::ReadOnlySqlTransaction)
     Discourse.reset_active_record_cache_if_needed(e)
     raise e
   end
@@ -651,6 +650,17 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  def handle_postgres_readonly(e)
+    Discourse.received_postgres_readonly!
+    Rails.logger.error("#{e.class} #{e.message}: #{e.backtrace.join("\n")}")
+
+    # The connection may point at a replica; reconnect so the next query can reach the primary.
+    connection = ActiveRecord::Base.connection
+    connection.disconnect! if connection.open_transactions == 0
+
+    rescue_with_handler(Discourse::ReadOnly.new) || raise
+  end
 
   def rate_limit_search!
     if current_user.present?

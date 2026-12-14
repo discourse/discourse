@@ -22,6 +22,9 @@ class TestRequestsController < ApplicationController
 
     def test_postgres_readonly
       raise PG::ReadOnlySqlTransaction, "cannot execute INSERT in a read-only transaction"
+    rescue PG::ReadOnlySqlTransaction => e
+      raise if !params[:wrapped]
+      raise ActiveRecord::StatementInvalid, "#{e.class}: #{e.message}"
     end
   end
 end

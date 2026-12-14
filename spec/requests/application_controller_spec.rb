@@ -15,6 +15,23 @@ RSpec.describe ApplicationController do
         "error_type" => "read_only",
       )
     end
+
+    it "handles read-only errors wrapped by ActiveRecord" do
+      get "/test_postgres_readonly.json", params: { wrapped: true }
+
+      expect(response.status).to eq(503)
+      expect(response.parsed_body["error_type"]).to eq("read_only")
+      expect(Discourse.readonly_mode?).to eq(true)
+    end
+
+    it "reconnects so the next query can reach the primary" do
+      ActiveRecord::Base.connection.stubs(:open_transactions).returns(0)
+      ActiveRecord::Base.connection.expects(:disconnect!)
+
+      get "/test_postgres_readonly.json", params: { wrapped: true }
+
+      expect(response.status).to eq(503)
+    end
   end
 
   describe "shared session key" do
