@@ -925,7 +925,7 @@ RSpec.describe CategoriesController do
       get "/categories/types.json"
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["name_conflicts"]).to eq([["discussion", category.id]])
+      expect(response.parsed_body["name_conflicts"]).to eq("discussion" => [category.id])
     end
   end
 

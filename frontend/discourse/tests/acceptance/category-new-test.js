@@ -229,7 +229,7 @@ acceptance("Category type setup page", function (needs) {
           ideas: 1,
           events: 0,
         },
-        name_conflicts: [["support", null]],
+        name_conflicts: { support: [null], ideas: [6] },
       });
     });
   });
@@ -268,6 +268,13 @@ acceptance("Category type setup page", function (needs) {
     assert
       .dom("input.category-name")
       .hasValue("Support", "the name is available under a different parent");
+
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".category-type-selector");
+    await click(".category-type-selector__result.--category-type-ideas");
+    assert
+      .dom("input.category-name")
+      .hasValue("", "the server reported an Ideas conflict under this parent");
   });
 
   test("changing the parent preserves an emoji picked before returning to the icon tab", async function (assert) {

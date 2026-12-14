@@ -38,19 +38,29 @@ module Categories
           .map { |type| type.metadata(guardian:) }
       end
 
-      # The browser can have a partial list of categories or translated display names.
+      # Match the uniqueness validator in PostgreSQL. Browsers can display
+      # translated names and apply different Unicode case folding rules.
       def name_conflicts(type_list, guardian:)
-        names =
+        return {} if type_list.empty?
+
+        suggestions =
           type_list.map do |type|
             settings = type[:configuration_schema][:general_category_settings]
             name = settings&.find { |setting| setting[:key] == "name" }
-            (name&.dig(:default) || type[:name]).downcase
+            DB.sql_fragment("(?, ?)", type[:id].to_s, name&.dig(:default) || type[:name])
           end
+
+        join = <<~SQL
+          JOIN (VALUES #{suggestions.join(", ")}) AS suggestions(type_id, name)
+            ON LOWER(categories.name) = LOWER(suggestions.name)
+        SQL
 
         Category
           .secured(guardian)
-          .where("LOWER(name) IN (?)", names)
-          .pluck(:name, :parent_category_id)
+          .joins(join)
+          .group("suggestions.type_id")
+          .pluck("suggestions.type_id", "ARRAY_AGG(categories.parent_category_id)")
+          .to_h
       end
 
       def valid?(id)

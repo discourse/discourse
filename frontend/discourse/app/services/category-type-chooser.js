@@ -46,8 +46,8 @@ export default class CategoryTypeChooser extends Service {
   /** @type {CategoryType[]} */
   allTypes = [];
 
-  /** @type {[string, number | null][]} */
-  nameConflicts = [];
+  /** @type {Record<string, (number | null)[]>} */
+  nameConflicts = {};
 
   #defaults = new Map();
 
@@ -69,15 +69,12 @@ export default class CategoryTypeChooser extends Service {
 
   defaultsFor(typeId, parentId = null) {
     const defaults = this.#defaults.get(typeId);
-    const lowerName = defaults.name.toLowerCase();
-    const taken = this.nameConflicts.some(
-      ([name, id]) => id === parentId && name.toLowerCase() === lowerName
-    );
+    const taken = this.nameConflicts[typeId]?.includes(parentId);
     return { ...defaults, name: taken ? "" : defaults.name };
   }
 
   reset() {
-    this.nameConflicts = [];
+    this.nameConflicts = {};
     this.#defaults.clear();
     this.#selection = null;
   }
