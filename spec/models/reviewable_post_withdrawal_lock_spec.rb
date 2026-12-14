@@ -3,6 +3,7 @@
 RSpec.describe ReviewablePost do
   self.use_transactional_tests = false
 
+  let!(:existing_topic_ids) { Topic.with_deleted.pluck(:id) }
   let!(:admin) { Fabricate(:admin) }
   let!(:author) { Fabricate(:user) }
   let!(:withdrawal_group) { Fabricate(:group) }
@@ -34,9 +35,23 @@ RSpec.describe ReviewablePost do
 
     PostDestroyer.new(admin, first_post.reload, force_destroy: true).destroy
 
+    # Silencing creates a system-message topic owned by the system user.
+    # Removing the test author alone does not remove that topic.
+    Topic
+      .with_deleted
+      .where(
+        archetype: Archetype.private_message,
+        id: TopicAllowedUser.where(user_id: author.id).select(:topic_id),
+      )
+      .find_each do |message_topic|
+        PostDestroyer.new(admin, message_topic.first_post_with_deleted, force_destroy: true).destroy
+      end
+
     withdrawal_group.destroy!
     author.destroy!
     admin.destroy!
+
+    expect(Topic.with_deleted.where.not(id: existing_topic_ids)).to be_empty
   end
 
   it "holds the post row lock while checking author recovery permission" do
