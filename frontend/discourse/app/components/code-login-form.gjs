@@ -133,7 +133,7 @@ export default class CodeLoginForm extends Component {
 
   // Tracked-backed so the parent can react to step transitions via onStepChange.
   get step() {
-    return this._step;
+    return this.args.attempt?.pendingApproval ? "pending-approval" : this._step;
   }
 
   set step(value) {
@@ -800,6 +800,7 @@ export default class CodeLoginForm extends Component {
     });
 
     try {
+      const sessionStore = this.sessionStore;
       const request = () =>
         applyBehaviorTransformer(
           "create-account",
@@ -811,6 +812,13 @@ export default class CodeLoginForm extends Component {
           { codeLogin: true, data }
         );
       const result = await this.#verifyRequest(request);
+      if (
+        result?.pending_approval &&
+        sessionStore.getObject(SIGNUP_CONTINUATION_KEY)?.signupToken ===
+          data.signup_token
+      ) {
+        sessionStore.remove(SIGNUP_CONTINUATION_KEY);
+      }
       if (this.isDestroying || !result) {
         return;
       }
@@ -822,7 +830,7 @@ export default class CodeLoginForm extends Component {
 
       if (result?.pending_approval) {
         this.accountPassword = "";
-        this.#clearSignupContinuation();
+        this.signupToken = null;
         this.step = "pending-approval";
       } else if (result?.error) {
         if (result.password_error && this.accountPassword) {

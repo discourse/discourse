@@ -16,6 +16,7 @@ export function redirectAfterLogin(redirectUrl) {
 
 // The login route outlives each form when browser history changes the login mode.
 export default class LoginCodeAttempt {
+  @tracked pendingApproval = false;
   @tracked sending;
   @tracked verifying = false;
   pending;
@@ -27,12 +28,19 @@ export default class LoginCodeAttempt {
 
   clear() {
     this.pending = null;
+    this.pendingApproval = false;
   }
 
   async verify(request, saveAvatar) {
     this.verifying = true;
     try {
       const result = await request();
+      if (result?.pending_approval) {
+        this.pending = null;
+        this.pendingApproval = true;
+        return result;
+      }
+
       if (
         !result?.account_created &&
         !result?.user &&

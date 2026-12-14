@@ -55,6 +55,13 @@ module PageObjects
         end
       end
 
+      def start_approval_request(username)
+        fill_in("code-login-username", with: username)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator(".code-login-form__submit-approval:not([disabled])").click
+        end
+      end
+
       def start_code_verification(code)
         page.driver.with_browser_page do |browser_page|
           browser_page.locator(".d-otp-input").fill(code)

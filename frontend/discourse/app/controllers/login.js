@@ -204,6 +204,9 @@ export default class LoginPageController extends Controller {
   @action
   showCodeLogin() {
     this.flash = null;
+    if (this.model.pendingApproval) {
+      this.model.clear();
+    }
     this.loginMode = "code";
   }
 

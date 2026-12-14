@@ -382,6 +382,28 @@ acceptance("Signing In with code", function (needs) {
       .hasValue("", "a new visit starts without the previous attempt");
   });
 
+  test("a new code login can start after an approval confirmation", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    pretender.post("/session/login-code/verify", () =>
+      response({ pending_approval: true })
+    );
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await fillIn(".d-otp-input", "123456");
+    assert
+      .dom(".code-login-form__pending-approval-step")
+      .exists("shows the approval confirmation");
+
+    await visit("/login");
+    await fillIn("#login-account-name", "other@example.com");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("other@example.com", "the explicit link starts a fresh login");
+  });
+
   test("changing the email discards the pending code when switching modes", async function (assert) {
     pretender.post("/session/login-code", () => response({ success: "OK" }));
     await visit("/login?mode=code");

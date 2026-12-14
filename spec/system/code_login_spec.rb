@@ -125,6 +125,32 @@ describe "Login via email code" do
     expect(login_page).to have_logged_in_user
   end
 
+  it "shows the approval confirmation on Forward after going back during submission" do
+    SiteSetting.must_approve_users = true
+    email = "awaiting.approval@example.com"
+    start_code_login(email)
+    fill_code(latest_emailed_code(email))
+
+    cdp.with_paused_request(%r{/session/login-code/verify}) do |submission|
+      login_page.start_approval_request("awaiting-approval")
+      submission.wait
+
+      page.execute_script("history.back()")
+      expect(page).to have_text(I18n.t("js.login.header_title"))
+      submission.resume
+    end
+
+    page.driver.settled
+    page.go_forward
+    expect(page).to have_current_path("/login?mode=code")
+    expect(page).to have_text(I18n.t("js.code_login.pending_approval_title"))
+    expect(page).to have_text(I18n.t("js.code_login.pending_approval_instructions"))
+    expect(page).to have_no_text(I18n.t("js.code_login.check_your_email"))
+
+    visit("/signup")
+    expect(page).to have_text(I18n.t("js.code_login.signup_email_instructions"))
+  end
+
   it "shows an error for a wrong code, then accepts the correct one" do
     start_code_login(user.email)
     code = latest_emailed_code(user.email)
