@@ -10,6 +10,7 @@ import {
   render,
   rerender,
   settled,
+  setupOnerror,
   triggerKeyEvent,
   waitUntil,
 } from "@ember/test-helpers";
@@ -31,6 +32,100 @@ const INITIAL_ITEMS = [
 ];
 const EMPTY_ITEMS = [];
 
+/** Records with two fields for each thing a field argument can name. */
+const RICH_ITEMS = [
+  {
+    id: 1,
+    name: "Apple",
+    title: "Manzana",
+    icon: "star",
+    badge: "heart",
+    note: "Red",
+    detail: "Round",
+    color: "warm",
+    size: "small",
+  },
+  {
+    id: 2,
+    name: "Banana",
+    title: "Platano",
+    icon: "star",
+    badge: "heart",
+    note: "Yellow",
+    detail: "Long",
+    color: "warm",
+    size: "big",
+  },
+  {
+    id: 3,
+    name: "Kiwi",
+    title: "Quivi",
+    icon: "star",
+    badge: "heart",
+    note: "Green",
+    detail: "Oval",
+    color: "cold",
+    size: "big",
+  },
+];
+
+/** An argument, two values for it, and what else the select needs to show them. */
+const FOLLOWED_ARGS = [
+  ["labelField", "name", "title"],
+  ["iconField", "icon", "badge"],
+  ["descriptionField", "note", "detail"],
+  ["filterBy", "name", "title", { query: "an" }],
+  ["groupBy", "color", "size", { groupHeader: (key) => `Group ${key}` }],
+  ["groupDividers", true, false, { groupBy: "color" }],
+  [
+    "groupHeader",
+    (key) => `Old ${key}`,
+    (key) => `New ${key}`,
+    { groupBy: "color" },
+  ],
+  [
+    "groupFooter",
+    (key) => `Old ${key}`,
+    (key) => `New ${key}`,
+    { groupBy: "color" },
+  ],
+  [
+    "extraOptions",
+    () => [{ id: 8, name: "Old extra" }],
+    () => [{ id: 9, name: "New extra" }],
+  ],
+  [
+    "createOption",
+    undefined,
+    (filter) => ({ id: filter, name: filter }),
+    { allowCreate: true, query: "Pear" },
+  ],
+  ["variant", "button", "static"],
+];
+
+/** What the error calls an argument, its name, and two values for it. */
+const BUILT_AROUND_ARGS = [
+  ["`@kind`", "kind", "probe", "other"],
+  ["`@identifier`", "identifier", "one", "two"],
+  ["`@valueField`", "valueField", undefined, "name"],
+  ["`@normalizeKey`", "normalizeKey", undefined, (key) => key.toLowerCase()],
+  ["Whether `@load` is given", "load", undefined, () => INITIAL_ITEMS],
+  ["Whether `@load` is given", "load", () => INITIAL_ITEMS, undefined],
+  ["The keys of `@kindConfig`", "kindConfig", { a: 1 }, { a: 1, b: 2 }],
+  [
+    "The recipe's own keys in `@kindTexts`",
+    "kindTexts",
+    { prompt: "Pick" },
+    { prompt: "Pick", hint: "Or not" },
+  ],
+  [
+    "The keys of `@kindTextWrappers`",
+    "kindTextWrappers",
+    undefined,
+    { emptyMessage: (text) => text },
+  ],
+];
+
 function testState() {
   return trackedObject({
     items: INITIAL_ITEMS,
@@ -46,6 +141,22 @@ function testState() {
 
 function optionLabels() {
   return findAll("[role='option']").map((option) => option.textContent.trim());
+}
+
+/** What the open list shows: whether it has a search, then each part, cursor aside. */
+function listed() {
+  return [
+    document.querySelectorAll(".d-select__filter").length,
+    ...findAll("[role='listbox'] *")
+      .filter((element) => element.matches("[class*='d-select__'], svg"))
+      .map((element) =>
+        [
+          element.getAttribute("role"),
+          element.getAttribute("class").replace(" --active", ""),
+          element.textContent.trim(),
+        ].join("|")
+      ),
+  ];
 }
 
 module(
@@ -396,113 +507,167 @@ module(
         .hasText("Remote result", "@load wins");
     });
 
-    test("a read-once argument keeps its first value and warns once when it changes", async function (assert) {
-      const warn = sinon.stub(console, "warn");
-      const ignored = (key) =>
-        warn
-          .getCalls()
-          .filter((call) => String(call.args[0]).includes(`@${key} changed`))
-          .length;
-      try {
-        const state = testState();
-        state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
+    for (const [key, before, after, { query, ...rest } = {}] of FOLLOWED_ARGS) {
+      for (const open of [false, true]) {
+        test(`a changed @${key} reaches a select that is ${open ? "open" : "closed"}`, async function (assert) {
+          const state = trackedObject({ options: RICH_ITEMS, ...rest });
+          state[key] = before;
+          const renders = tracked([1]);
+          const list = async () => {
+            if (!find("[role='listbox']")) {
+              await dSelect().open();
+            }
+            if (query) {
+              await fillIn(".d-select__filter, input[role='combobox']", query);
+            }
+            return listed();
+          };
+          // A new id in `renders` draws a new select from the current arguments.
+          await render(
+            <template>
+              {{#each renders.value as |id|}}
+                <div data-render={{id}}>
+                  <DSelect
+                    @allowCreate={{state.allowCreate}}
+                    @createOption={{state.createOption}}
+                    @descriptionField={{state.descriptionField}}
+                    @extraOptions={{state.extraOptions}}
+                    @filterBy={{state.filterBy}}
+                    @groupBy={{state.groupBy}}
+                    @groupDividers={{state.groupDividers}}
+                    @groupFooter={{state.groupFooter}}
+                    @groupHeader={{state.groupHeader}}
+                    @iconField={{state.iconField}}
+                    @labelField={{state.labelField}}
+                    @options={{state.options}}
+                    @value={{1}}
+                    @variant={{state.variant}}
+                  />
+                </div>
+              {{/each}}
+            </template>
+          );
+          const first = await list();
+          if (!open) {
+            await dSelect().close();
+          }
+
+          state[key] = after;
+          await settled();
+          const changed = await list();
+          renders.value = [2];
+          await settled();
+
+          assert.deepEqual(
+            changed,
+            await list(),
+            "it lists what a new select would"
+          );
+          assert.notDeepEqual(changed, first, "which is not what it listed");
+        });
+      }
+    }
+
+    test("a changed @load answers the next search, and a changed @resolveValues the next unknown value", async function (assert) {
+      const loader = (source) => async (filter) => [
+        { id: `${source}-1`, name: `${source} ${filter}` },
+      ];
+      const resolver = (source) => async (ids) =>
+        ids.map((id) => ({ id, name: `${source} held ${id}` }));
+      const state = trackedObject({
+        load: loader("old"),
+        resolveValues: resolver("old"),
+        value: 1,
+      });
+
+      await render(
+        <template>
+          <DSelect
+            @load={{state.load}}
+            @resolveValues={{state.resolveValues}}
+            @value={{state.value}}
+            @variant="button"
+          />
+        </template>
+      );
+      assert.dom(".d-select__trigger").includesText("old held 1");
+      await dSelect().open();
+
+      state.load = loader("new");
+      state.resolveValues = resolver("new");
+      await fillIn(".d-select__filter", "pear");
+      assert.deepEqual(optionLabels(), ["new pear"], "the new loader answers");
+
+      state.value = 2;
+      await settled();
+      assert
+        .dom(".d-select__trigger")
+        .includesText("new held 2", "the new resolver answers");
+    });
+
+    for (const [name, key, before, after] of BUILT_AROUND_ARGS) {
+      test(`changing ${name} fails, as the select is built around it`, async function (assert) {
+        const errors = [];
+        setupOnerror((error) => errors.push(error.message));
+        const state = trackedObject({ kind: "probe", options: INITIAL_ITEMS });
+        state[key] = before;
 
         await render(
           <template>
             <DSelect
-              @labelField={{state.labelField}}
-              @options={{state.items}}
-              @variant="button"
+              @identifier={{state.identifier}}
+              @kind={{state.kind}}
+              @kindConfig={{state.kindConfig}}
+              @kindTexts={{state.kindTexts}}
+              @kindTextWrappers={{state.kindTextWrappers}}
+              @load={{state.load}}
+              @normalizeKey={{state.normalizeKey}}
+              @options={{unless state.load state.options}}
+              @valueField={{state.valueField}}
             />
           </template>
         );
-        await click(".d-select__trigger");
-        assert
-          .dom("[role='option']")
-          .hasText("Pomme", "the engine captures the initial field");
+        assert.deepEqual(errors, [], "nothing fails at first");
 
-        state.labelField = "name";
-        await settled();
-        assert.dom("[role='option']").hasText("Pomme", "the change is ignored");
-        assert.strictEqual(ignored("labelField"), 1, "and reported");
-
-        state.labelField = "id";
-        await settled();
-        assert.strictEqual(ignored("labelField"), 1, "only once");
-      } finally {
-        warn.restore();
-      }
-    });
-
-    test("each read-once argument reports a change, and leaving one out never does", async function (assert) {
-      const warn = sinon.stub(console, "warn");
-      const ignored = (key) =>
-        warn
-          .getCalls()
-          .filter((call) => String(call.args[0]).includes(`@${key} changed`))
-          .length;
-      const bySection = (record) => record.section;
-      const byName = (record) => record.name[0];
-      try {
-        for (const [key, first, second, reports] of [
-          ["groupBy", bySection, byName, 1],
-          ["placement", "bottom-start", "top-start", 1],
-          ["kindConfig", { tone: "warm" }, { tone: "warm", size: "big" }, 1],
-          ["variant", "button", "static", 1],
-          ["labelField", undefined, "title", 1],
-          ["labelField", undefined, "name", 0],
-        ]) {
-          warn.resetHistory();
-          const state = trackedObject({ value: first });
-          // Only the argument under test follows `state`; the others stay out.
-          const passed = Object.fromEntries(
-            ["groupBy", "kindConfig", "labelField", "placement", "variant"].map(
-              (name) => [name, name === key]
-            )
-          );
-          const kind = passed.kindConfig ? "probe" : undefined;
-          await render(
-            <template>
-              <DSelect
-                @groupBy={{if passed.groupBy state.value}}
-                @kind={{kind}}
-                @kindConfig={{if passed.kindConfig state.value}}
-                @labelField={{if passed.labelField state.value}}
-                @options={{INITIAL_ITEMS}}
-                @placement={{if passed.placement state.value}}
-                @variant={{if passed.variant state.value}}
-              />
-            </template>
-          );
-
-          assert.strictEqual(ignored(key), 0, `${key}: no report at first`);
-
-          state.value = second;
+        state[key] = after;
+        try {
           await settled();
-          assert.strictEqual(
-            ignored(key),
-            reports,
-            `${key}: ${String(first)} to ${String(second)}`
-          );
+        } catch (error) {
+          errors.push(error.message);
         }
+        assert.true(
+          errors.some((message) =>
+            message.includes(`${name} can't change once the select is created`)
+          ),
+          `it names the argument: ${errors.join()}`
+        );
+      });
+    }
 
-        warn.resetHistory();
-        await render(
-          <template><DSelect @options={{INITIAL_ITEMS}} /></template>
-        );
-        await click(".d-select__trigger");
-        await triggerKeyEvent(".d-select__trigger", "keydown", "Escape");
-        assert.strictEqual(
-          warn
-            .getCalls()
-            .filter((call) => String(call.args[0]).includes("changed after"))
-            .length,
-          0,
-          "a select with defaulted fields never reports"
-        );
-      } finally {
-        warn.restore();
-      }
+    test("an equal value for an argument the select is built around is no change", async function (assert) {
+      const state = trackedObject({
+        kindConfig: { tone: "warm", size: "big" },
+        load: () => INITIAL_ITEMS,
+        valueField: undefined,
+      });
+
+      await render(
+        <template>
+          <DSelect
+            @kind="probe"
+            @kindConfig={{state.kindConfig}}
+            @load={{state.load}}
+            @valueField={{state.valueField}}
+          />
+        </template>
+      );
+      state.kindConfig = { size: "small", tone: "cold" };
+      state.load = () => [INITIAL_ITEMS[0]];
+      state.valueField = "id";
+      await settled();
+      await dSelect().open();
+
+      assert.deepEqual(optionLabels(), ["Apple"], "the select keeps working");
     });
   }
 );

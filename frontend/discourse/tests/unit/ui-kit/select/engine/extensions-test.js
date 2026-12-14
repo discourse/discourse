@@ -943,7 +943,7 @@ module("Unit | ui-kit | select | extensions | config", function (hooks) {
 module("Unit | ui-kit | select | extensions | recipe config", function (hooks) {
   setupTest(hooks);
 
-  test("declared keys stay fixed while nullish base values stay live", function (assert) {
+  test("a declared key can be nullish, and its value stays live", function (assert) {
     const state = trackedObject({
       options: { prefix: undefined, suffix: null },
     });
@@ -973,15 +973,11 @@ module("Unit | ui-kit | select | extensions | recipe config", function (hooks) {
     assert.true(Object.hasOwn(seen[0], "suffix"), "null stays declared");
     assert.strictEqual(seen[0].suffix, undefined, "null has no base value");
 
-    state.options = { prefix: "live", added: "new" };
+    state.options = { prefix: "live", suffix: null };
     assert.strictEqual(engine.config.prefix, "live", "new values are live");
     assert.false(
       Object.hasOwn(engine.config, "added"),
-      "a later key does not extend the declared set"
-    );
-    assert.true(
-      Object.hasOwn(seen[1], "suffix"),
-      "a removed key stays declared"
+      "an extension can't add a key"
     );
     assert.true(warn.calledWithMatch('"added"'), "an undeclared key warns");
     assert.false(

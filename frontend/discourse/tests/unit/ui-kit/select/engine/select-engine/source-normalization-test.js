@@ -912,7 +912,7 @@ module(
 
       test("groupBy matching the value field is rejected outright", function (assert) {
         assert.throws(
-          () => new SelectEngine({ options: items(2), groupBy: "id" }),
+          () => new SelectEngine({ options: items(2), groupBy: "id" }).config,
           /value field/,
           "grouping by the default value field is certain misuse"
         );
@@ -922,7 +922,7 @@ module(
               options: [{ slug: "a", name: "A" }],
               valueField: "slug",
               groupBy: "slug",
-            }),
+            }).config,
           /value field/,
           "a custom value field is guarded the same way"
         );

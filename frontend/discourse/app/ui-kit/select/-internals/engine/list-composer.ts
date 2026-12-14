@@ -610,7 +610,7 @@ export default class ListComposer {
 
   #wrapExtras(snapshot: SelectSnapshot): SelectOption[] {
     const entries = makeArray(
-      this.#args.fixed.extraOptions?.(snapshot, this.#args.config) ?? []
+      this.#args.live.extraOptions?.(snapshot, this.#args.config) ?? []
     ) as SelectOptionLike[];
     const keys = new Set<string>();
     return entries
@@ -875,7 +875,8 @@ export default class ListComposer {
   ): SelectOption[] {
     const { multiple, config } = this.#args;
     const { allowCreate } = this.#args.live;
-    const { createOption, isAsync } = this.#args.fixed;
+    const { isAsync } = this.#args.fixed;
+    const { createOption } = this.#args.live;
     const value = this.#getValue() as SelectId;
     const key = multiple ? null : this.#args.valueKey(value);
     const leads = isAsync && key === this.#heldFirstKey;
@@ -909,7 +910,7 @@ export default class ListComposer {
     byOption: ReadonlyMap<SelectOption, SelectResolvedOption>
   ): SelectOption | null {
     // At the cap nothing can be added, so a create row would only be a disabled suggestion.
-    if (!filter || !this.#args.fixed.createOption || this.#getAtMaximum()) {
+    if (!filter || !this.#args.live.createOption || this.#getAtMaximum()) {
       return null;
     }
     const records = options.map((option) => option.record);
@@ -932,7 +933,7 @@ export default class ListComposer {
       return null;
     }
     const built = this.#args.wrapEntry(
-      this.#args.fixed.createOption(filter, this.#args.config)
+      this.#args.live.createOption(filter, this.#args.config)
     );
     // A key already held or listed, by an extra too, can't be created again.
     const key = this.#keyOf(built);
@@ -1045,7 +1046,7 @@ export default class ListComposer {
           // The value comes last and the label is also a setting, because a select that holds
           // labels reads both from one field.
           Object.freeze({
-            [this.#args.fixed.labelField]: label,
+            [this.#args.labelField]: label,
             [this.#args.fixed.valueField]: null,
           }),
           { label }
@@ -1056,13 +1057,14 @@ export default class ListComposer {
   }
 
   #shouldGroup(): boolean {
-    return this.#args.fixed.groupBy != null;
+    return this.#args.live.groupBy != null;
   }
 
   #groupKey(option: SelectOption): SelectId {
-    return typeof this.#args.fixed.groupBy === "function"
-      ? this.#args.fixed.groupBy(option.record, this.#args.config)
-      : option.record[this.#args.fixed.groupBy as string];
+    const groupBy = this.#args.live.groupBy;
+    return typeof groupBy === "function"
+      ? groupBy(option.record, this.#args.config)
+      : option.record[groupBy as string];
   }
 
   /**
@@ -1076,8 +1078,8 @@ export default class ListComposer {
   ): PlacedRow | null {
     const build =
       side === "header"
-        ? this.#args.fixed.groupHeader
-        : this.#args.fixed.groupFooter;
+        ? this.#args.live.groupHeader
+        : this.#args.live.groupFooter;
     const result = build?.(group.key, options, this.#args.config);
     if (result == null) {
       return null;
@@ -1251,8 +1253,7 @@ export default class ListComposer {
         },
       };
       // A headerless group after the first is split from the one before by a rule.
-      const splits =
-        !header && out.length > 0 && this.#args.fixed.groupDividers;
+      const splits = !header && out.length > 0 && this.#args.groupDividers;
       const placed: PlacedRow[] = [
         ...(header ? [header] : []),
         ...members.map((option, index) => ({

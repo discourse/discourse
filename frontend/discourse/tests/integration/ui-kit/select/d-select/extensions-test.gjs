@@ -2160,39 +2160,6 @@ module(
       );
     });
 
-    test("names are fixed for the select's life", async function (assert) {
-      const kind = tracked("first-kind");
-      let setups = 0;
-      extendSelects((selects) => {
-        selects.forKind("first-kind", (spec) => {
-          setups++;
-          spec.optionAttributes((attributes) =>
-            attributes.classes.push("x-first")
-          );
-        });
-        selects.forKind("second-kind", (spec) => {
-          setups++;
-          spec.optionAttributes((attributes) =>
-            attributes.classes.push("x-second")
-          );
-        });
-      });
-
-      await render(
-        <template><DSelect @kind={{kind.value}} @options={{ITEMS}} /></template>
-      );
-      kind.value = "second-kind";
-      await settled();
-      await click("[role='combobox']");
-      await fillIn("[role='combobox']", "a");
-
-      assert.strictEqual(setups, 1, "only the first kind's setup ran, once");
-      assert
-        .dom(optionWithText("Apple"))
-        .hasClass("x-first", "the first kind's extensions still apply")
-        .doesNotHaveClass("x-second");
-    });
-
     test("@identifier still names the menu", async function (assert) {
       await render(
         <template>

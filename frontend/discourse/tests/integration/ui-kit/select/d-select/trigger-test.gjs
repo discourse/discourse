@@ -723,7 +723,6 @@ module(
         },
       ];
       const width = () => find(".d-select__trigger").offsetWidth;
-      // The variant is read once, so each one gets its own select.
       const renderSelect = (variant, value, multiple = false) =>
         render(
           <template>

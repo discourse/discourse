@@ -270,9 +270,9 @@ export default class SelectEngine {
     });
     this.#resolved = new ResolvedOptions({
       fields: () => ({
-        labelField: this.#args.fixed.labelField,
-        iconField: this.#args.fixed.iconField,
-        descriptionField: this.#args.fixed.descriptionField,
+        labelField: this.#args.labelField,
+        iconField: this.#args.live.iconField,
+        descriptionField: this.#args.live.descriptionField,
       }),
       valueOf: (record) => this.#args.recordValue(record),
       recordFor: (key, view) => {
@@ -343,7 +343,7 @@ export default class SelectEngine {
         control: this.#control,
       }),
     });
-    if (this.#args.fixed.load) {
+    if (this.#args.load) {
       this.#paged = new PagedSource({
         resolveLoad: (filter) => this.#resolveLoad(filter),
         state: this.#state,
@@ -410,8 +410,20 @@ export default class SelectEngine {
   /** One reactive options pass shared by the engine, presenter, and every rendered row. */
   @cached
   get config(): SelectConfig {
+    if (DEBUG) {
+      this.#args.assertFixed();
+    }
     const args = this.#args.live;
     const noneOption = args.noneOption;
+    // Values are unique by contract (selection identity, row keys), so grouping by the value
+    // field deterministically yields one group per row. This certain misuse fails loudly; a
+    // function `groupBy` can express the same mapping, but its outcome has no static tell.
+    assert(
+      `DSelect: \`@groupBy\` ("${String(args.groupBy)}") is the value field, so every row ` +
+        `would become its own group. Group by a coarser key.`,
+      typeof args.groupBy !== "string" ||
+        args.groupBy !== this.#args.fixed.valueField
+    );
     assert(
       `DSelect: \`@clearMode\` must be ${SELECT_CLEAR_MODES.map(
         (mode) => `"${mode}"`
@@ -776,7 +788,7 @@ export default class SelectEngine {
 
   /** Whether the select offers to create what is typed. A dynamic gate may still refuse a query. */
   get creates(): boolean {
-    return !!this.#args.live.allowCreate && !!this.#args.fixed.createOption;
+    return !!this.#args.live.allowCreate && !!this.#args.live.createOption;
   }
 
   /** The held ids, deduped and frozen. */
@@ -1101,7 +1113,7 @@ export default class SelectEngine {
 
   /** The record's raw label field. */
   getRecordLabel(record: SelectRecord | null | undefined): string {
-    return selectRecordLabel(record, this.#args.fixed.labelField);
+    return selectRecordLabel(record, this.#args.labelField);
   }
 
   /**
@@ -1478,8 +1490,8 @@ export default class SelectEngine {
           typeof allowCreate === "function"
             ? allowCreate(name, records, this.config)
             : !!allowCreate;
-        return creates && args.fixed.createOption
-          ? args.wrapEntry(args.fixed.createOption(name, this.config))
+        return creates && args.live.createOption
+          ? args.wrapEntry(args.live.createOption(name, this.config))
           : undefined;
       })
       .filter(
@@ -1942,7 +1954,7 @@ export default class SelectEngine {
     );
     this.#requestLoadContext = snapshot;
     const load = this.#extensions.applyLoad(
-      this.#args.fixed.load!,
+      this.#args.load!,
       {
         loadContext: snapshot,
         filter,

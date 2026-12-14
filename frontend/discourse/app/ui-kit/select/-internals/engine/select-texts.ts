@@ -203,6 +203,15 @@ export function isCoreTextKey(key: string): key is SelectCoreTextKey {
   return Object.hasOwn(DEFAULT_SELECT_TEXTS, key);
 }
 
+/** The text keys a recipe adds to the engine's own, across its layers. */
+export function recipeTextKeys(
+  kindTexts: SelectKindTexts | null | undefined
+): string[] {
+  return kindTextLayers(kindTexts)
+    .flatMap((layer) => Object.keys(layer))
+    .filter((key) => !isCoreTextKey(key));
+}
+
 /** Notices already given for one select, so each warns or reports once. */
 export class SelectTextNotices {
   #given = new Set<string>();

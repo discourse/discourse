@@ -372,9 +372,9 @@ export type SelectChangeHandler = (
 
 /**
  * The call site's arguments, as a select passes them to its engine: the component's own
- * argument object, read on every access, so a changed `@arg` reaches every reader. Sources,
- * field names, grouping and the builders are read once, at construction (`FIXED_KEYS` in
- * select-args.ts); the rest is read live. Function arguments are called with no receiver.
+ * argument object, read on every access, so a changed `@arg` reaches every reader. The few the
+ * engine is built around can't change (`builtAround` in select-args.ts). Function arguments are
+ * called with no receiver.
  */
 export interface SelectEngineInit extends SelectPresentationArgs {
   /** Multi-select when true (drives value shape, chips, and close-on-select). */
@@ -519,7 +519,7 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * Without it, ids are the same only when their string forms match exactly, so `"sam"` and
    * `"Sam"` are two options. Pass one when the domain matches ids loosely, for example a
    * lowercasing one for usernames. Matching, de-duplication and held-value resolution use the
-   * key; emitted values keep the spelling they arrived with. Read once, at construction.
+   * key; emitted values keep the spelling they arrived with. It can't change after construction.
    */
   normalizeKey?: (key: string) => string;
 
@@ -630,7 +630,7 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   /**
    * Whether a group without a header gets a line above it, separating it from the group before.
    * Defaults to true. Pass false when groups only place footers and the list should read as one
-   * continuous list. Read once, like `groupBy`.
+   * continuous list.
    */
   groupDividers?: boolean;
 

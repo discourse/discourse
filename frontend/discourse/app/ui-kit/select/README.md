@@ -50,8 +50,8 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
 - `engine/`: the headless layer behind `SelectEngine`. The engine stays the single stable
   identity, because extensions key on its instance.
   - `select-sources.ts`: reactive state, and the paged source with one `PagedQuery` per query.
-  - `select-args.ts`: the call-site arguments read live, the keys read once, and defaults that
-    depend on several arguments.
+  - `select-args.ts`: the call-site arguments read live, the few the engine is built around,
+    and defaults that depend on several arguments.
   - `list-composer.ts`: the ordered `buildRows` compiler and row stamping.
   - `row-keys.ts`: the keys of the rows the engine builds itself.
   - `select-option.ts`: `selectOption` and the option class.

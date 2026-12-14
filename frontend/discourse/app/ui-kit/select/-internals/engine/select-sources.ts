@@ -69,13 +69,13 @@ function matchesFilter(
   record: SelectRecord,
   term: string
 ): boolean {
-  if (typeof args.fixed.filterBy === "function") {
-    return args.fixed.filterBy(record, term, args.config);
+  if (typeof args.live.filterBy === "function") {
+    return args.live.filterBy(record, term, args.config);
   }
   const text =
-    args.fixed.filterBy == null
-      ? (option.settings.label ?? record?.[args.fixed.labelField])
-      : record?.[args.fixed.filterBy];
+    args.live.filterBy == null
+      ? (option.settings.label ?? record?.[args.labelField])
+      : record?.[args.live.filterBy];
   return String(text ?? "")
     .toLowerCase()
     .includes(term);
