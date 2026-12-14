@@ -593,10 +593,6 @@ RSpec.describe "Nested view real-time updates" do
 
       expect(nested_view).to have_no_post(child_reply)
 
-      if nested_view.has_load_more_children_for?(root_reply)
-        nested_view.click_load_more_children(root_reply)
-      end
-
       siblings.each { |sibling| expect(nested_view).to have_post(sibling) }
       expect(nested_view).to have_post(grandchild_reply)
 
