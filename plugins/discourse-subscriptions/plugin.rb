@@ -11,6 +11,30 @@ enabled_site_setting :discourse_subscriptions_enabled
 
 require "stripe"
 
+# Stripe::Railtie registers Stripe in eager_load_namespaces, which loads all
+# ~1,485 Stripe resource, service, and param files at boot. Preload only the
+# resources this plugin uses so workers do not lazy load them after fork.
+Stripe::Railtie.config.eager_load_namespaces.delete(Stripe) if defined?(Stripe::Railtie)
+
+if Rails.application.config.eager_load
+  [
+    Stripe::Charge,
+    Stripe::Checkout::Session,
+    Stripe::Coupon,
+    Stripe::Customer,
+    Stripe::Event,
+    Stripe::Invoice,
+    Stripe::InvoiceItem,
+    Stripe::PaymentIntent,
+    Stripe::PaymentMethod,
+    Stripe::Price,
+    Stripe::Product,
+    Stripe::PromotionCode,
+    Stripe::Refund,
+    Stripe::Subscription,
+  ]
+end
+
 register_asset "stylesheets/common/main.scss"
 register_asset "stylesheets/common/layout.scss"
 register_asset "stylesheets/common/subscribe.scss"
