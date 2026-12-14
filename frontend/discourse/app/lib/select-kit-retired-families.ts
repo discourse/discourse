@@ -36,11 +36,6 @@ const RETIRED_FAMILIES: RetiredFamily[] = [
   },
 ];
 
-const selectKitModules = compatModules as Record<
-  string,
-  { default?: unknown } | undefined
->;
-
 let reportedRenders = new WeakMap<object, Set<string>>();
 
 /** Clears which renders were reported, between tests. */
@@ -115,5 +110,10 @@ export function deprecateRetiredSelectKitModifyClass(
 }
 
 function moduleClass(path: string): unknown {
-  return selectKitModules[`./components/${path}`]?.default;
+  // Read when called: the select-kit modules import this file, so the list is not ready while it loads.
+  const modules = compatModules as Record<
+    string,
+    { default?: unknown } | undefined
+  >;
+  return modules[`./components/${path}`]?.default;
 }
