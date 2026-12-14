@@ -57,6 +57,45 @@ module("Unit | Lib | float-kit | keyboard-focus-handler", function (hooks) {
     );
   });
 
+  test.each(
+    "a small viewport resize keeps the original keyboard deadline",
+    {
+      "before the deadline": { elapsed: 500, expected: 1 },
+      "after the deadline": { elapsed: 901, expected: 0 },
+    },
+    function (assert, { elapsed, expected }) {
+      const clock = sinon.useFakeTimers();
+      const viewport = window.visualViewport;
+      let height = window.innerHeight - 20;
+      sinon.stub(viewport, "height").get(() => height);
+      view.getVisualViewportBounds = () => ({ top: 0, bottom: height });
+      view.updateSafeArea = sinon.spy();
+
+      const input = document.createElement("input");
+      sinon
+        .stub(input, "getBoundingClientRect")
+        .returns({ top: 70, bottom: 95 });
+      view.viewElement.scrollBy = sinon.spy();
+      Object.defineProperty(view.viewElement, "scrollHeight", { value: 500 });
+      handler.handleFocus({ target: input }, true);
+      viewport.dispatchEvent(new Event("resize"));
+      clock.tick(elapsed);
+
+      height = window.innerHeight - 300;
+      viewport.dispatchEvent(new Event("resize"));
+      assert.strictEqual(
+        view.updateSafeArea.callCount,
+        expected,
+        "safe area updates"
+      );
+      assert.strictEqual(
+        view.viewElement.scrollBy.callCount,
+        expected,
+        "focus scrolls"
+      );
+    }
+  );
+
   test("focusing a text input does not mark a scroll before one occurs", function (assert) {
     handler.handleFocus({ target: document.createElement("input") }, true);
 

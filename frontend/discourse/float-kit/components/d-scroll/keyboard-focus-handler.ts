@@ -4,20 +4,18 @@ import { capabilities } from "discourse/services/capabilities";
 import isTextInput from "./is-text-input.ts";
 import type DScrollView from "./view.gts";
 
+type Bounds = { top: number; bottom: number };
+
 export default class KeyboardFocusHandler {
-  declare view: DScrollView;
-  keyboardAlreadyOpen = false;
   scrollTriggeredByFocus = false;
-  focusedElement: HTMLElement | null = null;
-  elementTop = 0;
-  elementBottom = 0;
-  scrollPortTop = 0;
-  scrollPortBottom = 0;
-  resizeHandler: (() => void) | null = null;
-  #resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  #view;
+  #keyboardAlreadyOpen = false;
+  #resizeHandler?: () => void;
+  #resizeTimeout?: ReturnType<typeof setTimeout>;
 
   constructor(view: DScrollView) {
-    this.view = view;
+    this.#view = view;
   }
 
   handleFocus(
@@ -26,7 +24,7 @@ export default class KeyboardFocusHandler {
   ) {
     const target = event.target;
     if (
-      !this.view.viewElement ||
+      !this.#view.viewElement ||
       !isTextInput(target) ||
       isCloneElement(target)
     ) {
@@ -36,43 +34,37 @@ export default class KeyboardFocusHandler {
     this.#stopListening();
 
     const elementRect = target.getBoundingClientRect();
-    this.focusedElement = target;
-    this.elementTop = elementRect.top;
-    this.elementBottom = elementRect.bottom;
+    const viewBounds = this.#view.getViewBoundsWithBorder();
 
-    const viewBounds = this.view.getViewBoundsWithBorder();
-    this.scrollPortTop = viewBounds.top;
-    this.scrollPortBottom = viewBounds.bottom;
-
-    this.resizeHandler = () => {
-      clearTimeout(this.#resizeTimeout!);
+    const handleResize = () => {
       if (!isKeyboardVisible()) {
         return;
       }
 
-      this.keyboardAlreadyOpen = true;
+      this.#keyboardAlreadyOpen = true;
 
-      const viewport = this.view.getVisualViewportBounds();
+      const viewport = this.#view.getVisualViewportBounds();
 
-      this.view.updateSafeArea({ scrollIntoPlace: false });
+      this.#view.updateSafeArea({ scrollIntoPlace: false });
 
       if (shouldScrollIntoView) {
-        this.#scrollIntoView(viewport);
+        this.#scrollIntoView(elementRect, viewBounds, viewport);
       }
 
       this.#stopListening();
     };
 
-    const alreadyOpen = this.keyboardAlreadyOpen;
+    const alreadyOpen = this.#keyboardAlreadyOpen;
     if (alreadyOpen) {
-      this.resizeHandler();
+      handleResize();
     }
 
-    window.visualViewport?.addEventListener("resize", this.resizeHandler);
+    this.#resizeHandler = handleResize;
+    window.visualViewport?.addEventListener("resize", handleResize);
     this.#resizeTimeout = setTimeout(() => {
       this.#stopListening();
       if (!alreadyOpen) {
-        this.resizeHandler!();
+        handleResize();
       }
     }, 900);
   }
@@ -86,37 +78,36 @@ export default class KeyboardFocusHandler {
       return;
     }
 
-    this.keyboardAlreadyOpen = false;
+    this.#keyboardAlreadyOpen = false;
 
-    this.view.updateSafeArea({
-      safeArea: this.view.args.safeArea === "none" ? "none" : "layout-viewport",
+    this.#view.updateSafeArea({
+      safeArea:
+        this.#view.args.safeArea === "none" ? "none" : "layout-viewport",
     });
 
     this.#stopListening();
-    this.focusedElement = null;
   }
 
   cleanup() {
     this.#stopListening();
-    this.focusedElement = null;
-    this.keyboardAlreadyOpen = false;
+    this.#keyboardAlreadyOpen = false;
     this.scrollTriggeredByFocus = false;
   }
 
-  #scrollIntoView(viewport: { top: number; bottom: number }) {
-    const scrollContainer = this.view.viewElement;
-    if (!scrollContainer || !this.focusedElement) {
+  #scrollIntoView(element: Bounds, view: Bounds, viewport: Bounds) {
+    const scrollContainer = this.#view.viewElement;
+    if (!scrollContainer) {
       return;
     }
 
     const scrollMarginTop = 64;
     const scrollMarginBottom = capabilities.isAndroid ? 102 : 54;
 
-    const visibleTop = Math.max(this.scrollPortTop, viewport.top);
-    const visibleBottom = Math.min(this.scrollPortBottom, viewport.bottom);
+    const visibleTop = Math.max(view.top, viewport.top);
+    const visibleBottom = Math.min(view.bottom, viewport.bottom);
 
-    const spaceAbove = this.elementTop - visibleTop;
-    const spaceBelow = visibleBottom - this.elementBottom;
+    const spaceAbove = element.top - visibleTop;
+    const spaceBelow = visibleBottom - element.bottom;
 
     let scrollDelta = 0;
     if (spaceAbove < scrollMarginTop) {
@@ -141,10 +132,11 @@ export default class KeyboardFocusHandler {
   }
 
   #stopListening() {
-    clearTimeout(this.#resizeTimeout!);
-    this.#resizeTimeout = null;
-    if (this.resizeHandler) {
-      window.visualViewport?.removeEventListener("resize", this.resizeHandler);
+    clearTimeout(this.#resizeTimeout);
+    this.#resizeTimeout = undefined;
+    if (this.#resizeHandler) {
+      window.visualViewport?.removeEventListener("resize", this.#resizeHandler);
+      this.#resizeHandler = undefined;
     }
   }
 }
