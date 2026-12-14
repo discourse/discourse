@@ -972,6 +972,52 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when a rejected move would make a private topic public and assign it" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:public_category, :category)
+      fab!(:column_tag, :tag)
+      fab!(:assignment_group, :group)
+      fab!(:assignee, :user)
+      fab!(:topic) { Fabricate(:topic_with_op, category: private_category, bumped_at: 2.days.ago) }
+      fab!(:newer_topic) do
+        Fabricate(:topic, category: public_category, tags: [column_tag], bumped_at: 1.day.ago)
+      end
+      fab!(:newer_card) do
+        Fabricate(:boards_topic_card, board:, column: destination, topic: newer_topic)
+      end
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.tagging_enabled = true
+        SiteSetting.assign_enabled = true
+        SiteSetting.assign_allowed_on_groups = assignment_group.id
+        SiteSetting.assign_mailer = AssignMailer.levels[:always]
+        assignment_group.add(assignee)
+        board.update!(category_ids: [public_category.id])
+        destination.update!(
+          tag: column_tag,
+          move_to_category: public_category,
+          move_to_assigned: assignee.username,
+        )
+      end
+
+      it "rolls back the move and assignment without delivering an email or notification" do
+        aggregate_failures do
+          expect do
+            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) { result }
+          end.not_to change { ActionMailer::Base.deliveries.size }
+
+          expect(result).to fail_a_step(:verify_column_retention)
+          expect(topic.reload.category).to eq(private_category)
+          expect(topic.tags).to be_empty
+          expect(Assignment.where(target: topic)).to be_empty
+          expect(Notification.where(user: assignee, topic:)).to be_empty
+          expect(destination.cards).to contain_exactly(newer_card)
+        end
+      end
+    end
+
     context "when the topic is new to the board" do
       it "creates the topic card and records its creation" do
         expect(result).to run_successfully

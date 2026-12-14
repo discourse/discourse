@@ -30,6 +30,9 @@ module Boards
                      ),
                    status: :unprocessable_entity
           end
+          on_failed_step(:verify_column_retention) do |step|
+            render json: failed_json.merge(errors: [step.error]), status: :unprocessable_entity
+          end
           on_failed_contract do |contract|
             render json: failed_json.merge(errors: contract.errors.full_messages),
                    status: :bad_request

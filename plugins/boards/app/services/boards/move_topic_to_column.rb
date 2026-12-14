@@ -24,8 +24,9 @@ module Boards
     model :column
     policy :topic_matches_constraints
 
-    transaction do
+    transaction(requires_new: true) do
       step :apply_topic_mutations
+      only_if(:tagged_column?) { step :verify_column_retention }
       model :card, :place_topic_card
     end
 
@@ -64,6 +65,16 @@ module Boards
 
     def apply_topic_mutations(topic:, column:, guardian:)
       TopicMutator.apply!(topic:, column:, guardian:)
+    end
+
+    def tagged_column?(column:)
+      column.tag_id.present?
+    end
+
+    def verify_column_retention(topic:, column:)
+      unless TopicSync.retains_topic_in_tagged_column?(topic:, column:)
+        fail!(I18n.t("boards.errors.topic_outside_column_retention_limit"))
+      end
     end
 
     def place_topic_card(board:, topic:, column:, params:, guardian:)

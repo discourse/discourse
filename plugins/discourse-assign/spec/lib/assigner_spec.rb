@@ -1104,5 +1104,46 @@ RSpec.describe Assigner do
         ActionMailer::Base.deliveries.size
       }
     end
+
+    context "when assigning inside a transaction" do
+      fab!(:admin)
+      fab!(:assignee, :user)
+      fab!(:assignment_group, :group)
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:topic, :topic_with_op)
+
+      let(:assigner) { described_class.new(topic, admin) }
+
+      before do
+        SiteSetting.assign_mailer = AssignMailer.levels[:always]
+        SiteSetting.assign_allowed_on_groups = assignment_group.id
+        assignment_group.add(assignee)
+      end
+
+      it "delivers the email after the assignment commits" do
+        deliveries_before_assignment = ActionMailer::Base.deliveries.size
+
+        aggregate_failures do
+          Topic.transaction(requires_new: true) do
+            expect(assigner.assign(assignee)).to eq(success: true)
+            expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before_assignment)
+          end
+
+          expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before_assignment + 1)
+        end
+      end
+
+      it "skips the email if the assignee loses access before commit" do
+        expect do
+          Topic.transaction(requires_new: true) do
+            expect(assigner.assign(assignee)).to eq(success: true)
+            topic.update!(category: private_category)
+          end
+        end.not_to change { ActionMailer::Base.deliveries.size }
+
+        expect(assignee.guardian.can_see?(topic.reload)).to be(false)
+        expect(topic.assignment.assigned_to).to eq(assignee)
+      end
+    end
   end
 end

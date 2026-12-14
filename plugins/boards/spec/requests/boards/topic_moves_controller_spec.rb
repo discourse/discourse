@@ -151,5 +151,37 @@ RSpec.describe Boards::Api::TopicMovesController do
         expect(topic.reload.tags).to contain_exactly(existing_tag)
       end
     end
+
+    it "rejects an older topic when a tagged destination is at its retention limit" do
+      SiteSetting.tagging_enabled = true
+      parent_tag = Fabricate(:tag)
+      child_tag = Fabricate(:tag)
+      existing_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child_tag], parent_tag_id: parent_tag.id)
+      topic.update!(tags: [existing_tag], bumped_at: 2.days.ago)
+      newer_topic =
+        Fabricate(:topic, category:, tags: [parent_tag, child_tag], bumped_at: 1.day.ago)
+      board = Fabricate(:boards_board, created_by: admin, tag_ids: [parent_tag.id])
+      destination = Fabricate(:boards_column, board:, tag: child_tag)
+      newer_card = Fabricate(:boards_topic_card, board:, column: destination, topic: newer_topic)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        post "/boards/api/boards/#{board.id}/topic-moves.json",
+             params: {
+               topic_id: topic.id,
+               to_column_id: destination.id,
+             }
+      end
+
+      aggregate_failures do
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("boards.errors.topic_outside_column_retention_limit"),
+        )
+        expect(board.cards).to contain_exactly(newer_card)
+        expect(topic.reload.tags).to contain_exactly(existing_tag)
+      end
+    end
   end
 end
