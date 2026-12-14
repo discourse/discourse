@@ -35,6 +35,8 @@ en:
       column_not_found: "Column not found"
       column_move_out_of_bounds: "Column cannot be moved further in that direction"
       card_not_found: "Card not found"
+      attachments_require_floater: "Attachments can only be added to floated cards."
+      invalid_card_attachments: "One or more attachments are unavailable. Remove them and upload them again."
       notes_too_long:
         one: "Notes can't be longer than %{count} character."
         other: "Notes can't be longer than %{count} characters."

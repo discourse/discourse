@@ -52,6 +52,7 @@ RSpec.describe Boards::Api::CardsController do
         "id" => card.id,
         "notes" => "Some **bold** notes",
         "cooked_notes" => "<p>Some <strong>bold</strong> notes</p>",
+        "has_attachments" => false,
       )
     end
 
@@ -111,6 +112,37 @@ RSpec.describe Boards::Api::CardsController do
     end
   end
 
+  describe "#attachment" do
+    fab!(:card) { Fabricate(:boards_card, board:, column: col_todo) }
+    fab!(:upload)
+    fab!(:attachment) { Fabricate(:upload_reference, target: card, upload:) }
+
+    it "lets a board reader open a card image" do
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}/attachments/#{upload.id}"
+
+      expect(response).to redirect_to(upload.short_path)
+    end
+
+    it "denies access to a user without board read permission" do
+      sign_in(outsider)
+
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}/attachments/#{upload.id}"
+
+      expect(response.status).to eq(403)
+    end
+
+    it "returns 404 for an upload attached to a different card" do
+      other_card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{other_card.id}/attachments/#{upload.id}"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "POST /boards/api/boards/:board_id/cards" do
     it "creates a floater card" do
       sign_in(writer)
@@ -130,6 +162,34 @@ RSpec.describe Boards::Api::CardsController do
       expect(card["column_id"]).to eq(col_todo.id)
       expect(card["column_changed_at"]).to be_present
       expect(card["recency_at"]).to be_present
+    end
+
+    it "returns a floater's uploaded image to board readers reopening the card" do
+      upload = Fabricate(:upload, user: writer)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               title: "With an image",
+               attachment_upload_ids: [upload.id],
+             },
+           }
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body.dig("card", "has_attachments")).to eq(true)
+      card_id = response.parsed_body.dig("card", "id")
+      sign_in(reader)
+      get "/boards/api/boards/#{board.id}/cards/#{card_id}.json"
+
+      expect(response.parsed_body.dig("card", "attachments")).to contain_exactly(
+        a_hash_including(
+          "id" => upload.id,
+          "original_filename" => upload.original_filename,
+          "image" => true,
+        ),
+      )
     end
 
     it "enqueues notes processing when a floater is created with notes" do
@@ -245,6 +305,25 @@ RSpec.describe Boards::Api::CardsController do
 
       expect(messages.size).to eq(1)
       expect(messages.first.data).to eq(reload_topic: true, client_id: "test-client")
+    end
+
+    it "rejects attachments when creating a topic card" do
+      upload = Fabricate(:upload, user: writer)
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/cards.json",
+           params: {
+             card: {
+               column_id: col_todo.id,
+               topic_id: topic.id,
+               attachment_upload_ids: [upload.id],
+             },
+           }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("boards.errors.attachments_require_floater")],
+      )
     end
 
     it "publishes a metadata-free update for a restricted topic card" do
@@ -607,6 +686,80 @@ RSpec.describe Boards::Api::CardsController do
   end
 
   describe "PUT /boards/api/boards/:board_id/cards/:id" do
+    it "updates attachment references without removing another editor's additions" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      removed = Fabricate(:upload)
+      retained = Fabricate(:upload)
+      added = Fabricate(:upload, user: writer)
+      Fabricate(:upload_reference, target: card, upload: removed)
+      Fabricate(:upload_reference, target: card, upload: retained)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              attachment_upload_ids: [added.id],
+              removed_attachment_upload_ids: [removed.id],
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(card.attachments).to contain_exactly(retained, added)
+    end
+
+    it "rejects other users' uploads and rolls back the card edit" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      upload = Fabricate(:upload)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              title: "Edited",
+              attachment_upload_ids: [upload.id],
+            },
+          }
+
+      expect(response.status).to eq(400)
+      expect(card.reload.title).not_to eq("Edited")
+    end
+
+    it "rejects attachments on topic cards" do
+      card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      upload = Fabricate(:upload, user: writer)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              attachment_upload_ids: [upload.id],
+            },
+          }
+
+      expect(response.status).to eq(400)
+      expect(card.attachments).to be_empty
+    end
+
+    it "rejects attachment changes when promoting a floater to a topic card" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      upload = Fabricate(:upload, user: writer)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              topic_id: topic.id,
+              attachment_upload_ids: [upload.id],
+            },
+          }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("boards.errors.attachments_require_floater")],
+      )
+      expect(card.reload).to be_floater
+    end
+
     it "moves a floater card between columns" do
       card =
         board.cards.create!(
@@ -1103,6 +1256,7 @@ RSpec.describe Boards::Api::CardsController do
           position: 0,
           created_by_id: admin.id,
         )
+      Fabricate(:upload_reference, target: card)
 
       sign_in(admin)
 
@@ -1127,6 +1281,7 @@ RSpec.describe Boards::Api::CardsController do
       expect(card.title).to be_nil
       expect(card.notes).to be_nil
       expect(card.tag_ids).to eq([])
+      expect(card.attachments).to be_empty
     end
 
     it "adopts the existing topic card when promotion races with topic sync insertion" do
@@ -1913,6 +2068,7 @@ RSpec.describe Boards::Api::CardsController do
           position: 0,
           created_by_id: admin.id,
         )
+      attachment = Fabricate(:upload_reference, target: card)
 
       sign_in(writer)
 
@@ -1921,6 +2077,7 @@ RSpec.describe Boards::Api::CardsController do
       }.by(-1)
 
       expect(response.status).to eq(204)
+      expect(UploadReference.exists?(attachment.id)).to eq(false)
     end
 
     it "destroys a topic card" do

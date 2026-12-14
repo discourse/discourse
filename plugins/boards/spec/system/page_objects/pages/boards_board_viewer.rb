@@ -193,6 +193,24 @@ module PageObjects
         has_css?(".discourse-boards-card-detail-modal")
       end
 
+      def has_card_upload_overlay?
+        has_css?(
+          ".discourse-boards-card-detail__drop-overlay",
+          text: I18n.t("js.boards.board.attachments.drop_title"),
+        )
+      end
+
+      def has_no_card_upload_overlay?
+        has_no_css?(".discourse-boards-card-detail__drop-overlay")
+      end
+
+      def has_card_attachment?(filename, image: nil)
+        selector = ".discourse-boards-card-attachments__link"
+        selector += ":has(img)" if image == true
+        selector += ":not(:has(img))" if image == false
+        has_css?(selector, text: filename)
+      end
+
       def has_read_only_card_title?(title)
         has_css?(
           ".discourse-boards-card-detail-modal .discourse-boards-editable-title__text",

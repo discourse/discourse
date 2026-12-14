@@ -21,6 +21,7 @@ Boards::Engine.routes.draw do
 
     post "/boards/:board_id/cards" => "cards#create"
     get "/boards/:board_id/cards/:id" => "cards#show"
+    get "/boards/:board_id/cards/:id/attachments/:upload_id" => "cards#attachment"
     put "/boards/:board_id/cards/:id" => "cards#update"
     post "/boards/:board_id/cards/:id/view" => "cards#view"
     delete "/boards/:board_id/cards/:id" => "cards#destroy"

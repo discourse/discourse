@@ -36,7 +36,7 @@ module Boards
 
       remove_column_tag_from_topics(cards, column, guardian)
 
-      cards.delete_all
+      Card.destroy_with_attachments!(cards)
     end
 
     def clearable_cards(board, column, guardian)

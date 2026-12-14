@@ -16,27 +16,19 @@ describe "Uploading files in chat messages" do
       sign_in(current_user)
     end
 
-    it "allows to drag files to start upload" do
+    it "shows the upload overlay while dragging a file" do
       chat.visit_channel(channel_1)
 
-      # Define the JavaScript to simulate dragging an external image
-      page.execute_script(<<-JS)
-        const target = document.querySelector('.chat-channel');
-        const dataTransfer = new DataTransfer();
-        const file = new File(['dummy content'], 'test-image.png', { type: 'image/png' });
-
-        dataTransfer.items.add(file);
-
-        const dragEnterEvent = new DragEvent('dragenter', { dataTransfer: dataTransfer });
-        target.dispatchEvent(dragEnterEvent);
-
-        const dragOverEvent = new DragEvent('dragover', { dataTransfer: dataTransfer });
-        target.dispatchEvent(dragOverEvent);
-      JS
-
-      expect(find(".chat-upload-drop-zone__text__title")).to have_content(
-        I18n.t("js.chat.upload_to_channel", { title: channel_1.title }),
-      )
+      drag_and_drop_from_filesystem(
+        files: Rails.root.join("spec/fixtures/images/logo.png"),
+        target: ".chat-channel",
+        drop: false,
+      ) do
+        expect(page).to have_css(
+          ".chat-upload-drop-zone .d-upload-overlay__title",
+          text: I18n.t("js.chat.upload_to_channel", { title: channel_1.title }),
+        )
+      end
     end
 
     it "sends single-image uploads with or without text and renders their dominant color" do

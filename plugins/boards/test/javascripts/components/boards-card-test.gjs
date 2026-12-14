@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render, triggerEvent } from "@ember/test-helpers";
+import { click, render, rerender, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -26,6 +26,23 @@ module("Integration | Component | BoardsCard", function (hooks) {
     );
     assert.dom(".discourse-boards-card").exists();
     assert.dom(".discourse-boards-card__title").hasText(this.card.title);
+  });
+
+  test("shows a paperclip in the footer when the card has attachments", async function (assert) {
+    this.card.has_attachments = false;
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    const indicator = ".discourse-boards-card__footer .d-icon-paperclip";
+    assert.dom(indicator).doesNotExist("an empty card has no paperclip");
+
+    this.card.has_attachments = true;
+    await rerender();
+
+    assert.dom(indicator).exists("a card with attachments has a paperclip");
   });
 
   test("renders a floater card's Unicode title", async function (assert) {

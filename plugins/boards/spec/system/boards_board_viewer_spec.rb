@@ -16,6 +16,7 @@ describe "Boards Board Viewer" do
   fab!(:tag2, :tag) { Fabricate(:tag, name: "frontend") }
 
   let(:board_viewer) { PageObjects::Pages::BoardsBoardViewer.new }
+  let(:cdp) { PageObjects::CDP.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:toasts) { PageObjects::Components::Toasts.new }
 
@@ -354,6 +355,50 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_floater_card_in_column("To Do", "Tagged task")
       expect(board_viewer).to have_card_tag("Tagged task", tag1.name)
       expect(Boards::Card.find_by!(title: "Tagged task").tag_ids).to eq([tag1.id])
+    end
+
+    it "keeps a pasted image and a dropped document after reopening a floater" do
+      SiteSetting.authorized_extensions = "png|txt|heic"
+      result =
+        create_board(
+          {},
+          write_groups: [write_group],
+          with_columns: [{ title: "To Do", position: 0 }],
+        )
+
+      sign_in(user)
+      board_viewer.visit_board(result.board)
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title("Task with attachments")
+      cdp.allow_clipboard
+      cdp.copy_test_image
+      cdp.paste(
+        css_selector: ".discourse-boards-card-detail__notes-editor [contenteditable='true']",
+      )
+      expect(board_viewer).to have_card_attachment("image.png", image: true)
+      expect(board_viewer).to have_no_card_upload_overlay
+
+      file = Rails.root.join("spec/fixtures/encodings/utf-8.txt")
+      backdrop = ".discourse-boards-card-detail-modal + .d-modal__backdrop"
+      drag_and_drop_from_filesystem(files: file, target: backdrop, drop: false) do
+        expect(board_viewer).to have_card_upload_overlay
+      end
+      expect(board_viewer).to have_no_card_upload_overlay
+      drag_and_drop_from_filesystem(files: file, target: backdrop)
+      expect(board_viewer).to have_card_attachment("utf-8.txt")
+      expect(board_viewer).to have_no_card_upload_overlay
+      attach_file(Rails.root.join("spec/fixtures/images/should_be_jpeg.heic")) do
+        click_button(I18n.t("js.boards.board.attachments.browse"))
+      end
+      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: false)
+      board_viewer.submit_card
+      expect(board_viewer).to have_no_card_detail_modal
+
+      page.refresh
+      board_viewer.click_floater_card("Task with attachments")
+      expect(board_viewer).to have_card_attachment("image.png", image: true)
+      expect(board_viewer).to have_card_attachment("utf-8.txt")
+      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: true)
     end
 
     it "renders stored floater-card titles as text for read-only users" do

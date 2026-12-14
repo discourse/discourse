@@ -12,6 +12,8 @@ module Boards
                :inline_onebox_data,
                :notes,
                :cooked_notes,
+               :has_attachments,
+               :attachments,
                :tag_ids,
                :tags,
                :topic_id,
@@ -27,6 +29,38 @@ module Boards
 
     def include_cooked_notes?
       @options[:include_cooked_notes]
+    end
+
+    def include_attachments?
+      @options[:include_attachments] && object.floater?
+    end
+
+    def has_attachments
+      return false unless object.floater?
+
+      card_ids = @options[:card_ids_with_attachments]
+      card_ids ? card_ids.include?(object.id) : object.attachment_references.exists?
+    end
+
+    def attachments
+      object.attachments.map do |upload|
+        url = "#{object.relative_url}/attachments/#{upload.id}"
+        inline_image = FileHelper.is_inline_image?(upload.original_filename)
+        heif = FileHelper.heif_extension?(upload.extension)
+        {
+          id: upload.id,
+          original_filename: upload.original_filename,
+          human_filesize: upload.human_filesize,
+          image: inline_image || heif,
+          url:,
+          preview_url:
+            if inline_image
+              url
+            elsif heif
+              "#{url}?preview=1"
+            end,
+        }
+      end
     end
 
     def include_topic_id?

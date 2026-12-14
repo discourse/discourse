@@ -353,6 +353,7 @@ export default class BoardsBoardViewer extends Component {
     title,
     columnId,
     notes,
+    attachment_upload_ids,
     tag_ids,
     assigned_to_name,
   }) {
@@ -403,6 +404,7 @@ export default class BoardsBoardViewer extends Component {
             column_id: columnId,
             title,
             notes,
+            attachment_upload_ids,
             tag_ids,
             assigned_to_name,
           },
@@ -411,6 +413,7 @@ export default class BoardsBoardViewer extends Component {
       this.#appendCardToColumn(result.card, columnId);
     } catch (error) {
       popupAjaxError(error);
+      throw error;
     }
   }
 

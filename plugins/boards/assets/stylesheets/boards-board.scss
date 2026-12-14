@@ -756,7 +756,6 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     overflow: hidden;
   }
 
-  // Activity and assignee
   &__footer {
     display: flex;
     align-items: center;
@@ -765,6 +764,13 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     min-height: 20px;
     font-size: var(--font-down-1);
     color: var(--primary-medium);
+  }
+
+  &__footer-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
   }
 
   .discourse-boards-card__last-post-by {

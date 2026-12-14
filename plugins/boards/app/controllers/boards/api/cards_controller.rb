@@ -3,27 +3,42 @@
 module Boards
   module Api
     class CardsController < ::Boards::BaseController
-      before_action :ensure_logged_in, except: :show
+      before_action :ensure_logged_in, except: %i[show attachment]
 
       def show
-        Boards::FetchCard.call(service_params.deep_merge(params: { card_id: params[:id] })) do
-          on_success do |card:|
-            render json: {
-                     card:
-                       CardSerializer.new(
-                         card,
-                         root: false,
-                         scope: guardian,
-                         include_cooked_notes: true,
-                       ).as_json,
-                   }
+        with_visible_card do |card|
+          render json: {
+                   card:
+                     CardSerializer.new(
+                       card,
+                       root: false,
+                       scope: guardian,
+                       include_cooked_notes: true,
+                       include_attachments: true,
+                     ).as_json,
+                 }
+        end
+      end
+
+      def attachment
+        if current_user.nil? && SiteSetting.prevent_anons_from_downloading_files
+          raise Discourse::NotFound
+        end
+
+        with_visible_card do |card|
+          upload = card.attachments.find_by(id: params[:upload_id])
+          raise Discourse::NotFound if upload.blank?
+
+          return redirect_to_attachment_preview(upload) if params[:preview] == "1"
+
+          force_download = !FileHelper.is_inline_image?(upload.original_filename)
+          expires_now
+
+          if upload.secure? && SiteSetting.secure_uploads?
+            redirect_to Discourse.store.url_for(upload, force_download:), allow_other_host: true
+          else
+            redirect_to force_download ? "#{upload.short_path}?dl=1" : upload.short_path
           end
-          on_failed_contract do |contract|
-            render json: failed_json.merge(errors: contract.errors.full_messages),
-                   status: :bad_request
-          end
-          on_model_not_found(:card) { raise Discourse::NotFound }
-          on_failed_policy(:can_view_card) { raise Discourse::InvalidAccess }
         end
       end
 
@@ -140,6 +155,11 @@ module Boards
           end
           on_failed_policy(:can_write) { raise Discourse::InvalidAccess }
           on_failed_policy(:can_see_card_topic) { raise Discourse::NotFound }
+          on_failed_policy(:accepts_attachment_changes) do
+            raise Discourse::InvalidParameters.new(
+                    I18n.t("boards.errors.attachments_require_floater"),
+                  )
+          end
           on_failed_policy(:notes_within_length_limit) do
             raise Discourse::InvalidParameters.new(
                     I18n.t("boards.errors.notes_too_long", count: Card::MAX_NOTES_LENGTH),
@@ -225,6 +245,43 @@ module Boards
           on_success { head :no_content }
           on_model_not_found(:card) { raise Discourse::NotFound }
           on_failed_policy(:is_logged_in) { raise Discourse::InvalidAccess }
+          on_failed_policy(:can_view_card) { raise Discourse::InvalidAccess }
+        end
+      end
+
+      private
+
+      def redirect_to_attachment_preview(upload)
+        raise Discourse::NotFound unless FileHelper.heif_extension?(upload.extension)
+
+        expires_now
+        hijack do
+          thumbnail = OptimizedImage.create_for(upload, 120, 120, format: "jpg")
+          if thumbnail&.url.blank?
+            head :not_found
+          else
+            url =
+              if upload.secure?
+                Discourse.store.signed_url_for_path(
+                  thumbnail.url,
+                  include_content_disposition: false,
+                )
+              else
+                Discourse.store.cdn_url(thumbnail.url)
+              end
+            redirect_to url, allow_other_host: true
+          end
+        end
+      end
+
+      def with_visible_card
+        Boards::FetchCard.call(service_params.deep_merge(params: { card_id: params[:id] })) do
+          on_success { |card:| yield card }
+          on_failed_contract do |contract|
+            render json: failed_json.merge(errors: contract.errors.full_messages),
+                   status: :bad_request
+          end
+          on_model_not_found(:card) { raise Discourse::NotFound }
           on_failed_policy(:can_view_card) { raise Discourse::InvalidAccess }
         end
       end
