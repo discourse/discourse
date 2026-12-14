@@ -204,6 +204,41 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
       .isFocused();
   });
 
+  test("lets focus leave the calendar and the field", async function (assert) {
+    await render(
+      <template>
+        <DDateInput @useNativePicker={{false}} />
+        <button class="next" type="button">Next</button>
+      </template>
+    );
+    await focus(".date-picker");
+    await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+    await focus(".next");
+    assert
+      .dom(".pika-single")
+      .hasClass("is-hidden", "leaving the calendar closes it");
+
+    await focus(".date-picker");
+    await triggerEvent(".pika-select-month", "mousedown");
+    await focus(".pika-select-month");
+    await focus(".date-picker");
+    await focus(".next");
+    await waitUntil(() =>
+      document.querySelector(".pika-single").classList.contains("is-hidden")
+    );
+
+    await focus(".date-picker");
+    // Like Tab: commit the text, then move focus before Pikaday's 1ms refocus.
+    const field = document.querySelector(".date-picker");
+    field.value = "2025-06-15";
+    field.dispatchEvent(new Event("change"));
+    document.querySelector(".next").focus();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert
+      .dom(".next")
+      .isFocused("a committed edit leaves focus where it moved");
+  });
+
   test("works with a body-mounted calendar in a modal", async function (assert) {
     const closeModal = sinon.spy();
     const save = sinon.spy();

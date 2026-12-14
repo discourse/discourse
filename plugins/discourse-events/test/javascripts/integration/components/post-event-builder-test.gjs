@@ -229,6 +229,16 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("recurrence end keeps the picked day in the event timezone", async function (assert) {
+    await renderAdvanced(
+      eventWith({ recurrence: "every_day", timezone: "Pacific/Kiritimati" })
+    );
+
+    await fillIn(".recurrence-until .date-picker", "2026-06-15");
+
+    assert.dom(".recurrence-until .date-picker").hasValue("2026-06-15");
+  });
+
   test("typed custom field survives a compact-screen edit in between", async function (assert) {
     this.siteSettings.discourse_post_event_allowed_custom_fields = "test1";
 

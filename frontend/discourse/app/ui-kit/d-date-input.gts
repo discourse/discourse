@@ -43,7 +43,7 @@ interface DDateInputSignature {
     /** The earliest date that can be picked. */
     relativeDate?: DateArg;
 
-    /** Called with the picked date, or `null` when the input is cleared. */
+    /** Called with the picked day at local midnight, or `null` when the input is cleared. */
     onChange?: (date: DDateInputDate | null) => void;
 
     /**
@@ -325,6 +325,15 @@ export default class DDateInput extends Component<DDateInputSignature> {
           }
 
           field.focus();
+          picker.hide();
+        }
+      });
+
+      picker.el.addEventListener("focusout", (event) => {
+        const next = event.relatedTarget as Node | null;
+
+        // Redraws blur without a target, and the field keeps its calendar open.
+        if (next && next !== field && !picker.el.contains(next)) {
           picker.hide();
         }
       });

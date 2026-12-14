@@ -572,7 +572,13 @@ export default class PostEventBuilder extends Component {
     if (!until) {
       this.event.recurrenceUntil = null;
     } else {
-      this.event.recurrenceUntil = moment(until).endOf("day").toDate();
+      // The picked day is read back in the event's timezone.
+      this.event.recurrenceUntil = eventDateInTimezone(
+        until.format("YYYY-MM-DD"),
+        this.event.timezone
+      )
+        .endOf("day")
+        .toDate();
     }
   }
 
