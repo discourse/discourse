@@ -51,9 +51,8 @@ export default class DetentManager {
     return resolvedDetent;
   }
 
-  isValidDetent(detent: number | undefined): detent is number {
+  isValidDetent(detent: number) {
     return (
-      detent !== undefined &&
       Number.isInteger(detent) &&
       detent >= 1 &&
       detent <= this.maxDetent &&

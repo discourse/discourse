@@ -225,14 +225,13 @@ export default class Controller {
     this.gestures?.markProgrammaticScroll();
   };
 
-  #activeDetentConfigurationInitialized = false;
   #configurationVersionBumpScheduled = false;
   #controlledActiveDetent: number | undefined;
   #defaultActiveDetent: number | undefined;
   #dimensionRecalculationPending = false;
   #dimensionRecalculationScheduled = false;
   #dimensionsTrack: Track | null = null;
-  #initialControlledActiveDetent: number | null = null;
+  #openingFallback?: number;
   #progressBeforeDimensionRecalculation: number | null = null;
   #renderConfigurationPending = false;
   #trackDimensionRecalculationScheduled = false;
@@ -1381,58 +1380,41 @@ export default class Controller {
     }
   }
 
-  syncActiveDetent(
-    activeDetent: number | undefined,
-    openingDetent = activeDetent
-  ) {
-    const shouldStep =
-      this.isOpen &&
-      this.currentSegment[0] !== activeDetent &&
-      this.currentSegment[1] !== activeDetent &&
-      this.session!.programmaticDetent !== activeDetent &&
-      this.detentManager.isValidDetent(activeDetent);
-
-    this.targetDetent = openingDetent!;
-
-    if (shouldStep) {
-      this.stepToDetent(activeDetent);
-    }
-  }
-
   resetViewStyles() {
     this.domAttributes.resetViewStyles();
   }
 
   #configureActiveDetent(options: Options) {
-    if (!this.#activeDetentConfigurationInitialized) {
-      this.#activeDetentConfigurationInitialized = true;
-      if (Number.isInteger(options.activeDetent) && options.activeDetent! > 0) {
-        this.#initialControlledActiveDetent = options.activeDetent!;
-      }
-    }
-
+    const { activeDetent, defaultActiveDetent } = options;
     if ("defaultActiveDetent" in options) {
-      this.#defaultActiveDetent = options.defaultActiveDetent;
+      this.#defaultActiveDetent = Number.isInteger(defaultActiveDetent)
+        ? defaultActiveDetent
+        : undefined;
     }
     if ("activeDetent" in options) {
-      this.#controlledActiveDetent = options.activeDetent;
-      this.syncActiveDetent(options.activeDetent, this.#resolveOpeningDetent());
-    } else {
-      this.targetDetent = this.#resolveOpeningDetent();
+      this.#controlledActiveDetent =
+        activeDetent !== undefined &&
+        Number.isInteger(activeDetent) &&
+        activeDetent > 0
+          ? activeDetent
+          : undefined;
     }
-  }
 
-  #resolveOpeningDetent() {
-    if (Number.isInteger(this.#defaultActiveDetent)) {
-      return this.#defaultActiveDetent!;
-    }
+    // Only the first controlled value can become the fallback for later openings.
+    this.#openingFallback ??= this.#controlledActiveDetent ?? 1;
+    this.targetDetent =
+      this.#defaultActiveDetent ??
+      this.#controlledActiveDetent ??
+      this.#openingFallback;
+
     if (
-      Number.isInteger(this.#controlledActiveDetent) &&
-      this.#controlledActiveDetent! > 0
+      activeDetent !== undefined &&
+      this.session?.phase === "open" &&
+      !this.currentSegment.includes(activeDetent) &&
+      this.session.programmaticDetent !== activeDetent
     ) {
-      return this.#controlledActiveDetent!;
+      this.stepToDetent(activeDetent);
     }
-    return this.#initialControlledActiveDetent ?? 1;
   }
 
   #scheduleRenderConfigurationUpdate() {
