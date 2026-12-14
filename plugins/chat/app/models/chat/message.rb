@@ -430,11 +430,21 @@ module Chat
       "#{Discourse.base_url_no_prefix}#{url}"
     end
 
+    def removal_notice_reference
+      reference =
+        I18n.t(
+          "system_messages.flagged_chat_message_removed.message_reference",
+          locale: user.effective_locale,
+        )
+      link = removal_notice_url
+      link ? "[#{reference}](#{link})" : reference
+    end
+
     def url
       if in_thread?
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/t/#{thread_id}/#{id}"
+        "#{channel_path}/t/#{thread_id}/#{id}"
       else
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/#{id}"
+        "#{channel_path}/#{id}"
       end
     end
 
@@ -470,6 +480,25 @@ module Chat
     end
 
     private
+
+    def removal_notice_url
+      return if chat_channel.blank? || chat_channel.trashed?
+      return unless SiteSetting.chat_enabled && user.user_option.chat_enabled
+
+      guardian = user.guardian
+      return unless guardian.can_join_chat_channel?(chat_channel)
+      return full_url unless in_thread?
+
+      channel_url = "#{Discourse.base_url_no_prefix}#{channel_path}"
+      return "#{channel_url}/#{id}" if thread_om?
+      return channel_url unless thread && guardian.can_see_chat_thread?(thread)
+
+      full_url
+    end
+
+    def channel_path
+      "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}"
+    end
 
     def upload_filename_excerpt
       ERB::Util.html_escape(uploads.first.original_filename.truncate(EXCERPT_LENGTH, omission: ""))
