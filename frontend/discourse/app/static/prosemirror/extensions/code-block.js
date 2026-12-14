@@ -1,7 +1,6 @@
 import { setBlockType, toggleMark } from "prosemirror-commands";
 import { GapCursor } from "prosemirror-gapcursor";
 import { highlightPlugin } from "prosemirror-highlightjs";
-import { undoInputRule } from "prosemirror-inputrules";
 import { schema as markdownSchema } from "prosemirror-markdown";
 import {
   NodeSelection,
@@ -51,9 +50,11 @@ function previewRegistry(state) {
   return sourceModeKey.getState(state)?.previews;
 }
 
-// the language a block's info string declares: its first word, lowercased
 function paramsLanguage(params) {
-  return getCodeFenceInfo(params)?.tag?.toLowerCase();
+  // Preview names can contain punctuation the highlighting parser rejects.
+  const language =
+    getCodeFenceInfo(params)?.tag ?? params?.trim().match(/^\S+/)?.[0];
+  return language?.toLowerCase();
 }
 
 function previewComponentForParams(params, previews) {
@@ -636,14 +637,7 @@ function selectPreviewingNeighbor(dir) {
   };
 }
 
-const selectPreviousPreview = selectPreviewingNeighbor(-1);
-
-function backspaceBeforePreview(state, dispatch) {
-  return (
-    selectPreviousPreview(state) &&
-    (undoInputRule(state, dispatch) || selectPreviousPreview(state, dispatch))
-  );
-}
+export const selectPreviousCodeBlockPreview = selectPreviewingNeighbor(-1);
 
 function horizontalArrowSelectsPreview(direction) {
   return (state, dispatch, view) => {
@@ -1018,7 +1012,6 @@ const extension = {
   keymap: () => ({
     Tab: indentCodeBlock(),
     "Shift-Tab": indentCodeBlock(true),
-    Backspace: backspaceBeforePreview,
     Delete: selectPreviewingNeighbor(1),
     ArrowLeft: horizontalArrowSelectsPreview("left"),
     ArrowRight: horizontalArrowSelectsPreview("right"),

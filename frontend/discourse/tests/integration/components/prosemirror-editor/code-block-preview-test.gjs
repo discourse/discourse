@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import {
   findAll,
   render,
+  select as selectOption,
   settled,
   triggerEvent,
   triggerKeyEvent,
@@ -542,6 +543,31 @@ module(
       await toggleSource(view);
 
       assert.dom(".cb-preview-stub").hasText("flowchart");
+    });
+
+    test("the selector supports registered preview languages with punctuation", async function (assert) {
+      registerRichEditorExtension({ codeBlockPreviews: { "C#": PreviewStub } });
+      const [editorClass] = await setupRichEditor(
+        assert,
+        "```ruby height=500\nexample\n```"
+      );
+
+      await selectOption(".code-language-select", "c#");
+
+      assert
+        .dom('pre.--source[data-language="c#"] .code-language-select')
+        .hasValue("c#", "the picker keeps the newly selected source face");
+
+      await toggleSource(editorClass.view);
+
+      assert
+        .dom('[data-language="c#"] .cb-preview-stub')
+        .hasText("example", "the registered preview renders");
+      assert.strictEqual(
+        editorClass.value,
+        "```c# height=500\nexample\n```",
+        "the language and fence options round-trip"
+      );
     });
 
     test("clicking the preview face selects the block, clicking the code face places the caret", async function (assert) {

@@ -127,18 +127,31 @@ describe "Composer - ProseMirror - code block previews" do
     expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
   end
 
-  it "undoes a heading shortcut before selecting the preview above it" do
-    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow\n\nlater")
-    rich.find("p", exact_text: "below").execute_script(<<~JS)
+  def put_caret_at_start_of(selector, text)
+    rich.find(selector, exact_text: text).execute_script(<<~JS)
       this.closest(".ProseMirror").focus();
       window.getSelection().collapse(this.firstChild, 0);
     JS
+  end
+
+  it "undoes a heading shortcut before selecting the preview above it" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\nbelow\n\nlater")
+    put_caret_at_start_of("p", "below")
 
     composer.send_keys("# ")
     expect(rich).to have_css("h1", exact_text: "below")
 
     composer.send_keys(:backspace)
     expect(rich).to have_css("p", exact_text: "# below")
+    expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
+  end
+
+  it "converts a heading to a paragraph before selecting the preview above it" do
+    edit_preview_reply("```mermaid\nhidden source\n```\n\n# below")
+    put_caret_at_start_of("h1", "below")
+
+    composer.send_keys(:backspace)
+    expect(rich).to have_css("p", exact_text: "below")
     expect(rich).to have_css(".test-code-block-preview", text: "hidden source")
   end
 

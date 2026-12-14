@@ -9,6 +9,7 @@ import { redo, undo } from "prosemirror-history";
 import { undoInputRule } from "prosemirror-inputrules";
 import { splitListItem } from "prosemirror-schema-list";
 import { TextSelection } from "prosemirror-state";
+import { selectPreviousCodeBlockPreview } from "../extensions/code-block.js";
 import { atBlockStart, inNode } from "../lib/plugin-utils.js";
 import { cellAround } from "../lib/table/grid.js";
 
@@ -70,6 +71,7 @@ export function buildKeymap(
     undoInputRule,
     backspaceUnset,
     unsetHashtags,
+    selectPreviousCodeBlockPreview,
     joinTextblockBackward
   );
 
