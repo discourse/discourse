@@ -60,6 +60,8 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
     <DSheet.Root as |sheet|>
       <DSheet.View
         @detents="50vh"
+        @enteringAnimationSettings="smooth"
+        @exitingAnimationSettings={{hash track="top" skip=true}}
         @sheet={{sheet}}
         @snapOutAcceleration="initial"
         as |view|

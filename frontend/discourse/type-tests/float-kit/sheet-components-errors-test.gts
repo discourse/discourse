@@ -10,6 +10,14 @@ const Negatives: TOC<{ Args: { onChange: (id: string) => void } }> = <template>
   {{! @glint-expect-error - a view requires a controller from a sheet root }}
   <DSheet.View />
 
+  <DSheet.Root as |sheet|>
+    {{! @glint-expect-error - travel must follow a sheet edge }}
+    <DSheet.View
+      @enteringAnimationSettings={{hash track="diagonal"}}
+      @sheet={{sheet}}
+    />
+  </DSheet.Root>
+
   {{! @glint-expect-error - expansion takes a boolean }}
   <DBottomSheet @expandable="false" />
 
