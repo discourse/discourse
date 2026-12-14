@@ -1,0 +1,68 @@
+.admin-video-providers {
+  &__status {
+    margin-bottom: 1.5rem;
+  }
+
+  &__status-hint {
+    margin: 0.5rem 0 0;
+    color: var(--primary-medium);
+  }
+
+  &__stats {
+    margin-bottom: 1.5rem;
+  }
+
+  &__badges {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+  }
+
+  &__badge {
+    font-size: var(--font-down-2);
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--d-border-radius);
+    background-color: var(--primary-low);
+    color: var(--primary-high);
+
+    &.--default {
+      background-color: var(--tertiary-low);
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    &.--seeded {
+      background-color: var(--success-low);
+      color: var(--success);
+      font-weight: 600;
+    }
+  }
+
+  &__test-result {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--d-border-radius);
+    font-size: var(--font-down-1);
+
+    &.is-ok {
+      background-color: var(--success-low);
+      color: var(--success);
+    }
+
+    &.is-error {
+      background-color: var(--danger-low);
+      color: var(--danger);
+    }
+  }
+}
+
+.admin-video-provider-form {
+  &__webhook-url code {
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}

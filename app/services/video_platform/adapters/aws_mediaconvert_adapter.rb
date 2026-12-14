@@ -15,6 +15,9 @@ module VideoPlatform
     class AwsMediaconvertAdapter < BaseAdapter
       ADAPTER_NAME = "aws_mediaconvert"
       LADDER_GROUP_NAME = "CMAF"
+      VALID_REGION_REGEX = /\A[a-z0-9-]+\z/
+      VALID_ENDPOINT_HOST_REGEX =
+        /\A[a-z0-9.-]+\.mediaconvert\.[a-z0-9-]+\.amazonaws\.com(?:\.cn)?\z/i
 
       LADDER_PROFILES = {
         360 => {
@@ -216,6 +219,7 @@ module VideoPlatform
 
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         endpoint_url = discover_or_get_endpoint
+        create_client(endpoint: endpoint_url).list_jobs(max_results: 1)
         latency_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
         {
           ok: endpoint_url.present?,
@@ -558,8 +562,12 @@ module VideoPlatform
         config_value("role_arn").presence || SiteSetting.mediaconvert_role_arn
       end
 
+      def s3_settings_source
+        GlobalSetting.use_s3? ? GlobalSetting : SiteSetting
+      end
+
       def aws_region
-        config_value("region").presence || SiteSetting.s3_region
+        config_value("region").presence || s3_settings_source.s3_region
       end
 
       def s3_bucket_name
@@ -609,10 +617,13 @@ module VideoPlatform
 
       def discover_or_get_endpoint
         endpoint = config_value("endpoint").presence || SiteSetting.mediaconvert_endpoint.presence
-        if endpoint.blank?
+        if endpoint.present?
+          validate_endpoint!(endpoint)
+        else
           resp = create_client.describe_endpoints
           endpoint = resp.endpoints&.first&.url
           if endpoint.present?
+            validate_endpoint!(endpoint)
             provider.update_column(:config, provider.config.merge("endpoint" => endpoint))
           end
         end
@@ -621,7 +632,11 @@ module VideoPlatform
       end
 
       def create_client(endpoint: nil)
-        opts = { region: aws_region }
+        region = aws_region
+        validate_region!(region)
+        validate_endpoint!(endpoint) if endpoint.present?
+
+        opts = { region: region }
         opts[:endpoint] = endpoint if endpoint.present?
 
         if credential_value("access_key_id").present? &&
@@ -631,11 +646,27 @@ module VideoPlatform
             credential_value("secret_access_key"),
           )
         else
-          creds = S3Helper.s3_credentials(SiteSetting)
+          creds = S3Helper.s3_credentials(s3_settings_source)
           opts[:credentials] = creds if creds
         end
 
         Aws::MediaConvert::Client.new(opts)
+      end
+
+      def validate_region!(region)
+        if region.blank? || !region.to_s.match?(VALID_REGION_REGEX)
+          raise Discourse::InvalidParameters.new("Invalid AWS MediaConvert region")
+        end
+      end
+
+      def validate_endpoint!(url)
+        uri = URI.parse(url.to_s)
+        if uri.scheme != "https" || uri.userinfo.present? ||
+             !uri.host&.match?(VALID_ENDPOINT_HOST_REGEX) || !FinalDestination.new(url).validate_uri
+          raise Discourse::InvalidParameters.new("Invalid AWS MediaConvert endpoint")
+        end
+      rescue URI::InvalidURIError
+        raise Discourse::InvalidParameters.new("Invalid AWS MediaConvert endpoint")
       end
     end
   end

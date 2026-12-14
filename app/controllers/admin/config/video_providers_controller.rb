@@ -148,9 +148,11 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
       end
     end
 
-    return render_json_error(provider) if !provider.save
+    VideoProvider.transaction do
+      return render_json_error(provider) if !provider.save
 
-    upsert_credit_allocation!(provider)
+      upsert_credit_allocation!(provider)
+    end
     StaffActionLogger.new(current_user).log_custom(
       log_action,
       provider_id: provider.id,
@@ -162,6 +164,8 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
                VideoProviderSerializer.new(provider.reload, scope: guardian, root: false).as_json,
            },
            status: status
+  rescue ActiveRecord::RecordInvalid => e
+    render_json_error(e.record)
   end
 
   def assign_adapter_settings(provider)

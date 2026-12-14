@@ -216,11 +216,19 @@ module VideoPlatform
       private
 
       def account_id
-        config_value("account_id").to_s
+        val = config_value("account_id").to_s
+        if val.present? && !val.match?(/\A[a-zA-Z0-9_-]+\z/)
+          raise Discourse::InvalidParameters.new("Invalid Cloudflare account_id")
+        end
+        val
       end
 
       def customer_subdomain
-        config_value("customer_subdomain").to_s.sub(%r{\Ahttps?://}, "").chomp("/")
+        val = config_value("customer_subdomain").to_s.sub(%r{\Ahttps?://}, "").chomp("/")
+        if val.present? && (!val.match?(/\A[a-zA-Z0-9.-]+\z/) || val.include?(".."))
+          raise Discourse::InvalidParameters.new("Invalid Cloudflare customer_subdomain")
+        end
+        val
       end
 
       def api_token
@@ -248,7 +256,7 @@ module VideoPlatform
 
         [
           "name #{Base64.strict_encode64(upload.original_filename)}",
-          "maxDurationSeconds #{Base64.strict_encode64(max_duration.to_s)}",
+          "maxdurationseconds #{Base64.strict_encode64(max_duration.to_s)}",
         ].join(",")
       end
 
@@ -323,6 +331,8 @@ module VideoPlatform
           end
           asset.publish_status_update!
         elsif state_str == "error"
+          return if asset.state_ready?
+
           asset.update!(
             state: :failed,
             error_code: status_obj["errorReasonCode"].presence || "cf_stream_error",

@@ -8,6 +8,11 @@ class VideoCreditAllocation < ActiveRecord::Base
   validates :monthly_used_seconds, numericality: { greater_than_or_equal_to: 0 }
   validates :soft_limit_percentage, numericality: { in: 1..100 }
 
+  def effective_used_seconds
+    return 0 if last_reset_at.nil? || last_reset_at < Time.zone.now.beginning_of_month
+    monthly_used_seconds
+  end
+
   def within_quota?
     reset_if_new_month!
     return true if monthly_encoded_minutes <= 0
@@ -15,15 +20,13 @@ class VideoCreditAllocation < ActiveRecord::Base
   end
 
   def remaining_seconds
-    reset_if_new_month!
     return nil if monthly_encoded_minutes <= 0
-    [(monthly_encoded_minutes * 60) - monthly_used_seconds, 0].max
+    [(monthly_encoded_minutes * 60) - effective_used_seconds, 0].max
   end
 
   def usage_percentage
-    reset_if_new_month!
     return 0.0 if monthly_encoded_minutes <= 0
-    ((monthly_used_seconds.to_f / (monthly_encoded_minutes * 60)) * 100).round(1)
+    ((effective_used_seconds.to_f / (monthly_encoded_minutes * 60)) * 100).round(1)
   end
 
   def soft_limit_reached?

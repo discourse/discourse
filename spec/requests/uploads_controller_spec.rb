@@ -674,6 +674,15 @@ RSpec.describe UploadsController do
 
         expect(response.status).to eq(404)
       end
+
+      it "redirects secure-uploads requests for a fileless video upload to the post showing it" do
+        setup_s3
+        UploadReference.create!(upload:, target: public_post)
+
+        get "/secure-uploads/original/1X/#{upload.sha1}.mp4"
+
+        expect(response).to redirect_to("/p/#{public_post.id}")
+      end
     end
 
     describe "s3 store" do

@@ -20,6 +20,7 @@ module VideoPlatform
     private
 
     def fetch_video_asset(params:, guardian:)
+      return nil if guardian.user.blank?
       VideoAsset.sent_directly_by(guardian.user).find_by(token: params.token)
     end
 

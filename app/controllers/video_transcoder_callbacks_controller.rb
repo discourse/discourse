@@ -45,10 +45,17 @@ class VideoTranscoderCallbacksController < ApplicationController
     rel_path = @adapter.sanitize_relative_output_path(params[:path])
     return render json: { error: "invalid_path" }, status: :bad_request if rel_path.blank?
 
+    max_bytes = FileHelper.max_attachment_size_kb(@asset.upload.original_filename).kilobytes
+    if request.content_length.to_i > max_bytes
+      return render json: { error: "output_too_large" }, status: :payload_too_large
+    end
+
     full_path = @asset.storage_object_path(rel_path)
-    @adapter.write_local_storage_object(full_path, request.body)
+    @adapter.write_local_storage_object(full_path, request.body, max_bytes: max_bytes)
 
     render json: { ok: true, path: rel_path }
+  rescue VideoPlatform::Adapters::BaseAdapter::OutputTooLarge
+    render json: { error: "output_too_large" }, status: :payload_too_large
   rescue Discourse::InvalidParameters => e
     render json: { error: e.message }, status: :bad_request
   end
@@ -109,9 +116,9 @@ class VideoTranscoderCallbacksController < ApplicationController
 
   # Finalizes completed (or failed) transcode job
   def complete
-    if params[:state].to_s == "failed"
-      return render json: { ok: true, state: "ready" } if @asset.state_ready?
+    return render json: { ok: true, state: "ready", token: @asset.token } if @asset.state_ready?
 
+    if params[:state].to_s == "failed"
       @asset.update!(
         state: :failed,
         error_code: params[:error_code].to_s.presence || "transcode_failed",
@@ -124,6 +131,28 @@ class VideoTranscoderCallbacksController < ApplicationController
     manifest_path = @adapter.sanitize_relative_output_path(params[:manifest_path])
     if manifest_path.blank?
       return render json: { error: "manifest_path required" }, status: :bad_request
+    end
+
+    duration_ms = params[:duration_ms].presence&.to_i || @asset.duration_ms
+    max_seconds = SiteSetting.video_max_duration_seconds
+    if duration_ms.to_i > max_seconds * 1000
+      @asset.update!(
+        state: :failed,
+        error_code: "duration_exceeded",
+        error_message: I18n.t("video_platform.errors.duration_exceeded", max_seconds:),
+        duration_ms: duration_ms,
+      )
+      @asset.publish_status_update!
+      if @asset.storage_prefix.present?
+        Jobs.enqueue(
+          :delete_video_asset_storage,
+          video_provider_id: @asset.video_provider_id,
+          storage_prefix: @asset.storage_prefix,
+        )
+      end
+      return(
+        render json: { ok: false, error_code: "duration_exceeded" }, status: :unprocessable_entity
+      )
     end
 
     dash_path =

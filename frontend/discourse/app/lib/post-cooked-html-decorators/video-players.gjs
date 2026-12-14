@@ -12,12 +12,30 @@ const CookedVideoPlayer = <template>
   />
 </template>;
 
+function safeMediaUrl(url) {
+  if (!url) {
+    return null;
+  }
+  if (url.startsWith("/") && !url.startsWith("//")) {
+    return url;
+  }
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function matchAssetForContainer(container, videoAssets) {
   if (!videoAssets?.length) {
     return null;
   }
 
-  const videoSrc = container.dataset.videoSrc;
+  const videoSrc = safeMediaUrl(container.dataset.videoSrc);
   if (!videoSrc) {
     return null;
   }
@@ -61,12 +79,12 @@ export default function decorateVideoPlayers(element, context) {
 
     helper.renderGlimmer(container, CookedVideoPlayer, {
       asset,
-      fallbackUrl: container.dataset.videoSrc || null,
+      fallbackUrl: safeMediaUrl(container.dataset.videoSrc),
       // A post is rendered again from its own data after scrolling out of view, so the
       // progress a player heard about has to be kept there.
       onAssetUpdate: (update) => Object.assign(asset, update),
       placeInPost,
-      posterUrl: container.dataset.thumbnailSrc || null,
+      posterUrl: safeMediaUrl(container.dataset.thumbnailSrc),
       timestampUrl: (seconds) =>
         videoLinkUrl(post.shareUrl, seconds, placeInPost.video),
     });

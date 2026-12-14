@@ -8,6 +8,8 @@ class VideoWebhooksController < ApplicationController
                      :verify_authenticity_token
 
   def receive
+    RateLimiter.new(nil, "video-webhooks:#{request.remote_ip}", 120, 1.minute).performed!
+
     provider = VideoProvider.find_by(id: params[:provider_id])
     return render json: { error: "provider_not_found" }, status: :not_found if provider.blank?
 

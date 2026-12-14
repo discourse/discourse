@@ -332,6 +332,7 @@ class Upload < ActiveRecord::Base
   end
 
   def local?
+    return false if url.blank?
     !(url =~ %r{\A(https?:)?//})
   end
 

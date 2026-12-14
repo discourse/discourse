@@ -52,7 +52,7 @@ class VideoProviderSerializer < ApplicationSerializer
     return nil if alloc.nil?
     {
       monthly_encoded_minutes: alloc.monthly_encoded_minutes,
-      monthly_used_seconds: alloc.monthly_used_seconds,
+      monthly_used_seconds: alloc.effective_used_seconds,
       remaining_seconds: alloc.remaining_seconds,
       usage_percentage: alloc.usage_percentage,
       soft_limit_percentage: alloc.soft_limit_percentage,

@@ -251,11 +251,19 @@ module VideoPlatform
       private
 
       def library_id
-        config_value("library_id").to_s
+        val = config_value("library_id").to_s
+        if val.present? && !val.match?(/\A\d+\z/)
+          raise Discourse::InvalidParameters.new("Invalid Bunny Stream library_id")
+        end
+        val
       end
 
       def cdn_hostname
-        config_value("cdn_hostname").to_s.sub(%r{\Ahttps?://}, "").chomp("/")
+        val = config_value("cdn_hostname").to_s.sub(%r{\Ahttps?://}, "").chomp("/")
+        if val.present? && (!val.match?(/\A[a-zA-Z0-9.-]+\z/) || val.include?(".."))
+          raise Discourse::InvalidParameters.new("Invalid Bunny Stream cdn_hostname")
+        end
+        val
       end
 
       def api_key

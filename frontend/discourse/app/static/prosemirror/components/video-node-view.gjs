@@ -163,7 +163,7 @@ export default class VideoNodeView extends Component {
     return (
       event.target instanceof HTMLVideoElement ||
       event.target.closest?.(
-        ".composer-video-node__play, .discourse-video-player"
+        ".composer-video-node__play, .discourse-video-player button, .discourse-video-player select, .discourse-video-player input, .discourse-video-player a, .discourse-video-player [role='slider']"
       )
     );
   }

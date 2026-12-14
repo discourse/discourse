@@ -8,7 +8,7 @@ module Jobs
     RECHECK_MIGRATED_VIDEO_AFTER = 30.minutes
     MAX_RECHECKS_OF_MIGRATED_VIDEO = 48
 
-    sidekiq_options queue: "low", concurrency: 5
+    sidekiq_options queue: "low"
 
     def execute(args)
       return if kept_for_migrated_video?(args)

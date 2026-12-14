@@ -187,7 +187,13 @@ export default class DiscourseVideoPlayer extends Component {
   }
 
   get durationSeconds() {
-    return Math.round((this.durationMs || 0) / 1000);
+    if (this.durationMs) {
+      return Math.round(this.durationMs / 1000);
+    }
+    const elDuration = this.#videoEl?.duration;
+    return Number.isFinite(elDuration) && elDuration > 0
+      ? Math.round(elDuration)
+      : 0;
   }
 
   get durationLabel() {
@@ -355,8 +361,9 @@ export default class DiscourseVideoPlayer extends Component {
   toggleCaptions() {
     this.captionsEnabled = !this.captionsEnabled;
     if (this.#videoEl?.textTracks?.length) {
-      for (const track of this.#videoEl.textTracks) {
-        track.mode = this.captionsEnabled ? "showing" : "hidden";
+      for (let i = 0; i < this.#videoEl.textTracks.length; i++) {
+        this.#videoEl.textTracks[i].mode =
+          this.captionsEnabled && i === 0 ? "showing" : "hidden";
       }
     }
   }
@@ -877,6 +884,7 @@ export default class DiscourseVideoPlayer extends Component {
               class="btn-flat btn-small discourse-video-player__timestamp-btn"
               @action={{this.copyTimestampLink}}
               @icon="link"
+              @immediate={{true}}
               @title="video_platform.copy_timestamp"
             />
 
@@ -885,6 +893,7 @@ export default class DiscourseVideoPlayer extends Component {
                 class="btn-flat btn-small discourse-video-player__pip-btn"
                 @action={{this.togglePictureInPicture}}
                 @icon="clone"
+                @immediate={{true}}
                 @title="video_platform.picture_in_picture"
               />
             {{/if}}

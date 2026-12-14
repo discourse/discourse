@@ -20,7 +20,8 @@ class VideoAsset < ActiveRecord::Base
 
   before_validation :ensure_token, on: :create
   before_validation :ensure_renditions_array
-  after_destroy :release_poster, :enqueue_storage_cleanup
+  after_destroy :release_poster
+  after_commit :enqueue_storage_cleanup, on: :destroy
 
   scope :active, -> { where.not(state: states[:deleted]) }
   scope :in_progress, -> { where(state: [states[:queued], states[:probing], states[:processing]]) }

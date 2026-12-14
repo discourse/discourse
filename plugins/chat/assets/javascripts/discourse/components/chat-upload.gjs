@@ -73,6 +73,9 @@ export default class ChatUpload extends Component {
   get videoSourceUrl() {
     const baseUrl =
       this.args.upload.optimized_video?.url ?? this.args.upload.url;
+    if (!baseUrl) {
+      return null;
+    }
     const finalUrl =
       this.capabilities.isIOS || this.capabilities.isSafari
         ? `${baseUrl}#t=0.001`

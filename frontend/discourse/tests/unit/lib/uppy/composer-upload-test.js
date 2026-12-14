@@ -368,4 +368,58 @@ module("Unit | Lib | uppy/composer-upload", function (hooks) {
 
     assert.strictEqual(getOwner(uploader), owner, "uses it as the owner");
   });
+
+  test("dropping a second file does not re-start an in-flight direct video upload", async function (assert) {
+    const owner = getOwner(this);
+    owner.lookup("service:site").video_platform = {
+      direct_upload_enabled: true,
+    };
+    owner.lookup("service:site-settings").authorized_extensions = "mp4|png";
+
+    let createCalls = 0;
+    let firstPutStarted = false;
+    let deleteCalls = 0;
+    pretender.post("/videos/direct-uploads", () => {
+      createCalls += 1;
+      return response({
+        video_token: `tok_direct_${createCalls}`,
+        upload_strategy: "put",
+        upload_url: `/fake-video-provider/upload/${createCalls}`,
+        headers: {},
+      });
+    });
+    pretender.put(
+      "/fake-video-provider/upload/:id",
+      (request) => {
+        if (request.params.id === "1") {
+          firstPutStarted = true;
+        }
+        return [200, {}, ""];
+      },
+      true
+    );
+    pretender.delete("/videos/direct-uploads/:token", () => {
+      deleteCalls += 1;
+      return [204, {}, ""];
+    });
+
+    const uploader = buildUploader(this.parent);
+    uploader.textManipulation = fakeTextManipulation();
+    uploader.setup(this.formEl);
+
+    await uploader._addFiles([createFile("first.mp4", "video/mp4")]);
+    await waitUntil(() => firstPutStarted, { timeout: 5000 });
+
+    await uploader._addFiles([createFile("second.mp4", "video/mp4")]);
+    await waitUntil(() => createCalls === 2, { timeout: 5000 });
+
+    assert.strictEqual(
+      createCalls,
+      2,
+      "each video triggers direct-upload creation only once"
+    );
+
+    uploader.teardown();
+    await waitUntil(() => deleteCalls === 2, { timeout: 5000 });
+  });
 });

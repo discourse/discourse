@@ -57,6 +57,15 @@ module("Unit | Utility | video-storyboard", function () {
       { x: 160, y: 0, w: 160, h: 90 },
       "a boundary belongs to the cue that starts there"
     );
+
+    const offsetCues = [
+      { start: 2, end: 5, rect: { x: 0, y: 0, w: 160, h: 90 } },
+    ];
+    assert.strictEqual(
+      findStoryboardCue(offsetCues, 0),
+      offsetCues[0],
+      "clamps to the first cue before cues[0].start"
+    );
   });
 
   test("does not send the signed query to a sprite on another origin", function (assert) {

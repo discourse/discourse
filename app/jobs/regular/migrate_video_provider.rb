@@ -4,7 +4,8 @@ module Jobs
   # Migrates existing VideoAssets from one VideoProvider to another in batches.
   # Preserves canonical Upload rows and post cooked HTML (zero rebakes).
   class MigrateVideoProvider < ::Jobs::Base
-    sidekiq_options queue: "low", concurrency: 1
+    sidekiq_options queue: "low"
+    cluster_concurrency 1
 
     DEFAULT_BATCH_SIZE = 25
     # What plays a video at the provider it leaves, kept in case the new one fails it.

@@ -232,6 +232,28 @@ RSpec.describe VideoAsset do
       allocation.record_usage!(20)
       expect(provider.within_credit_quota?).to eq(false)
     end
+
+    it "computes remaining_seconds and usage_percentage without writing to DB on month rollover" do
+      allocation =
+        VideoCreditAllocation.create!(
+          video_provider: provider,
+          monthly_encoded_minutes: 10,
+          monthly_used_seconds: 120,
+          last_reset_at: 2.months.ago,
+        )
+
+      expect(allocation.effective_used_seconds).to eq(0)
+      expect(allocation.remaining_seconds).to eq(600)
+      expect(allocation.usage_percentage).to eq(0.0)
+      expect(allocation.reload.monthly_used_seconds).to eq(120)
+    end
+  end
+
+  describe "Upload#local?" do
+    it "returns false when url is blank" do
+      expect(Upload.new(url: "").local?).to eq(false)
+      expect(Upload.new(url: "/uploads/default/original/1X/abc.mp4").local?).to eq(true)
+    end
   end
 
   describe "#claim_completion!" do

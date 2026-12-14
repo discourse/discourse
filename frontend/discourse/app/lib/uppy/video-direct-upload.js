@@ -57,7 +57,10 @@ function uploadViaPut({ file, uploadUrl, headers, onProgress, signal }) {
     Object.entries(headers || {}).forEach(([key, value]) => {
       xhr.setRequestHeader(key, value);
     });
-    if (file.type && !headers?.["Content-Type"]) {
+    const hasContentType = Object.keys(headers || {}).some(
+      (key) => key.toLowerCase() === "content-type"
+    );
+    if (file.type && !hasContentType) {
       xhr.setRequestHeader("Content-Type", file.type);
     }
 
@@ -97,6 +100,7 @@ async function uploadViaTus({
   signal,
 }) {
   const { default: Tus } = await import("@uppy/tus");
+  signal?.throwIfAborted();
 
   return new Promise((resolve, reject) => {
     const uppy = new Uppy({ autoProceed: true });

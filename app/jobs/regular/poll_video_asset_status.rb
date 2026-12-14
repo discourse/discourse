@@ -2,7 +2,7 @@
 
 module Jobs
   class PollVideoAssetStatus < ::Jobs::Base
-    sidekiq_options queue: "low", concurrency: 5
+    sidekiq_options queue: "low"
 
     MAX_ATTEMPTS = 60
     MAX_BACKOFF_SECONDS = 300
@@ -34,6 +34,7 @@ module Jobs
           asset.publish_status_update!
         end
       when :failed
+        return if asset.reload.state_ready? || asset.state_deleted?
         asset.update!(
           state: :failed,
           error_code: result[:error_code].presence || "transcode_failed",
@@ -41,6 +42,7 @@ module Jobs
         )
         asset.publish_status_update!
       else
+        return if asset.reload.state_ready? || asset.state_deleted?
         if result[:progress_percent].present? &&
              result[:progress_percent].to_i != asset.progress_percent
           asset.update!(

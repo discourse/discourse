@@ -6,7 +6,7 @@ module Jobs
   # Streams a managed provider's master/mezzanine video file into Discourse's FileStore
   # asynchronously so users get instant direct-upload UX while retaining zero-lock-in backups.
   class BackupVideoSource < ::Jobs::Base
-    sidekiq_options queue: "low", concurrency: 2
+    sidekiq_options queue: "low"
 
     MAX_WAITS_FOR_SOURCE = 8
     MAX_REDIRECTS = 3

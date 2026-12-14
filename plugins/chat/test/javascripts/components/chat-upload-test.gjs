@@ -137,6 +137,25 @@ module("Component | ChatUpload", function (hooks) {
     assert.dom("video.chat-video-upload").doesNotExist();
   });
 
+  test("with a fileless video_asset on Safari/iOS", async function (assert) {
+    this.owner.lookup("service:capabilities").isSafari = true;
+    this.upload = {
+      ...VIDEO_FIXTURE,
+      url: "",
+      video_asset: {
+        token: "tok_chat_fileless",
+        state: "processing",
+        progress_percent: 25,
+        original_playable: false,
+      },
+    };
+
+    await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+    assert.dom(".discourse-video-player__status-card").exists();
+    assert.dom("video").doesNotExist();
+  });
+
   test("with a audio", async function (assert) {
     this.upload = AUDIO_FIXTURE;
 

@@ -22,11 +22,13 @@ class VideoTrack < ActiveRecord::Base
   end
 
   def content
-    if upload.present?
-      uploaded_content
-    elsif path.present?
-      video_asset.adapter_instance.read_storage_object(video_asset.storage_object_path(path))
-    end
+    raw =
+      if upload.present?
+        uploaded_content
+      elsif path.present?
+        video_asset.adapter_instance.read_storage_object(video_asset.storage_object_path(path))
+      end
+    raw&.dup&.force_encoding(Encoding::UTF_8)
   end
 
   private

@@ -201,6 +201,7 @@ export default class UppyComposerUpload {
         // In future we may want to devise a nicer way of doing this.
         // Uppy plugins are out of the question because there is no way to
         // define which uploader plugin handles which file extensions at this time.
+        const directVideoFiles = [];
         const unhandledFiles = {};
         const handlerBuckets = {};
 
@@ -209,7 +210,9 @@ export default class UppyComposerUpload {
             this.site.video_platform?.direct_upload_enabled &&
             isVideo(file.name)
           ) {
-            this.#handleDirectProviderVideoUpload(file);
+            if (!this.#directVideoUploads.has(fileId)) {
+              directVideoFiles.push(file);
+            }
             continue;
           }
 
@@ -243,7 +246,8 @@ export default class UppyComposerUpload {
 
         // Limit the number of simultaneous uploads, for files which have
         // _not_ been handled by an upload handler.
-        const fileCount = Object.keys(unhandledFiles).length;
+        const fileCount =
+          Object.keys(unhandledFiles).length + directVideoFiles.length;
         if (maxFiles > 0 && fileCount > maxFiles) {
           this.dialog.alert(
             i18n("post.errors.too_many_dragged_and_dropped_files", {
@@ -251,6 +255,11 @@ export default class UppyComposerUpload {
             })
           );
           return this.#abortAndReset();
+        }
+
+        for (const file of directVideoFiles) {
+          this.uppyWrapper.uppyInstance.removeFile(file.id);
+          this.#handleDirectProviderVideoUpload(file);
         }
 
         // uppy uses this new object to track progress of remaining files

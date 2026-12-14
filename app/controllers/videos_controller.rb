@@ -72,6 +72,7 @@ class VideosController < ApplicationController
         skip_video_conversion: true,
       )
     return render_json_error(upload, status: 422) if !upload.save
+    UserUpload.find_or_create_by!(user_id: current_user.id, upload_id: upload.id)
 
     asset =
       VideoAsset.create!(
@@ -203,13 +204,26 @@ class VideosController < ApplicationController
     raise Discourse::InvalidParameters.new(:kind) if VideoTrack.kinds.exclude?(kind)
     raise Discourse::InvalidParameters.new(:language) if !language.match?(/\A[A-Za-z0-9-]{1,16}\z/)
     raise Discourse::InvalidParameters.new(:label) if label.length > 100
+    max_size = SiteSetting.max_attachment_size_kb.kilobytes
+    if params[:content].blank? && params[:file].respond_to?(:size) &&
+         params[:file].size.to_i > max_size
+      return(
+        render_json_error(
+          I18n.t(
+            "upload.attachments.too_large_humanized",
+            max_size: ActiveSupport::NumberHelper.number_to_human_size(max_size),
+          ),
+          status: 422,
+        )
+      )
+    end
+
     vtt_body = params[:content].presence || params[:file]&.read
 
     if vtt_body.blank? || !vtt_body.lstrip.start_with?("WEBVTT")
       return render_json_error(I18n.t("video_platform.errors.invalid_vtt"), status: 422)
     end
 
-    max_size = SiteSetting.max_attachment_size_kb.kilobytes
     if vtt_body.bytesize > max_size
       return(
         render_json_error(
@@ -223,6 +237,7 @@ class VideosController < ApplicationController
     end
 
     tempfile = Tempfile.new(["video-track-#{asset.token}-#{language}", ".vtt"])
+    tempfile.binmode
     tempfile.write(vtt_body)
     tempfile.rewind
 

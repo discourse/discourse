@@ -2,7 +2,7 @@
 
 module Jobs
   class ProcessVideoAsset < ::Jobs::Base
-    sidekiq_options queue: "low", concurrency: 5
+    sidekiq_options queue: "low"
 
     MAX_URL_WAIT_RETRIES = 8
     URL_WAIT_DELAY = 15.seconds
@@ -92,7 +92,7 @@ module Jobs
 
     # Some providers name what they make of a video as a job, others as a video of theirs.
     def being_encoded?(asset)
-      (asset.state_probing? || asset.state_processing?) &&
+      (asset.state_queued? || asset.state_probing? || asset.state_processing?) &&
         (asset.external_job_id.present? || asset.external_asset_id.present?)
     end
   end

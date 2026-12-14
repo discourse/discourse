@@ -14,6 +14,7 @@ module VideoPlatform
       # A provider that was not reached, or that says it is busy. Nothing came of the
       # request, so it is worth another try.
       TemporaryFailure = Class.new(StandardError)
+      OutputTooLarge = Class.new(StandardError)
       UNREACHABLE_ERRORS = [
         Net::OpenTimeout,
         SocketError,
@@ -163,15 +164,15 @@ module VideoPlatform
         return nil if full_path.blank?
 
         if Discourse.store.external?
-          obj = Discourse.store.s3_helper.object(full_path)
-          return nil unless obj.exists?
           # Bytes, as a local file is read: the client would hand an image out marked as text.
-          obj.get.body.read.force_encoding(Encoding::BINARY)
+          Discourse.store.s3_helper.object(full_path).get.body.read.force_encoding(Encoding::BINARY)
         else
           local_path = safe_local_storage_path(full_path)
           return nil if local_path.nil? || !File.file?(local_path)
           File.binread(local_path)
         end
+      rescue Aws::S3::Errors::NoSuchKey
+        nil
       end
 
       def storage_object_exists?(full_path)
@@ -185,13 +186,25 @@ module VideoPlatform
         end
       end
 
-      def write_local_storage_object(full_path, io)
+      def write_local_storage_object(full_path, io, max_bytes: nil)
         local_path = safe_local_storage_path(full_path)
         raise Discourse::InvalidParameters.new("Invalid video storage path") if local_path.nil?
 
         FileUtils.mkdir_p(File.dirname(local_path))
-        File.open(local_path, "wb") { |f| IO.copy_stream(io, f) }
+        written = 0
+        File.open(local_path, "wb") do |f|
+          while (chunk = io.read(65_536))
+            written += chunk.bytesize
+            if max_bytes && written > max_bytes
+              raise OutputTooLarge, "Video output exceeds maximum size"
+            end
+            f.write(chunk)
+          end
+        end
         local_path
+      rescue OutputTooLarge
+        FileUtils.rm_f(local_path)
+        raise
       end
 
       def safe_local_storage_path(full_path)
@@ -213,7 +226,7 @@ module VideoPlatform
 
         if Discourse.store.external?
           s3_helper = Discourse.store.s3_helper
-          keys = s3_helper.list(prefix).map(&:key)
+          keys = s3_helper.list("#{prefix.chomp("/")}/").map(&:key)
           keys.each_slice(1000) { |slice| s3_helper.delete_objects(slice) }
         else
           base_dir =
@@ -252,6 +265,7 @@ module VideoPlatform
       def prune_source_upload(upload)
         return false if upload.blank? || upload.url.blank?
         Discourse.store.remove_upload(upload)
+        upload.update_columns(url: "")
         true
       rescue => e
         Discourse.warn_exception(e, message: "Failed to prune source video upload #{upload.id}")

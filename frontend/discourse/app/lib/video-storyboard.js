@@ -100,6 +100,9 @@ export function findStoryboardCue(cues, seconds) {
   if (!cues?.length) {
     return null;
   }
+  if (seconds < cues[0].start) {
+    return cues[0];
+  }
   return (
     cues.find((cue) => seconds >= cue.start && seconds < cue.end) ||
     cues[cues.length - 1]

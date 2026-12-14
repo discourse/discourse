@@ -30,7 +30,7 @@ module Jobs
 
       scope =
         VideoAsset
-          .includes(:upload, :poster_upload)
+          .includes(:upload, :poster_upload, :video_provider)
           .eligible_for_retention
           .where(video_provider_id: provider.id)
           .where("completed_at <= ?", cutoff)

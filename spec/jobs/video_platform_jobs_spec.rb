@@ -322,6 +322,20 @@ RSpec.describe VideoPlatform do
 
       expect(asset.reload.source_pruned_at).to be_present
       expect(Upload.exists?(upload.id)).to eq(true)
+      expect(upload.reload.url).to eq("")
+      expect(upload.stored?).to eq(false)
+
+      allow(Digest::SHA1).to receive(:file).and_return(
+        instance_double(Digest::SHA1, hexdigest: upload.sha1),
+      )
+      recreated =
+        UploadCreator.new(
+          file_from_fixtures("smallest.png"),
+          "reupload.mp4",
+          skip_validations: true,
+        ).create_for(user.id)
+      expect(recreated.id).to eq(upload.id)
+      expect(VideoAsset.exists?(asset.id)).to eq(true)
     ensure
       if asset&.storage_prefix.present?
         provider.adapter_instance.delete_storage_prefix(asset.storage_prefix)
@@ -345,6 +359,29 @@ RSpec.describe VideoPlatform do
 
       expect(asset.reload.state).to eq("failed")
       expect(asset.error_code).to eq("processing_timeout")
+    end
+
+    it "does not overwrite an asset that became ready while polling" do
+      provider = VideoProvider.create!(name: "Worker", adapter: "remote_transcoder")
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :processing,
+          external_job_id: "job_1",
+        )
+      VideoPlatform::Adapters::RemoteTranscoderAdapter
+        .any_instance
+        .stubs(:poll_status)
+        .with(asset)
+        .returns({ state: :failed, error_code: "late_err" })
+        .tap { asset.update!(state: :ready, manifest_path: "master.m3u8") }
+
+      described_class.new.execute(video_asset_id: asset.id, attempt: 1)
+
+      expect(asset.reload).to be_state_ready
+      expect(asset.error_code).to be_nil
     end
   end
 
@@ -404,6 +441,20 @@ RSpec.describe VideoPlatform do
 
       expect(create_video).not_to have_been_requested
       expect(asset.reload).to be_state_processing
+
+      queued_asset =
+        Fabricate(
+          :video_asset,
+          video_provider: VideoProvider.create!(name: "Worker", adapter: "remote_transcoder"),
+          state: :queued,
+          external_job_id: "job_remote_1",
+        )
+      post_job = stub_request(:post, %r{/v1/jobs})
+
+      described_class.new.execute(video_asset_id: queued_asset.id)
+
+      expect(post_job).not_to have_been_requested
+      expect(queued_asset.reload).to be_state_queued
     end
 
     context "when the provider cannot take the video for now" do

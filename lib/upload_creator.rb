@@ -150,7 +150,7 @@ class UploadCreator
         @upload = Upload.find_by(sha1: sha1)
 
         # make sure the previous upload has not failed
-        if @upload && @upload.url.blank?
+        if @upload && @upload.url.blank? && @upload.video_asset.blank?
           @upload.destroy
           @upload = nil
         end

@@ -139,6 +139,8 @@ module VideoPlatform
         when "video.asset.ready"
           apply_mux_ready!(asset, data)
         when "video.asset.errored", "video.upload.errored"
+          return { handled: false, reason: "already_ready" } if asset.state_ready?
+
           messages = Array(data.dig("errors", "messages")).join("; ")
           asset.update!(
             state: :failed,

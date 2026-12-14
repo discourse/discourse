@@ -185,6 +185,87 @@ RSpec.describe VideosController do
       expect(asset.reload).to be_state_ready
       expect(asset.error_code).to be_nil
     end
+
+    it "returns 413 when a worker output upload exceeds the size limit" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      SiteSetting.max_attachment_size_kb = 1
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :processing,
+          storage_prefix: provider.adapter_instance.storage_prefix_for(VideoAsset.new(token: "t")),
+        )
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      put "/videos/transcoder/jobs/#{asset.token}/upload/720p/seg_0001.m4s",
+          params: "a" * 2048,
+          headers: {
+            "Authorization" => "Bearer #{cb_token}",
+            "CONTENT_TYPE" => "video/iso.segment",
+          }
+
+      expect(response.status).to eq(413)
+    ensure
+      if asset&.storage_prefix.present?
+        provider.adapter_instance.delete_storage_prefix(asset.storage_prefix)
+      end
+    end
+
+    it "rejects completion when reported duration exceeds video_max_duration_seconds" do
+      SiteSetting.video_max_duration_seconds = 60
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :processing,
+          storage_prefix: "uploads/default/videos/aa/aaa111",
+        )
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
+           params: {
+             manifest_path: "master.m3u8",
+             duration_ms: 120_000,
+           },
+           headers: {
+             "Authorization" => "Bearer #{cb_token}",
+           }
+
+      expect(response.status).to eq(422)
+      expect(asset.reload).to have_attributes(state: "failed", error_code: "duration_exceeded")
+      expect_job_enqueued(
+        job: :delete_video_asset_storage,
+        args: {
+          video_provider_id: provider.id,
+          storage_prefix: "uploads/default/videos/aa/aaa111",
+        },
+      )
+    end
+
+    it "does not overwrite an already-ready asset on duplicate completion" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          manifest_path: "original/master.m3u8",
+        )
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
+           params: {
+             manifest_path: "other/master.m3u8",
+           },
+           headers: {
+             "Authorization" => "Bearer #{cb_token}",
+           }
+
+      expect(response.status).to eq(200)
+      expect(asset.reload.manifest_path).to eq("original/master.m3u8")
+    end
   end
 
   describe "direct provider uploads" do
@@ -224,6 +305,7 @@ RSpec.describe VideosController do
       data = response.parsed_body
       expect(data["short_url"]).to start_with("upload://")
       expect(data["upload_url"]).to eq("https://storage.googleapis.com/mux-direct-9")
+      expect(UserUpload.exists?(user_id: user.id, upload_id: data["upload_id"])).to eq(true)
 
       post "/videos/direct-uploads/#{data["video_token"]}/complete.json"
       expect(response.status).to eq(200)

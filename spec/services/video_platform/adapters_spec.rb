@@ -566,6 +566,41 @@ RSpec.describe VideoPlatform::Adapters do
         expect(asset.reload.poster_upload).to have_attributes(filesize: poster.bytesize)
       end
     end
+
+    describe "#test_connection and endpoint/region validation" do
+      it "checks connectivity against a cached endpoint" do
+        setup_s3
+        list_jobs =
+          stub_request(
+            :get,
+            "https://abc.mediaconvert.us-east-1.amazonaws.com/2017-08-29/jobs?maxResults=1",
+          ).to_return(status: 200, body: { jobs: [] }.to_json)
+
+        result = provider.adapter_instance.test_connection
+
+        expect(result[:ok]).to eq(true)
+        expect(list_jobs).to have_been_requested
+      end
+
+      it "rejects non-AWS or non-HTTPS endpoints and invalid regions" do
+        setup_s3
+        provider.update!(config: provider.config.merge("endpoint" => "http://169.254.169.254"))
+        result = provider.adapter_instance.test_connection
+        expect(result[:ok]).to eq(false)
+        expect(result[:message]).to include("Invalid AWS MediaConvert endpoint")
+
+        provider.update!(
+          config:
+            provider.config.merge(
+              "endpoint" => "https://abc.mediaconvert.us-east-1.amazonaws.com",
+              "region" => "us-east-1/evil",
+            ),
+        )
+        result = provider.adapter_instance.test_connection
+        expect(result[:ok]).to eq(false)
+        expect(result[:message]).to include("Invalid AWS MediaConvert region")
+      end
+    end
   end
 
   describe VideoPlatform::Adapters::CloudflareStreamAdapter do
@@ -615,7 +650,7 @@ RSpec.describe VideoPlatform::Adapters do
               "Upload-Length" => asset.upload.filesize.to_s,
               "Upload-Metadata" => [
                 "name #{Base64.strict_encode64(asset.upload.original_filename)}",
-                "maxDurationSeconds #{Base64.strict_encode64("3600")}",
+                "maxdurationseconds #{Base64.strict_encode64("3600")}",
               ].join(","),
             },
           ).to_return(
@@ -790,6 +825,47 @@ RSpec.describe VideoPlatform::Adapters do
       expect(asset.public_storyboard_url).to be_nil
       expect(asset.public_fallback_mp4_url).to be_nil
     end
+
+    it "rejects invalid account_id or customer_subdomain" do
+      asset.update!(external_asset_id: "cf_uid_99")
+      provider.update!(config: provider.config.merge("account_id" => "acct/../../evil"))
+      expect { adapter.test_connection }.not_to raise_error
+      expect(adapter.test_connection[:ok]).to eq(false)
+      expect { adapter.open_resumable_upload(asset) }.to raise_error(Discourse::InvalidParameters)
+
+      provider.update!(
+        config: {
+          "account_id" => "acct_123",
+          "customer_subdomain" => "bad..host/path",
+        },
+      )
+      expect { adapter.public_manifest_url(asset) }.to raise_error(Discourse::InvalidParameters)
+    end
+
+    it "ignores late error payloads when the asset is already ready" do
+      asset.update!(state: :ready, external_asset_id: "cf_uid_99")
+      stub_request(
+        :get,
+        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_99",
+      ).to_return(
+        status: 200,
+        body: {
+          success: true,
+          result: {
+            uid: "cf_uid_99",
+            status: {
+              state: "error",
+              errorReasonCode: "ERR_LATE",
+            },
+          },
+        }.to_json,
+      )
+
+      adapter.poll_status(asset)
+
+      expect(asset.reload).to be_state_ready
+      expect(asset.error_code).to be_nil
+    end
   end
 
   describe VideoPlatform::Adapters::MuxAdapter do
@@ -831,6 +907,40 @@ RSpec.describe VideoPlatform::Adapters do
       asset.update!(state: :ready, external_playback_id: "pb_123")
       expect(asset.public_manifest_url).to eq("https://stream.mux.com/pb_123.m3u8")
       expect(asset.public_storyboard_url).to eq("https://image.mux.com/pb_123/storyboard.vtt")
+    end
+
+    it "ignores late error webhooks when the asset is already ready" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          external_asset_id: "mux_asset_late",
+        )
+      payload = {
+        type: "video.asset.errored",
+        data: {
+          id: "mux_asset_late",
+          errors: {
+            type: "invalid_input",
+            messages: ["late error"],
+          },
+        },
+      }.to_json
+      ts = Time.now.to_i.to_s
+      sig = VideoPlatform::HmacSigner.sign_request(secret: "mux_wh_sec", timestamp: ts, payload:)
+      request =
+        ActionDispatch::TestRequest.create(
+          "RAW_POST_DATA" => payload,
+          "HTTP_MUX_SIGNATURE" => "t=#{ts},v1=#{sig}",
+        )
+
+      result = provider.adapter_instance.handle_webhook(request:)
+
+      expect(result).to eq(handled: false, reason: "already_ready")
+      expect(asset.reload).to be_state_ready
+      expect(asset.error_code).to be_nil
     end
   end
 
@@ -1170,6 +1280,23 @@ RSpec.describe VideoPlatform::Adapters do
         expect(provider.adapter_instance.submit(asset)).to eq(false)
         expect(asset.reload).to have_attributes(state: "failed", error_code: "bunny_error")
       end
+    end
+
+    it "rejects invalid library_id or cdn_hostname" do
+      provider.update!(config: provider.config.merge("library_id" => "42/evil"))
+      expect(provider.adapter_instance.test_connection[:ok]).to eq(false)
+
+      provider.update!(config: { "library_id" => "42", "cdn_hostname" => "bad..host/path" })
+      asset =
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+          video_provider: provider,
+          state: :ready,
+          external_playback_id: "bunny-guid-1",
+        )
+      expect { provider.adapter_instance.public_manifest_url(asset) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
     end
   end
 end
