@@ -141,7 +141,9 @@ RSpec.describe Admin::Config::SiteSettingsController do
         SiteSetting.stubs(:plugins).returns(plugin_settings)
 
         get "/admin/config/site_settings.json",
-            params: { plugin: "test-plugin" },
+            params: {
+              plugin: "test-plugin",
+            },
             headers: api_headers
 
         expect(response.status).to eq(200)
