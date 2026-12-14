@@ -26,8 +26,12 @@ export default class StackingAdapter {
 
   get depth() {
     const sheets = this.#stack?.sheets;
-    const index = sheets?.indexOf(this.#controller) ?? -1;
-    return index === -1 ? -1 : sheets!.length - 1 - index;
+    if (!sheets) {
+      return -1;
+    }
+
+    const index = sheets.indexOf(this.#controller);
+    return index === -1 ? -1 : sheets.length - 1 - index;
   }
 
   get isFront() {
@@ -36,25 +40,33 @@ export default class StackingAdapter {
 
   get below(): StackLayer[] {
     const stack = this.#stack;
-    const index = stack?.sheets.indexOf(this.#controller) ?? -1;
-    return index === -1 ? [] : [stack!, ...stack!.sheets.slice(0, index)];
+    if (!stack) {
+      return [];
+    }
+
+    const index = stack.sheets.indexOf(this.#controller);
+    return index === -1 ? [] : [stack, ...stack.sheets.slice(0, index)];
   }
 
   get coveredStaging() {
-    if (this.depth > 0) {
-      const top = this.#stack!.sheets.at(-1)!;
-      if (top.phase === "mounting" || top.phase === "opening") {
-        return "going-down";
-      }
-      if (top.phase === "closing") {
-        return "going-up";
-      }
+    if (this.depth <= 0) {
+      return "none";
     }
-    return "none";
+
+    switch (this.#stack?.sheets.at(-1)?.phase) {
+      case "mounting":
+      case "opening":
+        return "going-down";
+      case "closing":
+        return "going-up";
+      default:
+        return "none";
+    }
   }
 
   get isAnimating() {
-    return this.#registry?.isAnimating(this.#controller.stackId!) ?? false;
+    const { stackId, sheetStackRegistry } = this.#controller;
+    return Boolean(stackId && sheetStackRegistry?.isAnimating(stackId));
   }
 
   startOpening() {
@@ -62,7 +74,7 @@ export default class StackingAdapter {
   }
 
   settle() {
-    this.#registry?.flushPendingOpens(this.#controller.stackId!);
+    this.#registry?.flushPendingOpens(this.#controller.stackId);
   }
 
   finishClosing() {
