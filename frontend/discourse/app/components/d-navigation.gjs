@@ -452,8 +452,8 @@ export default class DNavigation extends Component {
         {{/if}}
       {{/if}}
 
-      {{#if this.category}}
-        <CreatePrivateSubcategoryButton @category={{this.category}} />
+      {{#if @category}}
+        <CreatePrivateSubcategoryButton @category={{@category}} />
       {{/if}}
 
       {{#if this.showTagInfoButton}}
