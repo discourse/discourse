@@ -127,7 +127,6 @@ export default <template>
                 @loggingIn={{@controller.loggingIn}}
                 @loginButtonLabel={{@controller.loginButtonLabel}}
                 @loginDisabled={{@controller.loginDisabled}}
-                @showSecondFactor={{@controller.showSecondFactor}}
                 @showSecurityKey={{@controller.showSecurityKey}}
                 @showSignupLink={{@controller.showSignupLink}}
               />
@@ -166,7 +165,6 @@ export default <template>
             @loggingIn={{@controller.loggingIn}}
             @loginButtonLabel={{@controller.loginButtonLabel}}
             @loginDisabled={{@controller.loginDisabled}}
-            @showSecondFactor={{@controller.showSecondFactor}}
             @showSecurityKey={{@controller.showSecurityKey}}
             @showSignupLink={{@controller.showSignupLink}}
           />
