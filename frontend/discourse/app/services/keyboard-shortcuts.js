@@ -1,6 +1,6 @@
 import { getOwner } from "@ember/owner";
 import { run, throttle } from "@ember/runloop";
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import ItsATrap from "@discourse/itsatrap";
 import KeyboardShortcutsHelp from "discourse/components/modal/keyboard-shortcuts-help";
 import { ajax } from "discourse/lib/ajax";

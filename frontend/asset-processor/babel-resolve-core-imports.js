@@ -15,7 +15,48 @@ export default function (babel) {
       }
     },
     visitor: {
-      ImportDeclaration(path) {
+      Program: {
+        enter(_path, state) {
+          state.coreModuleNames = new Set();
+        },
+        // Core may load the modules on demand, so they are registered before the lookups below run.
+        exit(path, state) {
+          if (!state.coreModuleNames.size) {
+            return;
+          }
+
+          path.unshiftContainer(
+            "body",
+            t.expressionStatement(
+              t.awaitExpression(
+                t.callExpression(
+                  t.memberExpression(
+                    t.memberExpression(
+                      t.identifier("window"),
+                      t.identifier("moduleBroker")
+                    ),
+                    t.identifier("load")
+                  ),
+                  [
+                    t.arrayExpression(
+                      [...state.coreModuleNames].map((name) =>
+                        t.stringLiteral(name)
+                      )
+                    ),
+                  ]
+                )
+              )
+            )
+          );
+        },
+      },
+      // Names the resolver finds in core route bundles, which load with their routes.
+      StringLiteral(path, state) {
+        if (/^(controller|route|template):[\w./-]+$/.test(path.node.value)) {
+          state.coreModuleNames.add(path.node.value);
+        }
+      },
+      ImportDeclaration(path, state) {
         const moduleName = path.node.source.value;
         if (
           moduleName.startsWith(".") ||
@@ -25,6 +66,8 @@ export default function (babel) {
         ) {
           return;
         }
+
+        state.coreModuleNames.add(moduleName);
 
         // Core imports are required unless explicitly marked optional.
         const optional = readDiscourseImportMode(path) === "optional";

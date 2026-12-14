@@ -1,4 +1,4 @@
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import { ADMIN_SEARCH_RESULT_TYPES } from "discourse/admin/lib/constants";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { ajax } from "discourse/lib/ajax";

@@ -1,4 +1,4 @@
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import DsaModerationAction from "discourse/components/modal/dsa-moderation-action";
 
 export default class ReviewableDsa extends Service {

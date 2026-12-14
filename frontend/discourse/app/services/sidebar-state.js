@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { trackedMap, trackedSet } from "@ember/reactive/collections";
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import {

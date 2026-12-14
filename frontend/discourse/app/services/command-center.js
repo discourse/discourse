@@ -1,4 +1,4 @@
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 

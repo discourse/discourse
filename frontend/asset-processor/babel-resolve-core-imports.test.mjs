@@ -17,7 +17,8 @@ import concatClass from "discourse/helpers/concat-class";
 import { default as renamedDefaultImport, namedImport, otherNamedImport as renamedImport } from "discourse/module-1";
   `)
   ).toMatchInlineSnapshot(`
-    "const {
+    "await window.moduleBroker.load(["discourse/helpers/concat-class", "discourse/module-1"]);
+    const {
       default: concatClass
     } = window.moduleBroker.lookup("discourse/helpers/concat-class", false, ["default"]);
     const {
@@ -35,7 +36,8 @@ import * as MyModule from "discourse/module-1";
 import defaultExport, * as MyModule2 from "discourse/module-2";
   `)
   ).toMatchInlineSnapshot(`
-    "const MyModule = window.moduleBroker.lookup("discourse/module-1", false);
+    "await window.moduleBroker.load(["discourse/module-1", "discourse/module-2"]);
+    const MyModule = window.moduleBroker.lookup("discourse/module-1", false);
     const {
       default: defaultExport
     } = window.moduleBroker.lookup("discourse/module-2", false, ["default"]);
@@ -50,7 +52,8 @@ import concatClass from "discourse/helpers/concat-class" with { discourseImport:
 import * as MyModule from "discourse/module-1" with { discourseImport: "optional" };
   `)
   ).toMatchInlineSnapshot(`
-    "const {
+    "await window.moduleBroker.load(["discourse/helpers/concat-class", "discourse/module-1"]);
+    const {
       default: concatClass
     } = window.moduleBroker.lookup("discourse/helpers/concat-class", true, ["default"]);
     const MyModule = window.moduleBroker.lookup("discourse/module-1", true);"
@@ -63,7 +66,8 @@ test('`discourseImport: "required"` keeps the default required lookup', () => {
 import concatClass from "discourse/helpers/concat-class" with { discourseImport: "required" };
   `)
   ).toMatchInlineSnapshot(`
-    "const {
+    "await window.moduleBroker.load(["discourse/helpers/concat-class"]);
+    const {
       default: concatClass
     } = window.moduleBroker.lookup("discourse/helpers/concat-class", false, ["default"]);"
   `);

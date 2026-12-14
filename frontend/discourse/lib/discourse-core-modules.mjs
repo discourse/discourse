@@ -10,6 +10,8 @@ import {
 } from "../../asset-processor/route-map-parser.js";
 
 const MODULES_ID = "virtual:core-modules";
+const LAZY_MODULES_ID = "virtual:core-lazy-modules";
+const RESOLVED_LAZY_MODULES_ID = `\0${LAZY_MODULES_ID}`;
 const ROUTE_PREFIX = "virtual:core-route:";
 const RESOLVED_MODULES_ID = `\0${MODULES_ID}`;
 const RESOLVED_ROUTE_PREFIX = `\0${ROUTE_PREFIX}`;
@@ -179,7 +181,19 @@ function bundleFor(routeName, bundleByRoute) {
   return null;
 }
 
+// Import-side stand-ins for objects an initializer registers under the same names.
+const UNREGISTERED_SERVICES = [
+  "services/current-user",
+  "services/session",
+  "services/site",
+  "services/topic-tracking-state",
+];
+
 function isEager(moduleName) {
+  if (UNREGISTERED_SERVICES.includes(moduleName)) {
+    return false;
+  }
+
   return (
     EAGER_DIRECTORIES.some((dir) => moduleName.startsWith(`${dir}/`)) ||
     /route-map$/.test(moduleName)
@@ -226,11 +240,13 @@ export default function discourseCoreModules({ appDir, routeMap, tables }) {
     };
 
     const eager = [];
+    const lazy = [];
     const bundles = new Map();
 
     for (const file of walk(appDir)) {
       const moduleName = stripExtension(file);
       const record = { file, moduleName };
+      lazy.push(record);
 
       const modelBundles = moduleName.startsWith("models/")
         ? MODEL_BUNDLES[moduleName.slice("models/".length)]
@@ -284,6 +300,7 @@ export default function discourseCoreModules({ appDir, routeMap, tables }) {
 
     plan = {
       eager,
+      lazy: lazy.filter((record) => !eager.includes(record)),
       bundles: [...bundles.values()].map((bundle) => ({
         ...bundle,
         names: [...bundle.names].sort(),
@@ -356,7 +373,9 @@ export default function discourseCoreModules({ appDir, routeMap, tables }) {
         if (
           !boot.has(id) &&
           !id.startsWith(RESOLVED_ROUTE_PREFIX) &&
-          this.getModuleInfo(id)?.dynamicImporters.length
+          this.getModuleInfo(id)?.dynamicImporters.some(
+            (importer) => importer !== RESOLVED_LAZY_MODULES_ID
+          )
         ) {
           claim(`on-demand-${path.basename(id).replace(/\.[^.]+$/, "")}`, id);
         }
@@ -388,15 +407,41 @@ export default function discourseCoreModules({ appDir, routeMap, tables }) {
     },
 
     resolveId: {
-      filter: { id: [/^virtual:core-modules$/, /^virtual:core-route:/] },
+      filter: {
+        id: [
+          /^virtual:core-modules$/,
+          /^virtual:core-lazy-modules$/,
+          /^virtual:core-route:/,
+        ],
+      },
       handler(source) {
         return `\0${source}`;
       },
     },
 
     load: {
-      filter: { id: [/^\0virtual:core-modules$/, /^\0virtual:core-route:/] },
+      filter: {
+        id: [
+          /^\0virtual:core-modules$/,
+          /^\0virtual:core-lazy-modules$/,
+          /^\0virtual:core-route:/,
+        ],
+      },
       handler(id) {
+        // Plugins and themes look core modules up by name, so each one not registered at boot
+        // can be loaded by name before their code runs.
+        if (id === RESOLVED_LAZY_MODULES_ID) {
+          return [
+            "export default {",
+            ...plan.lazy.map(
+              (record) =>
+                `  ${JSON.stringify(`discourse/${record.moduleName}`)}: () => import(${JSON.stringify(path.join(appDir, record.file))}),`
+            ),
+            "};",
+            "",
+          ].join("\n");
+        }
+
         if (id === RESOLVED_MODULES_ID) {
           return [
             'import { getOwnerWithFallback } from "discourse/lib/get-owner";',
@@ -417,7 +462,8 @@ export default function discourseCoreModules({ appDir, routeMap, tables }) {
 
               return (
                 `  { names: ${JSON.stringify(bundle.names)},` +
-                ` load: () => Promise.all([${imports.join(", ")}]).then(([m]) => ready(${JSON.stringify(bundle.bundleName)}, m)) },`
+                ` load: () => Promise.all([${imports.join(", ")}]).then(([m]) => ready(${JSON.stringify(bundle.bundleName)}, m)),` +
+                ` modules: () => ${imports[0]} },`
               );
             }),
             "];",

@@ -1,5 +1,5 @@
 import { trackedMap, trackedSet } from "@ember/reactive/collections";
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 
 function normalize(value) {

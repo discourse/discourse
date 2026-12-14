@@ -1,6 +1,6 @@
 import { cached, tracked } from "@glimmer/tracking";
 import { trackedArray, trackedObject } from "@ember/reactive/collections";
-import Service from "@ember/service";
+import Service from "discourse/lib/service";
 import { isSkinTonableEmoji, normalizeEmoji } from "pretty-text/emoji";
 import { ajax } from "discourse/lib/ajax";
 import KeyValueStore from "discourse/lib/key-value-store";

@@ -1,5 +1,5 @@
 import { action } from "@ember/object";
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import { trustHTML } from "@ember/template";
 import { Promise } from "rsvp";
 import DeleteUserPostsProgressModal from "discourse/admin/components/modal/delete-user-posts-progress";

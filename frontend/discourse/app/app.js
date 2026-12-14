@@ -54,6 +54,18 @@ const _pluginCallbacks = [];
 let _unhandledThemeErrors = [];
 
 window.moduleBroker = {
+  // Plugin and theme code awaits this before its lookups, because core modules outside the boot
+  // bundle are only registered by name once something loads them.
+  async load(moduleNames) {
+    const resolverNames = moduleNames.filter((name) => name.includes(":"));
+    const names = moduleNames.filter((name) => !name.includes(":"));
+
+    const missing = names.filter((name) => !require.has(name));
+    await Promise.all([
+      loadRouteBundlesFor(resolverNames),
+      missing.length && loadModules(missing),
+    ]);
+  },
   lookup(moduleName, optional = false, exportNames = []) {
     if (optional && !require.has(moduleName)) {
       return {};
@@ -77,6 +89,57 @@ window.moduleBroker = {
     return module;
   },
 };
+
+async function loadModules(names) {
+  const { default: loaders } = await import("virtual:core-lazy-modules");
+
+  await Promise.all(
+    names.map(async (name) => {
+      // A folder's index module is imported by the folder's name.
+      const key = [name, `${name}/index`].find(
+        (candidate) => loaders[candidate]
+      );
+      if (!key) {
+        return;
+      }
+
+      const module = await loaders[key]();
+      if (!require.has(key)) {
+        define(key, () => module);
+      }
+    })
+  );
+}
+
+// Defines a route bundle's modules without running its setup, which the router does on entering it.
+async function loadRouteBundlesFor(resolverNames) {
+  const bundles = new Set();
+  for (const resolverName of resolverNames) {
+    const segments = resolverName.split(":")[1].split("/");
+    const bundle = segments
+      .map((_, i) => segments.slice(0, segments.length - i).join("."))
+      .map((name) =>
+        window._embroiderRouteBundles_.find(
+          (candidate) => candidate.modules && candidate.names.includes(name)
+        )
+      )
+      .find(Boolean);
+    if (bundle) {
+      bundles.add(bundle);
+    }
+  }
+
+  await Promise.all(
+    [...bundles].map(async (bundle) => {
+      const { default: modules } = await bundle.modules();
+      for (const [key, module] of Object.entries(modules)) {
+        if (!require.has(key)) {
+          define(key, () => module);
+        }
+      }
+    })
+  );
+}
 
 // `Resolver#addModules` expects the same namespacing as the eager modules.
 function registerRouteBundles(bundle, prefix) {

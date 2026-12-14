@@ -2,7 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedMap } from "@ember/reactive/collections";
-import Service, { service } from "@ember/service";
+import Service, { service } from "discourse/lib/service";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { SCROLLED_DOWN, SCROLLED_UP } from "./scroll-direction.js";
 
