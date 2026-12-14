@@ -7088,6 +7088,53 @@ uk:
         categories: "Всі розділи"
     language_switcher:
       title: "Змінити мову сайту"
+    command_center:
+      clear_input: "Очистити пошук"
+      back_to_parent: "Назад"
+      groups:
+        recent: "Останні"
+        navigation: "Навігація"
+        user: "Обліковий запис"
+        categories: "розділи"
+        tags: "теґи"
+        users: "Користувачі"
+        groups: "Групи"
+        topics: "Теми"
+        admin: "Адміністратор"
+        reports: "Звіти"
+        admin_settings: "Налаштування сайту"
+        search: "Пошук"
+      scopes:
+        admin: "Адміністратор"
+      actions:
+        create_topic: "Нова тема"
+        edit_category: "Редагувати категорію"
+        new_message: "Нове особисте повідомлення"
+        toggle_bulk_select: "Перемкнути масовий вибір"
+        color_mode: "Колірна схема"
+        log_out: "Вийти"
+        reply_to_topic: "Відповісти на тему"
+        bookmark_topic: "Додати тему в закладки"
+        edit_topic_bookmark: "Редагувати закладку теми"
+        share_topic: "Поділитися темою"
+        tracking_watching: "Слідкувати"
+        tracking_tracking: "Стежити"
+        tracking_regular: "Звичайний"
+        tracking_muted: "Приглушені"
+        close_topic: "Закрити тему"
+      subtitles:
+        discovery: "Відкриття"
+        category: "Категорія"
+        tag: "Теґ"
+        user: "Користувач"
+        group: "Група"
+        topic: "Тема"
+        command: "Команда"
+        admin_page: "Адміністратор"
+        admin_theme: "Кольорова схема"
+        admin_report: "Звіт"
+        admin_upcoming_change: "Майбутні зміни"
+        active: "Активний"
   admin_js:
     type_to_filter: "Текст для пошуку…"
     settings: "Налаштування"
@@ -7733,9 +7780,6 @@ uk:
         trust_levels:
           title: "Рівні довіри"
           header_description: "Параметри рівня довіри дозволяють вам точно налаштувати вимоги та сповіщення для системи прогресу вашої спільноти, яка автоматично підвищує користувачів до вищих рівнів довіри, якщо вони демонструють постійну, позитивну взаємодію з вашим форумом"
-        user_api:
-          title: "API користувача"
-          header_description: "Налаштуйте групи користувачів, які мають доступ до API, а також дозволені області"
         group_permissions:
           title: "Групові дозволи"
           header_description: "Тут можна керувати всіма груповими дозволами для додатків, які контролюють доступ до різних функцій у Discourse"
@@ -8705,6 +8749,13 @@ uk:
         save: Зберегти
         new_key: Новий ключ
         revoked: Відкликано
+        expires: Закінчується
+        expired: Термін дії закінчився
+        never_expires: Ніколи
+        expiry:
+          title: Закінчується
+          never: Ніколи
+          until: "До %{date}"
         delete: Видалити назавжди
         not_shown_again: Ця клавіша більше не відображатиметься. Переконайтесь, що ви створили копію, перш ніж продовжувати.
         continue: Продовжити
@@ -10193,6 +10244,13 @@ uk:
         not_found: "Цього користувача не вдалося знайти."
         invalid: "Даруйте, Ви не можете втілитися в цього користувача."
         error: "Ой. Сталася неочікувана помилка."
+      bot_roles:
+        timeframe:
+          day: "1 день"
+          week: "1 тиждень"
+          custom: "Вибрати дату та час"
+          forever: "Назавжди"
+        until: "До %{date}"
       users:
         title: "Користувачі"
         description: "Перегляд та керування користувачами."

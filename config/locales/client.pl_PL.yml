@@ -34,6 +34,7 @@ pl_PL:
     ace_editor:
       resize: "Zmień rozmiar edytora kodu"
     code_editor:
+      duplicate_json_key: 'Duplikat klucza „%{key}”. Używana jest tylko ostatnia wartość.'
       resize: "Zmień rozmiar edytora kodu"
       load_failed: "Edytor kodu nie mógł się załadować. Odśwież stronę, aby spróbować ponownie."
       tab_hint: "Naciśnij Escape, a następnie Tab, aby przenieść aktywność poza edytor."
@@ -6403,6 +6404,7 @@ pl_PL:
         show_incoming_updated_topics: "Pokaż zaktualizowane tematy"
         search: "Szukaj"
         filter_sidebar: "Filtr paska bocznego"
+        command_center: "Otwórz centrum dowodzenia"
         help: "Pokaż skróty klawiszowe"
         toggle_bulk_select: "Przełącz wybór zbiorczy"
         dismiss: "Odrzuć wybrane tematy"
@@ -7177,6 +7179,97 @@ pl_PL:
         categories: "Wszystkie kategorie"
     language_switcher:
       title: "Zmień język witryny"
+    command_center:
+      modal_title: "Centrum dowodzenia"
+      placeholder: "Wpisz polecenie lub wyszukaj..."
+      placeholder_admin: "Przeszukaj strony administracyjne, raporty i ustawienia..."
+      placeholder_submenu: "Filtruj %{title}..."
+      clear_input: "Wyczyść wyszukiwanie"
+      clear_scope: "Usuń zakres"
+      back_to_parent: "Poprzednia"
+      no_results: "Brak pasujących wyników dla „%{query}”"
+      no_items: "Zacznij pisać, aby wyszukać lub uruchomić polecenie"
+      results_count:
+        one: "%{count} dostępny wynik"
+        few: "%{count} dostępne wyniki"
+        many: "%{count} dostępnych wyników"
+        other: "%{count} dostępnych wyników"
+      search_all: "Wyszukaj we wszystkich frazach „%{query}”"
+      copied_link: "Link do tematu skopiowany do schowka"
+      groups:
+        recent: "Ostatnie"
+        contextual: "Bieżąca strona"
+        actions: "Polecenia"
+        navigation: "Nawigacja"
+        user: "Konto"
+        categories: "Kategorie"
+        tags: "Tagi"
+        users: "Użytkownicy"
+        groups: "Grupy"
+        topics: "Tematy"
+        admin: "Administratorzy"
+        reports: "Zgłoszeń"
+        admin_settings: "Ustawienia witryny"
+        search: "Szukaj"
+      scopes:
+        admin: "Administratorzy"
+      actions:
+        create_topic: "Nowy temat"
+        new_topic_in_category: "Nowy temat w %{category}"
+        edit_category: "Edytuj kategorię"
+        new_message: "Nowa prywatna wiadomość"
+        go_to_profile: "Przejdź do profilu"
+        message_user: "Wiadomość @%{username}"
+        manage_user: "Zarządzaj użytkownikiem w panelu administracyjnym"
+        go_to_group: "Przejdź do grupy"
+        message_group: "Wiadomość %{group}"
+        manage_group: "Zarządzaj grupą"
+        toggle_sidebar: "Przełącz menu nawigacyjne"
+        toggle_bulk_select: "Przełącz wybór zbiorczy"
+        keyboard_shortcuts: "Skróty klawiaturowe"
+        color_mode: "Tryb kolorów"
+        color_mode_light: "Przełącz na tryb światła"
+        color_mode_dark: "Przełącz na tryb ciemny"
+        color_mode_auto: "Przełącz na automatyczny tryb kolorów"
+        log_out: "Wyloguj"
+        reply_to_topic: "Odpowiedz na temat"
+        bookmark_topic: "Dodaj temat do zakładek"
+        edit_topic_bookmark: "Edytuj zakładkę tematu"
+        copy_topic_link: "Kopiuj link do tematu"
+        share_topic: "Udostępnij temat"
+        jump_to_first_post: "Przejdź do pierwszego wpisu"
+        jump_to_last_post: "Przejdź do ostatniego wpisu"
+        jump_to_unread_post: "Przejdź do nieprzeczytanego wpisu"
+        topic_notifications: "Zmień poziom powiadomień o temacie"
+        tracking_watching: "Obserwowane"
+        tracking_tracking: "Śledzona"
+        tracking_regular: "Normalny"
+        tracking_muted: "Wyciszono"
+        search_this_topic: "Szukaj w tym temacie"
+        open_topic_admin_menu: "Otwórz menu administratora tematu"
+        pin_topic: "Przypnij temat"
+        unpin_topic: "Odepnij temat"
+        close_topic: "Zamknij temat"
+        open_topic: "Otwórz temat"
+        archive_topic: "Archiwizuj temat"
+        unarchive_topic: "Usuń archiwizację tematu"
+        make_unlisted: "Usuń temat z listy"
+        make_listed: "Dodaj temat do listy"
+      subtitles:
+        discovery: "Odkrycie"
+        category: "Kategoria"
+        tag: "Tag"
+        user: "Użytkownik"
+        group: "Grupa"
+        topic: "Temat"
+        command: "Command"
+        admin_page: "Administratorzy"
+        admin_setting: "Ustawienia witryny"
+        admin_theme: "Motyw"
+        admin_component: "Komponent motywu"
+        admin_report: "Zgłoszenie"
+        admin_upcoming_change: "Nadchodząca zmiana"
+        active: "Aktywni"
   admin_js:
     type_to_filter: "Pisz, aby filtrować…"
     settings: "Ustawienia"
@@ -7822,9 +7915,6 @@ pl_PL:
         trust_levels:
           title: "Poziom zaufania"
           header_description: "Ustawienia poziomu zaufania pozwalają na precyzyjne dostosowanie wymagań i powiadomień dla systemu progresji twojej społeczności, który automatycznie awansuje użytkowników na wyższe poziomy zaufania, gdy wykazują oni stałe, pozytywne zaangażowanie na twoim forum."
-        user_api:
-          title: "API użytkownika"
-          header_description: "Skonfiguruj, które grupy użytkowników mogą uzyskać dostęp do interfejsu API, a także które zakresy są dozwolone."
         group_permissions:
           title: "Uprawnienia grupy"
           header_description: "Tutaj zarządzane są wszystkie uprawnienia aplikacji oparte na grupach, które kontrolują dostęp do różnych funkcji w Discourse"
@@ -8794,6 +8884,22 @@ pl_PL:
         save: Zapisz
         new_key: Nowy klucz
         revoked: Unieważniono
+        expires: Wygasa
+        expired: Wygasły
+        never_expires: Nigdy
+        expiry:
+          title: Wygasa
+          one_month: Za 1 miesiąc
+          three_months: Za 3 miesiące
+          six_months: Za 6 miesięcy
+          one_year: Za rok
+          custom: W określonym dniu
+          never: Nigdy
+          until: "Do %{date}"
+          expires_at: Wygasa dnia
+          timezone: "Czas podany jest w Twojej lokalnej strefie czasowej (%{zone})"
+          future: Wybierz datę i godzinę w przyszłości.
+          never_warning: Ten klucz będzie działał, dopóki nie zostanie unieważniony. Ustaw datę ważności, aby wyciekły lub zapomniany klucz przestał działać automatycznie.
         delete: Usuń bezpowrotnie
         not_shown_again: Ten klucz nie będzie ponownie wyświetlany. Upewnij się, że wykonałeś/łaś kopię, zanim przejdziesz dalej.
         continue: Kontynuuj
@@ -10288,6 +10394,54 @@ pl_PL:
         not_found: "Wskazany użytkownik nie został znaleziony."
         invalid: "Przepraszamy, nie możesz zalogować się jako ten użytkownik."
         error: "Ups. Wystąpił nieoczekiwany błąd."
+      bot_roles:
+        duration: "Jak długo to powinno trwać?"
+        timeframe:
+          day: "1 dzień"
+          week: "1 tydzień"
+          month: "miesiąc"
+          custom: "Niestandardowa data i godzina"
+          forever: "Zawsze"
+        timeframe_description:
+          custom: "Wybierz dokładny moment zakończenia"
+          forever: "Brak wygaśnięcia. Pozostaje, dopóki ktoś go nie odwołuje"
+        grant_title:
+          admin: "Przyznaj uprawnienia administratora użytkownikowi @%{username}"
+          moderator: "Przyznaj uprawnienia moderatora użytkownikowi @%{username}"
+        change_title:
+          admin: "Zmień ramy czasowe uprawnień administratora użytkownikowi @%{username}"
+          moderator: "Zmień ramy czasowe moderacji użytkownikowi @%{username}"
+        grant:
+          admin: "Przyznaj prawa admina"
+          moderator: "Przyznaj prawa moderatora"
+        grant_button:
+          admin: "Przyznaj prawa admina…"
+          moderator: "Przyznaj prawa moderatora…"
+        revoke:
+          admin: "Odbierz prawa admina"
+          moderator: "Odbierz prawa moderatora"
+        change: "Zmień ramy czasowe"
+        ends_at: "Kończy się dnia"
+        timezone: "Czas podany jest w Twojej strefie czasowej (%{zone})."
+        future_deadline: "Wybierz datę i godzinę zakończenia w przyszłości."
+        forever_warning:
+          admin: "Dostęp administratora nigdy nie wygaśnie. Ktoś musi go ręcznie cofnąć."
+          moderator: "Rola moderatora nigdy nie wygaśnie. Ktoś musi ją ręcznie cofnąć."
+        consequence:
+          admin: "Jako administrator @%{username} może czytać wszystkie wiadomości osobiste i kategorie prywatne, zmieniać ustawienia witryny i tworzyć klucze API."
+          moderator: "Jako moderator @%{username} może podejmować działania w stosunku do zgłoszonych treści oraz zawieszać lub uciszać użytkowników."
+        key_consequence:
+          one: "Jego %{count} aktywny klucz API zapewnia dostęp administracyjny w ramach określonych dla niego zakresów."
+          few: "Jego %{count} aktywne klucze API zapewniają dostęp administracyjny w ramach określonych dla niego zakresów."
+          many: "Jego %{count} aktywnych kluczy API zapewnia dostęp administracyjny w ramach określonych dla niego zakresów."
+          other: "Jego %{count} aktywnych kluczy API zapewnia dostęp administracyjny w ramach określonych dla niego zakresów."
+        prompt_injection: "Niezaufana treść może oszukać automatycznego bota i zmusić go do podjęcia działań administracyjnych. W miarę możliwości należy używać szczegółowych zakresów kluczy API."
+        confirm_hint: "Potwierdzisz to za pomocą uwierzytelniania dwuskładnikowego lub, jeśli go nie skonfigurowałeś, za pośrednictwem wiadomości e-mail."
+        immediate_hint: "Wchodzi w życie natychmiast."
+        copy_key_warning: "Najpierw skopiuj klucz API z tej strony. Potwierdzenie za pomocą uwierzytelniania dwuskładnikowego spowoduje opuszczenie tej strony, a klucza nie będzie można ponownie wyświetlić."
+        key_saved: "Zapisałem klucz API"
+        save_key_first: "Potwierdź zapisanie klucza przed kontynuowaniem."
+        until: "Do %{date}"
       users:
         title: "Użytkownicy"
         description: "Przeglądaj i zarządzaj użytkownikami."

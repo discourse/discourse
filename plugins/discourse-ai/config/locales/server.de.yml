@@ -804,6 +804,7 @@ de:
       agents:
         forced_default_llm_required: "Wähle ein Standard-Sprachmodell aus, bevor du festlegst, dass dieser Agent es immer verwenden muss."
         interactive_bot_required: "Wähle einen aktiven interaktiven Bot ohne Team-Berechtigungen"
+        connected_bot_required: "Das verknüpfte Konto muss ein aktiver interaktiver Bot ohne nicht verwaltete Team-Rollen sein"
         bot_already_connected: "Dieser Bot ist bereits mit einem Agenten verbunden"
         api_key_description: "Externer KI-Agent: %{name}"
         bot_user_unsupported: "Dieser Agent wird intern von einer Funktion verwendet und kann keinen Bot-Benutzer haben"
@@ -1759,6 +1760,11 @@ de:
       delete_failed:
         one: "Wir konnten dieses Modell nicht löschen, weil es von %{settings} verwendet wird. Aktualisiere die Einstellung und versuche es erneut."
         other: "Wir konnten dieses Modell nicht löschen, weil %{settings} es verwenden. Aktualisiere die Einstellungen und versuche es erneut."
+      delete_site_default: "Dies ist das Standardmodell deiner Website. Bestätige, dass du den Standard zurücksetzen und dieses Modell löschen möchtest."
+      delete_site_default_in_use: "Dies ist das Standardmodell deiner Website und wird noch benötigt. Wähle ein anderes Standardmodell, bevor du es löschst."
+      delete_site_default_changed: "Das Standardmodell der Website wurde geändert. Öffne den Dialog zum Löschen erneut, um zu überprüfen, was sich ändern wird."
+      delete_agent_update_failed: "%{agent} konnte nicht auf das Standardmodell der Website umgestellt werden. %{errors}"
+      cannot_delete_builtin: "Du kannst ein integriertes Modell nicht löschen."
       cannot_edit_builtin: "Du kannst ein integriertes Modell nicht bearbeiten."
     agents:
       malformed_examples: "Die angegebenen Beispiele haben das falsche Format."

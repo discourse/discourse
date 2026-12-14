@@ -9,9 +9,12 @@ bg:
     gamification:
       you: "Вие"
       leaderboard:
+        title: "Класации"
         link_to_settings: "Настройки"
         refresh: "Обнови"
-        name: "Име "
+        name: "Име"
+        new: "Нова класация"
+        edit: "Редактиране на класацията"
         section:
           groups: "Групи"
         weight:
@@ -28,7 +31,7 @@ bg:
       close: "Затвори"
       delete: "Изтрий"
       edit: "Редактирай"
-      save: "Запази "
+      save: "Запазване"
       update_range:
         last_10_days: "Последните 10 дни"
         last_30_days: "Последните 30 дни"
@@ -36,7 +39,7 @@ bg:
         all_time: "От началото"
       custom_range_from: "От"
       admin:
-        name: "Име "
+        name: "Име"
     discourse_workflows:
       gamification_score:
         username: "Потребител"

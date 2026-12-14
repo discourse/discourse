@@ -44,6 +44,7 @@ sl:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -1023,10 +1024,23 @@ sl:
       %{base_url}/u/password-reset/%{email_token}
 
       (Če je zgornja povezava potekla, izberite "Pozabil sem geslo" pri prijavi z e-naslovom.)
+  bot_roles:
+    timeframes:
+      day: "1 dan"
+      week: "1 teden"
+      forever: "za vedno"
+    confirm:
+      cancel: "Prekliči"
+    audit:
+      active: "aktivni"
+      revoked: "preklican"
+      expired: "poteklo"
   flag_reasons:
     off_topic: "Vaš prispevek je prijavljen kot **ne ustreza**: skupnost je mnenja, da ne ustreza temi kakor je določena z naslovom in prvim prispevkom."
     spam: "Vaš prispevek je bil prijavljen kot **nezaželen**: skupnost meni da je prispevek oglas ali vsebuje preveč oglaševalske vsebine, da bi bil uporaben in bistven za temo."
     notify_moderators: "Vaš prispevek je bil prijavljen za **pregled osebja**: skupnost meni, da prispevek zahteva poseg člana osebja foruma."
+    removal:
+      chat_message: "sporočilo klepeta"
   flags_dispositions:
     disagreed: "Hvala za opozorilo. Bomo pregledali."
     ignored: "Hvala za opozorilo. Bomo pregledali."

@@ -83,7 +83,7 @@ de:
             link: "Link"
           remove_section: "Bereich entfernen"
           optional_section_title: "Titel des Bereichs (optional)"
-          section_title_placeholder: "Titel des Abschnitts"
+          section_title_placeholder: "Abschnittstitel"
           first_section_no_title: "Nicht zuklappbar (kein Titel)"
           select_topic: "Wähle ein Thema …"
           link_title_placeholder: "Linktitel"

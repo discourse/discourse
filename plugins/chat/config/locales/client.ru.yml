@@ -781,6 +781,10 @@ ru:
         options:
           frequent: "Самые часто используемые реакции в чате"
           custom: "Пользовательские реакции"
+      command_center:
+        group: "Чат"
+        new_message: "Новое сообщение в чате"
+        chat_with_group: "Чат с %{group}"
     notifications:
       chat_invitation: "пригласил вас присоединиться к каналу чата"
       chat_invitation_html: "<span>Пользователь %{username}</span> <span> пригласил вас присоединиться к каналу</span>"

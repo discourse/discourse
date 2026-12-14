@@ -179,6 +179,11 @@ sw:
           list_status:
             disabled: "Imezuiwa"
             active: "Amilifu"
+          setup:
+            roles:
+              title:
+                admin: "Kiongozi"
+                moderator: "Msimamizi"
         tool_groups:
           users: "Watumiaji"
         tools_modal:

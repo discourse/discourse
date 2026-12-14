@@ -6497,6 +6497,53 @@ sv:
         categories: "Alla kategorier"
     language_switcher:
       title: "Byt webbplatsspråk"
+    command_center:
+      clear_input: "Rensa sökning"
+      back_to_parent: "Tillbaka"
+      groups:
+        recent: "Senaste"
+        navigation: "Navigering"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "taggar"
+        users: "Användare"
+        groups: "Grupper"
+        topics: "Ämnen"
+        admin: "Admin"
+        reports: "Rapporter"
+        admin_settings: "Webbplatsinställningar"
+        search: "Sök"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nytt ämne"
+        edit_category: "Redigera kategori"
+        new_message: "Nytt privat meddelande"
+        toggle_bulk_select: "Växla massmarkering"
+        color_mode: "Färgläge"
+        log_out: "Logga ut"
+        reply_to_topic: "Svara på ämne"
+        bookmark_topic: "Bokmärk ämnet"
+        edit_topic_bookmark: "Redigera ämnets bokmärke"
+        share_topic: "Dela ämne"
+        tracking_watching: "Bevakar"
+        tracking_tracking: "Följer"
+        tracking_regular: "Vanlig"
+        tracking_muted: "Tystat"
+        close_topic: "Stäng ämne"
+      subtitles:
+        discovery: "Upptäck"
+        category: "Kategori"
+        tag: "Tagg"
+        user: "Användare"
+        group: "Grupp"
+        topic: "Ämne"
+        command: "Kommando"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Kommande ändring"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv för att filtrera…"
     settings: "Inställningar"
@@ -7136,9 +7183,6 @@ sv:
         trust_levels:
           title: "Förtroendenivåer"
           header_description: "Förtroendenivåinställningarna låter dig finjustera kraven och aviseringarna för gemenskapens förtroendenivåsystem, som automatiskt befordrar användare till högre förtroendenivåer när de visar ett stadigt och positivt engagemang i forumet"
-        user_api:
-          title: "Användar-API"
-          header_description: "Konfigurera vilka användargrupper som får använda API:t och vilka behörighetsomfattningar som tillåts"
         group_permissions:
           title: "Gruppbehörigheter"
           header_description: "Här hanteras alla gruppbehörigheter för funktionerna i Discourse"
@@ -8036,6 +8080,13 @@ sv:
         save: Spara
         new_key: Skapa ny nyckel
         revoked: Upphävd
+        expires: Utgår
+        expired: Utgången
+        never_expires: Aldrig
+        expiry:
+          title: Utgår
+          never: Aldrig
+          until: "Tills %{date}"
         delete: Radera permanent
         not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
         continue: Fortsätt
@@ -9503,6 +9554,13 @@ sv:
         not_found: "Användaren kan ej hittas."
         invalid: "Tyvärr får du inte imitera den användaren."
         error: "Oj! Ett oväntat fel inträffade."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 vecka"
+          custom: "Anpassa datum och tid"
+          forever: "För alltid"
+        until: "Tills %{date}"
       users:
         title: "Användare"
         description: "Visa och hantera användare."

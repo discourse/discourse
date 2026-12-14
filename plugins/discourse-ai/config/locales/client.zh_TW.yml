@@ -784,8 +784,11 @@ zh_TW:
           list_status:
             disabled: "已停用"
             active: "啟用"
-          notice:
-            no_one: "沒有人"
+          setup:
+            roles:
+              title:
+                admin: "管理員"
+                moderator: "板主"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

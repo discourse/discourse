@@ -55,6 +55,7 @@ es:
       date_only: "%-d %B %Y"
       long: "%-d %B, %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -791,6 +792,9 @@ es:
         api_key:
           base:
             at_least_one_granular_scope: "se debe seleccionar al menos uno"
+          attributes:
+            expires_at:
+              in_the_past: "debe ser en el futuro."
       <<: *errors
   uncategorized_category_name: "Sin categoría"
   general_category_name: "General"
@@ -3009,6 +3013,18 @@ es:
       (Si tú *no has* solicitado esta descarga, deberías estar seriamente preocupado -- alguien tiene acceso como administrador a tu sitio)
     no_token: |
       Disculpa, este enlace de descarga del respaldo ya ha sido usado o ha expirado.
+  bot_roles:
+    timeframes:
+      day: "1 día"
+      week: "1 semana"
+      forever: "para siempre"
+    confirm:
+      grant: "Conceder acceso de administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "activo"
+      revoked: "revocada"
+      expired: "caducado"
   admin_confirmation_mailer:
     title: "Confirmación de administrador"
     subject_template: "[%{email_prefix}] Confirma nueva cuenta de administrador"
@@ -3073,6 +3089,9 @@ es:
     spam: "Tu publicación fue denunciada como **spam**: la comunidad piensa que se trata de un anuncio, algo de naturaleza promocional, en vez de algo útil o relevante para lo que se espera del tema."
     notify_moderators: "Tu publicación fue denunciada para la **atención de un moderador**: la comunidad piensa que algo de esta publicación requiere la intervención manual de un miembro del equipo."
     needs_approval: "Tu publicación se ha marcado **para aprobación**: un miembro del personal la ha puesto automáticamente en cola para que la revise a fin de garantizar que cumple [las directrices de nuestra comunidad] (%{base_path}/guidelines)."
+    removal:
+      chat_message: "mensaje de chat"
+      comment: "comentario"
     responder:
       off_topic: "La publicación ha sido denunciada por **no tener relación con el tema**: la comunidad cree que no encaja con el tema, título y primer mensaje."
       inappropriate: "La publicación fue denunciada como **inapropiada**: la comunidad piensa que es ofensiva, abusiva, una conducta de odio o que vulnera alguna de las [directrices de la comunidad](%{base_path}/guidelines)."

@@ -647,8 +647,11 @@ nl:
           list_status:
             disabled: "Uitgeschakeld"
             active: "Actief"
-          notice:
-            no_one: "niemand"
+          setup:
+            roles:
+              title:
+                admin: "Beheerder"
+                moderator: "Moderator"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

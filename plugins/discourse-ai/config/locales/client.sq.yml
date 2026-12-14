@@ -190,6 +190,11 @@ sq:
           list_status:
             disabled: "E çaktivizuar"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           users: "Users"
         tool_summary:

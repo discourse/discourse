@@ -5718,6 +5718,49 @@ tr_TR:
         categories: "Tüm kategoriler"
     language_switcher:
       title: "Site dilini değiştir"
+    command_center:
+      clear_input: "Aramayı temizle"
+      back_to_parent: "Geri"
+      groups:
+        recent: "Yakın zaman"
+        navigation: "Gezinme"
+        user: "Hesap"
+        categories: "kategoriler"
+        tags: "etiketler"
+        users: "Kullanıcılar"
+        groups: "Gruplar"
+        topics: "Konular"
+        admin: "Yönetici"
+        reports: "Rapor"
+        admin_settings: "Site ayarları"
+        search: "Ara"
+      scopes:
+        admin: "Yönetici"
+      actions:
+        create_topic: "Yeni Konu"
+        edit_category: "Kategoriyi düzenle"
+        color_mode: "Renk modu"
+        log_out: "Çıkış Yap"
+        reply_to_topic: "Konuyu yanıtla"
+        bookmark_topic: "Konuyu yer imlerine ekle"
+        edit_topic_bookmark: "Konu yer imini düzenle"
+        tracking_watching: "İzleniyor"
+        tracking_tracking: "İzleniyor"
+        tracking_regular: "Normal"
+        tracking_muted: "Sessize alındı"
+        close_topic: "Konuyu kapat"
+      subtitles:
+        discovery: "Keşif"
+        category: "Kategori"
+        tag: "Etiket"
+        user: "Kullanıcı"
+        group: "Grup"
+        topic: "Konu"
+        admin_page: "Yönetici"
+        admin_theme: "Tema"
+        admin_report: "Rapor"
+        admin_upcoming_change: "Yaklaşan değişiklik"
+        active: "Aktif"
   admin_js:
     type_to_filter: "Filtrelemek için yazın…"
     settings: "Ayarlar"
@@ -6142,9 +6185,6 @@ tr_TR:
         trust_levels:
           title: "Güven seviyeleri"
           header_description: "Güven seviyesi ayarları, forumunuzla tutarlı ve olumlu etkileşim gösterdikçe kullanıcıları otomatik olarak daha yüksek güven seviyelerine yükselten topluluğunuzun ilerleme sistemi için gereklilikleri ve bildirimleri ince ayarlamanıza olanak tanır"
-        user_api:
-          title: "Kullanıcı API'si"
-          header_description: "Hangi kullanıcı gruplarının API'ye erişebileceğini ve hangi kapsamlara izin verildiğini yapılandırma"
         group_permissions:
           title: "Grup izinleri"
           header_description: "Discourse dâhilindeki çeşitli özelliklere erişimi kontrol eden tüm grup tabanlı uygulama izinleri burada yönetilir"
@@ -6645,6 +6685,13 @@ tr_TR:
         description_placeholder: Bu anahtar ne için kullanılacak?
         save: Kaydet
         revoked: İptal edildi
+        expires: Bitiş tarihi
+        expired: Süresi doldu
+        never_expires: Asla
+        expiry:
+          title: Bitiş tarihi
+          never: Asla
+          until: "Şu zamana kadar: %{date}"
         delete: Kalıcı olarak sil
         not_shown_again: Bu tuş tekrar gösterilmeyecek. Devam etmeden önce bir kopyasını aldığınızdan emin olun.
         continue: Devam et
@@ -8048,6 +8095,13 @@ tr_TR:
         not_found: "Kullanıcı bulunamadı."
         invalid: "Üzgünüz, o kullanıcının kimliğine bürünemezsiniz."
         error: "Oops. Beklenmedik bir hata oluştu."
+      bot_roles:
+        timeframe:
+          day: "1 gün"
+          week: "1 hafta"
+          custom: "Özel tarih ve saat"
+          forever: "Sonsuza dek"
+        until: "Şu zamana kadar: %{date}"
       users:
         title: "Kullanıcılar"
         description: "Kullanıcıları görüntüleyin ve yönetin."

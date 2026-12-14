@@ -4583,6 +4583,41 @@ pt:
         multi_tag:
           default: "Tópicos etiquetados %{tags}"
         categories: "Todas as categorias"
+    command_center:
+      clear_input: "Limpar pesquisa"
+      back_to_parent: "Anterior"
+      groups:
+        recent: "Recente"
+        navigation: "Navegação"
+        user: "Conta"
+        categories: "categorias"
+        tags: "etiquetas"
+        users: "Utilizadores"
+        groups: "Grupos"
+        topics: "Tópicos"
+        admin: "Administração"
+        reports: "Relatórios"
+        search: "Procurar"
+      scopes:
+        admin: "Administração"
+      actions:
+        create_topic: "Novo Tópico"
+        log_out: "Sair"
+        reply_to_topic: "Responder ao tópico"
+        tracking_watching: "A vigiar"
+        tracking_tracking: "A Seguir"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciado"
+      subtitles:
+        discovery: "Descobrir"
+        category: "Categoria"
+        tag: "Etiqueta"
+        user: "Utilizador"
+        group: "Grupo"
+        topic: "Tópico"
+        admin_page: "Administração"
+        admin_theme: "Tema"
+        active: "Ativo"
   admin_js:
     type_to_filter: "Digite para filtrar..."
     settings: "Configurações"
@@ -4806,8 +4841,6 @@ pt:
           title: "Segurança"
         spam:
           title: "Spam"
-        user_api:
-          title: "API de Utlizador"
         dashboard:
           title: "Painel de Administração"
         users:
@@ -5102,6 +5135,12 @@ pt:
         description_placeholder: Para que essa chave será usada?
         save: Guardar
         revoked: Revogado
+        expires: Expira
+        expired: Expirado
+        never_expires: Nunca
+        expiry:
+          title: Expira
+          never: Nunca
         not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
         scopes:
@@ -5766,6 +5805,10 @@ pt:
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."
         not_found: "Esse utilizador não foi encontrado."
         invalid: "Pedimos desculpa, não pode personificar esse utilizador."
+      bot_roles:
+        timeframe:
+          custom: "Data e hora personalizadas"
+          forever: "Para Sempre"
       users:
         title: "Utilizadores"
         create: "Adicionar Utilizador da Admnistração"

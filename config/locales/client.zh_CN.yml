@@ -6198,6 +6198,54 @@ zh_CN:
         categories: "所有类别"
     language_switcher:
       title: "更改站点语言"
+    command_center:
+      clear_input: "清除搜索"
+      back_to_parent: "返回"
+      groups:
+        recent: "最近"
+        navigation: "导航"
+        user: "帐户"
+        categories: "类别"
+        tags: "标签"
+        users: "用户"
+        groups: "群组"
+        topics: "话题"
+        admin: "管理员"
+        reports: "举报"
+        admin_settings: "站点设置"
+        search: "搜索"
+      scopes:
+        admin: "管理员"
+      actions:
+        create_topic: "新话题"
+        edit_category: "编辑类别"
+        new_message: "新个人消息"
+        message_group: "消息 %{group}"
+        toggle_bulk_select: "切换批量选择"
+        color_mode: "颜色模式"
+        log_out: "退出"
+        reply_to_topic: "回复话题"
+        bookmark_topic: "将话题添加为书签"
+        edit_topic_bookmark: "编辑话题书签"
+        share_topic: "分享话题"
+        tracking_watching: "正在关注"
+        tracking_tracking: "跟踪"
+        tracking_regular: "常规"
+        tracking_muted: "免打扰"
+        close_topic: "关闭话题"
+      subtitles:
+        discovery: "发现"
+        category: "类别"
+        tag: "标签"
+        user: "用户"
+        group: "群组"
+        topic: "话题"
+        command: "命令"
+        admin_page: "管理员"
+        admin_theme: "主题"
+        admin_report: "报告"
+        admin_upcoming_change: "即将推出的更改"
+        active: "有效"
   admin_js:
     type_to_filter: "输入以筛选…"
     settings: "设置"
@@ -6834,9 +6882,6 @@ zh_CN:
         trust_levels:
           title: "信任级别"
           header_description: "信任级别设置允许您微调社区升级系统的要求和通知，当用户在论坛中表现出持续、积极的参与时，系统会自动将用户提升到更高的信任级别"
-        user_api:
-          title: "用户 API"
-          header_description: "配置哪些用户群组可以访问 API，以及允许哪些范围"
         group_permissions:
           title: "群组权限"
           header_description: "所有基于群组的应用权限都在这里管理，这些权限控制 Discourse 中各种功能的访问权限"
@@ -7698,6 +7743,22 @@ zh_CN:
         save: 保存
         new_key: 新密钥
         revoked: 已撤消
+        expires: 到期日期
+        expired: 已过期
+        never_expires: 永不
+        expiry:
+          title: 到期日期
+          one_month: 1 个月
+          three_months: 3个月
+          six_months: 6 个月
+          one_year: 1 年
+          custom: 在一个特定日期
+          never: 永不
+          until: "直到 %{date}"
+          expires_at: 到期时间
+          timezone: "时间以您的本地时区为准（%{zone}）"
+          future: 选择一个未来的日期和时间。
+          never_warning: 此密钥将一直有效，直到被撤销为止。设置过期时间，以便泄露或遗忘的密钥自动失效。
         delete: 永久删除
         not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
         continue: 继续
@@ -9156,6 +9217,15 @@ zh_CN:
         not_found: "无法找到该用户。"
         invalid: "抱歉，您不能模拟该用户。"
         error: "糟糕。发生意外错误。"
+      bot_roles:
+        duration: "这应该持续多长时间？"
+        timeframe:
+          day: "1 天"
+          week: "1周"
+          month: "1 个月"
+          custom: "自定义日期和时间"
+          forever: "永远"
+        until: "直到 %{date}"
       users:
         title: "用户"
         description: "查看和管理用户。"

@@ -47,6 +47,7 @@ ko:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "% B % Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -539,6 +540,10 @@ ko:
               too_many: "해당 작업을 위한 단어가 너무 많습니다"
             base:
               invalid_url: "대체 URL이 유효하지 않습니다."
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "미래값으로 설정되어야 합니다."
       <<: *errors
   uncategorized_category_name: "미분류"
   general_category_name: "일반"
@@ -2129,6 +2134,16 @@ ko:
       (이 다운로드를 요청하지 *않은* 경우 유의하세요. 누군가가 내 사이트의 관리자 액세스 권한을 가지고 있을 가능성이 있습니다.)
     no_token: |
       이 백업 다운로드 링크는 이미 사용되었거나 만료되었습니다.
+  bot_roles:
+    timeframes:
+      forever: "영원히"
+    confirm:
+      grant: "관리자 액세스 부여"
+      cancel: "취소"
+    audit:
+      active: "활성화 사용자"
+      revoked: "해지"
+      expired: "만료됨"
   admin_confirmation_mailer:
     title: "관리자 확인"
     subject_template: "[%{email_prefix}] 새 관리자 계정 확인"
@@ -2149,6 +2164,8 @@ ko:
     off_topic: "내 게시물이 **주제에 벗어남** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 현재 제목 및 첫 게시물로 지정된 이 주제와 맞지 않는다고 생각하는 것 같습니다. "
     spam: "내 게시물이 **스팸** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 유용하거나 주제와 관련되지 않고 생각보다 너무 프로모션 성격을 갖고 있어 광고라고 생각하는 것 같습니다."
     notify_moderators: "내 게시물이 **운영자 확인 필요** 로 신고되었습니다. 커뮤니티에서 이 게시물이 운영진의 직접적인 개입이 필요하다고 생각하는 것 같습니다."
+    removal:
+      chat_message: "채팅 메시지"
   flags_dispositions:
     agreed: "알려주셔서 감사합니다. 문제가 있음에 동의하며 자세히 확인해 보겠습니다."
     agreed_and_deleted: "알려주셔서 감사합니다. 문제가 있음에 동의하며 게시물을 제거했습니다."

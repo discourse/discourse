@@ -5714,6 +5714,50 @@ el:
         categories: "Όλες οι κατηγορίες"
     language_switcher:
       title: "Αλλαγή γλώσσας ιστότοπου"
+    command_center:
+      clear_input: "Εκκαθάριση αναζήτησης"
+      back_to_parent: "Πίσω"
+      groups:
+        recent: "Πρόσφατα"
+        navigation: "Πλοήγηση"
+        user: "Λογαριασμός"
+        categories: "κατηγορίες"
+        tags: "ετικέτες"
+        users: "Χρήστες"
+        groups: "Ομάδες"
+        topics: "Θέματα"
+        admin: "Διαχειριστής"
+        reports: "Αναφορές"
+        admin_settings: "Ρυθμίσεις ιστότοπου"
+        search: "Αναζήτηση"
+      scopes:
+        admin: "Διαχειριστής"
+      actions:
+        create_topic: "Νέο Θέμα"
+        edit_category: "Επεξεργασία κατηγορίας"
+        toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
+        color_mode: "Λειτουργία χρώματος"
+        log_out: "Αποσύνδεση"
+        reply_to_topic: "Απάντηση στο θέμα"
+        bookmark_topic: "Προσθήκη σελιδοδείκτη στο θέμα"
+        edit_topic_bookmark: "Επεξεργασία σελιδοδείκτη θέματος"
+        share_topic: "Κοινοποίηση θέματος"
+        tracking_watching: "Επιτηρείται"
+        tracking_tracking: "Παρακολούθηση"
+        tracking_regular: "Τακτικός"
+        tracking_muted: "Σε σίγαση"
+      subtitles:
+        discovery: "Ανακάλυψη"
+        category: "Κατηγορία"
+        tag: "Ετικέτα"
+        user: "Χρήστης"
+        group: "Ομάδα"
+        topic: "Νήμα"
+        admin_page: "Διαχειριστής"
+        admin_theme: "Θέμα"
+        admin_report: "Αναφορά"
+        admin_upcoming_change: "Επερχόμενη αλλαγή"
+        active: "Ενεργό"
   admin_js:
     type_to_filter: "Πληκτρολογήστε για φιλτράρισμα…"
     settings: "Ρυθμίσεις"
@@ -6080,8 +6124,6 @@ el:
         trust_levels:
           title: "Επίπεδα εμπιστοσύνης"
           header_description: "Οι ρυθμίσεις επιπέδου εμπιστοσύνης σάς επιτρέπουν να βελτιώσετε τις απαιτήσεις και τις ειδοποιήσεις για το σύστημα προόδου της κοινότητάς σας, το οποίο προωθεί αυτόματα τους χρήστες σε υψηλότερα επίπεδα εμπιστοσύνης καθώς επιδεικνύουν συνεπή, θετική αλληλεπίδραση με το φόρουμ σας"
-        user_api:
-          title: "User API"
         group_permissions:
           title: "Δικαιώματα ομάδας"
         dashboard:
@@ -6635,6 +6677,13 @@ el:
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
         save: Αποθήκευση
         revoked: Ανακλήθηκε
+        expires: Λήγει
+        expired: Έληξε
+        never_expires: Ποτέ
+        expiry:
+          title: Λήγει
+          never: Ποτέ
+          until: "Έως %{date}"
         delete: Μόνιμη διαγραφή
         not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
         continue: Συνεχίστε
@@ -7872,6 +7921,13 @@ el:
         not_found: "Ο χρήστης δεν μπορεί να βρεθεί"
         invalid: "Συγγνώμη, δεν μπορείς να υποδυθείς αυτό τον χρήστη"
         error: "Ωχ. Παρουσιάστηκε ένα μη αναμενόμενο σφάλμα."
+      bot_roles:
+        timeframe:
+          day: "1 ημέρα"
+          week: "1 εβδομάδα"
+          custom: "Προσαρμοσμένη ημερομηνία και ώρα"
+          forever: "Για πάντα"
+        until: "Έως %{date}"
       users:
         title: "Χρήστες"
         description: "Προβολή και διαχείριση χρηστών."

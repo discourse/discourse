@@ -5141,6 +5141,45 @@ ja:
         categories: "すべてのカテゴリ"
     language_switcher:
       title: "サイト言語の変更"
+    command_center:
+      clear_input: "検索をクリア"
+      back_to_parent: "戻る"
+      groups:
+        recent: "最近"
+        navigation: "ナビゲーション"
+        user: "アカウント"
+        categories: "カテゴリ"
+        tags: "タグ"
+        users: "ユーザー"
+        groups: "グループ"
+        topics: "トピック"
+        admin: "管理"
+        reports: "レポート"
+        admin_settings: "サイトの設定"
+        search: "検索"
+      scopes:
+        admin: "管理"
+      actions:
+        create_topic: "新規トピック"
+        color_mode: "カラーモード"
+        log_out: "ログアウト"
+        reply_to_topic: "トピックへ返信"
+        tracking_watching: "ウォッチ中"
+        tracking_tracking: "追跡中"
+        tracking_regular: "レギュラー"
+        tracking_muted: "ミュート"
+      subtitles:
+        discovery: "発見"
+        category: "カテゴリ"
+        tag: "タグ"
+        user: "ユーザー"
+        group: "グループ"
+        topic: "トピック"
+        admin_page: "管理"
+        admin_theme: "テーマ"
+        admin_report: "レポート"
+        admin_upcoming_change: "次回の変更"
+        active: "アクティブ"
   admin_js:
     type_to_filter: "入力してフィルタ..."
     settings: "設定"
@@ -5541,9 +5580,6 @@ ja:
         trust_levels:
           title: "信頼レベル"
           header_description: "信頼レベルの設定によって、コミュニティーの進行システムに関する要件と通知を細かく調整できます。これにより、ユーザーが一貫して積極的にフォーラムに取り組むと、ユーザーを自動的により高い信頼レベルに昇格することができます。"
-        user_api:
-          title: "ユーザー API"
-          header_description: "API にアクセスできるユーザーグループと許可される範囲を構成します"
         group_permissions:
           title: "グループ権限"
           header_description: "グループで使用するアプリの権限はすべてここで管理されます。Discourse 内の様々な機能へのアクセスを制御できます。"
@@ -6017,6 +6053,12 @@ ja:
         description_placeholder: このキーは何に使用されますか？
         save: 保存
         revoked: 取り消し済み
+        expires: 有効期限
+        expired: 期限切れ
+        never_expires: 送信しない
+        expiry:
+          title: 有効期限
+          never: 送信しない
         delete: 永久に削除
         not_shown_again: このキーは二度と表示されません。続行する前に必ずコピーしてください。
         continue: 続行
@@ -7396,6 +7438,10 @@ ja:
         not_found: "ユーザーが見つかりません。"
         invalid: "このユーザーを代理して操作できません。"
         error: "予期しないエラーが発生しました。"
+      bot_roles:
+        timeframe:
+          custom: "カスタムの日付と時刻"
+          forever: "永遠"
       users:
         title: "ユーザー"
         description: "ユーザーの表示と管理を行います。"

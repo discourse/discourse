@@ -329,8 +329,11 @@ vi:
           list_status:
             disabled: "Vô hiệu hóa"
             active: "Hoạt động"
-          notice:
-            no_one: "không ai"
+          setup:
+            roles:
+              title:
+                admin: "Quản trị viên"
+                moderator: "Điều hành"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

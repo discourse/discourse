@@ -751,6 +751,10 @@ fr:
         options:
           frequent: "Réactions de discussion les plus fréquemment utilisées"
           custom: "Réactions personnalisées"
+      command_center:
+        group: "Discussion"
+        new_message: "Nouveau message de discussion"
+        chat_with_group: "Discuter avec %{group}"
     notifications:
       chat_invitation: "vous a invité(e) à rejoindre un canal de discussion"
       chat_invitation_html: "<span>%{username}</span> <span>vous a invité(e) à rejoindre un canal de discussion</span>"

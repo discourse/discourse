@@ -5395,6 +5395,41 @@ hr:
             bookmarks: "Teme u %{category} bez oznaka koje ste označili"
             default: "%{filter} teme u %{category} bez oznaka"
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Natrag"
+      groups:
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Korisnika"
+        groups: "Grupe"
+        topics: "Tema"
+        admin: "Administrator"
+        reports: "Izvještaji"
+        admin_settings: "Postavke web-mjesta"
+        search: "Pretraživanje"
+      scopes:
+        admin: "Administrator"
+      actions:
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori na temu"
+        tracking_watching: "Promatrano"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        discovery: "Otkriće"
+        category: "Kategorija"
+        tag: "Označiti"
+        user: "Korisnik"
+        group: "Grupa"
+        topic: "Tema"
+        admin_page: "Administrator"
+        admin_theme: "Tema"
+        active: "Aktivno"
   admin_js:
     type_to_filter: "Upišite za filtriranje…"
     settings: "Postavke"
@@ -5700,8 +5735,6 @@ hr:
           title: "Sigurnost"
         spam:
           title: "Nepoželjno"
-        user_api:
-          title: "Korisnički API"
         group_permissions:
           title: "Dozvole grupe"
         dashboard:
@@ -6079,6 +6112,13 @@ hr:
         description_placeholder: Za što će se koristiti ovaj ključ?
         save: Spremi
         revoked: Opoziv
+        expires: Istječe
+        expired: Isteklo
+        never_expires: nikada
+        expiry:
+          title: Istječe
+          never: nikada
+          until: "Do %{date}"
         delete: Trajno brisanje
         not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
         continue: Nastavi
@@ -7066,6 +7106,11 @@ hr:
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."
         not_found: "Taj se korisnik ne može pronaći."
         invalid: "Nažalost, ne smijete se lažno predstavljati kao taj korisnik."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođeni datum i vrijeme"
+          forever: "Zauvijek"
+        until: "Do %{date}"
       users:
         title: "Korisnici"
         create: "Dodaj administratora"

@@ -52,6 +52,7 @@ cs:
       date_only: "%-d %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -876,6 +877,9 @@ cs:
         api_key:
           base:
             at_least_one_granular_scope: "musí být vybrán alespoň jeden"
+          attributes:
+            expires_at:
+              in_the_past: "musí být v budoucnosti."
       <<: *errors
   uncategorized_category_name: "Nezařazené"
   general_category_name: "Obecné"
@@ -2786,6 +2790,16 @@ cs:
       (Pokud jste si *nevyžádali* toto stažení, měli byste se vážně obávat – někdo má administrátorský přístup k vašim stránkám.)
     no_token: |
       Omlouváme se, ale tento odkaz pro stažení zálohy byl již použit nebo jeho platnost vypršela.
+  bot_roles:
+    timeframes:
+      forever: "navždy"
+    confirm:
+      grant: "Udělení přístupu správce"
+      cancel: "Zrušit"
+    audit:
+      active: "aktivní"
+      revoked: "zrušeno"
+      expired: "platnost vypršela"
   admin_confirmation_mailer:
     title: "Potvrzení správce"
     subject_template: "[%{email_prefix}] Potvrďte nový účet správce"
@@ -2824,6 +2838,9 @@ cs:
     illegal: "Váš příspěvek byl označen jako **nelegální**: komunita se domnívá, že by mohl porušovat zákon."
     spam: "Váš příspěvek byl označen jako **spam**: komunita má pocit, že se jedná o reklamu, něco, co má příliš propagační charakter, místo aby bylo užitečné nebo relevantní k tématu, jak se očekávalo."
     notify_moderators: "Váš příspěvek byl označen **pro kontrolu moderátorem**: komunita má pocit, že něco v tomto příspěvku vyžaduje ruční zásah člena redakce."
+    removal:
+      chat_message: "zpráva chatu"
+      comment: "komentář"
     responder:
       off_topic: "Příspěvek byl označen jako **mimo téma**: komunita se domnívá, že se nehodí k tématu, jak je v současné době definováno názvem a prvním příspěvkem."
       inappropriate: "Příspěvek byl označen jako **nevhodný**: komunita se domnívá, že je útočný, urážlivý, že se jedná o nenávistné chování nebo o porušení [našich komunitních zásad](%{base_path}/guidelines)."

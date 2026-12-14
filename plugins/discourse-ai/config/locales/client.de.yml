@@ -1114,7 +1114,7 @@ de:
           existing_bot: "Vorhandenen Bot verwenden"
           new_bot: "Neuen Bot erstellen"
           bot_user: "Bot-Benutzer"
-          bot_unavailable: "Das verknüpfte Konto muss ein aktiver interaktiver Bot ohne Team-Berechtigungen sein."
+          bot_unavailable: "Das verknüpfte Konto muss ein aktiver interaktiver Bot ohne nicht verwaltete Team-Rollen sein."
           choose_bot: "Bot auswählen …"
           picker_hint: "Es werden nur interaktive Bots aufgelistet. Du kannst auch %{link}."
           no_candidates: "Es sind noch keine interaktiven Bots zum Verbinden verfügbar. Wähle „Neuen Bot erstellen“ oder %{link}."
@@ -1140,6 +1140,15 @@ de:
           disconnect: "Bot trennen"
           disconnect_confirm: "Diesen Bot trennen? Sein Benutzerkonto und seine API-Schlüssel bleiben erhalten."
           disconnect_confirm_with_keys: "Diesen Bot trennen? Sein Benutzerkonto bleibt erhalten."
+          cancel_pending_admin: "Die ausstehende Administrator-Anfrage dieses Agenten zurückziehen"
+          cancel_unfinished_admin_verification: "Die unvollständige Zwei-Faktor-Verifizierung für die Administratoranfrage dieses Agenten abbrechen"
+          disconnect_roles:
+            admin: "Auch die Administratorrolle entziehen"
+            moderator: "Auch die Moderatorrolle entziehen"
+            both: "Auch die Administrator- und Moderatorrollen entziehen"
+            until:
+              admin: "Andernfalls bleibt @%{username} bis zum %{date} Administrator."
+              moderator: "Andernfalls bleibt @%{username} bis zum %{date} Moderator."
           revoke_keys:
             one: "Auch den für diese Verbindung erstellten API-Schlüssel widerrufen: %{count}"
             other: "Auch die für diese Verbindung erstellten API-Schlüssel widerrufen: %{count}"
@@ -1153,27 +1162,43 @@ de:
             title: "KI-Bot ist ausgeschaltet"
             connecting: "Ein von dir verbundener Bot kann weiterhin erwähnt oder angeschrieben werden, wird aber in KI-Unterhaltungen nicht angeboten."
             connected: "Dieser Bot kann weiterhin erwähnt oder angeschrieben werden, wird aber in KI-Unterhaltungen nicht angeboten."
-            ai_agents:
-              one: "Wenn du ihn einschaltest, wird außerdem bis zu %{count} KI-Agent in KI-Unterhaltungen für %{groups} angeboten."
-              other: "Wenn du ihn einschaltest, werden außerdem bis zu %{count} KI-Agenten in KI-Unterhaltungen für %{groups} angeboten."
-            no_one: "niemand"
+            agents_for_audience:
+              one: "Wenn der KI-Bot aktiviert ist, können Mitglieder von %{groups} %{count} weiteren Agenten in KI-Unterhaltungen sehen, sofern sie zu einer der unten aufgeführten Gruppen gehören."
+              other: "Wenn der KI-Bot aktiviert ist, können Mitglieder von %{groups} je nach ihren Gruppenmitgliedschaften bis zu %{count} weitere Agenten in KI-Unterhaltungen sehen."
             models:
-              one: "Er antwortet mit %{models}."
-              other: "Sie antworten mit %{models}."
+              one: "Er kann %{models} verwenden."
+              other: "Sie können %{models} verwenden."
+            agents_for_group:
+              one: "%{count} Agent für %{group}"
+              other: "%{count} Agenten für %{group}"
+            no_conversation_groups: "Derzeit kann keine Gruppe KI-Unterhaltungen starten."
             no_models:
-              one: "Er kann nicht antworten, bis %{model} hinzugefügt wurde."
-              other: "Sie können nicht antworten, bis %{model} hinzugefügt wurde."
+              one: "Füge %{model} hinzu, damit er antworten kann."
+              other: "Füge %{model} hinzu, damit sie antworten können."
             model: "ein Modell"
             bot_accounts:
-              one: "Es erstellt %{count} Bot-Konto."
-              other: "Es erstellt %{count} Bot-Konten."
+              one: "Durch das Aktivieren des KI-Bots wird %{count} Bot-Konto erstellt."
+              other: "Durch das Aktivieren des KI-Bots werden %{count} Bot-Konten erstellt."
             no_agents: "Es würden keine weiteren KI-Agenten zu KI-Unterhaltungen hinzugefügt."
-            sidebar_link: "Mitglieder der zugelassenen Gruppen erhalten einen KI-Bot-Link in ihrer Seitenleiste."
-            header_button: "Mitglieder der zugelassenen Gruppen erhalten eine KI-Bot-Schaltfläche in der Kopfzeile."
+            navigation_link: "Mitglieder mit Zugriff sehen in ihrer Navigation einen Link zum KI-Bot."
             enable: "KI-Bot aktivieren"
             review: "In Funktionen überprüfen"
-            refresh: "Aktualisiere diese Seite, um den KI-Bot-Link in der Seitenleiste zu sehen."
           setup:
+            roles:
+              recent_audit: "Frühere Administratorberechtigung"
+              none: "Keine Administrator- oder Moderatorrolle"
+              none_detail: "Dieser Bot handelt nur mit seiner Vertrauensstufe. Rollen werden für einen festgelegten Zeitraum vergeben."
+              pending: "Warten auf E-Mail-Bestätigung"
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+              until:
+                admin: "Administrator bis %{date}"
+                moderator: "Moderator bis %{date}"
+              expired:
+                admin: "Administrator-Zugriff am %{date} abgelaufen, Entfernung ausstehend"
+                moderator: "Moderator-Zugriff am %{date} abgelaufen, Entfernung ausstehend"
+              global_key: "Die globalen API-Schlüssel dieses Bots haben jetzt vollen Administratorzugriff."
             title: "Einrichtung"
             feature_on: "KI-Bot ist aktiviert"
             feature_on_detail: "Personen in den zugelassenen Gruppen können Unterhaltungen mit diesem Bot beginnen."
@@ -1186,24 +1211,25 @@ de:
             granular_keys: "Granulare Schlüssel können nicht auf Nachrichten lauschen. Generiere hier einen Schlüssel, um deinen Bot zu verbinden."
             generate_key: "Schlüssel erzeugen"
             access: "Wer kann diesen Bot verwenden?"
-            mention_or_message: "Erwähnungen oder Direktnachrichten:"
-            ai_conversations: "Seite „KI-Unterhaltungen“:"
-            combined_groups: "%{agent_groups}, die zusätzlich in (%{site_groups}) sein müssen"
-            no_access: "Keine berechtigten Gruppen"
+            can_message: "Mitglieder von %{groups} können diesen Bot erwähnen oder ihm Nachrichten senden."
+            can_use_conversations: "Sie können ihn auch in KI-Unterhaltungen verwenden, wenn sie zu %{groups} gehören."
+            no_conversation_access: "Keine Gruppen können diesen Bot in KI-Unterhaltungen verwenden."
+            no_bot_access: "Keine Gruppen haben Zugriff auf diesen Bot."
             site_setting: "Website-Einstellung"
             posted: "Seit der Verbindung gepostet"
             not_posted: "Seit der Verbindung keine Beiträge"
             last_post: "Letzter Beitrag %{time}"
-            test_message: "Gib deinem Bot seine Anweisungen und sende dann eine Testnachricht."
-            test_message_no_key: "Generiere einen Schlüssel, gib deinem Bot seine Anweisungen und sende dann eine Testnachricht."
+            test_message: "Sende eine Testnachricht, um zu prüfen, ob dein Bot antwortet."
+            test_message_no_key: "Erzeuge einen Schlüssel für deinen Bot, bevor du eine Testnachricht sendest."
             talk: "Mit diesem Bot sprechen"
-          api_key: "Bot-API-Schlüssel"
           instructions:
             title: "Anweisungen für deinen Bot"
             description: "Füge diese Anweisungen in den Agenten oder Dienst ein, der deinen Bot ausführt. Gib den API-Schlüssel separat über dessen geheime Konfiguration an."
+            view: "Anweisungen anzeigen"
             copy: "Anweisungen kopieren"
             copied: "Anweisungen kopiert"
             copy_failed: "Anweisungen konnten nicht kopiert werden"
+            save_failed: "Anweisungen kopiert. Kopiere sie erneut, um das Speichern deines Einrichtungsfortschritts noch einmal zu versuchen."
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
             text: |-
@@ -1976,6 +2002,13 @@ de:
         saved: "LLM-Modell gespeichert"
         back: "Zurück zu LLM"
         confirm_delete: Bist du sicher, dass du dieses Modell löschen willst?
+        delete_model_title: '„%{model}“ löschen?'
+        confirm_clear_default: "Dadurch wird auch das Standardmodell deiner Website zurückgesetzt."
+        clear_default_and_delete: "Standard entfernen und löschen"
+        reassign_agents:
+          one: "Dieser Agent verwendet das Standardmodell der Website, sobald eines festgelegt ist."
+          other: "Diese Agenten verwenden das Standardmodell der Website, sobald eines festgelegt ist."
+        delete_and_reassign: "Wechseln und löschen"
         delete: Löschen
         quotas:
           title: "Nutzungskontingente"

@@ -3902,6 +3902,43 @@ ro:
         multi_tag:
           default: "Subiecte etichetate %{tags}"
         categories: "Toate categoriile"
+    command_center:
+      clear_input: "Șterge căutarea"
+      back_to_parent: "Înapoi"
+      groups:
+        recent: "Recente"
+        navigation: "Navigare"
+        user: "Cont"
+        categories: "categorii"
+        tags: "etichete"
+        users: "Utilizatori"
+        groups: "Grupuri"
+        topics: "Discuții"
+        admin: "Administrator"
+        reports: "Rapoarte"
+        admin_settings: "Setări site"
+        search: "Caută"
+      scopes:
+        admin: "Administrator"
+      actions:
+        create_topic: "Discuție nouă"
+        log_out: "Ieșire"
+        reply_to_topic: "Răspunde la subiect"
+        tracking_watching: "Urmărire"
+        tracking_tracking: "Monitorizare"
+        tracking_regular: "Utilizator frecvent"
+        tracking_muted: "Silențios"
+      subtitles:
+        discovery: "Descoperă"
+        category: "Categorie"
+        tag: "Etichetă"
+        user: "Utilizator"
+        group: "Grup"
+        topic: "Subiect"
+        admin_page: "Administrator"
+        admin_theme: "Temă"
+        admin_report: "Raport"
+        active: "Activă"
   admin_js:
     type_to_filter: "Tastează pentru a filtra…"
     settings: "Opțiuni"
@@ -4162,9 +4199,6 @@ ro:
         trust_levels:
           title: "Niveluri de încredere"
           header_description: "Setările nivelului de încredere îți permit să ajustezi cerințele și notificările pentru sistemul de progres al comunității tale care promovează automat utilizatorii la niveluri de încredere mai înalte, deoarece demonstrează o implicare constantă și pozitivă cu forumul tău"
-        user_api:
-          title: "API utilizator"
-          header_description: "Configurează ce grupuri de utilizatori pot accesa API-ul, precum și ce scopuri sunt permise"
         group_permissions:
           title: "Permisiuni grup"
           header_description: "Toate permisiunile aplicațiilor bazate pe grup sunt gestionate aici, care controlează accesul la diferite funcții din Discourse"
@@ -4527,6 +4561,11 @@ ro:
         impersonate_all_users: Preia identitatea oricărui utilizator
         single_user: "Utilizator unic"
         save: Salvează
+        expired: Expirate
+        never_expires: Niciodată
+        expiry:
+          never: Niciodată
+          until: "Până la %{date}"
         delete: Șterge definitiv
         continue: Continuă
         scopes:
@@ -5333,6 +5372,11 @@ ro:
         not_found: "Utilizatorul nu poate fi găsit."
         invalid: "Scuze, nu poți prelua această identitate."
         error: "Hopa. A apărut o eroare neașteptată."
+      bot_roles:
+        timeframe:
+          custom: "Data și ora personalizată"
+          forever: "Pentru totdeanua"
+        until: "Până la %{date}"
       users:
         title: "Utilizatori"
         description: "Vizualizare și gestionare utilizatorii."

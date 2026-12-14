@@ -2667,6 +2667,36 @@ th:
     discovery:
       headings:
         categories: "หมวดหมู่ทั้งหมด"
+    command_center:
+      back_to_parent: "กลับ"
+      groups:
+        navigation: "การนำทาง"
+        user: "บัญชี"
+        categories: "หมวดหมู่"
+        tags: "ป้าย"
+        users: "ผู้ใช้"
+        groups: "กลุ่ม"
+        topics: "หัวข้อ"
+        admin: "ผู้ดูแลระบบ"
+        search: "ค้นหา"
+      scopes:
+        admin: "ผู้ดูแลระบบ"
+      actions:
+        create_topic: "กระทู้ใหม่"
+        log_out: "ออกจากระบบ"
+        reply_to_topic: "ตอบกลับกระทู้"
+        tracking_watching: "กำลังดู"
+        tracking_tracking: "ติดตาม"
+        tracking_regular: "ทั่วไป"
+        tracking_muted: "ปิดการแจ้งเตือน"
+      subtitles:
+        category: "หมวดหมู่"
+        user: "ผู้ใช้"
+        group: "กลุ่ม"
+        topic: "หัวข้อ"
+        admin_page: "ผู้ดูแลระบบ"
+        admin_theme: "ธีม"
+        active: "ใช้งานอยู่"
   admin_js:
     settings: "การตั้งค่า"
     admin:
@@ -3008,6 +3038,12 @@ th:
         description: รายละเอียด
         user_placeholder: กรอกชื่อผู้ใช้
         save: บันทึก
+        expires: หมดอายุ
+        never_expires: ไม่เคย
+        expiry:
+          title: หมดอายุ
+          never: ไม่เคย
+          until: "จนกระทั่ง%{date}"
         continue: ดำเนินการต่อ
       web_hooks:
         create: "สร้าง"
@@ -3398,6 +3434,11 @@ th:
               key: "ชนิด"
       impersonate:
         not_found: "ไม่พบผู้ใช้นั้น"
+      bot_roles:
+        timeframe:
+          custom: "วันและเวลาที่กำหนดเอง"
+          forever: "ตลอดไป"
+        until: "จนกระทั่ง%{date}"
       users:
         title: "ผู้ใช้"
         last_emailed: "อีเมลล่าสุด"

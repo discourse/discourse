@@ -207,6 +207,11 @@ sl:
           list_status:
             disabled: "Onemogočeno"
             active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderiranje"
           appearance: "Videz"
