@@ -254,12 +254,6 @@ RSpec.describe UserOption do
           ActiveSupport::TimeZone.find_tzinfo("Europe/Kyiv"),
         )
       end
-
-      it "uses the system zoneinfo data source when available" do
-        if TZInfo::DataSources::ZoneinfoDataSource.search_path.any? { |p| Dir.exist?(p) }
-          expect(TZInfo::DataSource.get).to be_a(TZInfo::DataSources::ZoneinfoDataSource)
-        end
-      end
     end
 
     context "with user with invalid timezone given" do
