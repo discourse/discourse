@@ -58,7 +58,12 @@ const Positives: TOC<{ Args: { onChange: (presented: boolean) => void } }> =
     </DSheet.Scroll.Root>
 
     <DSheet.Root as |sheet|>
-      <DSheet.View @detents="50vh" @sheet={{sheet}} as |view|>
+      <DSheet.View
+        @detents="50vh"
+        @sheet={{sheet}}
+        @snapOutAcceleration="initial"
+        as |view|
+      >
         <view.Backdrop @themeColorDimming="auto" />
         <view.Content as |Content|>
           <Content>

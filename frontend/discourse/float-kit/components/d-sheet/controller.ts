@@ -8,29 +8,33 @@ import type SheetStackRegistry from "discourse/float-kit/services/sheet-stack-re
 import { manuallyTrack } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
 import { createTweenFunction } from "./animation.js";
-import AnimationTravel from "./animation-travel.js";
+import AnimationTravel from "./animation-travel.ts";
 import {
   placementToAttribute,
   resolveTracksAndPlacement,
 } from "./config-normalizer.ts";
 import DetentManager from "./detent-manager.ts";
-import DimensionCalculator from "./dimensions-calculator.js";
+import DimensionCalculator, {
+  type Dimensions,
+} from "./dimensions-calculator.ts";
 import DOMAttributes from "./dom-attributes.ts";
 import FocusManagement from "./focus-management.ts";
 import ObserverManager from "./observer-manager.ts";
 import type Root from "./root.gts";
 import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
 import SheetSession from "./sheet-session.ts";
-import StackingAdapter from "./stacking-adapter.js";
+import StackingAdapter from "./stacking-adapter.ts";
 import TimeoutManager from "./timeout-manager.ts";
 import { resolveTravelTrack } from "./travel.js";
-import type { AnimationFrame, Placement, Track } from "./types.ts";
+import type {
+  AnimationFrame,
+  AnimationSettings,
+  Placement,
+  SnapOutAcceleration,
+  Track,
+} from "./types.ts";
 import type View from "./view.gts";
 
-// TODO(typescript-pending): DimensionCalculator adds the accelerator after measuring.
-type Dimensions = ReturnType<DimensionCalculator["calculateDimensions"]> & {
-  snapOutAccelerator?: { travelAxis: { unitless: number } };
-};
 type Segment = [number, number];
 type Registration = Parameters<
   SheetStackRegistry["registerStackingAnimation"]
@@ -175,13 +179,10 @@ export default class Controller {
   travelRange = { start: 0, end: 0 };
 
   lastProcessedProgress: number | null = null;
-  enteringAnimationSettings: Required<Options>["enteringAnimationSettings"] =
-    null;
-  exitingAnimationSettings: Required<Options>["exitingAnimationSettings"] =
-    null;
-  steppingAnimationSettings: Required<Options>["steppingAnimationSettings"] =
-    null;
-  snapOutAcceleration: Required<Options>["snapOutAcceleration"] = "auto";
+  enteringAnimationSettings: AnimationSettings = null;
+  exitingAnimationSettings: AnimationSettings = null;
+  steppingAnimationSettings: AnimationSettings = null;
+  snapOutAcceleration: SnapOutAcceleration = "auto";
   snapToEndDetentsAcceleration: Required<Options>["snapToEndDetentsAcceleration"] =
     "auto";
   onClickOutside: NonNullable<Options["onClickOutside"]> = {
@@ -611,8 +612,8 @@ export default class Controller {
       const stagingTrackChanged =
         Boolean(stagingState) &&
         this[stagingState!] &&
-        (currentValue as Options["enteringAnimationSettings"])?.track !==
-          (value as Options["enteringAnimationSettings"])?.track;
+        (currentValue as AnimationSettings)?.track !==
+          (value as AnimationSettings)?.track;
 
       (this as Controller)[key] = value;
       inertOutsideChanged ||= key === "inertOutside";
@@ -1598,10 +1599,10 @@ export default class Controller {
   #calculateDimensions() {
     const tracks = this.tracks;
     const calculator = new DimensionCalculator({
-      view: this.view,
-      content: this.content,
-      scrollContainer: this.scrollContainer,
-      detentMarkers: this.detentMarkers,
+      view: this.view!,
+      content: this.content!,
+      scrollContainer: this.scrollContainer!,
+      detentMarkers: this.detentMarkers as HTMLElement[],
     });
 
     const dimensions = calculator.calculateDimensions(

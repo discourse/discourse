@@ -1,9 +1,16 @@
+import type Controller from "./controller.ts";
 import { notifySheetsBelow } from "./travel.js";
+
+/** A stack outlet and the sheets beneath the moving sheet share this interface. */
+export type StackLayer = Pick<
+  Controller,
+  "stackingAnimations" | "aggregatedStackingCallback"
+> & { travelProgress?: number };
 
 export default class StackingAdapter {
   #controller;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.#controller = controller;
   }
 
@@ -20,22 +27,22 @@ export default class StackingAdapter {
   get depth() {
     const sheets = this.#stack?.sheets;
     const index = sheets?.indexOf(this.#controller) ?? -1;
-    return index === -1 ? -1 : sheets.length - 1 - index;
+    return index === -1 ? -1 : sheets!.length - 1 - index;
   }
 
   get isFront() {
     return !this.#stack || this.depth === 0;
   }
 
-  get below() {
+  get below(): StackLayer[] {
     const stack = this.#stack;
     const index = stack?.sheets.indexOf(this.#controller) ?? -1;
-    return index === -1 ? [] : [stack, ...stack.sheets.slice(0, index)];
+    return index === -1 ? [] : [stack!, ...stack!.sheets.slice(0, index)];
   }
 
   get coveredStaging() {
     if (this.depth > 0) {
-      const top = this.#stack.sheets.at(-1);
+      const top = this.#stack!.sheets.at(-1)!;
       if (top.phase === "mounting" || top.phase === "opening") {
         return "going-down";
       }
@@ -47,7 +54,7 @@ export default class StackingAdapter {
   }
 
   get isAnimating() {
-    return this.#registry?.isAnimating(this.#controller.stackId) ?? false;
+    return this.#registry?.isAnimating(this.#controller.stackId!) ?? false;
   }
 
   startOpening() {
@@ -55,7 +62,7 @@ export default class StackingAdapter {
   }
 
   settle() {
-    this.#registry?.flushPendingOpens(this.#controller.stackId);
+    this.#registry?.flushPendingOpens(this.#controller.stackId!);
   }
 
   finishClosing() {
@@ -66,11 +73,11 @@ export default class StackingAdapter {
     this.#registry?.unregisterSheetFromStack(this.#controller);
   }
 
-  notifyBelowSheets(progress) {
+  notifyBelowSheets(progress: number) {
     notifySheetsBelow(this.below, progress);
   }
 
-  updateTravelProgress(progress) {
+  updateTravelProgress(progress: number) {
     this.#controller.travelProgress = progress;
   }
 }

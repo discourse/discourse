@@ -1,5 +1,5 @@
 import type Controller from "./controller.ts";
-import { getEdgePadding } from "./dimensions-calculator.js";
+import { getEdgePadding } from "./dimensions-calculator.ts";
 
 export default class ScrollProgressCalculator {
   #controller;

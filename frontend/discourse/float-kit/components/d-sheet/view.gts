@@ -17,24 +17,14 @@ import Content from "./content.gts";
 import type Controller from "./controller.ts";
 import registerSheetElement from "./register-sheet-element.ts";
 import { scrollTrapModifier } from "./scroll-trap-modifier.ts";
-import type { Edge, Placement, Tracks } from "./types.ts";
+import type {
+  AnimationSettings,
+  Placement,
+  SnapOutAcceleration,
+  Tracks,
+} from "./types.ts";
 
 type Range = { start: number; end: number };
-type AnimationSettings =
-  | (string & { track?: never })
-  | {
-      skip?: boolean;
-      easing?: string;
-      duration?: number;
-      contentMove?: boolean;
-      track?: Edge;
-      preset?: string;
-      stiffness?: number;
-      damping?: number;
-      mass?: number;
-    }
-  | null;
-
 interface ViewArgs {
   /** Controller yielded by the sheet root. */
   sheet: Controller;
@@ -89,9 +79,9 @@ interface ViewArgs {
   /** Receive changes to the sheet's travel status. */
   onTravelStatusChange?: (status: string) => void;
   /** Accelerate a swipe toward dismissal. */
-  snapOutAcceleration?: "auto" | boolean;
+  snapOutAcceleration?: SnapOutAcceleration;
   /** Accelerate settling at an end detent. */
-  snapToEndDetentsAcceleration?: "auto" | boolean;
+  snapToEndDetentsAcceleration?: "auto" | boolean | null;
   /** Allow swipe gestures. */
   swipe?: boolean;
   /** Allow dismissal by swiping. */

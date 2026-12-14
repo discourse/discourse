@@ -1,7 +1,18 @@
 import { prefersReducedMotion } from "discourse/lib/utilities";
 import { SPRING_PRESETS } from "./animation.js";
-import { getEdgePadding } from "./dimensions-calculator.js";
+import type Controller from "./controller.ts";
+import { getEdgePadding } from "./dimensions-calculator.ts";
 import { travelToDetent } from "./travel.js";
+import type { AnimationOptions, AnimationSettings } from "./types.ts";
+
+type TravelType = "entering" | "exiting" | "stepping";
+type Cancelled = () => boolean;
+
+interface TravelOptions {
+  animationConfig?: AnimationOptions;
+  runOnTravelStart?: boolean;
+  onFinish?: () => void;
+}
 
 const EXITING_ANIMATION_DEFAULTS = {
   easing: "spring",
@@ -9,7 +20,7 @@ const EXITING_ANIMATION_DEFAULTS = {
   damping: 44,
   mass: 1,
 };
-const RECOGNIZED_EASINGS = new Set([
+const RECOGNIZED_EASINGS = new Set<string | undefined>([
   "ease",
   "ease-in",
   "ease-out",
@@ -19,14 +30,14 @@ const RECOGNIZED_EASINGS = new Set([
 
 export default class AnimationTravel {
   controller;
-  #activeTravelCleanup = null;
+  #activeTravelCleanup: (() => void) | null = null;
   #travelToken = 0;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.controller = controller;
   }
 
-  shouldSkip(type) {
+  shouldSkip(type: TravelType) {
     return Boolean(this.#getAnimationConfigForTravel(type).skip);
   }
 
@@ -37,8 +48,8 @@ export default class AnimationTravel {
   }
 
   animateToDetent(
-    detentIndex,
-    { animationConfig, runOnTravelStart = true, onFinish } = {}
+    detentIndex: number,
+    { animationConfig, runOnTravelStart = true, onFinish }: TravelOptions = {}
   ) {
     const c = this.controller;
     const isTravelCancelled = this.#beginTravel();
@@ -90,7 +101,7 @@ export default class AnimationTravel {
     }
   }
 
-  recalculateAndTravel(detentIndex) {
+  recalculateAndTravel(detentIndex: number) {
     const c = this.controller;
     const isTravelCancelled = this.#beginTravel();
 
@@ -101,7 +112,7 @@ export default class AnimationTravel {
     this.#travelInstantly(detentIndex, detentIndex, isTravelCancelled);
   }
 
-  stepToStuckPosition(direction) {
+  stepToStuckPosition(direction: "front" | "back") {
     const c = this.controller;
     const isTravelCancelled = this.#beginTravel();
 
@@ -126,7 +137,10 @@ export default class AnimationTravel {
       controller.isDestroyed;
   }
 
-  #setActiveTravelCleanup(cleanup, isTravelCancelled) {
+  #setActiveTravelCleanup(
+    cleanup: (() => void) | void,
+    isTravelCancelled: Cancelled
+  ) {
     if (typeof cleanup !== "function") {
       return;
     }
@@ -138,10 +152,13 @@ export default class AnimationTravel {
     }
   }
 
-  #resolveAnimationSettings(settings, fallback) {
+  #resolveAnimationSettings(
+    settings: AnimationSettings,
+    fallback: AnimationOptions
+  ) {
     const isString = typeof settings === "string";
     const presetName = isString ? settings : settings?.preset;
-    const preset = SPRING_PRESETS[presetName];
+    const preset = SPRING_PRESETS[presetName as keyof typeof SPRING_PRESETS];
 
     const hasEasing =
       preset ||
@@ -157,7 +174,7 @@ export default class AnimationTravel {
     };
   }
 
-  #determineTravelType(destinationDetent) {
+  #determineTravelType(destinationDetent: number): TravelType {
     if (destinationDetent === 0) {
       return "exiting";
     } else if (this.controller.isOpening) {
@@ -166,7 +183,7 @@ export default class AnimationTravel {
     return "stepping";
   }
 
-  #getRawAnimationSettings(travelType) {
+  #getRawAnimationSettings(travelType: TravelType) {
     const {
       enteringAnimationSettings,
       exitingAnimationSettings,
@@ -185,7 +202,7 @@ export default class AnimationTravel {
     }
   }
 
-  #getAnimationConfigForTravel(travelType) {
+  #getAnimationConfigForTravel(travelType: TravelType) {
     const fallback =
       travelType === "exiting"
         ? EXITING_ANIMATION_DEFAULTS
@@ -196,7 +213,7 @@ export default class AnimationTravel {
     );
   }
 
-  #travelOptions(isTravelCancelled) {
+  #travelOptions(isTravelCancelled: Cancelled) {
     const sheet = this.controller;
     return {
       dimensions: sheet.dimensions,
@@ -216,7 +233,11 @@ export default class AnimationTravel {
     };
   }
 
-  #travelInstantly(destinationDetent, currentDetent, isTravelCancelled) {
+  #travelInstantly(
+    destinationDetent: number,
+    currentDetent: number,
+    isTravelCancelled: Cancelled
+  ) {
     travelToDetent({
       ...this.#travelOptions(isTravelCancelled),
       destinationDetent,

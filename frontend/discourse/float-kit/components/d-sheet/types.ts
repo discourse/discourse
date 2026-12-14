@@ -5,6 +5,33 @@ export type Track = Edge | "vertical" | "horizontal";
 export type Tracks = Track | readonly Edge[];
 export type Placement = Edge | "center";
 
+export interface AnimationOptions {
+  skip?: boolean;
+  easing?: string;
+  duration?: number;
+  contentMove?: boolean;
+  track?: Edge;
+  preset?: string;
+  stiffness?: number;
+  damping?: number;
+  mass?: number;
+}
+
+/** A named preset or explicit motion parameters. */
+export type AnimationSettings =
+  | (string & { track?: never; easing?: never })
+  | AnimationOptions
+  | null;
+
+/** Custom acceleration is measured in pixels along the axis of travel. */
+export type SnapOutAcceleration =
+  | "auto"
+  | "initial"
+  | boolean
+  | number
+  | ((contentSize: number) => string | number)
+  | null;
+
 /** Options shared by the card, stack and bottom sheet presets. */
 export interface PresentationArgs {
   /** Stable target for triggers outside this component. */
