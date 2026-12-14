@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "stripe"
 require "highline/import"
 
 desc "Import subscriptions from Stripe"
@@ -32,7 +31,9 @@ def get_stripe_products(starting_after: nil)
 
   loop do
     products =
-      Stripe::Product.list({ type: "service", starting_after: starting_after, active: true })
+      DiscourseSubscriptions::Stripe::Product.list(
+        { type: "service", starting_after: starting_after, active: true },
+      )
     all_products += products[:data]
     break if products[:has_more] == false
     starting_after = products[:data].last["id"]
@@ -47,7 +48,10 @@ def get_stripe_subscriptions(starting_after: nil)
   all_subscriptions = []
 
   loop do
-    subscriptions = Stripe::Subscription.list({ starting_after: starting_after, status: "active" })
+    subscriptions =
+      DiscourseSubscriptions::Stripe::Subscription.list(
+        { starting_after: starting_after, status: "active" },
+      )
     all_subscriptions += subscriptions[:data]
     break if subscriptions[:has_more] == false
     starting_after = subscriptions[:data].last["id"]
@@ -62,7 +66,7 @@ def get_stripe_customers(starting_after: nil)
   all_customers = []
 
   loop do
-    customers = Stripe::Customer.list({ starting_after: starting_after })
+    customers = DiscourseSubscriptions::Stripe::Customer.list({ starting_after: starting_after })
     all_customers += customers[:data]
     break if customers[:has_more] == false
     starting_after = customers[:data].last["id"]
@@ -158,13 +162,17 @@ def import_subscriptions(procourse_import)
           puts "Discourse User: #{discourse_user.username_lower} found for Strip metadata update ..."
 
           updated_subscription =
-            Stripe::Subscription.update(
+            DiscourseSubscriptions::Stripe::Subscription.update(
               subscription_id,
               { metadata: { user_id: user_id, username: discourse_user.username_lower } },
             )
           puts "Stripe Subscription: #{updated_subscription[:id]}, metadata: #{updated_subscription[:metadata]} UPDATED"
 
-          updated_customer = Stripe::Customer.update(customer_id, { email: discourse_user.email })
+          updated_customer =
+            DiscourseSubscriptions::Stripe::Customer.update(
+              customer_id,
+              { email: discourse_user.email },
+            )
           puts "Stripe Customer: #{updated_customer[:id]}, email: #{updated_customer[:email]} UPDATED"
         end
       end
@@ -176,5 +184,5 @@ private
 
 def setup_api
   api_key = SiteSetting.discourse_subscriptions_secret_key || ask("Input Stripe secret key")
-  Stripe.api_key = api_key
+  DiscourseSubscriptions::Stripe.api_key = api_key
 end

@@ -17,7 +17,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
     payload = "we-want-a-shrubbery"
     headers = { HTTP_STRIPE_SIGNATURE: "stripe-webhook-signature" }
 
-    ::Stripe::Webhook
+    DiscourseSubscriptions::Stripe::Webhook
       .expects(:construct_event)
       .with("we-want-a-shrubbery", "stripe-webhook-signature", "zascharoo")
       .returns(type: "something")
@@ -163,7 +163,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
     describe "checkout.session.completed" do
       before do
         event = { type: "checkout.session.completed", data: checkout_session_completed_data }
-        ::Stripe::Checkout::Session
+        DiscourseSubscriptions::Stripe::Checkout::Session
           .stubs(:list_line_items)
           .with(
             checkout_session_completed_data[:object][:id],
@@ -172,7 +172,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
           )
           .returns(list_line_items_data)
 
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .stubs(:update)
           .with(
             checkout_session_completed_data[:object][:subscription],
@@ -190,7 +190,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
             },
           )
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "is successful" do
@@ -203,7 +203,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         ::UserEmail.create!(user: user, email: secondary_email, primary: false)
         data = checkout_session_completed_data.deep_dup
         data[:object][:customer_email] = secondary_email
-        ::Stripe::Webhook.stubs(:construct_event).returns(
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(
           type: "checkout.session.completed",
           data: data,
         )
@@ -230,7 +230,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         expect(response.status).to eq(200)
         expect(user.reload.groups).to contain_exactly(group)
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(
           type: "customer.subscription.deleted",
           data: {
             object: {
@@ -245,7 +245,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         expect(response.status).to eq(200)
         expect(user.reload.groups).to be_empty
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(
           type: "checkout.session.completed",
           data: checkout_session_completed_data,
         )
@@ -261,7 +261,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         post "/s/hooks.json"
         expect(response.status).to eq(200)
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(
           type: "checkout.session.async_payment_succeeded",
           data: checkout_session_completed_data,
         )
@@ -274,9 +274,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
       end
 
       it "fulfills a retry after a transient line item lookup failure" do
-        ::Stripe::Checkout::Session
+        DiscourseSubscriptions::Stripe::Checkout::Session
           .stubs(:list_line_items)
-          .raises(::Stripe::APIConnectionError.new("connection failed"))
+          .raises(DiscourseSubscriptions::Stripe::APIConnectionError.new("connection failed"))
           .then
           .returns(list_line_items_data)
 
@@ -297,9 +297,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
       end
 
       it "fulfills a retry after a transient subscription metadata failure" do
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .stubs(:update)
-          .raises(::Stripe::APIConnectionError.new("connection failed"))
+          .raises(DiscourseSubscriptions::Stripe::APIConnectionError.new("connection failed"))
           .then
           .returns({})
 
@@ -332,7 +332,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         unpaid_data = checkout_session_completed_data.deep_dup
         unpaid_data[:object][:payment_status] = "unpaid"
         event = { type: "checkout.session.completed", data: unpaid_data }
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
 
         expect { post "/s/hooks.json" }.not_to change { user.groups.count }
         expect(response.status).to eq(200)
@@ -347,7 +347,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:metadata] = { user_id: other_user.id }
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session
+        DiscourseSubscriptions::Stripe::Checkout::Session
           .stubs(:list_line_items)
           .with(
             checkout_session_completed_data[:object][:id],
@@ -356,8 +356,8 @@ RSpec.describe DiscourseSubscriptions::HooksController do
           )
           .returns(list_line_items_data)
 
-        ::Stripe::Subscription.stubs(:update).returns({})
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Subscription.stubs(:update).returns({})
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "ignores unsigned metadata" do
@@ -379,9 +379,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:customer_email] = other_user.email
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "rejects the mismatched checkout email" do
@@ -402,10 +402,10 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:customer_email] = other_user.email
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Customer.expects(:create).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "rejects before creating a Stripe customer" do
@@ -424,9 +424,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object].delete(:client_reference_id)
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "does not bind by customer email" do
@@ -445,9 +445,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:client_reference_id] = "tampered-reference"
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "does not fall back to customer email" do
@@ -466,9 +466,9 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:customer_email] = nil
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "keeps rejecting the event" do
@@ -487,10 +487,10 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:client_reference_id] = client_reference_id
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Customer.expects(:create).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "is returns 422" do
@@ -505,7 +505,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
           type: "checkout.session.completed",
           data: checkout_session_completed_data_one_off,
         }
-        ::Stripe::Checkout::Session
+        DiscourseSubscriptions::Stripe::Checkout::Session
           .stubs(:list_line_items)
           .with(
             checkout_session_completed_data[:object][:id],
@@ -514,8 +514,8 @@ RSpec.describe DiscourseSubscriptions::HooksController do
           )
           .returns(list_line_items_data)
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
-        ::Stripe::Customer
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Customer
           .stubs(:create)
           .with({ email: user.email }, DiscourseSubscriptions::Stripe.request_opts)
           .returns(id: "cus_1234")
@@ -534,10 +534,10 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:client_reference_id] = client_reference_id
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Customer.expects(:create).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "is returns 422" do
@@ -553,10 +553,10 @@ RSpec.describe DiscourseSubscriptions::HooksController do
         data[:object][:client_reference_id] = client_reference_id
         event = { type: "checkout.session.completed", data: data }
 
-        ::Stripe::Checkout::Session.expects(:list_line_items).never
-        ::Stripe::Customer.expects(:create).never
-        ::Stripe::Subscription.expects(:update).never
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session.expects(:list_line_items).never
+        DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "is returns 422" do
@@ -569,7 +569,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
       before do
         event = { type: "customer.subscription.updated", data: event_data }
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
       end
 
       it "is successful" do
@@ -619,7 +619,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
       before do
         event = { type: "customer.subscription.deleted", data: customer_subscription_deleted_data }
 
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
 
         group.add(user)
       end
@@ -645,8 +645,8 @@ RSpec.describe DiscourseSubscriptions::HooksController do
           type: "checkout.session.async_payment_succeeded",
           data: checkout_session_completed_data,
         }
-        ::Stripe::Webhook.stubs(:construct_event).returns(event)
-        ::Stripe::Checkout::Session
+        DiscourseSubscriptions::Stripe::Webhook.stubs(:construct_event).returns(event)
+        DiscourseSubscriptions::Stripe::Checkout::Session
           .stubs(:list_line_items)
           .with(
             checkout_session_completed_data[:object][:id],
@@ -654,7 +654,7 @@ RSpec.describe DiscourseSubscriptions::HooksController do
             DiscourseSubscriptions::Stripe.request_opts,
           )
           .returns(list_line_items_data)
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .stubs(:update)
           .with(
             checkout_session_completed_data[:object][:subscription],

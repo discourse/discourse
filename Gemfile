@@ -294,9 +294,6 @@ gem "multipart-post", require: false
 gem "faraday-multipart", require: false
 gem "zendesk_api", require: false
 
-# for discourse-subscriptions
-gem "stripe", require: false
-
 # for discourse-code-review
 gem "sawyer", require: false
 gem "octokit", require: false

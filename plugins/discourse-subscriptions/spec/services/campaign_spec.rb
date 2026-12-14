@@ -79,11 +79,11 @@ describe DiscourseSubscriptions::Campaign do
     describe "refresh_data" do
       context "for all subscription purchases" do
         it "refreshes the campaign data properly" do
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice, invoice2], has_more: false)
@@ -96,11 +96,11 @@ describe DiscourseSubscriptions::Campaign do
 
         it "checks if the goal is completed or not" do
           SiteSetting.discourse_subscriptions_campaign_goal = 5
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice], has_more: false)
@@ -112,11 +112,11 @@ describe DiscourseSubscriptions::Campaign do
         it "checks if goal is < 90% met after being met" do
           SiteSetting.discourse_subscriptions_campaign_goal = 25
           Discourse.redis.set("subscriptions_goal_met_date", 10.days.ago)
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice], has_more: false)
@@ -126,11 +126,11 @@ describe DiscourseSubscriptions::Campaign do
         end
 
         it "handles invoices with nil lines gracefully" do
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice_with_nil_lines], has_more: false)
@@ -139,11 +139,11 @@ describe DiscourseSubscriptions::Campaign do
         end
 
         it "handles invoices with nil price gracefully" do
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice_with_nil_price], has_more: false)
@@ -180,11 +180,11 @@ describe DiscourseSubscriptions::Campaign do
         end
 
         it "refreshes campaign data with only the campaign product/subscriptions" do
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [subscription, campaign_subscription], has_more: false)
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:list)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(data: [invoice], has_more: false)
@@ -203,11 +203,11 @@ describe DiscourseSubscriptions::Campaign do
 
     describe "create_campaign" do
       it "successfully creates the campaign group, product, and prices" do
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns(id: "prod_campaign")
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .times(6)

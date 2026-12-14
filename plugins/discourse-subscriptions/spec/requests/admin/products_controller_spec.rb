@@ -9,31 +9,31 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
 
   context "when unauthenticated" do
     it "does not list the products" do
-      ::Stripe::Product.expects(:list).never
+      DiscourseSubscriptions::Stripe::Product.expects(:list).never
       get "/s/admin/products.json"
       expect(response.status).to eq(404)
     end
 
     it "does not create the product" do
-      ::Stripe::Product.expects(:create).never
+      DiscourseSubscriptions::Stripe::Product.expects(:create).never
       post "/s/admin/products.json"
       expect(response.status).to eq(404)
     end
 
     it "does not show the product" do
-      ::Stripe::Product.expects(:retrieve).never
+      DiscourseSubscriptions::Stripe::Product.expects(:retrieve).never
       get "/s/admin/products/prod_qwerty123.json"
       expect(response.status).to eq(404)
     end
 
     it "does not update the product" do
-      ::Stripe::Product.expects(:update).never
+      DiscourseSubscriptions::Stripe::Product.expects(:update).never
       put "/s/admin/products/prod_qwerty123.json"
       expect(response.status).to eq(404)
     end
 
     it "does not delete the product" do
-      ::Stripe::Product.expects(:delete).never
+      DiscourseSubscriptions::Stripe::Product.expects(:delete).never
       delete "/s/admin/products/u2.json"
       expect(response.status).to eq(404)
     end
@@ -57,7 +57,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
 
     describe "create" do
       it "is of product type service" do
-        ::Stripe::Product.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:create).with(
           has_entry(:type, "service"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -65,7 +65,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
       end
 
       it "has a name" do
-        ::Stripe::Product.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:create).with(
           has_entry(:name, "Jesse Pinkman"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -73,7 +73,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
       end
 
       it "has an active attribute" do
-        ::Stripe::Product.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:create).with(
           has_entry(active: "false"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -81,7 +81,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
       end
 
       it "has a statement descriptor" do
-        ::Stripe::Product.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:create).with(
           has_entry(statement_descriptor: "Blessed are the cheesemakers"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -92,7 +92,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
       end
 
       it "has no statement descriptor if empty" do
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:create)
           .with(has_key(:statement_descriptor), DiscourseSubscriptions::Stripe.request_opts)
           .never
@@ -100,7 +100,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
       end
 
       it "has metadata" do
-        ::Stripe::Product.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:create).with(
           has_entry(
             metadata: {
               description: "Oi, I think he just said bless be all the bignoses!",
@@ -122,7 +122,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
 
     describe "show" do
       it "retrieves the product" do
-        ::Stripe::Product.expects(:retrieve).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:retrieve).with(
           "prod_walterwhite",
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -132,7 +132,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
 
     describe "update" do
       it "updates the product" do
-        ::Stripe::Product.expects(:update).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:update).with(
           "prod_walterwhite",
           anything,
           DiscourseSubscriptions::Stripe.request_opts,
@@ -143,7 +143,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
 
     describe "delete" do
       it "deletes the product" do
-        ::Stripe::Product.expects(:delete).with(
+        DiscourseSubscriptions::Stripe::Product.expects(:delete).with(
           "prod_walterwhite",
           anything,
           DiscourseSubscriptions::Stripe.request_opts,

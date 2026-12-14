@@ -14,18 +14,18 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
   context "when not authenticated" do
     it "does not get the subscriptions" do
-      ::Stripe::Customer.expects(:list).never
+      DiscourseSubscriptions::Stripe::Customer.expects(:list).never
       get "/s/user/subscriptions.json"
     end
 
     it "does not destroy a subscription" do
-      ::Stripe::Subscription.expects(:delete).never
+      DiscourseSubscriptions::Stripe::Subscription.expects(:delete).never
       patch "/s/user/subscriptions/sub_12345.json"
     end
 
     it "doesn't update payment method for subscription" do
-      ::Stripe::Subscription.expects(:update).never
-      ::Stripe::PaymentMethod.expects(:attach).never
+      DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
+      DiscourseSubscriptions::Stripe::PaymentMethod.expects(:attach).never
       put "/s/user/subscriptions/sub_12345.json", params: { payment_method: "pm_abc123abc" }
     end
   end
@@ -50,7 +50,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
         )
 
       it "gets subscriptions" do
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .stubs(:list)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns(JSON.parse(plans_json, symbolize_names: true))
@@ -62,7 +62,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
             ),
           )
 
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .stubs(:list)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns(JSON.parse(subscriptions_json, symbolize_names: true))
@@ -78,7 +78,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
       it "aggregates prices from multiple pages using pagination logic" do
         subscription_data = { id: "sub_10z", items: { data: [{ price: { id: "price_200" } }] } }
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .stubs(:list)
           .with(
             { customer: "cus_23456", status: "all" },
@@ -89,7 +89,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
         # Build the first page of 100 prices that do NOT include the desired price.
         prices_page_1 =
           (1..100).map do |i|
-            ::Stripe::Price.construct_from(
+            DiscourseSubscriptions::Stripe::Price.construct_from(
               id: "price_#{i}",
               product: {
                 id: "prod_dummy",
@@ -100,7 +100,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
         # Second page containing the desired price.
         prices_page_2 = [
-          ::Stripe::Price.construct_from(
+          DiscourseSubscriptions::Stripe::Price.construct_from(
             id: "price_200",
             product: {
               id: "prod_200",
@@ -109,7 +109,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
           ),
         ]
 
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:list)
           .with(
             has_entries(limit: 100, expand: ["data.product"]),
@@ -117,7 +117,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
           )
           .returns({ data: prices_page_1, has_more: true })
 
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:list)
           .with(
             has_entries(limit: 100, expand: ["data.product"], starting_after: "price_100"),
@@ -138,11 +138,11 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
     describe "update" do
       it "updates the payment method for subscription" do
-        ::Stripe::Subscription
+        DiscourseSubscriptions::Stripe::Subscription
           .expects(:update)
           .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
           .once
-        ::Stripe::PaymentMethod
+        DiscourseSubscriptions::Stripe::PaymentMethod
           .expects(:attach)
           .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
           .once
@@ -161,7 +161,7 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
     describe "destroy" do
       it "does not allow user to cancel a subscription that is not theirs" do
-        ::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
 
         delete "/s/user/subscriptions/abc.json"
 
@@ -171,8 +171,8 @@ RSpec.describe DiscourseSubscriptions::User::SubscriptionsController do
 
     describe "update" do
       it "does not allow user to update a subscription that is not theirs" do
-        ::Stripe::PaymentMethod.expects(:attach).never
-        ::Stripe::Subscription.expects(:update).never
+        DiscourseSubscriptions::Stripe::PaymentMethod.expects(:attach).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:update).never
 
         put "/s/user/subscriptions/abc.json", params: { payment_method: "x" }
 

@@ -9,7 +9,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
 
   context "when unauthenticated" do
     it "does nothing" do
-      ::Stripe::PromotionCode.expects(:list).never
+      DiscourseSubscriptions::Stripe::PromotionCode.expects(:list).never
       get "/s/admin/coupons.json"
       expect(response.status).to eq(404)
     end
@@ -36,7 +36,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
       end
 
       it "returns a list of promo codes" do
-        ::Stripe::PromotionCode
+        DiscourseSubscriptions::Stripe::PromotionCode
           .expects(:list)
           .with({ limit: 100 }, DiscourseSubscriptions::Stripe.request_opts)
           .returns({ data: [{ id: "promo_123", coupon: { valid: true } }] })
@@ -47,7 +47,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
       end
 
       it "only returns valid promo codes" do
-        ::Stripe::PromotionCode
+        DiscourseSubscriptions::Stripe::PromotionCode
           .expects(:list)
           .with({ limit: 100 }, DiscourseSubscriptions::Stripe.request_opts)
           .returns({ data: [{ id: "promo_123", coupon: { valid: false } }] })
@@ -60,11 +60,11 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
 
     describe "#create" do
       it "creates a coupon with an amount off" do
-        ::Stripe::Coupon
+        DiscourseSubscriptions::Stripe::Coupon
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns(id: "coup_123")
-        ::Stripe::PromotionCode
+        DiscourseSubscriptions::Stripe::PromotionCode
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns({ code: "p123", coupon: { amount_off: 2000 } })
@@ -82,11 +82,11 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
       end
 
       it "creates a coupon with a percent off" do
-        ::Stripe::Coupon
+        DiscourseSubscriptions::Stripe::Coupon
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns(id: "coup_123")
-        ::Stripe::PromotionCode
+        DiscourseSubscriptions::Stripe::PromotionCode
           .expects(:create)
           .with(anything, DiscourseSubscriptions::Stripe.request_opts)
           .returns({ code: "p123", coupon: { percent_off: 20 } })

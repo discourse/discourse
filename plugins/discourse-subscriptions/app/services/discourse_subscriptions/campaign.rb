@@ -43,7 +43,7 @@ module DiscourseSubscriptions
 
       SiteSetting.discourse_subscriptions_campaign_enabled = true
       SiteSetting.discourse_subscriptions_campaign_product = product[:id]
-    rescue ::Stripe::InvalidRequestError => e
+    rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
       e
     end
 
@@ -104,7 +104,7 @@ module DiscourseSubscriptions
         },
       }
 
-      product = ::Stripe::Product.create(product_params, stripe_request_opts)
+      product = DiscourseSubscriptions::Stripe::Product.create(product_params, stripe_request_opts)
 
       Product.create(external_id: product[:id])
 
@@ -136,7 +136,7 @@ module DiscourseSubscriptions
         },
       }
 
-      ::Stripe::Price.create(price_object, stripe_request_opts)
+      DiscourseSubscriptions::Stripe::Price.create(price_object, stripe_request_opts)
     end
 
     def get_one_time_payments(product_ids)
@@ -147,7 +147,7 @@ module DiscourseSubscriptions
         # lots of matching because the Stripe API doesn't make it easy to match products => payments except from invoices
         until current_set[:has_more] == false
           all_invoices =
-            ::Stripe::Invoice.list(
+            DiscourseSubscriptions::Stripe::Invoice.list(
               { limit: 100, starting_after: current_set[:last_record] },
               stripe_request_opts,
             )
@@ -189,7 +189,7 @@ module DiscourseSubscriptions
 
       until current_set[:has_more] == false
         current_set =
-          ::Stripe::Subscription.list(
+          DiscourseSubscriptions::Stripe::Subscription.list(
             {
               expand: ["data.plan.product"],
               limit: 100,

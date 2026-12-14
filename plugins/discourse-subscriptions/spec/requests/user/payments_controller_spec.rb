@@ -12,7 +12,7 @@ RSpec.describe DiscourseSubscriptions::User::PaymentsController do
 
   context "when not authenticated" do
     it "does not get the payment intents" do
-      ::Stripe::PaymentIntent.expects(:list).never
+      DiscourseSubscriptions::Stripe::PaymentIntent.expects(:list).never
       get "/s/user/payments.json"
       expect(response.status).to eq(403)
     end
@@ -30,7 +30,7 @@ RSpec.describe DiscourseSubscriptions::User::PaymentsController do
 
     it "gets payment intents" do
       created_time = Time.now
-      ::Stripe::Invoice
+      DiscourseSubscriptions::Stripe::Invoice
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(
@@ -41,7 +41,7 @@ RSpec.describe DiscourseSubscriptions::User::PaymentsController do
           ],
         )
 
-      ::Stripe::PaymentIntent
+      DiscourseSubscriptions::Stripe::PaymentIntent
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(
@@ -63,12 +63,12 @@ RSpec.describe DiscourseSubscriptions::User::PaymentsController do
     end
 
     it "gets pricing table one-off purchases" do
-      ::Stripe::Invoice
+      DiscourseSubscriptions::Stripe::Invoice
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(data: [])
 
-      ::Stripe::PaymentIntent
+      DiscourseSubscriptions::Stripe::PaymentIntent
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(data: [{ id: "pi_900010", invoice: nil, created: Time.now }])
@@ -82,17 +82,17 @@ RSpec.describe DiscourseSubscriptions::User::PaymentsController do
 
     it "gets pricing table one-off purchases that show up as related guest payments" do
       SiteSetting.discourse_subscriptions_pricing_table_enabled = true
-      ::Stripe::Invoice
+      DiscourseSubscriptions::Stripe::Invoice
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(data: [])
 
-      ::Stripe::PaymentIntent
+      DiscourseSubscriptions::Stripe::PaymentIntent
         .expects(:list)
         .with({ customer: "c_345678" }, DiscourseSubscriptions::Stripe.request_opts)
         .returns(data: [])
 
-      ::Stripe::Charge
+      DiscourseSubscriptions::Stripe::Charge
         .expects(:list)
         .with(
           { limit: 100, starting_after: nil, expand: ["data.payment_intent"] },

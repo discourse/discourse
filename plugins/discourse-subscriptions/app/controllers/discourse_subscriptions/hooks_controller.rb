@@ -21,10 +21,15 @@ module DiscourseSubscriptions
 
         return head :forbidden if webhook_secret.blank?
 
-        event = ::Stripe::Webhook.construct_event(payload, sig_header, webhook_secret)
+        event =
+          DiscourseSubscriptions::Stripe::Webhook.construct_event(
+            payload,
+            sig_header,
+            webhook_secret,
+          )
       rescue JSON::ParserError => e
         return render_json_error e.message
-      rescue ::Stripe::SignatureVerificationError => e
+      rescue DiscourseSubscriptions::Stripe::SignatureVerificationError => e
         return render_json_error e.message
       end
 
@@ -54,7 +59,7 @@ module DiscourseSubscriptions
         return head :ok if subscription.present? && Subscription.exists?(external_id: subscription)
 
         line_items =
-          ::Stripe::Checkout::Session.list_line_items(
+          DiscourseSubscriptions::Stripe::Checkout::Session.list_line_items(
             checkout_session[:id],
             { limit: 1 },
             stripe_request_opts,
@@ -73,7 +78,11 @@ module DiscourseSubscriptions
         end
 
         if checkout_session[:customer].nil?
-          customer = ::Stripe::Customer.create({ email: user.email }, stripe_request_opts)
+          customer =
+            DiscourseSubscriptions::Stripe::Customer.create(
+              { email: user.email },
+              stripe_request_opts,
+            )
           customer_id = customer[:id]
         else
           customer_id = checkout_session[:customer]
@@ -84,7 +93,7 @@ module DiscourseSubscriptions
         end
 
         if !subscription.nil?
-          ::Stripe::Subscription.update(
+          DiscourseSubscriptions::Stripe::Subscription.update(
             subscription,
             { metadata: { user_id: user.id, username: user.username } },
             stripe_request_opts,

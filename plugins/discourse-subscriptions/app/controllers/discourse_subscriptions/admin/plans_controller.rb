@@ -8,10 +8,10 @@ module DiscourseSubscriptions
       requires_plugin PLUGIN_NAME
 
       def index
-        plans = ::Stripe::Price.list(product_params, stripe_request_opts)
+        plans = DiscourseSubscriptions::Stripe::Price.list(product_params, stripe_request_opts)
 
         render_json_dump plans.data
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -30,15 +30,15 @@ module DiscourseSubscriptions
 
         price_object[:recurring] = { interval: params[:interval] } if params[:type] == "recurring"
 
-        plan = ::Stripe::Price.create(price_object, stripe_request_opts)
+        plan = DiscourseSubscriptions::Stripe::Price.create(price_object, stripe_request_opts)
 
         render_json_dump plan
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
       def show
-        plan = ::Stripe::Price.retrieve(params[:id], stripe_request_opts)
+        plan = DiscourseSubscriptions::Stripe::Price.retrieve(params[:id], stripe_request_opts)
 
         if plan[:metadata] && plan[:metadata][:trial_period_days]
           trial_days = plan[:metadata][:trial_period_days]
@@ -57,13 +57,13 @@ module DiscourseSubscriptions
           )
 
         render_json_dump serialized
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
       def update
         plan =
-          ::Stripe::Price.update(
+          DiscourseSubscriptions::Stripe::Price.update(
             params[:id],
             {
               nickname: params[:nickname],
@@ -77,7 +77,7 @@ module DiscourseSubscriptions
           )
 
         render_json_dump plan
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 

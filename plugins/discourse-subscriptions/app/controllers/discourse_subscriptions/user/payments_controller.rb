@@ -19,10 +19,18 @@ module DiscourseSubscriptions
         if customer_ids.present? && product_ids.present?
           customer_ids.each do |customer_id|
             # lots of matching because the Stripe API doesn't make it easy to match products => payments except from invoices
-            all_invoices = ::Stripe::Invoice.list({ customer: customer_id }, stripe_request_opts)
+            all_invoices =
+              DiscourseSubscriptions::Stripe::Invoice.list(
+                { customer: customer_id },
+                stripe_request_opts,
+              )
             invoices_with_products = parse_invoices(all_invoices, product_ids)
             invoice_ids = invoices_with_products.map { |invoice| invoice[:id] }
-            payments = ::Stripe::PaymentIntent.list({ customer: customer_id }, stripe_request_opts)
+            payments =
+              DiscourseSubscriptions::Stripe::PaymentIntent.list(
+                { customer: customer_id },
+                stripe_request_opts,
+              )
             payments_from_invoices =
               payments[:data].select { |payment| invoice_ids.include?(payment[:invoice]) }
 
@@ -52,7 +60,7 @@ module DiscourseSubscriptions
         data = data.sort_by { |pmt| pmt[:created] }.reverse
 
         render_json_dump data
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -84,7 +92,7 @@ module DiscourseSubscriptions
           loop do
             # Fetch charges in batches of 100, using pagination with starting_after
             charges =
-              ::Stripe::Charge.list(
+              DiscourseSubscriptions::Stripe::Charge.list(
                 { limit: 100, starting_after: starting_after, expand: ["data.payment_intent"] },
                 stripe_request_opts,
               )
@@ -102,7 +110,7 @@ module DiscourseSubscriptions
             # Set starting_after to the last charge's ID for the next batch
             starting_after = charges[:data].last[:id]
           end
-        rescue ::Stripe::StripeError => e
+        rescue DiscourseSubscriptions::Stripe::StripeError => e
           render_json_error e.message
         end
 

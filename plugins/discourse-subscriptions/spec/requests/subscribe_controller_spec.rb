@@ -73,7 +73,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
       end
 
       it "gets products" do
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:list)
           .with(
             { ids: product_ids, active: true, limit: 100 },
@@ -102,7 +102,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
       it "is subscribed" do
         Fabricate(:subscription, external_id: "sub_12345", customer_id: customer.id, status: nil)
 
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:list)
           .with(
             { ids: product_ids, active: true, limit: 100 },
@@ -117,7 +117,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
       it "is not subscribed" do
         DiscourseSubscriptions::Customer.delete_all
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:list)
           .with(
             { ids: product_ids, active: true, limit: 100 },
@@ -185,11 +185,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
       it "retrieves the product" do
         Fabricate(:product, external_id: "prod_walterwhite")
 
-        ::Stripe::Product
+        DiscourseSubscriptions::Stripe::Product
           .expects(:retrieve)
           .with("prod_walterwhite", DiscourseSubscriptions::Stripe.request_opts)
           .returns(product)
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:list)
           .with(
             { active: true, product: "prod_walterwhite" },
@@ -241,8 +241,8 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
       end
 
       it "returns 404 for a product outside the allowlist" do
-        ::Stripe::Product.expects(:retrieve).never
-        ::Stripe::Price.expects(:list).never
+        DiscourseSubscriptions::Stripe::Product.expects(:retrieve).never
+        DiscourseSubscriptions::Stripe::Price.expects(:list).never
 
         get "/s/prod_hidden.json"
 
@@ -291,9 +291,9 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
   context "when creating subscriptions" do
     context "when unauthenticated" do
       it "does not create a subscription" do
-        ::Stripe::Customer.expects(:create).never
-        ::Stripe::Price.expects(:retrieve).never
-        ::Stripe::Subscription.expects(:create).never
+        DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+        DiscourseSubscriptions::Stripe::Price.expects(:retrieve).never
+        DiscourseSubscriptions::Stripe::Subscription.expects(:create).never
         post "/s/create.json", params: { plan: "plan_1234", source: "tok_1234" }
       end
     end
@@ -306,7 +306,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
       describe "#create" do
         before do
-          ::Stripe::Customer
+          DiscourseSubscriptions::Stripe::Customer
             .stubs(:create)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "cus_1234")
@@ -314,7 +314,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         it "creates a subscription without automatic_tax param" do
           SiteSetting.discourse_subscriptions_enable_automatic_tax = false
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -337,7 +337,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             promotion_code: nil,
           }
 
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:create)
             .with do |params, opts|
               params == expected_subscription_params && !params.key?(:automatic_tax) &&
@@ -352,7 +352,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         it "creates a subscription with automatic tax" do
           SiteSetting.discourse_subscriptions_enable_automatic_tax = true
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -378,7 +378,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             },
           }
 
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:create)
             .with(expected_subscription_params, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "active", customer: "cus_1234")
@@ -389,7 +389,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
         end
 
         it "rejects a plan outside the allowlist" do
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with("price_hidden", DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -400,8 +400,8 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                 trial_period_days: 0,
               },
             )
-          ::Stripe::Customer.expects(:create).never
-          ::Stripe::Subscription.expects(:create).never
+          DiscourseSubscriptions::Stripe::Customer.expects(:create).never
+          DiscourseSubscriptions::Stripe::Subscription.expects(:create).never
 
           expect {
             post "/s/create.json", params: { plan: "price_hidden", source: "tok_1234" }
@@ -414,7 +414,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
           # It's possible that the invoice item doesn't get attached
           # to the invoice. This means the invoice is paid, but for $0.00 with
           # a pending invoice item.
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -425,17 +425,17 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
               },
             )
 
-          ::Stripe::InvoiceItem.expects(:create).with(
+          DiscourseSubscriptions::Stripe::InvoiceItem.expects(:create).with(
             anything,
             DiscourseSubscriptions::Stripe.request_opts,
           )
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:create)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "open", id: "in_123")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:finalize_invoice)
             .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "in_123", status: "paid", payment_intent: "pi_123")
@@ -449,7 +449,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         it "creates a one time payment subscription without automatic tax" do
           SiteSetting.discourse_subscriptions_enable_automatic_tax = false
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -460,14 +460,14 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
               },
             )
 
-          ::Stripe::InvoiceItem.expects(:create).with(
+          DiscourseSubscriptions::Stripe::InvoiceItem.expects(:create).with(
             anything,
             DiscourseSubscriptions::Stripe.request_opts,
           )
 
           expected_one_time_params = { customer: "cus_1234" }
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:create)
             .with do |params, opts|
               params == expected_one_time_params && !params.key?(:automatic_tax) &&
@@ -475,22 +475,22 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             end
             .returns(status: "open", id: "in_123")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:finalize_invoice)
             .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-          ::Stripe::PaymentIntent
+          DiscourseSubscriptions::Stripe::PaymentIntent
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "successful")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:pay)
             .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "paid", customer: "cus_1234")
@@ -502,7 +502,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         it "creates a one time payment subscription" do
           SiteSetting.discourse_subscriptions_enable_automatic_tax = true
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(
@@ -513,34 +513,34 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
               },
             )
 
-          ::Stripe::InvoiceItem.expects(:create).with(
+          DiscourseSubscriptions::Stripe::InvoiceItem.expects(:create).with(
             anything,
             DiscourseSubscriptions::Stripe.request_opts,
           )
 
           expected_one_time_params = { customer: "cus_1234", automatic_tax: { enabled: true } }
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:create)
             .with(expected_one_time_params, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "open", id: "in_123")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:finalize_invoice)
             .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-          ::Stripe::PaymentIntent
+          DiscourseSubscriptions::Stripe::PaymentIntent
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "successful")
 
-          ::Stripe::Invoice
+          DiscourseSubscriptions::Stripe::Invoice
             .expects(:pay)
             .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "paid", customer: "cus_1234")
@@ -551,12 +551,12 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
         end
 
         it "creates a customer model" do
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(type: "recurring", product: "product_12345", metadata: {})
             .twice
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:create)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(status: "active", customer: "cus_1234")
@@ -565,7 +565,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             post "/s/create.json", params: { plan: "plan_1234", source: "tok_1234" }
           }.to change { DiscourseSubscriptions::Customer.count }
 
-          ::Stripe::Customer.expects(:retrieve).with(
+          DiscourseSubscriptions::Stripe::Customer.expects(:retrieve).with(
             "cus_1234",
             DiscourseSubscriptions::Stripe.request_opts,
           )
@@ -577,11 +577,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         context "with customer name & address" do
           it "creates a customer & subscription when a customer address is provided" do
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(type: "recurring", product: "product_12345", metadata: {})
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(status: "active", customer: "cus_1234")
@@ -606,7 +606,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
         context "with promo code" do
           context "with invalid code" do
             it "prevents use of invalid coupon codes" do
-              ::Stripe::Price
+              DiscourseSubscriptions::Stripe::Price
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(
@@ -618,7 +618,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                   },
                 )
 
-              ::Stripe::PromotionCode
+              DiscourseSubscriptions::Stripe::PromotionCode
                 .expects(:list)
                 .with({ code: "invalid" }, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(data: [])
@@ -637,14 +637,14 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
           context "with valid code" do
             before do
-              ::Stripe::PromotionCode
+              DiscourseSubscriptions::Stripe::PromotionCode
                 .expects(:list)
                 .with({ code: "123" }, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(data: [{ id: "promo123", coupon: { id: "c123" } }])
             end
 
             it "applies promo code to recurring subscription" do
-              ::Stripe::Price
+              DiscourseSubscriptions::Stripe::Price
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(
@@ -667,7 +667,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                 promotion_code: "promo123",
               }
 
-              ::Stripe::Subscription
+              DiscourseSubscriptions::Stripe::Subscription
                 .expects(:create)
                 .with(expected_subscription_params, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "active", customer: "cus_1234")
@@ -683,7 +683,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             end
 
             it "preserves promotion-code restrictions for a one-time purchase" do
-              ::Stripe::Price
+              DiscourseSubscriptions::Stripe::Price
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(
@@ -694,12 +694,12 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                   },
                 )
 
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:create)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "open", id: "in_123")
 
-              ::Stripe::InvoiceItem.expects(:create).with(
+              DiscourseSubscriptions::Stripe::InvoiceItem.expects(:create).with(
                 {
                   customer: "cus_1234",
                   price: "plan_1234",
@@ -709,22 +709,22 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                 DiscourseSubscriptions::Stripe.request_opts,
               )
 
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:finalize_invoice)
                 .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(id: "in_123", status: "open", payment_intent: "pi_123")
 
-              ::Stripe::PaymentIntent
+              DiscourseSubscriptions::Stripe::PaymentIntent
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "successful")
 
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:pay)
                 .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "paid", customer: "cus_1234")
@@ -745,7 +745,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             it "preserves promotion code restrictions for a one time paid group purchase" do
               group = Fabricate(:group, name: "awesome")
 
-              ::Stripe::Price
+              DiscourseSubscriptions::Stripe::Price
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(
@@ -755,11 +755,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                     group_name: "awesome",
                   },
                 )
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:create)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "open", id: "in_123")
-              ::Stripe::InvoiceItem.expects(:create).with(
+              DiscourseSubscriptions::Stripe::InvoiceItem.expects(:create).with(
                 {
                   customer: "cus_1234",
                   price: "plan_1234",
@@ -768,19 +768,19 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
                 },
                 DiscourseSubscriptions::Stripe.request_opts,
               )
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:finalize_invoice)
                 .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(id: "in_123", status: "open", payment_intent: "pi_123")
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(id: "in_123", status: "open", payment_intent: "pi_123")
-              ::Stripe::PaymentIntent
+              DiscourseSubscriptions::Stripe::PaymentIntent
                 .expects(:retrieve)
                 .with(anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "successful")
-              ::Stripe::Invoice
+              DiscourseSubscriptions::Stripe::Invoice
                 .expects(:pay)
                 .with(anything, anything, DiscourseSubscriptions::Stripe.request_opts)
                 .returns(status: "paid", customer: "cus_1234")
@@ -809,11 +809,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
               transaction_id: "sub_1234",
               plan_id: "plan_1234",
             }
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "plan_1234", product: "product_12345", metadata: {})
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "sub_123", customer: "cus_1234", status: "active")
@@ -828,11 +828,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
               transaction_id: "in_1234",
               plan_id: "plan_1234",
             }
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "plan_1234", product: "product_12345", metadata: {})
-            ::Stripe::Invoice
+            DiscourseSubscriptions::Stripe::Invoice
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "in_123", customer: "cus_1234", status: "paid")
@@ -851,11 +851,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             transaction_id: "sub_123",
             plan_id: "plan_1234",
           }
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "plan_1234", product: "product_12345", metadata: {})
-          ::Stripe::Subscription
+          DiscourseSubscriptions::Stripe::Subscription
             .expects(:retrieve)
             .with(anything, DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "sub_123", customer: "cus_1234", status: "active")
@@ -872,11 +872,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
             transaction_id: "sub_123",
             plan_id: "price_hidden",
           }
-          ::Stripe::Price
+          DiscourseSubscriptions::Stripe::Price
             .expects(:retrieve)
             .with("price_hidden", DiscourseSubscriptions::Stripe.request_opts)
             .returns(id: "price_hidden", product: "prod_hidden", metadata: {})
-          ::Stripe::Subscription.expects(:retrieve).never
+          DiscourseSubscriptions::Stripe::Subscription.expects(:retrieve).never
 
           expect { post "/s/finalize.json" }.not_to change {
             DiscourseSubscriptions::Customer.count
@@ -892,18 +892,18 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         context "with unauthorized group" do
           before do
-            ::Stripe::Customer
+            DiscourseSubscriptions::Stripe::Customer
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "cus_1234")
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(status: "active")
           end
 
           it "does not add the user to the admins group" do
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(
@@ -918,7 +918,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
           end
 
           it "does not add the user to other group" do
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(
@@ -935,11 +935,11 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
 
         context "when plan has group in metadata" do
           before do
-            ::Stripe::Customer
+            DiscourseSubscriptions::Stripe::Customer
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(id: "cus_1234")
-            ::Stripe::Price
+            DiscourseSubscriptions::Stripe::Price
               .expects(:retrieve)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(
@@ -952,7 +952,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
           end
 
           it "does not add the user to the group when subscription fails" do
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(status: "failed")
@@ -965,7 +965,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
           end
 
           it "adds the user to the group when the subscription is active" do
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(status: "active")
@@ -978,7 +978,7 @@ RSpec.describe DiscourseSubscriptions::SubscribeController do
           end
 
           it "adds the user to the group when the subscription is trialing" do
-            ::Stripe::Subscription
+            DiscourseSubscriptions::Stripe::Subscription
               .expects(:create)
               .with(anything, DiscourseSubscriptions::Stripe.request_opts)
               .returns(status: "trialing")

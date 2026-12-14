@@ -9,8 +9,6 @@
 
 enabled_site_setting :discourse_subscriptions_enabled
 
-require "stripe"
-
 register_asset "stylesheets/common/main.scss"
 register_asset "stylesheets/common/layout.scss"
 register_asset "stylesheets/common/subscribe.scss"
@@ -61,19 +59,11 @@ module ::DiscourseSubscriptions
 end
 
 require_relative "lib/discourse_subscriptions/engine"
+require_relative "lib/discourse_subscriptions/stripe_client"
 require_relative "app/controllers/concerns/stripe"
 require_relative "app/controllers/concerns/group"
 
 after_initialize do
-  ::Stripe.api_version = "2024-04-10"
-  ::Stripe.ca_bundle_path = OpenSSL::X509::DEFAULT_CERT_FILE
-
-  ::Stripe.set_app_info(
-    "Discourse Subscriptions",
-    version: "2.8.2",
-    url: "https://github.com/discourse/discourse-subscriptions",
-  )
-
   Discourse::Application.routes.append { mount DiscourseSubscriptions::Engine, at: "s" }
 
   add_to_serializer(

@@ -24,7 +24,7 @@ module DiscourseSubscriptions
           prices = []
           price_params = { limit: 100, expand: ["data.product"] }
           loop do
-            response = ::Stripe::Price.list(price_params, stripe_request_opts)
+            response = DiscourseSubscriptions::Stripe::Price.list(price_params, stripe_request_opts)
             prices.concat(response[:data])
             break unless response[:has_more]
             price_params[:starting_after] = response[:data].last.id
@@ -33,7 +33,7 @@ module DiscourseSubscriptions
 
           stripe_customer_ids.each do |stripe_customer_id|
             customer_subscriptions =
-              ::Stripe::Subscription.list(
+              DiscourseSubscriptions::Stripe::Subscription.list(
                 { customer: stripe_customer_id, status: "all" },
                 stripe_request_opts,
               )
@@ -49,7 +49,7 @@ module DiscourseSubscriptions
         end
 
         render_json_dump subscriptions
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -58,7 +58,7 @@ module DiscourseSubscriptions
         # full removal is done via webhooks
 
         subscription =
-          ::Stripe::Subscription.update(
+          DiscourseSubscriptions::Stripe::Subscription.update(
             params[:id],
             { cancel_at_period_end: true },
             stripe_request_opts,
@@ -69,7 +69,7 @@ module DiscourseSubscriptions
         else
           render_json_error I18n.t("discourse_subscriptions.customer_not_found")
         end
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -78,13 +78,13 @@ module DiscourseSubscriptions
 
         begin
           attach_method_to_customer(@subscription.customer_id, params[:payment_method])
-          ::Stripe::Subscription.update(
+          DiscourseSubscriptions::Stripe::Subscription.update(
             params[:id],
             { default_payment_method: params[:payment_method] },
             stripe_request_opts,
           )
           render json: success_json
-        rescue ::Stripe::InvalidRequestError
+        rescue DiscourseSubscriptions::Stripe::InvalidRequestError
           render_json_error I18n.t("discourse_subscriptions.card.invalid")
         end
       end
@@ -93,7 +93,7 @@ module DiscourseSubscriptions
 
       def attach_method_to_customer(customer_id, method)
         customer = Customer.find(customer_id)
-        ::Stripe::PaymentMethod.attach(
+        DiscourseSubscriptions::Stripe::PaymentMethod.attach(
           method,
           { customer: customer.customer_id },
           stripe_request_opts,

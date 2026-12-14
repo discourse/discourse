@@ -52,11 +52,13 @@ describe "Subscription products" do
         ),
       )
 
-    ::Stripe::Product.stubs(:list).returns({ data: [one_product] })
-    ::Stripe::Product.stubs(:delete).returns({ id: "prod_OiK" })
-    ::Stripe::Product.stubs(:retrieve).returns(one_product)
-    ::Stripe::Price.stubs(:list).returns(JSON.parse(plans_json, symbolize_names: true))
-    ::Stripe::Subscription.stubs(:list).returns(
+    DiscourseSubscriptions::Stripe::Product.stubs(:list).returns({ data: [one_product] })
+    DiscourseSubscriptions::Stripe::Product.stubs(:delete).returns({ id: "prod_OiK" })
+    DiscourseSubscriptions::Stripe::Product.stubs(:retrieve).returns(one_product)
+    DiscourseSubscriptions::Stripe::Price.stubs(:list).returns(
+      JSON.parse(plans_json, symbolize_names: true),
+    )
+    DiscourseSubscriptions::Stripe::Subscription.stubs(:list).returns(
       JSON.parse(subscriptions_json, symbolize_names: true),
     )
   end

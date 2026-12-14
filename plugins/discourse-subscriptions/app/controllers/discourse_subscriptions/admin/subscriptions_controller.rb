@@ -37,7 +37,7 @@ module DiscourseSubscriptions
         end
 
         render_json_dump subscriptions
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -45,7 +45,12 @@ module DiscourseSubscriptions
         params.require(:id)
         begin
           refund_subscription(params[:id]) if ActiveModel::Type::Boolean.new.cast(params[:refund])
-          subscription = ::Stripe::Subscription.cancel(params[:id], {}, stripe_request_opts)
+          subscription =
+            DiscourseSubscriptions::Stripe::Subscription.cancel(
+              params[:id],
+              {},
+              stripe_request_opts,
+            )
 
           customer =
             Customer.find_by(
@@ -60,7 +65,7 @@ module DiscourseSubscriptions
           end
 
           render_json_dump subscription
-        rescue ::Stripe::InvalidRequestError => e
+        rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
           render_json_error e.message
         end
       end
@@ -68,7 +73,7 @@ module DiscourseSubscriptions
       private
 
       def get_subscriptions(start)
-        ::Stripe::Subscription.list(
+        DiscourseSubscriptions::Stripe::Subscription.list(
           {
             expand: ["data.plan.product"],
             limit: PAGE_LIMIT,
@@ -86,15 +91,22 @@ module DiscourseSubscriptions
 
       # this will only refund the most recent subscription payment
       def refund_subscription(subscription_id)
-        subscription = ::Stripe::Subscription.retrieve(subscription_id, stripe_request_opts)
+        subscription =
+          DiscourseSubscriptions::Stripe::Subscription.retrieve(
+            subscription_id,
+            stripe_request_opts,
+          )
         invoice =
-          ::Stripe::Invoice.retrieve(
+          DiscourseSubscriptions::Stripe::Invoice.retrieve(
             subscription[:latest_invoice],
             stripe_request_opts,
           ) if subscription[:latest_invoice]
         payment_intent = invoice[:payment_intent] if invoice[:payment_intent]
 
-        ::Stripe::Refund.create({ payment_intent: payment_intent }, stripe_request_opts)
+        DiscourseSubscriptions::Stripe::Refund.create(
+          { payment_intent: payment_intent },
+          stripe_request_opts,
+        )
       end
     end
   end

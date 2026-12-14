@@ -15,7 +15,7 @@ module DiscourseSubscriptions
 
       if product_ids.present? && is_stripe_configured?
         response =
-          ::Stripe::Product.list(
+          DiscourseSubscriptions::Stripe::Product.list(
             { ids: product_ids, active: true, limit: 100 },
             stripe_request_opts,
           )
@@ -24,7 +24,7 @@ module DiscourseSubscriptions
       end
 
       render_json_dump products
-    rescue ::Stripe::InvalidRequestError => e
+    rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
       render_json_error e.message
     end
 
@@ -53,13 +53,17 @@ module DiscourseSubscriptions
       ensure_published_product!(params[:id])
 
       begin
-        product = ::Stripe::Product.retrieve(params[:id], stripe_request_opts)
-        plans = ::Stripe::Price.list({ active: true, product: params[:id] }, stripe_request_opts)
+        product = DiscourseSubscriptions::Stripe::Product.retrieve(params[:id], stripe_request_opts)
+        plans =
+          DiscourseSubscriptions::Stripe::Price.list(
+            { active: true, product: params[:id] },
+            stripe_request_opts,
+          )
 
         response = { product: serialize_product(product), plans: serialize_plans(plans) }
 
         render_json_dump response
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
     end
@@ -77,7 +81,11 @@ module DiscourseSubscriptions
           )
 
         if params[:promo].present?
-          promo_code = ::Stripe::PromotionCode.list({ code: params[:promo] }, stripe_request_opts)
+          promo_code =
+            DiscourseSubscriptions::Stripe::PromotionCode.list(
+              { code: params[:promo] },
+              stripe_request_opts,
+            )
           promo_code = promo_code[:data][0] # we assume promo codes have a unique name
 
           if promo_code.blank?
@@ -105,7 +113,11 @@ module DiscourseSubscriptions
             subscription_params[:automatic_tax] = { enabled: true }
           end
 
-          transaction = ::Stripe::Subscription.create(subscription_params, stripe_request_opts)
+          transaction =
+            DiscourseSubscriptions::Stripe::Subscription.create(
+              subscription_params,
+              stripe_request_opts,
+            )
 
           payment_intent = retrieve_payment_intent(transaction[:latest_invoice]) if transaction[
             :status
@@ -117,9 +129,10 @@ module DiscourseSubscriptions
           if SiteSetting.discourse_subscriptions_enable_automatic_tax
             invoice_params[:automatic_tax] = { enabled: true }
           end
-          invoice = ::Stripe::Invoice.create(invoice_params, stripe_request_opts)
+          invoice =
+            DiscourseSubscriptions::Stripe::Invoice.create(invoice_params, stripe_request_opts)
 
-          ::Stripe::InvoiceItem.create(
+          DiscourseSubscriptions::Stripe::InvoiceItem.create(
             {
               customer: customer[:id],
               price: params[:plan],
@@ -129,7 +142,12 @@ module DiscourseSubscriptions
             stripe_request_opts,
           )
 
-          transaction = ::Stripe::Invoice.finalize_invoice(invoice[:id], {}, stripe_request_opts)
+          transaction =
+            DiscourseSubscriptions::Stripe::Invoice.finalize_invoice(
+              invoice[:id],
+              {},
+              stripe_request_opts,
+            )
           payment_intent = retrieve_payment_intent(transaction[:id]) if transaction[:status] ==
             "open"
           if payment_intent.nil?
@@ -138,9 +156,11 @@ module DiscourseSubscriptions
             )
           end
           transaction =
-            ::Stripe::Invoice.pay(invoice[:id], {}, stripe_request_opts) if payment_intent[
-            :status
-          ] == "successful"
+            DiscourseSubscriptions::Stripe::Invoice.pay(
+              invoice[:id],
+              {},
+              stripe_request_opts,
+            ) if payment_intent[:status] == "successful"
         end
 
         if transaction_ok(transaction)
@@ -155,7 +175,7 @@ module DiscourseSubscriptions
         transaction = transaction.to_h.merge(transaction, payment_intent: payment_intent)
 
         render_json_dump transaction
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
     end
@@ -174,7 +194,7 @@ module DiscourseSubscriptions
         server_session.delete("pending_subscription")
 
         render_json_dump pending[:transaction_id]
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
     end
@@ -252,9 +272,9 @@ module DiscourseSubscriptions
         )
 
       if customer.present?
-        ::Stripe::Customer.retrieve(customer.customer_id, stripe_request_opts)
+        DiscourseSubscriptions::Stripe::Customer.retrieve(customer.customer_id, stripe_request_opts)
       else
-        ::Stripe::Customer.create(
+        DiscourseSubscriptions::Stripe::Customer.create(
           {
             email: current_user.email,
             source: source,
@@ -267,18 +287,21 @@ module DiscourseSubscriptions
     end
 
     def retrieve_payment_intent(invoice_id)
-      invoice = ::Stripe::Invoice.retrieve(invoice_id, stripe_request_opts)
-      ::Stripe::PaymentIntent.retrieve(invoice[:payment_intent], stripe_request_opts)
+      invoice = DiscourseSubscriptions::Stripe::Invoice.retrieve(invoice_id, stripe_request_opts)
+      DiscourseSubscriptions::Stripe::PaymentIntent.retrieve(
+        invoice[:payment_intent],
+        stripe_request_opts,
+      )
     end
 
     def retrieve_transaction(transaction)
       case transaction
       when /^sub_/
-        ::Stripe::Subscription.retrieve(transaction, stripe_request_opts)
+        DiscourseSubscriptions::Stripe::Subscription.retrieve(transaction, stripe_request_opts)
       when /^in_/
-        ::Stripe::Invoice.retrieve(transaction, stripe_request_opts)
+        DiscourseSubscriptions::Stripe::Invoice.retrieve(transaction, stripe_request_opts)
       end
-    rescue ::Stripe::InvalidRequestError => e
+    rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
       e.message
     end
 
@@ -287,7 +310,7 @@ module DiscourseSubscriptions
     end
 
     def fetch_published_plan(plan_id)
-      plan = ::Stripe::Price.retrieve(plan_id, stripe_request_opts)
+      plan = DiscourseSubscriptions::Stripe::Price.retrieve(plan_id, stripe_request_opts)
       ensure_published_product!(price_product_id(plan))
       plan
     end

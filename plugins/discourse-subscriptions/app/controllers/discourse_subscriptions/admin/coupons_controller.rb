@@ -13,13 +13,13 @@ module DiscourseSubscriptions
 
         if is_stripe_configured?
           promo_codes =
-            ::Stripe::PromotionCode.list({ limit: 100 }, stripe_request_opts)[
+            DiscourseSubscriptions::Stripe::PromotionCode.list({ limit: 100 }, stripe_request_opts)[
               :data
             ].select { |code| code[:coupon][:valid] == true }
         end
 
         render_json_dump promo_codes
-      rescue ::Stripe::InvalidRequestError => e
+      rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
         render_json_error e.message
       end
 
@@ -36,16 +36,16 @@ module DiscourseSubscriptions
             coupon_params[:percent_off] = params[:discount]
           end
 
-          coupon = ::Stripe::Coupon.create(coupon_params, stripe_request_opts)
+          coupon = DiscourseSubscriptions::Stripe::Coupon.create(coupon_params, stripe_request_opts)
 
           promo_code =
-            ::Stripe::PromotionCode.create(
+            DiscourseSubscriptions::Stripe::PromotionCode.create(
               { coupon: coupon[:id], code: params[:promo] },
               stripe_request_opts,
             ) if coupon.present?
 
           render_json_dump promo_code
-        rescue ::Stripe::InvalidRequestError => e
+        rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
           render_json_error e.message
         end
       end
@@ -54,14 +54,14 @@ module DiscourseSubscriptions
         params.require(%i[id active])
         begin
           promo_code =
-            ::Stripe::PromotionCode.update(
+            DiscourseSubscriptions::Stripe::PromotionCode.update(
               params[:id],
               { active: params[:active] },
               stripe_request_opts,
             )
 
           render_json_dump promo_code
-        rescue ::Stripe::InvalidRequestError => e
+        rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
           render_json_error e.message
         end
       end
@@ -69,9 +69,14 @@ module DiscourseSubscriptions
       def destroy
         params.require(:coupon_id)
         begin
-          coupon = ::Stripe::Coupon.delete(params[:coupon_id], {}, stripe_request_opts)
+          coupon =
+            DiscourseSubscriptions::Stripe::Coupon.delete(
+              params[:coupon_id],
+              {},
+              stripe_request_opts,
+            )
           render_json_dump coupon
-        rescue ::Stripe::InvalidRequestError => e
+        rescue DiscourseSubscriptions::Stripe::InvalidRequestError => e
           render_json_error e.message
         end
       end

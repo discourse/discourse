@@ -10,7 +10,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
   context "when not authenticated" do
     describe "index" do
       it "does not get the plans" do
-        ::Stripe::Price.expects(:list).never
+        DiscourseSubscriptions::Stripe::Price.expects(:list).never
         get "/s/admin/plans.json"
       end
 
@@ -22,7 +22,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "create" do
       it "does not create a plan" do
-        ::Stripe::Price.expects(:create).never
+        DiscourseSubscriptions::Stripe::Price.expects(:create).never
         post "/s/admin/plans.json", params: { name: "Rick Astley", amount: 1, interval: "week" }
       end
 
@@ -34,7 +34,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "show" do
       it "does not show the plan" do
-        ::Stripe::Price.expects(:retrieve).never
+        DiscourseSubscriptions::Stripe::Price.expects(:retrieve).never
         get "/s/admin/plans/plan_12345.json"
       end
 
@@ -46,7 +46,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "update" do
       it "does not update a plan" do
-        ::Stripe::Price.expects(:update).never
+        DiscourseSubscriptions::Stripe::Price.expects(:update).never
         delete "/s/admin/plans/plan_12345.json"
       end
     end
@@ -62,12 +62,15 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "index" do
       it "lists the plans" do
-        ::Stripe::Price.expects(:list).with(nil, DiscourseSubscriptions::Stripe.request_opts)
+        DiscourseSubscriptions::Stripe::Price.expects(:list).with(
+          nil,
+          DiscourseSubscriptions::Stripe.request_opts,
+        )
         get "/s/admin/plans.json"
       end
 
       it "lists the plans for the product" do
-        ::Stripe::Price.expects(:list).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:list).with(
           { product: "prod_id123" },
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -77,7 +80,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "show" do
       it "shows a plan" do
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:retrieve)
           .with("plan_12345", DiscourseSubscriptions::Stripe.request_opts)
           .returns(currency: "aud")
@@ -86,7 +89,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "upcases the currency" do
-        ::Stripe::Price
+        DiscourseSubscriptions::Stripe::Price
           .expects(:retrieve)
           .with("plan_12345", DiscourseSubscriptions::Stripe.request_opts)
           .returns(currency: "aud", recurring: { interval: "year" })
@@ -100,7 +103,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
 
     describe "create" do
       it "creates a plan with a nickname" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(:nickname, "Veg"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -108,7 +111,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan with a currency" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(:currency, "AUD"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -116,7 +119,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan with an interval" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(recurring: { interval: "week" }),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -131,7 +134,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan as a one-time purchase" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           Not(has_key(:recurring)),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -139,7 +142,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan with an amount" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(:unit_amount, "102"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -147,7 +150,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan with a product" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(product: "prod_walterwhite"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -161,7 +164,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       end
 
       it "creates a plan with an active status" do
-        ::Stripe::Price.expects(:create).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:create).with(
           has_entry(:active, "false"),
           DiscourseSubscriptions::Stripe.request_opts,
         )
@@ -172,19 +175,19 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
       # I think mocha has issues with the metadata fields here.
 
       #it 'has metadata' do
-      #  ::Stripe::Price.expects(:create).with(has_entry(:group_name, "discourse-user-group-name"))
+      #  DiscourseSubscriptions::Stripe::Price.expects(:create).with(has_entry(:group_name, "discourse-user-group-name"))
       #  post "/s/admin/plans.json", params: { amount: "100", metadata: { group_name: 'discourse-user-group-name' } }
       #end
 
       #it "creates a plan with a trial period" do
-      #  ::Stripe::Price.expects(:create).with(has_entry(trial_period_days: '14'))
+      #  DiscourseSubscriptions::Stripe::Price.expects(:create).with(has_entry(trial_period_days: '14'))
       #  post "/s/admin/plans.json", params: { trial_period_days: '14' }
       #end
     end
 
     describe "update" do
       it "updates a plan" do
-        ::Stripe::Price.expects(:update).with(
+        DiscourseSubscriptions::Stripe::Price.expects(:update).with(
           "plan_12345",
           anything,
           DiscourseSubscriptions::Stripe.request_opts,

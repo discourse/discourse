@@ -22,10 +22,10 @@ describe "Subscription products", allow_network: ["js.stripe.com"] do
         repurchaseable: true,
       },
     }
-    ::Stripe::Product.stubs(:list).returns({ data: [one_product] })
-    ::Stripe::Product.stubs(:delete).returns({ id: "prod_OiK" })
-    ::Stripe::Product.stubs(:retrieve).returns(one_product)
-    ::Stripe::Price.stubs(:list).returns({ data: [] })
+    DiscourseSubscriptions::Stripe::Product.stubs(:list).returns({ data: [one_product] })
+    DiscourseSubscriptions::Stripe::Product.stubs(:delete).returns({ id: "prod_OiK" })
+    DiscourseSubscriptions::Stripe::Product.stubs(:retrieve).returns(one_product)
+    DiscourseSubscriptions::Stripe::Price.stubs(:list).returns({ data: [] })
   end
 
   it "shows the login screen" do
