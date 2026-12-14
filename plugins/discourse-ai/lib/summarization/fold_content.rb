@@ -163,7 +163,7 @@ module DiscourseAi
         content_in_window = []
 
         items.each do |item|
-          as_text = "(#{item[:id]} #{item[:poster]} said: #{item[:text]} "
+          as_text = strategy.format_item(item)
 
           if tokenizer.below_limit?(
                as_text,
@@ -227,7 +227,7 @@ module DiscourseAi
           user:,
           skip_show_thinking: true,
           feature_name: strategy.feature,
-          resource_url: "#{Discourse.base_path}/t/-/#{strategy.target.id}",
+          resource_url: strategy.resource_url,
           messages: strategy.as_llm_messages(items),
           bypass_response_format: strategy.output_tool.present?,
         )

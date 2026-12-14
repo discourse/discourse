@@ -4,12 +4,15 @@ module ::Blog
   class ArticlesController < ::ApplicationController
     helper Blog::BlogHelper
     requires_plugin PLUGIN_NAME
+    THEME_ASSET_ACTIONS = %w[theme_css theme_js highlight_js]
+
     skip_before_action :check_xhr, :preload_json
     # These assets contain public code, never session data.
     skip_before_action :verify_authenticity_token, only: %i[theme_js highlight_js]
     before_action :load_blog
     before_action :ensure_public_blog
     before_action :load_blog_theme, except: :highlight_js
+    after_action :cache_public_response, only: %i[index show about feed]
     layout "blog"
 
     # NOTE: Overrides ApplicationController's global not-found handling, which
@@ -147,6 +150,10 @@ module ::Blog
 
     private
 
+    def cache_public_response
+      discourse_expires_in 1.minute if AnonymousResponses.keyed_for?(request, @blog)
+    end
+
     # Lets a migration redirect old URLs that match no article or tag, like author pages.
     # Relative targets are community paths, so they resolve against the community host.
     def redirect_to_permalink
@@ -161,7 +168,7 @@ module ::Blog
     end
 
     def blog_path
-      @blog_path ||= Configuration.relative_path(request)
+      @blog_path ||= Configuration.relative_path(request, @blog)
     end
 
     def template_variables(**variables)
@@ -193,18 +200,30 @@ module ::Blog
       elsif %w[theme_css theme_js].include?(action_name) && params[:blog_theme_snapshot].present?
         @blog_theme = BlogTheme.snapshot(params[:blog_theme_snapshot])
       else
-        @blog_theme = BlogTheme.active
+        @blog_theme = BlogTheme.active_for(@blog)
       end
     end
 
-    # Several blogs are told apart by host and path in a later change.
+    # The forum homepage can show the default blog, outside its path.
     def load_blog
+      @blog = Configuration.blog_for(request) || Instance.default_blog
+    end
+
+    # Draft previews and reviews of an unpublished blog still load its theme assets,
+    # which name nothing. Readers get the main blog's not-found page.
+    def hide_unpublished_blog
+      return if THEME_ASSET_ACTIONS.include?(action_name)
       @blog = Instance.default_blog
+      raise Discourse::NotFound
     end
 
     def ensure_public_blog
-      raise Discourse::NotFound unless Configuration.blog_request?(request)
-      # Revoked visibility must take effect on the next request, including feeds and previews.
+      raise Discourse::NotFound unless Configuration.blog_request?(request, @blog)
+      # A blog is themed before it is published, through preview links made for it.
+      if !@blog.published? && !ThemePreview.for_blog?(params[:blog_theme_preview], @blog)
+        hide_unpublished_blog
+      end
+      # HTTP clients must not retain blog content; the internal anonymous cache has its own TTL.
       response.headers["Cache-Control"] = "private, no-store"
     end
   end

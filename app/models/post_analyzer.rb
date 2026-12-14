@@ -7,7 +7,9 @@ class PostAnalyzer
     Onebox::Engine::AudioOnebox,
   ]
 
-  def self.embedded_media_count(fragment)
+  COSMETIC_MEDIA_ATTRIBUTES = %w[alt role title width height]
+
+  def self.embedded_media(fragment)
     doc = fragment.dup
     doc.css("aside.onebox, .elided").remove
 
@@ -18,7 +20,25 @@ class PostAnalyzer
     pending =
       doc.css("a.onebox").select { |link| link.at_css("img").nil? && media_onebox?(link["href"]) }
 
-    rendered.size + pending.size
+    rendered + pending
+  end
+
+  def self.embedded_media_count(fragment)
+    embedded_media(fragment).size
+  end
+
+  def self.embedded_media_keys(fragment)
+    embedded_media(fragment).map do |node|
+      node = node.parent if node.parent&.name == "picture"
+      node = node.ancestors("a.onebox").first || node
+      node = node.dup
+      node
+        .xpath("descendant-or-self::*")
+        .each do |element|
+          COSMETIC_MEDIA_ATTRIBUTES.each { |attribute| element.remove_attribute(attribute) }
+        end
+      node.to_html
+    end
   end
 
   def self.media_onebox?(url)
@@ -105,6 +125,14 @@ class PostAnalyzer
     return 0 if @raw.blank?
 
     self.class.embedded_media_count(Nokogiri::HTML5.fragment(cooked))
+  end
+
+  def embedded_media_keys
+    return [] if @raw.blank?
+
+    self.class.embedded_media_keys(
+      Nokogiri::HTML5.fragment(cook(@raw, topic_id: @topic_id) { false }),
+    )
   end
 
   # How many attachments are present in the post

@@ -165,18 +165,20 @@ class Search
       end
     end
 
-    data.gsub!(/\S+/) do |str|
-      if str =~ %r{\A["]?((https?://)[\S]+)["]?\z}
-        begin
-          uri = URI.parse(Regexp.last_match[1])
-          uri.query = nil
-          str = uri.to_s
-        rescue URI::Error
-          # don't fail if uri does not parse
+    if data.include?("http://") || data.include?("https://")
+      data.gsub!(URL_TOKEN_REGEXP) do |str|
+        if str =~ %r{\A["]?((https?://)[\S]+)["]?\z}
+          begin
+            uri = URI.parse(Regexp.last_match[1])
+            uri.query = nil
+            str = uri.to_s
+          rescue URI::Error
+            # don't fail if uri does not parse
+          end
         end
-      end
 
-      str
+        str
+      end
     end
 
     data
@@ -240,8 +242,14 @@ class Search
       end
   end
 
+  DIGITS_ONLY_REGEXP = /\A\d+\z/
+  NON_URI_CHARACTER_REGEXP = /[^\x00-\x7F]|\A[^?]*[^!-~]/
+  URL_TOKEN_REGEXP = %r{(?<=\A|\s)"?https?://\S+}
+  private_constant :DIGITS_ONLY_REGEXP, :NON_URI_CHARACTER_REGEXP, :URL_TOKEN_REGEXP
+
   def self.need_segmenting?(data)
-    return false if data.match?(/\A\d+\z/)
+    return false if DIGITS_ONLY_REGEXP.match?(data)
+    return true if NON_URI_CHARACTER_REGEXP.match?(data)
     !URI.parse(data).path.to_s.start_with?("/")
   rescue URI::InvalidURIError
     true
@@ -1170,7 +1178,11 @@ class Search
         .where(staged: false)
         .where("user_search_data.search_data @@ #{query}")
         .order("CASE WHEN username_lower = '#{@original_term.downcase}' THEN 0 ELSE 1 END")
-        .order("last_posted_at DESC")
+        .order(
+          Arel.sql(
+            "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_posted_at END DESC NULLS LAST, users.id ASC",
+          ),
+        )
         .limit(limit)
 
     if !SiteSetting.enable_listing_suspended_users_on_search && !@guardian.user&.admin
@@ -1357,13 +1369,13 @@ class Search
       posts =
         if secure_category_ids.present?
           posts.where(
-            "(categories.id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
             secure_category_ids,
           ).references(:categories)
         else
-          posts.where("(categories.id IS NULL) OR (NOT categories.read_restricted)").references(
-            :categories,
-          )
+          posts.where(
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted)",
+          ).references(:categories)
         end
     end
 

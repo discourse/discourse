@@ -15,6 +15,7 @@ export interface RovingFocusApiPort {
     delta: 1 | -1
   ): DRovingFocusStepResult;
   reannounce(): boolean;
+  typeAhead(key: string): boolean;
 }
 
 /** Creates an immutable cursor API backed by the supplied strategy port. */
@@ -91,6 +92,7 @@ export function createRovingFocusApi(
       return true;
     },
     reannounceActive: () => port.reannounce(),
+    typeAhead: (key) => port.typeAhead(key),
   };
   return Object.freeze(api);
 }

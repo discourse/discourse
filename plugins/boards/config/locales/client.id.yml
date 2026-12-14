@@ -26,6 +26,7 @@ id:
           other: "%{count} balasan"
       manage:
         name: "Nama"
+        board_description: "Deskripsi"
         constraint_categories: "Kategori"
         constraint_tags: "Label"
         columns:

@@ -33,6 +33,8 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
     },
   };
 
+  #cacheVersion;
+
   /** @type {SiteSettingCategory[] | null} */
   _siteSettings = null;
 
@@ -41,8 +43,10 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
   }
 
   async model(params) {
-    if (!this._siteSettings) {
+    const cacheVersion = this.adminSiteSettingStore.cacheVersion;
+    if (!this._siteSettings || this.#cacheVersion !== cacheVersion) {
       this._siteSettings = await SiteSetting.findAll();
+      this.#cacheVersion = cacheVersion;
       this.adminSiteSettingStore.register(
         this._siteSettings.flatMap((category) => category.siteSettings)
       );

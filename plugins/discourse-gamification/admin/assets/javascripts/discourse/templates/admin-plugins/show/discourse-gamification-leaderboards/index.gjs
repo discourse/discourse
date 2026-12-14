@@ -1,4 +1,4 @@
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import DMenu from "discourse/float-kit/components/d-menu";

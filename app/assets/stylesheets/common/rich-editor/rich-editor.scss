@@ -194,6 +194,12 @@
     padding-top: 0.2rem;
   }
 
+  p > .onebox-wrapper {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+  }
+
   .onebox-wrapper {
     white-space: normal;
   }
@@ -449,6 +455,18 @@
     overflow: auto;
   }
 
+  .composer-code-block-preview-node[data-code-ai="true"] {
+    > .ai-badge {
+      grid-area: 1 / 1;
+      justify-self: end;
+      margin: var(--space-1);
+    }
+
+    > .composer-preview-node__preview {
+      grid-row: 2;
+    }
+  }
+
   .onebox-loading {
     border-radius: var(--d-border-radius);
     padding: 0 0.125rem;
@@ -473,6 +491,7 @@
   }
 }
 
+.fk-d-menu[data-identifier="composer-selection-toolbar"],
 .fk-d-menu[data-identifier="composer-link-toolbar"],
 .fk-d-menu[data-identifier="composer-image-toolbar"],
 .fk-d-menu[data-identifier="composer-image-alt-text"],
@@ -733,6 +752,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 1;
+    appearance: none;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    margin: 0;
+    padding: 0;
+    text-align: start;
   }
 }
 

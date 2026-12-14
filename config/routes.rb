@@ -200,6 +200,15 @@ Discourse::Application.routes.draw do
           :constraints => AdminConstraint.new
       post "users/bots" => "users#create_bot", :constraints => AdminConstraint.new
 
+      put "users/:user_id/bot_roles/:role" => "bot_roles#update",
+          :constraints => AdminConstraint.new,
+          :role => /admin|moderator/,
+          :user_id => /-?\d+/
+      delete "users/:user_id/bot_roles/:role" => "bot_roles#destroy",
+             :constraints => AdminConstraint.new,
+             :role => /admin|moderator/,
+             :user_id => /-?\d+/
+
       resources :users, id: RouteFormat.username, only: %i[index destroy] do
         collection do
           get "list" => "users#index"
@@ -228,6 +237,7 @@ Discourse::Application.routes.draw do
         put "unsilence"
         put "trust_level"
         put "trust_level_lock"
+        put "interactive_bot", constraints: AdminConstraint.new
         put "primary_group"
         post "groups" => "users#add_group", :constraints => AdminConstraint.new
         delete "groups/:group_id" => "users#remove_group", :constraints => AdminConstraint.new
@@ -528,7 +538,6 @@ Discourse::Application.routes.draw do
         get "security" => "site_settings#index"
         get "site-admin" => "site_settings#index"
         get "spam" => "site_settings#index"
-        get "user-api" => "site_settings#index"
         get "user-defaults" => "site_settings#index"
         get "experimental" => "site_settings#index"
         get "trust-levels" => "site_settings#index"
@@ -573,6 +582,7 @@ Discourse::Application.routes.draw do
           collection do
             get "/themes" => "customize#themes"
             get "/components" => "customize#components"
+            get "/popular-themes" => "customize#popular_themes"
             get "/theme-site-settings" => "customize#theme_site_settings"
           end
         end
@@ -630,6 +640,10 @@ Discourse::Application.routes.draw do
 
       collection { post "forgot_password" }
     end
+
+    get "session-become-admin",
+        to: "session#become_admin",
+        constraints: -> { Rails.env.development? }
 
     get "review" => "reviewables#index" # For ember app
     get "review/:reviewable_id" => "reviewables#show", :constraints => { reviewable_id: /\d+/ }
@@ -742,6 +756,13 @@ Discourse::Application.routes.draw do
 
       get "#{root_path}/trusted-session" => "users#trusted_session"
       post "#{root_path}/confirm-session" => "users#confirm_session"
+      post "#{root_path}/confirm-session/email-code" => "users#send_confirm_session_email_code"
+      post(
+        **{
+          "#{root_path}/confirm-session/second-factor" =>
+            "users#complete_confirm_session_second_factor",
+        }.merge(index == 1 ? { as: :confirm_session_second_factor } : {}),
+      )
 
       post "#{root_path}/second_factors" => "users#list_second_factors"
       put "#{root_path}/second_factor" => "users#update_second_factor"
@@ -827,6 +848,12 @@ Discourse::Application.routes.draw do
            :constraints => {
              token: /[0-9a-f]+/,
            }
+      if index == 1
+        match "#{root_path}/confirm-bot-admin/:token" => "bot_admin_confirmations#show",
+              :via => %i[get post],
+              :as => :confirm_bot_admin,
+              :token => /[0-9a-f]{32}/
+      end
       get "#{root_path}/:username/private-messages" => "users#show",
           :constraints => {
             username: RouteFormat.username,
@@ -1012,6 +1039,10 @@ Discourse::Application.routes.draw do
           :constraints => {
             username: RouteFormat.username,
           }
+      post "#{root_path}/:username/profile-flags" => "user_profile_flags#create",
+           :constraints => {
+             username: RouteFormat.username,
+           }
       put "#{root_path}/:username/notification_level" => "users#notification_level",
           :constraints => {
             username: RouteFormat.username,
@@ -1421,6 +1452,11 @@ Discourse::Application.routes.draw do
     end
 
     match "/auth/failure", to: "users/omniauth_callbacks#failure", via: %i[get post]
+    post "/auth/second-factor" => "users/omniauth_callbacks#complete_second_factor",
+         :as => :omniauth_second_factor
+    post "/auth/confirm-session/second-factor" =>
+           "users/omniauth_callbacks#complete_confirm_session_second_factor",
+         :as => :omniauth_confirm_session_second_factor
     get "/auth/:provider", to: "users/omniauth_callbacks#confirm_request"
     post "/auth/discourse_id/revoke" => "users/discourse_id#revoke"
     match "/auth/:provider/callback", to: "users/omniauth_callbacks#complete", via: %i[get post]
@@ -1753,6 +1789,7 @@ Discourse::Application.routes.draw do
     get "/posts/:id/expand-embed" => "posts#expand_embed"
     get "/posts/:id/raw" => "posts#markdown_id"
     get "/posts/:id/raw-email" => "posts#raw_email"
+    get "/posts/:id/raw-email/preview" => "posts#raw_email_preview"
     get "raw/:topic_id(/:post_number)" => "posts#markdown_num"
 
     resources :invites, only: %i[create update destroy]
@@ -1794,6 +1831,7 @@ Discourse::Application.routes.draw do
     get "robots.txt" => "robots_txt#index"
     get "robots-builder.json" => "robots_txt#builder"
     get "llms.txt" => "static#llms_txt"
+    get "agent-setup.md" => "agent_setup#show"
     get "offline.html" => "offline#index"
     get "manifest.webmanifest" => "metadata#manifest", :as => :manifest
     get "manifest.json" => "metadata#manifest"
@@ -2008,6 +2046,7 @@ Discourse::Application.routes.draw do
 
     get "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#show", :as => :oauth2_mcp_authorize
     post "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#create"
+    post "/oauth2/mcp/register" => "mcp_oauth_registrations#create"
     post "/oauth2/mcp/token" => "mcp_oauth_tokens#create"
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 
@@ -2104,6 +2143,7 @@ Discourse::Application.routes.draw do
     put "/sidebar_sections/:id/reorder" => "sidebar_sections#reorder"
     put "/sidebar_sections/:id/move_link" => "sidebar_sections#move_link"
 
+    post "/form-templates/render" => "form_templates#render_output"
     get "/form-templates/:id" => "form_templates#show"
     get "/form-templates" => "form_templates#index"
 

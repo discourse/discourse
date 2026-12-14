@@ -21,3 +21,7 @@ ug:
           edit: "تەھرىر"
           tabs:
             settings: "تەڭشەك"
+        dfp_settings:
+          category: "سەھىپە"
+          not_set: "تەڭشەلمىدى"
+          save: "ساقلا"

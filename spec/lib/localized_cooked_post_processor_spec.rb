@@ -81,6 +81,41 @@ RSpec.describe LocalizedCookedPostProcessor do
       end
     end
 
+    it "uses the persisted rendering user for localized oneboxes" do
+      author = Fabricate(:admin, refresh_auto_groups: true)
+      rendering_user = Fabricate(:user)
+      onebox_url = "https://example.com/localized-rendering-principal"
+
+      localized_post = Fabricate(:post, user: author, raw: onebox_url)
+      localized_post.rendering_user_id = rendering_user.id
+      localized_post.save!
+
+      onebox_localization =
+        Fabricate(
+          :post_localization,
+          post: localized_post,
+          locale: "ja",
+          raw: onebox_url,
+          cooked: PrettyText.cook(onebox_url),
+        )
+
+      expect(localized_post.reload.last_editor_id).to eq(author.id)
+      expect(localized_post.rendering_user_id).to eq(rendering_user.id)
+
+      Oneboxer
+        .expects(:onebox)
+        .with(
+          onebox_url,
+          invalidate_oneboxes: false,
+          user_id: rendering_user.id,
+          category_id: localized_post.topic.category_id,
+          locale: "ja",
+        )
+        .returns(nil)
+
+      described_class.new(onebox_localization, localized_post).post_process_oneboxes
+    end
+
     context "with an internal topic onebox" do
       fab!(:linked_topic) { Fabricate(:topic, title: "Sun Tzu's strategies", locale: "en") }
       fab!(:linked_post) do
@@ -120,6 +155,30 @@ RSpec.describe LocalizedCookedPostProcessor do
         expect(html).not_to include("Sun Tzu")
         expect(html).not_to include("Subdue the enemy")
       end
+    end
+
+    it "keeps a link resolving to media when the localizer can't embed media" do
+      url = "https://image.com/picture"
+      Oneboxer
+        .stubs(:onebox)
+        .with(url, anything)
+        .returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+      SiteSetting.embedded_media_post_allowed_groups = Fabricate(:group, users: [post.user]).id.to_s
+      localizer = Fabricate(:user, refresh_auto_groups: true)
+      media_localization =
+        Fabricate(
+          :post_localization,
+          post:,
+          raw: url,
+          cooked: PrettyText.cook(url),
+          localizer_user_id: localizer.id,
+        )
+
+      processor = LocalizedCookedPostProcessor.new(media_localization, post)
+      stub_image_size(width: 100, height: 200)
+      processor.post_process_oneboxes
+
+      expect(Nokogiri::HTML5.fragment(processor.html).css("img")).to be_empty
     end
 
     context "when secure uploads is enabled" do

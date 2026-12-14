@@ -36,7 +36,7 @@ module Email
     name ? name.gsub(/[:<>,"]/, "") : name
   end
 
-  def self.extract_parts(raw)
+  def self.extract_parts(raw, for_preview: false)
     mail = Mail.new(raw)
     text = nil
     html = nil
@@ -50,7 +50,9 @@ module Email
       text = mail
     end
 
-    [text&.decoded, html&.decoded]
+    html = html&.decoded
+    html = Email::HtmlPreview.render(html, mail) if for_preview && html.present?
+    [text&.decoded, html]
   end
 
   def self.site_title

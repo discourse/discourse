@@ -7,7 +7,11 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setDefaultHomepage } from "discourse/lib/utilities";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  publishToMessageBus,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 
 const designWizardData = () => ({
   themes: [
@@ -273,11 +277,11 @@ acceptance("Admin - Onboarding Banner", function (needs) {
 
     await fillIn("input.category-name", "testing");
     await click("#save-category");
-    assert.strictEqual(currentURL(), "/c/testing/edit/general");
+    assert.strictEqual(currentURL(), "/c/testing/11");
     assert.deepEqual(
       loggedEvents,
-      [{ event: "step_completed", step: "create_category" }],
-      "logs the completion from the category form"
+      [],
+      "leaves the record to the server, which completes the step with the category"
     );
 
     await visit("/");
@@ -321,10 +325,93 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     assert
       .dom(".admin-onboarding-banner")
       .doesNotExist("ends onboarding on returning to the banner");
-    assert.deepEqual(loggedEvents, [
-      { event: "step_completed", step: "create_category" },
-      { event: "completed" },
-    ]);
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it ticks a step completed outside this browser", async function (assert) {
+    const step = withStep("create_category", assert);
+    await visit("/");
+    step.isNotChecked();
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    step.isChecked();
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("1 of 3 steps completed", "counts the step");
+    assert.deepEqual(loggedEvents, [], "leaves the record to the server");
+  });
+
+  test("it doesn't count an AI agent connecting as a step", async function (assert) {
+    updateCurrentUser({ admin_onboarding_agent_available: true });
+    await visit("/");
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "connect_agent",
+    });
+
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("0 of 3 steps completed");
+    assert.dom(".admin-onboarding-banner [role='tablist']").doesNotExist();
+  });
+
+  test("it finishes onboarding when the last step is completed outside this browser", async function (assert) {
+    const keyValueStore = this.container.lookup("service:key-value-store");
+    keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
+    keyValueStore.set({
+      key: "onboarding_step_invite_collaborators",
+      value: true,
+    });
+
+    await visit("/");
+    assert.dom(".admin-onboarding-banner").exists();
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it finishes onboarding when another tab completed the last step", async function (assert) {
+    const keyValueStore = this.container.lookup("service:key-value-store");
+    keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
+    keyValueStore.set({
+      key: "onboarding_step_invite_collaborators",
+      value: true,
+    });
+
+    await visit("/");
+    // tabs share storage, so the other tab already marked it here
+    keyValueStore.set({ key: "onboarding_step_create_category", value: true });
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it finishes onboarding when the banner appears with every step already done", async function (assert) {
+    updateCurrentUser({
+      admin_onboarding_completed_steps: [
+        "select_theme",
+        "create_category",
+        "invite_collaborators",
+      ],
+    });
+
+    await visit("/");
+
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
   test("a registered step can stand in for `create_category`", async function (assert) {
@@ -399,11 +486,16 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     await click(".d-modal__footer .btn-primary");
     await click(".modal-close");
 
+    // the server records the invite wherever it was created and announces it
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
+
     step.isChecked();
     assert.deepEqual(
       loggedEvents,
-      [{ event: "step_completed", step: "invite_collaborators" }],
-      "logs a step_completed staff action once"
+      [],
+      "leaves recording the step to the server"
     );
   });
 
@@ -434,14 +526,10 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       .dom(".design-wizard__theme-card")
       .doesNotExist("theme cards are left behind on the colors step");
     assert
-      .dom(
-        ".design-wizard__palette-row[data-mode='light'] .design-wizard__palette-card"
-      )
-      .exists({ count: 1 }, "the colors step shows the theme's light palettes");
+      .dom(".design-wizard__palette-card")
+      .exists({ count: 1 }, "the colors step shows the theme's palettes");
 
-    await click(
-      ".design-wizard__palette-row[data-mode='light'] [data-pair-key='default']"
-    );
+    await click(".design-wizard__palette-card[data-pair-key='default']");
     assert
       .dom("link[data-scheme-id]", document.documentElement)
       .exists("the page's color scheme stylesheet is swapped for the preview");
@@ -487,7 +575,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
 
     await click(".design-wizard__back");
     assert
-      .dom(".design-wizard__palette-row[data-mode='light']")
+      .dom(".design-wizard__palette-row")
       .exists("back returns to the colors step");
 
     await click(".design-wizard__close");
@@ -501,7 +589,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     step.isNotChecked();
   });
 
-  test("the design wizard activates the stylesheet for the mode of the picked palette", async function (assert) {
+  test("the design wizard activates the stylesheet for the picked color mode", async function (assert) {
     const darkLink = this.addSchemeLink(
       "dark-scheme",
       "data:text/css,design-wizard-dark",
@@ -516,9 +604,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     await visit("/");
     await withStep("select_theme", assert).clickAction();
     await click(".design-wizard__next");
-    await click(
-      ".design-wizard__palette-row[data-mode='dark'] [data-pair-key='default']"
-    );
+    await click(".design-wizard__palette-modes input[value='dark']");
 
     assert
       .dom(lightLink)
@@ -665,6 +751,10 @@ acceptance("Admin - Onboarding Banner - admin invites", function (needs) {
     );
     await click(".create-invite-with-roles-modal .save-invite");
     await click(".modal-close");
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
 
     step.isChecked();
   });

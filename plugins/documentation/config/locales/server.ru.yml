@@ -1,0 +1,16 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ru:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Тема"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Причина"
+  documentation:
+    all_topics: "Все темы"

@@ -56,12 +56,6 @@ zh_TW:
           <b>由 <a href="%{base_path}/admin/plugins/automation/automation/%{automation_id}">%{automation_name}</a> 規則觸發。</b>
         notify_author_pm:
           subject: "你的貼文已暫時移除以供審核"
-          body: |
-            嗨 @%{username}，
-
-            你在「%{topic_title}」中的貼文已暫時移除並放入審核佇列，等待版主查看。核准後，貼文將自動還原。
-
-            參考：%{post_url}
       llm_report:
         title: 定期使用 AI 產生報告
         description: "根據大型語言模型定期產生報告"
@@ -135,7 +129,6 @@ zh_TW:
     ai_admin_dashboard_highlights_category_scope: "選擇 AI 重點摘要可使用的分類。包含與排除選項使用 {{setting:ai_admin_dashboard_highlights_categories}}。私人訊息一律排除。"
     ai_admin_dashboard_highlights_categories: "當 AI 重點摘要的分類範圍設為<strong>包含</strong>或<strong>排除</strong>時所使用的分類。"
     ai_summarization_enabled: "啟用摘要功能"
-    ai_summarization_agent: "摘要功能使用的代理程式"
     ai_pm_summarization_allowed_groups: "允許在私人訊息中建立及查看摘要的群組。"
     ai_summary_gists_enabled: "自動為主題中的最新回覆產生簡短摘要"
     ai_summary_gists_agent: "用於產生簡短主題摘要的代理程式。摘要產生一律使用內建的 final-summary 工具；代理程式上設定的其他工具和結構化回應格式將被忽略。"
@@ -264,6 +257,14 @@ zh_TW:
           no_llm_configured: "代理程式「%{agent}」尚未設定 LLM。請選擇 LLM 模型，或設定代理程式／網站的預設 LLM。"
     tools:
       custom_name: "%{name}（自訂）"
+      catalog_names:
+        change_topic_category: "變更主題分類"
+        create_category: "建立分類"
+        create_tag: "建立標籤"
+        delete_category: "刪除分類"
+        edit_category: "更新分類"
+        list_categories: "列出分類"
+        list_tags: "列出標籤"
       presets:
         browse_web_jina:
           name: "瀏覽網頁（jina.ai）"
@@ -362,8 +363,6 @@ zh_TW:
           other: "說明不得超過 %{count} 個字元。"
     share_ai:
       read_more: "閱讀完整文字記錄"
-      onebox_title: "與 %{llm_name} 的 AI 對話"
-      formatted_excerpt: "與 %{llm_name} 的 AI 對話：\n%{excerpt}"
       title: "%{title} - AI 對話 - %{site_name}"
       errors:
         not_allowed: "不允許你分享此主題"
@@ -461,7 +460,6 @@ zh_TW:
         bot_user_unsupported: "內部功能正在使用此代理程式，因此不能為其設定機器人使用者"
         cannot_delete_system_agent: "無法刪除系統代理程式，請改為停用"
         cannot_edit_system_agent: "系統代理程式只能重新命名；你無法編輯工具或系統提示詞，請改為停用後建立副本"
-        cannot_have_duplicate_tools: "不能有重複的工具"
         native_tool_requires_forced_llm: "提供者原生工具需要啟用「強制使用預設 LLM」的預設 LLM"
         native_tool_unsupported_by_llm: "所選的預設 LLM 不支援其中一個已啟用的提供者原生工具"
         invalid_subagent_ids: "子代理程式 ID 必須是整數清單"
@@ -506,8 +504,7 @@ zh_TW:
         discourse_helper:
           name: "Discourse 助理"
           description: "專門協助處理 Discourse 相關工作的 AI 機器人"
-        discourse_admin_assistant:
-          name: "Discourse 管理員助理"
+        admin_assistant:
           description: "回答 Discourse 問題並協助管理員管理網站設定的 AI 機器人"
         web_artifact_creator:
           name: "網頁成品建立器"
@@ -699,6 +696,7 @@ zh_TW:
         edit_tag: "編輯標籤"
         create_category: "建立分類"
         edit_category: "編輯分類"
+        delete_category: "刪除分類"
         change_topic_category: "變更主題分類"
         set_topic_timer: "設定主題計時器"
         set_slow_mode: "設定慢速模式"
@@ -949,6 +947,15 @@ zh_TW:
           nothing_to_edit: "name、description、color 或 text_color 至少須提供一項。"
           no_reason: "編輯分類時必須提供原因。"
         success: "分類「%{name}」已成功更新。"
+      get_category:
+        errors:
+          not_found: "找不到分類。"
+      set_category_permissions:
+        errors:
+          not_found: "找不到分類。"
+      delete_category:
+        errors:
+          not_found: "找不到分類。"
       change_topic_category:
         errors:
           not_found: "未找到話題."
@@ -1050,6 +1057,8 @@ zh_TW:
           secret: "網站設定「%{setting_name}」包含密鑰，無法在此讀取。"
           themeable: "網站設定「%{setting_name}」需要佈景主題，無法在此讀取。"
     appearance_authoring:
+      component_on: "開"
+      component_off: "關"
       default_theme: "預設佈景主題"
       colors:
         light:

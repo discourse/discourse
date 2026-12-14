@@ -48,7 +48,12 @@ class ApplicationLayoutPreloader
       .banner_json_cache
       .defer_get_set("json_#{I18n.locale}") do
         topic = Topic.where(archetype: Archetype.banner).first
-        banner = topic.present? && !topic.category&.read_restricted? ? topic.banner(@guardian) : {}
+        banner =
+          if topic.present? && !topic.category_missing? && !topic.category&.read_restricted?
+            topic.banner(@guardian)
+          else
+            {}
+          end
         MultiJson.dump(banner)
       end
   end

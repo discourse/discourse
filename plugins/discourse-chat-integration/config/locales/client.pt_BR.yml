@@ -51,9 +51,6 @@ pt_BR:
         save: "Salvar Canal"
         cancel: "Cancelar"
         provider: "Provedor"
-        channel_validation:
-          ok: "Válido"
-          fail: "Formato inválido"
       edit_rule_modal:
         cancel: Cancelar
         provider: Provedor

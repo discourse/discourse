@@ -216,6 +216,13 @@ module("Unit | ui-kit | DReorderableList | MoveEngine", function (hooks) {
       { group }
     );
 
+    group.canMoveTo = () => false;
+    assert.strictEqual(
+      engine.commitCrossMove("source", "arrival", 2, "drag"),
+      null
+    );
+    assert.deepEqual(crossMoves, []);
+    group.canMoveTo = () => true;
     engine.commitCrossMove("source", "arrival", 2, "menu");
 
     const move = crossMoves.at(-1);

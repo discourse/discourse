@@ -113,6 +113,29 @@ module(
       );
     });
 
+    test("AI-generated code keeps its badge on both faces", async function (assert) {
+      const markdown = "```mermaid ai\nflowchart\n```";
+      const [editorClass] = await setupRichEditor(assert, markdown);
+      const { view } = editorClass;
+
+      assert
+        .dom(
+          ".composer-code-block-preview-node[data-code-ai='true'] > .ai-badge"
+        )
+        .exists("the rendered preview shows the AI badge");
+
+      await toggleSource(view);
+
+      assert
+        .dom("pre[data-code-ai='true'] > .ai-badge")
+        .exists("the source shows the same AI badge");
+      assert.strictEqual(
+        editorClass.value,
+        markdown,
+        "the fence marker is preserved"
+      );
+    });
+
     test("leaves unregistered languages untouched", async function (assert) {
       const [editorClass] = await setupRichEditor(
         assert,

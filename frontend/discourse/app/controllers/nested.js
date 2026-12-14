@@ -91,6 +91,10 @@ export default class NestedController extends Controller {
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   scrollAnchor = null;
 
+  // Measured/cloaked root heights from the previous visit for exact pre-cloaking on restore
+  /** @type {Record<number, number> | null} */
+  cachedRootHeights = null;
+
   quoteState = new QuoteState();
 
   // Flat registry of all rendered posts by post_number.
@@ -98,6 +102,7 @@ export default class NestedController extends Controller {
   // can find posts at any depth, not just those in the preloaded tree.
   postRegistry = new Map();
   #latestScrollAnchor = null;
+  #latestRootHeights = null;
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
@@ -314,6 +319,18 @@ export default class NestedController extends Controller {
   }
 
   @action
+  saveRootHeights(rootHeights) {
+    if (!this.topic || !rootHeights) {
+      return;
+    }
+
+    this.#latestRootHeights = {
+      cacheKey: this.#cacheKey(),
+      rootHeights,
+    };
+  }
+
+  @action
   clearScrollAnchor() {
     this.scrollAnchor = null;
   }
@@ -323,11 +340,12 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#latestScrollAnchor = scrollAnchor;
-    this.#saveScrollAnchorToSession(this.#cacheKey(), scrollAnchor);
+    const cacheKey = this.#cacheKey();
+    this.#latestScrollAnchor = { cacheKey, scrollAnchor };
+    this.#saveScrollAnchorToSession(cacheKey, scrollAnchor);
   }
 
-  saveToCache(scrollAnchor = this.#latestScrollAnchor) {
+  saveToCache(scrollAnchor = null) {
     if (!this.topic) {
       return;
     }
@@ -355,6 +373,15 @@ export default class NestedController extends Controller {
     };
 
     const cacheKey = this.#cacheKey();
+    // A loading spinner can hide the outgoing topic before the route saves it.
+    if (this.#latestScrollAnchor?.cacheKey === cacheKey) {
+      scrollAnchor ??= this.#latestScrollAnchor.scrollAnchor;
+    }
+
+    const rootHeights =
+      this.#latestRootHeights?.cacheKey === cacheKey
+        ? this.#latestRootHeights.rootHeights
+        : null;
 
     this.nestedViewCache.save(cacheKey, {
       formatVersion: NESTED_VIEW_CACHE_FORMAT_VERSION,
@@ -364,6 +391,7 @@ export default class NestedController extends Controller {
         this.fetchedChildrenCache
       ),
       scrollAnchor,
+      rootHeights,
     });
 
     if (scrollAnchor) {
@@ -800,7 +828,10 @@ export default class NestedController extends Controller {
       topicId != null &&
       String(post.topic?.id) === String(topicId)
     ) {
-      this.topic?.postStream?.storePost(post);
+      const postStream = this.topic?.postStream;
+      if (postStream && !postStream.findLoadedPost(post.id)) {
+        postStream.storePost(post);
+      }
       this.postRegistry.set(post.post_number, post);
     }
   }

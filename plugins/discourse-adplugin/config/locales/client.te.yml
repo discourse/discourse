@@ -21,3 +21,7 @@ te:
           edit: "సవరించండి"
           tabs:
             settings: "అమరికలు"
+        dfp_settings:
+          category: "వర్గం"
+          not_set: "సెట్ చేయబడలేదు"
+          save: "సేవ్ చేయండి"

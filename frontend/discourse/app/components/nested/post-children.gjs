@@ -224,6 +224,9 @@ export default class NestedPostChildren extends Component {
         : cached.hasMore;
       this.loaded = true;
       this._fetchedFromServer = cached.fetchedFromServer;
+      if (this.args.precloakOnMount && this.childNodes.length > 0) {
+        this.args.precloakNodes?.(this.childNodes, this.childDepth);
+      }
       return;
     }
 
@@ -231,6 +234,9 @@ export default class NestedPostChildren extends Component {
       this.childNodes = this.args.preloadedChildren;
       this.loaded = true;
       this.hasMore = this.expectedCount > this.childNodes.length;
+      if (this.args.precloakOnMount) {
+        this.args.precloakNodes?.(this.childNodes, this.childDepth);
+      }
     } else if (this.args.directReplyCount > 0) {
       this.loadChildren();
     }
@@ -287,6 +293,7 @@ export default class NestedPostChildren extends Component {
   <template>
     <div
       class="nested-post-children"
+      hidden={{@hidden}}
       {{didUpdate this.hydrateFromArgs @topic.id @parentPostNumber @sort}}
     >
       <DConditionalLoadingSpinner @condition={{this.loading}}>
@@ -304,6 +311,7 @@ export default class NestedPostChildren extends Component {
             @expansionState={{@expansionState}}
             @fetchedChildrenCache={{@fetchedChildrenCache}}
             @focusPost={{@focusPost}}
+            @getCloakingData={{@getCloakingData}}
             @grantBadge={{@grantBadge}}
             @highlightParentLine={{@highlightParentLine}}
             @lockPost={{@lockPost}}
@@ -313,6 +321,7 @@ export default class NestedPostChildren extends Component {
             @permanentlyDeletePost={{@permanentlyDeletePost}}
             @post={{node.post}}
             @postSelected={{@postSelected}}
+            @precloakNodes={{@precloakNodes}}
             @rebakePost={{@rebakePost}}
             @recoverPost={{@recoverPost}}
             @registerPost={{@registerPost}}

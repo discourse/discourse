@@ -19,7 +19,9 @@ TEXT
 
   around { |example| allow_missing_translations(&example) }
 
-  after { DiscoursePluginRegistry.reset! }
+  after do |example|
+    DiscoursePluginRegistry.reset! unless example.metadata[:isolated_stat_registry]
+  end
 
   describe "#register_first_admin_bootstrap" do
     it "filters callbacks by whether their plugin is currently enabled" do
@@ -175,6 +177,7 @@ TEXT
         # grouped under their stat type rather than being flat top-level keys
         :onboarding,
         :category_types,
+        :mcp,
       )
     end
 
@@ -1154,10 +1157,10 @@ TEXT
     end
   end
 
-  describe "#register_stat" do
+  describe "#register_stat", isolated_stat_registry: true do
     let(:plugin) { Plugin::Instance.new }
 
-    after { DiscoursePluginRegistry.reset! }
+    before { DiscoursePluginRegistry.stubs(:_raw_stats).returns([]) }
 
     it "registers an about stat group correctly" do
       stats = { :last_day => 1, "7_days" => 10, "30_days" => 100, :count => 1000 }

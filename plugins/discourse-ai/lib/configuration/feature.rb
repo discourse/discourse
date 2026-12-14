@@ -17,6 +17,12 @@ module DiscourseAi
               DiscourseAi::Configuration::Module::SUMMARIZATION,
             ),
             new(
+              "chat_summaries",
+              "ai_chat_summarization_agent",
+              DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
+              DiscourseAi::Configuration::Module::SUMMARIZATION,
+            ),
+            new(
               "gists",
               "ai_summary_gists_agent",
               DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
@@ -67,25 +73,30 @@ module DiscourseAi
           ]
         end
 
-        def inference_features
-          feature_cache[:inference] ||= [
+        def concepts_features
+          feature_cache[:concepts] ||= [
             new(
               "generate_concepts",
               "inferred_concepts_generate_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
             ),
             new(
               "match_concepts",
               "inferred_concepts_match_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
+              metadata_lookup: -> do
+                decision_model_metadata(
+                  DiscourseAi::InferredConcepts::DecisionMatcher.decision_model,
+                )
+              end,
             ),
             new(
               "deduplicate_concepts",
               "inferred_concepts_deduplicate_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
             ),
           ]
         end
@@ -167,6 +178,13 @@ module DiscourseAi
               enabled_by_setting: "ai_helper_automatic_chat_thread_title",
             ),
           ]
+        end
+
+        def can_enable_setting?(name)
+          SiteSetting.type_supervisor.to_db_value(name.to_sym, true)
+          true
+        rescue Discourse::InvalidParameters
+          false
         end
 
         def bot_features
@@ -311,7 +329,7 @@ module DiscourseAi
         def chatbot_agents_metadata
           agents =
             AiAgent
-              .where(enabled: true)
+              .where("enabled OR external_bot")
               .where.not(id: SiteSetting.ai_image_caption_agent.to_i)
               .order(:name)
               .select(&:supports_bot_user?)
@@ -325,7 +343,8 @@ module DiscourseAi
             {
               id: agent.id,
               name: agent.name,
-              chatbot: chatbot_ids.include?(agent.id),
+              external_bot: agent.external_bot?,
+              chatbot: agent.external_bot? ? agent.enabled? : chatbot_ids.include?(agent.id),
               personal_messages: agent.allow_personal_messages,
               topic_mentions: agent.allow_topic_mentions,
               chat_direct_messages: agent.allow_chat_direct_messages,
@@ -492,7 +511,7 @@ module DiscourseAi
             summarization_features,
             search_features,
             discord_features,
-            inference_features,
+            concepts_features,
             ai_helper_features,
             image_caption_features,
             translation_features,

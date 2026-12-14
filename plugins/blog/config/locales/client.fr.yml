@@ -17,6 +17,15 @@ fr:
         desktop: Ordinateur
         mobile: Mobile
         save: Enregistrer
+        about_tab: À propos
+        blog_slug: Identifiant
+        settings_tab: Paramètres
+        theme_tab: Thème
+        column_name: Nom
+        column_category: Catégorie
+        column_status: Statut
+        needs_attention: Nécessite une attention particulière
+        select_theme: Sélectionner un thème
         path_formats:
           custom: Personnalisé
         back_to_themes: Retour aux thèmes
@@ -41,6 +50,7 @@ fr:
           title: titre
           body: corps
           tags: étiquettes
+        settings_button: Paramètres
       review:
         create: Créer un lien
         copy: Copie
@@ -63,5 +73,7 @@ fr:
       drafts: Brouillons
       pages: Pages
       preview: Aperçu
+      article_settings:
+        kind_page: Page
       unpublish: Annuler la publication
       appearance_link: Apparence

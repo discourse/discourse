@@ -74,7 +74,7 @@ describe Chat::Notifier do
       end
 
       it "uses the user's locale for the mention warning" do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         user_1.update!(locale: "pt_BR")
         channel.update!(allow_channel_wide_mentions: false)
         msg = build_cooked_msg(mention, user_1)
@@ -305,6 +305,23 @@ describe Chat::Notifier do
         expect(to_notify[:direct_mentions]).to contain_exactly(user_2.id)
       end
 
+      it "counts repeated mentions of a user once toward the 'max_mentions_per_chat_message' setting" do
+        SiteSetting.max_mentions_per_chat_message = 2
+        user_3 = Fabricate(:user)
+        @chat_group.add(user_3)
+        Fabricate(:user_chat_channel_membership, chat_channel: channel, user: user_3)
+
+        msg =
+          build_cooked_msg(
+            "Hello @#{user_2.username}, @#{user_2.username} and @#{user_3.username}",
+            user_1,
+          )
+
+        to_notify = described_class.new(msg, msg.created_at).notify_new
+
+        expect(to_notify[:direct_mentions]).to contain_exactly(user_2.id, user_3.id)
+      end
+
       describe "users ignoring or muting the user creating the message" do
         it "does not publish new mentions to these users" do
           Fabricate(:muted_user, user: user_2, muted_user: user_1)
@@ -461,7 +478,7 @@ describe Chat::Notifier do
       end
 
       it "respects user locale on notice about users who are not allowed to use chat" do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         user_1.update!(locale: "pt_BR")
         msg = build_cooked_msg("Hello @#{user_3.username}", user_1)
 
@@ -818,7 +835,7 @@ describe Chat::Notifier do
       end
 
       it "respects user locale on notice about group disallowing mentions" do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         user_1.update!(locale: "pt_BR")
         group.update!(mentionable_level: Group::ALIAS_LEVELS[:only_admins])
         msg = build_cooked_msg("Hello @#{group.name}", user_1)
@@ -1029,7 +1046,7 @@ describe Chat::Notifier do
     end
 
     it "translates the action title using the user's locale" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user.update!(locale: "fr")
       TranslationOverride.upsert!(
         "fr",

@@ -17,6 +17,14 @@ pt_BR:
         desktop: Desktop
         mobile: Dispositivos móveis
         save: Salvar
+        about_tab: Sobre
+        blog_slug: Slug
+        settings_tab: Definições
+        theme_tab: Tema
+        column_name: Nome
+        column_category: Categoria
+        column_status: Status
+        select_theme: Selecionar tema
         path_formats:
           custom: Personalizadas
         back_to_themes: Voltar para os temas
@@ -41,6 +49,7 @@ pt_BR:
           title: título
           body: corpo
           tags: tags
+        settings_button: Definições
       review:
         create: Criar link
         copy: Copiar
@@ -63,5 +72,7 @@ pt_BR:
       drafts: Rascunhos
       pages: Páginas
       preview: Pré-visualizar
+      article_settings:
+        kind_page: Página
       unpublish: Cancelar postagem
       appearance_link: Aparência

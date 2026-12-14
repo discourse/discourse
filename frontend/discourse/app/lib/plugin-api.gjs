@@ -59,10 +59,15 @@ import classPrepend, {
   withPrependsRolledBack,
 } from "discourse/lib/class-prepend";
 import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+} from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
 import { addImageWrapperButton } from "discourse/lib/composer/image-controls";
 import { registerRichEditorExtension } from "discourse/lib/composer/rich-editor-extensions";
+import { registerComposerPickerTab } from "discourse/lib/composer-picker";
 import {
   _INTERNAL_SOURCE_KEY,
   CORE_SOURCE,
@@ -76,6 +81,7 @@ import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifi
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { isDevelopment, isTesting } from "discourse/lib/environment";
+import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
 import { makeArray } from "discourse/lib/helpers";
@@ -84,6 +90,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
   defineModelMethod,
@@ -111,6 +118,7 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { addSectionLink as addCustomCommunitySectionLink } from "discourse/lib/sidebar/custom-community-section-links";
@@ -366,6 +374,8 @@ class _PluginApi {
       }
     }
 
+    deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
+
     return klass;
   }
 
@@ -399,6 +409,12 @@ class _PluginApi {
         klass.class.reopenClass(changes);
       });
     }
+
+    deprecateRetiredSelectKitModifyClass(
+      klass,
+      resolverName,
+      "modifyClassStatic"
+    );
 
     return klass;
   }
@@ -689,6 +705,13 @@ class _PluginApi {
     this.container
       .lookup("service:keyboard-shortcuts")
       .addShortcut(shortcut, callback, opts);
+  }
+
+  /**
+   * See KeyboardShortcuts.addShortcutHelp documentation.
+   **/
+  addKeyboardShortcutHelp(help) {
+    this.container.lookup("service:keyboard-shortcuts").addShortcutHelp(help);
   }
 
   /**
@@ -1474,6 +1497,28 @@ class _PluginApi {
    **/
   registerTopicFooterButton(buttonOptions) {
     registerTopicFooterButton(buttonOptions);
+  }
+
+  /**
+   * Register a tab in the composer picker (the tabbed emoji/GIF popover used
+   * by the post and chat composers). Use this to add media tabs such as
+   * stickers or animated images alongside the built-in emoji and GIF tabs.
+   *
+   * ```javascript
+   * api.registerComposerPickerTab({
+   *   id: "stickers",
+   *   icon: "sticker",
+   *   title: "my_plugin.stickers.tab",
+   *   // Panel receives @onSelect, @close, @context, @term. Call @onSelect(value)
+   *   // when the user picks something; the host inserts/sends it like the GIF tab.
+   *   component: MyStickerPanel,
+   *   priority: 80,
+   *   enabled: ({ siteSettings }) => siteSettings.my_plugin_stickers_enabled,
+   * });
+   * ```
+   **/
+  registerComposerPickerTab(tab) {
+    registerComposerPickerTab(tab);
   }
 
   /**
@@ -2896,6 +2941,18 @@ class _PluginApi {
   }
 
   /**
+   * Declares an experimental mobile footer tab for the admin picker. Call
+   * before checking user permissions so admins can configure tabs they
+   * cannot personally access. The key must match the runtime sidebar panel.
+   *
+   * @param {{key: string, label: string, primary?: boolean}} tab The stable
+   * panel key, translation key, and whether it appears before other add-ons.
+   */
+  registerMobileFooterTab(tab) {
+    registerMobileFooterTab(tab);
+  }
+
+  /**
    * EXPERIMENTAL. Do not use.
    * Support for adding links to specific admin sidebar sections.
    *
@@ -3884,6 +3941,35 @@ class _PluginApi {
     _registerConditionType(ConditionClass, this.source);
   }
 
+  /**
+   * Register an async value suggester for a custom filter option type used on
+   * the `/filter` page.
+   *
+   * @param {string} type - Matches the `type` field on a filter option entry.
+   * @param {Function} callback - Async function returning `{ term, description?, quote? }[]`.
+   */
+  registerFilterTypeSuggester(type, callback) {
+    registerFilterTypeSuggester(type, callback);
+  }
+
+  /**
+   * Registers a provider that supplies items to the Command Center.
+   *
+   * @param {object} provider
+   */
+  registerCommandCenterProvider(provider) {
+    registerCommandCenterProvider(provider);
+  }
+
+  /**
+   * Registers a single command action for the Command Center.
+   *
+   * @param {object} action
+   */
+  registerCommandCenterAction(action) {
+    registerCommandCenterAction(action);
+  }
+
   // The module may not have been evaluated yet, and registers itself when it is.
   #deferModification(resolverName, retry) {
     deferClassModification(
@@ -3929,7 +4015,20 @@ class _PluginApi {
       return;
     }
 
-    return this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
+    }
+
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

@@ -24,9 +24,6 @@ const INDENT = "  ";
 
 const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
 
-// cached hljs instance with custom plugins/languages
-let hljs;
-
 // positions of previewable blocks pinned to their code face
 const sourceModeKey = new PluginKey("code-block-source-mode");
 
@@ -171,6 +168,22 @@ function isAiGenerated(params) {
   return getCodeFenceInfo(params)?.attributes.ai === "true";
 }
 
+function syncAiBadge(dom, params, badge) {
+  if (isAiGenerated(params)) {
+    if (!badge) {
+      dom.setAttribute("data-code-ai", "true");
+      badge = createAiBadge();
+      dom.prepend(badge);
+    }
+    return badge;
+  }
+
+  if (badge) {
+    dom.removeAttribute("data-code-ai");
+    badge.remove();
+  }
+}
+
 function selectedCodeLines(state) {
   const { selection } = state;
   if (
@@ -266,7 +279,7 @@ class CodeBlockWithLangSelectorNodeView {
     this.view.dispatch(tr);
   };
 
-  constructor(node, view, getPos) {
+  constructor(node, view, getPos, highlightJsPath) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
@@ -278,8 +291,13 @@ class CodeBlockWithLangSelectorNodeView {
     this.dom = pre;
     this.contentDOM = code;
 
-    this.#renderAiLabel();
-    this.#appendSelect();
+    this.#aiBadge = syncAiBadge(this.dom, node.attrs.params, this.#aiBadge);
+    // Plain code may not get a node view update when highlighting loads.
+    ensureHighlightJs(highlightJsPath).then((hljs) => {
+      if (this.getPos() !== undefined) {
+        this.#appendSelect(hljs);
+      }
+    });
     registerPreviewNodeView(pre, this);
   }
 
@@ -306,10 +324,9 @@ class CodeBlockWithLangSelectorNodeView {
     const markupChanged = !this.node.sameMarkup(node);
     this.node = node;
     if (markupChanged) {
-      this.#renderAiLabel();
+      this.#aiBadge = syncAiBadge(this.dom, node.attrs.params, this.#aiBadge);
       this.#updateLanguage();
     }
-    this.#appendSelect();
     return true;
   }
 
@@ -317,22 +334,14 @@ class CodeBlockWithLangSelectorNodeView {
     this.#select?.removeEventListener("change", this.#changeLanguage);
   }
 
-  // anything mounted into this dom from outside (the language select today;
-  // any portaled UI tomorrow) must not be read back into the document — the
-  // editor would loop redraw against remount until it hangs
   ignoreMutation(mutation) {
-    if (mutation.type === "selection") {
-      return false;
-    }
-
-    return !this.contentDOM.contains(mutation.target);
+    return (
+      mutation.type !== "selection" &&
+      !this.contentDOM.contains(mutation.target)
+    );
   }
 
-  #appendSelect() {
-    if (!hljs || this.#select) {
-      return;
-    }
-
+  #appendSelect(hljs) {
     const select = document.createElement("select");
     select.contentEditable = false;
     select.addEventListener("change", this.#changeLanguage);
@@ -358,27 +367,15 @@ class CodeBlockWithLangSelectorNodeView {
     this.dom.appendChild(select);
   }
 
-  #renderAiLabel() {
-    if (isAiGenerated(this.node.attrs.params)) {
-      this.dom.setAttribute("data-code-ai", "true");
-      if (!this.#aiBadge) {
-        this.#aiBadge = createAiBadge();
-        this.dom.prepend(this.#aiBadge);
-      }
-    } else if (this.#aiBadge) {
-      this.dom.removeAttribute("data-code-ai");
-      this.#aiBadge.remove();
-      this.#aiBadge = undefined;
-    }
-  }
-
   #updateLanguage() {
     if (!this.#select) {
       return;
     }
 
     const { params } = this.node.attrs;
-    const language = paramsLanguage(params) ?? "";
+    const language = previewComponentForParams(params)
+      ? paramsLanguage(params)
+      : (getCodeFenceInfo(params)?.tag ?? params);
     this.#select.firstChild.textContent = "";
     this.#select.value = language;
     if (this.#select.selectedIndex === -1) {
@@ -393,6 +390,8 @@ class CodeBlockWithLangSelectorNodeView {
 // content and treats it as opaque. Clicks, the Backspace/Delete and arrow
 // boundaries, and text-selection containment are all rebuilt around that.
 class CodeBlockPreviewNodeView extends GlimmerNodeView {
+  #aiBadge;
+
   constructor(node, view, getPos, pluginParams, preview) {
     super({
       node,
@@ -407,6 +406,7 @@ class CodeBlockPreviewNodeView extends GlimmerNodeView {
         onToggle: toggleCodeBlockSource,
       },
     });
+    this.#aiBadge = syncAiBadge(this.dom, node.attrs.params);
   }
 
   update(node) {
@@ -421,11 +421,14 @@ class CodeBlockPreviewNodeView extends GlimmerNodeView {
       return false;
     }
 
+    this.#aiBadge = syncAiBadge(this.dom, node.attrs.params, this.#aiBadge);
     return super.update(node);
   }
 }
 
 function codeBlockNodeView(pluginParams) {
+  const { session } = pluginParams.getContext();
+
   return (node, view, getPos) => {
     const preview = codeBlockPreviewComponent(node);
     const pos = getPos();
@@ -442,7 +445,12 @@ function codeBlockNodeView(pluginParams) {
       );
     }
 
-    return new CodeBlockWithLangSelectorNodeView(node, view, getPos);
+    return new CodeBlockWithLangSelectorNodeView(
+      node,
+      view,
+      getPos,
+      session.highlightJsPath
+    );
   };
 }
 
@@ -837,9 +845,11 @@ function convertCodeBlockToParagraphs(schema) {
       const endPos = editorState.selection.$from.end() + 1;
 
       // Create paragraph nodes
-      const paragraphNodes = paragraphs.map((text) =>
-        schema.nodes.paragraph.create(null, schema.text(text))
-      );
+      const paragraphNodes = paragraphs.length
+        ? paragraphs.map((text) =>
+            schema.nodes.paragraph.create(null, schema.text(text))
+          )
+        : [schema.nodes.paragraph.create()];
 
       const tr = editorState.tr.replaceWith(startPos, endPos, paragraphNodes);
 
@@ -926,7 +936,12 @@ function convertSelectionToCodeBlock(schema) {
     const { from, to } = editorState.selection;
     // Extract plain text with proper block separators
     const textContent =
-      editorState.doc.textBetween(from, to, "\n\n", "\n") || "code";
+      editorState.doc.textBetween(
+        from,
+        to,
+        "\n\n",
+        (node) => node.type.spec.leafText?.(node) ?? "\n"
+      ) || "code";
 
     const codeBlock = schema.nodes.code_block.create(
       {},
@@ -949,6 +964,7 @@ function convertSelectionToCodeBlock(schema) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownItRules: ["fence"],
   nodeSpec: {
     code_block: {
       createGapCursor: true,
@@ -1013,8 +1029,15 @@ const extension = {
           return command(state, dispatch);
         }
 
-        // Case 3: Selection spans multiple blocks OR covers entire block content
-        if (isBlockLevelSelection(selection)) {
+        // Case 3: Block selection or a selection containing a line break
+        if (
+          isBlockLevelSelection(selection) ||
+          state.doc
+            .textBetween(selection.from, selection.to, "\n", (node) =>
+              node.type === schema.nodes.hard_break ? "\n" : ""
+            )
+            .includes("\n")
+        ) {
           return convertSelectionToCodeBlock(schema)(state, dispatch);
         }
 
@@ -1045,7 +1068,7 @@ const extension = {
           : default_code_lang;
 
       return highlightPlugin(
-        (hljs = await ensureHighlightJs(session.highlightJsPath)),
+        await ensureHighlightJs(session.highlightJsPath),
         ["code_block", "html_block", "preview_source"],
         (node) =>
           node.type.name === "code_block"

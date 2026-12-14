@@ -10,6 +10,10 @@
     display: inline-block;
     min-width: 7em;
     text-align: center;
+
+    @include viewport.until(md) {
+      min-width: 0;
+    }
   }
 
   #revision {
@@ -344,5 +348,9 @@
     .--current {
       opacity: 0.5;
     }
+  }
+
+  .reply-to-changes .d-icon-reply {
+    transform: scaleX(-1);
   }
 }

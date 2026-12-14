@@ -11,7 +11,6 @@ describe DiscourseDataExplorer::Tools::FindQueries do
   before do
     SiteSetting.discourse_ai_enabled = true
     SiteSetting.data_explorer_enabled = true
-    SiteSetting.ai_bot_enabled = true
   end
 
   def invoke_with(user:, search: "warehouse unicorn", limit: nil)

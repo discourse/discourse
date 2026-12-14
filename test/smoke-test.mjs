@@ -125,8 +125,16 @@ await exec("go to categories page", () => {
   return page.goto(new URL("categories", url).href);
 });
 
+// Sites created before the default changed to boxes keep their old page
+// style, so accept whichever layout the site is configured with.
 await exec("can see categories on the page", () => {
-  return page.waitForSelector(".category-list");
+  return page.waitForSelector(
+    ".category-boxes, .category-boxes-with-topics, .category-list"
+  );
+});
+
+await exec("go to latest page", () => {
+  return page.goto(new URL("latest", url).href);
 });
 
 await exec("navigate to 1st topic", () => {

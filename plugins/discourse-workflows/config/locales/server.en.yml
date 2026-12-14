@@ -27,6 +27,7 @@ en:
       generation_failed: "The workflow could not be generated and validated. Please try again or refine your request."
       clarification_required: "More information is needed before the workflow can be generated."
       creation_failed: "The workflow could not be saved. No workflow was created."
+      unavailable_prompt: "Workflow creation is not available in this conversation. Reason: %{reason} When an administrator asks you to create a workflow, tell them this reason. Do not only say that you lack a tool or send them to the workflow editor without explaining why."
       availability:
         available: "Workflow creation is available. Saving requires explicit approval."
         restricted: "Workflow creation is unavailable on this site."

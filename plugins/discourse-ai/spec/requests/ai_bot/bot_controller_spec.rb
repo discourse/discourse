@@ -874,6 +874,35 @@ RSpec.describe DiscourseAi::AiBot::BotController do
     end
   end
 
+  describe "#check_access" do
+    fab!(:bot_user) { Fabricate(:bot, interactive_bot: true) }
+    fab!(:outsider, :user)
+    fab!(:group)
+    fab!(:agent) do
+      Fabricate(:ai_agent, external_bot: true, user: bot_user, allowed_group_ids: [group.id])
+    end
+
+    before do
+      SiteSetting.ai_bot_enabled = true
+      group.add(user)
+    end
+
+    it "reports whether a user is in the agent's allowed groups" do
+      sign_in(bot_user)
+
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: user.username }
+      expect(response.parsed_body).to eq("allowed" => true)
+
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: outsider.username }
+      expect(response.parsed_body).to eq("allowed" => false)
+    end
+
+    it "is only available to external bots" do
+      get "/discourse-ai/ai-bot/check-access.json", params: { username: user.username }
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#show_bot_username" do
     it "returns gone because models are no longer PM recipients" do
       get "/discourse-ai/ai-bot/bot-username", params: { username: "gpt-3.5-turbo" }

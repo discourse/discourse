@@ -10,6 +10,7 @@ tr_TR:
       title: "Politika"
       accepted_tooltip: "Bu politikayı kabul eden kullanıcılar"
       not_accepted_tooltip: "Bu politikayı kabul etmeyen kullanıcılar"
+      accepted_count: "Kabul Edilenler: %{count}"
       accept_policy: "Politikayı Kabul Et"
       revoke_policy: "İptal Politikası"
       edit_reason: "Politika ayarları değiştirildi"

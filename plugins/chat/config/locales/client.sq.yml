@@ -10,6 +10,15 @@ sq:
       site_settings:
         categories:
           chat: Biseda
+        sections:
+          chat_general: "Karakteristika të përgjithshme"
+        units:
+          messages:
+            one: "mesazhi"
+            other: "mesazhet"
+        chat_archive_destination_topic_status:
+          open: "Fillo"
+          closed: "Mbyllur"
   js:
     admin:
       site_settings:

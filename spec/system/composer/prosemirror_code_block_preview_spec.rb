@@ -67,12 +67,12 @@ describe "Composer - ProseMirror - code block previews" do
     over_x, over_y = center_of(".test-code-block-preview")
     to_x, to_y = center_of("p", text: "after")
 
-    page.driver.with_playwright_page do |pw_page|
-      pw_page.mouse.move(from_x, from_y)
-      pw_page.mouse.down
-      pw_page.mouse.move(over_x, over_y, steps: 5)
-      pw_page.mouse.move(to_x, to_y, steps: 5)
-      pw_page.mouse.up
+    page.driver.with_browser_page do |browser_page|
+      browser_page.mouse.move(from_x, from_y)
+      browser_page.mouse.down
+      browser_page.mouse.move(over_x, over_y, steps: 5)
+      browser_page.mouse.move(to_x, to_y, steps: 5)
+      browser_page.mouse.up
     end
 
     composer.type_content("REPLACED")

@@ -128,6 +128,39 @@ RSpec.describe Live::RoomMembershipsController do
       expect(response.status).to eq(200)
     end
 
+    it "does not resolve a member from their primary email" do
+      sign_in(room_owner)
+
+      post "/live/rooms/#{room.id}/memberships.json", params: { username: invitee.email }
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include(invitee.username)
+      expect(room.room_memberships.exists?(user_id: invitee.id)).to eq(false)
+    end
+
+    it "does not resolve a member from their secondary email" do
+      secondary_email = Fabricate(:secondary_email, user: invitee)
+      sign_in(room_owner)
+
+      post "/live/rooms/#{room.id}/memberships.json",
+           params: {
+             username: secondary_email.email,
+             role: "speaker",
+             session_only: true,
+           }
+
+      expect(response.status).to eq(404)
+      expect(Live::ParticipantTracker.session_speaker?(room.id, invitee.id)).to eq(false)
+    end
+
+    it "returns 404 for an unknown username" do
+      sign_in(room_owner)
+
+      post "/live/rooms/#{room.id}/memberships.json", params: { username: "no_such_member" }
+
+      expect(response.status).to eq(404)
+    end
+
     it "clears a present listener's raised hand when granting them the speaker role" do
       room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
       Live::ParticipantTracker.add(room.id, member.id)
@@ -312,6 +345,21 @@ RSpec.describe Live::RoomMembershipsController do
       expect(response.status).to eq(204)
       expect(remove_stub).to have_been_requested.once
       expect(update_stub).not_to have_been_requested
+    end
+
+    it "evicts a removed member from the SFU after the transport pin expired" do
+      Live::ParticipantTracker.remove(room.id, member.id)
+      Live::ParticipantTracker.clear_transport_pin(room.id)
+      remove_stub =
+        stub_request(
+          :post,
+          "https://livekit.example.com/twirp/livekit.RoomService/RemoveParticipant",
+        ).with(body: { identity: member.id.to_s, room: Live::Livekit.room_name(room) }.to_json)
+
+      delete "/live/rooms/#{room.id}/memberships/#{participant_membership.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(remove_stub).to have_been_requested.once
     end
 
     it "revokes publishing on the SFU when a present speaker's public room membership is removed" do

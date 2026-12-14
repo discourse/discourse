@@ -2,7 +2,14 @@
 
 RSpec.describe JsonApiKit::Record do
   subject(:record) do
-    described_class.new(row, resource.fields(guardian:), type: "topics", namespace:, relationships:)
+    described_class.new(
+      row,
+      resource.fields(guardian:),
+      type: "topics",
+      namespace:,
+      addressable:,
+      relationships:,
+    )
   end
 
   fab!(:author, :user)
@@ -33,6 +40,7 @@ RSpec.describe JsonApiKit::Record do
   end
   let(:relationships) { {} }
   let(:namespace) { nil }
+  let(:addressable) { true }
   let(:title) { JsonApiKit::Name::Field.new(value: "title", type: "topics") }
 
   describe "#attributes" do
@@ -58,6 +66,20 @@ RSpec.describe JsonApiKit::Record do
       let(:namespace) { "data-explorer" }
 
       it { is_expected.to eq("data-explorer") }
+    end
+  end
+
+  describe "#addressable?" do
+    context "when addressable is not overridden" do
+      subject(:record) { described_class.new(row, resource.fields(guardian:), type: "topics") }
+
+      it { is_expected.to be_addressable }
+    end
+
+    context "when the record is not addressable" do
+      let(:addressable) { false }
+
+      it { is_expected.not_to be_addressable }
     end
   end
 
@@ -119,6 +141,14 @@ RSpec.describe JsonApiKit::Record do
 
       it "keeps it" do
         expect(merged.namespace).to eq("data-explorer")
+      end
+    end
+
+    context "when the record is not addressable" do
+      let(:addressable) { false }
+
+      it "keeps the record not addressable" do
+        expect(merged).not_to be_addressable
       end
     end
   end

@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import CompareGroups from "discourse/admin/components/modal/compare-groups";

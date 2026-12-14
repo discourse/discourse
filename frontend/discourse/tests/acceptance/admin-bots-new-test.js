@@ -104,6 +104,10 @@ acceptance("Admin - New bot", function (needs) {
         );
       });
 
+      server.get(`${prefix}/admin/users/-200.json`, () =>
+        helper.response({ ...createdUser, active: true })
+      );
+
       server.post(`${prefix}/admin/users/bots.json`, (request) => {
         const payload = JSON.parse(request.requestBody);
         payloads.push(payload);
@@ -120,6 +124,7 @@ acceptance("Admin - New bot", function (needs) {
           ...(payload.key && {
             key: {
               key: "generated-secret-key",
+              scope_mode: payload.key.scope_mode,
               description: payload.bot.username,
             },
           }),
@@ -237,8 +242,8 @@ acceptance("Admin - New bot", function (needs) {
     assert
       .dom(`${FORM} [data-name]`)
       .exists(
-        { count: 4 },
-        "only name, username, trust level and the API key toggle are editable"
+        { count: 5 },
+        "name, username, trust level, interactivity and the API key toggle are editable"
       );
   });
 
@@ -260,6 +265,7 @@ acceptance("Admin - New bot", function (needs) {
             name: "Release helper",
             username: "release_helper",
             trust_level: 2,
+            interactive_bot: false,
           },
         },
       ],
@@ -267,24 +273,39 @@ acceptance("Admin - New bot", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots?order=created",
-      "success returns to newest-first Bots"
+      "/admin/users/-200/release_helper",
+      "success opens the new bot’s admin page"
     );
-    assert
-      .dom(".directory-table__cell.username")
-      .includesText("release_helper", "the new bot is visible in the list");
     assert.true(successToast.calledOnce, "creation shows one success toast");
     assert.strictEqual(
       successToast.firstCall.args[0].data.message,
       i18n("admin.users.bots.created", { username: "release_helper" }),
       "the success toast identifies the created bot"
     );
+    await visit("/admin/users/list/bots");
     assert
       .dom(".admin-users-list__source-values")
       .hasText(
         currentUser().username,
         "a manual bot identifies its creator in Source"
       );
+  });
+
+  test("interactivity is an opt-in checkbox submitted as a boolean", async function (assert) {
+    await visit("/admin/users/bots/new");
+    const form = formKit(FORM);
+
+    assert
+      .dom(`${FORM} [data-name="interactive_bot"] input`)
+      .hasAttribute("type", "checkbox", "uses a checkbox");
+    assert
+      .dom(`${FORM} [data-name="interactive_bot"] input`)
+      .isNotChecked("bots are non-interactive by default");
+    await form.field("username").fillIn("interactive_helper");
+    await form.field("interactive_bot").toggle();
+    await form.submit();
+
+    assert.true(payloads[0].bot.interactive_bot, "submits a boolean opt-in");
   });
 
   test("plugins can add values to the bot payload", async function (assert) {
@@ -385,11 +406,25 @@ acceptance("Admin - New bot", function (needs) {
     assert
       .dom(".generated-api-key")
       .hasText("generated-secret-key", "the new key is shown");
+    assert
+      .dom(".generated-api-key__details")
+      .includesText(
+        i18n("admin.api.scopes.read_only"),
+        "the scope mode is shown"
+      );
     assert.strictEqual(
       currentURL(),
       "/admin/users/bots/new",
       "the key stays on screen until dismissed"
     );
+
+    assert
+      .dom(".generated-api-key-container a.btn-primary")
+      .hasAttribute(
+        "href",
+        `/admin/users/-200/${payloads[0].bot.username}`,
+        "the handoff points to the new bot without leaving the key screen"
+      );
 
     await click(".admin-bot-form__back");
 
@@ -426,7 +461,16 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.deepEqual(
       payloads,
-      [{ bot: { name: "", username: "custom_bot", trust_level: 0 } }],
+      [
+        {
+          bot: {
+            name: "",
+            username: "custom_bot",
+            trust_level: 0,
+            interactive_bot: false,
+          },
+        },
+      ],
       "the explicit trust level is sent without extra fields"
     );
   });
@@ -526,8 +570,8 @@ acceptance("Admin - New bot", function (needs) {
     assert.strictEqual(payloads.length, 2, "the corrected form can be retried");
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots?order=created",
-      "the retry succeeds"
+      "/admin/users/-200/available_bot",
+      "the retry opens the created bot"
     );
   });
 
@@ -588,7 +632,9 @@ acceptance("Admin - New bot", function (needs) {
         );
       const form = formKit(FORM);
       await form.field("username").fillIn("visible_bot");
+      await form.field("generate_api_key").toggle();
       await form.submit();
+      await click(".admin-bot-form__back");
 
       assert.strictEqual(
         currentURL(),
@@ -625,6 +671,11 @@ acceptance("Admin - New bot", function (needs) {
 
   test("awaits creation and prevents duplicate pending submissions", async function (assert) {
     let pendingRequest;
+    pretender.get("/admin/users/-201.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({ id: -201, username: "pending_bot", active: true }),
+    ]);
     pretender.post(
       "/admin/users/bots.json",
       (request) => {
@@ -666,7 +717,7 @@ acceptance("Admin - New bot", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots?order=created",
+      "/admin/users/-201/pending_bot",
       "creation completes normally"
     );
   });

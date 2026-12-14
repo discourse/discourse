@@ -15,7 +15,28 @@ RSpec.describe Admin::SiteTextsController do
       it "returns json" do
         get "/admin/customize/site_texts.json", params: { q: "title", locale: }
         expect(response.status).to eq(200)
-        expect(response.parsed_body["site_texts"]).to include(include("id" => "title"))
+        expect(response.parsed_body["site_texts"]).to include(
+          include("id" => "activation.admin_confirm.title"),
+        )
+      end
+
+      it "orders search results alphabetically by key rather than text value" do
+        I18n.backend.store_translations(
+          :en,
+          {
+            site_text_order: {
+              zebra: "site_text_order",
+              alpha: "A longer site_text_order value",
+              middle: "site_text_order 猫",
+            },
+          },
+        )
+
+        get "/admin/customize/site_texts.json", params: { q: "site_text_order", locale: "en" }
+
+        expect(response.parsed_body["site_texts"].map { |text| text["id"] }).to eq(
+          %w[site_text_order.alpha site_text_order.middle site_text_order.zebra],
+        )
       end
 
       it "sets has_more to true if more than 50 results were found" do
@@ -128,7 +149,11 @@ RSpec.describe Admin::SiteTextsController do
           "js.summary.description_time_MF",
           "description_time_MF override",
         )
-        TranslationOverride.upsert!(:en, "education.new-topic", "education.new-topic override")
+        TranslationOverride.upsert!(
+          :en,
+          "login_required.welcome_message",
+          "login_required.welcome_message override",
+        )
 
         get "/admin/customize/site_texts.json",
             params: {
@@ -146,19 +171,25 @@ RSpec.describe Admin::SiteTextsController do
 
         get "/admin/customize/site_texts.json",
             params: {
-              q: "education.new-topic",
+              q: "login_required.welcome_message",
               locale: "en_GB",
             }
         expect(response.status).to eq(200)
         value =
-          response.parsed_body["site_texts"].find { |text| text["id"] == "education.new-topic" }[
+          response.parsed_body["site_texts"].find do |text|
+            text["id"] == "login_required.welcome_message"
+          end[
             "value"
           ]
-        expect(value).to eq("education.new-topic override")
+        expect(value).to eq("login_required.welcome_message override")
       end
 
       it "returns only overridden translations" do
-        TranslationOverride.upsert!(:en, "education.new-topic", "education.new-topic override")
+        TranslationOverride.upsert!(
+          :en,
+          "login_required.welcome_message",
+          "login_required.welcome_message override",
+        )
 
         get "/admin/customize/site_texts.json", params: { locale: "en", overridden: true }
         expect(response.status).to eq(200)
@@ -166,8 +197,8 @@ RSpec.describe Admin::SiteTextsController do
         site_texts = response.parsed_body["site_texts"]
         expect(site_texts.size).to eq(1)
 
-        value = site_texts.find { |text| text["id"] == "education.new-topic" }["value"]
-        expect(value).to eq("education.new-topic override")
+        value = site_texts.find { |text| text["id"] == "login_required.welcome_message" }["value"]
+        expect(value).to eq("login_required.welcome_message override")
       end
 
       it "returns only untranslated (english) strings" do
@@ -456,7 +487,11 @@ RSpec.describe Admin::SiteTextsController do
           "js.summary.description_time_MF",
           "description_time_MF override",
         )
-        TranslationOverride.upsert!(:en, "education.new-topic", "education.new-topic override")
+        TranslationOverride.upsert!(
+          :en,
+          "login_required.welcome_message",
+          "login_required.welcome_message override",
+        )
 
         get "/admin/customize/site_texts/js.summary.description_time_MF.json",
             params: {
@@ -470,14 +505,17 @@ RSpec.describe Admin::SiteTextsController do
         expect(site_text["id"]).to eq("js.summary.description_time_MF")
         expect(site_text["value"]).to eq("description_time_MF override")
 
-        get "/admin/customize/site_texts/education.new-topic.json", params: { locale: "en_GB" }
+        get "/admin/customize/site_texts/login_required.welcome_message.json",
+            params: {
+              locale: "en_GB",
+            }
         expect(response.status).to eq(200)
 
         json = response.parsed_body
         site_text = json["site_text"]
 
-        expect(site_text["id"]).to eq("education.new-topic")
-        expect(site_text["value"]).to eq("education.new-topic override")
+        expect(site_text["id"]).to eq("login_required.welcome_message")
+        expect(site_text["value"]).to eq("login_required.welcome_message override")
       end
 
       it "includes custom interpolation keys" do

@@ -5,10 +5,25 @@
 # https://translate.discourse.org/
 
 de:
+  discourse_captcha:
+    configuration_test:
+      v3_success: "Deine reCAPTCHA-v3-Schlüssel funktionieren. Dieser Test erzielte %{score} und erreicht damit den Schwellenwert von %{threshold} für die Registrierung."
+      v3_low_score: "Deine reCAPTCHA-v3-Schlüssel funktionieren, aber dieser Test erzielte %{score} und liegt damit unter dem Schwellenwert von %{threshold} für die Registrierung."
+      success: "Überprüfung erfolgreich. Deine gespeicherten CAPTCHA-Schlüssel funktionieren auf dieser Website."
+      errors:
+        not_configured: "Wähle einen CAPTCHA-Anbieter aus und speichere beide Schlüssel in den Einstellungen, bevor du den Test durchführst."
+        configuration_changed: "Die CAPTCHA-Konfiguration hat sich geändert. Lade diese Seite neu und versuche es erneut."
+        invalid_secret: "Der CAPTCHA-Anbieter hat den Geheimschlüssel abgelehnt. Überprüfe den gespeicherten Geheimschlüssel in den Einstellungen."
+        key_mismatch: "Der Website-Schlüssel und der Geheimschlüssel passen nicht zusammen. Überprüfe, ob beide Schlüssel zur selben Konfiguration bei deinem Anbieter gehören."
+        invalid_response: "Die CAPTCHA-Antwort war ungültig. Starte einen neuen Test und versuche es erneut."
+        expired: "Die Challenge ist abgelaufen oder wurde bereits verifiziert. Starte einen neuen Test und schließe ihn erneut ab."
+        unavailable: "Der CAPTCHA-Anbieter konnte nicht kontaktiert werden oder hat eine unerwartete Antwort zurückgegeben. Versuche es später erneut."
+        verification_failed: "Der CAPTCHA-Anbieter hat die Challenge abgelehnt. Überprüfe deine gespeicherten Schlüssel und die Konfiguration bei deinem Anbieter und versuche es dann erneut."
   dashboard:
     problem:
       hcaptcha_configuration: "Es gibt ein Problem mit deiner hCaptcha-Konfiguration für `site_key` oder `secret_key`"
       recaptcha_configuration: "Es gibt ein Problem mit deiner ReCaptcha -Konfiguration für `site_key` oder `secret_key`"
+      recaptcha_v3_configuration: "Es gibt ein Problem mit deiner ReCaptcha-v3-Konfiguration für `site_key` oder `secret_key`"
   admin:
     site_settings:
       categories:
@@ -18,5 +33,10 @@ de:
     discourse_captcha_provider: "Wähle einen Captcha-Anbieter aus. Dazu musst du ein Konto bei dem ausgewählten Anbieter haben."
     hcaptcha_site_key: "hCaptcha-Website-Schlüssel aus deinem <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>-Konto"
     hcaptcha_secret_key: "Geheimer hCaptcha-Schlüssel aus deinem <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>-Konto"
+    recaptcha_v2_site_key: "ReCaptcha-v2-Website-Schlüssel aus deinem <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>-Konto. Wird nur verwendet, wenn der Captcha-Anbieter auf reCaptcha v2 eingestellt ist."
+    recaptcha_v2_secret_key: "ReCaptcha-v2-Geheimschlüssel aus deinem <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>-Konto. Wird nur verwendet, wenn der Captcha-Anbieter auf reCaptcha v2 eingestellt ist."
+    recaptcha_v3_site_key: "ReCaptcha-v3-Website-Schlüssel aus deinem <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>-Konto"
+    recaptcha_v3_secret_key: "ReCaptcha-v3-Geheimschlüssel aus deinem <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>-Konto"
+    recaptcha_v3_score_threshold: "Der Mindestwert, den eine reCaptcha-v3-Challenge erreichen muss, damit eine Registrierung akzeptiert wird. Niedrigere Werte sind permissiver, höhere Werte bieten einen stärkeren Schutz vor Bots."
   captcha_verification_failed: "Captcha-Verifizierung fehlgeschlagen"
   captcha_not_configured: "Captcha ist aktiviert, aber nicht richtig konfiguriert. Bitte wende dich an den Administrator der Website."

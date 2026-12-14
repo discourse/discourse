@@ -355,6 +355,47 @@ describe "MCP group tools" do
     expect(visible_member_json).to include("last_seen_at", "last_posted_at")
   end
 
+  it "orders member activity by visible timestamps and then username" do
+    SiteSetting.allow_users_to_hide_profile = true
+    group = Fabricate(:group)
+    first =
+      Fabricate(
+        :user,
+        trust_level: TrustLevel[2],
+        last_seen_at: 2.hours.ago,
+        last_posted_at: 2.hours.ago,
+      )
+    second =
+      Fabricate(
+        :user,
+        trust_level: TrustLevel[2],
+        last_seen_at: 1.hour.ago,
+        last_posted_at: 1.hour.ago,
+      )
+    hidden =
+      Fabricate(
+        :user,
+        trust_level: TrustLevel[2],
+        last_seen_at: 3.hours.ago,
+        last_posted_at: 3.hours.ago,
+      )
+    missing = Fabricate(:user, trust_level: TrustLevel[2], last_seen_at: nil, last_posted_at: nil)
+    hidden.user_option.update!(hide_profile: true)
+    [first, second, hidden, missing].each { |member| group.add(member) }
+    authorize("mcp:groups:read")
+
+    %w[last_seen_at last_posted_at].each do |column|
+      [true, false].each do |ascending|
+        call_tool("discourse_list_group_members", { name: group.name, order: column, ascending: })
+
+        visible = ascending ? [first, second] : [second, first]
+        tied = [hidden, missing].sort_by(&:username_lower)
+        tied.reverse! unless ascending
+        expect(structured_content["members"].pluck("id")).to eq((visible + tied).map(&:id))
+      end
+    end
+  end
+
   it "uses the existing group API filtering rules for members" do
     group =
       Fabricate(

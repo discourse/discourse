@@ -47,6 +47,20 @@ RSpec.describe Email::Receiver do
       }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
     end
 
+    it "rejects a wide message with a blank boundary before building its parts" do
+      allow(Mail::Part).to receive(:new).and_call_original
+
+      [nil, "", " "].each do |boundary|
+        expect {
+          Email::Receiver.new(
+            wide_mime_email(Email::Receiver::MAX_MIME_PARTS + 10, boundary: boundary),
+          )
+        }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
+      end
+
+      expect(Mail::Part).not_to have_received(:new)
+    end
+
     it "accepts a message within the maximum number of parts" do
       expect {
         Email::Receiver.new(wide_mime_email(Email::Receiver::MAX_MIME_PARTS - 1))
@@ -906,8 +920,11 @@ RSpec.describe Email::Receiver do
     context "with reply_by_email configured" do
       before { configure_reply_by_email }
 
-      it "invites everyone in the chain but emails configured as 'incoming' (via reply, group or category)" do
-        expect { process(:cc) }.to change(Topic, :count)
+      it "invites recipients except incoming and notification addresses" do
+        SiteSetting.notification_email = "notifications@example.com"
+        message = email(:cc).sub("CC: ", "CC: Notifications@example.com, ")
+        expect { Email::Receiver.new(message).process! }.to change(Topic, :count)
+        expect(User.find_by_email(SiteSetting.notification_email)).to be_nil
 
         topic = Topic.last
 

@@ -10,6 +10,7 @@ ru:
       title: "Политика"
       accepted_tooltip: "Пользователи, принявшие эту политику"
       not_accepted_tooltip: "Пользователи, которые не приняли эту политику"
+      accepted_count: "Принято: %{count}"
       accept_policy: "Принять политику"
       revoke_policy: "Отказаться от политики"
       edit_reason: "Настройки политики были изменены"

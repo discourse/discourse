@@ -56,6 +56,10 @@ import {
 import Site from "discourse/models/site";
 import { capabilities } from "discourse/services/capabilities";
 import {
+  restoreCountingDeprecation,
+  skipCountingDeprecation,
+} from "discourse/tests/helpers/deprecation-counter";
+import {
   chromeTest,
   fixture,
   selectText,
@@ -607,11 +611,13 @@ module("Unit | Utilities | translateModKey", function (hooks) {
 
   hooks.beforeEach(function () {
     disableRaiseOnDeprecation();
+    skipCountingDeprecation("discourse.translate-mod-key");
     this.warnStub = sinon.stub(console, "warn");
   });
 
   hooks.afterEach(function () {
     this.warnStub.restore();
+    restoreCountingDeprecation("discourse.translate-mod-key");
     enableRaiseOnDeprecation();
   });
 
