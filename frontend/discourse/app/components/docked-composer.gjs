@@ -354,7 +354,8 @@ export default class DockedComposer extends Component {
       }
 
       this.inputElement.style.height = "auto";
-      this.inputElement.style.height = `${this.inputElement.scrollHeight}px`;
+      // Preserve the preferred height as a flex basis when the keyboard allows the field to shrink.
+      this.inputElement.style.height = `max(var(--docked-composer-input-min-height), ${this.inputElement.scrollHeight}px)`;
     });
   }
 

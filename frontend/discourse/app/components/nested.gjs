@@ -9,6 +9,8 @@ import { service } from "@ember/service";
 import MoreTopics from "discourse/components/more-topics";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import discourseDebounce from "discourse/lib/debounce";
+import { bind } from "discourse/lib/decorators";
 import { visible } from "discourse/lib/dom-utils";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
@@ -37,9 +39,57 @@ const postExcerpt = helper(([post]) => {
 // Depth is zero-based; depth 3 matches the server's root preload depth.
 const MOBILE_ROOT_VIEW_COLLAPSE_DEPTH = 3;
 const STORED_SCROLL_ANCHORS = Object.create(null);
+const SCROLL_ANCHOR_PERSIST_DEBOUNCE_MS = 150;
+const INITIAL_UNCLOAKED_POST_BUDGET = 20;
+const APPENDED_UNCLOAKED_POST_BUDGET = 12;
+const INITIAL_UNCLOAKED_VIEWPORT_MULTIPLIER = 2.2;
 
 // Exported so system specs can wait out the full restoration window.
 export const SCROLL_RESTORE_WINDOW_MS = 1250;
+
+function estimatePostHeight(post) {
+  const cookedLen = post?.cooked?.length || 0;
+  return 140 + Math.min(450, Math.round(cookedLen * 0.22));
+}
+
+function estimateSubtreeMetrics(
+  node,
+  depth = 0,
+  collapseFromDepth = null,
+  expansionState = null
+) {
+  if (!node?.post) {
+    return { postCount: 0, height: 0 };
+  }
+
+  const state = expansionState?.get(node.post.post_number);
+  if (state?.collapsed) {
+    return { postCount: 1, height: 48 };
+  }
+
+  let postCount = 1;
+  let height = estimatePostHeight(node.post);
+
+  const children = node.children;
+  const childrenExpanded =
+    state !== undefined
+      ? state.expanded
+      : collapseFromDepth == null || depth < collapseFromDepth;
+  if (children?.length && childrenExpanded) {
+    for (const child of children) {
+      const childMetrics = estimateSubtreeMetrics(
+        child,
+        depth + 1,
+        collapseFromDepth,
+        expansionState
+      );
+      postCount += childMetrics.postCount;
+      height += childMetrics.height;
+    }
+  }
+
+  return { postCount, height };
+}
 
 /**
  * @typedef {{ post: import("discourse/models/post").default, children: NestedPostNode[], _renderKey?: number | string }} NestedPostNode
@@ -58,7 +108,7 @@ export default class Nested extends Component {
 
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   @tracked mobileReturnAnchor = null;
-  viewportTracker = new PostStreamViewportTracker();
+  viewportTracker = new PostStreamViewportTracker({ monotonic: false });
   #initialFocusedPathKey = null;
   #focusedPathsByPostNumber = new Map();
   #scrollAttempts = 0;
@@ -74,6 +124,13 @@ export default class Nested extends Component {
   #restoringStoredScroll = false;
   #scrollRestoreCompletionTimer = null;
   #scrollRestoreTimers = [];
+  #scrollPersistTimer = null;
+  #initialWindowScrollY = 0;
+  #didInsertCompleted = false;
+  #lastPrecloakedRootNodes = null;
+  #lastPrecloakedTopicId = null;
+  #lastPrecloakedRootCount = 0;
+  #lastFirstRootPostId = null;
   #onPopstate = () => {
     this.#restoringStoredScroll = true;
     next(this, this.syncFocusFromURL);
@@ -96,9 +153,14 @@ export default class Nested extends Component {
     }
   };
   #onPageHide = () => this.persistScrollAnchor();
+  #onRouteWillChange = () => {
+    this.captureRootHeights();
+    this.persistScrollAnchor();
+  };
 
   constructor() {
     super(...arguments);
+    this.#initialWindowScrollY = window.scrollY;
     this.#restoringStoredScroll = Boolean(
       this.args.scrollAnchor || this.#loadStoredScrollAnchor()
     );
@@ -112,15 +174,8 @@ export default class Nested extends Component {
       passive: true,
     });
     window.addEventListener("keydown", this.#onUserScrollKey);
-    document.addEventListener("scroll", this.#onScroll, { passive: true });
-    document.addEventListener("touchmove", this.#onUserScrollIntent, {
-      passive: true,
-    });
-    document.addEventListener("wheel", this.#onUserScrollIntent, {
-      passive: true,
-    });
     window.addEventListener("pagehide", this.#onPageHide);
-    this.router.on("routeWillChange", this.persistScrollAnchor);
+    this.router.on("routeWillChange", this.#onRouteWillChange);
     this.appEvents.on("keyboard:move-selection", this, this.maybeLoadMoreRoots);
     this.appEvents.on(
       "nested:scroll-to-target",
@@ -153,19 +208,18 @@ export default class Nested extends Component {
     );
     cancel(this.#nextTimer);
     cancel(this.#retryTimer);
+    cancel(this.#scrollPersistTimer);
     this.#cancelScrollRestoration();
     this.#clearTargetHighlight();
+    this.captureRootHeights();
     this.persistScrollAnchor();
     window.removeEventListener("popstate", this.#onPopstate);
     window.removeEventListener("scroll", this.#onScroll);
     window.removeEventListener("touchmove", this.#onUserScrollIntent);
     window.removeEventListener("wheel", this.#onUserScrollIntent);
     window.removeEventListener("keydown", this.#onUserScrollKey);
-    document.removeEventListener("scroll", this.#onScroll);
-    document.removeEventListener("touchmove", this.#onUserScrollIntent);
-    document.removeEventListener("wheel", this.#onUserScrollIntent);
     window.removeEventListener("pagehide", this.#onPageHide);
-    this.router.off("routeWillChange", this.persistScrollAnchor);
+    this.router.off("routeWillChange", this.#onRouteWillChange);
     this.viewportTracker.destroy();
   }
 
@@ -319,6 +373,48 @@ export default class Nested extends Component {
     this.args.clearScrollAnchor?.();
   }
 
+  @bind
+  getCloakingData(post) {
+    this.#ensureRootsPrecloaked();
+    return this.viewportTracker.getCloakingData(post);
+  }
+
+  @bind
+  precloakChildNodes(childNodes, depth) {
+    if (
+      !childNodes?.length ||
+      this.args.contextMode ||
+      this.args.targetPostNumber
+    ) {
+      return;
+    }
+
+    for (const child of childNodes) {
+      if (!child?.post) {
+        continue;
+      }
+
+      const { height } = estimateSubtreeMetrics(
+        child,
+        depth,
+        this.collapseFromDepth,
+        this.args.expansionState
+      );
+      this.viewportTracker.precloakPost(child.post, height);
+    }
+  }
+
+  captureRootHeights() {
+    if (this.isDestroying || this.args.contextMode || this.isMobileFocused) {
+      return;
+    }
+
+    const heights = this.viewportTracker.captureCloakedAndMeasuredHeights();
+    if (Object.keys(heights).length > 0) {
+      this.args.saveRootHeights?.(heights);
+    }
+  }
+
   @action
   captureScrollAnchor() {
     return this.findScrollAnchor();
@@ -326,6 +422,9 @@ export default class Nested extends Component {
 
   @action
   persistScrollAnchor() {
+    cancel(this.#scrollPersistTimer);
+    this.#scrollPersistTimer = null;
+
     if (this.isDestroying || this.#restoringStoredScroll) {
       return;
     }
@@ -333,10 +432,16 @@ export default class Nested extends Component {
     const anchor = this.findScrollAnchor();
     if (anchor) {
       this.args.saveScrollPosition?.(anchor);
-      this.#saveStoredScrollAnchor(
-        anchor,
-        this.isMobileFocused ? null : this.args.postNumber
-      );
+      const targetPostNumber = this.isMobileFocused
+        ? null
+        : this.args.postNumber;
+      const controllerWroteSession =
+        Boolean(this.args.saveScrollPosition) &&
+        !this.isMobileFocused &&
+        !this.args.contextNoAncestors;
+      this.#saveStoredScrollAnchor(anchor, targetPostNumber, {
+        writeSession: !controllerWroteSession,
+      });
     }
   }
 
@@ -344,6 +449,7 @@ export default class Nested extends Component {
   restoreStoredScrollAnchor() {
     const anchor = this.args.scrollAnchor || this.#loadStoredScrollAnchor();
     if (!anchor) {
+      this.#didInsertCompleted = true;
       return;
     }
 
@@ -366,11 +472,44 @@ export default class Nested extends Component {
   }
 
   findScrollAnchor() {
+    let best = null;
+    let bestDistance = Infinity;
+
+    const onScreen = Object.values(this.viewportTracker.postsOnScreen);
+    if (onScreen.length > 0) {
+      for (const { post, element } of onScreen) {
+        if (!post || post.post_number === 1 || !element?.isConnected) {
+          continue;
+        }
+
+        const postElement = element.closest(".nested-post") || element;
+        if (
+          !postElement.closest(".nested-view__roots") ||
+          !visible(postElement)
+        ) {
+          continue;
+        }
+
+        const rect = postElement.getBoundingClientRect();
+        const distance = Math.abs(rect.top);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = {
+            postNumber: post.post_number,
+            offsetFromTop: rect.top,
+            scrollY: window.scrollY,
+          };
+        }
+      }
+
+      if (best) {
+        return best;
+      }
+    }
+
     const articles = document.querySelectorAll(
       ".nested-view__roots .nested-post [data-post-number]"
     );
-    let best = null;
-    let bestDistance = Infinity;
 
     for (const article of articles) {
       const postElement = article.closest(".nested-post") || article;
@@ -525,7 +664,11 @@ export default class Nested extends Component {
 
   #handleScroll() {
     if (!this.#restoringStoredScroll) {
-      this.persistScrollAnchor();
+      this.#scrollPersistTimer = discourseDebounce(
+        this,
+        this.persistScrollAnchor,
+        SCROLL_ANCHOR_PERSIST_DEBOUNCE_MS
+      );
       return;
     }
 
@@ -537,7 +680,170 @@ export default class Nested extends Component {
       this.#activeScrollAnchorKey ||
       this.#scrollAnchorRestoreKey(this.args.scrollAnchor);
     this.#cancelScrollRestoration({ clearAnchor: true });
-    this.persistScrollAnchor();
+    this.#scrollPersistTimer = discourseDebounce(
+      this,
+      this.persistScrollAnchor,
+      SCROLL_ANCHOR_PERSIST_DEBOUNCE_MS
+    );
+  }
+
+  #ensureRootsPrecloaked() {
+    const rootNodes = this.args.rootNodes;
+    const topicId = this.args.topic?.id;
+
+    // The topic can already be gone while the previous tree is torn down.
+    if (
+      this.isDestroying ||
+      !this.args.topic ||
+      !rootNodes?.length ||
+      this.args.contextMode ||
+      this.args.targetPostNumber ||
+      this.isMobileFocused
+    ) {
+      return;
+    }
+
+    if (
+      rootNodes === this.#lastPrecloakedRootNodes &&
+      topicId === this.#lastPrecloakedTopicId
+    ) {
+      return;
+    }
+
+    const firstRootPostId = rootNodes[0]?.post?.id ?? null;
+    const isAppendingRoots =
+      topicId === this.#lastPrecloakedTopicId &&
+      firstRootPostId != null &&
+      firstRootPostId === this.#lastFirstRootPostId &&
+      this.#lastPrecloakedRootCount > 0 &&
+      rootNodes.length > this.#lastPrecloakedRootCount;
+
+    const prevCount = isAppendingRoots ? this.#lastPrecloakedRootCount : 0;
+    this.#lastPrecloakedRootNodes = rootNodes;
+    this.#lastPrecloakedTopicId = topicId;
+    this.#lastPrecloakedRootCount = rootNodes.length;
+    this.#lastFirstRootPostId = firstRootPostId;
+
+    const viewportHeight = window.innerHeight || 900;
+
+    const restoreAnchor =
+      this.args.scrollAnchor || this.#loadStoredScrollAnchor();
+    const cachedHeights = this.args.cachedRootHeights;
+
+    if (restoreAnchor && !isAppendingRoots) {
+      // Without exact saved heights (e.g. hard reload with sessionStorage anchor),
+      // skip estimated pre-cloaking so exact pixel scroll restoration stays accurate.
+      if (!cachedHeights || !Number.isFinite(restoreAnchor.scrollY)) {
+        return;
+      }
+
+      const targetY = restoreAnchor.scrollY;
+      const minY = Math.max(0, targetY - viewportHeight);
+      const maxY = targetY + viewportHeight * 2;
+
+      const precloakForRestore = (nodes, depth, startY) => {
+        let y = startY;
+
+        for (const node of nodes) {
+          if (!node?.post) {
+            continue;
+          }
+
+          const h =
+            cachedHeights[node.post.id] ??
+            estimateSubtreeMetrics(
+              node,
+              depth,
+              this.collapseFromDepth,
+              this.args.expansionState
+            ).height;
+          const overlaps = y + h >= minY && y <= maxY;
+
+          if (!overlaps) {
+            this.viewportTracker.precloakPost(node.post, h);
+          } else {
+            const state = this.args.expansionState?.get(node.post.post_number);
+            const childrenExpanded =
+              !state?.collapsed &&
+              (state !== undefined
+                ? state.expanded
+                : this.collapseFromDepth == null ||
+                  depth < this.collapseFromDepth);
+
+            if (node.children?.length && childrenExpanded) {
+              const childrenHeight = node.children.reduce(
+                (sum, child) =>
+                  sum +
+                  (cachedHeights[child.post.id] ??
+                    estimateSubtreeMetrics(
+                      child,
+                      depth + 1,
+                      this.collapseFromDepth,
+                      this.args.expansionState
+                    ).height),
+                0
+              );
+              const ownHeight = Math.max(
+                estimatePostHeight(node.post),
+                h - childrenHeight
+              );
+              precloakForRestore(node.children, depth + 1, y + ownHeight);
+            }
+          }
+
+          y += h;
+        }
+      };
+
+      precloakForRestore(rootNodes, 0, 400);
+      return;
+    }
+
+    let uncloakedPosts = 0;
+    let estimatedY = 0;
+    const heightBudget = viewportHeight * INITIAL_UNCLOAKED_VIEWPORT_MULTIPLIER;
+    const postBudget = isAppendingRoots
+      ? APPENDED_UNCLOAKED_POST_BUDGET
+      : INITIAL_UNCLOAKED_POST_BUDGET;
+
+    const precloakByBudget = (nodes, depth) => {
+      for (const node of nodes) {
+        if (!node?.post) {
+          continue;
+        }
+
+        const withinBudget =
+          uncloakedPosts === 0 ||
+          (uncloakedPosts < postBudget && estimatedY < heightBudget);
+
+        if (!withinBudget) {
+          const { height } = estimateSubtreeMetrics(
+            node,
+            depth,
+            this.collapseFromDepth,
+            this.args.expansionState
+          );
+          this.viewportTracker.precloakPost(node.post, height);
+          continue;
+        }
+
+        const state = this.args.expansionState?.get(node.post.post_number);
+        uncloakedPosts++;
+        estimatedY += state?.collapsed ? 48 : estimatePostHeight(node.post);
+
+        const childrenExpanded =
+          !state?.collapsed &&
+          (state !== undefined
+            ? state.expanded
+            : this.collapseFromDepth == null || depth < this.collapseFromDepth);
+
+        if (node.children?.length && childrenExpanded) {
+          precloakByBudget(node.children, depth + 1);
+        }
+      }
+    };
+
+    precloakByBudget(rootNodes.slice(prevCount), 0);
   }
 
   #isRestoredScrollEcho() {
@@ -580,9 +886,15 @@ export default class Nested extends Component {
     this.#activeScrollAnchorKey = this.#scrollAnchorRestoreKey(anchor);
     this.#restoringStoredScroll = true;
 
-    const initialScrollY = window.scrollY;
+    // Avoid reading window.scrollY synchronously during initial didInsert, which
+    // forces a full layout of newly mounted posts before first paint.
+    const initialScrollY = this.#didInsertCompleted
+      ? window.scrollY
+      : this.#initialWindowScrollY;
 
     schedule("afterRender", () => {
+      this.#didInsertCompleted = true;
+
       if (!this.#restoringStoredScroll) {
         return;
       }
@@ -637,9 +949,17 @@ export default class Nested extends Component {
     ].join(":");
   }
 
-  #saveStoredScrollAnchor(anchor, postNumber = this.args.postNumber) {
+  #saveStoredScrollAnchor(
+    anchor,
+    postNumber = this.args.postNumber,
+    { writeSession = true } = {}
+  ) {
     const key = this.#scrollAnchorKey(postNumber);
     this.#storedScrollAnchors[key] = anchor;
+
+    if (!writeSession) {
+      return;
+    }
 
     try {
       sessionStorage.setItem(key, JSON.stringify(anchor));
@@ -774,9 +1094,11 @@ export default class Nested extends Component {
     }
 
     const postNumber = this.args.targetPostNumber;
-    const target = document.querySelector(
-      `.nested-view [data-post-number="${postNumber}"]`
-    );
+    const target = Array.from(
+      document.querySelectorAll(
+        `.nested-view [data-post-number="${postNumber}"]`
+      )
+    ).find((element) => !element.closest("[hidden]"));
 
     if (target) {
       // Flush highlight removal so reusing this element starts a new animation.
@@ -808,9 +1130,48 @@ export default class Nested extends Component {
         behavior: "smooth",
       });
     } else if (this.#scrollAttempts < this.#maxScrollAttempts) {
+      const cloakedPostNumber = this.#findCloakedTargetPostNumber(
+        this.args.rootNodes,
+        postNumber
+      );
+      const cloakedTarget =
+        cloakedPostNumber != null
+          ? document.querySelector(
+              `.nested-view [data-cloaked-post-number="${cloakedPostNumber}"]`
+            )
+          : null;
+      if (cloakedTarget) {
+        cloakedTarget.scrollIntoView({ block: "center" });
+      }
       this.#scrollAttempts++;
       this.#retryTimer = schedule("afterRender", this, this.#scrollToTarget);
     }
+  }
+
+  #findCloakedTargetPostNumber(nodes, targetPostNumber) {
+    for (const node of nodes || []) {
+      if (!node?.post) {
+        continue;
+      }
+
+      if (node.post.post_number === targetPostNumber) {
+        return node.post.post_number;
+      }
+
+      if (node.children?.length) {
+        const found = this.#findCloakedTargetPostNumber(
+          node.children,
+          targetPostNumber
+        );
+        if (found != null) {
+          return this.viewportTracker.getCloakingData(node.post).active
+            ? node.post.post_number
+            : found;
+        }
+      }
+    }
+
+    return null;
   }
 
   #nestedURL(postNumber = null) {
@@ -846,6 +1207,7 @@ export default class Nested extends Component {
       {{this.viewportTracker.setup
         eyeline=false
         headerOffset=this.header.headerOffset
+        monotonic=false
         screenTrack=this.screenTrack
         topicId=@topic.id
       }}
@@ -949,6 +1311,7 @@ export default class Nested extends Component {
                 @permanentlyDeletePost={{@permanentlyDeletePost}}
                 @post={{focusedNode.post}}
                 @postSelected={{@postSelected}}
+                @precloakNodes={{this.precloakChildNodes}}
                 @rebakePost={{@rebakePost}}
                 @recoverPost={{@recoverPost}}
                 @registerPost={{this.viewportTracker.registerPost}}
@@ -1079,10 +1442,7 @@ export default class Nested extends Component {
               @expansionState={{@expansionState}}
               @fetchedChildrenCache={{@fetchedChildrenCache}}
               @focusPost={{this.focusPath}}
-              @getCloakingData={{unless
-                @contextMode
-                this.viewportTracker.getCloakingData
-              }}
+              @getCloakingData={{unless @contextMode this.getCloakingData}}
               @grantBadge={{@grantBadge}}
               @isPinned={{includes @pinnedPostIds node.post.id}}
               @lockPost={{@lockPost}}
@@ -1091,6 +1451,7 @@ export default class Nested extends Component {
               @permanentlyDeletePost={{@permanentlyDeletePost}}
               @post={{node.post}}
               @postSelected={{@postSelected}}
+              @precloakNodes={{unless @contextMode this.precloakChildNodes}}
               @rebakePost={{@rebakePost}}
               @recoverPost={{@recoverPost}}
               @registerPost={{this.viewportTracker.registerPost}}

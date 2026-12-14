@@ -45,6 +45,7 @@ import { resetAdditionalReportModes } from "discourse/lib/admin-report-additiona
 import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
 import { clearRegisteredCodeEditorLanguages } from "discourse/lib/code-editor-languages";
+import { resetCommandCenterRegistry } from "discourse/lib/command-center/registry";
 import { _clearRegisteredActions } from "discourse/lib/composer/actions-registry";
 import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { resetComposerPickerTabs } from "discourse/lib/composer-picker";
@@ -104,12 +105,16 @@ import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import { noteKeyboardEvidence } from "discourse/services/capabilities";
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
   PLATFORM_KEY_MODIFIER,
 } from "discourse/services/keyboard-shortcuts";
+import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import { resetEngine as resetProsemirrorEngine } from "discourse/static/prosemirror/lib/markdown-it";
 import sessionFixtures from "discourse/tests/fixtures/session-fixtures";
 import siteFixtures from "discourse/tests/fixtures/site-fixtures";
@@ -225,6 +230,7 @@ export function testCleanup(app) {
   resetMobile();
   resetEscapeLayersForTesting();
   noteKeyboardEvidence();
+  resetInteractionModality();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
@@ -317,6 +323,8 @@ export function testCleanup(app) {
   resetElementClassLeasesForTesting();
   resetFilterTypeSuggesters();
   clearBacklog();
+  resetAdminProviderCache();
+  resetCommandCenterRegistry();
 }
 
 function cleanupCssGeneratorTags() {

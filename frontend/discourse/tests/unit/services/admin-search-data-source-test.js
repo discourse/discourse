@@ -7,6 +7,7 @@ import {
   SettingLinkFormatter,
   UpcomingChangeLinkFormatter,
 } from "discourse/admin/services/admin-search-data-source";
+import getURL from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -14,7 +15,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 // NOTE: This test relies on `/admin/search/all.json` from admin-search-fixtures.js
 
@@ -454,6 +455,37 @@ module(
         formatter.format().keywords,
         `flag review spam illegal /admin ${i18n("admin.config_sections.account.title").toLowerCase()} ${i18n("admin.config.flags.title").toLowerCase()} ${i18n("admin.config.flags.header_description").toLowerCase()}`
       );
+    });
+
+    test("passes basePath when translating description keys", function (assert) {
+      const navMapSection = {
+        label: "admin.config_sections.community.title",
+        name: "community",
+      };
+      const link = {
+        label: "admin.config.about.title",
+        description: "admin.config.about.header_description",
+        route: "adminConfig.about",
+      };
+
+      const wasTesting = I18n.testing;
+      I18n.testing = true;
+      try {
+        const formatted = new PageLinkFormatter(
+          this.router,
+          navMapSection,
+          link
+        ).format();
+        assert.strictEqual(
+          formatted.description,
+          i18n("admin.config.about.header_description", {
+            basePath: getURL(""),
+          }),
+          "interpolates basePath in page description"
+        );
+      } finally {
+        I18n.testing = wasTesting;
+      }
     });
   }
 );

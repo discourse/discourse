@@ -47,13 +47,7 @@ class ReviewableAiChatMessage < Reviewable
 
     if chat_message.deleted_at?
       build_action(actions, :agree_and_restore, icon: "far-eye", bundle: agree)
-      build_action(
-        actions,
-        :agree_and_keep_deleted,
-        icon: "far-eye-slash",
-        bundle: agree,
-        dsa_classification_required: true,
-      )
+      build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree)
     else
       build_action(
         actions,
@@ -122,18 +116,18 @@ class ReviewableAiChatMessage < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by:) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by:) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { trash_message(performed_by) }
+    agree { trash_message(performed_by:, notice_args: args) }
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -149,20 +143,36 @@ class ReviewableAiChatMessage < Reviewable
   end
 
   def perform_delete_and_ignore(performed_by, args)
-    ignore { trash_message(performed_by) }
+    ignore { trash_message(performed_by:) }
   end
 
   private
 
-  def trash_message(performed_by)
+  def trash_message(performed_by:, notice_args: nil)
     chat_message.trash!(performed_by)
     Chat::Action::DestroyWatchedThreadNotifications.call([chat_message.id])
+    return unless notice_args
+
+    notify_content_removal(
+      performed_by:,
+      args: notice_args,
+      user: chat_message_creator,
+      message_type: "flagged_chat_message_removed",
+      content_type: :chat_message,
+    ) do
+      {
+        flagged_post_raw_content: [
+          chat_message.message,
+          *chat_message.uploads.pluck(:original_filename),
+        ].compact_blank.join("\n"),
+        message_reference: chat_message.removal_notice_reference,
+      }
+    end
   end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_deleted,
-         :agree_and_keep_hidden
+    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_hidden
       {
         decision_facts: "The chat message was flagged by an automated system and removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],

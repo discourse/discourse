@@ -45,6 +45,7 @@ it:
         access_permission_editor: "Redattore"
         access_permission_owner: "Proprietario"
         access_permission_remove: "Rimuovi"
+        grantee_removed: "Rimosso %{name}"
     number:
       format:
         separator: ","
@@ -250,7 +251,7 @@ it:
       pt:
         name: Portoghese
       pt_BR:
-        name: Portoghese
+        name: Portoghese brasiliano
       ro:
         name: Rumeno
       ru:
@@ -1365,6 +1366,23 @@ it:
         rate_limit_error: "Gli archivi degli account possono essere scaricati una volta al giorno, riprova domani."
       new_private_message: "Nuovo Messaggio"
       private_message: "Messaggio"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visite"
+        visit_days:
+          one: "%{formatted_number} giorno"
+          other: "%{formatted_number} giorni"
+        replies: "Risposte"
+        more_groups: "+%{count} altri"
+        trust_level: "Livello di attendibilità"
+        featured_topic_replies:
+          one: "%{formatted_number} risposta"
+          other: "%{formatted_number} risposte"
+        featured_topic_likes:
+          one: "%{formatted_number} Mi piace"
+          other: "%{formatted_number} Mi piace"
       private_messages: "Messaggi"
       upcoming_changes:
         for_user:
@@ -4106,6 +4124,7 @@ it:
     category:
       none: "(nessuna categoria)"
       all: "Tutte le categorie"
+      choose: "Categoria…"
       edit: "Modifica"
       edit_title: "Modifica questa categoria"
       edit_dialog_title: "Modifica: %{categoryName}"
@@ -5131,6 +5150,43 @@ it:
             bookmarks: "Argomenti in %{category} senza etichette che hai aggiunto ai segnalibri"
             default: "Argomenti %{filter} in %{category} senza etichette"
         categories: "Tutte le categorie"
+    command_center:
+      clear_input: "Annulla ricerca"
+      back_to_parent: "Indietro"
+      groups:
+        recent: "Recenti"
+        navigation: "Navigazione"
+        user: "Account"
+        categories: "categorie"
+        tags: "etichette"
+        users: "Utenti"
+        groups: "Gruppi"
+        topics: "Argomenti"
+        admin: "Amministrazione"
+        reports: "Report"
+        admin_settings: "Impostazioni del sito"
+        search: "Cerca"
+      scopes:
+        admin: "Amministrazione"
+      actions:
+        create_topic: "Nuovo Argomento"
+        log_out: "Disconnetti"
+        reply_to_topic: "Rispondi all'argomento"
+        tracking_watching: "In osservazione"
+        tracking_tracking: "Contenuto seguito"
+        tracking_regular: "Abituale"
+        tracking_muted: "Silenziate"
+      subtitles:
+        discovery: "Scoperta"
+        category: "Categoria"
+        tag: "Etichetta"
+        user: "Utente"
+        group: "Gruppo"
+        topic: "Argomento"
+        admin_page: "Amministrazione"
+        admin_theme: "Tema"
+        admin_report: "Report"
+        active: "Attivi"
   admin_js:
     type_to_filter: "Digita per filtrare…"
     settings: "Impostazioni"
@@ -5443,9 +5499,6 @@ it:
         trust_levels:
           title: "Livelli di attendibilità"
           header_description: "Le impostazioni del livello di attendibilità ti consentono di perfezionare i requisiti e le notifiche per il sistema di progressione della tua community, che promuove automaticamente gli utenti a livelli di attendibilità più elevati man mano che dimostrano un coinvolgimento costante e positivo con il tuo forum."
-        user_api:
-          title: "API utente"
-          header_description: "Configura quali gruppi di utenti possono accedere all'API, nonché quali ambiti sono consentiti"
         group_permissions:
           title: "Autorizzazioni di gruppo"
           header_description: "Qui vengono gestite tutte le autorizzazioni delle app basate sui gruppi, che controllano l'accesso a varie funzionalità all'interno di Discourse"
@@ -5922,6 +5975,13 @@ it:
         description_placeholder: A cosa servirà questa chiave?
         save: Salva
         revoked: Revocata
+        expires: Scadenza
+        expired: Scaduto
+        never_expires: Mai
+        expiry:
+          title: Scadenza
+          never: Mai
+          until: "Fino a %{date}"
         delete: Elimina definitivamente
         not_shown_again: Questa chiave non verrà più visualizzata. Assicurati di prenderne una copia prima di continuare.
         continue: Continua
@@ -7273,6 +7333,13 @@ it:
         help: "Usa questo strumento per impersonare un account utente ai fini del debugging. Una volta finito dovrai disconnetterti."
         not_found: "Impossibile trovare questo utente."
         invalid: "Spiacenti, non puoi impersonare questo utente."
+      bot_roles:
+        timeframe:
+          day: "1 giorno"
+          week: "1 settimana"
+          custom: "Data e ora personalizzate"
+          forever: "Per sempre"
+        until: "Fino a %{date}"
       users:
         title: "Utenti"
         description: "Visualizza e gestisci gli utenti."

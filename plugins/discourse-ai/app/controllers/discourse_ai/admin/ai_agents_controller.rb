@@ -8,7 +8,16 @@ module DiscourseAi
       requires_plugin PLUGIN_NAME
 
       before_action :find_ai_agent,
-                    only: %i[edit external update destroy create_user export generate_api_key]
+                    only: %i[
+                      edit
+                      external
+                      update
+                      destroy
+                      create_user
+                      export
+                      generate_api_key
+                      mark_instructions_copied
+                    ]
 
       def index
         agents =
@@ -54,6 +63,7 @@ module DiscourseAi
         mcp_servers =
           AiMcpServer
             .where(enabled: true)
+            .includes(:oauth_token)
             .order(:name)
             .map { |server| serialize_mcp_server(server) }
 
@@ -93,10 +103,42 @@ module DiscourseAi
       end
 
       def generate_api_key
-        key = AiBot::ExternalBotConnection.new(@ai_agent, guardian).generate_api_key!
+        nonce = params[:second_factor_nonce].presence
+        intent = run_second_factor!(SecondFactor::Actions::CreateApiKey).data if nonce
+        key =
+          AiBot::ExternalBotConnection
+            .new(@ai_agent, guardian)
+            .generate_api_key! do |bot, actor|
+              if intent
+                raise Discourse::InvalidAccess if intent.fetch(:user_id) != bot.id
+              elsif SecondFactor::Actions::CreateApiKey.privileged_target?(bot)
+                run_second_factor!(
+                  SecondFactor::Actions::CreateApiKey,
+                  target_user: actor,
+                  action_data: {
+                    intent: {
+                      user_id: bot.id,
+                    },
+                    username: bot.username,
+                    redirect_url:
+                      Rails.application.routes.url_helpers.external_ai_agent_path(
+                        id: @ai_agent.id,
+                        format: nil,
+                        script_name: Discourse.base_path,
+                      ),
+                  },
+                )
+              end
+            end
+        response.headers["Cache-Control"] = "no-store"
         render_ai_agent_resource(@ai_agent, status: :created, generated_api_key: key.key)
       rescue ActiveRecord::RecordInvalid => error
         render_json_error error.record
+      end
+
+      def mark_instructions_copied
+        AiBot::ExternalBotConnection.new(@ai_agent, guardian).mark_instructions_copied!
+        head :no_content
       end
 
       def bot_candidates
@@ -138,7 +180,9 @@ module DiscourseAi
           if mcp_server_ids
             sync_mcp_server_assignments(ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
-          RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          ai_agent.with_lock do
+            RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          end
           log_ai_agent_creation(ai_agent)
 
           render_ai_agent_resource(ai_agent, status: :created)
@@ -166,13 +210,20 @@ module DiscourseAi
         initial_spam_settings = AiModerationSetting.spam if params.key?(:default_llm_id)
 
         if @ai_agent.update(params.except(:rag_uploads))
+          queued_upload_ids = @ai_agent.pending_rag_upload_ids_queued_on_save
           ensure_ai_agent_user(@ai_agent)
           if mcp_server_ids
             sync_mcp_server_assignments(@ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
           if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
                params.key?(:rag_chunk_overlap_tokens)
-            RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+            @ai_agent.with_lock do
+              RagDocumentFragment.update_target_uploads(
+                @ai_agent,
+                attached_upload_ids(@ai_agent),
+                already_queued: queued_upload_ids,
+              )
+            end
           end
           log_ai_agent_update(@ai_agent, initial_attributes)
           log_ai_spam_model_update(initial_spam_settings)
@@ -193,10 +244,16 @@ module DiscourseAi
         }
 
         if @ai_agent.external_bot?
-          revoke_api_keys = ActiveModel::Type::Boolean.new.cast(params[:revoke_api_keys])
+          flags = params.permit(:revoke_api_keys, :revoke_roles, :cancel_pending_admin)
+          revoke_api_keys = ActiveModel::Type::Boolean.new.cast(flags[:revoke_api_keys])
+          revoke_roles = ActiveModel::Type::Boolean.new.cast(flags[:revoke_roles])
+          cancel_pending_admin =
+            ActiveModel::Type::Boolean.new.cast(flags.fetch(:cancel_pending_admin, true))
           AiBot::ExternalBotConnection
             .new(@ai_agent, guardian)
-            .disconnect!(revoke_api_keys:) { log_ai_agent_deletion(agent_details) }
+            .disconnect!(revoke_api_keys:, revoke_roles:, cancel_pending_admin:) do
+              log_ai_agent_deletion(agent_details)
+            end
         else
           @ai_agent.destroy!
           log_ai_agent_deletion(agent_details)
@@ -688,6 +745,15 @@ module DiscourseAi
           permitted[:examples] = permit_examples(examples)
         end
 
+        # Delegated agent updates cannot change RAG attachments or rebuild their index.
+        if request.env[Auth::DefaultCurrentUserProvider::SCOPED_API_KEY_ENV] ||
+             request.env[Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV]
+          permitted.delete(:rag_uploads)
+          permitted.delete(:rag_document_sources_attributes)
+          permitted.delete(:rag_chunk_tokens)
+          permitted.delete(:rag_chunk_overlap_tokens)
+        end
+
         permitted
       end
 
@@ -703,26 +769,37 @@ module DiscourseAi
       end
 
       def render_ai_agent_resource(agent, status: :ok, **extra)
-        external_setups = external_setups_for([agent])
-        render json: { ai_agent: serialize_agent(agent, external_setups:), **extra }, status:
+        external_setups = external_setups_for([agent], include_bot_roles: true)
+        render json: {
+                 ai_agent: serialize_agent(agent, external_setups:, include_bot_roles: true),
+                 **extra,
+               },
+               status:
       end
 
-      def serialize_agent(agent, external_setups:)
+      def serialize_agent(agent, external_setups:, include_bot_roles: false)
         if agent.external_bot?
-          ExternalAiAgentSerializer.new(agent, root: false, setup: external_setups.fetch(agent.id))
+          ExternalAiAgentSerializer.new(
+            agent,
+            root: false,
+            scope: guardian,
+            setup: external_setups.fetch(agent.id),
+            include_bot_roles:,
+          )
         else
           LocalizedAiAgentSerializer.new(agent, root: false)
         end
       end
 
-      def external_setups_for(agents)
+      def external_setups_for(agents, include_bot_roles: false)
         external_agents = agents.select(&:external_bot?)
         return {} if external_agents.empty?
 
         ExternalAiAgentSerializer.setup_for(
           external_agents,
           site_groups: bot_feature.allowed_groups,
-          user: current_user,
+          guardian:,
+          include_bot_roles:,
         )
       end
 
@@ -837,6 +914,7 @@ module DiscourseAi
           token_count: server.token_count,
           last_health_status: server.last_health_status,
           last_checked_at: server.last_checked_at,
+          available_for_agent: server.available_for_agent?,
           tools: server.tools_for_serialization,
         }
       end

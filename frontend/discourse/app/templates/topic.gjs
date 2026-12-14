@@ -106,6 +106,7 @@ export default <template>
           <Nested
             @ancestorsTruncated={{nested.ancestorsTruncated}}
             @buffered={{nested.buffered}}
+            @cachedRootHeights={{nested.cachedRootHeights}}
             @cancelEditingTopic={{nested.cancelEditingTopic}}
             @canEditTags={{nested.canEditTags}}
             @changeNotice={{nested.changeNotice}}
@@ -141,6 +142,7 @@ export default <template>
             @recoverPost={{nested.recoverPost}}
             @replyToPost={{nested.replyToPost}}
             @rootNodes={{nested.rootNodes}}
+            @saveRootHeights={{nested.saveRootHeights}}
             @saveScrollPosition={{nested.saveScrollPosition}}
             @scrollAnchor={{nested.scrollAnchor}}
             @selectBelow={{nested.selectBelow}}
@@ -203,15 +205,12 @@ export default <template>
             >
               {{#if @controller.editingTopic}}
                 <div class="edit-topic-title">
-                  <PrivateMessageGlyph
-                    @shouldShow={{@controller.model.isPrivateMessage}}
-                  />
-
                   <TopicTitleEditor
                     @buffered={{@controller.buffered}}
                     @bufferedTitle={{@controller.buffered.title}}
                     @isEditingLocalization={{@controller.editingTopicLocalization}}
                     @model={{@controller.model}}
+                    @onTranslationTitleChange={{@controller.updateTranslationTitle}}
                     @translationLocale={{@controller.translationLocale}}
                     @translationTitle={{@controller.translationTitle}}
                   />

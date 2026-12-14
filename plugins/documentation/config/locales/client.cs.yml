@@ -1,0 +1,50 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+cs:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategorie"
+  js:
+    documentation:
+      move_selection:
+        destination: "Cíl"
+        position: "Umístění"
+      simple_mode:
+        updated: "Aktualizováno"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Stay"
+          mode_none: "Vypnuto"
+          mode_direct: "Uživatel"
+          add_menu:
+            label: "Přidat…"
+            topic: "Témata"
+            link: "Odkaz"
+          section_title_placeholder: "Název sekce"
+          edit_link_title: "Upravit %{title}"
+          all_topics_section: "Všechna témata"
+          save: "Uložit"
+          batch_edit: "Hromadný výběr"
+          batch_select_all: "vybrat všechny"
+          batch_delete: "smazat označené"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Vyhledat"
+            search_placeholder: "Filtrovat podle názvu"
+            shown: "%{shown} z %{total}"
+            selected:
+              one: "%{count} vybraná"
+              few: "%{count} vybraná"
+              many: "%{count} vybrané"
+              other: "%{count} vybraná"
+            clear: "Zrušit filtr"
+            retry: "Zkuste znovu"
+            dismiss: "Označit jako přečtené"

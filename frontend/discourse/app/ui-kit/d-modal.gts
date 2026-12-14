@@ -441,6 +441,10 @@ export default class DModal extends Component<DModalSignature> {
       return;
     }
 
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
     if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
       return;
     }

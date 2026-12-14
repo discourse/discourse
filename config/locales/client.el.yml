@@ -64,6 +64,7 @@ el:
         access_permission_editor: "Επεξεργαστής"
         access_permission_owner: "Ιδιοκτήτης"
         access_permission_remove: "Αφαίρεση"
+        grantee_removed: "Αφαίρεσε την ομάδα %{name}"
     carousel:
       go_to_slide: "Μετάβαση στη διαφάνεια %{index}"
       previous: "Προηγούμενη διαφάνεια"
@@ -275,7 +276,7 @@ el:
       pt:
         name: Πορτογαλικά
       pt_BR:
-        name: Πορτογαλικά
+        name: Πορτογαλικά Βραζιλίας
       ro:
         name: Ρουμάνικα
       ru:
@@ -1518,6 +1519,23 @@ el:
         rate_limit_error: "Τα αρχεία λογαριασμών μπορούν να ληφθούν μία φορά την ημέρα, δοκιμάστε ξανά αύριο."
       new_private_message: "Νέο Μήνυμα"
       private_message: "Μήνυμα"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Επισκέψεις"
+        visit_days:
+          one: "%{formatted_number} ημέρα"
+          other: "%{formatted_number} ημέρες"
+        replies: "Απαντήσεις"
+        more_groups: "+%{count} περισσότερο"
+        trust_level: "Επίπεδο εμπιστοσύνης"
+        featured_topic_replies:
+          one: "%{formatted_number} απάντηση"
+          other: "%{formatted_number} απαντήσεις"
+        featured_topic_likes:
+          one: "%{formatted_number} «μου αρέσει»"
+          other: "%{formatted_number} «μου αρέσει»"
       private_messages: "Μηνύματα"
       upcoming_changes:
         title: "Επερχόμενες αλλαγές"
@@ -4544,6 +4562,7 @@ el:
     category:
       none: "(χωρίς κατηγορία)"
       all: "Όλες οι κατηγορίες"
+      choose: "Κατηγορία…"
       edit: "Επεξεργασία"
       edit_title: "Επεξεργασία αυτής της κατηγορίας"
       edit_dialog_title: "Επεξεργασία: %{categoryName}"
@@ -5695,6 +5714,50 @@ el:
         categories: "Όλες οι κατηγορίες"
     language_switcher:
       title: "Αλλαγή γλώσσας ιστότοπου"
+    command_center:
+      clear_input: "Εκκαθάριση αναζήτησης"
+      back_to_parent: "Πίσω"
+      groups:
+        recent: "Πρόσφατα"
+        navigation: "Πλοήγηση"
+        user: "Λογαριασμός"
+        categories: "κατηγορίες"
+        tags: "ετικέτες"
+        users: "Χρήστες"
+        groups: "Ομάδες"
+        topics: "Θέματα"
+        admin: "Διαχειριστής"
+        reports: "Αναφορές"
+        admin_settings: "Ρυθμίσεις ιστότοπου"
+        search: "Αναζήτηση"
+      scopes:
+        admin: "Διαχειριστής"
+      actions:
+        create_topic: "Νέο Θέμα"
+        edit_category: "Επεξεργασία κατηγορίας"
+        toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
+        color_mode: "Λειτουργία χρώματος"
+        log_out: "Αποσύνδεση"
+        reply_to_topic: "Απάντηση στο θέμα"
+        bookmark_topic: "Προσθήκη σελιδοδείκτη στο θέμα"
+        edit_topic_bookmark: "Επεξεργασία σελιδοδείκτη θέματος"
+        share_topic: "Κοινοποίηση θέματος"
+        tracking_watching: "Επιτηρείται"
+        tracking_tracking: "Παρακολούθηση"
+        tracking_regular: "Τακτικός"
+        tracking_muted: "Σε σίγαση"
+      subtitles:
+        discovery: "Ανακάλυψη"
+        category: "Κατηγορία"
+        tag: "Ετικέτα"
+        user: "Χρήστης"
+        group: "Ομάδα"
+        topic: "Νήμα"
+        admin_page: "Διαχειριστής"
+        admin_theme: "Θέμα"
+        admin_report: "Αναφορά"
+        admin_upcoming_change: "Επερχόμενη αλλαγή"
+        active: "Ενεργό"
   admin_js:
     type_to_filter: "Πληκτρολογήστε για φιλτράρισμα…"
     settings: "Ρυθμίσεις"
@@ -6061,8 +6124,6 @@ el:
         trust_levels:
           title: "Επίπεδα εμπιστοσύνης"
           header_description: "Οι ρυθμίσεις επιπέδου εμπιστοσύνης σάς επιτρέπουν να βελτιώσετε τις απαιτήσεις και τις ειδοποιήσεις για το σύστημα προόδου της κοινότητάς σας, το οποίο προωθεί αυτόματα τους χρήστες σε υψηλότερα επίπεδα εμπιστοσύνης καθώς επιδεικνύουν συνεπή, θετική αλληλεπίδραση με το φόρουμ σας"
-        user_api:
-          title: "User API"
         group_permissions:
           title: "Δικαιώματα ομάδας"
         dashboard:
@@ -6616,6 +6677,13 @@ el:
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
         save: Αποθήκευση
         revoked: Ανακλήθηκε
+        expires: Λήγει
+        expired: Έληξε
+        never_expires: Ποτέ
+        expiry:
+          title: Λήγει
+          never: Ποτέ
+          until: "Έως %{date}"
         delete: Μόνιμη διαγραφή
         not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
         continue: Συνεχίστε
@@ -7853,6 +7921,13 @@ el:
         not_found: "Ο χρήστης δεν μπορεί να βρεθεί"
         invalid: "Συγγνώμη, δεν μπορείς να υποδυθείς αυτό τον χρήστη"
         error: "Ωχ. Παρουσιάστηκε ένα μη αναμενόμενο σφάλμα."
+      bot_roles:
+        timeframe:
+          day: "1 ημέρα"
+          week: "1 εβδομάδα"
+          custom: "Προσαρμοσμένη ημερομηνία και ώρα"
+          forever: "Για πάντα"
+        until: "Έως %{date}"
       users:
         title: "Χρήστες"
         description: "Προβολή και διαχείριση χρηστών."

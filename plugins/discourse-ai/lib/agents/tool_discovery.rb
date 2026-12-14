@@ -8,6 +8,7 @@ module DiscourseAi
       MAX_QUERY_LENGTH = 120
       MAX_CANDIDATES = 4
       MAX_DESCRIPTION_LENGTH = 180
+      MAX_PROMPT_CATALOG_BYTES = 3072
       MAX_LOADED_TOOLS = 16
       BM25_K1 = 1.2
       BM25_B = 0.75
@@ -18,8 +19,7 @@ module DiscourseAi
 
         # registered tools can retain their original base class after a reload
         tool != Tools::SearchUploadedDocuments && tool != Tools::ViewImage &&
-          !(tool <= Tools::SpawnAgent) && !(tool <= Tools::Mcp) &&
-          tool.method(:custom_system_message).super_method.nil? &&
+          !(tool <= Tools::SpawnAgent) && tool.method(:custom_system_message).super_method.nil? &&
           tool.method(:inject_prompt).super_method.nil?
       end
 
@@ -58,11 +58,24 @@ module DiscourseAi
         @eager + @loaded
       end
 
+      def prompt_catalog
+        names =
+          @catalog.filter_map do |name, entry|
+            name if !active?(entry[:tool]) && name.match?(/\A[a-z0-9_-]+\z/)
+          end
+        bytes = 0
+        names
+          .sort
+          .take_while { |name| (bytes += name.bytesize + 2) <= MAX_PROMPT_CATALOG_BYTES }
+          .join(", ")
+      end
+
       def load_requested_tools(names)
         requested_tools = names.filter_map { |name| @catalog[name.to_s.downcase]&.fetch(:tool) }
         available_slots = [MAX_QUERIES, MAX_LOADED_TOOLS - @loaded.length].min
         new_tools = (requested_tools.uniq - active_tools).first(available_slots)
-        @loaded.concat(new_tools)
+        follow_ups = connector_follow_ups(new_tools).uniq - active_tools - new_tools
+        @loaded.concat(new_tools, follow_ups.first(available_slots - new_tools.size))
         new_tools.present?
       end
 
@@ -78,6 +91,26 @@ module DiscourseAi
       end
 
       private
+
+      def connector_follow_ups(tools)
+        tools
+          .select { |tool| tool <= Tools::Mcp }
+          .flat_map do |tool|
+            description = tool.signature[:description]
+            next [] unless description.is_a?(String)
+
+            names = description.scan(/`([^`\s]+)`/).flatten
+            next [] if names.empty?
+
+            @catalog.values.filter_map do |entry|
+              candidate = entry[:tool]
+              if candidate <= Tools::Mcp && candidate.server_id == tool.server_id &&
+                   names.include?(candidate.tool_name)
+                candidate
+              end
+            end
+          end
+      end
 
       def active?(tool)
         @eager.include?(tool) || @loaded.include?(tool)

@@ -18,6 +18,13 @@ module DiscourseMcp
       token = McpOauthAccessToken.usable.find_by(token_hash: McpOauthAccessToken.digest(raw_token))
       raise AuthenticationError.new("invalid_token") if token.blank?
 
+      # Scope eligibility and the tool guardian read stored roles, so apply bot role deadlines first.
+      begin
+        BotRoleGrant.enforce_for_request!(token.user)
+      rescue Discourse::InvalidAccess
+        raise AuthenticationError.new("invalid_token")
+      end
+
       authorization = token.authorization
       client = token.client
       authorization_status =

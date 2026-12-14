@@ -315,8 +315,11 @@ el:
           list_status:
             disabled: "Απενεργοποιημένος"
             active: "Ενεργό"
-          notice:
-            no_one: "κανέναν"
+          setup:
+            roles:
+              title:
+                admin: "Διαχειριστής"
+                moderator: "Συντονιστής"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -331,17 +334,15 @@ el:
           more: "+%{count} περισσότερο"
           fewer: "Εμφάνιση λιγότερων"
         tools_modal:
+          description: "Περιγραφή"
           group: "Ομάδα"
           selected: "επιλεγμένες (%{count})"
           all_groups: "Όλες οι ομάδες"
           group_count: "%{name} (%{count})"
+          selected_count_label: "επιλεγμένη"
+          mcp_server_assigned: "Ανατέθηκες"
           configure: "Διαμόρφωση"
           back: "Πίσω στα εργαλεία"
-        mcp_server_enabled_tools:
-          one: "%{count} από %{total} εργαλείο ενεργοποιημένο"
-          other: "%{count} από %{total} εργαλεία ενεργοποιημένα"
-        mcp_server_choose_tools: "Επιλογή εργαλείων"
-        mcp_server_edit_tools: "Επεξεργασία εργαλείων"
         name: "Όνομα"
         edit: "Επεξεργασία"
         export: "Εξαγωγή"
@@ -354,9 +355,6 @@ el:
         allow_topic_mentions: "Να επιτρέπονται επισημάνσεις θεμάτων"
         save: "Αποθήκευση"
         enabled: "Ενεργοποιημένο;"
-        mcp_tools_modal:
-          select_all: "Επιλογή όλων"
-          clear_all: "Εκκαθάριση όλων"
         allowed_groups: "Επιτρεπόμενες ομάδες"
         duplicate: "Διπλότυπο"
         copy_name: "Αντίγραφο του %{name}"

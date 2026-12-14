@@ -33,6 +33,7 @@ et:
       manage:
         access_permission_owner: "Omanik"
         access_permission_remove: "Eemalda"
+        grantee_removed: "Eemaldatud %{name}"
     number:
       format:
         separator: "."
@@ -846,6 +847,19 @@ et:
       edit: "Muuda eelistusi"
       new_private_message: "Uus sõnum"
       private_message: "Sõnum"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Külastusi"
+        visit_days:
+          one: "%{formatted_number} päev"
+          other: "%{formatted_number} päeva"
+        replies: "Vastused"
+        more_groups: "+%{count} veel"
+        featured_topic_replies:
+          one: "%{formatted_number} vastus"
+          other: "%{formatted_number} vastust"
       private_messages: "Sõnumid"
       upcoming_changes:
         for_user:
@@ -2259,6 +2273,7 @@ et:
     category:
       none: "(kategooria puudub)"
       all: "Kõik kategooriad"
+      choose: "Kategooria…"
       edit: "Muuda"
       edit_dialog_title: "Muuda: %{categoryName}"
       view: "Vaata teemasid kategoorias"
@@ -2782,6 +2797,37 @@ et:
         multi_tag:
           default: "%{tags}-ga sildistatud teemad"
         categories: "Kõik kategooriad"
+    command_center:
+      back_to_parent: "Tagasi"
+      groups:
+        recent: "Viimased"
+        navigation: "Navigatsioon"
+        user: "Konto"
+        categories: "kategooriad"
+        tags: "sildid"
+        users: "Kasutajad"
+        groups: "Rühmad"
+        topics: "Teemasid"
+        admin: "Adminn"
+        search: "Otsi"
+      scopes:
+        admin: "Adminn"
+      actions:
+        create_topic: "Uus teema"
+        log_out: "Logi välja"
+        reply_to_topic: "Vasta teemale"
+        tracking_watching: "Vaatlemine"
+        tracking_tracking: "Jälgimine"
+        tracking_regular: "Püsiliige"
+        tracking_muted: "Vaigistatud"
+      subtitles:
+        category: "Kategooriad"
+        user: "Kasutaja"
+        group: "Rühm"
+        topic: "Teema"
+        admin_page: "Adminn"
+        admin_theme: "Kujundusteema"
+        active: "Aktiivne"
   admin_js:
     settings: "Sätted"
     admin:
@@ -2932,8 +2978,6 @@ et:
           title: "Turve"
         spam:
           title: "Spämm"
-        user_api:
-          title: "Kasutaja API"
         dashboard:
           title: "Armatuurlaud"
         users:
@@ -3163,6 +3207,9 @@ et:
         show_details: Üksikasjad
         description: Kirjeldus
         save: Salvesta
+        never_expires: Mitte kunagi
+        expiry:
+          never: Mitte kunagi
         continue: Jätka
         scopes:
           action: Tegevus
@@ -3706,6 +3753,12 @@ et:
         help: "Kasuta seda töövahendit kasutajakonto ülevõtmiseks silumise eesmärgil. Tühistamiseks pead välja logima."
         not_found: "Seda kasutajat ei leitud."
         invalid: "Vabandust, ent sa ei saa selle kasutajana esineda."
+      bot_roles:
+        timeframe:
+          day: "1 päev"
+          week: "1 nädal"
+          custom: "Vali kuupäev ja kellaaeg"
+          forever: "Igavesti"
       users:
         title: "Kasutajad"
         create: "Lisa adminnkasutaja"

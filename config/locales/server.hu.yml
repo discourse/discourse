@@ -51,6 +51,7 @@ hu:
       date_only: "%Y. %B %-d."
       long: "%Y. %B %-d. %H:%M"
       no_day: "%Y. %B"
+      utc_deadline: "%Z. %H:%M:%S %Y-%m-%d."
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -666,21 +667,6 @@ hu:
       body: |
         A(z) @%{group_name} csoporthoz való csatlakozási kérését elfogadtuk, és már tag.
   education:
-    until_posts:
-      one: "%{count} bejegyzés"
-      other: "%{count} bejegyzés"
-    "new-topic": |
-      Köszönjük, hogy hozzájárultál a %{site_name} témához!
-
-      Mielőtt hozzászólnál, kérlek, válassz egy kategóriát vagy címkét, hogy csoportosítsd ezt a témát a kapcsolódó beszélgetésekkel, hogy mások könnyen megtalálhassák.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
-    "new-reply": |
-      Köszönjük, hogy hozzájárultál %{site_name} oldalunkhoz!
-
-      Ne feledd, mindannyian igazi emberek vagyunk. Kérlek, légy kedves a közösség többi tagjához.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
     dominating_topic: Sok hozzászólást tettél ebbe a témába! Fontold meg, hogy másoknak is adsz lehetőséget a hozzászóláshoz
     get_a_room:
       one: 'Egyszer már válaszoltál neki: @%{reply_username} , tudtad, hogy küldhetsz neki személyes üzenetet is?'
@@ -697,6 +683,8 @@ hu:
         featured_link: "Kiemelt link"
         category_id: "Kategória"
       post:
+        raw: "Törzs"
+      post_localization:
         raw: "Törzs"
       user_profile:
         bio_raw: "Bemutatkozás"
@@ -798,6 +786,9 @@ hu:
         api_key:
           base:
             at_least_one_granular_scope: "legalább egyet ki kell választani"
+          attributes:
+            expires_at:
+              in_the_past: "a jövőben kell lennie."
       <<: *errors
   uncategorized_category_name: "Nincs kategorizálva"
   general_category_name: "Általános"
@@ -1747,7 +1738,6 @@ hu:
     allow_uncategorized_topics: "Témák létrehozásának engedélyezése kategória nélkül. FIGYELMEZTETÉS: Ha vannak kategorizálatlan témák, újra kell kategorizálnia azokat, mielőtt kikapcsolná."
     allow_duplicate_topic_titles: "Engedélyezze az azonos, duplikált címekkel rendelkező témákat."
     unique_posts_mins: "Hány percnek kell eltelnie, mielőtt egy felhasználó újra ugyanazzal a tartalommal tehet közzé bejegyzést"
-    educate_until_posts: "Amikor a felhasználó elkezdi gépelni az első (n) új bejegyzését, mutassa meg az új felhasználói oktatópanel felugró ablakot a szerkesztőben."
     title: "A webhely neve. Minden látogató számára látható, beleértve a névtelen felhasználókat is. Vegye figyelembe, hogy a cím megváltoztatása esetén a PWA felhasználóinak egy figyelmeztetést küldhet, amely arra kéri őket, hogy frissítsék vagy távolítsák el az alkalmazást."
     site_description: "Jellemezze az oldalt egy mondatban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
     short_site_description: "Rövid leírás néhány szóban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
@@ -2995,6 +2985,16 @@ hu:
       (Ha *nem* kérted ezt a letöltést, akkor komolyan kell aggódnod – valakinek van rendszergazdai hozzáférése a webhelyedhez.)
     no_token: |
       Sajnáljuk, ezt a biztonsági másolat letöltési linkjét már használták, vagy lejárt.
+  bot_roles:
+    timeframes:
+      forever: "örökké"
+    confirm:
+      grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
+    audit:
+      active: "aktív"
+      revoked: "visszavonva"
+      expired: "lejárt"
   admin_confirmation_mailer:
     title: "Admin megerősítés"
     subject_template: "[%{email_prefix}] Új adminisztrátori fiók megerősítése"
@@ -3033,6 +3033,9 @@ hu:
     spam: "Bejegyzését **spam**ként jelölték meg: a közösség úgy érzi, hogy ez egy reklám, valami túlzottan promóciós jellegű, ahelyett, hogy hasznos lenne vagy releváns lenne a témában, ahogy az elvárható."
     notify_moderators: "Bejegyzését **moderátor figyelmébe ajánljuk** ként lett megjelölve: a közösség úgy érzi, hogy a bejegyzéssel kapcsolatban egy stábtag kézi beavatkozása szükséges."
     needs_approval: "A bejegyzésedet **jóváhagyásra** jelöltük: automatikusan bekerült egy munkatárs általi ellenőrzésre, hogy megbizonyosodjon arról, hogy megfelel-e a [közösségi irányelveinknek](%{base_path}/guidelines)."
+    removal:
+      chat_message: "csevegőüzenet"
+      comment: "megjegyzés"
     responder:
       off_topic: "Ezt a bejegyzést **nem témába vágóként** jelentették: a közösség úgy érzi, hogy a cím és az első bejegyzés alapján nem felel meg a témának."
       inappropriate: "Ezt a bejegyzést **nem megfelelő**ként jelölték meg: a közösség sértőnek, sértőnek, gyűlöletkeltőnek vagy [közösségi irányelveinknek] (%{base_path}/guidelines) megsértésének érzi."

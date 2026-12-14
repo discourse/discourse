@@ -472,6 +472,7 @@ export default class TopicFromParams extends DiscourseRoute {
         cached.fetchedChildrenCache
       ),
       scrollAnchor: cached.scrollAnchor,
+      rootHeights: cached.rootHeights || null,
     };
   }
 
@@ -501,11 +502,14 @@ export default class TopicFromParams extends DiscourseRoute {
       nestedController.fetchedChildrenCache =
         restoringFromCache.fetchedChildrenCache;
       nestedController.scrollAnchor = restoringFromCache.scrollAnchor;
+      nestedController.cachedRootHeights =
+        restoringFromCache.rootHeights || null;
       this._restoringFromCache = null;
     } else {
       nestedController.expansionState = new Map();
       nestedController.fetchedChildrenCache = new Map();
       nestedController.scrollAnchor = null;
+      nestedController.cachedRootHeights = null;
     }
 
     nestedController.setProperties(model);

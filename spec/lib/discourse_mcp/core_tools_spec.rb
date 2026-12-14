@@ -940,7 +940,8 @@ describe DiscourseMcp::Tools::ListDirectoryItems do
   end
 
   it "orders by a public user field and reports the next page" do
-    other_user = Fabricate(:user)
+    target.update!(trust_level: TrustLevel[2])
+    other_user = Fabricate(:user, trust_level: TrustLevel[2])
     DirectoryItem.create!(
       period_type: DirectoryItem.period_types[:all],
       user: other_user,

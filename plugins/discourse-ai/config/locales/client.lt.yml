@@ -432,8 +432,11 @@ lt:
           list_status:
             disabled: "Išjungta"
             active: "Aktyvus"
-          notice:
-            no_one: "niekas"
+          setup:
+            roles:
+              title:
+                admin: "Administratorius"
+                moderator: "Moderatorius"
         tool_groups:
           content: "Turinys"
           categories_tags: "Kategorijos ir žymos"
@@ -445,11 +448,14 @@ lt:
           more: "+dar %{count}"
           fewer: "Rodyti mažiau"
         tools_modal:
+          description: "Aprašymas"
           group: "Grupė"
           tool: "Įrankis"
           selected: "pasirinkta (%{count})"
           all_groups: "Visos grupės"
           group_count: "%{name} (%{count})"
+          selected_count_label: "pasirinktas"
+          mcp_server_assigned: "Priskirta"
           configure: "Konfigūruoti"
         name: "Vardas"
         edit: "Redaguoti"

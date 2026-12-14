@@ -890,6 +890,7 @@ class SessionController < ApplicationController
     if is_api?
       key = request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY]
       api_key = ApiKey.active.with_key(key).first
+      raise Discourse::InvalidAccess unless api_key
       render_serialized(api_key.api_key_scopes, ApiKeyScopeSerializer, root: "scopes")
     else
       render body: nil, status: :not_found

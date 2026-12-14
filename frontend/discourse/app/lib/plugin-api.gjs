@@ -59,6 +59,10 @@ import classPrepend, {
   withPrependsRolledBack,
 } from "discourse/lib/class-prepend";
 import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+} from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
 import { addImageWrapperButton } from "discourse/lib/composer/image-controls";
@@ -3948,6 +3952,24 @@ class _PluginApi {
     registerFilterTypeSuggester(type, callback);
   }
 
+  /**
+   * Registers a provider that supplies items to the Command Center.
+   *
+   * @param {object} provider
+   */
+  registerCommandCenterProvider(provider) {
+    registerCommandCenterProvider(provider);
+  }
+
+  /**
+   * Registers a single command action for the Command Center.
+   *
+   * @param {object} action
+   */
+  registerCommandCenterAction(action) {
+    registerCommandCenterAction(action);
+  }
+
   // The module may not have been evaluated yet, and registers itself when it is.
   #deferModification(resolverName, retry) {
     deferClassModification(
@@ -3993,7 +4015,20 @@ class _PluginApi {
       return;
     }
 
-    return this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
+    }
+
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

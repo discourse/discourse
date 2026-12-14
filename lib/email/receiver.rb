@@ -212,8 +212,9 @@ module Email
     end
 
     def too_many_mime_parts?(part)
-      boundary = part.boundary
-      return false if boundary.blank?
+      # Mirror Mail::Body#extract_parts, which splits on a bare `--` when the
+      # boundary is missing or empty.
+      boundary = part.boundary.to_s
 
       count = 0
       part

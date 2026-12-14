@@ -6,6 +6,33 @@ RSpec.describe User::Suspend do
     it { is_expected.to validate_presence_of(:reason) }
     it { is_expected.to validate_presence_of(:suspend_until) }
     it { is_expected.to validate_length_of(:reason).is_at_most(300) }
+    it { is_expected.to allow_value("combative").for(:reason_key) }
+    it { is_expected.not_to allow_values("custom", "unlisted", "combative.x").for(:reason_key) }
+
+    context "with a preset reason" do
+      subject(:contract) { described_class.new(reason: "custom text", reason_key: "combative") }
+
+      it { is_expected.to allow_value("custom text").for(:reason) }
+
+      it "rejects a preset text that is too long" do
+        TranslationOverride.upsert!(:en, "admin_js.admin.user.suspend_reasons.combative", "x" * 301)
+        contract.validate
+        expect(contract.errors).to include(:reason)
+      end
+
+      it "uses the preset text instead of the sent reason" do
+        expect(contract.reason).to eq(I18n.t("admin_js.admin.user.suspend_reasons.combative"))
+      end
+    end
+
+    context "with a blank preset reason and a custom reason" do
+      subject(:contract) { described_class.new(reason: "Spam", reason_key: "") }
+
+      it "uses the custom reason" do
+        expect(contract.reason_key).to be_nil
+        expect(contract.reason).to eq("Spam")
+      end
+    end
 
     it do
       is_expected.to validate_length_of(:other_user_ids).as_array.is_at_most(

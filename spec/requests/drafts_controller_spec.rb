@@ -23,6 +23,21 @@ RSpec.describe DraftsController do
       expect(response.parsed_body["drafts"].length).to eq(1)
     end
 
+    it "bounds the reply it passes to the excerpt pipeline" do
+      sign_in(user)
+      reply = "x" * (DraftSerializer::EXCERPT_SOURCE_LENGTH * 2)
+      Draft.set(user, "xxx", 0, { reply: }.to_json)
+      allow(PrettyText).to receive(:excerpt).and_call_original
+
+      get "/drafts.json"
+
+      expect(response.status).to eq(200)
+      expect(PrettyText).to have_received(:excerpt).with(
+        satisfy { |html| html.length <= DraftSerializer::EXCERPT_SOURCE_LENGTH },
+        any_args,
+      )
+    end
+
     it "has empty stream after deleting last draft" do
       sign_in(user)
       Draft.set(user, "xxx", 0, "{}")

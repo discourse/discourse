@@ -34,6 +34,7 @@ sq:
         access_permission_editor: "Redaktor"
         access_permission_owner: "Pronar"
         access_permission_remove: "Hiq"
+        grantee_removed: "Hequr %{name}"
     number:
       format:
         separator: "."
@@ -1157,6 +1158,22 @@ sq:
         rate_limit_error: "Arkivat e llogarisë mund të shkarkohen një herë në ditë, ju lutemi provoni sërish nesër."
       new_private_message: "Mesazh i ri"
       private_message: "Mesazh"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Vizita"
+        visit_days:
+          one: "%{formatted_number} ditë"
+          other: "%{formatted_number} ditë"
+        replies: "Përgjigjet"
+        more_groups: "+%{count} tjetër"
+        featured_topic_replies:
+          one: "%{formatted_number} përgjigje"
+          other: "%{formatted_number} përgjigje"
+        featured_topic_likes:
+          one: "%{formatted_number} pëlqim"
+          other: "%{formatted_number} pëlqime"
       private_messages: "Mesazhet"
       upcoming_changes:
         for_user:
@@ -3984,6 +4001,38 @@ sq:
     discovery:
       headings:
         categories: "Të gjitha kategoritë"
+    command_center:
+      clear_input: "Pastro kërkimin"
+      back_to_parent: "Kthehu mbrapa"
+      groups:
+        recent: "Më të fundit"
+        navigation: "Shfletimi"
+        user: "Llogaria"
+        categories: "categories"
+        tags: "etiketat"
+        users: "Users"
+        groups: "Grupet"
+        topics: "Topics"
+        admin: "Admin"
+        search: "Kërko"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Temë e re"
+        log_out: "Shkëputu"
+        reply_to_topic: "Përgjigju temës"
+        tracking_watching: "Në vëzhgim"
+        tracking_tracking: "Në gjurmim"
+        tracking_regular: "I zakonshëm"
+        tracking_muted: "Të heshtur"
+      subtitles:
+        category: "Kategori"
+        user: "User"
+        group: "Grupi"
+        topic: "Topic"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        active: "Aktiv"
   admin_js:
     settings: "Rregullimet"
     admin:
@@ -4130,8 +4179,6 @@ sq:
           title: "Siguria"
         spam:
           title: "Spam"
-        user_api:
-          title: "API e përdoruesit"
         dashboard:
           title: "Paneli i kontrollit"
         users:
@@ -4340,6 +4387,12 @@ sq:
         show_details: Detaje
         description: Përshkrimi
         save: Ruaj
+        expires: Skadon
+        expired: Skaduar
+        never_expires: Asnjëherë
+        expiry:
+          title: Skadon
+          never: Asnjëherë
         scopes:
           action: Veprimi
       web_hooks:
@@ -4779,6 +4832,10 @@ sq:
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
         not_found: "Ai përdorues nuk u gjet. "
         invalid: "Sorry, you may not impersonate that user."
+      bot_roles:
+        timeframe:
+          custom: "Data dhe ora e personalizuar"
+          forever: "Përgjithmonë"
       users:
         title: "Përdoruesit"
         create: "Shto një përdorues admin"

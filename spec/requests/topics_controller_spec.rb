@@ -5304,6 +5304,88 @@ RSpec.describe TopicsController do
       expect(response.body).not_to include(post.user.name)
     end
 
+    def reply_json_for(reply)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [reply.id] }
+
+      expect(response.status).to eq(200)
+      response.parsed_body["post_stream"]["posts"].find { |post_json| post_json["id"] == reply.id }
+    end
+
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      expect(reply_json_for(reply).keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "keeps reply-to details when the parent post is hidden" do
+      parent = Fabricate(:post, topic: topic, user: post_author2, hidden: true)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+
+      sign_in(user)
+
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "runs the same number of queries for one or many replies to a whisper parent" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      replies =
+        [post_author3, post_author4, post_author5].map do |author|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: author,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      sign_in(user)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+
+      queries_for_one =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: [replies.first.id] }
+        end
+      queries_for_many =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+        end
+
+      expect(response.parsed_body["post_stream"]["posts"].flat_map(&:keys)).not_to include(
+        "reply_to_user",
+        "reply_to_post_number",
+      )
+      expect(queries_for_many.count).to eq(queries_for_one.count)
+    end
+
     it "applies username and summary filters" do
       post2 = Fabricate(:post, user: post_author2, topic: topic, percent_rank: 0.2)
       Fabricate(:post, user: post_author3, topic: topic)

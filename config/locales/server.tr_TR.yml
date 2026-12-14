@@ -55,6 +55,7 @@ tr_TR:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -674,21 +675,6 @@ tr_TR:
       body: |
         %{group_name} adlı gruba katılma talebiniz kabul edildi ve artık üyesiniz.
   education:
-    until_posts:
-      one: "%{count} gönderi"
-      other: "%{count} gönderi"
-    "new-topic": |
-      %{site_name}'a katkıda bulunduğunuz için teşekkürler!
-
-      Gönderi paylaşmadan önce lütfen bu konuyu ilgili tartışmalarla gruplandırmak için bir kategori veya etiket seçin, böylece başkalarının bu konuyu kolayca bulmasını sağlayabilirsiniz.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
-    "new-reply": |
-      %{site_name} sitesine katkıda bulunduğunuz için teşekkürler!
-
-      Unutmayın, hepimiz gerçek insanlarız. Lütfen diğer topluluk üyelerine karşı nazik olun.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
     dominating_topic: Bu konuda çok fazla gönderi paylaştınız! Başkalarına da katılma fırsatı vermeyi düşünün.
     get_a_room:
       one: '%{reply_username} adlı kullanıcıya kez yanıt verdiniz, bunun yerine ona bir kişisel mesaj gönderebileceğinizi biliyor muydunuz?'
@@ -705,6 +691,8 @@ tr_TR:
         featured_link: "Öne Çıkan Bağlantı"
         category_id: "Kategori"
       post:
+        raw: "Gövde"
+      post_localization:
         raw: "Gövde"
       user_profile:
         bio_raw: "Hakkımda"
@@ -806,6 +794,9 @@ tr_TR:
         api_key:
           base:
             at_least_one_granular_scope: "en az bir tane seçilmeli"
+          attributes:
+            expires_at:
+              in_the_past: "gelecekte olmalı."
       <<: *errors
   uncategorized_category_name: "Kategorize edilmemiş"
   general_category_name: "Genel"
@@ -1770,7 +1761,6 @@ tr_TR:
     allow_uncategorized_topics: "Konuların kategorisiz oluşturulmasına izin verin. UYARI: Kategorize edilmemiş konular varsa bu özelliği kapatmadan önce bunları yeniden kategorize etmeniz gerekir."
     allow_duplicate_topic_titles: "Aynı, yinelenen başlıklara sahip konulara izin verin."
     unique_posts_mins: "Bir kullanıcının aynı içeriğe sahip bir gönderiyi tekrar yapabilmesi için kaç dakika geçmesi gerektiği"
-    educate_until_posts: "Kullanıcı ilk (n) yeni gönderisini yazmaya başladığında, oluşturucuda açılır yeni kullanıcı eğitim panelini gösterin."
     title: "Bu sitenin adı. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir. Bu başlığı değiştirdiğinizde, PWA kullanıcılarına uygulamayı güncellemeleri veya kaldırmaları istenen bir uyarı gönderilebileceğini unutmayın."
     site_description: "Bu siteyi bir cümleyle tanımlayın. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
     short_site_description: "Birkaç kelimelik kısa açıklama. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
@@ -3044,6 +3034,18 @@ tr_TR:
       (Bu indirme işlemini talep etmediyseniz ciddi şekilde endişelenmelisiniz; birinin sitenize yönetici erişimi var).
     no_token: |
       Üzgünüz, bu yedekleme indirme bağlantısı zaten kullanılmış veya süresi dolmuş.
+  bot_roles:
+    timeframes:
+      day: "1 gün"
+      week: "1 hafta"
+      forever: "sonsuza dek"
+    confirm:
+      grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
+    audit:
+      active: "aktif mi"
+      revoked: "i̇ptal edildi"
+      expired: "süresi doldu"
   admin_confirmation_mailer:
     title: "Yönetici Onayı"
     subject_template: "[%{email_prefix}] Yeni Yönetici Hesabını Onaylayın"
@@ -3098,6 +3100,9 @@ tr_TR:
     spam: "Gönderinize **istenmeyen içerik** bayrağı eklendi: Topluluk, bunun bir reklam olduğunu düşünüyor, beklendiği gibi yararlı veya konuyla ilgili olmak yerine doğası gereği aşırı tanıtım amaçlı."
     notify_moderators: "Gönderinize **moderatörün dikkatine** bayrağı eklendi: Topluluk, gönderi hakkında bir personelin manuel müdahalesini gerektiren bir şey olduğunu düşünüyor."
     needs_approval: "Gönderiniz **onay için** işaretlendi: [topluluk kurallarımıza](%{base_path}/guidelines) uygunluğunu sağlamak için bir personel tarafından incelenmek üzere otomatik olarak sıraya alındı."
+    removal:
+      chat_message: "sohbet mesajı"
+      comment: "yorum"
     responder:
       off_topic: "Gönderiye **konu dışı** bayrağı eklendi: Topluluk, şu anda başlık ve ilk gönderi tarafından tanımlandığı şekliyle bunun konuya uygun olmadığını düşünüyor."
       inappropriate: "Gönderiye **uygunsuz** bayrağı eklendi: Topluluk, bunun saldırganca, taciz içerikli, nefret söylemli olduğunu veya [topluluk kılavuzumuzu] (%{base_path}/guidelines) ihlal ettiğini düşünüyor."

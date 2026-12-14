@@ -27,15 +27,27 @@ class DirectoryItemsController < ApplicationController
           ascending: params[:asc].present?,
           name: params[:name],
           username: params[:username],
+          user_field_filters: user_field_filters,
           page:,
           limit:,
           prioritize_user: true,
         )
     rescue DirectoryItemsQuery::GroupNotFound
       raise Discourse::InvalidParameters.new(:group)
+    rescue DirectoryItemsQuery::UserFieldNotFound
+      raise Discourse::InvalidParameters.new(:user_field_filters)
     end
 
-    more_params = params.slice(:period, :order, :asc, :group, :user_field_ids, :name).permit!
+    more_params =
+      params.slice(
+        :period,
+        :order,
+        :asc,
+        :group,
+        :user_field_ids,
+        :name,
+        :user_field_filters,
+      ).permit!
     more_params[:page] = page + 1
     load_more_uri = URI.parse(directory_items_path(more_params))
     load_more_directory_items_json = "#{load_more_uri.path}.json?#{load_more_uri.query}"
@@ -76,5 +88,19 @@ class DirectoryItemsController < ApplicationController
         load_more_directory_items: load_more_directory_items_json,
       },
     )
+  end
+
+  private
+
+  def user_field_filters
+    filters = params[:user_field_filters]
+    return if filters.nil?
+
+    unless filters.is_a?(ActionController::Parameters) && filters.keys.size <= 10 &&
+             filters.each_pair.all? { |id, value| id.match?(/\A[1-9]\d*\z/) && value.is_a?(String) }
+      raise Discourse::InvalidParameters.new(:user_field_filters)
+    end
+
+    filters.to_unsafe_h
   end
 end

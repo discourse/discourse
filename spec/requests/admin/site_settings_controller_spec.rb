@@ -4,6 +4,20 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
+  it "filters plugin credentials from single and bulk setting parameters" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    credentials = {
+      "apple_pem" => "example-signing-key",
+      "chat_integration_groupme_bot_ids" => "example-bot-id",
+    }
+    filtered = credentials.transform_values { "[FILTERED]" }
+
+    expect(filter.filter(credentials)).to eq(filtered)
+    bulk_parameters =
+      credentials.transform_values { |value| { "value" => value, "backfill" => false } }
+    expect(filter.filter("settings" => bulk_parameters)).to eq("settings" => filtered)
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }

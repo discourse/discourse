@@ -1288,10 +1288,7 @@ export default class User extends RestModel.extend(Evented) {
     });
 
     return (uniqueItemsFromArray(titles) as string[]).sort().map((title) => {
-      return {
-        name: escapeExpression(title),
-        id: title,
-      };
+      return { name: title, id: title };
     });
   }
 

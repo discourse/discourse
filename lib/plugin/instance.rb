@@ -457,8 +457,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)
@@ -945,6 +945,10 @@ class Plugin::Instance
 
   def register_seed_data(key, value)
     seed_data[key] = value
+  end
+
+  def register_bot_role_return_destination(name, &resolver)
+    DiscoursePluginRegistry.register_bot_role_return_destination([name.to_s, resolver], self)
   end
 
   # The callback receives the first admin after moderation has been granted.

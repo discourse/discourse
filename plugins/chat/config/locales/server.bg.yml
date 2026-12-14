@@ -10,6 +10,9 @@ bg:
     deleted_chat_username: изтрит
     crawler:
       nav_title: "Чат"
+      messages_count:
+        one: "%{count} съобщение"
+        other: "%{count} съобщения"
       thread_replies:
         one: "%{count} отговор"
         other: "%{count} отговора"

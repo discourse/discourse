@@ -360,6 +360,8 @@ Discourse templates are **`.gjs`** (Glimmer components with inline `<template>`)
     element with ARIA. And don't add `<section>`/`<nav>` purely as styling hooks where they
     carry no role; a `<div>` is honest there.
   - Prefer existing `<DButton>` and other shared components — they get semantics and a11y right.
+  - Reserve `<strong>` for words whose importance changes how the reader should act. Headings,
+    field labels, and alerts already convey hierarchy without an extra bold wrapper.
 - **Buttons: `<button>` for actions, `<a>` for navigation — then one standalone variant.** Choose
   the element by behavior (anything that changes the URL is a link), not looks. A button-looking
   control needs `.btn` **plus exactly one** mutually-exclusive variant (`btn-default`,
@@ -375,6 +377,12 @@ Discourse templates are **`.gjs`** (Glimmer components with inline `<template>`)
   bespoke validation. See
   [`docs/developer-guides/docs/03-code-internals/22-form-kit.md`](../../docs/developer-guides/docs/03-code-internals/22-form-kit.md)
   (`frontend/discourse/app/form-kit`).
+  - Keep the default FormKit width for single-value inputs and selects, even when a select offers
+    many options. Use `@format="full"` when multiple selected values need room, as in category,
+    tag, or group pickers. Use `@labelFormat` when only the label or description needs more space.
+  - Prefer `@description` to explain a field or help people choose a value, such as what a
+    refresh schedule does. Reserve `@helpText` for supplementary details about the value,
+    such as an example of the expected format.
 - **Splat `...attributes` on the component's root element** so a caller can pass a class,
   `data-*`, `aria-*`, or a `--modifier` through. Without it the component is a closed box. The
   root is also where the BEM block class lives: `<div class="user-card" ...attributes>`.

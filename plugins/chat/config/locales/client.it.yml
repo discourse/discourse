@@ -656,6 +656,10 @@ it:
         options:
           frequent: "Reazioni alla chat più frequentemente utilizzate"
           custom: "Reazioni personalizzate"
+      command_center:
+        group: "Chat"
+        new_message: "Nuovo messaggio di chat"
+        chat_with_group: "Chatta con %{group}"
     notifications:
       chat_invitation: "ti ha inviato un invito a partecipare a un canale di chat"
       chat_invitation_html: "<span>%{username}</span> <span>ti ha inviato un invito a partecipare a un canale di chat</span>"

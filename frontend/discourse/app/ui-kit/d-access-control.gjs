@@ -79,6 +79,7 @@ function rowTypeSortOrder(type) {
 }
 
 export default class DAccessControl extends Component {
+  @service a11y;
   @service site;
 
   registerRoot = modifier((element) => {
@@ -357,6 +358,7 @@ export default class DAccessControl extends Component {
     const next = [...this.acl, newPermission];
 
     this.args.onChange(next);
+    this.#announceAdded(newPermission);
   }
 
   @action
@@ -373,6 +375,13 @@ export default class DAccessControl extends Component {
           (entry) => !(entry.type === granteeType && entry.id === granteeId)
         )
       );
+      if (row) {
+        this.a11y.announce(
+          i18n("access_control.manage.grantee_removed", {
+            name: row.display_name,
+          })
+        );
+      }
       // The removed row's button had focus; the nearest row keeps the reader in the list.
       const neighbour = [
         ...rows.slice(index + 1),
@@ -392,6 +401,12 @@ export default class DAccessControl extends Component {
 
     this.args.onChange(next);
     if (row) {
+      this.a11y.announce(
+        i18n("access_control.manage.grantee_permission_changed", {
+          name: row.display_name,
+          permission: this.#permissionName(permission),
+        })
+      );
       // A new permission can move the row, and moving a node drops its focus.
       this.#focusAfterRender(this.#rowButtonSelector(row));
     }
@@ -445,6 +460,16 @@ export default class DAccessControl extends Component {
     return permissionOptions;
   }
 
+  /** Tells screen readers who was added, since the new row appears away from the add box. */
+  #announceAdded(grantee) {
+    this.a11y.announce(
+      i18n("access_control.manage.grantee_added", {
+        name: grantee.display_name,
+        permission: this.#permissionName(grantee.permission),
+      })
+    );
+  }
+
   /** Focuses the first match inside this control once the change has rendered. */
   #focusAfterRender(selector) {
     schedule("afterRender", () => {
@@ -465,6 +490,12 @@ export default class DAccessControl extends Component {
     }
 
     return entry;
+  }
+
+  #permissionName(permission) {
+    // The default options leave out Owner, which a row's menu can still offer.
+    const options = [...this.buildPermissionOptions(), ownerOption()];
+    return options.find(({ id }) => id === permission)?.name ?? permission;
   }
 
   #rowButtonSelector(row) {

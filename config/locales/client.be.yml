@@ -284,7 +284,7 @@ be:
       pt:
         name: Партугальская
       pt_BR:
-        name: Партугальская
+        name: Бразільская партугальская
       ro:
         name: Румынская
       ru:
@@ -940,6 +940,19 @@ be:
       edit: "Рэдагаваць налады"
       new_private_message: "Новае паведамленне"
       private_message: "Паведамленне"
+      profile_page:
+        visits: "наведванне"
+        visit_days:
+          one: "%{formatted_number} дзень"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} дзён"
+          other: "%{formatted_number} дзён"
+        replies: "Адказы"
+        featured_topic_likes:
+          one: "%{formatted_number} падабайка"
+          few: "%{formatted_number} падабайкі"
+          many: "%{formatted_number} падабаек"
+          other: "%{formatted_number} падабаек"
       private_messages: "Паведамленні"
       user_notifications:
         filters:
@@ -1711,6 +1724,7 @@ be:
     category:
       none: "(без катэгорыі)"
       all: "Усе катэгорыі"
+      choose: "Катэгорыя…"
       edit: "Рэдагаваць"
       view: "Прагляд тэм у катэгорыі"
       general: "Агульныя"
@@ -2072,6 +2086,37 @@ be:
     discovery:
       headings:
         categories: "Усе катэгорыі"
+    command_center:
+      back_to_parent: "Назад"
+      groups:
+        recent: "Надаўнія"
+        navigation: "Навігацыя"
+        user: "Уліковы запіс"
+        categories: "катэгорыі"
+        tags: "Цэтлікі"
+        users: "карыстальнікаў"
+        groups: "Груп"
+        topics: "тэмы"
+        admin: "адміністратар"
+        reports: "Справаздачы"
+        search: "Пошук"
+      scopes:
+        admin: "адміністратар"
+      actions:
+        create_topic: "Новая тэма"
+        log_out: "выхад"
+        tracking_watching: "Пад назіраннем"
+        tracking_tracking: "Адсочваць"
+        tracking_regular: "рэгулярнае"
+        tracking_muted: "Без апавяшчэнняў"
+      subtitles:
+        category: "Катэгорыя"
+        user: "Карыстальнік"
+        group: "Група"
+        topic: "Тэма"
+        admin_page: "адміністратар"
+        admin_theme: "Тэма"
+        active: "Актыўныя"
   admin_js:
     settings: "Налады"
     admin:
@@ -2411,6 +2456,9 @@ be:
         show_details: Падрабязнасці
         description: Апісанне
         save: Захаваць
+        never_expires: Ніколі
+        expiry:
+          never: Ніколі
         continue: Працягнуць
         scopes:
           action: Дзеянне

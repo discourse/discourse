@@ -32,7 +32,7 @@ export interface CodeEditorSignature {
     /**
      * A language shortcut: a built-in name such as `sql` or `scss`, or one
      * registered with `api.registerCodeEditorLanguage`. Unknown names fall
-     * back to plain text.
+     * back to plain text. JSON highlights syntax errors and duplicate keys.
      */
     language?: string;
     /**

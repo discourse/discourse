@@ -159,6 +159,12 @@ function hydratePost(store, topic, snapshot) {
     return null;
   }
 
+  const existing =
+    snapshot.id != null ? topic?.postStream?.findLoadedPost(snapshot.id) : null;
+  if (existing) {
+    return existing;
+  }
+
   const post = createFreshRecord(store, "post", snapshot);
   post.topic = topic;
   return registerFreshPostInTopicPostStream(topic, post);

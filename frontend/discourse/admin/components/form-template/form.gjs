@@ -6,11 +6,14 @@ import FormTemplateValidationOptionsModal from "discourse/admin/components/modal
 import { templateFormFields } from "discourse/admin/lib/template-form-fields";
 import FormTemplate from "discourse/admin/models/form-template";
 import CodeEditor from "discourse/components/code-editor";
+import Form from "discourse/components/form";
 import FormTemplateFormPreview from "discourse/components/modal/form-template-form-preview";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
+
+const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
 
 export default class FormTemplateForm extends Component {
   @service router;
@@ -21,9 +24,37 @@ export default class FormTemplateForm extends Component {
   @tracked templateContent = this.args.model?.template || "";
   @tracked processedTemplateContent = "";
   @tracked templateName = this.args.model?.name || "";
+
   @tracked showFormTemplateFormPreview;
 
+  outputLanguageOptions = {
+    base: "text",
+    scope: { answers: {} },
+    filters: ["default", "join"],
+    tags: [
+      "#",
+      "assign",
+      "break",
+      "capture",
+      "case",
+      "comment",
+      "continue",
+      "cycle",
+      "decrement",
+      "echo",
+      "for",
+      "if",
+      "ifchanged",
+      "increment",
+      "liquid",
+      "raw",
+      "tablerow",
+      "unless",
+    ],
+  };
+  outputData = { outputTemplate: this.args.model?.output_template || "" };
   isEditing = this.args.model?.id ? true : false;
+
   quickInsertFields = [
     {
       type: "checkbox",
@@ -58,6 +89,15 @@ export default class FormTemplateForm extends Component {
       icon: "fab-markdown",
     },
   ];
+  #outputForm = null;
+
+  get outputAnswerExample() {
+    return OUTPUT_ANSWER_EXAMPLE;
+  }
+
+  get outputPlaceholder() {
+    return `## ${OUTPUT_ANSWER_EXAMPLE}`;
+  }
 
   get disablePreviewButton() {
     return Boolean(!this.templateName.length || !this.templateContent.length);
@@ -71,6 +111,11 @@ export default class FormTemplateForm extends Component {
   }
 
   @action
+  registerOutputForm(api) {
+    this.#outputForm = api;
+  }
+
+  @action
   onSubmit() {
     if (!this.formSubmitted) {
       this.formSubmitted = true;
@@ -79,6 +124,7 @@ export default class FormTemplateForm extends Component {
     const postData = {
       name: this.templateName,
       template: this.templateContent,
+      output_template: this.#outputForm?.get("outputTemplate") || "",
     };
 
     if (this.isEditing) {
@@ -88,6 +134,7 @@ export default class FormTemplateForm extends Component {
     FormTemplate.createOrUpdateTemplate(postData)
       .then(() => {
         this.formSubmitted = false;
+        this.#outputForm?.reset();
         this.router.transitionTo("adminCustomizeFormTemplates.index");
       })
       .catch((e) => {
@@ -136,6 +183,7 @@ export default class FormTemplateForm extends Component {
     const data = {
       name: this.templateName,
       template: this.templateContent,
+      output_template: this.#outputForm?.get("outputTemplate") || "",
     };
 
     if (this.isEditing) {
@@ -194,11 +242,47 @@ export default class FormTemplateForm extends Component {
 
       <div class="control-group">
         <CodeEditor
+          class="form-templates__structure-editor"
           @language="yaml"
           @onChange={{fn (mut this.templateContent)}}
           @value={{this.templateContent}}
         />
       </div>
+
+      <Form
+        @data={{this.outputData}}
+        @onRegisterApi={{this.registerOutputForm}}
+        as |form|
+      >
+        <form.Field
+          @description={{i18n
+            "admin.form_templates.new_template_form.output.description"
+            example=this.outputAnswerExample
+          }}
+          @name="outputTemplate"
+          @title={{i18n "admin.form_templates.new_template_form.output.label"}}
+          @type="custom"
+          as |field|
+        >
+          <field.Control>
+            <CodeEditor
+              class="form-templates__output-editor"
+              @describedBy={{field.describedBy}}
+              @disabled={{field.disabled}}
+              @inputId={{field.id}}
+              @invalid={{if field.error true}}
+              @labelledBy={{field.labelId}}
+              @language="liquid"
+              @languageOptions={{this.outputLanguageOptions}}
+              @lineWrapping={{true}}
+              @onChange={{field.set}}
+              @placeholder={{this.outputPlaceholder}}
+              @resizable={{true}}
+              @value={{field.value}}
+            />
+          </field.Control>
+        </form.Field>
+      </Form>
 
       <div class="footer-buttons">
         <DButton

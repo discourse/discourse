@@ -28,6 +28,7 @@ module ::Blog
                :cover_url,
                :cover_alt,
                :co_authors,
+               :author,
                :featured,
                :page,
                :published_at,
@@ -155,6 +156,16 @@ module ::Blog
       return [] if ids.empty?
       usernames = User.where(id: ids).pluck(:id, :username).to_h
       usernames.values_at(*ids).compact
+    end
+
+    # The username or group name the next publish credits: a chosen author, else the
+    # topic's owner. A deleted choice reads as the owner, and a system owner as nobody.
+    def author
+      group = Group.find_by(id: metadata["author_group_id"]) if metadata["author_group_id"]
+      return group.name if group
+      user = User.find_by(id: metadata["author_user_id"]) if metadata["author_user_id"]
+      user ||= (working_copy || object.topic).user
+      user.username if user&.human?
     end
 
     def featured

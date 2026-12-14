@@ -69,6 +69,8 @@ export default class NestedPost extends Component {
   @tracked expanded;
   @tracked lineHighlighted = false;
   @tracked collapsed;
+  @tracked hasMountedBody;
+  @tracked hasMountedChildren;
   @tracked showDeletedContent = false;
   @tracked showIgnoredContent = false;
   @tracked loadingIgnoredContent = false;
@@ -101,7 +103,26 @@ export default class NestedPost extends Component {
       this.appEvents.trigger("nested-replies:scroll-restored");
     });
   });
+  trackMainElement = modifier((element) => {
+    this.#element = element;
+    return () => {
+      this.#element = null;
+      if (this.isDestroying) {
+        return;
+      }
+      if (this.cloakingData.active) {
+        this.#wasCloaked = true;
+      }
+      // When cloaking tears down a collapsed post, clear the mounted flags so
+      // uncloaking later renders only the collapsed bar without hidden DOM.
+      if (this.effectiveCollapsed) {
+        scheduleOnce("afterRender", this, this.#resetHiddenMountedState);
+      }
+    };
+  });
+  #element = null;
   #restoredScrollAnchorKey = null;
+  #wasCloaked = false;
 
   #postRegistered = false;
   #postRegistrationTimer;
@@ -134,6 +155,11 @@ export default class NestedPost extends Component {
       }
       this.collapsed = false;
     }
+
+    this.hasMountedBody = !this.effectiveCollapsed;
+    this.hasMountedChildren =
+      this.effectiveExpanded && !this.effectiveCollapsed && !this.atMaxDepth;
+    this.#wasCloaked = this.cloakingData.active;
 
     this.appEvents.on(
       "nested-replies:child-created",
@@ -168,11 +194,35 @@ export default class NestedPost extends Component {
     return this.args.depth === 0;
   }
 
+  get isCloakable() {
+    return Boolean(this.args.getCloakingData);
+  }
+
   get cloakingData() {
-    if (!this.isRoot || !this.args.getCloakingData) {
+    if (!this.isCloakable) {
       return { active: false };
     }
     return this.args.getCloakingData(this.args.post);
+  }
+
+  get shouldPrecloakChildrenOnMount() {
+    return this.#wasCloaked;
+  }
+
+  get shouldRenderBody() {
+    return this.hasMountedBody || !this.effectiveCollapsed;
+  }
+
+  get shouldRenderChildren() {
+    return (
+      !this.atMaxDepth &&
+      (this.hasMountedChildren ||
+        (this.effectiveExpanded && !this.effectiveCollapsed))
+    );
+  }
+
+  get childrenHidden() {
+    return this.effectiveCollapsed || !this.effectiveExpanded;
   }
 
   get avatarColorStyle() {
@@ -350,6 +400,11 @@ export default class NestedPost extends Component {
   toggleExpanded() {
     if (!this.hasReplies) {
       this.collapsed = !this.collapsed;
+      if (this.collapsed) {
+        this.#prepareForCollapse();
+      } else {
+        this.hasMountedBody = true;
+      }
       this.lineHighlighted = false;
       this.args.expansionState?.set(this.args.post.post_number, {
         expanded: this.expanded,
@@ -361,10 +416,16 @@ export default class NestedPost extends Component {
     if (this.expanded) {
       this.expanded = false;
       this.collapsed = true;
+      this.#prepareForCollapse();
       this.lineHighlighted = false;
     } else {
+      this.#wasCloaked = false;
       this.expanded = true;
       this.collapsed = false;
+      this.hasMountedBody = true;
+      if (!this.atMaxDepth) {
+        this.hasMountedChildren = true;
+      }
     }
     this.args.expansionState?.set(this.args.post.post_number, {
       expanded: this.expanded,
@@ -378,6 +439,7 @@ export default class NestedPost extends Component {
     }
 
     this.collapsed = true;
+    this.#prepareForCollapse();
     this.lineHighlighted = false;
     this.args.expansionState?.set(this.args.post.post_number, {
       expanded: this.expanded,
@@ -585,6 +647,30 @@ export default class NestedPost extends Component {
     getOwner(this).lookup("route:application").send("showLogin");
   }
 
+  #prepareForCollapse() {
+    if (!this.#element) {
+      return;
+    }
+
+    for (const media of this.#element.querySelectorAll("video, audio")) {
+      media.pause();
+    }
+
+    if (this.#element.querySelector("iframe")) {
+      // Embedded iframes cannot be paused reliably via DOM APIs; unmount so
+      // collapsed threads never keep playing audio in the background.
+      this.hasMountedBody = false;
+      this.hasMountedChildren = false;
+    }
+  }
+
+  #resetHiddenMountedState() {
+    if (!this.isDestroying && this.effectiveCollapsed && !this.#element) {
+      this.hasMountedBody = false;
+      this.hasMountedChildren = false;
+    }
+  }
+
   #registerPost() {
     if (this.isDestroying) {
       return;
@@ -608,8 +694,13 @@ export default class NestedPost extends Component {
     this._childWasCreated = true;
 
     if (!this.expanded) {
+      this.#wasCloaked = false;
       this.expanded = true;
       this.collapsed = false;
+      this.hasMountedBody = true;
+      if (!this.atMaxDepth) {
+        this.hasMountedChildren = true;
+      }
       this.args.expansionState?.set(this.args.post.post_number, {
         expanded: true,
         collapsed: false,
@@ -639,11 +730,12 @@ export default class NestedPost extends Component {
         (if this.cloakingData.active "nested-post--cloaked")
         (if this.selected "selected")
       }}
+      data-cloaked-post-number={{if this.cloakingData.active @post.post_number}}
       style={{this.cloakingData.style}}
       {{this.restoreScroll}}
-      {{! At depth 0, register wrapper with cloaking observer (captures full subtree height).
-          At deeper depths, register as trackOnly (viewport tracking only, no cloaking). }}
-      {{@registerPost @post trackOnly=(not this.isRoot)}}
+      {{! Register wrapper with the cloaking observer whenever cloaking is enabled so
+          both roots and nested subtrees cloak independently without mounting whole branches at once. }}
+      {{@registerPost @post trackOnly=(not this.isCloakable)}}
     >
       {{#unless this.cloakingData.active}}
         {{#if @collapseParent}}
@@ -698,7 +790,7 @@ export default class NestedPost extends Component {
             </button>
           {{/if}}
         </div>
-        <div class="nested-post__main">
+        <div class="nested-post__main" {{this.trackMainElement}}>
           {{#if this.effectiveCollapsed}}
             <button
               class="nested-post__collapsed-bar"
@@ -735,220 +827,235 @@ export default class NestedPost extends Component {
                 class="nested-post__collapsed-reply-count"
               >{{this.collapsedBarLabel}}</span>
             </button>
-          {{else if this.isDeletedPlaceholder}}
-            <div
-              class="nested-post__placeholder nested-post__placeholder--deleted"
-              data-post-number={{@post.post_number}}
-            >
-              <div class="nested-post__placeholder-actions">
-                {{#if this.isMobile}}
-                  <NestedPostAvatar
-                    @isDeletedPlaceholder={{this.isDeletedPlaceholder}}
-                    @isIgnoredPlaceholder={{this.renderIgnoredPlaceholder}}
-                    @loading={{this.loadingIgnoredContent}}
-                    @post={{@post}}
-                    @reveal={{this.revealIgnoredContent}}
-                  />
-                {{/if}}
-                <span class="nested-post__placeholder-label">{{i18n
-                    "nested_replies.deleted_post_placeholder"
-                  }}</span>
-                {{#if this.currentUser.staff}}
-                  <DButton
-                    class="btn-flat toggle-deleted-content"
-                    @action={{this.toggleDeletedContent}}
-                    @ariaLabel="post.controls.view_deleted"
-                    @icon={{if
-                      this.showDeletedContent
-                      "far-eye-slash"
-                      "far-eye"
-                    }}
-                  />
-                {{/if}}
-                {{#if @post.can_recover}}
-                  <DButton
-                    class="btn-flat recover"
-                    @action={{fn @recoverPost @post}}
-                    @ariaLabel="post.controls.undelete"
-                    @icon="arrow-rotate-left"
-                  />
-                {{/if}}
-              </div>
-              {{#if this.showDeletedContent}}
-                <div class="nested-post__placeholder-reveal">
-                  <div class="nested-post__placeholder-reveal-header">
-                    <PostAvatar @post={{@post}} @size="small" />
-                    <PostMetaData @post={{@post}} />
-                  </div>
-                  <PostCookedHtml @post={{@post}} />
-                </div>
-              {{/if}}
-            </div>
-          {{else if this.renderIgnoredPlaceholder}}
-            <div
-              class="nested-post__placeholder nested-post__placeholder--ignored"
-              data-post-number={{@post.post_number}}
-            >
-              <div class="nested-post__placeholder-actions">
-                {{#if this.isMobile}}
-                  <NestedPostAvatar
-                    @isDeletedPlaceholder={{this.isDeletedPlaceholder}}
-                    @isIgnoredPlaceholder={{this.renderIgnoredPlaceholder}}
-                    @loading={{this.loadingIgnoredContent}}
-                    @post={{@post}}
-                    @reveal={{this.revealIgnoredContent}}
-                  />
-                {{/if}}
-                <span class="nested-post__placeholder-label">{{i18n
-                    "nested_replies.ignored_post_placeholder"
-                  }}</span>
-              </div>
-            </div>
-          {{else}}
-            {{#let
-              (lazyHash post=@post nestedReplyView=true)
-              as |postOutletArgs|
-            }}
-              <PluginOutlet @name="post-article" @outletArgs={{postOutletArgs}}>
-                <article
-                  class="nested-post__article boxed"
-                  data-post-id={{@post.id}}
-                  data-post-number={{@post.post_number}}
-                  data-topic-id={{@topic.id}}
-                  {{@registerPost @post trackOnly=true}}
-                >
-                  <PluginOutlet
-                    @name="post-article-content"
-                    @outletArgs={{postOutletArgs}}
-                  >
-                    {{#if (PostNotice.shouldRender @post this.siteSettings)}}
-                      <PostNotice @post={{@post}} />
-                    {{/if}}
-                    <div class="nested-post__header">
-                      {{#if this.isMobile}}
-                        <PostAvatar @post={{@post}} @size="small" />
-                      {{/if}}
-                      <PluginOutlet
-                        @name="post-metadata"
-                        @outletArgs={{postOutletArgs}}
-                      >
-                        <PostMetaData
-                          @editPost={{fn @editPost @post}}
-                          @multiSelect={{@multiSelect}}
-                          @post={{@post}}
-                          @selectBelow={{this.selectBelow}}
-                          @selected={{this.selected}}
-                          @selectReplies={{this.selectReplies}}
-                          @showHistory={{fn @showHistory @post}}
-                          @togglePostSelection={{this.togglePostSelection}}
-                        />
-                      </PluginOutlet>
-                      {{#if this.isOP}}
-                        <span class="nested-post__op-badge">{{i18n
-                            "nested_replies.op_badge"
-                          }}</span>
-                      {{/if}}
-                      {{#if @isPinned}}
-                        <span class="nested-post__pinned-badge">{{i18n
-                            "nested_replies.pinned_reply"
-                          }}</span>
-                      {{/if}}
-                      {{! Pointer-only shortcut for the depth line, which
-                          remains the accessible collapse control. }}
-                      {{#if (and this.isMobile this.showDepthLine)}}
-                        <button
-                          aria-hidden="true"
-                          class="nested-post__header-collapse"
-                          tabindex="-1"
-                          type="button"
-                          {{on "click" this.handleDepthLine}}
-                        ></button>
-                      {{/if}}
-                    </div>
-                    <div class="nested-post__content regular">
-                      <PluginOutlet
-                        @name="post-content-cooked-html"
-                        @outletArgs={{postOutletArgs}}
-                      >
-                        <PostCookedHtml @post={{@post}} />
-                      </PluginOutlet>
-                    </div>
-                    <section class="nested-post__menu post-menu-area clearfix">
-                      <PostMenu
-                        @canCreatePost={{this.canCreatePost}}
-                        @changeNotice={{fn @changeNotice @post}}
-                        @changePostOwner={{fn @changePostOwner @post}}
-                        @copyLink={{this.copyLink}}
-                        @deletePost={{fn @deletePost @post}}
-                        @editPost={{fn @editPost @post}}
-                        @grantBadge={{fn @grantBadge @post}}
-                        @lockPost={{fn @lockPost @post}}
-                        @nestedReplyView={{true}}
-                        @permanentlyDeletePost={{fn
-                          @permanentlyDeletePost
-                          @post
-                        }}
-                        @post={{@post}}
-                        @rebakePost={{fn @rebakePost @post}}
-                        @recoverPost={{fn @recoverPost @post}}
-                        @repliesShown={{if
-                          this.atMaxDepth
-                          true
-                          this.effectiveExpanded
-                        }}
-                        @replyToPost={{fn @replyToPost @post @depth}}
-                        @share={{this.share}}
-                        @showFlags={{fn @showFlags @post}}
-                        @showLogin={{this.showLogin}}
-                        @showPagePublish={{@showPagePublish}}
-                        @toggleLike={{this.toggleLike}}
-                        @togglePostType={{fn @togglePostType @post}}
-                        @toggleReplies={{unless
-                          this.atMaxDepth
-                          this.handleReplies
-                        }}
-                        @toggleWiki={{fn @toggleWiki @post}}
-                        @unhidePost={{fn @unhidePost @post}}
-                        @unlockPost={{fn @unlockPost @post}}
-                      />
-                    </section>
-                    {{#if this.showExpandRepliesButton}}
-                      <NestedRepliesExpandButton
-                        @disabled={{this.loadingReplies}}
-                        @isLoading={{this.loadingReplies}}
-                        @onClick={{this.handleReplies}}
-                        @replyCount={{this.replyCount}}
-                      />
-                    {{/if}}
-                    <PluginOutlet
-                      @name="post-links"
-                      @outletArgs={{postOutletArgs}}
-                    >
-                      <PostLinks @post={{@post}} />
-                    </PluginOutlet>
-                  </PluginOutlet>
-                  {{#if this.showContinueThread}}
-                    <div class="nested-post__controls">
-                      <a
-                        class="nested-post__continue-link"
-                        href={{this.contextUrl}}
-                      >
-                        {{i18n "nested_replies.continue_thread"}}
-                      </a>
-                    </div>
-                  {{/if}}
-                </article>
-              </PluginOutlet>
-            {{/let}}
           {{/if}}
 
-          {{#if
-            (and
-              this.effectiveExpanded
-              (not this.effectiveCollapsed)
-              (not this.atMaxDepth)
-            )
-          }}
+          {{#if this.shouldRenderBody}}
+            {{#if this.isDeletedPlaceholder}}
+              <div
+                class="nested-post__placeholder nested-post__placeholder--deleted"
+                data-post-number={{unless
+                  this.effectiveCollapsed
+                  @post.post_number
+                }}
+                hidden={{this.effectiveCollapsed}}
+              >
+                <div class="nested-post__placeholder-actions">
+                  {{#if this.isMobile}}
+                    <NestedPostAvatar
+                      @isDeletedPlaceholder={{this.isDeletedPlaceholder}}
+                      @isIgnoredPlaceholder={{this.renderIgnoredPlaceholder}}
+                      @loading={{this.loadingIgnoredContent}}
+                      @post={{@post}}
+                      @reveal={{this.revealIgnoredContent}}
+                    />
+                  {{/if}}
+                  <span class="nested-post__placeholder-label">{{i18n
+                      "nested_replies.deleted_post_placeholder"
+                    }}</span>
+                  {{#if this.currentUser.staff}}
+                    <DButton
+                      class="btn-flat toggle-deleted-content"
+                      @action={{this.toggleDeletedContent}}
+                      @ariaLabel="post.controls.view_deleted"
+                      @icon={{if
+                        this.showDeletedContent
+                        "far-eye-slash"
+                        "far-eye"
+                      }}
+                    />
+                  {{/if}}
+                  {{#if @post.can_recover}}
+                    <DButton
+                      class="btn-flat recover"
+                      @action={{fn @recoverPost @post}}
+                      @ariaLabel="post.controls.undelete"
+                      @icon="arrow-rotate-left"
+                    />
+                  {{/if}}
+                </div>
+                {{#if this.showDeletedContent}}
+                  <div class="nested-post__placeholder-reveal">
+                    <div class="nested-post__placeholder-reveal-header">
+                      <PostAvatar @post={{@post}} @size="small" />
+                      <PostMetaData @post={{@post}} />
+                    </div>
+                    <PostCookedHtml @post={{@post}} />
+                  </div>
+                {{/if}}
+              </div>
+            {{else if this.renderIgnoredPlaceholder}}
+              <div
+                class="nested-post__placeholder nested-post__placeholder--ignored"
+                data-post-number={{unless
+                  this.effectiveCollapsed
+                  @post.post_number
+                }}
+                hidden={{this.effectiveCollapsed}}
+              >
+                <div class="nested-post__placeholder-actions">
+                  {{#if this.isMobile}}
+                    <NestedPostAvatar
+                      @isDeletedPlaceholder={{this.isDeletedPlaceholder}}
+                      @isIgnoredPlaceholder={{this.renderIgnoredPlaceholder}}
+                      @loading={{this.loadingIgnoredContent}}
+                      @post={{@post}}
+                      @reveal={{this.revealIgnoredContent}}
+                    />
+                  {{/if}}
+                  <span class="nested-post__placeholder-label">{{i18n
+                      "nested_replies.ignored_post_placeholder"
+                    }}</span>
+                </div>
+              </div>
+            {{else}}
+              {{#let
+                (lazyHash post=@post nestedReplyView=true)
+                as |postOutletArgs|
+              }}
+                <PluginOutlet
+                  @name="post-article"
+                  @outletArgs={{postOutletArgs}}
+                >
+                  <article
+                    class="nested-post__article boxed"
+                    data-post-id={{@post.id}}
+                    data-post-number={{unless
+                      this.effectiveCollapsed
+                      @post.post_number
+                    }}
+                    data-topic-id={{@topic.id}}
+                    hidden={{this.effectiveCollapsed}}
+                    {{@registerPost @post trackOnly=true}}
+                  >
+                    <PluginOutlet
+                      @name="post-article-content"
+                      @outletArgs={{postOutletArgs}}
+                    >
+                      {{#if (PostNotice.shouldRender @post this.siteSettings)}}
+                        <PostNotice @post={{@post}} />
+                      {{/if}}
+                      <div class="nested-post__header">
+                        {{#if this.isMobile}}
+                          <PostAvatar @post={{@post}} @size="small" />
+                        {{/if}}
+                        <PluginOutlet
+                          @name="post-metadata"
+                          @outletArgs={{postOutletArgs}}
+                        >
+                          <PostMetaData
+                            @editPost={{fn @editPost @post}}
+                            @multiSelect={{@multiSelect}}
+                            @post={{@post}}
+                            @selectBelow={{this.selectBelow}}
+                            @selected={{this.selected}}
+                            @selectReplies={{this.selectReplies}}
+                            @showHistory={{fn @showHistory @post}}
+                            @togglePostSelection={{this.togglePostSelection}}
+                          />
+                        </PluginOutlet>
+                        {{#if this.isOP}}
+                          <span class="nested-post__op-badge">{{i18n
+                              "nested_replies.op_badge"
+                            }}</span>
+                        {{/if}}
+                        {{#if @isPinned}}
+                          <span class="nested-post__pinned-badge">{{i18n
+                              "nested_replies.pinned_reply"
+                            }}</span>
+                        {{/if}}
+                        {{! Pointer-only shortcut for the depth line, which
+                          remains the accessible collapse control. }}
+                        {{#if (and this.isMobile this.showDepthLine)}}
+                          <button
+                            aria-hidden="true"
+                            class="nested-post__header-collapse"
+                            tabindex="-1"
+                            type="button"
+                            {{on "click" this.handleDepthLine}}
+                          ></button>
+                        {{/if}}
+                      </div>
+                      <div class="nested-post__content regular">
+                        <PluginOutlet
+                          @name="post-content-cooked-html"
+                          @outletArgs={{postOutletArgs}}
+                        >
+                          <PostCookedHtml @post={{@post}} />
+                        </PluginOutlet>
+                      </div>
+                      <section
+                        class="nested-post__menu post-menu-area clearfix"
+                      >
+                        <PostMenu
+                          @canCreatePost={{this.canCreatePost}}
+                          @changeNotice={{fn @changeNotice @post}}
+                          @changePostOwner={{fn @changePostOwner @post}}
+                          @copyLink={{this.copyLink}}
+                          @deletePost={{fn @deletePost @post}}
+                          @editPost={{fn @editPost @post}}
+                          @grantBadge={{fn @grantBadge @post}}
+                          @lockPost={{fn @lockPost @post}}
+                          @nestedReplyView={{true}}
+                          @permanentlyDeletePost={{fn
+                            @permanentlyDeletePost
+                            @post
+                          }}
+                          @post={{@post}}
+                          @rebakePost={{fn @rebakePost @post}}
+                          @recoverPost={{fn @recoverPost @post}}
+                          @repliesShown={{if
+                            this.atMaxDepth
+                            true
+                            this.effectiveExpanded
+                          }}
+                          @replyToPost={{fn @replyToPost @post @depth}}
+                          @share={{this.share}}
+                          @showFlags={{fn @showFlags @post}}
+                          @showLogin={{this.showLogin}}
+                          @showPagePublish={{@showPagePublish}}
+                          @toggleLike={{this.toggleLike}}
+                          @togglePostType={{fn @togglePostType @post}}
+                          @toggleReplies={{unless
+                            this.atMaxDepth
+                            this.handleReplies
+                          }}
+                          @toggleWiki={{fn @toggleWiki @post}}
+                          @unhidePost={{fn @unhidePost @post}}
+                          @unlockPost={{fn @unlockPost @post}}
+                        />
+                      </section>
+                      {{#if this.showExpandRepliesButton}}
+                        <NestedRepliesExpandButton
+                          @disabled={{this.loadingReplies}}
+                          @isLoading={{this.loadingReplies}}
+                          @onClick={{this.handleReplies}}
+                          @replyCount={{this.replyCount}}
+                        />
+                      {{/if}}
+                      <PluginOutlet
+                        @name="post-links"
+                        @outletArgs={{postOutletArgs}}
+                      >
+                        <PostLinks @post={{@post}} />
+                      </PluginOutlet>
+                    </PluginOutlet>
+                    {{#if this.showContinueThread}}
+                      <div class="nested-post__controls">
+                        <a
+                          class="nested-post__continue-link"
+                          href={{this.contextUrl}}
+                        >
+                          {{i18n "nested_replies.continue_thread"}}
+                        </a>
+                      </div>
+                    {{/if}}
+                  </article>
+                </PluginOutlet>
+              {{/let}}
+            {{/if}}
+          {{/if}}
+
+          {{#if this.shouldRenderChildren}}
             <NestedPostChildren
               @captureScrollAnchor={{@captureScrollAnchor}}
               @changeNotice={{@changeNotice}}
@@ -962,7 +1069,9 @@ export default class NestedPost extends Component {
               @expansionState={{@expansionState}}
               @fetchedChildrenCache={{@fetchedChildrenCache}}
               @focusPost={{@focusPost}}
+              @getCloakingData={{@getCloakingData}}
               @grantBadge={{@grantBadge}}
+              @hidden={{this.childrenHidden}}
               @highlightParentLine={{this.highlightLine}}
               @lockPost={{@lockPost}}
               @multiSelect={{@multiSelect}}
@@ -971,6 +1080,8 @@ export default class NestedPost extends Component {
               @path={{this.childPath}}
               @permanentlyDeletePost={{@permanentlyDeletePost}}
               @postSelected={{@postSelected}}
+              @precloakNodes={{@precloakNodes}}
+              @precloakOnMount={{this.shouldPrecloakChildrenOnMount}}
               @preloadedChildren={{@children}}
               @rebakePost={{@rebakePost}}
               @recoverPost={{@recoverPost}}

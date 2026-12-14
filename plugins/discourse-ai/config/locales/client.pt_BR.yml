@@ -607,8 +607,11 @@ pt_BR:
           list_status:
             disabled: "Desativados"
             active: "Ativo(a)"
-          notice:
-            no_one: "ninguém"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador(a)"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -625,11 +628,15 @@ pt_BR:
           fewer: "Exibir menos"
         tools_modal:
           configured_status: "Configurado"
+          description: "Descrição"
           group: "Grupo"
           tool: "Ferramenta"
           selected: "(%{count}) selecionados(as)"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "selecionado(a)"
+          mcp_server_assigned: "Atribuiu"
+          mcp_server_unassigned: "Não atribuído"
           configure: "Configurar"
         tool_strategies:
           all: "Aplicar a todas as respostas"
@@ -663,9 +670,6 @@ pt_BR:
         save: "Salvar"
         enabled: "Ativado(a)?"
         tools: "Ferramentas ativadas"
-        mcp_tools_modal:
-          select_all: "Selecionar tudo"
-          clear_all: "Limpar tudo"
         forced_tools: "Ferramentas forçadas"
         allowed_groups: "Grupos permitidos"
         duplicate: "Duplicado(a)"
@@ -1252,10 +1256,13 @@ pt_BR:
         related_replies:
           one: "%{count} resposta"
           other: "%{count} respostas"
+        cached_answer: "Da sua pesquisa anterior (há %{age})"
+        refresh_answer: "Gerar nova resposta"
         tabs:
           ask: "Perguntar à IA"
           topics: "Tópicos"
           messages: "Mensagens"
+          answer_ready: "Resposta da IA pronta"
       discobot_discoveries:
         main_title: "Perguntar à IA"
         loading_convo: "Carregando conversa"

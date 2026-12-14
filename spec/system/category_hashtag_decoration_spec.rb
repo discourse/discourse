@@ -27,4 +27,22 @@ RSpec.describe "Category hashtag decoration" do
     expect(page).to have_no_css("#post_1 .style-type-injected-image")
     expect(page).to have_no_css("#post_1 .id-injected-image")
   end
+
+  it "only renders a hashtag data-icon when it is a single token" do
+    post = PostCreator.create!(author, title: "Hostile hashtag icon", raw: <<~HTML)
+        <a class="hashtag-cooked" href="/login" data-type="tag" data-style-type="icon" data-icon="wrench pswp"><span class="hashtag-icon-placeholder"></span>hostile</a>
+        <a class="hashtag-cooked" href="/about" data-type="tag" data-style-type="icon" data-icon="wrench"><span class="hashtag-icon-placeholder"></span>valid</a>
+      HTML
+
+    topic_page.visit_topic(post.topic)
+
+    expect(page).to have_css(
+      "#post_1 a.hashtag-cooked[href='/login'] svg.d-icon-tag",
+      visible: :all,
+    )
+    expect(page).to have_css(
+      "#post_1 a.hashtag-cooked[href='/about'] svg.d-icon-wrench",
+      visible: :all,
+    )
+  end
 end

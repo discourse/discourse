@@ -2602,6 +2602,18 @@ RSpec.describe CategoriesController do
       end
     end
 
+    it "rejects more category ids than the limit, counting nested ids" do
+      stub_const(CategoriesController, "MAX_CATEGORY_SEARCH_IDS", 2) do
+        post "/categories/search.json",
+             params: {
+               reject_category_ids: [[category.id, category2.id, subcategory.id]],
+             },
+             as: :json
+      end
+
+      expect(response.status).to eq(400)
+    end
+
     context "with include_subcategories" do
       it "returns categories" do
         post "/categories/search.json", params: { include_subcategories: false }

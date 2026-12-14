@@ -5,6 +5,8 @@ require_relative "post_item_excerpt"
 class DraftSerializer < ApplicationSerializer
   include PostItemExcerpt
 
+  EXCERPT_SOURCE_LENGTH = 1_000
+
   attributes :id,
              :created_at,
              :deleted_at,
@@ -26,7 +28,7 @@ class DraftSerializer < ApplicationSerializer
              :archived
 
   def cooked
-    object.parsed_data["reply"] || ""
+    (object.parsed_data["reply"] || "")[0, EXCERPT_SOURCE_LENGTH]
   end
 
   def draft_username

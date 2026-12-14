@@ -123,6 +123,7 @@ sv:
         access_permission_remove: "Ta bort"
         access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
         add_group: "Lägg till användare eller grupp"
+        grantee_removed: "Borttagna %{name}"
         mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
         mandatory: "Obligatorisk"
         disallowed: "Ej tillåten"
@@ -1730,6 +1731,24 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besök"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagar"
+        topics_started: "Startade ämnen"
+        replies: "Svar"
+        more_groups: "+%{count} till"
+        trust_level: "Förtroendenivå"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} gilla-markering"
+          other: "%{formatted_number} gilla-markeringar"
       private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
       filter_posts_in_topic:
@@ -6478,6 +6497,53 @@ sv:
         categories: "Alla kategorier"
     language_switcher:
       title: "Byt webbplatsspråk"
+    command_center:
+      clear_input: "Rensa sökning"
+      back_to_parent: "Tillbaka"
+      groups:
+        recent: "Senaste"
+        navigation: "Navigering"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "taggar"
+        users: "Användare"
+        groups: "Grupper"
+        topics: "Ämnen"
+        admin: "Admin"
+        reports: "Rapporter"
+        admin_settings: "Webbplatsinställningar"
+        search: "Sök"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nytt ämne"
+        edit_category: "Redigera kategori"
+        new_message: "Nytt privat meddelande"
+        toggle_bulk_select: "Växla massmarkering"
+        color_mode: "Färgläge"
+        log_out: "Logga ut"
+        reply_to_topic: "Svara på ämne"
+        bookmark_topic: "Bokmärk ämnet"
+        edit_topic_bookmark: "Redigera ämnets bokmärke"
+        share_topic: "Dela ämne"
+        tracking_watching: "Bevakar"
+        tracking_tracking: "Följer"
+        tracking_regular: "Vanlig"
+        tracking_muted: "Tystat"
+        close_topic: "Stäng ämne"
+      subtitles:
+        discovery: "Upptäck"
+        category: "Kategori"
+        tag: "Tagg"
+        user: "Användare"
+        group: "Grupp"
+        topic: "Ämne"
+        command: "Kommando"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Kommande ändring"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv för att filtrera…"
     settings: "Inställningar"
@@ -7117,9 +7183,6 @@ sv:
         trust_levels:
           title: "Förtroendenivåer"
           header_description: "Förtroendenivåinställningarna låter dig finjustera kraven och aviseringarna för gemenskapens förtroendenivåsystem, som automatiskt befordrar användare till högre förtroendenivåer när de visar ett stadigt och positivt engagemang i forumet"
-        user_api:
-          title: "Användar-API"
-          header_description: "Konfigurera vilka användargrupper som får använda API:t och vilka behörighetsomfattningar som tillåts"
         group_permissions:
           title: "Gruppbehörigheter"
           header_description: "Här hanteras alla gruppbehörigheter för funktionerna i Discourse"
@@ -8017,6 +8080,13 @@ sv:
         save: Spara
         new_key: Skapa ny nyckel
         revoked: Upphävd
+        expires: Utgår
+        expired: Utgången
+        never_expires: Aldrig
+        expiry:
+          title: Utgår
+          never: Aldrig
+          until: "Tills %{date}"
         delete: Radera permanent
         not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
         continue: Fortsätt
@@ -9484,6 +9554,13 @@ sv:
         not_found: "Användaren kan ej hittas."
         invalid: "Tyvärr får du inte imitera den användaren."
         error: "Oj! Ett oväntat fel inträffade."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 vecka"
+          custom: "Anpassa datum och tid"
+          forever: "För alltid"
+        until: "Tills %{date}"
       users:
         title: "Användare"
         description: "Visa och hantera användare."

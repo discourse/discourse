@@ -92,7 +92,23 @@ function groupId(tool) {
 
 export function groupAgentTools(tools) {
   const groups = new Map();
+  const connectors = new Map();
   for (const tool of tools) {
+    if (tool.mcpServer) {
+      const { id: serverId, name } = tool.mcpServer;
+      if (!connectors.has(serverId)) {
+        connectors.set(serverId, {
+          id: `mcp-${serverId}`,
+          name,
+          mcpServer: tool.mcpServer,
+          assignmentOnly: tool.assignmentOnly,
+          tools: [],
+        });
+      }
+      connectors.get(serverId).tools.push(tool);
+      continue;
+    }
+
     const id = groupId(tool);
     if (!groups.has(id)) {
       groups.set(id, []);
@@ -100,11 +116,17 @@ export function groupAgentTools(tools) {
     groups.get(id).push(tool);
   }
 
-  return [...Object.keys(TOOL_GROUPS), "model", "custom", "uncategorized"]
+  const localGroups = [
+    ...Object.keys(TOOL_GROUPS),
+    "model",
+    "custom",
+    "uncategorized",
+  ]
     .filter((id) => groups.has(id))
     .map((id) => ({
       id,
       name: i18n(`discourse_ai.ai_agent.tool_groups.${id}`),
       tools: groups.get(id),
     }));
+  return [...localGroups, ...connectors.values()];
 }

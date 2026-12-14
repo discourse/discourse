@@ -78,6 +78,7 @@ class UserNotifications < ActionMailer::Base
       locale:,
       reason_line:,
       reject_reason: reason,
+      community_rule: opts[:community_rule],
       recipient_user: user,
     )
   end
@@ -179,7 +180,7 @@ class UserNotifications < ActionMailer::Base
     )
   end
 
-  def account_deleted(email, reviewable)
+  def account_deleted(email, reviewable, community_rule: nil)
     post_action_type_view = PostActionTypeView.new
     post_action_type_id = reviewable.reviewable_scores.first&.reviewable_score_type
 
@@ -198,6 +199,7 @@ class UserNotifications < ActionMailer::Base
       template: "user_notifications.account_deleted",
       **Dsa::AppealInstructions.message_options,
       flag_reason: flag_reason,
+      community_rule:,
     )
   end
 
@@ -208,13 +210,21 @@ class UserNotifications < ActionMailer::Base
 
     locale = user_locale(user)
 
+    reason =
+      if opts[:reason_key]
+        StaffMessageFormat.format_preset(:suspend, opts[:reason_key], opts[:message], locale:)
+      else
+        user_history.details
+      end
+
     if user.suspended_forever?
       build_email(
         user.email,
         template: "user_notifications.account_suspended_forever",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
+        community_rule: opts[:community_rule],
         recipient_user: user,
       )
     else
@@ -227,7 +237,8 @@ class UserNotifications < ActionMailer::Base
         template: "user_notifications.account_suspended",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
+        community_rule: opts[:community_rule],
         suspended_till:
           I18n.t(
             "user_notifications.account_suspended.date_with_timezone",
@@ -782,6 +793,8 @@ class UserNotifications < ActionMailer::Base
     # make .present? cheaper
     context_posts = context_posts.to_a
     in_reply_to_post = post.reply_to_post if user.user_option.email_in_reply_to
+    # never quote a post the recipient is not allowed to see (hidden posts, whispers, ...)
+    in_reply_to_post = nil if in_reply_to_post && !user.guardian.can_see?(in_reply_to_post)
     localized_posts = localized_email_posts([post, in_reply_to_post, *context_posts].compact, user)
 
     if context_posts.present?

@@ -41,6 +41,7 @@ vi:
         access_permission_remove: "Bỏ"
         access_permission_remove_description: "Gỡ bỏ quyền của đối tượng này"
         add_group: "Thêm người dùng hoặc nhóm"
+        grantee_removed: "Đã xóa %{name}"
         mandatory_acl_tooltip: "Quyền này là bắt buộc đối với %{name} và không thể gỡ bỏ"
         mandatory: "Bắt buộc"
         disallowed: "Không cho phép"
@@ -225,7 +226,7 @@ vi:
       pt:
         name: Tiếng Bồ Đào Nha
       pt_BR:
-        name: Tiếng Bồ Đào Nha
+        name: Tiếng Bồ Đào Nha (Brazil)
       ro:
         name: Tiếng Romania
       ru:
@@ -1358,6 +1359,19 @@ vi:
         rate_limit_error: "Bản sao tài khoản chỉ có thể tải xuống một lần mỗi ngày, vui lòng thử lại vào ngày mai."
       new_private_message: "Tin nhắn mới"
       private_message: "Nhắn tin"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Ngày ghé thăm"
+        visit_days:
+          other: "%{formatted_number} ngày"
+        replies: "Lượt trả lời"
+        more_groups: "+%{count} khác"
+        featured_topic_replies:
+          other: "%{formatted_number} trả lời"
+        featured_topic_likes:
+          other: "%{formatted_number} lượt thích"
       private_messages: "Tin nhắn"
       upcoming_changes:
         title: "Các thay đổi sắp tới"
@@ -4112,6 +4126,7 @@ vi:
     category:
       none: "(chưa có chuyên mục)"
       all: "Tất cả chuyên mục"
+      choose: "Chuyênmục…"
       edit: "Sửa"
       edit_title: "Sửa chuyên mục này"
       edit_dialog_title: "Chỉnh sửa: %{categoryName}"
@@ -5166,6 +5181,44 @@ vi:
         categories: "Tất cả chuyên mục"
     language_switcher:
       title: "Thay đổi ngôn ngữ"
+    command_center:
+      clear_input: "Xóa tìm kiếm"
+      back_to_parent: "Quay lại"
+      groups:
+        recent: "Gân đây"
+        navigation: "Điều hướng"
+        user: "Tài khoản"
+        categories: "Danh mục"
+        tags: "Thẻ"
+        users: "Thành viên"
+        groups: "Nhóm"
+        topics: "Các chủ đề"
+        admin: "Quản trị viên"
+        reports: "Báo cáo"
+        admin_settings: "Cài đặt trang web"
+        search: "Tìm"
+      scopes:
+        admin: "Quản trị viên"
+      actions:
+        create_topic: "Chủ đề Mới"
+        color_mode: "Đổi chế độ"
+        log_out: "Đăng Xuất"
+        reply_to_topic: "Trả lời chủ đề"
+        tracking_watching: "Đang giám sát"
+        tracking_tracking: "Theo dõi"
+        tracking_regular: "Tích Cực"
+        tracking_muted: "Đã phớt lờ"
+      subtitles:
+        discovery: "Khám phá"
+        category: "Danh mục"
+        tag: "Thẻ"
+        user: "Người dùng"
+        group: "Nhóm"
+        topic: "Chủ đề"
+        admin_page: "Quản trị viên"
+        admin_theme: "Giao diện"
+        admin_upcoming_change: "Thay đổi sắp tới"
+        active: "Hoạt động"
   admin_js:
     type_to_filter: "Gõ vào bộ lọc…"
     settings: "Cài đặt"
@@ -5565,9 +5618,6 @@ vi:
         trust_levels:
           title: "Độ tin cậy"
           header_description: "Cài đặt mức độ tin cậy cho phép bạn điều chỉnh các yêu cầu và thông báo cho hệ thống tiến trình của cộng đồng, hệ thống này tự động nâng cấp người dùng lên các mức độ tin cậy cao hơn khi họ thể hiện sự tương tác tích cực và nhất quán với diễn đàn của bạn."
-        user_api:
-          title: "API người dùng"
-          header_description: "Cấu hình nhóm người dùng nào có thể truy cập API, cũng như phạm vi quyền hạn nào được cho phép."
         group_permissions:
           title: "Quyền nhóm"
           header_description: "Tất cả các quyền truy cập ứng dụng theo nhóm đều được quản lý tại đây, kiểm soát quyền truy cập vào các tính năng khác nhau trong Discourse."
@@ -6069,6 +6119,13 @@ vi:
         description_placeholder: Khóa này sẽ được sử dụng để làm gì?
         save: Lưu
         revoked: Đã thu hồi
+        expires: Hết hạn
+        expired: Hết hạn
+        never_expires: Không bao giờ
+        expiry:
+          title: Hết hạn
+          never: Không bao giờ
+          until: "Đến %{date}"
         delete: Xóa vĩnh viễn
         not_shown_again: Khóa này sẽ không được hiển thị lại. Đảm bảo bạn chụp một bản sao trước khi tiếp tục.
         continue: Tiếp tục
@@ -7462,6 +7519,13 @@ vi:
         not_found: "Không tìm thấy người dùng này."
         invalid: "Xin lỗi, bạn không thể mạo danh tài khoản đó."
         error: "Rất tiếc. Đã xảy ra lỗi bất ngờ."
+      bot_roles:
+        timeframe:
+          day: "1 ngày"
+          week: "1 tuần"
+          custom: "Ngày giờ tùy chỉnh"
+          forever: "Vĩnh viễn"
+        until: "Đến %{date}"
       users:
         title: "Tài khoản"
         description: "Xem và quản lý người dùng."
