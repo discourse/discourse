@@ -72,12 +72,18 @@ module Chat
       @hidden_tag_names ||= DiscourseTagging.hidden_tag_names(self)
     end
 
-    def can_create_chat_channel?
-      is_staff?
+    # Staff keep global authority. A scoped manager of a private space may
+    # also create and delete the channels of that category, but never DMs.
+    def can_create_chat_channel?(category = nil)
+      is_staff? || can_manage_category_private_space?(category)
     end
 
-    def can_delete_chat_channel?
-      is_staff?
+    def can_delete_chat_channel?(channel = nil)
+      is_staff? || can_manage_category_channel?(channel)
+    end
+
+    def can_manage_category_channel?(channel)
+      !!channel&.category_channel? && can_manage_category_private_space?(channel.chatable)
     end
 
     # Channel status intentionally has no bearing on whether the channel
@@ -86,7 +92,7 @@ module Chat
       if channel.direct_message_channel?
         is_staff? || channel.chatable.user_can_access?(@user)
       elsif channel.category_channel?
-        is_staff?
+        is_staff? || can_manage_category_channel?(channel)
       end
     end
 

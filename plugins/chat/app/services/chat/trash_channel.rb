@@ -42,7 +42,7 @@ module Chat
     end
 
     def invalid_access(guardian:, channel:)
-      guardian.can_preview_chat_channel?(channel) && guardian.can_delete_chat_channel?
+      guardian.can_preview_chat_channel?(channel) && guardian.can_delete_chat_channel?(channel)
     end
 
     def prevents_slug_collision(channel:)

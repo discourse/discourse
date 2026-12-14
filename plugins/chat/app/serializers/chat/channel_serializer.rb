@@ -103,7 +103,7 @@ module Chat
     end
 
     def include_auto_join_users?
-      object.category_channel? && scope.can_edit_chat_channel?(object)
+      object.category_channel? && scope.is_staff?
     end
 
     def include_current_user_membership?

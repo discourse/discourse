@@ -30,9 +30,6 @@ module Chat
     #   @option params [String] :emoji
     #   @return [Service::Base::Context]
 
-    policy :can_create_channel
-    policy :public_channels_enabled
-
     params do
       attribute :name, :string
       attribute :description, :string
@@ -52,8 +49,12 @@ module Chat
       validates :name, length: { maximum: SiteSetting.max_topic_title_length }
     end
 
+    policy :can_create_channel
+    policy :public_channels_enabled
+
     model :category
     policy :can_create_channel_in_category
+    policy :delegated_create_is_ordinary
     policy :category_channel_does_not_exist
 
     transaction do
@@ -65,8 +66,10 @@ module Chat
 
     private
 
-    def can_create_channel(guardian:)
-      guardian.can_create_chat_channel?
+    # The category is looked up here only to scope the permission check, so an
+    # unauthorized caller gets the same answer whether or not it exists.
+    def can_create_channel(guardian:, params:)
+      guardian.can_create_chat_channel?(Category.find_by(id: params.category_id))
     end
 
     def public_channels_enabled
@@ -79,6 +82,11 @@ module Chat
 
     def can_create_channel_in_category(guardian:, category:)
       guardian.can_post_in_category?(category)
+    end
+
+    # Auto-join is a site-wide bulk effect, so it stays with staff.
+    def delegated_create_is_ordinary(guardian:, params:)
+      guardian.is_staff? || !params.auto_join_users
     end
 
     def category_channel_does_not_exist(category:, params:)
