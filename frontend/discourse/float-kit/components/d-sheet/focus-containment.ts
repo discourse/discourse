@@ -1,5 +1,5 @@
 import { isCloneElement } from "discourse/float-kit/lib/utils";
-import { getTabbableElements, isFocusable } from "./focus-utils.js";
+import { getTabbableElements, isFocusable } from "./focus-utils.ts";
 
 function createGuard() {
   const guard = document.createElement("div");

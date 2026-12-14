@@ -1,5 +1,6 @@
 import { processBehavior } from "discourse/float-kit/lib/behavior-handler";
-import { getTabbableElements } from "./focus-utils.js";
+import type Controller from "./controller.ts";
+import { getTabbableElements } from "./focus-utils.ts";
 
 const AUTOFOCUS_SKIP_SELECTOR = "[data-d-sheet~='scroll-container']";
 const SCROLL_CONTAINER_SELECTOR = "[data-d-scroll~='scroll-container']";
@@ -7,7 +8,7 @@ const SCROLL_CONTAINER_SELECTOR = "[data-d-scroll~='scroll-container']";
 export default class FocusManagement {
   controller;
 
-  constructor(controller) {
+  constructor(controller: Controller) {
     this.controller = controller;
   }
 
@@ -19,7 +20,7 @@ export default class FocusManagement {
     return this.controller.sheetRegistry?.sheetLayerStore;
   }
 
-  setPreviouslyFocusedElement(element) {
+  setPreviouslyFocusedElement(element: Element | null) {
     this.#layerStore?.setLayerFocusedLastBeforeShowing(
       this.controller.id,
       element

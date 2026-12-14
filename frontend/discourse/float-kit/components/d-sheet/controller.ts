@@ -16,7 +16,7 @@ import {
 import DetentManager from "./detent-manager.ts";
 import DimensionCalculator from "./dimensions-calculator.js";
 import DOMAttributes from "./dom-attributes.js";
-import FocusManagement from "./focus-management.js";
+import FocusManagement from "./focus-management.ts";
 import ObserverManager from "./observer-manager.js";
 import type Root from "./root.gts";
 import ScrollProgressCalculator from "./scroll-progress-calculator.ts";
@@ -1115,7 +1115,7 @@ export default class Controller {
     this.focusManagement!.executeAutoFocusOnDismiss();
   }
 
-  setPreviouslyFocusedElement(element: EventTarget | null) {
+  setPreviouslyFocusedElement(element: Element | null) {
     this.focusManagement!.setPreviouslyFocusedElement(element);
   }
 

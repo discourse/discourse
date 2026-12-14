@@ -23,7 +23,9 @@ export default class Trigger extends SheetActionBase {
       return super.executeAction();
     }
 
-    this.sheet?.setPreviouslyFocusedElement(event.currentTarget);
+    this.sheet?.setPreviouslyFocusedElement(
+      event.currentTarget as Element | null
+    );
     if (this.root) {
       this.root.present();
     } else {
