@@ -8,7 +8,7 @@ module Boards
       attribute :constraint_fix
       attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
-      attribute :reconcile_topic_tags, :boolean, default: false
+      attribute :enforce_column_mutations, :boolean, default: false
     end
 
     params do
@@ -136,11 +136,13 @@ module Boards
 
     def apply_column_mutations?(topic, column, guardian, options:)
       return true if options.topic_tag_ids_to_add.present? || options.topic_category_id.present?
-      if column.tag_id.blank? && column.move_to_category_id.blank? &&
-           column.move_to_assigned.blank? && column.move_to_status.blank?
-        return options.reconcile_topic_tags && column.board.columns.exists?(tag_id: topic.tag_ids)
+      configured =
+        column.tag_id.present? || column.move_to_category_id.present? ||
+          column.move_to_assigned.present? || column.move_to_status.present?
+      if options.enforce_column_mutations
+        return configured || column.board.columns.exists?(tag_id: topic.tag_ids)
       end
-      guardian.can_edit?(topic)
+      configured && guardian.can_edit?(topic)
     end
 
     def apply_column_mutations!(topic, column, guardian, options:)
@@ -151,6 +153,12 @@ module Boards
         category_id: options.topic_category_id,
         tag_ids_to_add: options.topic_tag_ids_to_add,
       )
+      board = column.board
+      if board.has_constraints? && !board.topic_matches?(topic.reload)
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.topic_does_not_match_constraints"),
+              )
+      end
     end
 
     def build_floater_card(board, column, params, guardian)

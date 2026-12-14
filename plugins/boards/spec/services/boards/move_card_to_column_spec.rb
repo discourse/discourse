@@ -691,6 +691,31 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the destination closes a topic the board editor cannot edit" do
+      fab!(:acting_user, :user)
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        destination.update!(move_to_status: "closed")
+      end
+
+      it "rejects the placement and leaves the topic open" do
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(result["result.model.card"]).to have_attributes(
+            exception: an_instance_of(Discourse::InvalidAccess),
+          )
+          expect(board.cards.where(topic:)).to be_empty
+          expect(topic.reload).not_to be_closed
+        end
+      end
+    end
+
     context "when the destination tag could not be applied" do
       fab!(:destination_tag, :tag)
       fab!(:source) { Fabricate(:boards_column, board:) }

@@ -195,7 +195,7 @@ module Boards
             CreateCard.call(
               guardian:,
               params: params.merge(topic_id: topic.id),
-              options: options.merge(reconcile_topic_tags: true),
+              options: options.merge(enforce_column_mutations: true),
             )
           end
         result[:card] if result.success?

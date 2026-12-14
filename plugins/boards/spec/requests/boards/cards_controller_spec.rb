@@ -311,6 +311,29 @@ RSpec.describe Boards::Api::CardsController do
         expect(response.status).to eq(201)
         expect(col_done.cards).to contain_exactly(have_attributes(topic: protected_topic))
       end
+
+      it "rejects a topic that requires a tag change when its owner cannot tag topics" do
+        SiteSetting.create_topic_allowed_groups = write_group.id
+        SiteSetting.edit_post_allowed_groups = write_group.id
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+        topic.tags = [urgent_tag]
+        expect(writer.guardian.can_edit?(topic)).to be(true)
+        expect(writer.guardian.can_tag_topics?).to be(false)
+
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_done.id,
+                 topic_id: topic.id,
+               },
+             }
+
+        aggregate_failures do
+          expect(response.status).to eq(400)
+          expect(board.cards.where(topic:)).to be_empty
+          expect(topic.reload.tags).to contain_exactly(urgent_tag)
+        end
+      end
     end
 
     it "publishes a metadata-free update for a restricted topic card" do
