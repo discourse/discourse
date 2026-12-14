@@ -3,7 +3,7 @@ en:
     events:
       name: "Events"
       title: "events"
-      description: "Where members can find and discuss upcoming events on a shared calendar."
+      description: "Schedule and host events with a shared calendar."
 
   user_api_key:
     scopes:

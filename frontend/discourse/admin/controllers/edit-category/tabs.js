@@ -385,8 +385,12 @@ export default class EditCategoryTabsController extends Controller {
       return;
     }
 
-    // eslint-disable-next-line no-unused-vars
-    const { visibility, category_type_ids, ...categoryData } = data;
+    const { category_type_ids, ...categoryData } = data;
+    delete categoryData.visibility;
+    delete categoryData.nameEdited;
+    delete categoryData.styleEdited;
+    delete categoryData.colorEdited;
+    delete categoryData.textColorEdited;
     if (this.model.isNew) {
       this.#removeDeselectedTypeSettings(categoryData, category_type_ids);
     }

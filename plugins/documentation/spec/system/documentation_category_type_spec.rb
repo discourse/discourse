@@ -6,6 +6,7 @@ RSpec.describe "Documentation category type" do
 
   let(:banner) { PageObjects::Components::AdminChangesBanner.new }
   let(:category_page) { PageObjects::Pages::Category.new }
+  let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
   let(:settings) { PageObjects::Components::DocCategorySettings.new }
@@ -24,8 +25,11 @@ RSpec.describe "Documentation category type" do
     SiteSetting.documentation_enabled = false
     category_page.visit_new_category
     expect(settings).to have_documentation_card_icon
+    accent = category_type_card.icon_color("documentation")
+    expect(accent).not_to eq(category_type_card.icon_color("discussion"))
     page.execute_script("performance.clearResourceTimings()")
     settings.documentation_card.click
+    expect(category_page).to have_style_icon("book", color: accent)
     settings.fill_category_name("Product docs")
     expect(documentation_scripts).to be_empty
 

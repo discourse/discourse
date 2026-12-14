@@ -1,10 +1,6 @@
 @use "lib/container";
 @use "lib/viewport";
 
-.category-type-cards__card.--category-type-documentation {
-  --category-type-accent: light-dark(#7040b8, #c6a5f3);
-}
-
 .doc-composer-placement {
   flex: 1 1 50%;
   min-width: min(10.5em, 47%);

@@ -12,12 +12,8 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FKErrors from "discourse/form-kit/components/fk/errors";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import categoryStyleType from "discourse/lib/category-style-type";
-import {
-  colorBrightness,
-  isValidHex,
-  normalizeHex,
-} from "discourse/lib/color-transformations";
-import { CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
+import { categoryTextColor } from "discourse/lib/category-type-utils";
+import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
 import DButton from "discourse/ui-kit/d-button";
 import DIconGridPickerContent from "discourse/ui-kit/d-icon-grid-picker/content";
 import DNameStyleInput from "discourse/ui-kit/d-name-style-input";
@@ -163,8 +159,15 @@ export default class CategoryNameStyle extends Component {
   }
 
   @action
+  async setName(value, { set }) {
+    await set("name", value);
+    await this.#markEdited("nameEdited");
+  }
+
+  @action
   async setStyleValue(style, name, value) {
     await this.args.form.set(name, value);
+    await this.#markEdited("styleEdited");
     this.revalidateStyle(style);
   }
 
@@ -172,11 +175,19 @@ export default class CategoryNameStyle extends Component {
   async setColor(style, value, { set }) {
     const color = value?.replace(/^#/, "") ?? "";
     await set("color", color);
+    await this.#markEdited("colorEdited");
 
     if (isValidHex(color)) {
-      const light = colorBrightness(color) > 127.5;
-      await set("text_color", CATEGORY_TEXT_COLORS[light ? 1 : 0]);
+      if (!this.args.data.textColorEdited) {
+        await set("text_color", categoryTextColor(color));
+      }
       this.revalidateStyle(style);
+    }
+  }
+
+  #markEdited(flag) {
+    if (this.args.category.id == null && !this.args.data[flag]) {
+      return this.args.form.set(flag, true);
     }
   }
 
@@ -196,6 +207,7 @@ export default class CategoryNameStyle extends Component {
         @disabled={{@category.isUncategorizedCategory}}
         @format="max"
         @name="name"
+        @onSet={{this.setName}}
         @title={{i18n "category.name_and_style"}}
         @type="input"
         @validation="required"
@@ -266,6 +278,7 @@ export default class CategoryNameStyle extends Component {
                       @didSelectEmoji={{fn this.setStyleValue style "emoji"}}
                       @selected={{@data.emoji}}
                     />
+                    <Color />
                   </tabs.Tab>
                 {{/if}}
                 <tabs.Tab
