@@ -39,6 +39,9 @@ export class UpdateRecord {
   /** Adds pasted options, so the open list holds its rows back until it ends. */
   readonly paste: boolean;
 
+  /** The query when the update started. */
+  readonly query: string;
+
   /** The value keys the update still owns. */
   keys: Set<string>;
 
@@ -52,15 +55,18 @@ export class UpdateRecord {
 
   /**
    * @param key - The held value's key when the update starts.
+   * @param query - The query when the update starts.
    * @param scope - Builds the update's scope.
    * @param paste - Whether the update adds pasted options.
    */
   constructor(
     key: string,
+    query: string,
     scope: (record: UpdateRecord) => SelectUpdateScope,
     paste = false
   ) {
     this.keys = new Set([key]);
+    this.query = query;
     this.paste = paste;
     this.done = new Promise((resolve) => (this.#resolve = resolve));
     this.scope = scope(this);
@@ -175,6 +181,7 @@ export default class SelectionUpdates {
     this.supersede();
     const record = new UpdateRecord(
       this.#valueKey(this.#engine.value),
+      this.#engine.queryKey,
       (r) => this.#scope(r),
       paste
     );
