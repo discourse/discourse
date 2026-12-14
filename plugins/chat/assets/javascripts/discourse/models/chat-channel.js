@@ -214,6 +214,10 @@ export default class ChatChannel {
     return this.meta?.can_remove_members;
   }
 
+  get canManageCategoryChannel() {
+    return !!this.meta?.can_manage_category_channel;
+  }
+
   get canManagePins() {
     return this.meta?.can_manage_pins;
   }

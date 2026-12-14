@@ -64,6 +64,59 @@ RSpec.describe "Channel - Info - Settings page" do
     end
   end
 
+  context "as scoped category manager" do
+    fab!(:admin)
+
+    before do
+      SiteSetting.enable_category_moderation_acl = true
+      AccessControlList::Apply.call(
+        guardian: admin.guardian,
+        params: {
+          acl_target_type: "Category",
+          acl_target_id: channel_1.chatable.id,
+          acl_entries: [
+            {
+              type: :user,
+              id: current_user.id,
+              permission: Category::ACL_PERMISSIONS.manage_private_spaces,
+              apply_to_children: false,
+            },
+          ],
+          source: "core",
+          initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+        },
+      )
+      channel_1.add(current_user)
+    end
+
+    it "edits ordinary metadata and hides staff-only controls" do
+      chat_page.visit_channel_settings(channel_1)
+      form = channel_settings_page.channel_form
+
+      expect(form).to have_field_with_name("name")
+      expect(form).to have_no_field_with_name("auto_join_users")
+      expect(form).to have_no_field_with_name("allow_channel_wide_mentions")
+      expect(form).to have_no_field_with_name("threading_enabled")
+      expect(page).to have_no_css(".archive-btn, .close-btn, .open-btn")
+
+      form.field("name").fill_in(with: "Renamed channel")
+      form.submit
+
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(channel_1.reload.name).to eq("Renamed channel")
+    end
+
+    it "can delete the channel" do
+      chat_page.visit_channel_settings(channel_1)
+
+      click_button(I18n.t("js.chat.channel_settings.delete_channel"))
+      fill_in("channel-delete-confirm-name", with: channel_1.title)
+      find_button("chat-confirm-delete-channel", disabled: false).click
+
+      expect(page).to have_content(I18n.t("js.chat.channel_delete.process_started"))
+    end
+  end
+
   context "as regular user of channel" do
     before { channel_1.add(current_user) }
 

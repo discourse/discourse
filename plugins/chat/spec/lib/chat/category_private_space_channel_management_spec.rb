@@ -34,6 +34,31 @@ RSpec.describe Chat::Channel do
     )
   end
 
+  describe "serializer capability" do
+    def capability(actor, target = channel)
+      Chat::ChannelSerializer
+        .new(target, scope: actor.guardian, root: nil)
+        .as_json
+        .dig(:meta, :can_manage_category_channel)
+    end
+
+    it "is true only for a scoped manager of that category" do
+      grant(category, manage)
+
+      expect(capability(user.reload)).to eq(true)
+      expect(capability(user, other_channel)).to eq(false)
+      expect(capability(user, dm_channel)).to eq(false)
+      expect(capability(Fabricate(:user))).to eq(false)
+    end
+
+    it "is not implied by staff status or lesser grants" do
+      grant(category, moderate)
+
+      expect(capability(user.reload)).to eq(false)
+      expect(capability(admin)).to eq(false)
+    end
+  end
+
   describe "guardian" do
     it "allows a scoped manager on channels of that category only" do
       grant(category, manage)
