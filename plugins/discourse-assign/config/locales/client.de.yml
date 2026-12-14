@@ -7,6 +7,11 @@
 de:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Themen oder Beiträge zuordnen bzw. die Zuordnung aufheben."
       site_settings:
         categories:
           discourse_assign: "Discourse Zuordnen"
@@ -206,10 +211,15 @@ de:
       node_unavailable:
         requires_assign: "Erfordert die Aktivierung des Zuordnen-Plug-ins."
       nodes:
+        "action:assign_topic": "Thema oder Beitrag zuordnen"
+        "action:check_assignment": "Zuordnung prüfen"
         "trigger:assigned": "Zugeordnet"
         "trigger:unassigned": "Zuordnung aufgehoben"
       node_descriptions:
+        "action:assign_topic": "Ein Thema oder einen Beitrag zuordnen oder die Zuordnung aufheben"
+        "action:check_assignment": "Prüfen, ob ein Benutzer oder eine Gruppe einem Thema oder Beitrag zugeordnet ist"
         "trigger:assigned": "Wird ausgelöst, wenn ein Thema oder ein Beitrag zugeordnet wird"
+        "trigger:unassigned": "Wird ausgelöst, wenn die Zuordnung eines Themas oder Beitrags aufgehoben wird"
       assign_topic:
         resource: "Ressource"
         resources:
@@ -224,6 +234,7 @@ de:
         assignee: "Zugeordnete Person"
         replace_existing: "Bestehende Zuordnung ersetzen"
       check_assignment:
+        target_type: "Zieltyp"
         target_types:
           topic: "Thema"
           post: "Beitrag"

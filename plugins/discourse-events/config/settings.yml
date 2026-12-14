@@ -87,6 +87,10 @@ discourse_events:
   display_post_event_date_on_topic_title:
     default: true
     client: true
+  discourse_post_event_recurring_topic_mode:
+    type: enum
+    enum: "DiscourseEvents::Configuration::RecurringTopicMode"
+    default: reuse_topic
   use_local_event_date:
     default: false
     client: true
@@ -155,7 +159,7 @@ discourse_events:
     hidden: true
     client: true
     upcoming_change:
-      status: "beta"
+      status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/412427"
   livestream_allowed_hosts:

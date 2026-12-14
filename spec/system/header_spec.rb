@@ -2,30 +2,30 @@
 
 RSpec.describe "Glimmer Header" do
   let(:header) { PageObjects::Pages::Header.new }
-  let(:search) { PageObjects::Pages::Search.new }
+  let(:login_page) { PageObjects::Pages::Login.new }
+  let(:signup_page) { PageObjects::Pages::Signup.new }
   let(:user_menu) { PageObjects::Components::UserMenu.new }
 
   fab!(:current_user, :user)
   fab!(:topic)
 
-  it "renders basics and the sign up button" do
+  it "shows the site logo and opens signup and login from their header buttons" do
     visit "/"
     expect(page).to have_css("header.d-header")
     expect(page).to have_css("#site-logo")
     expect(page).to have_css("button.sign-up-button")
     expect(page).to have_css("button.login-button")
 
-    find("button.sign-up-button").click
-    expect(page).to have_css(".signup-fullpage")
-  end
+    signup_page.open_from_header
+    expect(signup_page).to be_open
 
-  it "displays login button" do
-    visit "/"
+    page.go_back
+    expect(page).to have_current_path("/")
     expect(page).to have_css("button.sign-up-button")
     expect(page).to have_css("button.login-button")
 
-    find("button.login-button").click
-    expect(page).to have_css(".login-fullpage")
+    login_page.open_from_header
+    expect(login_page).to be_open
   end
 
   it "shows login button when login required" do
@@ -36,20 +36,6 @@ RSpec.describe "Glimmer Header" do
     expect(page).to have_css("button.sign-up-button")
     expect(page).not_to have_css("#search-button")
     expect(page).not_to have_css("button.btn-sidebar-toggle")
-  end
-
-  it "closes the user menu when clicking outside or when keyboard focus leaves it" do
-    sign_in(current_user)
-    visit "/"
-    find(".header-dropdown-toggle.current-user").click
-    expect(page).to have_selector(".user-menu.revamped")
-    find("header.d-header").click
-    expect(page).not_to have_selector(".user-menu.revamped")
-
-    find(".header-dropdown-toggle.current-user").click
-    expect(page).to have_selector(".user-menu.revamped")
-    find("##{header.active_element_id}").send_keys(%i[shift tab])
-    expect(page).not_to have_selector(".user-menu.revamped")
   end
 
   it "automatically focuses the first link in the hamburger panel" do
@@ -109,31 +95,32 @@ RSpec.describe "Glimmer Header" do
     expect(header.active_element_id).to eq("user-menu-button-profile")
   end
 
-  shared_examples "navigating a reduced notification menu" do |expected_tabs:|
-    it "cycles through available tabs and selects bookmarks" do
-      sign_in(current_user)
-      visit "/"
-      user_menu.open
+  it "cycles through the reduced menu, selects bookmarks, and dismisses the menu by click or keyboard" do
+    sign_in(current_user)
+    visit "/"
+    user_menu.open
+    expect(page).to have_selector(".user-menu.revamped")
+    find("header.d-header").click
+    expect(page).to have_no_selector(".user-menu.revamped")
 
-      expect(user_menu).to have_focused_tab("all-notifications")
+    user_menu.open
+    expect(page).to have_selector(".user-menu.revamped")
+    find("##{header.active_element_id}").send_keys(%i[shift tab])
+    expect(page).to have_no_selector(".user-menu.revamped")
 
-      expected_tabs.each do |tab|
-        user_menu.press_key(:down)
-        expect(user_menu).to have_focused_tab(tab)
-      end
+    user_menu.open
+    expect(user_menu).to have_focused_tab("all-notifications")
+
+    %w[bookmarks profile all-notifications].each do |tab|
       user_menu.press_key(:down)
-      expect(user_menu).to have_focused_tab("all-notifications")
-      user_menu.press_key(:up)
-      expect(user_menu).to have_focused_tab("profile")
-      user_menu.press_key(:up)
-      expect(user_menu).to have_focused_tab("bookmarks")
-      user_menu.press_key(:enter)
-      expect(user_menu).to have_selected_tab("bookmarks")
+      expect(user_menu).to have_focused_tab(tab)
     end
-  end
-
-  context "without available notification types" do
-    include_examples "navigating a reduced notification menu", expected_tabs: %w[bookmarks profile]
+    %w[profile bookmarks].each do |tab|
+      user_menu.press_key(:up)
+      expect(user_menu).to have_focused_tab(tab)
+    end
+    user_menu.press_key(:enter)
+    expect(user_menu).to have_selected_tab("bookmarks")
   end
 
   context "with an available like notification" do
@@ -141,8 +128,23 @@ RSpec.describe "Glimmer Header" do
       Fabricate(:notification, user: current_user, notification_type: Notification.types[:liked])
     end
 
-    include_examples "navigating a reduced notification menu",
-                     expected_tabs: %w[likes bookmarks profile]
+    it "cycles through the reduced menu including likes and selects bookmarks" do
+      sign_in(current_user)
+      visit "/"
+      user_menu.open
+      expect(user_menu).to have_focused_tab("all-notifications")
+
+      %w[likes bookmarks profile all-notifications].each do |tab|
+        user_menu.press_key(:down)
+        expect(user_menu).to have_focused_tab(tab)
+      end
+      %w[profile bookmarks].each do |tab|
+        user_menu.press_key(:up)
+        expect(user_menu).to have_focused_tab(tab)
+      end
+      user_menu.press_key(:enter)
+      expect(user_menu).to have_selected_tab("bookmarks")
+    end
   end
 
   it "prioritizes new personal messages bubble over unseen reviewables and regular notifications bubbles" do

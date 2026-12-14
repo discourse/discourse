@@ -67,13 +67,19 @@ module DiscourseAi
         end
 
         if SiteSetting.ai_summarization_enabled
-          summarization_agent = AiAgent.find_by(id: SiteSetting.ai_summarization_agent)
-          model_id = summarization_agent.default_llm_id || SiteSetting.ai_default_llm_model.to_i
-
-          rval[model_id] << {
+          summarization_entry = {
             type: :ai_summarization,
             id: DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
           }
+
+          [SiteSetting.ai_summarization_agent, SiteSetting.ai_chat_summarization_agent].uniq
+            .each do |agent_id|
+            summarization_agent = AiAgent.find_by(id: agent_id)
+            next if summarization_agent.blank?
+
+            model_id = summarization_agent.default_llm_id || SiteSetting.ai_default_llm_model.to_i
+            rval[model_id] << summarization_entry if rval[model_id].exclude?(summarization_entry)
+          end
         end
 
         if SiteSetting.ai_embeddings_semantic_search_enabled

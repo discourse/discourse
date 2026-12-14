@@ -5,19 +5,160 @@
 # https://translate.discourse.org/
 
 sv:
+  dashboard:
+    problem:
+      blog_not_ready: "Bloggen kan inte publicera artiklar. %{reason} <a href='%{base_path}/admin/site_settings/category/all_results?filter=%{setting}'>Granska inställningen</a>"
+      blog_not_ready_without_setting: "Bloggen kan inte publicera artiklar. %{reason}"
+      blog_not_ready_for_blog: "”%{blog_name}” kan inte publicera artiklar. %{reason} <a href='%{base_path}/admin/plugins/blog/blogs/%{blog_id}/settings'>Granska bloggen</a>"
+  site_settings:
+    blog_custom_themes_enabled: Tillåt webbplatsen att skapa, anpassa och importera bloggteman. När inställningen är inaktiverad används de inbyggda temana.
+    blog_max_instances: Högsta antal bloggar på webbplatsen.
+    blog_custom_domains_enabled: Tillåt att bloggen visas på en egen domän i stället för på webbplatsens adress.
+    blog_role_groups_enabled: Tillåt webbplatsen att välja vilka grupper som har rollerna som bloggbidragsgivare, redaktör och utgivare. När inställningen är inaktiverad har endast personalen dessa roller.
+    blog_contributor_groups: Grupper som kan skriva och skicka in egna bloggutkast. De här grupperna kan se den privata utkastkategorin. Detta ger inte behörighet som forumpersonal.
+    blog_editor_groups: Grupper som kan redigera och skicka in alla bloggutkast de kan se. De här grupperna kan se den privata utkastkategorin. Publicering kräver rollen som utgivare.
+    blog_publisher_groups: Grupper som kan godkänna, publicera, avpublicera och schemalägga artikelversioner de kan se. Utgivare får godkänna sitt eget arbete. De här grupperna kan se den privata utkastkategorin och skapa ämnen i den offentliga bloggkategorin. Administratörer har alltid behörighet.
+    blog_enabled: "En blogg för din gemenskap. Skriv och granska artiklar tillsammans med redaktionen, publicera dem under /blog med en egen formgivning och låt läsarna diskutera varje artikel i ett tillhörande ämne."
+    blog_drafts_category: Den privata kategorin för redaktionella utkast. Bloggen skapar och hanterar kategorin, som bara bloggens rollgrupper kan se. Uppladdade filer är inte privata via sina adresser när säkra uppladdningar är inaktiverade.
+  activerecord:
+    attributes:
+      blog/publication:
+        canonical_url: Kanonisk URL
+        co_author_ids: Medförfattare
   blog:
     home: Hem
+    continue_reading: Läs vidare
     posted_by: Publicerat av
     permalink: Permalänk
+    comments: Kommentarer
+    twitter_updates: Twitter-uppdateringar
+    on_social: I sociala medier
+    community_activity: Aktivitet i gemenskapen
+    online_content: Innehåll på webben
+    recent_questions: Senaste frågorna
+    recent_answers: Senaste svaren
+    syndication: Flödesprenumerationer
     time_ago: "%{time} sedan"
+    discussion_load_error: "Det gick inte att läsa in diskussionen här på sidan. Läs in sidan igen eller välj Öppna i gemenskapen ovan."
+    lightbox:
+      close: Stäng bilden
+      dialog: Förstorad artikelbild
+      open: Visa bild
+      open_with_description: "Visa bild: %{description}"
+      original: Öppna originalbilden
+    skip_content: Hoppa till innehållet
+    navigation: Bloggens navigering
     archive: Arkiv
     about: Om
     community: Community
+    rss: RSS
     preview: Förhandsgranska
+    preview_notice: Endast behöriga redaktörer kan se förhandsvisningen. Spara publiceringsinställningarna innan du förhandsvisar ändringarna.
+    back_to_editor: Tillbaka till ämnet
+    editor: Skriv i gemenskapen
+    footer: Skrivet i Discourse. Öppet för samtal.
+    from_the_blog: Notiser från gemenskapen
+    tagged: Publicerat under %{tag}
     author: Författare
+    author_separator: ", "
+    last_author_separator: " och "
     search: Sök
+    search_placeholder: Sök bland artiklarnas rubriker och sammanfattningar
+    featured: Utvald
+    reading_time:
+      one: "%{count} min läsning"
+      other: "%{count} min läsning"
     replies:
       one: "%{count} svar"
       other: "%{count} svar"
+    empty_title: Inget att visa ännu
+    empty_body: Här visas nya artiklar när de har publicerats.
+    pagination: Artikelsidor
+    newer: Nyare artiklar
+    older: Äldre artiklar
+    all_articles: Alla artiklar
+    updated: Uppdaterad %{date}
+    view_topic: Visa i gemenskapen
+    discussion: Samtalet
+    open_discussion: Öppna i gemenskapen
+    discussion_closed: Den här diskussionen är stängd för nya svar. Du kan fortfarande läsa inläggen nedan.
+    discussion_description: Har du en tanke eller fråga? Delta i diskussionen nedan med ditt forumkonto.
+    join_community: Gå med i gemenskapen
+    not_found_title: Sidan är inte tillgänglig
+    not_found_body: Artikeln kan ha flyttats, lagts tillbaka bland utkasten eller ännu inte publicerats.
+    categories:
+      public: Blogg
+      public_named: "%{name}-blogg"
+      public_description: Diskussioner om publicerade bloggartiklar. När en artikel publiceras skapas ett ämne här där alla kan svara.
+      drafts: Bloggutkast
+      drafts_description: Bloggutkast som bloggen hanterar. Endast bloggens bidragsgivare, redaktörer och utgivare kan se kategorin. Andra grupper som läggs till tas bort. Ändra grupperna i blogginställningarna.
+    errors:
+      private_site: Bloggen kräver en offentlig webbplats med säkra uppladdningar inaktiverade. Utkastens text förblir privat, men alla som har filernas adresser kan komma åt dem när säkra uppladdningar är inaktiverade.
+      anonymous_uploads: "Bloggen kräver att anonyma användare kan hämta uppladdade filer. Inaktivera inställningen prevent_anons_from_downloading_files innan du publicerar eller delar granskningslänkar."
+      category: Bloggkategorin måste vara offentlig. Välj en offentlig kategori i blogginställningarna eller rensa inställningen så skapas en kategori när den första artikeln publiceras.
+      category_unavailable: Det gick inte att skapa den offentliga bloggkategorin. Försök igen eller välj en kategori i blogginställningarna.
+      drafts_category_unavailable: Det gick inte att konfigurera den privata utkastkategorin. Försök igen.
+      drafts_category_public: Bloggens utkastkategori är öppen för alla, så det redaktionella arbetet har pausats. Ta bort gruppen ”Alla” i kategorins säkerhetsinställningar.
+      blog_category_is_drafts: Utkastkategorin är privat och kan därför inte användas för bloggdiskussioner. Välj en annan kategori.
+      blog_fixed: En artikel kan inte flyttas till en annan blogg efter att den har publicerats.
+      blog_slug_locked: Den här bloggen har publicerade artiklar, så dess URL-namn kan inte ändras.
+      blog_category_locked: Bloggens diskussionskategori kan inte ändras eftersom den har publicerade artiklar.
+      blog_unpublished: "”%{name}” är inte publicerad ännu. Publicera bloggen i administrationspanelen innan du publicerar artiklar på den."
+      blog_has_articles: Avpublicera eller ta bort bloggens artiklar innan du raderar bloggen.
+      blog_limit:
+        one: "Den här webbplatsen kan bara ha %{count} blogg."
+        other: "Den här webbplatsen kan ha upp till %{count} bloggar."
+      default_blog_published: Huvudbloggen är alltid publicerad.
+      default_blog_undeletable: Huvudbloggen kan inte tas bort.
+      path_format_blog_slug: "Varje artikels adress skulle börja med ”%{slug}”, som är en annan bloggs adress. Välj ett annat format."
+      blog_slug_in_use: En annan blogg använder redan det URL-namnet. Välj ett annat.
+      blog_slug_reserved: Huvudbloggen använder redan det URL-namnet. Välj ett annat.
+      blog_slug_taken: Det finns redan en artikel i huvudbloggen vars adress börjar så. Välj en annan.
+      blog_url_unavailable: Egna domäner är inte tillgängliga på den här webbplatsen.
+      blog_url_forum_host: Bloggens egen domän måste skilja sig från webbplatsens domän.
+      category_name_taken: "Det finns redan en kategori med namnet ”%{name}”, så bloggen kan inte skapa en egen. Välj den offentliga bloggkategorin i blogginställningarna."
+      published_page: Ta bort sidpubliceringen för det här ämnet innan du publicerar det på bloggen.
+      path_taken: är reserverad eller krockar med en annan artikels adress
+      co_authors_invalid: "får bestå av högst %{count} olika aktiva användare; artikelns författare får inte ingå"
+      canonical_url_invalid: måste vara en fullständig http- eller https-adress
+      path_format: "Börja formatet med / och ta med {slug} eller {id}. Endast {year}, {month}, {day}, {slug} och {id} får användas, och den första delen får inte vara en reserverad bloggadress som /tag."
+      future_date: måste vara dagens datum eller tidigare. Använd schemaläggningen för att publicera artikeln i framtiden.
+      color: "Ange exakt sex hexadecimala siffror utan ett inledande #."
+    latest_stories: Senaste artiklarna
+    explore_archive: Utforska arkivet
+    customizations_disabled: Anpassad CSS och JavaScript är inaktiverade i den här sidvisningen.
     themes:
+      custom_unavailable: Egna teman är inte tillgängliga på den här webbplatsen. Välj ett av de inbyggda temana.
+      sample_article: Exempelartikel (ingen offentlig artikel har valts)
+      sample_body: Publicera en artikel för att se dess riktiga innehåll i den här referensen.
+      preview_diagnostic: "%{template}, rad %{line}: %{message}"
+      template_invalid: "Ange en giltig mall i Liquid på högst 65 536 byte."
+      template_parse_error: "Ogiltig mall i Liquid: %{error}"
       default: Standard
+      descriptions:
+        default: En avskalad och lugn artikelvy som ingår i bloggen.
+        broadsheet: En redaktionell tidningslayout med seriffer i rubrikerna och ett numrerat rutnät av artiklar.
+        discourse-blog: Rundade kort på en ljuslila bakgrund med en utvald huvudartikel.
+      invalid: "Ange ett namn (högst 100 tecken), färger med sex hexadecimala siffror samt CSS och JavaScript på högst 65 536 byte vardera."
+      limit: Du kan spara högst 30 bloggteman. Ta bort ett oanvänt tema först.
+      stale: Temat har ändrats. Läs in temat igen och granska det senaste utkastet innan du fortsätter.
+      active_delete: Aktivera ett annat tema innan du tar bort det.
+      repository_invalid: Använd en offentlig HTTPS-adress till ett Git-arkiv utan inloggningsuppgifter, frågeparametrar eller fragment.
+      archive_invalid: "ZIP-filen är ogiltig, innehåller för många filer eller har temafiler som är för stora."
+      manifest_invalid: Temat måste innehålla ett giltigt manifest i filen blog-theme.json (version 1 eller 2).
+      file_too_large: "%{file} överskrider den tillåtna filstorleken."
+      preview: "Förhandsvisning av tema: %{name}"
+      preview_notice: Den här förhandsvisningen visas bara via den tillfälliga länken. Den publicerade bloggen har inte ändrats.
+      exit_preview: Avsluta förhandsvisningen
+    review:
+      page_title: Granskning av utkast
+      javascript_required: Aktivera JavaScript för att läsa det delade utkastet och lämna synpunkter.
+      unavailable: Granskningslänken har upphört att gälla, återkallats eller är inte längre tillgänglig.
+      limit: Det här utkastet har redan 20 aktiva granskningslänkar. Återkalla en innan du skapar en ny.
+      feedback_limit: Granskningen har nått sin gräns för synpunkter. Kontakta redaktören för att få en ny granskningslänk.
+    editorial:
+      access_lost: Den schemalagda publiceringen avbröts eftersom utgivarens behörighet ändrades eller artikeln inte längre kan publiceras. Kontrollera behörigheterna och originalämnet i den privata utkastkategorin och schemalägg publiceringen igen.
+      private_source: Ämnen för redaktionella utkast måste ligga kvar i den privata utkastkategorin. Publicera i stället en godkänd artikelversion.
+      stale: Den här artikelversionen är inte längre den aktuella inskickade eller godkända versionen. Läs in ämnet igen och granska den på nytt.
+      approval_required: Godkänn en inskickad artikelversion innan du publicerar eller schemalägger den.
+      schedule_time: Välj en publiceringstid som är minst en minut framåt och högst ett år framåt.

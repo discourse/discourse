@@ -214,9 +214,11 @@ class ReviewableUser < Reviewable
 
         if args[:send_email] && SiteSetting.must_approve_users?
           # Execute job instead of enqueue because user has to exists to send email
-          Jobs::CriticalUserEmail.new.execute(
-            { type: :signup_after_reject, user_id: target.id, reject_reason: reject_reason },
-          )
+          community_rule =
+            Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]) if is_a_suspect_user?
+          email_options = { type: :signup_after_reject, user_id: target.id, reject_reason: }
+          email_options[:community_rule] = community_rule if community_rule
+          Jobs::CriticalUserEmail.new.execute(email_options)
         end
 
         delete_args = {}
@@ -274,34 +276,8 @@ class ReviewableUser < Reviewable
     return if !is_a_suspect_user? && !target&.approved?
 
     case action_id
-    when :suspend_user
-      user = target.reload
-
-      {
-        decision_facts: "The reviewed account was suspended.",
-        decision_account: "DECISION_ACCOUNT_SUSPENDED",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_account_restriction:
-          (user.suspended_till.to_date.iso8601 unless user.suspended_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
-    when :silence_user
-      user = target.reload
-
-      {
-        decision_facts: "The reviewed account had its ability to participate restricted.",
-        decision_provision: "DECISION_PROVISION_PARTIAL_SUSPENSION",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_service_restriction:
-          (user.silenced_till.to_date.iso8601 unless user.silenced_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
+    when :suspend_user, :silence_user
+      account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
     when :delete_user, :delete_user_block
       user = target
       return unless user&.destroyed?

@@ -121,8 +121,13 @@ function hydrateCategories(site, data) {
 }
 
 function buildNestedTopic(store, data) {
-  const topic = store.createRecord("topic", data.topic);
+  const { details, ...topicAttrs } = data.topic || {};
+  const topic = store.createRecord("topic", topicAttrs);
   topic.set("is_nested_view", true);
+  if (details) {
+    topic.details.set("topic", topic);
+    topic.details.updateFromJson(details);
+  }
 
   // Suggested/related are piggybacked at top-level on whichever response has
   // has_more_roots=false.

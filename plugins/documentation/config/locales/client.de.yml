@@ -1,0 +1,187 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+de:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategorie"
+            include_topic_from_subcategories:
+              label: "Themen aus Unterkategorien einschließen"
+      site_settings:
+        categories:
+          documentation: "Dokumentation"
+  js:
+    documentation:
+      placement:
+        section_unavailable: "Der ausgewählte Abschnitt ist voll oder nicht mehr verfügbar. Dein Thema wird veröffentlicht, ohne es der Seitenleiste hinzuzufügen."
+        optional: "Optionaler Abschnitt"
+        no_section: "Kein Abschnitt"
+        selected_section: "Abschnitt der Seitenleiste: %{section}"
+      move_selection:
+        title: "Verschieben …"
+        destination: "Ziel"
+        position: "Position"
+        before: "Vor %{item}"
+        end: "Am Ende"
+        move: "Auswahl verschieben"
+        moved: "Auswahl nach %{destination} verschoben."
+        no_destinations: "Für diese Auswahl ist keine Position verfügbar."
+      organize:
+        add_all: "Alle fehlenden Themen hinzufügen"
+        new_section: "(neuer Abschnitt)"
+        capacity: "Die Seitenleiste ist zu voll, um alle Themen hinzuzufügen. Wähle mit „Themen überprüfen“ eine kleinere Auswahl aus."
+        review: "Überprüfe die Änderungen unten und wende sie an. Du kannst sie vor dem Speichern der Kategorie noch bearbeiten."
+        no_missing_topics: "Es gibt keine fehlenden Themen, die hinzugefügt werden könnten."
+        apply: "Auf Editor anwenden"
+        stale: "Die Seitenleiste wurde geändert. Schließe diese Vorschau und versuche es erneut."
+      setup:
+        admin_only: "Ein Administrator der Website kann diese Seitenleiste der Dokumentation organisieren."
+        include_topics: "Möchtest du alle Themen dieser Kategorie zu einem Index in der Seitenleiste hinzufügen? Nach dem Speichern kannst du sie auf der Registerkarte „Dokumentation“ der Kategorie in Abschnitte gliedern."
+        add_all: "Alle Themen hinzufügen"
+        later: "Später organisieren"
+      simple_mode:
+        show_comments:
+          one: "%{count} Kommentar anzeigen"
+          other: "%{count} Kommentare anzeigen"
+        hide_comments: "Kommentare ausblenden"
+        updated: "Aktualisiert"
+      category_settings:
+        title: "Dokumentationsmodus"
+        tab_title: "Struktur der Seitenleiste"
+        index_topic:
+          label: "Indexthema"
+          errors:
+            topic_not_found: "Thema nicht gefunden! Der Index wird nicht angezeigt"
+            mismatched_category: "Die Seitenleiste wird nicht angezeigt, weil das Thema zu einer anderen Kategorie gehört: %{category_name}"
+        sidebar_structure_editor:
+          select_mode: "Struktur der Seitenleiste: "
+          unsaved_navigation: "Du hast ungespeicherte Änderungen an der Seitenleiste. Möchtest du sie verwerfen und diese Registerkarte verlassen?"
+          discard_and_leave: "Verwerfen und verlassen"
+          stay: "Bleiben"
+          mode_topic: "Indexthema"
+          mode_topic_description: "Den Inhalt eines Themas verwenden, um die Struktur der Seitenleiste aufzubauen"
+          topic_mode_help: 'Wähle ein Thema als Quelle für die Struktur der Seitenleiste aus. Die Seitenleiste wird automatisch aktualisiert, sobald sich der Inhalt des Themas ändert. Formatiere das Thema mit Überschriften und Links, um die Struktur der Seitenleiste festzulegen. <a href="https://meta.discourse.org/t/322376" target="_blank" rel="noopener noreferrer">Mehr erfahren</a>.'
+          mode_none: "Deaktiviert"
+          mode_none_description: "Keine Seitenleistenstruktur für diese Kategorie"
+          none_mode_help: "Auf dieser Seite werden Links zu Dokumentationsthemen in Abschnitten der Seitenleiste organisiert. Sie ist für diese Kategorie derzeit deaktiviert. Wähle oben einen Modus aus, um mit dem Aufbau einer Struktur zu beginnen …"
+          inherited_mode_help: "Der Seitenleistenindex wird von der Kategorie %{category_name} übernommen. Wähle oben einen Modus aus, um einen eigenen Index für diese Kategorie zu erstellen."
+          mode_direct: "Bearbeiter"
+          mode_direct_description: "Die Seitenleistenstruktur mit einem visuellen Editor erstellen"
+          switch_to_direct_warning: "Dadurch wird die Verbindung zum Indexthema getrennt. Änderungen im Editor werden nicht mehr dorthin zurücksynchronisiert."
+          add_section: "Abschnitt hinzufügen"
+          add_menu:
+            label: "Hinzufügen …"
+            topic: "Thema"
+            subsection: "Unterabschnitt"
+            link: "Link"
+          remove_section: "Bereich entfernen"
+          optional_section_title: "Titel des Bereichs (optional)"
+          section_title_placeholder: "Titel des Abschnitts"
+          first_section_no_title: "Nicht zuklappbar (kein Titel)"
+          select_topic: "Wähle ein Thema …"
+          link_title_placeholder: "Linktitel"
+          custom_title: "Eigener Titel"
+          reset_title: "Titel zurücksetzen"
+          link_url_placeholder: "URL (z. B. https://example.com)"
+          include_subcategories: "Unterkategorien einschließen"
+          private_topics_help: "Themen in anderen privaten Kategorien können nicht in diesen Index aufgenommen werden."
+          add_missing_topics: "Fehlende Themen hinzufügen"
+          edit_link_title: "%{title} bearbeiten"
+          switch_to_url: "Stattdessen URL verwenden"
+          switch_to_topic: "Stattdessen Thema verwenden"
+          duplicate_warning: "Diese URL erscheint mehrmals in der Seitenleiste"
+          duplicate_title_warning: "Dieser Bereichstitel erscheint mehrmals"
+          confirm_remove_link: "Bist du sicher, dass du diesen Link entfernen möchtest?"
+          section_depth_limit: "Abschnitte können bis zu %{count} Ebenen tief verschachtelt werden."
+          drop_sections_inside: "Abschnitte hier ablegen"
+          top_level: "Oberste Ebene"
+          automatic_section_placement: "Der automatische Abschnitt bleibt auf der obersten Ebene und kann nur Links enthalten."
+          select_section: "Abschnitt %{section} auswählen"
+          select_link: "Link %{title} auswählen"
+          expand_section: "%{section} erweitern"
+          collapse_section: "%{section} einklappen"
+          invalid_section_destination: "Wähle einen benannten Abschnitt außerhalb des Abschnitts, den du verschiebst."
+          move_link_to_section: "Diesen Link in einen Abschnitt verschieben."
+          untitled_section_must_be_first: "Der Abschnitt ohne Titel gehört an den Anfang."
+          confirm_remove_section: "Diesen Abschnitt und seinen gesamten Inhalt entfernen?"
+          all_topics_section: "Alle Themen"
+          save: "Speichern"
+          batch_edit: "Massenauswahl"
+          batch_select_hint: "Wähle unten Elemente oder Abschnitte aus"
+          batch_selected_items:
+            one: "%{count} Element ausgewählt"
+            other: "%{count} Elemente ausgewählt"
+          batch_selected_sections:
+            one: "%{count} Abschnitt ausgewählt"
+            other: "%{count} Abschnitte ausgewählt"
+          batch_selected_mixed: "%{items} Elemente und %{sections} Abschnitte ausgewählt"
+          batch_select_all: "alle auswählen"
+          batch_clear_selection: "Auswahl aufheben"
+          batch_invert: "Auswahl umkehren"
+          batch_delete: "ausgewählte löschen"
+          batch_delete_confirm: "Bist du sicher, dass du die ausgewählten Elemente löschen willst?"
+          batch_close: "Mehrfachauswahl beenden"
+          drag_selection: "Ziehen, um die Auswahl neu anzuordnen"
+          section_limit: "Die Seitenleiste kann höchstens %{count} Abschnitte enthalten."
+          link_limit: "Abschnitte können höchstens %{count} Links enthalten."
+          validation_empty_section: "Abschnitte müssen mindestens ein Element enthalten."
+          validation_empty_section_title: "Titel erforderlich"
+          validation_empty_link_title: "Alle Elemente müssen einen Titel haben."
+          validation_empty_link_url: "Alle Elemente müssen eine URL haben."
+          empty: "Keine Abschnitte definiert. Füge einen Abschnitt hinzu, um loszulegen."
+          unindexed_topics:
+            count:
+              one: "%{count} Thema in dieser Kategorie ist nicht in der Seitenleiste."
+              other: "%{count} Themen in dieser Kategorie sind nicht in der Seitenleiste."
+            subcategory_count:
+              one: "%{count} Thema in einer Unterkategorie ist nicht in der Seitenleiste."
+              other: "%{count} Themen in Unterkategorien sind nicht in der Seitenleiste."
+            review_subcategories: "Themen der Unterkategorien überprüfen"
+            checking: "Es wird nach Themen gesucht, die nicht in der Seitenleiste sind …"
+            review: "Themen überprüfen"
+            modal_title: "Themen zur Seitenleiste hinzufügen"
+            modal_subtitle: "Ausgewählte Themen werden als Links in der Seitenleiste hinzugefügt."
+            section_field: "Zum Abschnitt hinzufügen"
+            new_section: "Neuer Abschnitt: %{title}"
+            numbered_section: "%{title} (%{count})"
+            search_field: "Suche"
+            search_placeholder: "Nach Titel filtern"
+            topics_title: "Themen, die nicht in der Seitenleiste sind"
+            open_topic: "„%{title}“ in einer neuen Registerkarte öffnen"
+            shown: "%{shown} von %{total}"
+            selected:
+              one: "%{count} ausgewählt"
+              other: "%{count} ausgewählt"
+            select_shown: "Alle angezeigten auswählen"
+            clear: "Löschen"
+            clear_selection: "Auswahl aufheben"
+            load_more: "Mehr laden"
+            retry: "Erneut versuchen"
+            none_found: "Alle Themen hier sind bereits in der Seitenleiste."
+            none_match: "Keine Themen entsprechen deiner Suche."
+            add_none: "Themen hinzufügen"
+            add:
+              one: "%{count} Thema hinzufügen"
+              other: "%{count} Themen hinzufügen"
+            section_full: "Der Abschnitt „%{section}“ ist voll. Wähle einen anderen Abschnitt."
+            section_room:
+              one: "Der Abschnitt „%{section}“ hat noch Platz für %{count} weiteres Thema."
+              other: "Der Abschnitt „%{section}“ hat noch Platz für %{count} weitere Themen."
+            destination_missing: "Dieser Abschnitt existiert nicht mehr. Wähle einen anderen."
+            too_many_sections: "Die Seitenleiste hat bereits die maximale Anzahl an Abschnitten."
+            added:
+              one: "%{count} Thema zum Abschnitt „%{section}“ hinzugefügt."
+              other: "%{count} Themen zum Abschnitt „%{section}“ hinzugefügt."
+            dismiss: "Schließen"
+      sidebar:
+        empty: "Noch keine Links in der Seitenleiste"
+        filter:
+          no_results:
+            description: 'Wir konnten nichts finden, das zu „%{filter}“ passt.<br><br>Möchtest du stattdessen <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">diese Kategorie durchsuchen</a> oder eine <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">Suche auf der ganzen Website</a> durchführen?'

@@ -54,7 +54,7 @@ module DiscourseAi
             tag_name = tag.start_with?("/") ? (tag[1..] || "") : tag
             if tag_name.length <= @longest_tag &&
                  @tags_to_strip.any? { |tag_to_strip| tag_to_strip.start_with?(tag_name) }
-              @maybe_tag = text[lt, len - lt]
+              @maybe_tag = text[lt, len - lt].freeze
             else
               raw = text[lt, len - lt]
               if @open_tag

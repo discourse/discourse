@@ -88,9 +88,6 @@ nl:
         save: "Kanaal opslaan"
         cancel: "Annuleren"
         provider: "Provider"
-        channel_validation:
-          ok: "Geldig"
-          fail: "Ongeldige notatie"
       edit_rule_modal:
         edit_title: Regel bewerken
         create_title: Regel maken

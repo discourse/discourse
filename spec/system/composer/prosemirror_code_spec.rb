@@ -23,6 +23,12 @@ describe "Composer - ProseMirror - Code formatting" do
         expect(composer).to have_value("```\n    first line\n   second line\n  third line\n```")
 
         composer.toggle_rich_editor
+        # Wait for the rich editor's deferred caret placement before selecting the code.
+        expect(rich).to have_css("pre + p") do |paragraph|
+          paragraph.evaluate_script(
+            "getSelection().isCollapsed && this.contains(getSelection().anchorNode)",
+          )
+        end
         composer.select_code_block
         composer.send_keys(%i[shift tab])
         composer.toggle_rich_editor

@@ -41,6 +41,7 @@ module ::Blog
               publication,
               preview_token: @preview_token,
               co_author_users:,
+              visible_tags:,
             ).summary(index:)
           end,
         "article" => @article&.to_h,
@@ -131,6 +132,15 @@ module ::Blog
     def co_author_users
       @co_author_users ||=
         User.where(id: @publications.flat_map { _1.article.co_author_ids }).index_by(&:id)
+    end
+
+    # One query for every card's tags.
+    def visible_tags
+      @visible_tags ||=
+        Tag
+          .visible(Guardian.new)
+          .where(name: @publications.flat_map { Array(_1.article.data["tags"]) })
+          .index_by(&:name)
     end
 
     def page_url(number)

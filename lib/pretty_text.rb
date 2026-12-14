@@ -173,6 +173,15 @@ module PrettyText
     # TODO: use the same extensions on both client and server (in particular the template for mentions)
     text = text || ""
 
+    opt_input = markdown_options(opts)
+
+    protect do
+      DiscourseEvent.trigger(:markdown_context, v8)
+      v8.call("__PrettyText.cook", text, opt_input)
+    end
+  end
+
+  def self.markdown_options(opts = {})
     custom_emoji = {}
     Emoji.custom.map { |e| custom_emoji[e.name] = e.cdn_url }
 
@@ -223,10 +232,7 @@ module PrettyText
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
 
-    protect do
-      DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
-    end
+    opt_input
   end
 
   def self.paths
@@ -261,6 +267,36 @@ module PrettyText
 
   def self.splice_hashtags(raw, replacements)
     protect { v8.call("__PrettyText.spliceHashtags", raw.to_s, replacements) }
+  end
+
+  def self.scan_bbcode_tags(raw, tag:)
+    protect { v8.call("__PrettyText.scanBBCodeTags", raw.to_s, tag.to_s) }
+  end
+
+  def self.mark_bbcode_tags(raw, tag:, attribute:, prefix:, candidate: nil)
+    protect do
+      v8.call(
+        "__PrettyText.markBBCodeTags",
+        raw.to_s,
+        tag.to_s,
+        attribute.to_s,
+        prefix.to_s,
+        candidate,
+      )
+    end
+  end
+
+  def self.rewrite_bbcode_tag(raw, tag:, candidate:, expected_opening:, changes:)
+    protect do
+      v8.call(
+        "__PrettyText.rewriteBBCodeTag",
+        raw.to_s,
+        tag.to_s,
+        candidate,
+        expected_opening,
+        changes.stringify_keys,
+      )
+    end
   end
 
   def self.unescape_emoji(title)
@@ -710,9 +746,8 @@ module PrettyText
     @mutex.synchronize do
       rval = yield
       collect = GlobalSetting.mini_racer_single_threaded
-      if collect && Rails.env.test? && ENV["DISCOURSE_SYSTEM_TEST_BATCH_V8_GC"] == "1"
-        # Amortize explicit collections in short-lived system test workers;
-        # the context's automatic and idle GC still run between notifications.
+      if collect && Rails.env.test?
+        # Amortize explicit collections in test runs; automatic GC still runs between notifications.
         @v8_calls_since_gc ||= 0
         collect = @v8_calls_since_gc.zero?
         @v8_calls_since_gc = (@v8_calls_since_gc + 1) % 256

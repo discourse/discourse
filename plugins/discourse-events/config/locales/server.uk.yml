@@ -257,3 +257,7 @@ uk:
   discourse_push_notifications:
     popup:
       event_reminder: "Нагадування про подію"
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Переглянути події"

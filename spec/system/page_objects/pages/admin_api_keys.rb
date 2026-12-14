@@ -26,12 +26,30 @@ module PageObjects
         )
       end
 
+      def has_expired_api_key_listed?(name)
+        row_for_description(name).has_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api.expired"),
+        )
+      end
+
+      def has_no_expired_api_key_listed?(name)
+        row_for_description(name).has_no_css?(
+          badge_selector,
+          text: I18n.t("admin_js.admin.api.expired"),
+        )
+      end
+
       def has_no_api_key_listed?(name)
         page.has_no_css?(table_selector, text: name)
       end
 
       def has_generated_api_key?
         page.has_css?(".generated-api-key")
+      end
+
+      def has_no_generated_api_key?
+        page.has_no_css?(".generated-api-key")
       end
 
       def has_copy_button?
@@ -65,6 +83,11 @@ module PageObjects
 
       def click_unrevoke
         page.find("button", text: I18n.t("admin_js.admin.api_keys.undo_revoke")).click
+      end
+
+      def restore_from_list(description)
+        row_for_description(description).find(".fk-d-menu__trigger").click
+        click_button(I18n.t("admin_js.admin.api_keys.undo_revoke"))
       end
 
       def click_delete

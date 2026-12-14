@@ -36,9 +36,16 @@ module DiscourseAi
         end
       end
 
-      def chat_channel_summary(channel, time_window_in_hours, llm_model: nil)
+      def chat_channel_summary(
+        channel,
+        time_window_in_hours = nil,
+        after_message_id: nil,
+        llm_model: nil
+      )
         return nil if !SiteSetting.ai_summarization_enabled
-        if (ai_agent = AiAgent.find_by_id_from_cache(SiteSetting.ai_summarization_agent)).blank?
+        if (
+             ai_agent = AiAgent.find_by_id_from_cache(SiteSetting.ai_chat_summarization_agent)
+           ).blank?
           return nil
         end
 
@@ -46,7 +53,11 @@ module DiscourseAi
         return nil if llm_model.blank?
 
         DiscourseAi::Summarization::FoldContent.new(
-          DiscourseAi::Summarization::Strategies::ChatMessages.new(channel, time_window_in_hours),
+          DiscourseAi::Summarization::Strategies::ChatMessages.new(
+            channel,
+            time_window_in_hours,
+            after_message_id:,
+          ),
           persist_summaries: false,
         ) { build_bot(ai_agent.class_instance, llm_model) }
       end

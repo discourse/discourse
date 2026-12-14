@@ -232,6 +232,12 @@ RSpec.describe Post do
     end
   end
 
+  describe ".count_words" do
+    it "counts words using the post word-counting rules" do
+      expect(described_class.count_words("hello, world! Здравствуйте 123_456")).to eq(4)
+    end
+  end
+
   # Help us build a post with a raw body
   def post_with_body(body, user = nil)
     args = post_args.merge(raw: body)
@@ -258,6 +264,94 @@ RSpec.describe Post do
   it { is_expected.not_to allow_value((" " * SiteSetting.min_post_length) + "x").for(:raw) }
 
   it { is_expected.to rate_limit }
+
+  describe "posting rate limits" do
+    fab!(:first_post, :post)
+    fab!(:other_first_post, :post)
+
+    before do
+      freeze_time
+      RateLimiter.enable
+      SiteSetting.rate_limit_create_post = 5
+      SiteSetting.rate_limit_new_user_create_post = 30
+    end
+
+    it "allows a first-day interactive bot to post again after one second, but not immediately" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic)
+
+      expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.available_in).to eq(1) }
+
+      freeze_time 1.second.from_now
+      expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+    end
+
+    it "also enforces the interval when creating bot replies without validations" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic, skip_validations: true)
+
+      expect {
+        create_post(user: bot, topic: first_post.topic, skip_validations: true)
+      }.to raise_error(RateLimiter::LimitExceeded) { |error| expect(error.available_in).to eq(1) }
+    end
+
+    it "keeps the 30-second first-day interval for humans and non-interactive bots" do
+      authors = %i[user bot].map { |fabricator| Fabricate(fabricator, trust_level: TrustLevel[1]) }
+      authors.each { |author| create_post(user: author, topic: first_post.topic) }
+
+      freeze_time 1.second.from_now
+      authors.each do |author|
+        expect { create_post(user: author, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.available_in).to eq(29) }
+      end
+    end
+
+    context "with an interactive bot on its first day" do
+      let(:bot) { Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1]) }
+
+      it "uses the bot's daily quota instead of the first-day reply cap" do
+        SiteSetting.tl1_max_replies_in_first_day = 1
+        SiteSetting.max_interactive_bot_posts_per_day = 2
+        create_post(user: bot, topic: first_post.topic)
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+
+        freeze_time 1.second.from_now
+        expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.type).to eq("interactive_bot_posts_per_day") }
+      end
+
+      it "allows consecutive and identical replies past human limits" do
+        SiteSetting.unique_posts_mins = 5
+        SiteSetting.max_consecutive_replies = 1
+        raw = "Here is the help you requested."
+
+        create_post(user: bot, topic: first_post.topic, raw: raw)
+        freeze_time 1.second.from_now
+        expect(
+          create_post(user: bot, topic: first_post.topic, raw: "Follow-up reply."),
+        ).to be_persisted
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: other_first_post.topic, raw: raw)).to be_persisted
+      end
+
+      it "does not replenish the bot's daily quota when a post is destroyed" do
+        SiteSetting.max_interactive_bot_posts_per_day = 1
+        create_post(user: bot, topic: first_post.topic).destroy!
+
+        freeze_time 1.second.from_now
+        expect {
+          create_post(user: bot, topic: first_post.topic, skip_validations: true)
+        }.to raise_error(RateLimiter::LimitExceeded) do |error|
+          expect(error.type).to eq("interactive_bot_posts_per_day")
+        end
+      end
+    end
+  end
 
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   let(:topic) { Fabricate(:topic, user: user) }
@@ -1379,6 +1473,60 @@ RSpec.describe Post do
       post.cook(post.raw)
     end
 
+    it "uses an explicit rendering user without changing edit attribution" do
+      post.save
+      post.reload
+
+      rendering_user = Fabricate(:user)
+      original_last_editor_id = post.last_editor_id
+      post.rendering_user_id = rendering_user.id
+
+      PostAnalyzer
+        .any_instance
+        .expects(:cook)
+        .with(
+          post.raw,
+          {
+            cook_method: Post.cook_methods[:regular],
+            user_id: rendering_user.id,
+            hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            post_id: post.id,
+          },
+        )
+
+      post.cook(post.raw)
+
+      expect(post.last_editor_id).to eq(original_last_editor_id)
+    end
+
+    it "does not resolve a hashtag hidden from the explicit rendering user" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rendering-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post = Fabricate(:post, user: author, last_editor_id: author.id)
+
+      rendered_post.rendering_user_id = rendering_user.id
+
+      expect(rendered_post.cook("#rendering-secret")).not_to include(category.name)
+    end
+
+    it "retains an explicit rendering user across reloads and rebakes" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rebake-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post =
+        Fabricate(:post, user: author, last_editor_id: author.id, raw: "#rebake-secret")
+
+      rendered_post.rendering_user_id = rendering_user.id
+      rendered_post.save!
+
+      reloaded_post = Post.find(rendered_post.id)
+      reloaded_post.rebake!
+
+      expect(reloaded_post.reload.cooked).not_to include(category.name)
+      expect(reloaded_post.rendering_user_id).to eq(rendering_user.id)
+    end
+
     it "does not resolve a hashtag that one of the post's writers cannot see" do
       category = Fabricate(:private_category, group: Fabricate(:group), slug: "secret-plans")
       admin = Fabricate(:admin)
@@ -2115,6 +2263,8 @@ RSpec.describe Post do
       end
 
       it "resets the topic's bumped_at when unhiding the last visible reply" do
+        # The setup bumped the topic through a different Topic instance.
+        last_reply.topic.reload
         last_reply.unhide!
 
         expect(topic.reload.bumped_at).to eq_time(last_reply.created_at)
@@ -2957,6 +3107,28 @@ RSpec.describe Post do
       pt_localization = Fabricate(:post_localization, post: post, locale: "pt")
 
       expect(post.get_localization).to eq(pt_localization)
+    end
+  end
+
+  describe "#destroy_same_language_localizations" do
+    it "destroys localizations sharing the post's base language" do
+      post = Fabricate(:post, locale: "pt-BR")
+      Fabricate(:post_localization, post:, locale: "pt")
+      Fabricate(:post_localization, post:, locale: "pt_BR")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "treats SQL wildcards in the post's locale literally" do
+      post = Fabricate(:post, locale: "%")
+      localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(localization)
     end
   end
 

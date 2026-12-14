@@ -5,13 +5,22 @@ module DiscourseMcp
     class ListPrivateMessages
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
       MAILBOXES = %w[inbox sent archive unread new].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          mailbox: SchemaDefinition.string(enum: MAILBOXES, default: "inbox"),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 30),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          mailbox: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          group_name: OutputSchema::STRING_OR_NULL,
-          messages: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          mailbox: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          group_name: SchemaDefinition.string(nullable: true),
+          messages: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -142,21 +151,28 @@ module DiscourseMcp
 
     class ReadPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          post_limit: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 5),
+          start_post_number: SchemaDefinition.integer(minimum: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
-          archetype: OutputSchema::STRING,
-          subtype: OutputSchema::STRING_OR_NULL,
-          posts_count: OutputSchema::INTEGER,
-          last_read_post_number: OutputSchema::INTEGER_OR_NULL,
-          topic_archived: OutputSchema::BOOLEAN,
-          message_archived: OutputSchema::BOOLEAN,
-          allowed_users: OutputSchema::OBJECT_ARRAY,
-          allowed_groups: OutputSchema::OBJECT_ARRAY,
-          posts: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          title: SchemaDefinition.string,
+          archetype: SchemaDefinition.string,
+          subtype: SchemaDefinition.string(nullable: true),
+          posts_count: SchemaDefinition.integer,
+          last_read_post_number: SchemaDefinition.integer(nullable: true),
+          topic_archived: SchemaDefinition::BOOLEAN,
+          message_archived: SchemaDefinition::BOOLEAN,
+          allowed_users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          allowed_groups: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -215,13 +231,32 @@ module DiscourseMcp
 
     class CreatePrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[title raw],
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              max_items: 100,
+            ),
+          group_names:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 100,
+            ),
+          email_addresses:
+            SchemaDefinition.array(items: SchemaDefinition.string(format: "email"), max_items: 100),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          title: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -272,13 +307,21 @@ module DiscourseMcp
 
     class ReplyPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id raw],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          reply_to_post_number: OutputSchema::INTEGER_OR_NULL,
-          slug: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          reply_to_post_number: SchemaDefinition.integer(nullable: true),
+          slug: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -307,17 +350,28 @@ module DiscourseMcp
 
     class InviteToPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          email_address: SchemaDefinition.string(format: "email"),
+          notify_group_members: SchemaDefinition::BOOLEAN,
+          custom_message: SchemaDefinition.string(min_length: 1, max_length: 3_000),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[group notifications_requested user participant_added outcome_confirmed],
-          topic_id: OutputSchema::INTEGER,
-          recipient_type: OutputSchema::STRING,
-          status: OutputSchema::STRING,
-          group: OutputSchema::OBJECT,
-          notifications_requested: OutputSchema::BOOLEAN,
-          user: OutputSchema::OBJECT,
-          participant_added: OutputSchema::BOOLEAN,
-          outcome_confirmed: OutputSchema::BOOLEAN,
+          topic_id: SchemaDefinition.integer,
+          recipient_type: SchemaDefinition.string,
+          status: SchemaDefinition.string,
+          group: SchemaDefinition::OBJECT,
+          notifications_requested: SchemaDefinition::BOOLEAN,
+          user: SchemaDefinition::OBJECT,
+          participant_added: SchemaDefinition::BOOLEAN,
+          outcome_confirmed: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

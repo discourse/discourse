@@ -10,6 +10,19 @@ fi:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Yleistä"
+        units:
+          messages:
+            one: "viesti"
+            other: "viestit"
+        chat_preferred_index:
+          channels: "Kanavat"
+          my_threads: "Omat ketjut"
+        chat_archive_destination_topic_status:
+          archived: "Arkistoitu"
+          open: "Avoinna"
+          closed: "Suljettu"
   js:
     admin:
       site_settings:
@@ -234,6 +247,7 @@ fi:
         none: "Ei mitään"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chat-keskustelu käyttäjän %{username} kanssa"
       upload: "Liitä tiedosto"
       upload_to_channel: "Lähetä kanavalle %{title}"
       upload_to_thread: "Lähetä ketjuun"
@@ -391,6 +405,7 @@ fi:
           other: "<span>%{commaSeparatedUsernames} ja %{count} muuta reagoivat emojilla </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Vaihda työkalupalkki"
+        rich_text: "Muotoiltu teksti"
         italic_text: "korostettu teksti"
         bold_text: "lihavoitu teksti"
         code_text: "kooditeksti"

@@ -26,7 +26,12 @@ bg:
       enable_holiday: "Позволи"
       date: "Дата"
       region:
+        title: "Регион"
         none: "Без"
+        names:
+          bg_bg: "България (bg_bg)"
+          bg_en: "България (bg_en)"
+          tr: "Турция"
       toolbar_button:
         today: "Днес"
         month: "Месец"
@@ -74,6 +79,9 @@ bg:
             days:
               one: "ден"
               other: "дни "
+      composer_actions:
+        create_topic:
+          label: "Създаване на тема"
       builder_modal:
         custom_fields:
           placeholder: "По избор"

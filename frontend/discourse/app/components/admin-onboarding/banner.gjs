@@ -1,16 +1,19 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray, trackedSet } from "@ember/reactive/collections";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import OnboardingStep from "discourse/components/admin-onboarding/step";
 import {
   CREATE_CATEGORY_STEP,
+  isOnboardingStepCompleted,
   logOnboardingEvent,
+  markOnboardingStepCompleted,
   onboardingStepKey,
+  STEP_COMPLETED_CHANNEL,
 } from "discourse/lib/admin-onboarding";
 import { homepagePath } from "discourse/lib/homepage-router-overrides";
 import { showCreateInviteModal } from "discourse/lib/invite-modal";
@@ -64,16 +67,6 @@ const STEPS = [
 
     icon = "folder-open";
 
-    constructor() {
-      super(...arguments);
-
-      // completed by the category form, away from the banner, so this may be
-      // the first chance to notice that it was the last step left
-      if (this.completed) {
-        this.args.onCompleted?.(this.name);
-      }
-    }
-
     @action
     performAction() {
       this.categoryTypeChooser.createCategory();
@@ -82,19 +75,7 @@ const STEPS = [
   class InviteCollaborators extends OnboardingStep {
     static name = "invite_collaborators";
 
-    @service appEvents;
-
     icon = "paper-plane";
-
-    constructor() {
-      super(...arguments);
-      this.appEvents.on("create-invite:saved", this, this.markAsCompleted);
-    }
-
-    willDestroy() {
-      super.willDestroy(...arguments);
-      this.appEvents.off("create-invite:saved", this, this.markAsCompleted);
-    }
 
     @action
     performAction() {
@@ -109,6 +90,7 @@ export default class AdminOnboardingBanner extends Component {
   @service appEvents;
   @service currentUser;
   @service keyValueStore;
+  @service messageBus;
   @service router;
   @service toasts;
 
@@ -117,11 +99,25 @@ export default class AdminOnboardingBanner extends Component {
   // the key value store isn't reactive, but the progress count must be
   completedStepNames = trackedSet(
     this.steps
-      .filter((Step) => !!this.keyValueStore.get(onboardingStepKey(Step.name)))
+      .filter((Step) => isOnboardingStepCompleted(this, Step.name))
       .map((Step) => Step.name)
   );
 
+  #completion;
   #heightContainer;
+
+  #onStepCompleted = ({ step }) => {
+    if (!this.steps.some((Step) => Step.name === step)) {
+      return;
+    }
+
+    markOnboardingStepCompleted(this, step);
+
+    // a hidden banner checks when it shows again
+    if (this.shouldDisplay) {
+      this.checkIfOnboardingIsComplete();
+    }
+  };
 
   constructor() {
     super(...arguments);
@@ -130,6 +126,14 @@ export default class AdminOnboardingBanner extends Component {
       this,
       this.markStepCompleted
     );
+
+    if (this.currentUser?.show_site_owner_onboarding) {
+      this.messageBus.subscribe(
+        STEP_COMPLETED_CHANNEL,
+        this.#onStepCompleted,
+        this.currentUser.admin_onboarding_channel_position
+      );
+    }
   }
 
   willDestroy() {
@@ -139,6 +143,7 @@ export default class AdminOnboardingBanner extends Component {
       this,
       this.markStepCompleted
     );
+    this.messageBus.unsubscribe(STEP_COMPLETED_CHANNEL, this.#onStepCompleted);
   }
 
   get #currentHomepage() {
@@ -210,15 +215,25 @@ export default class AdminOnboardingBanner extends Component {
     this.completedStepNames.add(name);
   }
 
+  /**
+   * Ends onboarding once every step is done. Also runs whenever the banner
+   * appears, because steps can be finished away from it, e.g. by an AI agent.
+   * Overlapping calls share one completion.
+   */
   @action
   async checkIfOnboardingIsComplete() {
-    const allStepsAreDone = this.steps.every(
-      (Step) => !!this.keyValueStore.get(onboardingStepKey(Step.name))
+    const allStepsAreDone = this.steps.every((Step) =>
+      isOnboardingStepCompleted(this, Step.name)
     );
 
-    if (allStepsAreDone) {
-      await this.endOnboarding({ skipped: false });
+    if (!allStepsAreDone || this.dismissed) {
+      return;
     }
+
+    this.#completion ??= this.endOnboarding({ skipped: false }).finally(
+      () => (this.#completion = null)
+    );
+    await this.#completion;
   }
 
   @action
@@ -269,6 +284,7 @@ export default class AdminOnboardingBanner extends Component {
         class="admin-onboarding-banner"
         {{dOnResize this.updateHeight}}
         {{willDestroy this.clearHeight}}
+        {{didInsert this.checkIfOnboardingIsComplete}}
       >
         <div class="admin-onboarding-banner__wrap">
           <div class="admin-onboarding-banner__header">

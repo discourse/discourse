@@ -196,17 +196,14 @@ RSpec.describe UploadsController do
       end
 
       it "properly returns errors" do
-        SiteSetting.authorized_extensions = "*"
-        SiteSetting.max_attachment_size_kb = 1
+        SiteSetting.max_image_size_kb = 1
 
-        post "/uploads.json", params: { file: text_file, upload_type: "avatar" }
+        post "/uploads.json", params: { file: logo, upload_type: "avatar" }
 
         expect(response.status).to eq(422)
         expect(Jobs::CreateAvatarThumbnails.jobs.size).to eq(0)
         errors = response.parsed_body["errors"]
-        expect(errors.first).to eq(
-          I18n.t("upload.attachments.too_large_humanized", max_size: "1 KB"),
-        )
+        expect(errors.first).to eq(I18n.t("upload.images.too_large_humanized", max_size: "1 KB"))
       end
 
       it "ensures user belongs to uploaded_avatars_allowed_groups when uploading an avatar" do
@@ -292,7 +289,6 @@ RSpec.describe UploadsController do
       end
 
       it "rejects a GIF whose decoded canvas exceeds the megapixel limit with libvips" do
-        global_setting :enable_vips_image_processing, true
         SiteSetting.max_image_megapixels = 5
         filename = "gif_frame_larger_than_logical_screen.gif"
         file =

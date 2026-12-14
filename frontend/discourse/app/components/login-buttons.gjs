@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { service } from "@ember/service";
 import GoogleIcon from "discourse/components/google-icon";
 import PasskeyLoginButton from "discourse/components/passkey-login-button";

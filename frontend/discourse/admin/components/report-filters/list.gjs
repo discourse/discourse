@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import FilterComponent from "discourse/admin/components/report-filters/filter";
 import ComboBox from "discourse/select-kit/components/combo-box";
 

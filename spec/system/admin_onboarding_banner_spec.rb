@@ -6,10 +6,11 @@ describe "Admin Onboarding Banner" do
 
   let(:banner) { PageObjects::Components::AdminOnboardingBanner.new }
   let(:design_wizard_panel) { PageObjects::Components::DesignWizardPanel.new }
-  let(:create_invite_modal) { PageObjects::Modals::CreateInvite.new }
+  let(:create_invite_modal) { PageObjects::Modals::CreateInviteWithRoles.new }
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:category_form) { PageObjects::Components::FormKit.new(".form-kit") }
   let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
+  let(:cdp) { PageObjects::CDP.new }
 
   # plugins can register more category types, which adds a type step first
   def open_category_form_from_banner
@@ -22,7 +23,6 @@ describe "Admin Onboarding Banner" do
   end
 
   before do
-    SiteSetting.enable_invite_modal_with_roles = false
     SiteSetting.enable_site_owner_onboarding = true
     SiteSetting.default_theme_id = Theme.foundation_theme.id
 
@@ -30,15 +30,10 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "banner visibility" do
-    it "shows the onboarding banner with all three steps for admin users" do
+    it "shows all three steps to the admin and lets them dismiss the banner early" do
       visit("/")
       expect(banner).to be_visible
       expect(banner.step_names).to eq(%w[select_theme create_category invite_collaborators])
-    end
-
-    it "can close the banner prematurely" do
-      visit("/")
-      expect(banner).to be_visible
 
       banner.close
 
@@ -96,24 +91,18 @@ describe "Admin Onboarding Banner" do
     end
   end
 
-  describe "invite collaborators step" do
-    it "only completes the step after the admin creates an invite" do
-      visit("/")
-      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+  describe "invite step" do
+    it "completes the invite step for an invite created from the invites page" do
+      Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
 
-      banner.click_step_action("invite_collaborators")
-      expect(create_invite_modal).to be_open
-      create_invite_modal.close
-      expect(create_invite_modal).to be_closed
-      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
-
-      banner.click_step_action("invite_collaborators")
-      expect(create_invite_modal).to be_open
+      PageObjects::Pages::UserInvitedPending.new.visit(admin)
+      cdp.allow_clipboard
+      find(".user-invite-buttons .btn", match: :first).click
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
-
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
+      visit("/")
       expect(banner.step_completed?("invite_collaborators")).to eq(true)
     end
   end
@@ -164,7 +153,7 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to have_selected_theme(Theme.horizon_theme)
     end
 
-    it "opens the design wizard as a sheet and leaves the step incomplete on close" do
+    it "leaves canceled theme and invite steps incomplete and completes the invite step on save" do
       visit("/")
       expect(banner.step_not_completed?("select_theme")).to eq(true)
 
@@ -182,6 +171,24 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to be_hidden
       expect(design_wizard_panel).to have_no_palette_preview
       expect(banner.step_not_completed?("select_theme")).to eq(true)
+
+      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+
+      banner.click_step_action("invite_collaborators")
+      expect(create_invite_modal).to be_open
+      create_invite_modal.close
+      expect(create_invite_modal).to be_closed
+      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+
+      banner.click_step_action("invite_collaborators")
+      expect(create_invite_modal).to be_open
+      cdp.allow_clipboard
+      create_invite_modal.save_button.click
+      expect(create_invite_modal).to have_summary
+
+      create_invite_modal.close
+
+      expect(banner.step_completed?("invite_collaborators")).to eq(true)
     end
 
     it "saves a light only site" do
@@ -339,6 +346,66 @@ describe "Admin Onboarding Banner" do
     end
   end
 
+  it "only shows the checklist, even when agents can use the setup guide" do
+    SiteSetting.mcp_server_enabled = true
+    McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
+
+    visit("/")
+
+    expect(banner).to be_visible
+    expect(banner).to have_no_tabs
+    expect(banner.step_names).to eq(%w[select_theme create_category invite_collaborators])
+  end
+
+  describe "steps completed away from the banner" do
+    def log_steps(*steps)
+      steps.each { |step| StaffActionLogger.new(admin).log_admin_onboarding_step_completed(step) }
+    end
+
+    def onboarding_completed_logged?
+      UserHistory.exists?(
+        action: UserHistory.actions[:admin_onboarding_completed],
+        acting_user_id: admin.id,
+      )
+    end
+
+    it "ticks a step the admin's AI agent completes while the banner is open" do
+      visit("/")
+      expect(banner.step_not_completed?("create_category")).to eq(true)
+
+      CategoryCreator.create(admin.guardian, name: "Made by an agent")
+
+      expect(banner.step_completed?("create_category")).to eq(true)
+      expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
+    end
+
+    it "finishes onboarding when the agent completes the last step" do
+      log_steps("select_theme", "invite_collaborators")
+      visit("/")
+      expect(banner).to be_visible
+
+      CategoryCreator.create(admin.guardian, name: "Made by an agent")
+
+      expect(banner).to be_not_visible
+      expect(PageObjects::Components::Toasts.new).to have_success(
+        I18n.t("js.admin_onboarding_banner.congrats_onboarding_complete"),
+      )
+      try_until_success do
+        expect(SiteSetting.enable_site_owner_onboarding).to eq(false)
+        expect(onboarding_completed_logged?).to eq(true)
+      end
+    end
+
+    it "finishes onboarding on the next visit when every step was done elsewhere" do
+      log_steps("select_theme", "create_category", "invite_collaborators")
+
+      visit("/")
+
+      expect(banner).to be_not_visible
+      try_until_success { expect(onboarding_completed_logged?).to eq(true) }
+    end
+  end
+
   describe "completing all steps" do
     it "disables onboarding when select theme is completed last" do
       visit("/")
@@ -352,8 +419,9 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("create_category")).to eq(true)
 
       banner.click_step_action("invite_collaborators")
+      cdp.allow_clipboard
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
       expect(banner.step_completed?("invite_collaborators")).to eq(true)

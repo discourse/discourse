@@ -10,6 +10,10 @@ module PageObjects
         self
       end
 
+      def show_all_modules
+        filter_by_status("all")
+      end
+
       def toggle_enabled
         filter_by_status("enabled")
       end
@@ -112,6 +116,12 @@ module PageObjects
       def has_module_status?(module_name, enabled:)
         module_row(module_name).has_css?(
           ".ai-features-status[data-status='#{enabled ? "on" : "off"}']",
+        )
+      end
+
+      def chatbot_toggle(agent)
+        PageObjects::Components::DToggleSwitch.new(
+          ".ai-features-chatbot-agents [data-agent-id='#{agent.id}'] .ai-features-chatbot-agents__switch",
         )
       end
 

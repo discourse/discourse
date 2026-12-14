@@ -53,16 +53,26 @@ describe "Post selection | Copy quote" do
       cdp.allow_clipboard
     end
 
-    it "copies the selection from the post the clipboard" do
+    it "copies and inserts a partial quote from the selected post text" do
       topic_page.visit_topic(topic)
 
-      select_text_range("#{topic_page.post_by_number_selector(1)} .cooked p", 0, 10)
+      post_text = "#{topic_page.post_by_number_selector(1)} .cooked p"
+      select_text_range(post_text, 0, 10)
       topic_page.copy_quote_button.click
       expect(toasts).to have_success(I18n.t("js.post.quote_copied_to_clipboard"))
 
       cdp.clipboard_has_text?(<<~QUOTE.chomp, chomp: true)
     [quote=\"#{post.user.username}, post:1, topic:#{topic.id}\"]\nHello worl\n[/quote]\n
     QUOTE
+
+      # Wait for Copy to dismiss its toolbar before making a new selection.
+      expect(page).to have_no_css(topic_page.copy_quote_button_selector, visible: :all)
+      select_text_range(post_text, 0, 10)
+      find(".quote-button .insert-quote").click
+
+      expect(composer).to have_value(
+        %([quote="#{post.user.username}, post:1, topic:#{topic.id}"]\nHello worl\n[/quote]\n\n),
+      )
     end
 
     it "does not show the copy quote button if quoting has been disabled by the user" do
@@ -83,17 +93,6 @@ describe "Post selection | Copy quote" do
       topic_page.click_reply_button
 
       expect(composer).to have_value("")
-    end
-
-    it "inserts a partial quote when selecting part of post content" do
-      topic_page.visit_topic(topic)
-
-      select_text_range("#{topic_page.post_by_number_selector(1)} .cooked p", 0, 10)
-
-      find(".quote-button .insert-quote").click
-      expect(composer).to have_value(
-        %([quote="#{post.user.username}, post:1, topic:#{topic.id}"]\nHello worl\n[/quote]\n\n),
-      )
     end
 
     it "quotes formatted content as markdown with full:true" do

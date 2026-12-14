@@ -1,8 +1,6 @@
 /* eslint-disable ember/no-tracked-properties-from-args */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -336,21 +334,25 @@ export default class InstallThemeModal extends Component {
           <div class="install-theme-items">
             <InstallThemeItem
               @label="admin.customize.theme.install_popular"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @value="popular"
             />
             <InstallThemeItem
               @label="admin.customize.theme.install_upload"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @value="local"
             />
             <InstallThemeItem
               @label="admin.customize.theme.install_git_repo"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @value="remote"
             />
             <InstallThemeItem
               @label="admin.customize.theme.install_create"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @showIcon={{true}}
               @value="create"

@@ -50,8 +50,6 @@ ca:
           color: "color"
         approve_label: "Sí"
         reject_label: "No"
-        category_access_levels:
-          readonly: "Mira"
       tool_summary:
         search: "Cerca"
         time: "Hora"
@@ -70,6 +68,9 @@ ca:
         errors:
           not_found: "Tema no trobat."
       edit_category:
+        errors:
+          not_found: "Categoria no trobada."
+      get_category:
         errors:
           not_found: "Categoria no trobada."
       set_category_permissions:

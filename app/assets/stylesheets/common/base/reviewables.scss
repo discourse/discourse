@@ -294,40 +294,6 @@
   }
 }
 
-.user-flag-percentage {
-  display: flex;
-  align-items: center;
-  margin-left: 0.5em;
-
-  .percentage-label {
-    margin-right: 0.25em;
-
-    &.agreed {
-      color: var(--success);
-
-      + .d-icon {
-        color: var(--success);
-      }
-    }
-
-    &.disagreed {
-      color: var(--danger);
-
-      + .d-icon {
-        color: var(--danger);
-      }
-    }
-
-    &.ignored {
-      color: var(--primary-medium);
-    }
-  }
-
-  .d-icon {
-    font-size: 0.9em;
-  }
-}
-
 .reviewable-item {
   background: var(--primary-very-low);
   padding: 1.5rem;
@@ -564,10 +530,6 @@
   .user {
     display: flex;
     align-items: center;
-  }
-
-  .user-flag-percentage {
-    margin-left: 0.5em;
   }
 
   .d-icon {

@@ -1,16 +1,18 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { bind } from "discourse/lib/decorators";
-import { getSidebarSectionContentId } from "discourse/lib/sidebar/helpers";
+import {
+  getSidebarSectionContentId,
+  openSidebarContextMenu,
+} from "discourse/lib/sidebar/helpers";
 import {
   linkDropEffectFor,
   WEB_LINK_ADOPTION,
@@ -26,8 +28,21 @@ import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-targe
 import dDragDwell from "discourse/ui-kit/modifiers/d-drag-dwell";
 import { i18n } from "discourse-i18n";
 import SectionHeader from "./section-header.gjs";
+import SectionLabel from "./section-label.gjs";
+
+// A header action can open a menu rendered outside the sidebar.
+const reflectExpandedMenu = modifier((button, [menus]) => {
+  for (const menu of menus) {
+    if (menu.expanded && menu.triggerElement === button) {
+      button.setAttribute("aria-expanded", "true");
+      return;
+    }
+  }
+  button.removeAttribute("aria-expanded");
+});
 
 export default class SidebarSection extends Component {
+  @service menu;
   @service router;
   @service sidebarState;
 
@@ -355,7 +370,10 @@ export default class SidebarSection extends Component {
         }}
       >
         {{#unless @hideSectionHeader}}
-          <div class="sidebar-section-header-wrapper sidebar-row">
+          <div
+            class="sidebar-section-header-wrapper sidebar-row"
+            {{on "contextmenu" openSidebarContextMenu}}
+          >
             <SectionHeader
               @collapsable={{@collapsable}}
               @isActive={{this.isActive}}
@@ -369,9 +387,7 @@ export default class SidebarSection extends Component {
                 </span>
               {{/if}}
 
-              <span class="sidebar-section-header-text">
-                {{@headerLinkText}}
-              </span>
+              <SectionLabel @heading={{true}}>{{@headerLinkText}}</SectionLabel>
 
               {{#if @indicatePublic}}
                 <DTooltip
@@ -394,9 +410,14 @@ export default class SidebarSection extends Component {
                   aria-label={{headerAction.title}}
                   class="sidebar-section-header-button btn-icon btn-flat"
                   data-sidebar-action-id={{headerAction.id}}
+                  data-sidebar-context-menu={{if
+                    (eq headerAction.type "menu")
+                    "true"
+                  }}
                   disabled={{headerAction.disabled}}
                   title={{headerAction.title}}
                   type="button"
+                  {{reflectExpandedMenu this.menu.registeredMenus}}
                   {{on "click" headerAction.action}}
                 >
                   {{dIcon (or headerAction.icon @headerActionsIcon)}}
@@ -407,6 +428,7 @@ export default class SidebarSection extends Component {
             {{#if this.isMultipleHeaderActions}}
               <DMenu
                 class="sidebar-section-header-dropdown btn-flat"
+                data-sidebar-context-menu
                 @icon="ellipsis-vertical"
                 @identifier="sidebar-section-header-dropdown-menu"
                 @onRegisterApi={{this.onRegisterApi}}

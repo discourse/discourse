@@ -9,7 +9,7 @@ describe "AI Tool List Editor Dropdown" do
     sign_in(admin)
   end
 
-  it "shows main menu presets and can navigate to image generation category" do
+  it "organizes image generation presets by provider and lets the admin return to the main menu" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     expect(page).to have_content("Tools")
 
@@ -47,10 +47,20 @@ describe "AI Tool List Editor Dropdown" do
 
     expect(page).not_to have_css(".btn[data-option='browse_web_jina']")
 
-    expect(page).to have_css(".btn-transparent .d-icon-chevron-left")
+    presets = page.all(".ai-tool-preset-item")
+    provider_order = presets.map { |preset| preset.find(".ai-tool-preset-provider").text }
+    expect(provider_order).to eq(provider_order.sort)
+    expect(page).to have_css(".dropdown-menu__divider", count: 2)
+    expect(page).to have_css(".btn[data-option='image_generation_custom']", count: 1)
+
+    find(".btn-transparent .d-icon-chevron-left").ancestor(".btn-transparent").click
+    expect(tool_menu).to have_css(".btn[data-option='browse_web_jina']")
+    expect(tool_menu).to have_css(".btn[data-option='exchange_rate']")
+    expect(tool_menu).to have_css(".btn[data-option='image_generation_category']")
+    expect(page).to have_no_css(".ai-tool-preset-item[data-option='image_generation_openai']")
   end
 
-  it "can navigate back from image generation category to main menu" do
+  it "resets the menu on close and opens the selected image generation preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
 
     find(".ai-tool-list-editor__new-button").click
@@ -59,24 +69,12 @@ describe "AI Tool List Editor Dropdown" do
     tool_menu.option(".btn[data-option='image_generation_category']").click
 
     expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
-
-    find(".btn-transparent .d-icon-chevron-left").ancestor(".btn-transparent").click
-
-    expect(page).to have_css(".btn[data-option='browse_web_jina']")
-    expect(page).to have_css(".btn[data-option='exchange_rate']")
-    expect(page).to have_css(".btn[data-option='image_generation_category']")
-
-    expect(page).not_to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
-  end
-
-  it "navigates to new tool page when clicking image generation preset" do
-    visit "/admin/plugins/discourse-ai/ai-tools"
-
+    page.find("body").click
     find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
+    expect(tool_menu).to have_css(".btn[data-option='browse_web_jina']")
+    expect(page).to have_no_css(".ai-tool-preset-item[data-option='image_generation_openai']")
 
     tool_menu.option(".btn[data-option='image_generation_category']").click
-
     find(".ai-tool-preset-item[data-option='image_generation_openai']").click
 
     expect(page).to have_current_path(
@@ -101,38 +99,6 @@ describe "AI Tool List Editor Dropdown" do
 
     expect(page).to have_field("tool_name", with: "exchange_rate")
     expect(page).to have_field("name", with: "Exchange Rate")
-  end
-
-  it "displays image generation presets sorted by provider" do
-    visit "/admin/plugins/discourse-ai/ai-tools"
-
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
-
-    tool_menu.option(".btn[data-option='image_generation_category']").click
-
-    preset_items = page.all(".ai-tool-preset-item")
-
-    provider_order = preset_items.map { |item| item.find(".ai-tool-preset-provider").text }
-
-    expect(provider_order).to eq(provider_order.sort)
-  end
-
-  it "shows custom preset at the bottom separated by divider" do
-    visit "/admin/plugins/discourse-ai/ai-tools"
-
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
-
-    tool_menu.option(".btn[data-option='image_generation_category']").click
-
-    expect(page).to have_css(".btn[data-option='image_generation_custom']")
-
-    dividers = page.all(".dropdown-menu__divider")
-    expect(dividers.count).to eq(2)
-
-    custom_preset_items = page.all(".btn[data-option='image_generation_custom']")
-    expect(custom_preset_items.count).to eq(1)
   end
 
   it "shows preset wizard dropdown from empty state button" do
@@ -178,23 +144,5 @@ describe "AI Tool List Editor Dropdown" do
 
     secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
     expect(secret_selector).to have_selected_name("My API Key")
-  end
-
-  it "resets menu state when closing dropdown" do
-    visit "/admin/plugins/discourse-ai/ai-tools"
-
-    find(".ai-tool-list-editor__new-button").click
-    tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))
-
-    tool_menu.option(".btn[data-option='image_generation_category']").click
-
-    expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
-
-    page.find("body").click
-
-    find(".ai-tool-list-editor__new-button").click
-
-    expect(page).to have_css(".btn[data-option='browse_web_jina']")
-    expect(page).not_to have_css(".ai-tool-preset-item[data-option='image_generation_openai']")
   end
 end

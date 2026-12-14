@@ -36,6 +36,7 @@ class Auth::DefaultCurrentUserProvider
   USER_API_KEY = "HTTP_USER_API_KEY"
   USER_API_CLIENT_ID = "HTTP_USER_API_CLIENT_ID"
   API_KEY_ENV = "_DISCOURSE_API"
+  SCOPED_API_KEY_ENV = "_DISCOURSE_SCOPED_API"
   USER_API_KEY_ENV = "_DISCOURSE_USER_API"
   TOKEN_COOKIE = ENV["DISCOURSE_TOKEN_COOKIE"] || "_t"
   PATH_INFO = "PATH_INFO"
@@ -153,17 +154,17 @@ class Auth::DefaultCurrentUserProvider
 
     # bypass if we have the shared session header
     if shared_key = @env["HTTP_X_SHARED_SESSION_KEY"]
-      return @env[CURRENT_USER_KEY] = self.class.read_shared_session_key(shared_key)
+      return(
+        @env[CURRENT_USER_KEY] = BotRoleGrant.enforce_for_request!(
+          self.class.read_shared_session_key(shared_key),
+        )
+      )
     end
 
     request = @request
 
-    user_api_key = @env[USER_API_KEY]
+    user_api_key = presented_user_api_key
     api_key = @env[HEADER_API_KEY]
-
-    if @env.present? && request[PARAMETER_USER_API_KEY] && api_parameter_allowed?
-      user_api_key ||= request[PARAMETER_USER_API_KEY]
-    end
 
     api_key ||= request[API_KEY] if @env.present? && request[API_KEY] && api_parameter_allowed?
 
@@ -265,6 +266,8 @@ class Auth::DefaultCurrentUserProvider
     # under no conditions to suspended or inactive accounts get current_user
     current_user = nil if current_user && (current_user.suspended? || !current_user.active)
 
+    current_user = BotRoleGrant.enforce_for_request!(current_user)
+
     @env[BROWSER_LOGIN_ID] = @user_token.login_id if current_user && !api_key && !user_api_key
 
     if current_user && !current_user.is_impersonating && should_update_last_seen?
@@ -317,6 +320,35 @@ class Auth::DefaultCurrentUserProvider
 
     if !user && cookie_jar.key?(TOKEN_COOKIE) && !@env[REPLACED_COOKIE]
       cookie_jar.delete(TOKEN_COOKIE)
+    end
+  end
+
+  # Under the credential lock, re-read whichever credential authenticated this
+  # request so a password change that just revoked it is observed. Admin API
+  # keys are not tied to the user's password, so they stay valid.
+  def authenticated_credential_user
+    return unless user = current_user
+
+    if shared_key = @env["HTTP_X_SHARED_SESSION_KEY"]
+      self.class.read_shared_session_key(shared_key)
+    elsif is_user_api?
+      # Hash the presented key again: another provider instance, such as the
+      # overload protection middleware, may have authenticated this request.
+      user_api_key = presented_user_api_key
+      UserApiKey.active.find_by(key_hash: ApiKey.hash_key(user_api_key))&.user if user_api_key
+    elsif is_api?
+      user
+    elsif @user_token && (auth_token = find_auth_token)
+      # As in #authenticated_session_user, but an impersonation session may
+      # still issue credentials for the impersonated user.
+      UserAuthToken.uncached do
+        session =
+          UserAuthToken
+            .matching_token_hash(UserAuthToken.hash_token(auth_token))
+            .lock
+            .find_by(id: @user_token.id)
+        user if session&.user == user
+      end
     end
   end
 
@@ -486,6 +518,8 @@ class Auth::DefaultCurrentUserProvider
 
       return nil if !api_key.request_allowed?(@env)
 
+      @env[SCOPED_API_KEY_ENV] = scopes.present?
+
       user =
         if api_key.user
           api_key.user if !api_username || (api_key.user.username_lower == api_username.downcase)
@@ -512,6 +546,14 @@ class Auth::DefaultCurrentUserProvider
 
   def parameter_api_patterns
     PARAMETER_API_PATTERNS + DiscoursePluginRegistry.api_parameter_routes
+  end
+
+  def presented_user_api_key
+    user_api_key = @env[USER_API_KEY]
+    if @env.present? && @request[PARAMETER_USER_API_KEY] && api_parameter_allowed?
+      user_api_key ||= @request[PARAMETER_USER_API_KEY]
+    end
+    user_api_key
   end
 
   # By default we only allow headers for sending API credentials

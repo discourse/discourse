@@ -49,6 +49,9 @@ lv:
         type: "Tips"
         error: "Kļūda..."
         response: "Atbilde"
+      post_image_captions:
+        image_descriptions:
+          apply: "Pielietot"
       discourse_workflows:
         ai_tool:
           list_item: "Saraksta punkts"
@@ -181,6 +184,24 @@ lv:
           deleted_stage: "Dzēsts"
           save: "Saglabāt"
       ai_agent:
+        external:
+          replies: "Atbildes:"
+          access: "Piekļuve"
+          status: "Statuss"
+          no_groups: "Nav"
+          list_status:
+            disabled: "Atslēgt"
+            active: "Aktīvs"
+        tool_groups:
+          users: "Lietotāji"
+        tool_summary:
+          more: "+vēl %{count}"
+        tools_modal:
+          description: "Apraksts"
+          group: "Grupa"
+          selected: "izvēlēti (%{count})"
+          all_groups: "Visas grupas"
+          group_count: "%{name} (%{count})"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"
@@ -224,6 +245,8 @@ lv:
         embedding: "Ieguldīšana"
       concepts:
         edit: "Labot"
+        seed:
+          refresh: "Pārlādēt"
         delete: "Dzēst"
         columns:
           status: "Statuss"
@@ -235,11 +258,22 @@ lv:
           name: "Vārds"
           description: "Apraksts"
           status: "Statuss"
+        shared_topics_count:
+          zero: "%{count} tēmas"
+          one: "%{count} tēma"
+          other: "%{count} tēmas"
         topic_columns:
           topic: "Tēmas"
           primary: "Primārais"
           relevance: "Nozīmīgums"
         primary_badge: "Primārais"
+        hierarchy:
+          topics_count:
+            zero: "%{count} tēmas"
+            one: "%{count} tēma"
+            other: "%{count} tēmas"
+          tree:
+            preset_label: "Parādīt"
       decision_models:
         no_preset: "Nav"
         display_name: "Vārds"
@@ -332,6 +366,9 @@ lv:
             category: "Sadaļa"
           table:
             total_count: "Kopā"
+      summarization:
+        chat:
+          panel_title: "Kopsavilkums"
       ai_search:
         related_replies:
           zero: "%{count} atbildes"

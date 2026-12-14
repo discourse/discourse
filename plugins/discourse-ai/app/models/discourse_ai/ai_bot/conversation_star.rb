@@ -25,9 +25,11 @@ module DiscourseAi
       validates :topic_id, presence: true, uniqueness: { scope: :user_id }
 
       def self.conversations_query_for(user)
+        # Bot-started conversations belong to every human invited directly.
         Topic
-          .private_messages_for_user(user)
-          .where(user: user)
+          .private_messages
+          .where(id: TopicAllowedUser.where(user_id: user.id).select(:topic_id))
+          .where("topics.user_id = :user_id OR topics.user_id <= 0", user_id: user.id)
           .joins(Topic.ai_conversation_custom_field_join_sql)
           .distinct
       end

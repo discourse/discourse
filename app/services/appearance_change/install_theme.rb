@@ -8,18 +8,34 @@
 # A theme the site doesn't have yet is installed first. One it already has is
 # used as it is, never installed a second time, and stays when the change is
 # removed. A change already saved for it and not yet made live is reused.
+#
+# It can also switch the site to a theme it already has, either one of the
+# core themes, such as Horizon, or any other theme by id, which are never
+# installed.
 class AppearanceChange::InstallTheme
   include Service::Base
 
+  CORE_THEMES = Theme::CORE_THEMES.slice("foundation", "horizon").freeze
+
   params do
     attribute :remote_url, :string
+    attribute :core_theme, :string
+    attribute :theme_id, :integer
     attribute :approved_target, :string
 
-    validates :remote_url, presence: true
+    validates :core_theme, inclusion: { in: CORE_THEMES.keys }, allow_nil: true
+    validate :one_theme
+
+    private
+
+    def one_theme
+      errors.add(:remote_url, :blank) if [remote_url, core_theme, theme_id].count(&:present?) != 1
+    end
   end
 
-  model :popular_theme
+  only_if(:popular_theme_requested) { model :popular_theme }
   model :installed_theme, optional: true
+  only_if(:site_theme_requested) { policy :site_theme_exists }
   policy :approved_target_matches
 
   only_if(:needs_install) do
@@ -37,18 +53,36 @@ class AppearanceChange::InstallTheme
 
   private
 
+  def popular_theme_requested(params:)
+    params.remote_url.present?
+  end
+
+  # a theme the site has, which is never installed
+  def site_theme_requested(params:)
+    params.core_theme.present? || params.theme_id.present?
+  end
+
   def fetch_popular_theme(params:)
     PopularThemes.themes.find { |entry| entry[:remote_url] == params.remote_url }
   end
 
-  def fetch_installed_theme(popular_theme:)
-    url = popular_theme[:remote_url].downcase
+  def fetch_installed_theme(params:)
+    if params.core_theme.present?
+      return Theme.find_by(id: CORE_THEMES.fetch(params.core_theme), component: false)
+    end
+    return Theme.find_by(id: params.theme_id, component: false) if params.theme_id.present?
+
+    url = context[:popular_theme][:remote_url].downcase
     Theme
       .where(component: false)
       .joins(:remote_theme)
       .where("lower(remote_themes.remote_url) IN (?)", [url, "#{url}.git"])
       .order(:id)
       .first
+  end
+
+  def site_theme_exists(installed_theme:)
+    installed_theme.present?
   end
 
   def approved_target_matches(params:, installed_theme:)

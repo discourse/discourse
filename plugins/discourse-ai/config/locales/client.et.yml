@@ -49,6 +49,9 @@ et:
         type: "Tüüp"
         error: "Viga"
         response: "Vastus"
+      post_image_captions:
+        image_descriptions:
+          apply: "Rakenda"
       discourse_workflows:
         ai_tool:
           list_item: "Loendi element"
@@ -177,6 +180,28 @@ et:
           summary_stage: "Kokkuvõte"
           save: "Salvesta"
       ai_agent:
+        external:
+          replies: "Vastused:"
+          access: "Juurdepääs"
+          status: "Staatus"
+          no_groups: "Pole"
+          list_status:
+            disabled: "Välja lülitatud"
+            active: "Aktiivne"
+        tool_groups:
+          moderation: "Modereerimine"
+          users: "Kasutajad"
+        tool_summary:
+          more: "+%{count} veel"
+          fewer: "Näita vähem"
+        tools_modal:
+          description: "Kirjeldus"
+          group: "Rühm"
+          selected: "valitud (%{count})"
+          all_groups: "Kõik rühmad"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valitud"
+          mcp_server_assigned: "Määratud"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"
@@ -220,6 +245,8 @@ et:
         embedding: "Sängitamine"
       concepts:
         edit: "Muuda"
+        seed:
+          refresh: "Värskenda"
         delete: "Kustuta"
         columns:
           status: "Staatus"
@@ -231,10 +258,21 @@ et:
           name: "Nimi"
           description: "Kirjeldus"
           status: "Staatus"
+        shared_topics_count:
+          one: "%{count} teema"
+          other: "%{count} teemat"
         tagged_topics: "Sildistatud teemad"
         topic_columns:
           topic: "Teema"
           relevance: "Asjakohasus"
+        hierarchy:
+          topics_count:
+            one: "%{count} teema"
+            other: "%{count} teemat"
+          columns:
+            level: "Tase"
+          tree:
+            preset_label: "Näita"
       decision_models:
         no_preset: "Pole"
         display_name: "Nimi"
@@ -333,6 +371,9 @@ et:
             category: "Kategooriad"
           table:
             total_count: "Kokku"
+      summarization:
+        chat:
+          panel_title: "Kokkuvõte"
       ai_search:
         related_replies:
           one: "%{count} vastus"

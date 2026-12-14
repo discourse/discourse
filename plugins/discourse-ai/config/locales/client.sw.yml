@@ -47,6 +47,9 @@ sw:
         type: "Aina"
         error: "Hitilafu"
         response: "Mwitikio"
+      post_image_captions:
+        image_descriptions:
+          apply: "Tumia"
       discourse_workflows:
         ai_tool:
           list_item: "Listi kitu"
@@ -169,6 +172,22 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          description: "Maelezo"
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -210,6 +229,8 @@ sw:
         embedding: "Ambatanisha"
       concepts:
         edit: "Hariri"
+        seed:
+          refresh: "Rudisha Tena"
         delete: "Futa"
         columns:
           topics: "Mada"
@@ -219,10 +240,19 @@ sw:
         form:
           name: "Jina"
           description: "Maelezo"
+        shared_topics_count:
+          one: "%{count} topiki"
+          other: "%{count} Topiki"
         tagged_topics: "Mada zilizotajwa"
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"
@@ -313,6 +343,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

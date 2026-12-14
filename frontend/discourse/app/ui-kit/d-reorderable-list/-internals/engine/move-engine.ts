@@ -84,12 +84,13 @@ export default class MoveEngine<T> {
    * @param key - The row to move.
    * @param target - Where to move it.
    * @param method - Which input method asked.
+   * @returns Whether focus was handed to a landing row.
    */
-  move(key: string, target: MoveTarget, method: "menu" | "keyboard") {
+  move(key: string, target: MoveTarget, method: "menu" | "keyboard"): boolean {
     const rows = this.#rows();
     const row = rows.find((candidate) => candidate.key === key);
     if (!row?.movable) {
-      return;
+      return false;
     }
 
     const seq = rows.filter((candidate) => candidate.movable);
@@ -102,10 +103,11 @@ export default class MoveEngine<T> {
     }[target];
 
     if (to < 0 || to >= seq.length || to === from) {
-      if (!this.#spill(key, target, method)) {
-        this.#announcer.announceBoundary(row, target);
+      if (this.#spill(row, target, method)) {
+        return true;
       }
-      return;
+      this.#announcer.announceBoundary(row, target);
+      return false;
     }
 
     this.#announcer.noteRun(key, method);
@@ -115,7 +117,9 @@ export default class MoveEngine<T> {
     if (committed) {
       this.#announcer.updateRun(committed);
       this.#refocusIndex(committed.toIndex);
+      return true;
     }
+    return false;
   }
 
   /**
@@ -126,8 +130,9 @@ export default class MoveEngine<T> {
    * the destination a chord reaches are the same question asked once.
    *
    * @param target - Where the row was asked to go.
+   * @param item - The row's item to check against the neighbouring list.
    */
-  spillTarget(target: MoveTarget): ReorderableGroupMember | undefined {
+  spillTarget(target: MoveTarget, item: T): ReorderableGroupMember | undefined {
     const { group, spill } = this.#args();
     // Only the two steps spill. "To top" and "to bottom" name this list's own
     // ends by definition, so there is no sense in which they overshoot.
@@ -136,10 +141,13 @@ export default class MoveEngine<T> {
     }
     // Between members "up" and "down" are not fixed directions, so the
     // crossing is asked for in reading order; `spill` says the two coincide.
-    return group.neighbour(
+    const member = group.neighbour(
       this.#listId(),
       target === "down" ? "next" : "previous"
     );
+    if (member && group.canMoveTo?.(item, member.listId) !== false) {
+      return member;
+    }
   }
 
   /**
@@ -197,11 +205,14 @@ export default class MoveEngine<T> {
       return null;
     }
 
+    const item = removal.item as T;
+    if (group.canMoveTo?.(item, this.#listId()) === false) {
+      return null;
+    }
     // The same slot model as everywhere else: frozen destination rows keep
     // their exact visible indices while the list grows by one slot, and the
     // arriving item joins the movable subsequence at the requested position.
     const rows = this.#rows();
-    const item = removal.item as T;
     const size = rows.length + 1;
     const empty = Symbol("empty");
     const proposedTo: (T | typeof empty)[] = new Array(size).fill(empty);
@@ -300,7 +311,7 @@ export default class MoveEngine<T> {
   /**
    * Hands a row refused at this list's end to the adjacent member.
    *
-   * @param key - The row that ran out of room.
+   * @param row - The row that ran out of room.
    * @param target - The direction it was pushed.
    * @param method - Which input method asked, carried across so the consumer
    *   is told what the reader actually did.
@@ -308,18 +319,18 @@ export default class MoveEngine<T> {
    *   spoken instead.
    */
   #spill(
-    key: string,
+    row: Row<T>,
     target: MoveTarget,
     method: "menu" | "keyboard"
   ): boolean {
-    const member = this.spillTarget(target);
+    const member = this.spillTarget(target, row.item);
     if (!member) {
       return false;
     }
     // Entering from above lands first and entering from below lands last, so a
     // row keeps travelling the way it was pushed once it has crossed.
     const toIndex = target === "down" ? 0 : member.getItems().length;
-    return !!member.acceptMove(this.#listId(), key, toIndex, method);
+    return !!member.acceptMove(this.#listId(), row.key, toIndex, method);
   }
 
   /**

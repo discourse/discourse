@@ -94,6 +94,45 @@ describe "MCP transport" do
   describe "#create" do
     fab!(:category)
 
+    it "lets a tool choose a smaller result when the complete response exceeds the byte limit" do
+      name = "size_aware_tool"
+      full_result = DiscourseMcp::ToolHelpers.text_and_structured(message: "雪" * 3000)
+      fallback = DiscourseMcp::ToolHelpers.text_and_structured(message: "short")
+      registry = DiscourseMcp::Registry.new
+      registry.register_tool(
+        name,
+        title: "Size-aware tool",
+        description: "Returns a message that fits the response",
+        required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+        implementation: ->(arguments:, request_context:) do
+          request_context.result_fits?(full_result) ? full_result : fallback
+        end,
+      )
+      allow(DiscourseMcp).to receive(:registry).and_return(registry)
+      McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+      request_headers = headers.merge("HTTP_MCP_NAME" => name)
+      request_payload = payload.deep_merge(id: 'request-"雪"', params: { name: })
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        full_result[:structuredContent].stringify_keys,
+      )
+      SiteSetting.mcp_max_response_bytes = response.body.bytesize
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.body.bytesize).to eq(SiteSetting.mcp_max_response_bytes)
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        full_result[:structuredContent].stringify_keys,
+      )
+
+      request_payload[:id] += "x"
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        fallback[:structuredContent].stringify_keys,
+      )
+    end
+
     it "requires repository scope rather than theme scope for source access" do
       name = "discourse_source_version"
       McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
@@ -653,6 +692,132 @@ describe "MCP transport" do
     )
   end
 
+  context "when a bot's admin role has passed its deadline" do
+    fab!(:bot)
+
+    let(:authorization) do
+      DiscourseMcp::OAuth::AuthorizationGrant.create!(
+        user: bot,
+        client:,
+        redirect_uri: client.redirect_uris.first,
+        requested_scopes: %w[mcp:profile:read],
+      )
+    end
+
+    before do
+      bot.grant_admin!
+      bot.bot_role_grants.create!(
+        role: :admin,
+        timeframe: "day",
+        granted_by: admin,
+        expires_at: 1.minute.from_now,
+      )
+      access_token
+      McpGroupScope.create!(
+        group_id: Group::AUTO_GROUPS[:logged_in_users],
+        scope: DiscourseMcp::Scopes::PROFILE_READ,
+      )
+
+      registry = DiscourseMcp::Registry.new
+      registry.register_tool(
+        "acting_admin_check",
+        title: "Acting admin check",
+        description: "Reports whether the tool guardian is an admin",
+        required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+        implementation: ->(arguments:, request_context:) do
+          DiscourseMcp::ToolHelpers.text_and_structured(admin: request_context.guardian.is_admin?)
+        end,
+      )
+      allow(DiscourseMcp).to receive(:registry).and_return(registry)
+      McpPrimitive.create!(kind: "tool", identifier: "acting_admin_check", enabled: true)
+
+      freeze_time 2.minutes.from_now
+    end
+
+    it "removes the role before the tool runs" do
+      post "/mcp",
+           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "structuredContent", "admin")).to eq(false)
+      expect(bot.reload).not_to be_admin
+      expect(bot.bot_role_grants).to be_empty
+    end
+
+    it "returns an MCP authorization error when the role cannot be removed" do
+      allow(BotRoleGrant).to receive(:enforce_for_request!).and_call_original
+      allow(BotRoleGrant).to receive(:enforce_for_request!).with(bot).and_raise(
+        Discourse::InvalidAccess,
+      )
+
+      post "/mcp",
+           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+      expect(response.status).to eq(401)
+      expect(response.parsed_body.dig("error", "code")).to eq(-32_001)
+      expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
+      expect(bot.reload).to be_admin
+    end
+  end
+
+  describe "server instructions" do
+    def initialize_with(scopes)
+      grant =
+        DiscourseMcp::OAuth::AuthorizationGrant.create!(
+          user: admin,
+          client: client,
+          redirect_uri: client.redirect_uris.first,
+          requested_scopes: scopes,
+        )
+      token = McpOauthAccessToken.issue!(authorization: grant)
+      post "/mcp",
+           params: initialize_payload.to_json,
+           headers: {
+             "HTTP_AUTHORIZATION" => "Bearer #{token}",
+             "CONTENT_TYPE" => "application/json",
+             "HTTP_ACCEPT" => "application/json, text/event-stream",
+           }
+      expect(response.status).to eq(200)
+      response.parsed_body.dig("result", "instructions")
+    end
+
+    before do
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
+    end
+
+    let(:setup_guide_instructions) do
+      I18n.t("mcp.setup_guide_instructions", tool: "discourse_get_setup_guide")
+    end
+
+    it "points to the setup guide when the connection can use it" do
+      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+        setup_guide_instructions,
+      )
+    end
+
+    it "uses the site's wording for the pointer" do
+      TranslationOverride.upsert!("en", "mcp.setup_guide_instructions", "Start with %{tool}.")
+
+      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+        "Start with discourse_get_setup_guide.",
+      )
+    end
+
+    it "adds the instructions the site's admins wrote" do
+      SiteSetting.mcp_server_instructions = "Write in a friendly tone."
+
+      expect(initialize_with(%w[mcp:profile:read mcp:site-settings:read])).to eq(
+        "#{setup_guide_instructions}\n\nWrite in a friendly tone.",
+      )
+    end
+
+    it "leaves the setup guide out when the connection can't use it" do
+      expect(initialize_with(%w[mcp:profile:read])).to be_nil
+    end
+  end
+
   it "keeps legacy initialization on the classic protocol for an unsupported version" do
     unsupported_initialize_payload =
       initialize_payload.deep_merge(params: { protocolVersion: "2025-06-18" })
@@ -735,6 +900,7 @@ describe "MCP transport" do
   end
 
   it "records at most one rate-limit audit event per client each minute" do
+    freeze_time
     SiteSetting.mcp_global_rate_limit_per_minute = 10
     RateLimiter.enable
 

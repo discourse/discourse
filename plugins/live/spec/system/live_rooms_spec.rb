@@ -32,11 +32,10 @@ describe "Live rooms" do
   end
 
   fab!(:user)
-  fab!(:other_user, :user)
+  fab!(:other_user) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:admin)
 
   before do
-    user.activate
     SiteSetting.live_enabled = true
     SiteSetting.live_mesh_privacy_warning_enabled = false
     SiteSetting.live_allowed_groups =
@@ -77,25 +76,30 @@ describe "Live rooms" do
     end
 
     context "as logged in user" do
+      fab!(:user) { Fabricate(:user, trust_level: TrustLevel[2]) }
       fab!(:room) { Fabricate(:live_room, name: "Test Room", creator: admin, public: true) }
 
-      before do
-        user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-        sign_in(user)
-      end
-
-      it "shows live rooms section when rooms exist" do
-        visit("/latest")
-
-        expect(live_sidebar).to be_visible
-      end
+      before { sign_in(user) }
 
       it "displays public rooms in the sidebar" do
         visit("/latest")
 
         expect(live_sidebar).to be_visible
         expect(live_sidebar).to have_room(room.name)
+      end
+
+      it "dismisses the room context menu when the same room is joined from the hamburger" do
+        page.current_window.resize_to(700, 800)
+        visit("/latest")
+        find(".btn-sidebar-toggle").click
+        link = live_sidebar.room_link(room.id)
+        link.right_click
+        expect(page).to have_css(".fk-d-menu[data-identifier='live-room-menu']")
+
+        link.click
+
+        expect(page).to have_css(".live-call-widget", text: room.name)
+        expect(page).to have_no_css(".fk-d-menu[data-identifier='live-room-menu']")
       end
 
       it "hides private rooms from non-members even when they can create rooms" do
@@ -116,21 +120,6 @@ describe "Live rooms" do
         expect(live_sidebar).to have_room(private_room.name)
       end
 
-      it "can publish a fake camera stream on the room page" do
-        install_live_fake_media
-
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
-
-        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
-        click_button(I18n.t("js.live.video.camera_on"))
-
-        video_selector =
-          ".live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
-        expect(page).to have_css(video_selector)
-        expect(live_media_track_count(video_selector)).to eq(1)
-      end
-
       it "switches between presentation and tiled layouts from the menu" do
         install_live_fake_media
 
@@ -146,12 +135,18 @@ describe "Live rooms" do
         expect(page).to have_css(".live-room-page.--tiled")
       end
 
-      it "keeps the active call in a widget after switching to widget mode" do
+      it "publishes camera video, keeps it across widget transitions, and stops it from the widget" do
         install_live_fake_media
 
         visit("/live/r/#{room.slug}")
         click_button(I18n.t("js.live.room.join"))
+        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
         click_button(I18n.t("js.live.video.camera_on"))
+
+        page_video_selector =
+          ".live-room-page .live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
+        expect(page).to have_css(page_video_selector)
+        expect(live_media_track_count(page_video_selector)).to eq(1)
 
         click_room_page_widget_mode_button
 
@@ -165,26 +160,19 @@ describe "Live rooms" do
 
         click_call_widget_open_page_button
 
-        page_video_selector =
-          ".live-room-page .live-video-tile.--video[data-user-id='#{user.id}'] video.live-video-tile__video"
         expect(page).to have_current_path("/live/r/#{room.slug}")
         expect(page).to have_css(page_video_selector)
         expect(live_media_track_count(page_video_selector)).to eq(1)
-      end
-
-      it "can stop video and leave the call from the persistent widget" do
-        install_live_fake_media
-
-        visit("/live/r/#{room.slug}")
-        click_button(I18n.t("js.live.room.join"))
-        click_button(I18n.t("js.live.video.camera_on"))
 
         click_room_page_widget_mode_button
+        expect(page).to have_css(widget_video_selector)
 
         within(".live-call-widget") { click_button(I18n.t("js.live.video.camera_off")) }
 
-        expect(page).to have_button(I18n.t("js.live.video.camera_on"))
-        expect(page).to have_no_css(".live-call-widget .live-video-tile.--video")
+        within(".live-call-widget") do
+          expect(page).to have_button(I18n.t("js.live.video.camera_on"))
+          expect(page).to have_no_css(".live-video-tile.--video")
+        end
 
         click_call_widget_leave_button
 
@@ -212,10 +200,6 @@ describe "Live rooms" do
       end
 
       it "shows remote fake video when another user publishes a camera stream" do
-        other_user.activate
-        other_user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media(
@@ -266,10 +250,6 @@ describe "Live rooms" do
       end
 
       it "keeps remote video attached in widget mode" do
-        other_user.activate
-        other_user.update!(trust_level: TrustLevel[2])
-        Group.refresh_automatic_groups!
-
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media
@@ -354,8 +334,6 @@ describe "Live rooms" do
         )
       end
 
-      before { other_user.activate }
-
       it "lets a joined moderator publish camera video while a listener gets no capture buttons" do
         using_session(:moderator) do
           sign_in(user)
@@ -392,10 +370,7 @@ describe "Live rooms" do
     end
 
     context "as admin" do
-      before do
-        admin.activate
-        sign_in(admin)
-      end
+      before { sign_in(admin) }
 
       it "shows live rooms section when rooms exist" do
         Fabricate(:live_room, name: "Admin Room", creator: admin, public: true)
@@ -410,7 +385,6 @@ describe "Live rooms" do
       fab!(:low_trust_user) { Fabricate(:user, trust_level: TrustLevel[0]) }
 
       before do
-        low_trust_user.activate
         SiteSetting.live_create_room_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_2]}"
         sign_in(low_trust_user)
       end

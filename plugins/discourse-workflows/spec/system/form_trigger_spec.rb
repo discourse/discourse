@@ -39,16 +39,12 @@ RSpec.describe "Discourse Workflows - Form Trigger" do
 
   before { DiscourseWorkflows::WorkflowDependencyIndexer.call(workflow) }
 
-  it "renders the public form" do
+  it "renders the public form and completes a submission" do
     form_trigger_page.visit(FORM_UUID)
 
     expect(form_trigger_page).to have_workflows_form
     expect(form_trigger_page).to have_form_title("Contact Us")
     expect(form_trigger_page).to have_form_field("your_name")
-  end
-
-  it "submits the form and shows completion" do
-    form_trigger_page.visit(FORM_UUID)
 
     form_trigger_page.fill_field("your_name", "Alice").submit
 

@@ -78,9 +78,6 @@ ru:
         save: "Сохранить канал"
         cancel: "Отмена"
         provider: "Поставщик"
-        channel_validation:
-          ok: "Валидный"
-          fail: "Неверный формат"
       edit_rule_modal:
         edit_title: Редактировать правило
         create_title: Создать правило

@@ -15,14 +15,16 @@ export interface CodeEditorParams {
   cmState: typeof import("@codemirror/state");
   /** The `@codemirror/view` module. */
   cmView: typeof import("@codemirror/view");
+  /** The `@lezer/common` module, for tree walking and mixed-language parsing. */
+  lezerCommon: typeof import("@lezer/common");
   /** The `@lezer/highlight` module, for styling a grammar's tokens. */
   lezerHighlight: typeof import("@lezer/highlight");
   /**
-   * Helpers for expression editors whose grammar is compiled in core.
-   *
-   * @internal Moves behind a registered language; do not build on it.
+   * The `@lezer/lr` module, for loading a grammar compiled with
+   * `lezer-generator`. Pass its `LRParser` to the generated parser instead of
+   * letting the generated file import it.
    */
-  utils: (typeof import("discourse/static/codemirror/expression-utils"))["expressionUtils"];
+  lezerLr: typeof import("@lezer/lr");
 }
 
 /** Builds the extensions an editor's `extensions` argument adds on top of the language. */
@@ -52,6 +54,7 @@ const BUILT_IN = new Map<string, CodeEditorLanguageLoader>([
     () => import("discourse/static/codemirror/languages/javascript"),
   ],
   ["json", () => import("discourse/static/codemirror/languages/json")],
+  ["liquid", () => import("discourse/static/codemirror/languages/liquid")],
   ["scss", () => import("discourse/static/codemirror/languages/scss")],
   ["sql", () => import("discourse/static/codemirror/languages/sql")],
   ["text", () => import("discourse/static/codemirror/languages/text")],

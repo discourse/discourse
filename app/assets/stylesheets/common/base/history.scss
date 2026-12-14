@@ -349,4 +349,8 @@
       opacity: 0.5;
     }
   }
+
+  .reply-to-changes .d-icon-reply {
+    transform: scaleX(-1);
+  }
 }

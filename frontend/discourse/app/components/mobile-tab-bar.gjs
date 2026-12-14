@@ -124,7 +124,7 @@ export default class MobileTabBar extends Component {
               this.topicControlsTucked
               (if layout.barTabs.length "--tucked" "--actions-tucked")
             )
-            (unless this.mobileTabBar.sectionTabKey "--no-section")
+            (unless this.mobileTabBar.hasActiveTab "--no-section")
           }}
         >
           {{#unless layout.barTabs.length}}

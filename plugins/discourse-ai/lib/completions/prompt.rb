@@ -44,11 +44,19 @@ module DiscourseAi
       end
 
       def self.transient_user?(message)
-        synthetic_user?(message) || PromptHints.budget_hint?(message)
+        synthetic_user?(message) || PromptHints.transient_hint?(message)
       end
 
       def self.user_request?(message)
         message[:type] == :user && !transient_user?(message)
+      end
+
+      # Providers that take tool results as JSON need valid JSON even when a result is
+      # plain text or was shortened to fit the context window.
+      def self.tool_result_json(content)
+        JSON.parse(content.to_s)
+      rescue JSON::ParserError
+        { result: content.to_s }
       end
 
       def self.historical_tool_evidence(message)

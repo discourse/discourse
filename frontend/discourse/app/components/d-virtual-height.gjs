@@ -19,7 +19,13 @@ export default class DVirtualHeight extends Component {
       return;
     }
 
-    if (!this.capabilities.isIpadOS && this.site.desktopView) {
+    // ChromeOS reports a desktop UA but its on-screen keyboard overlays the
+    // page (it ignores `interactive-widget`), so it needs the same handling.
+    if (
+      !this.capabilities.isIpadOS &&
+      !this.capabilities.isChromeOS &&
+      this.site.desktopView
+    ) {
       return;
     }
 
@@ -29,6 +35,14 @@ export default class DVirtualHeight extends Component {
       "resize",
       this.debouncedOnViewportResize
     );
+
+    if (this.capabilities.isChromeOS) {
+      // the browser pans the visual viewport to reveal the focused input
+      window.visualViewport.addEventListener(
+        "scroll",
+        this._updateKeyboardOffset
+      );
+    }
   }
 
   willDestroy() {
@@ -39,6 +53,10 @@ export default class DVirtualHeight extends Component {
     window.visualViewport.removeEventListener(
       "resize",
       this.debouncedOnViewportResize
+    );
+    window.visualViewport.removeEventListener(
+      "scroll",
+      this._updateKeyboardOffset
     );
   }
 
@@ -68,6 +86,10 @@ export default class DVirtualHeight extends Component {
 
   @bind
   onViewportResize() {
+    if (this.capabilities.isChromeOS) {
+      this._updateKeyboardOffset();
+    }
+
     const setVHresult = this.setVH();
 
     if (setVHresult === false) {
@@ -89,5 +111,20 @@ export default class DVirtualHeight extends Component {
     keyboardVisible
       ? docEl.classList.add("keyboard-visible")
       : docEl.classList.remove("keyboard-visible");
+  }
+
+  // Gap between the layout viewport's bottom edge and the visible area's,
+  // which fixed-bottom elements must clear to sit above the keyboard.
+  @bind
+  _updateKeyboardOffset() {
+    const { height, offsetTop } = window.visualViewport;
+    const offset = isZoomed()
+      ? 0
+      : Math.max(0, Math.round(window.innerHeight - offsetTop - height));
+
+    document.documentElement.style.setProperty(
+      "--keyboard-offset",
+      `${offset}px`
+    );
   }
 }

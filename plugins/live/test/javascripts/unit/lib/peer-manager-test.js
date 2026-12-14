@@ -1,5 +1,7 @@
 import { module, test } from "qunit";
-import PeerManager from "discourse/plugins/live/discourse/lib/live/peer-manager";
+import PeerManager, {
+  setPeerTimingForTesting,
+} from "discourse/plugins/live/discourse/lib/live/peer-manager";
 
 class FakeRTCPeerConnection {
   signalingState = "stable";
@@ -22,7 +24,7 @@ class FakeRTCPeerConnection {
     return sender;
   }
 
-  addTransceiver(kind) {
+  addTransceiver(kind, options = {}) {
     const sender = {
       track: null,
       async replaceTrack(newTrack) {
@@ -31,7 +33,7 @@ class FakeRTCPeerConnection {
     };
     const transceiver = {
       mid: null,
-      direction: "sendrecv",
+      direction: options.direction ?? "sendrecv",
       sender,
       receiver: { track: { kind } },
     };
@@ -68,6 +70,7 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    setPeerTimingForTesting(null);
     this.manager?.destroyAll();
     globalThis.RTCPeerConnection = this.originalRTCPeerConnection;
   });
@@ -327,5 +330,273 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
       [],
       "a peer without a connection has no errors"
     );
+  });
+
+  test("reserves an idle mic slot before video and screen audio when no local stream exists", async function (assert) {
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      canPublishMedia: () => true,
+      sendSignal: () => Promise.resolve(),
+      flushQueuedSignals: () => Promise.resolve(),
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+    const transceivers = pc.getTransceivers();
+
+    assert.deepEqual(
+      transceivers.map((t) => ({
+        kind: t.receiver.track.kind,
+        direction: t.direction,
+      })),
+      [
+        { kind: "audio", direction: "sendrecv" },
+        { kind: "video", direction: "sendrecv" },
+        { kind: "audio", direction: "sendrecv" },
+      ],
+      "reserves mic audio first, followed by video and screen audio"
+    );
+    assert.strictEqual(
+      PeerManager.screenAudioTransceiverFor(pc),
+      transceivers[2],
+      "keeps screen audio on the second audio transceiver, not the mic slot"
+    );
+    assert.strictEqual(
+      PeerManager.micSenderFor(pc),
+      null,
+      "reports no active mic sender when no local track is attached"
+    );
+
+    const track = { kind: "audio" };
+    assert.true(
+      await manager.attachMicTrack(1, track),
+      "attaches a microphone captured later"
+    );
+    assert.strictEqual(
+      transceivers[0].sender.track,
+      track,
+      "sends it on the reserved mic slot"
+    );
+    assert.strictEqual(
+      PeerManager.micSenderFor(pc),
+      transceivers[0].sender,
+      "reports the mic sender once the track is attached"
+    );
+  });
+
+  test("does not attach a late microphone to a receive-only mic slot", async function (assert) {
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      canPublishMedia: () => false,
+      sendSignal: () => Promise.resolve(),
+      flushQueuedSignals: () => Promise.resolve(),
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+
+    assert.strictEqual(pc.getTransceivers()[0].direction, "recvonly");
+    assert.false(
+      await manager.attachMicTrack(1, { kind: "audio" }),
+      "reports that the connection must be rebuilt"
+    );
+    assert.strictEqual(
+      pc.getTransceivers()[0].sender.track,
+      null,
+      "leaves the sender untouched"
+    );
+  });
+
+  test("an answerer without a microphone turns the offered mic m-line into an idle sender", function (assert) {
+    const streams = [];
+    const transceiver = (kind, mid, sender = {}) => ({
+      mid,
+      direction: "recvonly",
+      sender: { track: null, setStreams: (s) => streams.push(s), ...sender },
+      receiver: { track: { kind } },
+    });
+    const mic = transceiver("audio", "0");
+    const pc = {
+      getTransceivers: () => [
+        transceiver("audio", null),
+        mic,
+        transceiver("video", "1"),
+        transceiver("audio", "2"),
+      ],
+    };
+
+    PeerManager.alignMicTransceiverForAnswer(pc);
+
+    assert.strictEqual(mic.direction, "sendrecv", "can send a late mic");
+    assert.strictEqual(
+      streams.length,
+      1,
+      "gives the sender a stream so receivers treat it as a microphone"
+    );
+  });
+
+  test("onicecandidate skips empty end-of-candidates strings and omits null fields", async function (assert) {
+    const sentSignals = [];
+    let flushCount = 0;
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async (_roomId, _userId, signal) => {
+        sentSignals.push(signal);
+      },
+      flushQueuedSignals: async () => {
+        flushCount++;
+      },
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+
+    pc.onicecandidate({
+      candidate: {
+        toJSON: () => ({
+          candidate: "candidate:1 1 UDP 2122252543 192.0.2.1 54321 typ host",
+          sdpMid: "0",
+          sdpMLineIndex: 0,
+          usernameFragment: null,
+        }),
+      },
+    });
+    pc.onicecandidate({
+      candidate: {
+        candidate: "",
+        sdpMid: null,
+        sdpMLineIndex: null,
+        usernameFragment: null,
+      },
+    });
+
+    assert.deepEqual(
+      sentSignals,
+      [
+        {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 2122252543 192.0.2.1 54321 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      ],
+      "sends valid candidate fields without null entries and skips empty end-of-candidates"
+    );
+    assert.strictEqual(
+      flushCount,
+      1,
+      "flushes queued signals on empty-string end-of-candidates"
+    );
+  });
+
+  test("oniceconnectionstatechange recovery cancels a pending disconnected restart", async function (assert) {
+    let restartCount = 0;
+
+    setPeerTimingForTesting({
+      restartDisconnectedDelayMs: 40,
+      restartImmediateDelayMs: 40,
+      maxRestartDelayMs: 200,
+      connectionTimeoutMs: 60_000,
+      connectingTimeoutMs: 60_000,
+    });
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async () => {
+        restartCount++;
+      },
+      flushQueuedSignals: async () => {},
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+
+    pc.iceConnectionState = "disconnected";
+    pc.oniceconnectionstatechange();
+    pc.iceConnectionState = "connected";
+    pc.oniceconnectionstatechange();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.strictEqual(
+      restartCount,
+      0,
+      "does not restart after ICE recovers to connected"
+    );
+
+    pc.iceConnectionState = "disconnected";
+    pc.oniceconnectionstatechange();
+    pc.iceConnectionState = "completed";
+    pc.oniceconnectionstatechange();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.strictEqual(
+      restartCount,
+      0,
+      "does not restart after ICE recovers to completed"
+    );
+  });
+
+  test("restarts peers stuck in connecting past connectingTimeoutMs unless connected in time", async function (assert) {
+    const sentSignals = [];
+
+    setPeerTimingForTesting({
+      connectionTimeoutMs: 30,
+      connectingTimeoutMs: 80,
+      restartImmediateDelayMs: 20,
+      maxRestartDelayMs: 200,
+    });
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async (_roomId, _userId, signal) => {
+        sentSignals.push(signal);
+      },
+      flushQueuedSignals: async () => {},
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const slowConnectedPc = await manager.create(1, 2);
+    slowConnectedPc.connectionState = "connecting";
+    await new Promise((resolve) => setTimeout(resolve, 45));
+    slowConnectedPc.connectionState = "connected";
+    slowConnectedPc.onconnectionstatechange();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+
+    assert.strictEqual(
+      sentSignals.length,
+      0,
+      "does not restart a connecting peer that connects before connectingTimeoutMs"
+    );
+
+    const wedgedPc = await manager.create(1, 3);
+    wedgedPc.connectionState = "connecting";
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    assert.strictEqual(
+      sentSignals.length,
+      1,
+      "restarts a peer that remains stuck in connecting past connectingTimeoutMs"
+    );
+    assert.strictEqual(sentSignals[0].type, "offer");
   });
 });

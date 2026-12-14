@@ -400,6 +400,7 @@ export default class SignupPageController extends Controller {
 
     if (
       !this.emailValidation.ok ||
+      this.emailDisabled ||
       this.serverAccountEmail === this.accountEmail
     ) {
       return;

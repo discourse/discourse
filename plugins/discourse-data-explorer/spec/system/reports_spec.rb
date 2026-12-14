@@ -36,7 +36,7 @@ RSpec.describe "Reports" do
     expect(page).to have_css(".query-results .result-header")
 
     find(".group-reports-nav-item-outlet a").click
-    all(".group-reports a ").last.click
+    find(".group-reports a", text: query_2.name).click
     expect(find(".user-content h1")).to have_content("My Second Query")
     expect(page).not_to have_css(".query-results .result-header")
     find(".query-run .btn-primary").click

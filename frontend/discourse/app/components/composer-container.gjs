@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -23,6 +21,7 @@ import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import {
   dampenedOverdrag,
   shouldDeferSwipeToContent,
@@ -78,8 +77,9 @@ const PmUserSelector = <template>
     <ComposerUserSelector
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
       @focusTarget={{@focusTarget}}
-      @hasGroups={{@model.hasTargetGroups}}
       @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
       @topicId={{@topicId}}
     />
     {{#if @showWarning}}
@@ -117,7 +117,7 @@ export default class ComposerContainer extends Component {
     const originalPostLocale = this.composer.model?.post?.locale;
 
     return this.siteSettings.available_content_localization_locales
-      .filter(({ value }) => value !== originalPostLocale)
+      .filter(({ value }) => !isSameLocale(value, originalPostLocale))
       .map(({ value }) => ({
         name: this.languageNameLookup.getLanguageName(value),
         value,
@@ -319,7 +319,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 
@@ -631,6 +631,7 @@ export default class ComposerContainer extends Component {
                     />
 
                     <ComposerSaveButton
+                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
@@ -666,6 +667,7 @@ export default class ComposerContainer extends Component {
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
+                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}

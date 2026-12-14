@@ -3,7 +3,7 @@
 module Chat
   class MessageProcessor
     include ::CookedProcessorMixin
-    IMG_FILETYPES = %w[jpg jpeg gif png heic heif webp]
+    IMG_FILETYPES = %w[jpg jpeg gif png webp]
 
     attr_reader :stale_hotlinked_media_ids
 
@@ -172,7 +172,7 @@ module Chat
             # Look for optimized video
             upload = Upload.get_from_url(src)
             if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-              optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+              optimized_url = optimized_video.cooked_url
               # Only update if the URL is different
               if container["data-video-src"] != optimized_url
                 container["data-original-video-src"] = container["data-video-src"] unless container[
@@ -199,7 +199,7 @@ module Chat
             # Look for optimized video
             upload = Upload.get_from_url(src)
             if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-              optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+              optimized_url = optimized_video.cooked_url
               # Only update if the URL is different
               if source["src"] != optimized_url
                 source["data-original-src"] = source["src"] unless source["data-original-src"]

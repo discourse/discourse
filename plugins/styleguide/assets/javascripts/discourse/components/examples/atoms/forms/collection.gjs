@@ -1,4 +1,3 @@
-import { array, fn, hash } from "@ember/helper";
 import Form from "discourse/components/form";
 
 export default <template>

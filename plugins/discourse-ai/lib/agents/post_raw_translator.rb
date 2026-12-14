@@ -34,6 +34,8 @@ module DiscourseAi
           The text to translate will be provided in JSON format with the following structure:
           {"content": "Text to translate", "target_locale": "Target language code"}
 
+          The JSON may also include "markup_errors_in_previous_translation". It lists markup that an earlier translation of the same content lost, added or changed, as the count expected from the content against the count found in that translation. Translate the content again so that none of those errors remain.
+
           Format your response as a JSON object with a single key named "output", which has the translation as the value.
           Your output should be in the following format:
 

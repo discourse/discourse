@@ -12,6 +12,10 @@ import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
 import TagChooser from "discourse/select-kit/components/tag-chooser";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
+  restoreCountingDeprecation,
+  skipCountingDeprecation,
+} from "discourse/tests/helpers/deprecation-counter";
+import {
   disableRaiseOnDeprecation,
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
@@ -36,6 +40,7 @@ module(
 
     hooks.beforeEach(function () {
       disableRaiseOnDeprecation();
+      skipCountingDeprecation(ID);
       sinon.stub(console, "warn");
       this.ids = [];
       this.handler = (message, options) => this.ids.push(options?.id);
@@ -44,6 +49,7 @@ module(
 
     hooks.afterEach(function () {
       unregisterUniversalDeprecationHandler(this.handler);
+      restoreCountingDeprecation(ID);
       enableRaiseOnDeprecation();
     });
 

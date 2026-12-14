@@ -22,8 +22,8 @@ export default class LiveInviteAgentButton extends Component {
   }
 
   @action
-  invite() {
-    this.args.closeMenu?.();
+  async invite() {
+    await this.args.closeMenu?.();
     this.modal.show(LiveInviteAgentModal, { model: { room: this.args.room } });
   }
 

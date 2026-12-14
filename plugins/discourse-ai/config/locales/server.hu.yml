@@ -12,6 +12,11 @@ hu:
       title: "😐 Semleges"
   discourse_ai:
     tools:
+      catalog_names:
+        create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
+        list_categories: "Kategóriák felsorolása"
+        list_tags: "Címkék felsorolása"
       presets:
         image_generation_custom:
           name: "Egyéni"
@@ -61,8 +66,6 @@ hu:
           text_color: "szöveg színe"
         approve_label: "Igen"
         reject_label: "Nem"
-        category_access_levels:
-          readonly: "Megtekintés"
         empty_value: "Üres"
       tool_summary:
         suspend_user: "Felhasználó felfüggesztése"

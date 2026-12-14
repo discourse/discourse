@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ur:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "نام"
+            channels:
+              label: "چینلوں"
+              schema:
+                properties:
+                  type:
+                    label: "قِسم"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "چینل بنائیں"
+    title: "چینل بنائیں"
+    types:
+      text:
+        title: "ٹیکسٹ"
+      forum:
+        title: "فورم"
+    name: "چینل کا نام"
+    container_name: "گفتگو کے چینلز"
+    submit: "چینل بنائیں"
+  channel_menu:
+    name: "نام"
+    move_up: "اوپر جائیں"
+    move_down: "نیچے جائیں"
+    delete: "مٹائیں"
+    notifications: "اطلاعات"
+    default: "ڈِیفالٹ"
+    mute: "خاموش کریں"
+    copy_link: "رابطہ کاپی کریں"
+    link_copied: "رابطہ کاپی ہو گیا"
+    privacy: "پردہ داری"
+  channel_header:
+    more: "مزید "
+    threads: "دھاگے"
+    pins: "پن کیے گئے پیغامات"
+    settings: "چینل کی ترتیبات"
+  member_list:
+    title: "صارفین"
+    online: "آن لائن"
+    offline: "آف لائن"

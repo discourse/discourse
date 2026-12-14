@@ -322,12 +322,14 @@ RSpec.describe TopicViewSerializer do
       )
     end
 
-    it "is included for admins even when they cannot join the event" do
+    it "is included for staff even when they cannot join the event" do
       create_event(livestream: true, status: :private, raw_invitees: ["some_group"])
 
-      expect(parsed_json_for(Fabricate(:admin))["chat_channel_id"]).to eq(
-        topic.topic_chat_channel.chat_channel_id,
-      )
+      [Fabricate(:admin), Fabricate(:moderator)].each do |staff|
+        expect(parsed_json_for(staff)["chat_channel_id"]).to eq(
+          topic.topic_chat_channel.chat_channel_id,
+        )
+      end
     end
   end
 end

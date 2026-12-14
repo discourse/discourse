@@ -133,6 +133,11 @@ export default class BaseCustomSidebarPanel {
     return false;
   }
 
+  /** @returns {{title: string, description?: string | SafeString} | null} Message for an empty, unfiltered panel. */
+  get emptyState() {
+    return null;
+  }
+
   /**
    * @param {string} filter filter applied
    *

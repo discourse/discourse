@@ -59,9 +59,6 @@ ur:
         save: "چَینل محفوظ کریں"
         cancel: "منسوخ"
         provider: "پرووَائیڈر"
-        channel_validation:
-          ok: "درست"
-          fail: "غلط فارمَیٹ"
       edit_rule_modal:
         cancel: منسوخ
         provider: پرووَائیڈر

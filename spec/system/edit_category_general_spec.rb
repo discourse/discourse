@@ -30,7 +30,7 @@ describe "Edit Category General" do
   end
 
   context "when changing background color" do
-    it "displays an error when the hex code is invalid" do
+    it "shows errors for invalid hex colors and saves a corrected color" do
       category_page.visit_general(category)
 
       category_page.set_style_color("ABZ")
@@ -44,10 +44,6 @@ describe "Edit Category General" do
       expect(form.field("style_type")).to have_errors(
         I18n.t("js.category.color_validations.incorrect_length"),
       )
-    end
-
-    it "saves successfully when the hex code is valid" do
-      category_page.visit_general(category)
 
       category_page.set_style_color("AB1")
       category_page.save_settings

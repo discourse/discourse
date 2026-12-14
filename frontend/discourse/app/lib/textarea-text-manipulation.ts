@@ -142,6 +142,10 @@ export default class TextareaTextManipulation implements TextManipulation {
     });
   }
 
+  get element(): HTMLTextAreaElement {
+    return this.textarea;
+  }
+
   get value(): string {
     return this.textarea.value;
   }
@@ -162,6 +166,10 @@ export default class TextareaTextManipulation implements TextManipulation {
 
   insertText(text: string, options?: AddTextOptions): void {
     this.addText(this.getSelected(), text, options);
+  }
+
+  insertTypedText(text: string): void {
+    this.addText(this.getSelected(), text);
   }
 
   /** Returns the current selection, including its line's text. */
@@ -734,7 +742,8 @@ export default class TextareaTextManipulation implements TextManipulation {
   @bind
   emojiSelected(code: string): void {
     const selected = this.getSelected();
-    const captures = selected.pre.match(/\B:([\p{L}\p{N}_]*)$/u);
+    // the autocomplete also starts a term right after an underscore
+    const captures = selected.pre.match(/(?:\B|_):([\p{L}\p{N}_-]*)$/u);
 
     if (!captures) {
       if (selected.pre.match(/\S$/)) {
@@ -744,10 +753,11 @@ export default class TextareaTextManipulation implements TextManipulation {
       }
     } else {
       const numOfRemovedChars = captures[1].length;
+      const space = /^\s/.test(selected.post) ? "" : " ";
       this._insertAt(
         selected.start - numOfRemovedChars,
         selected.end,
-        `${code}:`
+        `${code}:${space}`
       );
     }
   }
@@ -1325,7 +1335,8 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
 
     this.textManipulation.replaceText(
       placeholderData.uploadPlaceholder,
-      placeholderData.processingPlaceholder
+      placeholderData.processingPlaceholder,
+      { skipFocus: true }
     );
 
     // Safari applies user-defined replacements to text inserted programmatically.
@@ -1333,7 +1344,8 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
     // where that transformation has been applied to the original placeholder
     this.textManipulation.replaceText(
       placeholderData.uploadPlaceholder.replace("...", "…"),
-      placeholderData.processingPlaceholder
+      placeholderData.processingPlaceholder,
+      { skipFocus: true }
     );
   }
 
@@ -1348,7 +1360,8 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
 
     this.textManipulation.replaceText(
       placeholderData.processingPlaceholder,
-      placeholderData.uploadPlaceholder
+      placeholderData.uploadPlaceholder,
+      { skipFocus: true }
     );
     placeholderData.processingPlaceholder = undefined;
   }
@@ -1376,7 +1389,8 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
 
     this.textManipulation.replaceText(
       placeholderData.uploadPlaceholder.trim(),
-      markdown
+      markdown,
+      { skipFocus: true }
     );
   }
 

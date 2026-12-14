@@ -156,11 +156,14 @@ setting is hidden, so it can only be turned on from the Rails console (step 3).
    "Needs attention" until a category is chosen on its Settings tab. A chosen
    category must be public; the drafts category is refused. Use a different
    category from core's shared drafts feature.
-6. In **Admin → Customize → Embedding**, add an embedding host for the blog. Under
-   `/blog`, that is the community's own hostname with the allowed paths `^/blog(/|$)`; on a
-   dedicated hostname, it is that exact hostname. Enable `embed_full_app` and
-   `embed_full_app_signin_flow`. Do not enable embedding from every origin merely
-   to make this plugin work.
+6. Leave embedding to the plugin too. Publishing an article turns on `embed_full_app`
+   and, for a blog on a dedicated hostname, adds that hostname as an embedding host, so
+   each article can show its discussion. A blog's **Show discussion on articles** setting
+   turns this off for that blog. `embed_full_app` applies to every embedding host, so the
+   plugin leaves it off when the site has embedding hosts of its own or allows embedding
+   from every origin, and after an admin turns it off. Articles then link to their
+   discussion until an admin turns `embed_full_app` on, and the blog's Settings tab says
+   so. Do not enable embedding from every origin merely to make this plugin work.
 7. Visit `/blog-editor` on the community and create your first draft.
 
 On a dedicated hostname, also make sure a proxy's existing `/robots.txt` or
@@ -198,8 +201,7 @@ bin/dev
 
 Frame-ancestors
 protection is turned off because core only allows `https://` embedding hosts to
-frame the community, which would otherwise block the discussion. Add
-`blog.dev.localhost:3000` as an embedding host, then sign in at
+frame the community, which would otherwise block the discussion. Sign in at
 `http://community.dev.localhost:3000`.
 
 To test closer to production, put a local TLS proxy such as Caddy in front of Rails
@@ -211,9 +213,9 @@ embedding host then includes that port, for example `blog.dev.localhost:8443`.
 
 ### Backups and hostname changes
 
-Back up uploads as well as the database. Enable `include_thumbnails_in_backups`:
-published articles keep the HTML they were approved with, and a restore without
-thumbnails regenerates them by rebaking posts, which does not change articles.
+Back up uploads as well as the database. Enable `include_thumbnails_in_backups`: a
+restore without thumbnails regenerates them by rebaking posts, and articles only
+follow within the hour.
 
 A backup carries blog settings, themes, publications, and revisions, but not plugin
 source, DNS, TLS, or reverse-proxy configuration. Restore onto a compatible
@@ -223,11 +225,15 @@ editorial permissions.
 
 Published articles store their HTML in text columns, so hostname remaps (`discourse
 remap` or a restore onto a new hostname) and upload migrations to S3 update them like
-posts. Rebakes do not: a refetched onebox or other re-rendered content stays out of an
-article until it is published again or an admin runs `bin/rake blog:refresh_articles`,
-which copies each discussion post's current HTML into its article and recounts its
-words for the reading time. Run it after rebaking
-posts in bulk, such as after an import, once Sidekiq has finished post-processing them.
+posts. Rebakes reach them within the hour: a scheduled job copies a rebaked discussion
+post's HTML, such as a refetched onebox or regenerated thumbnails, into its article and
+recounts its words for the reading time. It only does so while the post's text still
+matches the published revision, so an article never shows text that was not approved.
+A hostname remap rewrites the post's text but not the revision, so an article whose
+text links to the old hostname stops following rebakes until it is published again.
+`bin/rake blog:refresh_articles` copies every discussion post's current HTML into its
+article whatever its text. Run it after rebaking posts on a new hostname, or to skip
+the wait after rebaking in bulk, once Sidekiq has finished post-processing them.
 Verify canonicals, feeds, sitemap, article images, and embedded discussions before
 reopening traffic.
 
@@ -402,10 +408,21 @@ in one of the three group settings, or the drafts category is rejected.
 - Articles, listings, feed, sitemap, redirects, and topic canonicals use the same
   publication visibility query. A topic moved out of the Blog category disappears
   from the blog; it can become available again if restored while still published.
-- Public responses use `private, no-store` in v1 so visibility revocation takes
-  effect on the next request. Do not add a CDN cache without a purge/revocation
-  design. Already delivered pages, feeds, screenshots, and search copies cannot
-  be recalled.
+- **Anonymous cache warning:** Public articles, listings, About and the feed use
+  Discourse’s one-minute anonymous response cache when requested without a query
+  string; the sitemap does not. The forum root (`/`) is
+  excluded when it displays the blog as the site homepage. Content that was public
+  may still appear to anonymous readers for up to one minute after a discussion
+  is hidden, deleted, or moved to a restricted category. Publish, republish,
+  and unpublish through the blog editor invalidate the blog cache automatically.
+  Blog configuration and theme changes also invalidate it. To invalidate all
+  anonymous blog entries immediately for the current site, run
+  `Blog::AnonymousResponses.expire!` in the Rails console. On multisite, select
+  the site by its configured database key:
+  `RailsMultisite::ConnectionManagement.with_connection("site_db") { Blog::AnonymousResponses.expire! }`.
+  This does not clear the forum’s anonymous cache. `_bypass_cache` skips the cache only for
+  the request that sends the cookie. Responses still say `private, no-store`;
+  do not cache them at a CDN. Already delivered copies cannot be recalled.
 - Preview is authenticated on the community, `noindex` and `no-store`; it does not change
   Guardian permissions or enable anonymous share tokens.
 - **Secure uploads, login-required sites, and sites that prohibit anonymous file

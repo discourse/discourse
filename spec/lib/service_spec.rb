@@ -497,6 +497,18 @@ RSpec.describe Service do
           end
         end
 
+        context "when identifiers have trailing characters" do
+          let(:params) { super().merge(user_id: "3abc", group_ids: %w[4 5abc]) }
+
+          it "rejects each malformed identifier", :aggregate_failures do
+            expect(result).to fail_a_contract
+            expect(result.params.errors.attribute_names).to contain_exactly(
+              :user_id,
+              :"group_ids[1]",
+            )
+          end
+        end
+
         context "when an ID collection receives a hash" do
           let(:params) { super().merge(group_ids: {}) }
 
@@ -595,6 +607,19 @@ RSpec.describe Service do
         end
       end
 
+      context "when the contract is declared" do
+        before do
+          allow(users_resource).to receive(:identifier_type).and_call_original
+          allow(groups_resource).to receive(:identifier_type).and_call_original
+          service_class.params(**options)
+        end
+
+        it "does not read the identifier types", :aggregate_failures do
+          expect(users_resource).not_to have_received(:identifier_type)
+          expect(groups_resource).not_to have_received(:identifier_type)
+        end
+      end
+
       context "when an attribute and relationship map to the same parameter" do
         subject(:declaration) { service_class.params(**options) }
 
@@ -680,6 +705,18 @@ RSpec.describe Service do
           def fetch_model(stored_model:)
             stored_model
           end
+        end
+      end
+
+      context "when the request supplies a model parameter" do
+        let(:params) { { model: { name: "Other" }, name: "Jane" } }
+
+        it "exposes the original hash from context" do
+          expect(result.params.model).to equal(stored_model)
+        end
+
+        it "fills omitted attributes from the context hash" do
+          expect(result.params.to_hash).to eq(id: 1, name: "Jane", groups: [])
         end
       end
 
@@ -799,6 +836,10 @@ RSpec.describe Service do
         context "when the model exposes its attributes" do
           let(:stored_model) { Struct.new(:attributes).new(defaults) }
 
+          it "exposes the model itself" do
+            expect(result.params.model).to equal(stored_model)
+          end
+
           it "fills omitted keys from model attributes" do
             expect(result.params.dimensions.to_hash).to eq(
               width: 800,
@@ -808,6 +849,14 @@ RSpec.describe Service do
                 y: 30,
               },
             )
+          end
+        end
+
+        context "when a nested parameter is named model" do
+          let(:params) { super().deep_merge(dimensions: { model: { width: 1 } }) }
+
+          it "leaves the nested contract without a model" do
+            expect(result.params.dimensions.model).to be_nil
           end
         end
 

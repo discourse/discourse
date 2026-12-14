@@ -730,6 +730,29 @@ RSpec.describe TopicsFilter do
           word_count_topic.id,
         )
       end
+
+      it "extracts quote-aware delimiter values without leaking parts into keyword search" do
+        SearchIndexer.enable
+        matching_topic = Fabricate(:post, raw: "alpha post").topic
+        other_topic = Fabricate(:post, raw: "beta post").topic
+        received_values = []
+
+        plugin.add_filter_custom_filter("custom_list") do |scope, values, _guardian|
+          received_values.concat(values)
+          scope
+        end
+
+        expect(filtered('custom_list:"bar baz"+qux')).to include(matching_topic.id, other_topic.id)
+        expect(received_values).to eq(['"bar baz"+qux'])
+
+        received_values.clear
+        expect(filtered('custom_list:qux,"bar baz"')).to include(matching_topic.id, other_topic.id)
+        expect(received_values).to eq(['qux,"bar baz"'])
+
+        received_values.clear
+        expect(filtered('-custom_list:"bar baz"+qux alpha')).to contain_exactly(matching_topic.id)
+        expect(received_values).to eq(['"bar baz"+qux'])
+      end
     end
 
     describe "when filtering by categories" do

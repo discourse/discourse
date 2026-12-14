@@ -26,6 +26,7 @@ function blogFixture(overrides = {}) {
     category_id: null,
     path_format: "/{slug}",
     posts_per_page: 10,
+    show_discussion: true,
     is_default: true,
     published: true,
     base_url: "https://blog.example.com",
@@ -83,6 +84,30 @@ acceptance("Blog admin with one blog", function (needs) {
     assert
       .dom(".blog-edit__publish")
       .doesNotExist("the main blog is always published");
+  });
+
+  test("offers to set up a blog that has not been named yet", async function (assert) {
+    pretender.get("/admin/plugins/blog/blogs.json", () =>
+      response({ blogs: [blog], can_add_blog: true, needs_setup: true })
+    );
+
+    await visit("/admin/plugins/blog/blogs");
+
+    assert
+      .dom(".blog-blogs .empty-state__title")
+      .includesText("let's set up your blog", "the admin is greeted");
+    assert.dom(".blog-blogs__table").doesNotExist("in place of the list");
+    assert
+      .dom(".blog-blogs .d-page-subheader")
+      .doesNotExist("and without Add blog");
+
+    await click(".blog-blogs .empty-state__cta .btn-primary");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/blog/blogs/1/about",
+      "the button opens the blog's About tab"
+    );
   });
 
   test("keeps the old identity link working", async function (assert) {
@@ -159,6 +184,39 @@ acceptance("Blog admin with one blog", function (needs) {
       ["/{year}/{month}/{slug}", "/news/{slug}"],
       "presets and custom formats are saved as templates"
     );
+  });
+
+  test("saves whether the blog's articles show the discussion", async function (assert) {
+    let saved;
+    pretender.put("/admin/plugins/blog/blogs/1.json", (request) => {
+      saved = new URLSearchParams(request.requestBody).get(
+        "blog[show_discussion]"
+      );
+      return response(blog);
+    });
+
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    await formKit(".blog-settings").submit();
+
+    assert.strictEqual(saved, "false", "the toggle starts on");
+  });
+
+  test("says when articles can only link to their discussion", async function (assert) {
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert.dom(".blog-settings__full-app-hint").doesNotExist();
+
+    blog = { ...blog, discussion_needs_full_app: true };
+    await visit("/admin/plugins/blog/blogs");
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert
+      .dom(".blog-settings__full-app-hint a")
+      .hasAttribute("href", "/admin/customize/embedding/settings");
+
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    assert
+      .dom(".blog-settings__full-app-hint")
+      .doesNotExist("the hint goes once the discussion is turned off");
   });
 
   test("offers a custom domain only where the site allows it", async function (assert) {

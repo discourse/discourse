@@ -12,7 +12,7 @@ Live adds lightweight WebRTC live rooms to Discourse without proxying audio/vide
   - `Live::RoomBroadcaster`: emits participant snapshots to `/live/rooms/:id` MessageBus channels so Ember clients can update sidebars in real time.
   - `Live::DirectoryBroadcaster`: keeps the sidebar list in sync across clients by broadcasting CRUD events to `/live/rooms/index`. Skips ephemeral rooms, which never appear in the directory.
   - `Live::EphemeralRoomManager`: the only entry point for creating ephemeral rooms, plus their TTL-based reaping (driven by a scheduled job). Contract in [ephemeral-rooms.md](./ephemeral-rooms.md).
-  - `Live::SignalRelay`: relays raw WebRTC SDP/ICE payloads between peers via MessageBus without touching media data (mesh rooms only).
+  - `Live::SignalRelay`: relays raw WebRTC SDP/ICE payloads between peers via MessageBus without touching media data (mesh rooms only). Signals go to `/live/rooms/:id/signal`, whose backlog expires two minutes after the last signal; clients subscribe from the position the join response returns.
   - `Live::Livekit`: mints short-lived, least-privilege LiveKit access tokens (HS256 JWT) and resolves whether a room is eligible for the SFU per `live_livekit_room_policy`. `Live::Livekit::RoomServiceClient` mirrors kicks, role changes, and room deletion to the LiveKit server best-effort via Twirp-JSON.
 - **Controllers**
   - `RoomsController` exposes CRUD, join/leave, participant, and signaling endpoints.

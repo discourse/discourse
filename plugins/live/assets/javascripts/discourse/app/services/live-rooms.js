@@ -32,6 +32,10 @@ function sortParticipants(participants) {
   });
 }
 
+function signalChannel(roomId) {
+  return `/live/rooms/${roomId}/signal`;
+}
+
 export default class LiveRoomsService extends Service {
   @service currentUser;
   @service messageBus;
@@ -44,6 +48,7 @@ export default class LiveRoomsService extends Service {
   #roomsById = new Map();
   #roomsBySlug = new Map();
   #roomSubscriptions = new Map();
+  #signalSubscriptions = new Map();
   #roomHandlers = new Map();
   // Speaking flips several times per utterance, so it lives outside the room
   // payloads: flipping one tracked flag re-renders only the bindings that read
@@ -72,7 +77,11 @@ export default class LiveRoomsService extends Service {
     this.#roomSubscriptions.forEach((callback, roomId) => {
       this.messageBus.unsubscribe(`/live/rooms/${roomId}`, callback);
     });
+    this.#signalSubscriptions.forEach((callback, roomId) => {
+      this.messageBus.unsubscribe(signalChannel(roomId), callback);
+    });
     this.#roomSubscriptions.clear();
+    this.#signalSubscriptions.clear();
     this.#roomHandlers.clear();
   }
 
@@ -143,7 +152,26 @@ export default class LiveRoomsService extends Service {
     handlers.delete(callback);
     if (handlers.size === 0) {
       this.#roomHandlers.delete(roomId);
+      this.#teardownSignalSubscription(roomId);
     }
+  }
+
+  /**
+   * Delivers signals addressed to the current user in a room to its room
+   * handlers, until the last handler is unregistered.
+   *
+   * @param {number} roomId
+   * @param {number} [lastId] the signal channel position the join response
+   *   returned; signals published after it are replayed.
+   */
+  subscribeToSignals(roomId, lastId) {
+    if (this.#signalSubscriptions.has(roomId)) {
+      return;
+    }
+
+    const callback = (message) => this.#forwardToRoomHandlers(roomId, message);
+    this.messageBus.subscribe(signalChannel(roomId), callback, lastId ?? -1);
+    this.#signalSubscriptions.set(roomId, callback);
   }
 
   handleRoomBroadcast(payload) {
@@ -545,7 +573,16 @@ export default class LiveRoomsService extends Service {
       this.messageBus.unsubscribe(channel, callback);
       this.#roomSubscriptions.delete(roomId);
     }
+    this.#teardownSignalSubscription(roomId);
     this.#roomHandlers.delete(roomId);
+  }
+
+  #teardownSignalSubscription(roomId) {
+    const callback = this.#signalSubscriptions.get(roomId);
+    if (callback) {
+      this.messageBus.unsubscribe(signalChannel(roomId), callback);
+      this.#signalSubscriptions.delete(roomId);
+    }
   }
 
   #forwardToRoomHandlers(roomId, payload) {

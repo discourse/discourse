@@ -10,11 +10,25 @@ class LiveWebrtcStub extends Service {
   @tracked localStream = null;
   @tracked remoteStreams = [];
   @tracked remoteScreenAudioStreams = [];
+  @tracked activeRemoteScreenAudioStreams = null;
+  @tracked remoteStreamsRevision = 0;
   attachCalls = [];
+  detachCalls = [];
 
   @action
   attachStream(stream, element) {
+    if (typeof MediaStream !== "undefined" && stream instanceof MediaStream) {
+      element.srcObject = stream;
+    }
     this.attachCalls.push({ stream, element });
+  }
+
+  @action
+  detachStream(stream, element) {
+    if (element.srcObject === stream) {
+      element.srcObject = null;
+    }
+    this.detachCalls.push({ stream, element });
   }
 }
 
@@ -69,5 +83,73 @@ module("Integration | Component | live/voice-canvas", function (hooks) {
     assert
       .dom(".live-voice-canvas audio")
       .exists({ count: 2 }, "keeps the live sink alongside the screen sink");
+  });
+
+  test("omits localStream audio element, prefers activeRemoteScreenAudioStreams, and detaches removed streams", async function (assert) {
+    const localStream = { id: "local-stream" };
+    const voiceStream = { id: "voice-stream" };
+    const idleScreenAudio = { id: "idle-screen-audio" };
+    const activeScreenAudio = new MediaStream();
+
+    this.liveWebrtc.localStream = localStream;
+    this.liveWebrtc.remoteStreams = [voiceStream];
+    this.liveWebrtc.remoteScreenAudioStreams = [idleScreenAudio];
+    this.liveWebrtc.activeRemoteScreenAudioStreams = [];
+
+    await render(<template><LiveVoiceCanvas /></template>);
+
+    assert
+      .dom(".live-voice-canvas audio")
+      .exists(
+        { count: 1 },
+        "renders only remote voice when no active screen audio exists"
+      );
+    assert.false(
+      this.liveWebrtc.attachCalls.some((call) => call.stream === localStream),
+      "never attaches localStream to an audio element"
+    );
+
+    this.liveWebrtc.activeRemoteScreenAudioStreams = [activeScreenAudio];
+    await settled();
+
+    const voiceAttachCountBeforeRevision = this.liveWebrtc.attachCalls.length;
+    const detachCountBeforeRevision = this.liveWebrtc.detachCalls.length;
+    this.liveWebrtc.remoteStreamsRevision++;
+    await settled();
+
+    assert.strictEqual(
+      this.liveWebrtc.attachCalls.length,
+      voiceAttachCountBeforeRevision + 2,
+      "re-runs attachStream when remoteStreamsRevision increments"
+    );
+    assert.strictEqual(
+      this.liveWebrtc.detachCalls.length,
+      detachCountBeforeRevision,
+      "does not detach unchanged streams when remoteStreamsRevision increments"
+    );
+
+    assert
+      .dom(".live-voice-canvas__screen-audio")
+      .exists({ count: 1 }, "renders activeRemoteScreenAudioStreams");
+    assert.strictEqual(
+      this.liveWebrtc.attachCalls.at(-1).stream,
+      activeScreenAudio
+    );
+
+    const screenEl = this.liveWebrtc.attachCalls.at(-1).element;
+    this.liveWebrtc.activeRemoteScreenAudioStreams = [];
+    await settled();
+
+    assert.true(
+      this.liveWebrtc.detachCalls.some(
+        (call) => call.stream === activeScreenAudio && call.element === screenEl
+      ),
+      "detaches removed stream before element teardown"
+    );
+    assert.strictEqual(
+      screenEl.srcObject,
+      null,
+      "clears srcObject when stream is detached"
+    );
   });
 });

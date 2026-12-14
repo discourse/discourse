@@ -12,6 +12,7 @@ import {
 import { test } from "qunit";
 import { Promise } from "rsvp";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { setPrefix } from "discourse/lib/get-url";
 import { cloneJSON } from "discourse/lib/object";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { NOTIFICATION_TYPES } from "discourse/tests/fixtures/concerns/notification-types";
@@ -773,12 +774,13 @@ acceptance("User menu", function (needs) {
       api.addQuickAccessProfileItem({
         className: "test-2-item",
         content: "test 2",
-        href: "/test_2_path",
+        href: "https://example.com/billing",
       });
     });
 
     await visit("/");
     await click(".d-header-icons .current-user button");
+    setPrefix("/forum");
     await click("#user-menu-button-profile");
 
     assert
@@ -788,7 +790,7 @@ acceptance("User menu", function (needs) {
       .dom("#quick-access-profile ul li.test-1-item a")
       .hasAttribute(
         "href",
-        /\/test_1_path$/,
+        "/forum/test_1_path",
         "The first item's link is present with correct href"
       );
 
@@ -799,7 +801,7 @@ acceptance("User menu", function (needs) {
       .dom("#quick-access-profile ul li.test-2-item a")
       .hasAttribute(
         "href",
-        /\/test_2_path$/,
+        "https://example.com/billing",
         "The second item's link is present with correct href"
       );
   });

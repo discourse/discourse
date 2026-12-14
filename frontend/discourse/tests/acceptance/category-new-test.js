@@ -231,14 +231,14 @@ acceptance("Category color", function (needs) {
     await click(".edit-category-images a");
     assert.strictEqual(
       formKit().field("text_color").value(),
-      CATEGORY_TEXT_COLORS[0],
-      "has the default text color"
+      CATEGORY_TEXT_COLORS[0].toLowerCase(),
+      "has the default text color, shown in lowercase"
     );
 
     await click(".edit-category-general a");
     await click(".category-style-trigger");
     await fillIn(".category-style-content input[name=color]", "0F0");
-    assert.strictEqual(previewColor(), "#00FF00");
+    assert.strictEqual(previewColor(), "#00ff00", "typed hex is lowercased");
     await click(".category-style-trigger");
 
     await click(".edit-category-images a");
@@ -259,7 +259,7 @@ acceptance("Category color", function (needs) {
       .dom(".category-style-trigger .d-icon-anchor")
       .exists("previews the selected icon");
     await fillIn(".category-style-content input[name=color]", "245A73");
-    assert.strictEqual(previewColor(), "#245A73", "previews the new color");
+    assert.strictEqual(previewColor(), "#245a73", "previews the new color");
     await triggerEvent("input.category-name", "pointerdown");
     assert
       .dom(".category-style-content")
@@ -272,7 +272,7 @@ acceptance("Category color", function (needs) {
     const { name, icon, color, style_type } = JSON.parse(request.requestBody);
     assert.deepEqual(
       { name, icon, color, style_type },
-      { name: "Harbor", icon: "anchor", color: "245A73", style_type: "icon" }
+      { name: "Harbor", icon: "anchor", color: "245a73", style_type: "icon" }
     );
   });
 
@@ -324,8 +324,7 @@ acceptance("Category color", function (needs) {
     await visit("/new-category");
     await click(".category-style-trigger");
     const hex = ".category-style-content input[name=color]";
-    const prefix =
-      ".category-style-content .form-kit__control-color-input-prefix";
+    const prefix = ".category-style-content .d-color-input__prefix";
     const message = i18n("category.color_validations.non_hexdecimal");
 
     for (const tab of ["icon", "square"]) {

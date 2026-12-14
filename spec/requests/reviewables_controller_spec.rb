@@ -43,6 +43,29 @@ RSpec.describe ReviewablesController do
     before { sign_in(admin) }
 
     describe "#index" do
+      it "keeps queued posts visible when one cannot be cooked" do
+        raw = "An <em>ordinary</em> post & discussion"
+        reviewable = Fabricate(:reviewable_queued_post, payload: { "raw" => raw })
+        other_reviewable = Fabricate(:reviewable_queued_post)
+        other_cooked = PrettyText.cook(other_reviewable.payload["raw"])
+        PrettyText.stubs(:cook).returns(other_cooked)
+        PrettyText.stubs(:cook).with(raw).raises(MiniRacer::RuntimeError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(MiniRacer::RuntimeError),
+          message: "Failed to cook queued post #{reviewable.id}",
+        )
+
+        get "/review.json"
+
+        expect(response).to have_http_status(:ok)
+        reviews = response.parsed_body["reviewables"].index_by { |item| item["id"] }
+        expect(reviews.keys).to contain_exactly(reviewable.id, other_reviewable.id)
+        expect(reviews[reviewable.id]["cooked"]).to eq(
+          "<pre>An &lt;em&gt;ordinary&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviews[other_reviewable.id]["cooked"]).to eq("<p>hello world post contents.</p>")
+      end
+
       it "includes DSA classification for flagged posts without loading each statement separately" do
         enable_dsa_reporting(
           community_rules: [
@@ -1071,6 +1094,35 @@ RSpec.describe ReviewablesController do
         expect(response).to have_http_status(:ok)
         expect(flagged.reload).to be_approved
         expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq("Repeated spam")
+        expect(flagged_post.reload).to be_trashed
+        expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
+      end
+
+      it "suspends a flagged post's author and deletes the post with a preset reason" do
+        flagged_post = Fabricate(:post)
+        flagged =
+          Fabricate(
+            :reviewable_flagged_post,
+            target: flagged_post,
+            target_created_by: flagged_post.user,
+          )
+        expiry = 2.days.from_now.change(usec: 0)
+
+        put "/review/#{flagged.id}/perform/agree_and_suspend.json",
+            params: {
+              version: flagged.version,
+              reason_key: "combative",
+              suspend_until: expiry.iso8601,
+              post_action: "delete",
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(flagged.reload).to be_approved
+        expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq(
+          I18n.t("admin_js.admin.user.suspend_reasons.combative"),
+        )
         expect(flagged_post.reload).to be_trashed
         expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
       end
@@ -1459,6 +1511,7 @@ RSpec.describe ReviewablesController do
           {
             success: true,
             remove_reviewable_ids: [reviewable_phony.id],
+            reviewable_id: reviewable_phony.id,
             version: 1,
             reviewable_count: 0,
             unseen_reviewable_count: 0,
@@ -1632,6 +1685,30 @@ RSpec.describe ReviewablesController do
         expect(response.code).to eq("409")
       end
 
+      it "returns escaped content when an edited queued post cannot be cooked" do
+        raw = "An <em>updated</em> post & discussion"
+        PrettyText.stubs(:cook).with(raw).raises(ArgumentError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(ArgumentError),
+          message: "Failed to cook queued post #{reviewable_post.id}",
+        )
+
+        put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
+            params: {
+              reviewable: {
+                payload: {
+                  raw: raw,
+                },
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["cooked"]).to eq(
+          "<pre>An &lt;em&gt;updated&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviewable_post.reload.payload["raw"]).to eq(raw)
+      end
+
       it "allows you to update a queued post" do
         put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
             params: {
@@ -1771,6 +1848,29 @@ RSpec.describe ReviewablesController do
         expect(queued_topic.reload).to be_present
       end
 
+      it "returns 403 if the user tries to delete their rejected queued post" do
+        sign_in(user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
+
+        delete "/review/#{queued_post.id}.json"
+
+        expect(response.status).to eq(403)
+        expect(queued_post.reload).to be_rejected
+      end
+
+      it "returns 409 if the queued post is rejected while the user deletes it" do
+        sign_in(user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user)
+        stale_queued_post = Reviewable.find(queued_post.id)
+        queued_post.perform(admin, :reject_post)
+        Reviewable.stubs(:find_by_flagger_or_queued_post_creator).returns(stale_queued_post)
+
+        delete "/review/#{queued_post.id}.json"
+
+        expect(response.status).to eq(409)
+        expect(queued_post.reload).to be_rejected
+      end
+
       describe "via API" do
         it "admin can target another user with `username` param" do
           api_key = Fabricate(:api_key, user: admin).key
@@ -1833,6 +1933,24 @@ RSpec.describe ReviewablesController do
 
           expect(response.status).to eq(200)
           expect(queued_post.reload).to be_deleted
+        end
+
+        it "admin gets 403 when targeting a rejected queued post" do
+          api_key = Fabricate(:api_key, user: admin).key
+          queued_post =
+            Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
+
+          delete "/review/#{queued_post.id}.json",
+                 params: {
+                   username: user.username,
+                 },
+                 headers: {
+                   HTTP_API_USERNAME: admin.username,
+                   HTTP_API_KEY: api_key,
+                 }
+
+          expect(response.status).to eq(403)
+          expect(queued_post.reload).to be_rejected
         end
       end
     end

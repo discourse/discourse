@@ -386,7 +386,6 @@ RSpec.describe DiscourseAi::Completions::Endpoints::AwsBedrockConverse do
             child_id: child.id,
             prompt: "Check the evidence",
             context: context,
-            parent_llm: model.to_llm,
           )
         calls << runner.run
         calls << model.to_llm.generate(

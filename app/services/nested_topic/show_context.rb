@@ -130,7 +130,8 @@ class NestedTopic::ShowContext
   end
 
   def prepare_posts(loader:, preloader:, target_post:, ancestors:, siblings_map:, tree_posts:)
-    all_posts = [loader.op_post, target_post] + ancestors + siblings_map.values.flatten + tree_posts
+    all_posts =
+      ([loader.op_post, target_post] + ancestors + siblings_map.values.flatten + tree_posts).compact
     all_posts.uniq!(&:id)
 
     preloader.prepare(all_posts)
@@ -154,7 +155,12 @@ class NestedTopic::ShowContext
   )
     context[:response] = {
       topic: serializer.serialize_topic,
-      op_post: serializer.serialize_post(loader.op_post, reply_counts, descendant_counts),
+      op_post:
+        (
+          if loader.op_post
+            serializer.serialize_post(loader.op_post, reply_counts, descendant_counts)
+          end
+        ),
       ancestor_chain:
         ancestors.map { |a| serializer.serialize_post(a, reply_counts, descendant_counts) },
       ancestors_truncated: ancestors_truncated,

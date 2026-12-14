@@ -10,9 +10,6 @@ const INDENT = "  ";
 
 const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
 
-// cached hljs instance with custom plugins/languages
-let hljs;
-
 function isAiGenerated(params) {
   return getCodeFenceInfo(params)?.attributes.ai === "true";
 }
@@ -102,7 +99,7 @@ class CodeBlockWithLangSelectorNodeView {
     );
   };
 
-  constructor(node, view, getPos) {
+  constructor(node, view, getPos, highlightJsPath) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
@@ -115,7 +112,12 @@ class CodeBlockWithLangSelectorNodeView {
     this.contentDOM = code;
 
     this.#renderAiLabel();
-    this.#appendSelect();
+    // Plain code may not get a node view update when highlighting loads.
+    ensureHighlightJs(highlightJsPath).then((hljs) => {
+      if (this.getPos() !== undefined) {
+        this.#appendSelect(hljs);
+      }
+    });
   }
 
   update(node) {
@@ -129,7 +131,6 @@ class CodeBlockWithLangSelectorNodeView {
       this.#renderAiLabel();
       this.#updateLanguage();
     }
-    this.#appendSelect();
     return true;
   }
 
@@ -137,11 +138,14 @@ class CodeBlockWithLangSelectorNodeView {
     this.#select?.removeEventListener("change", this.#changeLanguage);
   }
 
-  #appendSelect() {
-    if (!hljs || this.#select) {
-      return;
-    }
+  ignoreMutation(mutation) {
+    return (
+      mutation.type !== "selection" &&
+      !this.contentDOM.contains(mutation.target)
+    );
+  }
 
+  #appendSelect(hljs) {
     const select = document.createElement("select");
     select.contentEditable = false;
     select.addEventListener("change", this.#changeLanguage);
@@ -206,9 +210,11 @@ function convertCodeBlockToParagraphs(schema) {
       const endPos = editorState.selection.$from.end() + 1;
 
       // Create paragraph nodes
-      const paragraphNodes = paragraphs.map((text) =>
-        schema.nodes.paragraph.create(null, schema.text(text))
-      );
+      const paragraphNodes = paragraphs.length
+        ? paragraphs.map((text) =>
+            schema.nodes.paragraph.create(null, schema.text(text))
+          )
+        : [schema.nodes.paragraph.create()];
 
       const tr = editorState.tr.replaceWith(startPos, endPos, paragraphNodes);
 
@@ -295,7 +301,12 @@ function convertSelectionToCodeBlock(schema) {
     const { from, to } = editorState.selection;
     // Extract plain text with proper block separators
     const textContent =
-      editorState.doc.textBetween(from, to, "\n\n", "\n") || "code";
+      editorState.doc.textBetween(
+        from,
+        to,
+        "\n\n",
+        (node) => node.type.spec.leafText?.(node) ?? "\n"
+      ) || "code";
 
     const codeBlock = schema.nodes.code_block.create(
       {},
@@ -318,6 +329,7 @@ function convertSelectionToCodeBlock(schema) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownItRules: ["fence"],
   nodeSpec: {
     code_block: {
       createGapCursor: true,
@@ -348,7 +360,18 @@ const extension = {
       },
     },
   },
-  nodeViews: { code_block: CodeBlockWithLangSelectorNodeView },
+  nodeViews: {
+    code_block: ({ getContext }) => {
+      const { session } = getContext();
+      return (node, view, getPos) =>
+        new CodeBlockWithLangSelectorNodeView(
+          node,
+          view,
+          getPos,
+          session.highlightJsPath
+        );
+    },
+  },
   transformParsedHTML: normalizeCodeBlocks,
   keymap: () => ({
     Tab: indentCodeBlock(),
@@ -373,8 +396,15 @@ const extension = {
           return command(state, dispatch);
         }
 
-        // Case 3: Selection spans multiple blocks OR covers entire block content
-        if (isBlockLevelSelection(selection)) {
+        // Case 3: Block selection or a selection containing a line break
+        if (
+          isBlockLevelSelection(selection) ||
+          state.doc
+            .textBetween(selection.from, selection.to, "\n", (node) =>
+              node.type === schema.nodes.hard_break ? "\n" : ""
+            )
+            .includes("\n")
+        ) {
           return convertSelectionToCodeBlock(schema)(state, dispatch);
         }
 
@@ -404,7 +434,7 @@ const extension = {
           : default_code_lang;
 
       return highlightPlugin(
-        (hljs = await ensureHighlightJs(session.highlightJsPath)),
+        await ensureHighlightJs(session.highlightJsPath),
         ["code_block", "html_block", "preview_source"],
         (node) =>
           node.type.name === "code_block"

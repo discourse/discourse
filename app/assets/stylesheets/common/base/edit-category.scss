@@ -275,7 +275,7 @@ $number-input-width: var(--form-kit-small-input);
     padding: 0;
   }
 
-  &__color .form-kit__control-color-input-prefix {
+  &__color .d-color-input__prefix {
     .fk-d-tooltip__trigger,
     .fk-d-tooltip__trigger-container {
       flex: 1;
@@ -285,11 +285,12 @@ $number-input-width: var(--form-kit-small-input);
 
   &__tabs .d-tabs__panel > &__color {
     .form-kit__container-content,
-    .form-kit__control-color-input-picker {
+    .d-color-input__picker {
       width: 100%;
     }
 
-    .form-kit__control-color-picker-wrapper {
+    .d-color-input,
+    .d-color-input__picker-wrapper {
       flex: 1;
     }
   }

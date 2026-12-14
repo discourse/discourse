@@ -127,6 +127,11 @@
     display: inline-block; // Ensure dimensions are maintained even after load error
   }
 
+  img.avatar:not(aside.onebox img) {
+    max-width: 30px;
+    max-height: 30px;
+  }
+
   svg {
     max-height: 2000px;
   }
@@ -1240,7 +1245,7 @@ aside.quote {
   }
 
   &.raw-email {
-    cursor: pointer;
+    padding: 0;
   }
 
   &.edits {
@@ -1300,6 +1305,7 @@ pre {
 
   .codeblock-button-wrapper {
     position: absolute;
+    inset-inline-end: 0;
     display: flex;
   }
 
@@ -1702,6 +1708,10 @@ a.reply-to-tab {
 
   .d-icon {
     color: var(--primary-medium);
+  }
+
+  .d-icon-reply {
+    transform: scaleX(-1);
   }
 }
 

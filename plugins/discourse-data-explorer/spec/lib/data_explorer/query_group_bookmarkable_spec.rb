@@ -104,6 +104,17 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
     end
   end
 
+  it "exports links only for visible report bookmarks" do
+    job = Jobs::ExportUserArchive.new
+    job.archive_for_user = user
+    links = job.bookmarks_export.to_h { |id, _type, link, *| [id, link] }
+
+    expect(links.fetch(query_group1.id)).to eq(
+      "#{Discourse.base_url}/g/#{group0.name}/reports/#{query1.id}",
+    )
+    expect(links.fetch(query_group4.id)).to eq("")
+  end
+
   describe "#perform_search_query" do
     before { SearchIndexer.enable }
 
@@ -179,6 +190,44 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
       expect {
         registered_bookmarkable.validate_before_create(guardian, query_group1)
       }.not_to raise_error
+    end
+  end
+
+  describe "#visible_scope" do
+    it "only includes the query groups the user can see" do
+      expect(registered_bookmarkable.visible_scope(guardian)).to contain_exactly(
+        query_group1,
+        query_group2,
+        query_group3,
+      )
+      expect(registered_bookmarkable.visible_scope(admin_user.guardian)).to include(query_group4)
+
+      query2.update!(hidden: true)
+      group_user1.delete
+
+      expect(registered_bookmarkable.visible_scope(user.reload.guardian)).to contain_exactly(
+        query_group2,
+      )
+    end
+
+    it "hides a reminder from the notifications of a user who left the group" do
+      reminder =
+        Fabricate(
+          :notification,
+          user:,
+          topic: nil,
+          notification_type: Notification.types[:bookmark_reminder],
+          data: {
+            bookmarkable_type: "DiscourseDataExplorer::QueryGroup",
+            bookmarkable_id: query_group1.id,
+          }.to_json,
+        )
+
+      expect(Notification::Feed.new(user).notifications).to contain_exactly(reminder)
+
+      group_user1.delete
+
+      expect(Notification::Feed.new(User.find(user.id)).notifications).to be_empty
     end
   end
 

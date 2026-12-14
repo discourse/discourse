@@ -449,6 +449,7 @@ class InvitesController < ApplicationController
 
       if !redeeming_user && user.active? && user.guardian.can_access_forum?
         log_on_user(user, replay_anonymous_action: true)
+        Auth::SessionConfirmation.mark_fresh_login!(request, user)
       end
 
       user.update_timezone_if_missing(params[:timezone])
@@ -502,6 +503,7 @@ class InvitesController < ApplicationController
     end
 
     params.require(:email)
+    guardian.ensure_can_invite_to_forum!(nil)
     RateLimiter.new(current_user, "resend-invite-per-hour", 10, 1.hour).performed!
 
     invite = Invite.find_by(invited_by_id: current_user.id, email: params[:email])

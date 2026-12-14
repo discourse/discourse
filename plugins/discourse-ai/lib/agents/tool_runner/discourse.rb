@@ -146,11 +146,15 @@ module DiscourseAi
                   post = Post.find_by(id: @context.post_id)
                   return { error: "Post not found" } if post.nil?
 
+                  # The context post can be a bot-authored approval card.
+                  visibility_user = @context.guardian&.user || post.user
+
                   reply_post =
                     playground.reply_to(
                       post,
                       custom_instructions: params["instructions"],
                       whisper: params["whisper"],
+                      visibility_user: visibility_user,
                     )
 
                   if reply_post

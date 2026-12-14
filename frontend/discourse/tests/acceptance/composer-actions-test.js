@@ -236,7 +236,7 @@ acceptance("Composer Actions", function (needs) {
 
     await visit("/t/internationalization-localization/280");
     await click('#post_4 a[data-user-card="shade"]');
-    await click(".usercard-controls .compose-pm .btn-primary");
+    await click(".usercard-controls .compose-pm .btn");
     await composerActions.expand();
 
     assert.deepEqual(composerActions.actionIds().sort(), ["create_topic"]);

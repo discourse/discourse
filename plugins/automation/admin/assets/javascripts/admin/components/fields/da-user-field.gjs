@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import { i18n } from "discourse-i18n";

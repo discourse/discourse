@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ug:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "ئىسمى"
+            channels:
+              label: "قانال"
+              schema:
+                properties:
+                  type:
+                    label: "تىپى"
+                  id:
+                    label: "كىملىك"
+  create_channel:
+    action: "قانال قۇر"
+    title: "قانال قۇر"
+    types:
+      text:
+        title: "تېكىست"
+      forum:
+        title: "مۇنبەر"
+    name: "قانال ئىسمى"
+    container_name: "سۆھبەت قانىلى"
+    submit: "قانال قۇر"
+  channel_menu:
+    name: "ئىسمى"
+    move_up: "ئۈستىگە يۆتكەل"
+    move_down: "ئاستىغا يۆتكەل"
+    delete: "ئۆچۈر"
+    notifications: "ئۇقتۇرۇش"
+    default: "كۆڭۈلدىكى"
+    mute: "ئۈنسىز"
+    copy_link: "ئۇلانما كۆچۈر"
+    link_copied: "ئۇلانما كۆچۈرۈلدى"
+    privacy: "شەخسىيەت"
+  channel_header:
+    back: "%{name} غا قايت"
+    more: "تېخىمۇ كۆپ"
+    threads: "تېما"
+    settings: "قانال تەڭشىكى"
+  member_list:
+    title: "ئەزا"
+    online: "توردا"
+    offline: "تورسىز"

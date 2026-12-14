@@ -60,7 +60,7 @@ module JsonApiKit
 
         def detail = rule.detail(error, location)
 
-        def source = { pointer: location.nearest_existing.pointer }
+        def source = location.nearest_existing.source
 
         private
 

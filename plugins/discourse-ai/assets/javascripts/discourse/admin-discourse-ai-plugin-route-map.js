@@ -7,6 +7,8 @@ export default {
     this.route("discourse-ai-agents", { path: "ai-agents" }, function () {
       this.route("new");
       this.route("edit", { path: "/:id/edit" });
+      this.route("external-new", { path: "/external/new" });
+      this.route("external-edit", { path: "/:id/external" });
     });
     this.route("discourse-ai-agents-legacy", { path: "ai-personas/*path" });
 
