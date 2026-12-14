@@ -35,7 +35,6 @@ module VideoPlatform
             default: "plus",
             choices: %w[basic plus premium],
           },
-          { key: "signing_key_id", type: "string", required: false },
           { key: "cors_origin", type: "string", required: false },
         ]
       end
@@ -44,7 +43,6 @@ module VideoPlatform
         [
           { key: "token_id", required: true, secret: false },
           { key: "token_secret", required: true, secret: true },
-          { key: "signing_private_key", required: false, secret: true },
           { key: "webhook_secret", required: false, secret: true },
         ]
       end
@@ -53,7 +51,7 @@ module VideoPlatform
         body = {
           cors_origin: config_value("cors_origin").presence || Discourse.base_url,
           new_asset_settings: {
-            playback_policies: [upload.secure? ? "signed" : "public"],
+            playback_policies: ["public"],
             video_quality: config_value("video_quality", "plus"),
             master_access: provider.backup_to_store? ? "temporary" : "none",
             passthrough: asset.token,
@@ -89,7 +87,7 @@ module VideoPlatform
 
         body = {
           input: [{ url: source_url }],
-          playback_policies: [asset.upload.secure? ? "signed" : "public"],
+          playback_policies: ["public"],
           video_quality: config_value("video_quality", "plus"),
           passthrough: asset.token,
         }
@@ -193,24 +191,6 @@ module VideoPlatform
         resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
       end
 
-      def protects_playback?
-        config_value("signing_key_id").present? && credential_value("signing_private_key").present?
-      end
-
-      def sync_security(asset, secure:)
-        # A video Mux has not made yet gets the right policy once it is ready.
-        return true if asset.external_asset_id.blank?
-
-        resp = api_request(method: :get, path: "/video/v1/assets/#{asset.external_asset_id}")
-        data = parse_mux_response!(resp)["data"] || {}
-        playback_id = playback_id_for(asset, data["playback_ids"])
-        return true if playback_id == asset.external_playback_id
-
-        asset.update!(playback_attributes(playback_id))
-        asset.publish_status_update! if asset.state_ready?
-        true
-      end
-
       def fetch_backup_source_url(asset)
         return nil if asset.external_asset_id.blank?
 
@@ -236,61 +216,6 @@ module VideoPlatform
         pid = asset.external_playback_id
         return nil if pid.blank?
         "https://image.mux.com/#{pid}/storyboard.vtt"
-      end
-
-      def playback_descriptor(asset, guardian:, expires_in: DEFAULT_PLAYBACK_TTL)
-        expires_at = Time.zone.now + expires_in.seconds
-        pid = asset.external_playback_id
-
-        if !asset.secure?
-          return(
-            {
-              token: asset.token,
-              state: asset.state,
-              auth_mode: "public",
-              manifest_url: "https://stream.mux.com/#{pid}.m3u8",
-              dash_manifest_url: nil,
-              fallback_mp4_url: nil,
-              poster_url: asset.public_poster_url || "https://image.mux.com/#{pid}/thumbnail.jpg",
-              storyboard_url: "https://image.mux.com/#{pid}/storyboard.vtt",
-              tracks: serialize_tracks(asset, playback_token: nil),
-              renditions: asset.renditions,
-              duration_ms: asset.duration_ms,
-              width: asset.width,
-              height: asset.height,
-              has_audio: asset.has_audio,
-              expires_at: expires_at.iso8601,
-            }
-          )
-        end
-
-        video_jwt = issue_mux_jwt(pid, audience: "v", expires_in: expires_in)
-        thumb_jwt = issue_mux_jwt(pid, audience: "t", expires_in: expires_in)
-        storyboard_jwt = issue_mux_jwt(pid, audience: "s", expires_in: expires_in)
-
-        {
-          token: asset.token,
-          state: asset.state,
-          auth_mode: "provider_jwt",
-          manifest_url: "https://stream.mux.com/#{pid}.m3u8?token=#{video_jwt}",
-          dash_manifest_url: nil,
-          fallback_mp4_url: nil,
-          poster_url:
-            signed_poster_url(asset, expires_in: expires_in) ||
-              "https://image.mux.com/#{pid}/thumbnail.jpg?token=#{thumb_jwt}",
-          storyboard_url: "https://image.mux.com/#{pid}/storyboard.vtt?token=#{storyboard_jwt}",
-          tracks:
-            serialize_tracks(
-              asset,
-              playback_token: issue_playback_token(asset, guardian:, expires_in:),
-            ),
-          renditions: asset.renditions,
-          duration_ms: asset.duration_ms,
-          width: asset.width,
-          height: asset.height,
-          has_audio: asset.has_audio,
-          expires_at: expires_at.iso8601,
-        }
       end
 
       def test_connection
@@ -346,32 +271,9 @@ module VideoPlatform
         JSON.parse(resp.body).dig("data", "asset_id")
       end
 
-      # A playback id only answers requests made the way its policy says: signed ones for
-      # "signed", unsigned ones for "public". The video is given one for the policy its
-      # upload calls for, and loses the others.
-      def playback_id_for(asset, playback_ids)
-        policy = asset.secure? ? "signed" : "public"
-        matching, others = Array(playback_ids).partition { |entry| entry["policy"] == policy }
-        playback_ids_path = "/video/v1/assets/#{asset.external_asset_id}/playback-ids"
-
-        playback_id =
-          matching.first&.dig("id") ||
-            parse_mux_response!(
-              api_request(method: :post, path: playback_ids_path, body: { policy: }.to_json),
-            ).dig("data", "id")
-
-        (others + matching.drop(1)).each do |entry|
-          resp = api_request(method: :delete, path: "#{playback_ids_path}/#{entry["id"]}")
-          next if resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
-
-          # A playback id left in place goes on playing the video the way its policy allows.
-          raise StandardError, "Mux API error: HTTP #{resp.code}"
-        end
-
-        playback_id
-      end
-
       def playback_attributes(playback_id)
+        return {} if playback_id.blank?
+
         {
           external_playback_id: playback_id,
           manifest_path: "https://stream.mux.com/#{playback_id}.m3u8",
@@ -412,37 +314,14 @@ module VideoPlatform
         raise Discourse::InvalidAccess.new("Invalid Mux webhook signature") unless valid
       end
 
-      def issue_mux_jwt(playback_id, audience:, expires_in:)
-        key_id = config_value("signing_key_id")
-        pem = credential_value("signing_private_key")
-        if key_id.blank? || pem.blank?
-          raise Discourse::InvalidParameters.new(
-                  "Mux signing_key_id and signing_private_key are required for secure uploads",
-                )
-        end
-
-        # Mux signing keys are sometimes base64-encoded PEMs
-        decoded_pem = pem.include?("BEGIN") ? pem : Base64.decode64(pem)
-        VideoPlatform::HmacSigner.issue_rs256_jwt(
-          header: {
-            kid: key_id,
-          },
-          payload: {
-            sub: playback_id,
-            aud: audience,
-            exp: Time.now.to_i + expires_in.to_i,
-            kid: key_id,
-          },
-          private_key_pem: decoded_pem,
-        )
-      end
-
       def apply_mux_ready!(asset, data)
         asset.external_asset_id = data["id"].presence || asset.external_asset_id
         duration_ms = (data["duration"].to_f * 1000).round if data["duration"].present?
         return if reject_overlong!(asset, duration_ms)
 
-        playback_id = playback_id_for(asset, data["playback_ids"])
+        playback_id =
+          Array(data["playback_ids"]).find { |entry| entry["policy"] == "public" }&.dig("id") ||
+            data.dig("playback_ids", 0, "id") || asset.external_playback_id
         video_track = Array(data["tracks"]).find { |t| t["type"] == "video" } || {}
         audio_track = Array(data["tracks"]).find { |t| t["type"] == "audio" }
 
@@ -460,7 +339,7 @@ module VideoPlatform
         )
 
         if asset.claim_completion!
-          if !asset.secure?
+          if playback_id.present?
             import_poster_from_url(asset, "https://image.mux.com/#{playback_id}/thumbnail.jpg")
           end
           asset.record_encode_usage!

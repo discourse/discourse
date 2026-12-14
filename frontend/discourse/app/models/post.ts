@@ -66,13 +66,10 @@ export interface PostVideoTrack {
   language: string;
   label: string;
   source: "uploaded" | "provider_auto" | "machine_generated";
-  url: string | null;
+  url: string;
 }
 
-/**
- * A transcoded video of one of the post's uploads. The playback URLs are only sent
- * for a ready video that is not secure; a secure one asks for them when played.
- */
+/** A transcoded video of one of the post's uploads whose playback URLs are sent once ready. */
 export interface PostVideoAsset {
   token: string;
   upload_id: number;
@@ -92,7 +89,6 @@ export interface PostVideoAsset {
   frame_rate: number | null;
   has_audio: boolean;
   blurhash: string | null;
-  secure: boolean;
   renditions: Record<string, unknown>[];
   error_code: string | null;
   source_pruned: boolean;

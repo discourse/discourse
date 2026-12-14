@@ -194,7 +194,7 @@ module VideoPlatform
           if Discourse.store.external?
             s3_store = Discourse.store
             opts =
-              s3_store.default_s3_options(secure: asset.upload.secure?).merge(
+              s3_store.default_s3_options(secure: false).merge(
                 content_type: content_type,
                 cache_control: cache_control,
               )

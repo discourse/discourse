@@ -172,4 +172,16 @@ RSpec.describe VideoProvider do
       expect(described_class.default_provider).to eq(p2)
     end
   end
+
+  describe ".active_for_ingest" do
+    it "returns nil when secure_uploads is enabled" do
+      provider = described_class.create!(name: "P1", adapter: "remote_transcoder", is_default: true)
+      SiteSetting.video_platform_enabled = true
+      SiteSetting.stubs(:secure_uploads?).returns(false)
+      expect(described_class.active_for_ingest).to eq(provider)
+
+      SiteSetting.stubs(:secure_uploads?).returns(true)
+      expect(described_class.active_for_ingest).to be_nil
+    end
+  end
 end

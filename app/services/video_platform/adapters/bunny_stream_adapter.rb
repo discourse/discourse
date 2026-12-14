@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
 require "digest"
 require "openssl"
 
@@ -43,7 +42,6 @@ module VideoPlatform
       def self.credential_fields
         [
           { key: "api_key", required: true, secret: true },
-          { key: "token_auth_key", required: false, secret: true },
           { key: "read_only_api_key", required: false, secret: true },
         ]
       end
@@ -170,7 +168,7 @@ module VideoPlatform
             error_message: nil,
           )
           if asset.claim_completion!
-            if !asset.secure? && cdn_hostname.present?
+            if cdn_hostname.present?
               import_poster_from_url(asset, cdn_url(guid, "thumbnail.jpg"), headers: site_referer)
             end
             asset.record_encode_usage!
@@ -211,86 +209,16 @@ module VideoPlatform
         site_referer
       end
 
-      # Token authentication is a setting of the whole library, so its key being here means
-      # every video needs signed URLs, and its absence that none can be restricted.
-      def signs_all_playback?
-        token_auth_key.present?
-      end
-
-      def protects_playback?
-        signs_all_playback?
-      end
-
-      # Playback is restricted for a whole library or for none of it, so without the key
-      # a video stays open to anyone who has its address.
-      def sync_security(asset, secure:)
-        !secure || protects_playback?
-      end
-
       def public_manifest_url(asset)
         guid = asset.external_playback_id || asset.external_asset_id
         return nil if guid.blank? || cdn_hostname.blank?
-        "https://#{cdn_hostname}/#{guid}/playlist.m3u8"
+        cdn_url(guid, "playlist.m3u8")
       end
 
-      def playback_descriptor(asset, guardian:, expires_in: DEFAULT_PLAYBACK_TTL)
-        expires_at = Time.zone.now + expires_in.seconds
+      def public_fallback_mp4_url(asset)
         guid = asset.external_playback_id || asset.external_asset_id
-
-        if !signs_all_playback?
-          if asset.secure?
-            raise Discourse::InvalidParameters.new(
-                    "Bunny Stream token_auth_key is required for secure uploads",
-                  )
-          end
-
-          return(
-            {
-              token: asset.token,
-              state: asset.state,
-              auth_mode: "public",
-              manifest_url: public_manifest_url(asset),
-              dash_manifest_url: nil,
-              fallback_mp4_url: "https://#{cdn_hostname}/#{guid}/play_720p.mp4",
-              poster_url:
-                asset.public_poster_url || "https://#{cdn_hostname}/#{guid}/thumbnail.jpg",
-              storyboard_url: nil,
-              tracks: serialize_tracks(asset, playback_token: nil),
-              renditions: asset.renditions,
-              duration_ms: asset.duration_ms,
-              width: asset.width,
-              height: asset.height,
-              has_audio: asset.has_audio,
-              expires_at: expires_at.iso8601,
-            }
-          )
-        end
-
-        signed_url = ->(file) { cdn_url(guid, file, expires_at:) }
-
-        {
-          token: asset.token,
-          state: asset.state,
-          auth_mode: "provider_jwt",
-          manifest_url: signed_url.call("playlist.m3u8"),
-          dash_manifest_url: nil,
-          fallback_mp4_url: signed_url.call("play_720p.mp4"),
-          poster_url:
-            asset.public_poster_url || signed_poster_url(asset, expires_in: expires_in) ||
-              signed_url.call("thumbnail.jpg"),
-          storyboard_url: nil,
-          tracks:
-            serialize_tracks(
-              asset,
-              playback_token: issue_playback_token(asset, guardian:, expires_in:),
-            ),
-          renditions: asset.renditions,
-          duration_ms: asset.duration_ms,
-          width: asset.width,
-          height: asset.height,
-          has_audio: asset.has_audio,
-          expires_at: expires_at.iso8601,
-        }
+        return nil if guid.blank? || cdn_hostname.blank?
+        cdn_url(guid, "play_720p.mp4")
       end
 
       def test_connection
@@ -334,10 +262,6 @@ module VideoPlatform
         credential_value("api_key").to_s
       end
 
-      def token_auth_key
-        credential_value("token_auth_key").to_s
-      end
-
       # The library signs the body of a webhook with its read-only API key.
       def verify_webhook_signature!(request)
         secret = credential_value("read_only_api_key")
@@ -357,23 +281,8 @@ module VideoPlatform
         raise Discourse::InvalidAccess.new("Invalid Bunny Stream webhook signature") if !valid
       end
 
-      # The token rides in the path rather than the query so that the segments a playlist
-      # names relative to itself are covered by it too.
-      def cdn_url(guid, file, expires_at: 1.hour.from_now)
-        return "https://#{cdn_hostname}/#{guid}/#{file}" if !signs_all_playback?
-
-        expires = expires_at.to_i
-        token_path = "/#{guid}/"
-        digest =
-          OpenSSL::HMAC.digest(
-            "SHA256",
-            token_auth_key,
-            "#{token_path}#{expires}token_path=#{token_path}",
-          )
-        token = "HS256-#{Base64.urlsafe_encode64(digest, padding: false)}"
-
-        "https://#{cdn_hostname}/bcdn_token=#{token}&expires=#{expires}" \
-          "&token_path=#{CGI.escape(token_path)}/#{guid}/#{file}"
+      def cdn_url(guid, file)
+        "https://#{cdn_hostname}/#{guid}/#{file}"
       end
 
       # A library can turn away requests that name no page they come from. A browser playing

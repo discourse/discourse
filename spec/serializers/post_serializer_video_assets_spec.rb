@@ -33,7 +33,7 @@ RSpec.describe PostSerializer do
     end
 
     it "leaves out a video kept for a post the reader does not see" do
-      asset.upload.update_columns(secure: true, access_control_post_id: private_message_post.id)
+      asset.upload.update_columns(access_control_post_id: private_message_post.id)
 
       expect(serialized_video_assets).to be_nil
       expect(

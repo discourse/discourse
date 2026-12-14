@@ -33,7 +33,6 @@ module VideoPlatform
         [
           { key: "account_id", type: "string", required: true },
           { key: "customer_subdomain", type: "string", required: true },
-          { key: "signing_key_id", type: "string", required: false },
           { key: "max_duration_seconds", type: "integer", default: 3600 },
         ]
       end
@@ -41,7 +40,6 @@ module VideoPlatform
       def self.credential_fields
         [
           { key: "api_token", required: true, secret: true },
-          { key: "signing_key_pem", required: false, secret: true },
           { key: "webhook_secret", required: false, secret: true },
         ]
       end
@@ -95,7 +93,7 @@ module VideoPlatform
 
         body = {
           url: source_url,
-          requireSignedURLs: asset.upload.secure?,
+          requireSignedURLs: false,
           meta: {
             discourse_video_token: asset.token,
             discourse_upload_id: asset.upload_id.to_s,
@@ -179,86 +177,13 @@ module VideoPlatform
             "default",
           )
         return nil if download&.dig("status") != "ready"
-        return download["url"] if !asset.secure?
-
-        token = issue_signed_playback_token(uid, expires_in: 1.hour.to_i, downloadable: true)
-        "https://#{customer_subdomain}/#{token}/downloads/default.mp4"
-      end
-
-      def protects_playback?
-        config_value("signing_key_id").present? && credential_value("signing_key_pem").present?
-      end
-
-      def sync_security(asset, secure:)
-        uid = asset.external_asset_id
-        return true if uid.blank?
-        resp =
-          api_request(
-            method: :post,
-            path: "/accounts/#{account_id}/stream/#{uid}",
-            body: { requireSignedURLs: secure }.to_json,
-          )
-        resp.is_a?(Net::HTTPSuccess)
+        download["url"]
       end
 
       def public_manifest_url(asset)
         uid = asset.external_playback_id || asset.external_asset_id
         return nil if uid.blank? || customer_subdomain.blank?
         "https://#{customer_subdomain}/#{uid}/manifest/video.m3u8"
-      end
-
-      def playback_descriptor(asset, guardian:, expires_in: DEFAULT_PLAYBACK_TTL)
-        expires_at = Time.zone.now + expires_in.seconds
-        uid = asset.external_playback_id || asset.external_asset_id
-
-        if !asset.secure?
-          return(
-            {
-              token: asset.token,
-              state: asset.state,
-              auth_mode: "public",
-              manifest_url: public_manifest_url(asset),
-              dash_manifest_url: "https://#{customer_subdomain}/#{uid}/manifest/video.mpd",
-              fallback_mp4_url: nil,
-              poster_url:
-                asset.public_poster_url ||
-                  "https://#{customer_subdomain}/#{uid}/thumbnails/thumbnail.jpg",
-              storyboard_url: nil,
-              tracks: serialize_tracks(asset, playback_token: nil),
-              renditions: asset.renditions,
-              duration_ms: asset.duration_ms,
-              width: asset.width,
-              height: asset.height,
-              has_audio: asset.has_audio,
-              expires_at: expires_at.iso8601,
-            }
-          )
-        end
-
-        signed_jwt = issue_signed_playback_token(uid, expires_in: expires_in)
-        {
-          token: asset.token,
-          state: asset.state,
-          auth_mode: "provider_jwt",
-          manifest_url: "https://#{customer_subdomain}/#{signed_jwt}/manifest/video.m3u8",
-          dash_manifest_url: "https://#{customer_subdomain}/#{signed_jwt}/manifest/video.mpd",
-          fallback_mp4_url: nil,
-          poster_url:
-            signed_poster_url(asset, expires_in: expires_in) ||
-              "https://#{customer_subdomain}/#{signed_jwt}/thumbnails/thumbnail.jpg",
-          storyboard_url: nil,
-          tracks:
-            serialize_tracks(
-              asset,
-              playback_token: issue_playback_token(asset, guardian:, expires_in:),
-            ),
-          renditions: asset.renditions,
-          duration_ms: asset.duration_ms,
-          width: asset.width,
-          height: asset.height,
-          has_audio: asset.has_audio,
-          expires_at: expires_at.iso8601,
-        }
       end
 
       def test_connection
@@ -321,12 +246,10 @@ module VideoPlatform
           SiteSetting.video_max_duration_seconds,
         ].min
 
-        metadata = [
+        [
           "name #{Base64.strict_encode64(upload.original_filename)}",
           "maxDurationSeconds #{Base64.strict_encode64(max_duration.to_s)}",
-        ]
-        metadata << "requiresignedurls" if upload.secure?
-        metadata.join(",")
+        ].join(",")
       end
 
       def parse_cf_response!(resp)
@@ -365,41 +288,10 @@ module VideoPlatform
         end
       end
 
-      def issue_signed_playback_token(uid, expires_in:, downloadable: false)
-        key_id = config_value("signing_key_id")
-        pem = credential_value("signing_key_pem")
-        if key_id.blank? || pem.blank?
-          raise Discourse::InvalidParameters.new(
-                  "Cloudflare Stream signing_key_id and signing_key_pem are required for secure uploads",
-                )
-        end
-
-        payload = {
-          sub: uid,
-          kid: key_id,
-          exp: Time.now.to_i + expires_in.to_i,
-          accessRules: [{ type: "any", action: "allow" }],
-        }
-        payload[:downloadable] = true if downloadable
-
-        VideoPlatform::HmacSigner.issue_rs256_jwt(
-          header: {
-            kid: key_id,
-          },
-          payload: payload,
-          # The API hands the key out base64-encoded.
-          private_key_pem: pem.include?("BEGIN") ? pem : Base64.decode64(pem),
-        )
-      end
-
       def apply_cf_video_payload!(asset, data)
         status_obj = data["status"] || {}
         state_str = status_obj["state"].to_s
         ready_to_stream = data["readyToStream"] == true || state_str == "ready"
-
-        if data.key?("requireSignedURLs") && data["requireSignedURLs"] != asset.secure?
-          Jobs.enqueue(:sync_video_asset_security, video_asset_id: asset.id)
-        end
 
         if ready_to_stream
           # A video whose length is not known yet is given a negative one.
@@ -423,7 +315,7 @@ module VideoPlatform
           )
           if asset.claim_completion!
             thumb_url = data["thumbnail"]
-            import_poster_from_url(asset, thumb_url) if thumb_url.present? && !asset.secure?
+            import_poster_from_url(asset, thumb_url) if thumb_url.present?
             asset.record_encode_usage!
             if provider.backup_to_store? && asset.source_backed_up_at.nil?
               Jobs.enqueue(:backup_video_source, video_asset_id: asset.id)

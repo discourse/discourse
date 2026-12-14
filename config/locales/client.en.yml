@@ -6169,7 +6169,6 @@ en:
       processing_video: "Processing video… %{progress}%"
       processing_original: "Playing the original while a streaming version is prepared… %{progress}%"
       processing_failed: "Video processing failed. Please try re-uploading the video."
-      playback_error: "Unable to start video playback."
       quality: "Video quality"
       quality_auto: "Auto"
       quality_level: "Level %{number}"
@@ -7257,9 +7256,6 @@ en:
                   basic: "Basic"
                   plus: "Plus"
                   premium: "Premium"
-              signing_key_id:
-                title: "Signing key ID"
-                description: "Needed to play videos from secure uploads."
               cors_origin:
                 title: "Upload origin"
                 description: "Leave blank to use the site's own address."
@@ -7287,18 +7283,10 @@ en:
                 title: "Token ID"
               token_secret:
                 title: "Token secret"
-              signing_private_key:
-                title: "Signing private key"
               api_token:
                 title: "API token"
-              signing_key_pem:
-                title: "Signing key"
-                description: "The key's PEM, as the API returned it or decoded."
               api_key:
                 title: "API key"
-              token_auth_key:
-                title: "URL token authentication key"
-                description: "The key of the library's pull zone, not the one for embedded players. Needed to play videos from secure uploads."
               read_only_api_key:
                 title: "Read-only API key"
                 description: "The library signs its webhooks with this key. Without it, they are turned away and the site asks for each video's progress instead."

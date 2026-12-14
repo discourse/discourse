@@ -12,7 +12,6 @@ class VideoAssetSerializer < ApplicationSerializer
              :frame_rate,
              :has_audio,
              :blurhash,
-             :secure,
              :renditions,
              :error_code,
              :source_pruned,
@@ -30,10 +29,6 @@ class VideoAssetSerializer < ApplicationSerializer
            root: false,
            embed: :objects,
            key: :tracks
-
-  def secure
-    object.signed_playback?
-  end
 
   def source_pruned
     object.source_pruned_at.present?
@@ -84,12 +79,12 @@ class VideoAssetSerializer < ApplicationSerializer
   end
 
   def shows_public_files?
-    return false if object.signed_playback? || !object.state_ready?
+    return false if !object.state_ready?
 
     !object.files_withheld_from_visitors? || scope&.authenticated?
   end
 
   def include_video_tracks?
-    !object.secure? && object.state_ready?
+    object.state_ready?
   end
 end

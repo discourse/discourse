@@ -68,16 +68,12 @@ Discourse::Application.routes.draw do
   get "secure-media-uploads/*path" => "uploads#_show_secure_deprecated", :format => false
   get "secure-uploads/*path" => "uploads#show_secure", :format => false
 
-  # Video media, manifest rewriting, tracks, and binary transcoder callbacks must live
-  # outside the format-constrained scope so media Content-Type / Accept headers
-  # (text/vtt, application/vnd.apple.mpegurl, video/iso.segment) are never rejected.
+  # Video tracks and binary transcoder callbacks must live outside the format-constrained
+  # scope so media Content-Type / Accept headers (text/vtt) are never rejected.
   get "videos/transcoder/jobs/:token/source" => "video_transcoder_callbacks#source",
       :format => false
   put "videos/transcoder/jobs/:token/upload/*path" => "video_transcoder_callbacks#upload_output",
       :format => false
-  get "videos/:token/manifest/*path" => "videos#manifest", :format => false
-  get "videos/:token/local-media/*path" => "videos#local_media", :format => false
-  get "videos/:token/storyboard/*path" => "videos#storyboard", :format => false
   get "videos/:token/tracks/:track_id" => "videos#track", :format => false
 
   get "svg-sprite/search/:keyword" => "svg_sprite#search",
@@ -1294,7 +1290,6 @@ Discourse::Application.routes.draw do
 
     # Video playback JSON endpoints
     get "videos/:token/status" => "videos#status", :format => :json
-    post "videos/:token/playback" => "videos#playback", :format => :json
     post "videos/:token/tracks" => "videos#create_track", :format => :json
 
     # used to download original images

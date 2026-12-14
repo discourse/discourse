@@ -171,10 +171,19 @@ module SiteSettings::Validations
     if new_val == "t" && !SiteSetting.Upload.enable_s3_uploads
       validate_error :secure_uploads_requirements
     end
+    if new_val == "t" && SiteSetting.video_platform_enabled?
+      validate_error :secure_uploads_video_platform_incompatible
+    end
   end
 
   def validate_enable_page_publishing(new_val)
     validate_error :page_publishing_requirements if new_val == "t" && SiteSetting.secure_uploads?
+  end
+
+  def validate_video_platform_enabled(new_val)
+    if new_val == "t" && SiteSetting.secure_uploads?
+      validate_error :video_platform_secure_uploads_incompatible
+    end
   end
 
   def validate_share_quote_buttons(new_val)

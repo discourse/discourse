@@ -167,7 +167,7 @@ async function uploadViaTus({
  */
 export async function performDirectVideoUpload(
   file,
-  { forPrivateMessage = false, onProgress, signal } = {}
+  { onProgress, signal } = {}
 ) {
   const probe = await probeLocalVideoMetadata(file);
   signal?.throwIfAborted();
@@ -177,7 +177,6 @@ export async function performDirectVideoUpload(
     data: {
       filename: file.name,
       filesize: file.size,
-      for_private_message: forPrivateMessage,
       width: probe.width,
       height: probe.height,
       duration_ms: probe.duration_ms,

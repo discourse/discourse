@@ -110,15 +110,16 @@ RSpec.describe VideoAsset do
   end
 
   describe "MessageBus security scoping" do
-    it "publishes publicly for public videos and scopes to allowed users for private PM videos" do
-      public_upload =
-        Fabricate(:video_upload, user: user, skip_video_conversion: true, secure: false)
+    it "publishes publicly for public videos with playback URLs when ready" do
+      public_upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
       public_asset =
         VideoAsset.create!(
           upload: public_upload,
           video_provider: provider,
-          state: :processing,
-          progress_percent: 45,
+          state: :ready,
+          progress_percent: 100,
+          storage_prefix: "uploads/default/videos/ab/abc123",
+          manifest_path: "master.m3u8",
         )
 
       messages =
@@ -127,57 +128,77 @@ RSpec.describe VideoAsset do
         end
       expect(messages.size).to eq(1)
       expect(messages.first.user_ids).to be_nil
-      expect(messages.first.data[:progress_percent]).to eq(45)
+      expect(messages.first.group_ids).to be_nil
+      expect(messages.first.data[:manifest_url]).to include(
+        "/uploads/default/videos/ab/abc123/master.m3u8",
+      )
+      expect(messages.first.data).not_to have_key(:secure)
+    end
 
-      enable_secure_uploads
-      other_user = Fabricate(:user)
-      pm_topic = Fabricate(:private_message_topic, user: user, recipient: other_user)
-      pm_post = Fabricate(:post, topic: pm_topic, user: user)
-      secure_upload =
+    it "scopes to trust_level_0 when login_required is enabled" do
+      SiteSetting.login_required = true
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :processing,
+          progress_percent: 45,
+        )
+
+      messages =
+        MessageBus.track_publish(asset.message_bus_channel) { asset.publish_status_update! }
+      expect(messages.size).to eq(1)
+      expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:trust_level_0])
+    end
+
+    it "scopes to staff for whispers and deleted posts" do
+      whisper_post = Fabricate(:whisper, user: user)
+      whisper_upload =
         Fabricate(
           :video_upload,
           user: user,
           skip_video_conversion: true,
-          secure: true,
-          access_control_post_id: pm_post.id,
+          access_control_post_id: whisper_post.id,
         )
-      secure_asset =
+      whisper_asset =
         VideoAsset.create!(
-          upload: secure_upload,
+          upload: whisper_upload,
           video_provider: provider,
-          state: :ready,
-          progress_percent: 100,
-          storage_prefix: "uploads/default/videos/cd/cde456",
-          manifest_path: "master.m3u8",
+          state: :processing,
+          progress_percent: 50,
         )
 
-      sec_messages =
-        MessageBus.track_publish(secure_asset.message_bus_channel) do
-          secure_asset.publish_status_update!
+      messages =
+        MessageBus.track_publish(whisper_asset.message_bus_channel) do
+          whisper_asset.publish_status_update!
         end
-      expect(sec_messages.size).to eq(1)
-      expect(sec_messages.first.user_ids).to include(user.id, other_user.id)
-      expect(sec_messages.first.data[:manifest_url]).to be_nil
-    end
-  end
+      expect(messages.size).to eq(1)
+      expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:staff])
 
-  describe "#sync_security!" do
-    it "has the provider follow a change of who may see the upload" do
-      asset = Fabricate(:direct_video_asset)
+      deleted_post = Fabricate(:post, user: user)
+      deleted_post.trash!
+      deleted_upload =
+        Fabricate(
+          :video_upload,
+          user: user,
+          skip_video_conversion: true,
+          access_control_post_id: deleted_post.id,
+        )
+      deleted_asset =
+        VideoAsset.create!(
+          upload: deleted_upload,
+          video_provider: provider,
+          state: :processing,
+          progress_percent: 50,
+        )
 
-      asset.upload.update_secure_status(override: true)
-
-      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
-    end
-
-    it "makes the tracks uploaded for the video as private as the video" do
-      asset = Fabricate(:direct_video_asset)
-      captions = Fabricate(:upload)
-      asset.video_tracks.create!(language: "en", label: "English", upload: captions)
-
-      asset.upload.update_secure_status(override: true)
-
-      expect(captions.reload.secure).to eq(true)
+      deleted_messages =
+        MessageBus.track_publish(deleted_asset.message_bus_channel) do
+          deleted_asset.publish_status_update!
+        end
+      expect(deleted_messages.size).to eq(1)
+      expect(deleted_messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:staff])
     end
   end
 
@@ -246,30 +267,6 @@ RSpec.describe VideoAsset do
       post_upload_ids = UploadReference.where(target: post).pluck(:upload_id)
       expect(post_upload_ids).to contain_exactly(video_upload.id, other_image.id, poster_upload.id)
       expect(post.topic.reload.image_upload_id).to eq(poster_upload.id)
-    end
-
-    it "has the poster's readers checked against the post the video is kept for" do
-      post = Fabricate(:private_message_post, user: user)
-      video_upload =
-        Fabricate(
-          :video_upload,
-          user: user,
-          skip_video_conversion: true,
-          access_control_post_id: post.id,
-        )
-      poster_upload = Fabricate(:image_upload, user: user)
-      UploadReference.ensure_exist!(upload_ids: [video_upload.id], target: post)
-      asset =
-        VideoAsset.create!(
-          upload: video_upload,
-          video_provider: provider,
-          poster_upload: poster_upload,
-          state: :ready,
-        )
-
-      asset.link_poster_to_references!
-
-      expect(poster_upload.reload.access_control_post_id).to eq(post.id)
     end
   end
 

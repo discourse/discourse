@@ -32,16 +32,6 @@ class VideoAsset < ActiveRecord::Base
             .where.not(manifest_path: [nil, ""])
         end
 
-  def secure?
-    SiteSetting.secure_uploads? && upload&.secure?
-  end
-
-  # Whether the URLs a video plays from have to be asked for, as they are signed and expire.
-  def signed_playback?
-    secure? ||
-      (video_provider.storage_mode_provider_managed? && adapter_instance.signs_all_playback?)
-  end
-
   # A video its provider ingested has no file here, and a pruned one no longer has it.
   def original_playable?
     upload&.url.present? && source_pruned_at.nil?
@@ -83,7 +73,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_manifest_url
-    return nil if signed_playback? || !state_ready?
+    return nil if !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_manifest_url(self)
     else
@@ -93,7 +83,6 @@ class VideoAsset < ActiveRecord::Base
 
   def public_poster_url
     return nil if poster_upload.blank?
-    return nil if secure?
     if Discourse.store.external?
       UrlHelper.cook_url(poster_upload.url, secure: false)
     else
@@ -102,7 +91,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_storyboard_url
-    return nil if signed_playback? || !state_ready?
+    return nil if !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_storyboard_url(self)
     else
@@ -111,7 +100,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_fallback_mp4_url
-    return nil if signed_playback? || !state_ready?
+    return nil if !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_fallback_mp4_url(self)
     else
@@ -136,11 +125,10 @@ class VideoAsset < ActiveRecord::Base
       height: height,
       duration_ms: duration_ms,
       blurhash: blurhash,
-      secure: signed_playback?,
       error_code: error_code,
     }
 
-    if state_ready? && !signed_playback?
+    if state_ready?
       payload[:manifest_url] = public_manifest_url
       payload[:poster_url] = public_poster_url
       payload[:storyboard_url] = public_storyboard_url
@@ -154,13 +142,6 @@ class VideoAsset < ActiveRecord::Base
 
   def link_poster_to_references!
     return if poster_upload_id.blank? || upload.blank?
-
-    # Readers of a secure upload are checked against the post it is kept for.
-    if upload.access_control_post_id.present?
-      Upload.where(id: poster_upload_id, access_control_post_id: nil).update_all(
-        access_control_post_id: upload.access_control_post_id,
-      )
-    end
 
     now = Time.zone.now
     UploadReference.insert_all(
@@ -229,17 +210,6 @@ class VideoAsset < ActiveRecord::Base
     video_provider.video_credit_allocation&.record_usage!(seconds)
   end
 
-  # The poster and the uploaded tracks are uploads of their own that no post refers to, so
-  # they only follow the video's upload from here.
-  def sync_security!(mark_secure)
-    [poster_upload, *video_tracks.includes(:upload).map(&:upload)].compact.each do |dependent|
-      next if dependent.secure? == mark_secure
-      dependent.update_secure_status(source: "sync_with_video_asset", override: mark_secure)
-    end
-
-    Jobs.enqueue(:sync_video_asset_security, video_asset_id: id)
-  end
-
   private
 
   def ensure_token
@@ -275,28 +245,14 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def message_bus_targets
-    if !secure?
-      return [{ group_ids: [Group::AUTO_GROUPS[:trust_level_0]] }] if files_withheld_from_visitors?
-      return [{}]
-    end
+    post = upload&.access_control_post
+    return [{ group_ids: [Group::AUTO_GROUPS[:staff]] }] if post&.whisper? || post&.trashed?
 
-    if upload&.access_control_post.present?
-      post = upload.access_control_post
-      topic = post.topic
-      if topic&.private_message?
-        targets = []
-        user_ids = topic.topic_allowed_users.pluck(:user_id).uniq
-        group_ids = topic.topic_allowed_groups.pluck(:group_id).uniq
-        targets << { user_ids: user_ids } if user_ids.present?
-        targets << { group_ids: group_ids } if group_ids.present?
-        return targets
-      elsif topic&.category&.read_restricted?
-        group_ids = (topic.category.secure_group_ids + [Group::AUTO_GROUPS[:admins]]).uniq
-        return group_ids.present? ? [{ group_ids: group_ids }] : []
-      end
+    if SiteSetting.login_required? || files_withheld_from_visitors?
+      [{ group_ids: [Group::AUTO_GROUPS[:trust_level_0]] }]
+    else
+      [{}]
     end
-
-    upload&.user_id.present? ? [{ user_ids: [upload.user_id] }] : []
   end
 end
 

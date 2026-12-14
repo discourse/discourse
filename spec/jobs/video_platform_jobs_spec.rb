@@ -9,74 +9,6 @@ RSpec.describe VideoPlatform do
     SiteSetting.video_platform_enabled = true
   end
 
-  describe Jobs::SyncVideoAssetSecurity do
-    subject(:execute) { described_class.new.execute(video_asset_id: asset.id) }
-
-    fab!(:asset) do
-      SiteSetting.authorized_extensions = "mp4"
-      provider =
-        Fabricate(
-          :video_provider,
-          adapter: "cloudflare_stream",
-          config: {
-            "account_id" => "acct_123",
-          },
-          credentials: {
-            api_token: "cf_tok_123",
-          },
-        )
-      Fabricate(
-        :direct_video_asset,
-        video_provider: provider,
-        state: :ready,
-        external_asset_id: "cf_uid_1",
-      )
-    end
-
-    let(:provider_status) { 200 }
-    let!(:update_video) do
-      stub_request(
-        :post,
-        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_1",
-      ).with(body: { requireSignedURLs: true }.to_json).to_return(
-        status: provider_status,
-        body: { success: true }.to_json,
-      )
-    end
-
-    before do
-      enable_secure_uploads
-      asset.upload.update!(secure: true)
-    end
-
-    it "has the provider restrict playback of a secure video" do
-      execute
-
-      expect(update_video).to have_been_requested
-    end
-
-    context "when the provider does not take the change" do
-      let(:provider_status) { 500 }
-
-      it "fails, so that it is tried again" do
-        expect { execute }.to raise_error(described_class::SyncFailed)
-      end
-    end
-  end
-
-  describe Jobs::SyncAccessControlForUploads do
-    fab!(:asset) do
-      SiteSetting.authorized_extensions = "mp4"
-      Fabricate(:direct_video_asset)
-    end
-
-    it "has the provider of a video among the uploads follow the change" do
-      described_class.new.execute(upload_ids: [asset.upload_id])
-
-      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
-    end
-  end
-
   describe Jobs::DeleteVideoAssetStorage do
     subject(:execute) do
       described_class.new.execute(video_provider_id: provider.id, external_asset_id: "mux_asset_1")
@@ -167,9 +99,6 @@ RSpec.describe VideoPlatform do
           "video_provider_id" => target.id,
           "storage_prefix" => "uploads/default/videos/aa/new111",
         )
-        expect(Jobs::SyncVideoAssetSecurity.jobs.last["args"].first).to include(
-          "video_asset_id" => asset.id,
-        )
       end
     end
   end
@@ -231,27 +160,6 @@ RSpec.describe VideoPlatform do
 
         expect(asset.reload.source_backed_up_at).to be_present
         expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
-      end
-
-      it "stores it as a secure file when the upload became secure while it was fetched" do
-        setup_s3
-        stub_s3_store
-        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return do
-          asset.upload.update_columns(secure: true)
-          { status: 200, body: "original video bytes" }
-        end
-
-        execute
-
-        access_given =
-          Discourse
-            .store
-            .s3_helper
-            .s3_client
-            .api_requests
-            .select { |request| %i[put_object put_object_acl].include?(request[:operation_name]) }
-            .map { |request| request[:params][:acl] }
-        expect(access_given).to be_present.and all(eq("private"))
       end
     end
 
@@ -358,7 +266,6 @@ RSpec.describe VideoPlatform do
             },
             credentials: {
               api_key: "bunny_api",
-              token_auth_key: "bunny_tok",
             },
           )
         Fabricate(
@@ -370,7 +277,7 @@ RSpec.describe VideoPlatform do
       end
 
       it "names the site when it downloads the original" do
-        stub_request(:get, %r{\Ahttps://vz-abc\.b-cdn\.net/.+/bunny-guid-1/original\z}).with(
+        stub_request(:get, "https://vz-abc.b-cdn.net/bunny-guid-1/original").with(
           headers: {
             "Referer" => "#{Discourse.base_url}/",
           },
@@ -442,20 +349,6 @@ RSpec.describe VideoPlatform do
   end
 
   describe Jobs::ProcessVideoAsset do
-    it "sends nothing of a secure video to a provider that cannot restrict its playback" do
-      enable_secure_uploads
-      upload = Fabricate(:video_upload, user:, secure: true, skip_video_conversion: true)
-      asset = Fabricate(:video_asset, upload:, video_provider: Fabricate(:direct_video_provider))
-
-      described_class.new.execute(video_asset_id: asset.id)
-
-      expect(asset.reload).to have_attributes(
-        state: "failed",
-        error_code: "secure_playback_not_configured",
-        external_asset_id: nil,
-      )
-    end
-
     context "when the video's file is not in the store yet" do
       subject(:execute) { described_class.new.execute(video_asset_id: asset.id, retry_count:) }
 
@@ -591,31 +484,6 @@ RSpec.describe VideoPlatform do
   end
 
   describe Jobs::MigrateVideoProvider do
-    it "leaves a secure video with its provider when the target cannot restrict its playback" do
-      enable_secure_uploads
-      source = VideoProvider.create!(name: "Old", adapter: "remote_transcoder")
-      upload = Fabricate(:video_upload, user:, secure: true, skip_video_conversion: true)
-      asset =
-        VideoAsset.create!(
-          upload:,
-          video_provider: source,
-          state: :ready,
-          storage_prefix: "videos/aa/aaa111",
-          manifest_path: "master.m3u8",
-        )
-
-      described_class.new.execute(
-        source_provider_id: source.id,
-        target_provider_id: Fabricate(:direct_video_provider).id,
-      )
-
-      expect(asset.reload).to have_attributes(
-        video_provider_id: source.id,
-        state: "ready",
-        manifest_path: "master.m3u8",
-      )
-    end
-
     it "reassigns assets to target provider and enqueues reprocessing + delayed old cleanup" do
       p1 = VideoProvider.create!(name: "Old", adapter: "remote_transcoder")
       p2 = VideoProvider.create!(name: "New", adapter: "mux")

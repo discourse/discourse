@@ -361,7 +361,7 @@ class SiteSerializer < ApplicationSerializer
   def video_platform
     provider = VideoProvider.active_for_ingest
     {
-      enabled: SiteSetting.video_platform_enabled?,
+      enabled: SiteSetting.video_platform_enabled? && !SiteSetting.secure_uploads?,
       direct_upload_enabled: provider&.storage_mode_provider_managed? || false,
       default_provider_storage_mode: provider&.storage_mode,
       max_duration_seconds: SiteSetting.video_max_duration_seconds,

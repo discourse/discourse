@@ -246,9 +246,7 @@ expectTypeOf(videoAsset.manifest_url).toEqualTypeOf<
 >();
 expectTypeOf(videoAsset.poster_url).toEqualTypeOf<string | null>();
 expectTypeOf(videoAsset.original_playable).toEqualTypeOf<boolean>();
-expectTypeOf(videoAsset.tracks?.[0]?.url).toEqualTypeOf<
-  string | null | undefined
->();
+expectTypeOf(videoAsset.tracks?.[0]?.url).toEqualTypeOf<string | undefined>();
 
 /* Client-only state. */
 

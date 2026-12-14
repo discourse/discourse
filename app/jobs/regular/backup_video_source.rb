@@ -44,8 +44,6 @@ module Jobs
         filesize: bytes_written,
         extension: upload.extension.presence || "mp4",
       )
-      # A change of the upload's security passes over an upload that has no file yet.
-      Discourse.store.update_upload_access_control(upload.reload) if Discourse.store.external?
       asset.update!(source_backed_up_at: Time.zone.now)
 
       VideoUsageEvent.create!(

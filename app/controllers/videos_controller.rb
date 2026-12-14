@@ -3,10 +3,6 @@
 require "digest/sha1"
 
 class VideosController < ApplicationController
-  include SecureUploadEndpointHelpers
-
-  STORYBOARD_SPRITE_EXTENSIONS = %w[.jpg .jpeg .webp .png]
-
   requires_login only: %i[
                    create_direct_upload
                    open_resumable_upload
@@ -14,12 +10,7 @@ class VideosController < ApplicationController
                    cancel_direct_upload
                    create_track
                  ]
-  skip_before_action :preload_json,
-                     :check_xhr,
-                     :redirect_to_login_if_required,
-                     :redirect_to_profile_if_required,
-                     only: %i[manifest local_media storyboard track]
-  skip_before_action :verify_authenticity_token, only: %i[manifest local_media storyboard track]
+  skip_before_action :preload_json, :check_xhr, :redirect_to_profile_if_required, only: :track
   # The browser's resumable-upload client makes this request itself, with no sign that a
   # script sent it.
   skip_before_action :check_xhr, only: :open_resumable_upload
@@ -47,7 +38,6 @@ class VideosController < ApplicationController
     filesize = params.require(:filesize).to_i
     raise Discourse::InvalidParameters.new(:filesize) if filesize <= 0
     duration_ms = params[:duration_ms].presence&.to_i
-    for_private_message = ActiveModel::Type::Boolean.new.cast(params[:for_private_message])
 
     unless FileHelper.is_supported_video?(filename)
       return(
@@ -80,17 +70,7 @@ class VideosController < ApplicationController
         extension: ext,
         url: "",
         skip_video_conversion: true,
-        for_private_message: for_private_message,
       )
-    upload.secure = UploadSecurity.new(upload, creating: true, type: "composer").should_be_secure?
-    if upload.secure? && !provider.adapter_instance.protects_playback?
-      return(
-        render_json_error(
-          I18n.t("video_platform.errors.secure_playback_not_configured"),
-          status: 422,
-        )
-      )
-    end
     return render_json_error(upload, status: 422) if !upload.save
 
     asset =
@@ -195,127 +175,21 @@ class VideosController < ApplicationController
     render json: VideoAssetSerializer.new(asset, scope: guardian, root: false).as_json
   end
 
-  def playback
-    asset =
-      VideoAsset.includes(:upload, :poster_upload, :video_provider, :video_tracks).find_by!(
-        token: params[:token],
-      )
-    check_video_access!(asset)
-
-    unless asset.state_ready?
-      return(
-        render json: {
-                 token: asset.token,
-                 state: asset.state,
-                 progress_percent: asset.progress_percent,
-                 error_code: asset.error_code,
-               },
-               status: :conflict
-      )
-    end
-
-    descriptor = asset.adapter_instance.playback_descriptor(asset, guardian: guardian)
-    render json: descriptor
-  end
-
-  # Mode C dynamic HLS manifest rewriter for secure S3 & LocalStore deployments
-  def manifest
-    asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    playback_token = authorize_media_request!(asset)
-
-    rel_path = sanitize_media_path(params[:path])
-    raise Discourse::NotFound if rel_path.blank? || !rel_path.end_with?(".m3u8")
-
-    full_path = asset.storage_object_path(rel_path)
-    playlist = asset.adapter_instance.read_storage_object(full_path)
-    raise Discourse::NotFound if playlist.blank?
-
-    adapter = asset.adapter_instance
-    rewritten =
-      VideoPlatform::HlsManifestRewriter.rewrite(
-        playlist,
-        current_playlist_rel_path: rel_path,
-      ) do |resolved_rel, is_playlist|
-        if is_playlist
-          url = "#{Discourse.base_url}/videos/#{asset.token}/manifest/#{resolved_rel}"
-          playback_token.present? ? "#{url}?pt=#{CGI.escape(playback_token)}" : url
-        else
-          adapter.signed_asset_file_url(
-            asset,
-            resolved_rel,
-            expires_in: 1.hour.to_i,
-            playback_token: playback_token.to_s,
-          )
-        end
-      end
-
-    response.headers["Cache-Control"] = "private, no-store"
-    render plain: rewritten, content_type: "application/vnd.apple.mpegurl"
-  end
-
-  # Serves local-disk video segments/assets securely (for self-hosters without S3)
-  def local_media
-    raise Discourse::NotFound if Discourse.store.external?
-
-    asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    authorize_media_request!(asset)
-
-    rel_path = sanitize_media_path(params[:path])
-    raise Discourse::NotFound if rel_path.blank?
-
-    full_path = asset.storage_object_path(rel_path)
-    local_path = asset.adapter_instance.safe_local_storage_path(full_path)
-    raise Discourse::NotFound if local_path.blank? || !File.file?(local_path)
-
-    response.headers["Cache-Control"] = (
-      if asset.secure?
-        "private, max-age=300"
-      else
-        "public, max-age=31536000, immutable"
-      end
-    )
-    send_file(local_path, type: content_type_for_media(rel_path), disposition: "inline")
-  end
-
-  # A storyboard's index names its sprites by relative address, and a private store only
-  # answers to an address signed for one file. So the index is served from here, where its
-  # sprites are looked for next, and each of them is sent on to an address of its own.
-  def storyboard
-    asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    playback_token = authorize_media_request!(asset)
-
-    rel_path = sanitize_media_path(params[:path])
-    raise Discourse::NotFound if rel_path.blank?
-
-    if rel_path == asset.storyboard_vtt_path
-      index = asset.adapter_instance.read_storage_object(asset.storage_object_path(rel_path))
-      raise Discourse::NotFound if index.blank?
-
-      response.headers["Cache-Control"] = "private, no-store"
-      render plain: index, content_type: "text/vtt; charset=utf-8"
-    elsif STORYBOARD_SPRITE_EXTENSIONS.include?(File.extname(rel_path).downcase)
-      response.headers["Cache-Control"] = "private, max-age=300"
-      redirect_to asset.adapter_instance.signed_asset_file_url(
-                    asset,
-                    rel_path,
-                    expires_in: 1.hour.to_i,
-                    playback_token: playback_token.to_s,
-                  ),
-                  allow_other_host: true
-    else
-      raise Discourse::NotFound
-    end
-  end
-
   def track
     asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    authorize_media_request!(asset)
+    check_video_access!(asset)
 
     video_track = asset.video_tracks.find(params[:track_id])
     vtt_content = video_track.content
     raise Discourse::NotFound if vtt_content.blank?
 
-    response.headers["Cache-Control"] = asset.secure? ? "private, no-store" : "public, max-age=3600"
+    response.headers["Cache-Control"] = (
+      if SiteSetting.login_required? || SiteSetting.prevent_anons_from_downloading_files
+        "private, no-store"
+      else
+        "public, max-age=3600"
+      end
+    )
     render plain: vtt_content, content_type: "text/vtt; charset=utf-8"
   end
 
@@ -358,7 +232,6 @@ class VideosController < ApplicationController
       UploadCreator.new(
         tempfile,
         "#{asset.token}_#{language}.vtt",
-        for_private_message: asset.upload.secure?,
         skip_validations: true,
       ).create_for(current_user.id)
 
@@ -384,8 +257,6 @@ class VideosController < ApplicationController
     if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
       raise Discourse::InvalidAccess
     end
-
-    check_secure_upload_permission(upload) if asset.secure?
   end
 
   # Staff may caption a video of another user, but only one they may watch.
@@ -394,55 +265,5 @@ class VideosController < ApplicationController
     raise Discourse::InvalidAccess if !guardian.is_staff?
 
     check_video_access!(asset)
-  end
-
-  def authorize_media_request!(asset)
-    pt = params[:pt].to_s
-    if pt.present?
-      decoded =
-        VideoPlatform::HmacSigner.verify_token(
-          pt,
-          secret: VideoPlatform::HmacSigner.playback_session_secret,
-        )
-      if decoded && decoded["scope"] == "playback" && decoded["asset_token"] == asset.token
-        return pt
-      end
-      raise Discourse::InvalidAccess
-    end
-
-    check_video_access!(asset)
-    nil
-  end
-
-  def sanitize_media_path(raw)
-    return nil if raw.blank?
-    parts = raw.to_s.split("/")
-    if parts.empty? || parts.any? { |p| p.blank? || p == "." || p == ".." || p.include?("\\") }
-      return nil
-    end
-    parts.join("/")
-  end
-
-  def content_type_for_media(path)
-    case File.extname(path).downcase
-    when ".m3u8"
-      "application/vnd.apple.mpegurl"
-    when ".mpd"
-      "application/dash+xml"
-    when ".m4s"
-      "video/iso.segment"
-    when ".mp4"
-      "video/mp4"
-    when ".vtt"
-      "text/vtt; charset=utf-8"
-    when ".jpg", ".jpeg"
-      "image/jpeg"
-    when ".webp"
-      "image/webp"
-    when ".png"
-      "image/png"
-    else
-      "application/octet-stream"
-    end
   end
 end

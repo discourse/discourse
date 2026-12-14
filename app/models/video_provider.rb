@@ -37,7 +37,7 @@ class VideoProvider < ActiveRecord::Base
   end
 
   def self.active_for_ingest
-    return nil if !SiteSetting.video_platform_enabled?
+    return nil if !SiteSetting.video_platform_enabled? || SiteSetting.secure_uploads?
     default_provider
   end
 

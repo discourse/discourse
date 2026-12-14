@@ -489,12 +489,9 @@ class Upload < ActiveRecord::Base
     secure_status_did_change = secure? != mark_secure
     update(secure_params(mark_secure, reason, source))
 
-    if secure_status_did_change
-      if Discourse.store.external?
-        Discourse.store.update_upload_access_control(self)
-        sync_optimized_videos_secure_status(mark_secure)
-      end
-      video_asset&.sync_security!(mark_secure)
+    if secure_status_did_change && Discourse.store.external?
+      Discourse.store.update_upload_access_control(self)
+      sync_optimized_videos_secure_status(mark_secure)
     end
 
     secure_status_did_change

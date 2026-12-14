@@ -2905,18 +2905,6 @@ files:
     default: false
     client: true
     area: "video"
-  video_cdn_auth_mode:
-    type: enum
-    default: "none"
-    choices:
-      - "none"
-      - "hmac_query"
-    area: "video"
-  video_cdn_auth_secret:
-    default: ""
-    secret: true
-    hidden: true
-    area: "video"
   video_conversion_enabled:
     default: false
     validator: "VideoConversionEnabledValidator"

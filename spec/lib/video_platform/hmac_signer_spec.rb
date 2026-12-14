@@ -1,43 +1,6 @@
 # frozen_string_literal: true
 
 RSpec.describe VideoPlatform::HmacSigner do
-  describe ".issue_rs256_jwt" do
-    subject(:jwt) { described_class.issue_rs256_jwt(payload: { sub: "video_1" }, private_key_pem:) }
-
-    let(:key) { OpenSSL::PKey::RSA.new(2048) }
-    let(:private_key_pem) { key.to_pem }
-
-    def signed_by_key?(jwt)
-      signing_input, _, signature = jwt.rpartition(".")
-      key.public_key.verify(
-        OpenSSL::Digest.new("SHA256"),
-        Base64.urlsafe_decode64(signature),
-        signing_input,
-      )
-    end
-
-    it "signs with the key" do
-      expect(signed_by_key?(jwt)).to eq(true)
-      expect(JSON.parse(Base64.urlsafe_decode64(jwt.split(".")[1]))).to eq("sub" => "video_1")
-    end
-
-    context "when the key lost its line breaks in a field of one line" do
-      let(:private_key_pem) { key.to_pem.gsub("\n", " ") }
-
-      it "signs with the key" do
-        expect(signed_by_key?(jwt)).to eq(true)
-      end
-    end
-
-    context "when the key lost its line breaks and the spaces between them" do
-      let(:private_key_pem) { key.to_pem.delete("\n") }
-
-      it "signs with the key" do
-        expect(signed_by_key?(jwt)).to eq(true)
-      end
-    end
-  end
-
   describe ".verify_request?" do
     let(:timestamp) { Time.now.to_i }
     let(:signature) { described_class.sign_request(secret: "s3cret", timestamp:, payload: "body") }
@@ -68,9 +31,17 @@ RSpec.describe VideoPlatform::HmacSigner do
   describe ".verify_token" do
     it "gives back the payload of a token until it expires" do
       token =
-        described_class.issue_token(payload: { scope: "playback" }, secret: "s", expires_in: 60)
+        described_class.issue_token(
+          payload: {
+            scope: "transcoder_callback",
+          },
+          secret: "s",
+          expires_in: 60,
+        )
 
-      expect(described_class.verify_token(token, secret: "s")).to include("scope" => "playback")
+      expect(described_class.verify_token(token, secret: "s")).to include(
+        "scope" => "transcoder_callback",
+      )
       expect(described_class.verify_token(token, secret: "other")).to be_nil
 
       freeze_time(61.seconds.from_now)

@@ -10,7 +10,7 @@ RSpec.describe VideosController do
     SiteSetting.video_platform_enabled = true
   end
 
-  describe "remote transcoder callback flow + Mode C secure playback" do
+  describe "remote transcoder callback flow" do
     let!(:provider) do
       VideoProvider.create!(
         name: "Local Remote Worker",
@@ -25,21 +25,13 @@ RSpec.describe VideosController do
       )
     end
 
-    it "completes presign -> local upload -> progress -> complete -> zero-rebake post serialization + Mode C playback" do
-      SiteSetting.stubs(:secure_uploads?).returns(true)
-      pm_topic = Fabricate(:private_message_topic, user: user)
-      pm_post = Fabricate(:post, topic: pm_topic, user: user)
+    it "completes presign -> local upload -> progress -> complete -> zero-rebake post serialization" do
+      topic = Fabricate(:topic, user: user)
+      post_record = Fabricate(:post, topic: topic, user: user)
 
-      upload =
-        Fabricate(
-          :video_upload,
-          user: user,
-          skip_video_conversion: true,
-          secure: true,
-          access_control_post_id: pm_post.id,
-        )
-      UploadReference.ensure_exist!(upload_ids: [upload.id], target: pm_post)
-      pm_post.update_columns(cooked: "<div class=\"video-placeholder-container\"></div>")
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      UploadReference.ensure_exist!(upload_ids: [upload.id], target: post_record)
+      post_record.update_columns(cooked: "<div class=\"video-placeholder-container\"></div>")
 
       asset =
         VideoAsset.create!(
@@ -116,6 +108,7 @@ RSpec.describe VideosController do
       post "/videos/transcoder/jobs/#{asset.token}/complete.json",
            params: {
              manifest_path: "master.m3u8",
+             storyboard_vtt_path: "storyboard.vtt",
              renditions: [{ height: 720, width: 1280, bitrate: 2_000_000, codec: "h264" }],
              total_output_bytes: 1_234_567,
            },
@@ -123,55 +116,22 @@ RSpec.describe VideosController do
       expect(response.status).to eq(200)
       expect(asset.reload.state).to eq("ready")
 
-      # 6. Zero-rebake TopicView preloading + PostSerializer omits secure manifest_url
-      topic_view = TopicView.new(pm_topic.id, user)
+      # 6. Zero-rebake TopicView preloading + PostSerializer includes public URLs
+      topic_view = TopicView.new(topic.id, user)
       serialized_post =
         PostSerializer
-          .new(pm_post, scope: Guardian.new(user), root: false)
+          .new(post_record, scope: Guardian.new(user), root: false)
           .tap { |s| s.topic_view = topic_view }
           .as_json
       expect(serialized_post[:video_assets].size).to eq(1)
       expect(serialized_post[:video_assets].first[:token]).to eq(asset.token)
-      expect(serialized_post[:video_assets].first[:secure]).to eq(true)
-      expect(serialized_post[:video_assets].first[:manifest_url]).to be_nil
-
-      # 7. Unauthorized user blocked from playback
-      sign_in(other_user)
-      post "/videos/#{asset.token}/playback.json"
-      expect(response.status).to eq(403)
-
-      # 8. Authorized user gets Mode C manifest_rewriter URL and can fetch rewritten manifests + segments
-      sign_in(user)
-      post "/videos/#{asset.token}/playback.json"
-      expect(response.status).to eq(200)
-      body = response.parsed_body
-      expect(body["auth_mode"]).to eq("manifest_rewriter")
-      expect(body["manifest_url"]).to include("/videos/#{asset.token}/manifest/master.m3u8?pt=")
-
-      # Fetch master manifest (rewrites 720p/index.m3u8 with ?pt= token)
-      master_uri = URI.parse(body["manifest_url"])
-      get "#{master_uri.path}?#{master_uri.query}",
-          headers: {
-            "ACCEPT" => "application/vnd.apple.mpegurl, */*;q=0.8",
-          }
-      expect(response.status).to eq(200)
-      expect(response.content_type).to include("application/vnd.apple.mpegurl")
-      expect(response.body).to include("/videos/#{asset.token}/manifest/720p/index.m3u8?pt=")
-
-      # Fetch variant manifest (rewrites seg_0001.m4s to local-media with ?pt= token)
-      variant_line = response.body.lines.find { |l| l.include?("720p/index.m3u8") }.strip
-      variant_uri = URI.parse(variant_line)
-      get "#{variant_uri.path}?#{variant_uri.query}"
-      expect(response.status).to eq(200)
-      expect(response.body).to include("/videos/#{asset.token}/local-media/720p/seg_0001.m4s?pt=")
-
-      # Fetch media segment using signed playback token without session cookies
-      seg_line = response.body.lines.find { |l| l.include?("seg_0001.m4s") }.strip
-      seg_uri = URI.parse(seg_line)
-      sign_out
-      get "#{seg_uri.path}?#{seg_uri.query}"
-      expect(response.status).to eq(200)
-      expect(response.body).to eq("FAKE_M4S_BYTES")
+      expect(serialized_post[:video_assets].first).not_to have_key(:secure)
+      expect(serialized_post[:video_assets].first[:manifest_url]).to include(
+        "/#{asset.storage_prefix}/master.m3u8",
+      )
+      expect(serialized_post[:video_assets].first[:storyboard_url]).to include(
+        "/#{asset.storage_prefix}/storyboard.vtt",
+      )
     ensure
       if asset&.storage_prefix.present?
         provider.adapter_instance.delete_storage_prefix(asset.storage_prefix)
@@ -199,25 +159,6 @@ RSpec.describe VideosController do
       expect(response.parsed_body["abort"]).to eq(true)
       expect(asset.reload.state).to eq("failed")
       expect(asset.error_code).to eq("duration_exceeded")
-    end
-
-    it "has the files of a finished encode on S3 checked against the upload's security" do
-      setup_s3
-      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
-      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :processing)
-      cb_token = provider.adapter_instance.issue_callback_token(asset)
-
-      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
-           params: {
-             manifest_path: "master.m3u8",
-           },
-           headers: {
-             "Authorization" => "Bearer #{cb_token}",
-           }
-
-      expect(response.status).to eq(200)
-      expect(asset.reload).to be_state_ready
-      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
     end
 
     it "keeps a ready asset ready when a late failure is reported" do
@@ -346,53 +287,21 @@ RSpec.describe VideosController do
       )
     end
 
-    context "when the site uses secure uploads" do
-      let!(:create_upload) do
-        stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
-          status: 201,
-          body: { data: { id: "mux_up_9", url: "https://storage.googleapis.com/mux-9" } }.to_json,
-        )
-      end
-
+    context "when secure_uploads is enabled" do
       before do
-        enable_secure_uploads
+        SiteSetting.stubs(:secure_uploads?).returns(true)
         sign_in(user)
       end
 
-      it "has the provider restrict playback of a video sent from the composer" do
-        mux_provider.update!(
-          config: {
-            "signing_key_id" => "kid_1",
-          },
-          credentials: mux_provider.credentials.merge("signing_private_key" => "key"),
-        )
-
-        post "/videos/direct-uploads.json",
-             params: {
-               filename: "demo.mov",
-               filesize: 1024,
-               for_private_message: true,
-             }
-
-        expect(response.status).to eq(200)
-        expect(Upload.find(response.parsed_body["upload_id"])).to be_secure
-        expect(
-          create_upload.with do |request|
-            JSON.parse(request.body).dig("new_asset_settings", "playback_policies") == ["signed"]
-          end,
-        ).to have_been_requested
-      end
-
-      it "refuses a video the provider could not restrict playback of" do
+      it "refuses direct uploads" do
         expect {
           post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 1024 }
         }.not_to change { Upload.count }
 
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to contain_exactly(
-          I18n.t("video_platform.errors.secure_playback_not_configured"),
+          I18n.t("video_platform.errors.direct_upload_not_configured"),
         )
-        expect(create_upload).not_to have_been_requested
       end
     end
 
@@ -565,123 +474,6 @@ RSpec.describe VideosController do
     end
   end
 
-  describe "#storyboard" do
-    fab!(:provider) { Fabricate(:video_provider, is_default: true) }
-    fab!(:private_post) do
-      Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
-    end
-    fab!(:upload) do
-      SiteSetting.authorized_extensions = "mp4"
-      Fabricate(
-        :video_upload,
-        user: user,
-        skip_video_conversion: true,
-        secure: true,
-        access_control_post_id: private_post.id,
-      )
-    end
-    fab!(:asset) do
-      VideoAsset.create!(
-        upload: upload,
-        video_provider: provider,
-        state: :ready,
-        manifest_path: "master.m3u8",
-        storyboard_vtt_path: "storyboard.vtt",
-      )
-    end
-
-    let(:index) { "WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nsprite_0.jpg#xywh=0,0,160,90\n" }
-    let(:adapter) { provider.adapter_instance }
-
-    before { asset.update!(storage_prefix: adapter.storage_prefix_for(asset)) }
-
-    # The address a player is given, which carries what lets it be read without a session.
-    def storyboard_path_for(reader, file: "storyboard.vtt")
-      sign_in(reader)
-      post "/videos/#{asset.token}/playback.json"
-      address = URI.parse(response.parsed_body["storyboard_url"])
-      sign_out
-
-      "#{address.path.sub("storyboard.vtt", file)}?#{address.query}"
-    end
-
-    context "when the video is kept on a private bucket" do
-      let(:bucket_address) { "https://s3-upload-bucket.s3.dualstack.us-west-1.amazonaws.com" }
-
-      before { enable_secure_uploads }
-
-      it "gives a player the storyboard at an address of the site" do
-        expect(storyboard_path_for(user)).to start_with(
-          "/videos/#{asset.token}/storyboard/storyboard.vtt?pt=",
-        )
-      end
-
-      it "serves the index from the bucket" do
-        stored = "#{bucket_address}/#{asset.storage_prefix}/storyboard.vtt"
-        stub_request(:head, stored).to_return(status: 200)
-        stub_request(:get, stored).to_return(status: 200, body: index)
-
-        get storyboard_path_for(user)
-
-        expect(response.status).to eq(200)
-        expect(response.media_type).to eq("text/vtt")
-        expect(response.body).to eq(index)
-      end
-
-      it "sends a sprite on to an address signed for that sprite" do
-        get storyboard_path_for(user, file: "sprite_0.jpg")
-
-        expect(response.status).to eq(302)
-        expect(response.location).to start_with(
-          "#{bucket_address}/#{asset.storage_prefix}/sprite_0.jpg?",
-        )
-        expect(response.location).to include("X-Amz-Signature=")
-      end
-
-      it "responds with 404 for a file that is no part of a storyboard" do
-        get storyboard_path_for(user, file: "master.m3u8")
-
-        expect(response.status).to eq(404)
-      end
-
-      it "responds with 403 for a reader who may not watch the video" do
-        sign_in(other_user)
-
-        get "/videos/#{asset.token}/storyboard/sprite_0.jpg"
-
-        expect(response.status).to eq(403)
-      end
-    end
-
-    context "when the video is kept on the site's own disk" do
-      before do
-        SiteSetting.stubs(:secure_uploads?).returns(true)
-        adapter.write_local_storage_object(
-          asset.storage_object_path("storyboard.vtt"),
-          StringIO.new(index),
-        )
-        adapter.write_local_storage_object(
-          asset.storage_object_path("sprite_0.jpg"),
-          StringIO.new("SPRITE"),
-        )
-      end
-
-      after { adapter.delete_storage_prefix(asset.storage_prefix) }
-
-      it "serves the index and leads each sprite to its file" do
-        get storyboard_path_for(user)
-        expect(response.body).to eq(index)
-
-        get storyboard_path_for(user, file: "sprite_0.jpg")
-        expect(response.status).to eq(302)
-
-        get response.location
-        expect(response.status).to eq(200)
-        expect(response.body).to eq("SPRITE")
-      end
-    end
-  end
-
   describe "WebVTT caption tracks" do
     let!(:provider) do
       VideoProvider.create!(name: "Worker", adapter: "remote_transcoder", is_default: true)
@@ -774,25 +566,36 @@ RSpec.describe VideosController do
         expect(response.status).to eq(200)
         expect(asset.video_tracks.count).to eq(1)
       end
+    end
 
-      it "refuses the track for a video in a personal message the moderator is not part of" do
-        enable_secure_uploads
-        pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
-        upload =
-          Fabricate(
-            :video_upload,
-            user: user,
-            secure: true,
-            access_control_post_id: pm_post.id,
-            skip_video_conversion: true,
-          )
-        asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+    it "enforces login_required and prevent_anons_from_downloading_files on tracks" do
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             content: "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello\n",
+           }
+      track_id = response.parsed_body["id"]
 
-        post "/videos/#{asset.token}/tracks.json", params: track_params
+      reset!
 
-        expect(response.status).to eq(403)
-        expect(asset.video_tracks.count).to eq(0)
-      end
+      SiteSetting.login_required = true
+      get "/videos/#{asset.token}/tracks/#{track_id}"
+      expect(response.status).to eq(302)
+
+      sign_in(user)
+      get "/videos/#{asset.token}/tracks/#{track_id}"
+      expect(response.status).to eq(200)
+      expect(response.headers["Cache-Control"]).to eq("private, no-store")
+
+      reset!
+      SiteSetting.login_required = false
+      SiteSetting.prevent_anons_from_downloading_files = true
+      get "/videos/#{asset.token}/tracks/#{track_id}"
+      expect(response.status).to eq(403)
     end
 
     it "rejects an unknown track kind or a malformed language tag" do
@@ -818,86 +621,6 @@ RSpec.describe VideosController do
            }
       expect(response.status).to eq(400)
       expect(asset.video_tracks.count).to eq(0)
-    end
-  end
-
-  describe "playback of a secure video through a CDN that checks a token" do
-    fab!(:provider) do
-      VideoProvider.create!(name: "Official S3", adapter: "aws_mediaconvert", is_default: true)
-    end
-    fab!(:asset) do
-      SiteSetting.authorized_extensions = "mp4"
-      pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
-      upload =
-        Fabricate(
-          :video_upload,
-          user: user,
-          skip_video_conversion: true,
-          secure: true,
-          access_control_post_id: pm_post.id,
-        )
-      VideoAsset.create!(
-        upload: upload,
-        video_provider: provider,
-        state: :ready,
-        storage_prefix: "videos/ab/tok123",
-        manifest_path: "hls/master.m3u8",
-        fallback_mp4_path: "fallback.mp4",
-      )
-    end
-
-    let(:playlist) { <<~M3U8 }
-      #EXTM3U
-      #EXT-X-MAP:URI="init.mp4"
-      #EXTINF:4.0,
-      seg_0001.m4s
-      #EXT-X-ENDLIST
-    M3U8
-
-    def cdn_token_valid?(address)
-      params = CGI.parse(URI.parse(address).query)
-      VideoPlatform::HmacSigner.verify_cdn_path?(
-        path_prefix: "/videos/ab/tok123/",
-        secret: "edge_hmac_secret_123",
-        token: params["token"].first,
-        exp: params["exp"].first,
-      )
-    end
-
-    before do
-      enable_secure_uploads
-      SiteSetting.s3_cdn_url = "https://cdn.example.com"
-      SiteSetting.video_cdn_auth_mode = "hmac_query"
-      SiteSetting.video_cdn_auth_secret = "edge_hmac_secret_123"
-      sign_in(user)
-    end
-
-    it "puts the token on the address of each file a playlist names" do
-      stored =
-        "https://s3-upload-bucket.s3.dualstack.us-west-1.amazonaws.com/videos/ab/tok123/hls/720p/index.m3u8"
-      stub_request(:head, stored).to_return(status: 200)
-      stub_request(:get, stored).to_return(status: 200, body: playlist)
-
-      post "/videos/#{asset.token}/playback.json"
-      master = URI.parse(response.parsed_body["manifest_url"])
-      expect(master.path).to eq("/videos/#{asset.token}/manifest/hls/master.m3u8")
-
-      get "#{master.path.sub("master.m3u8", "720p/index.m3u8")}?#{master.query}"
-
-      expect(response.status).to eq(200)
-      segment = response.body.lines.map(&:strip).find { |line| line.include?("seg_0001.m4s") }
-      expect(segment).to start_with(
-        "https://cdn.example.com/videos/ab/tok123/hls/720p/seg_0001.m4s?",
-      )
-      expect(cdn_token_valid?(segment)).to eq(true)
-    end
-
-    it "puts the token on the address of the progressive file" do
-      post "/videos/#{asset.token}/playback.json"
-
-      fallback = response.parsed_body["fallback_mp4_url"]
-      expect(fallback).to start_with("https://cdn.example.com/videos/ab/tok123/fallback.mp4?")
-      expect(cdn_token_valid?(fallback)).to eq(true)
     end
   end
 

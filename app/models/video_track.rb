@@ -18,8 +18,6 @@ class VideoTrack < ActiveRecord::Base
   # Always an address on the site: a browser refuses a track from another origin, such as
   # a bucket or a CDN, unless the video itself is loaded with CORS.
   def public_url
-    return nil if video_asset.secure?
-
     "#{Discourse.base_url}/videos/#{video_asset.token}/tracks/#{id}"
   end
 

@@ -83,10 +83,6 @@
       .discourse-no-touch .discourse-video-player__poster-button:hover & {
         transform: scale(1.08);
       }
-
-      &.is-loading .d-icon {
-        animation: rotate-forever 1s infinite linear;
-      }
     }
   }
 

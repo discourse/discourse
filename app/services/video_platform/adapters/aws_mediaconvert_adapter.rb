@@ -179,8 +179,7 @@ module VideoPlatform
         status = (detail["status"] || "").upcase
         case status
         when "COMPLETE"
-          # Finishing a video takes a request to the bucket for each of its files, which is
-          # longer than the sender waits. The job that asks after the video does it.
+          # Finishing a video fetches job details and imports the captured poster.
           if !asset.state_ready?
             Jobs.enqueue(:poll_video_asset_status, video_asset_id: asset.id, attempt: 0)
           end
@@ -299,6 +298,7 @@ module VideoPlatform
 
         cmaf_group_settings = {
           destination: "#{destination_base}/hls/master",
+          destination_settings: s3_destination_settings,
           segment_length: 4,
           fragment_length: 2,
           min_buffer_time: 15,
@@ -314,7 +314,7 @@ module VideoPlatform
             ),
           manifest_compression: "NONE",
           codec_specification: "RFC_4281",
-        }
+        }.compact
 
         output_groups = [
           {
@@ -331,7 +331,8 @@ module VideoPlatform
               type: "FILE_GROUP_SETTINGS",
               file_group_settings: {
                 destination: "#{destination_base}/poster/frame",
-              },
+                destination_settings: s3_destination_settings,
+              }.compact,
             },
             outputs: [
               {
@@ -364,7 +365,8 @@ module VideoPlatform
               type: "FILE_GROUP_SETTINGS",
               file_group_settings: {
                 destination: "#{destination_base}/fallback/video",
-              },
+                destination_settings: s3_destination_settings,
+              }.compact,
             },
             outputs: [
               {
@@ -459,7 +461,13 @@ module VideoPlatform
             end
           )
 
-        sync_security(asset, secure: asset.upload.secure?) if Discourse.store.external?
+        if Discourse.store.external? && SiteSetting.s3_enable_access_control_tags
+          s3_store = Discourse.store
+          s3_store
+            .s3_helper
+            .list(asset.storage_prefix)
+            .each { |obj| s3_store.update_file_access_control(obj.key, false) }
+        end
 
         # MediaConvert outputs frame_poster.0000001.jpg (skip frame 0 black intro when available)
         poster_rel =
@@ -538,6 +546,12 @@ module VideoPlatform
         unless ActiveSupport::SecurityUtils.secure_compare(secret, provided)
           raise Discourse::InvalidAccess.new("Invalid MediaConvert webhook secret")
         end
+      end
+
+      def s3_destination_settings
+        return nil if !SiteSetting.s3_use_acls
+
+        { s3_settings: { access_control: { canned_acl: "PUBLIC_READ" } } }
       end
 
       def role_arn

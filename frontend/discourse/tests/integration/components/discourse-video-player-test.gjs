@@ -2,9 +2,7 @@ import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DiscourseVideoPlayer from "discourse/components/discourse-video-player";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
 
 module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
   setupRenderingTest(hooks);
@@ -42,32 +40,16 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
     assert.dom(".discourse-video-player__meta-badges").includesText("0:15");
   });
 
-  test("fetches playback descriptor on click for secure videos and shows controls", async function (assert) {
-    let playbackRequested = false;
-    pretender.post("/videos/tok_sec_1/playback", () => {
-      playbackRequested = true;
-      return response({
-        token: "tok_sec_1",
-        state: "ready",
-        auth_mode: "manifest_rewriter",
-        manifest_url: "/videos/tok_sec_1/local-media/fallback.mp4?pt=abc",
-        fallback_mp4_url: "/videos/tok_sec_1/local-media/fallback.mp4?pt=abc",
-        duration_ms: 20_000,
-        width: 1280,
-        height: 720,
-        has_audio: false,
-        tracks: [],
-      });
-    });
-
+  test("activates player on click and shows controls for ready silent short clips", async function (assert) {
     this.asset = {
-      token: "tok_sec_1",
+      token: "tok_ready_1",
       state: "ready",
-      secure: true,
+      manifest_url: "https://cdn.example.com/clip.mp4",
       width: 1280,
       height: 720,
       duration_ms: 20_000,
       has_audio: false,
+      tracks: [],
     };
 
     await render(
@@ -78,7 +60,6 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
 
     await click(".discourse-video-player__poster-button");
 
-    assert.true(playbackRequested, "POST /videos/:token/playback called");
     assert.dom("video.discourse-video-player__video").exists();
     assert.dom(".discourse-video-player__speed").exists();
     assert
@@ -227,45 +208,6 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
     assert
       .dom(".discourse-video-player__error-card")
       .doesNotExist("no failure is shown");
-  });
-
-  test("shows why a video could not be started", async function (assert) {
-    pretender.post("/videos/tok_sec_2/playback", () =>
-      response(403, { errors: ["You are not permitted to view this."] })
-    );
-    const asset = { token: "tok_sec_2", state: "ready", secure: true };
-
-    await render(
-      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
-    );
-    await click(".discourse-video-player__poster-button");
-
-    assert
-      .dom(".discourse-video-player__playback-error")
-      .hasText(
-        "You are not permitted to view this.",
-        "the server's reason is shown"
-      );
-    assert
-      .dom(".discourse-video-player__poster-button")
-      .exists("the video can be tried again");
-  });
-
-  test("explains a failure the server gave no reason for", async function (assert) {
-    pretender.post("/videos/tok_sec_3/playback", () => response(404, {}));
-    const asset = { token: "tok_sec_3", state: "ready", secure: true };
-
-    await render(
-      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
-    );
-    await click(".discourse-video-player__poster-button");
-
-    assert
-      .dom(".discourse-video-player__playback-error")
-      .hasText(
-        i18n("video_platform.playback_error"),
-        "a readable message replaces the status code"
-      );
   });
 
   test("starts the video that a link to its post asks for", async function (assert) {

@@ -584,7 +584,6 @@ export default class UppyComposerUpload {
     this.#directVideoUploads.set(file.id, { file, controller });
 
     performDirectVideoUpload(file.data, {
-      forPrivateMessage: Boolean(this.composerModel.privateMessage),
       signal: controller.signal,
       onProgress: (percentage) => {
         run(() => {

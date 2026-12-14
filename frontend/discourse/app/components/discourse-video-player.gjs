@@ -4,7 +4,6 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { ajax } from "discourse/lib/ajax";
 import loadHls from "discourse/lib/load-hls";
 import { clipboardCopy } from "discourse/lib/utilities";
 import {
@@ -30,7 +29,6 @@ const IN_PROGRESS_STATES = [
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const SHORT_SILENT_MAX_MS = 60_000;
 const KEYBOARD_SEEK_SECONDS = 5;
-const MIN_REFRESH_INTERVAL_MS = 30_000;
 // Asks the message bus for the last message published, then the new ones.
 const FROM_LAST_MESSAGE = -2;
 
@@ -42,14 +40,6 @@ function rateLabel(rate) {
   return i18n("video_platform.playback_rate", { rate });
 }
 
-// A bare HTTP status tells a reader nothing, so only the server's own words are shown.
-function playbackErrorMessage(error) {
-  return (
-    error.jqXHR?.responseJSON?.errors?.[0] ||
-    i18n("video_platform.playback_error")
-  );
-}
-
 function initialState(asset, fallbackUrl) {
   if (asset) {
     return asset.state ?? "queued";
@@ -58,7 +48,7 @@ function initialState(asset, fallbackUrl) {
 }
 
 function isHlsUrl(url) {
-  return /\.m3u8(\?|$)/i.test(url) || url.includes("/manifest/");
+  return /\.m3u8(\?|$)/i.test(url);
 }
 
 export default class DiscourseVideoPlayer extends Component {
@@ -83,7 +73,6 @@ export default class DiscourseVideoPlayer extends Component {
   @tracked hasAudio = this.args.asset?.has_audio ?? true;
 
   @tracked isActivated = false;
-  @tracked isLoading = false;
   @tracked playbackError = null;
   @tracked levels = [];
   @tracked selectedLevel = AUTO_QUALITY;
@@ -100,8 +89,6 @@ export default class DiscourseVideoPlayer extends Component {
   #videoEl = null;
   #subscribedChannel = null;
   #storyboardLoaded = false;
-  #playbackFetchedAt = 0;
-  #playbackExpiresAt = null;
   #sourceUrl = null;
   #playingFallback = false;
   #recovering = false;
@@ -262,14 +249,6 @@ export default class DiscourseVideoPlayer extends Component {
     );
   }
 
-  get #usesSignedPlayback() {
-    return Boolean(this.token && this.args.asset.secure && this.isTranscoded);
-  }
-
-  get #lacksManifest() {
-    return Boolean(this.token && this.isTranscoded && !this.manifestUrl);
-  }
-
   pauseFromCoordinator() {
     if (this.#videoEl && !this.#videoEl.paused) {
       this.#videoEl.pause();
@@ -291,24 +270,13 @@ export default class DiscourseVideoPlayer extends Component {
   }
 
   @action
-  async activatePlayer() {
-    if (this.isLoading || !this.isPlayable) {
+  activatePlayer() {
+    if (!this.isPlayable) {
       return;
     }
 
     this.playbackError = null;
-    this.isLoading = true;
-
-    try {
-      if (this.#usesSignedPlayback || this.#lacksManifest) {
-        await this.#fetchPlayback();
-      }
-      this.isActivated = true;
-    } catch (error) {
-      this.playbackError = playbackErrorMessage(error);
-    } finally {
-      this.isLoading = false;
-    }
+    this.isActivated = true;
   }
 
   @action
@@ -340,10 +308,6 @@ export default class DiscourseVideoPlayer extends Component {
   @action
   handlePlay() {
     this.videoPlaybackCoordinator.registerPlay(this);
-
-    if (this.#playbackExpiresAt && Date.now() >= this.#playbackExpiresAt) {
-      this.#refreshPlayback();
-    }
   }
 
   @action
@@ -490,45 +454,7 @@ export default class DiscourseVideoPlayer extends Component {
     this.hasAudio = asset.has_audio ?? this.hasAudio;
   }
 
-  async #fetchPlayback() {
-    const playback = await ajax(`/videos/${this.token}/playback`, {
-      type: "POST",
-    });
-    this.#applyAsset(playback);
-    this.#playbackFetchedAt = Date.now();
-    this.#playbackExpiresAt = this.#usesSignedPlayback
-      ? Date.parse(playback.expires_at) || null
-      : null;
-  }
-
-  /**
-   * Signed URLs stop working after a while. A fresh set is fetched and playback resumes
-   * where it was, unless one was fetched moments ago, which means the failure is not
-   * about expiry.
-   */
-  async #refreshPlayback() {
-    if (
-      !this.#usesSignedPlayback ||
-      Date.now() - this.#playbackFetchedAt < MIN_REFRESH_INTERVAL_MS
-    ) {
-      return false;
-    }
-
-    const position = this.#videoEl?.currentTime || 0;
-    try {
-      await this.#fetchPlayback();
-    } catch {
-      return false;
-    }
-
-    if (!this.isDestroying) {
-      this.#playingFallback = false;
-      await this.#loadSource(position);
-    }
-    return true;
-  }
-
-  async #recoverFromFailure() {
+  #recoverFromFailure() {
     if (this.#recovering || this.isDestroying) {
       return;
     }
@@ -536,9 +462,6 @@ export default class DiscourseVideoPlayer extends Component {
 
     try {
       const position = this.#videoEl?.currentTime || 0;
-      if (await this.#refreshPlayback()) {
-        return;
-      }
 
       this.#destroyHls();
       if (this.#playingFallback || this.fileUrl === this.#sourceUrl) {
@@ -785,13 +708,8 @@ export default class DiscourseVideoPlayer extends Component {
                 src={{this.posterUrl}}
               />
             {{/if}}
-            <span
-              class={{dConcatClass
-                "discourse-video-player__play-badge"
-                (if this.isLoading "is-loading")
-              }}
-            >
-              {{dIcon (if this.isLoading "spinner" "play")}}
+            <span class="discourse-video-player__play-badge">
+              {{dIcon "play"}}
             </span>
             <span class="discourse-video-player__meta-badges">
               {{#if this.maxResolutionLabel}}
