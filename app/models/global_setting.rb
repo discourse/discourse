@@ -130,19 +130,7 @@ class GlobalSetting
     variables_overrides = variables_overrides.with_indifferent_access
     hash = { "adapter" => "postgresql" }
 
-    %w[
-      pool
-      connect_timeout
-      socket
-      host
-      backup_host
-      port
-      backup_port
-      username
-      password
-      replica_host
-      replica_port
-    ].each do |s|
+    %w[pool connect_timeout socket host backup_host port backup_port username password].each do |s|
       if val = public_send("db_#{s}")
         hash[s] = val
       end
@@ -183,44 +171,12 @@ class GlobalSetting
     @message_bus_config = nil
   end
 
-  def self.get_redis_replica_host
-    return redis_replica_host if redis_replica_host.present?
-    redis_slave_host if respond_to?(:redis_slave_host) && redis_slave_host.present?
-  end
-
-  def self.get_redis_replica_port
-    return redis_replica_port if redis_replica_port.present?
-    redis_slave_port if respond_to?(:redis_slave_port) && redis_slave_port.present?
-  end
-
-  def self.get_message_bus_redis_replica_host
-    return message_bus_redis_replica_host if message_bus_redis_replica_host.present?
-    if respond_to?(:message_bus_redis_slave_host) && message_bus_redis_slave_host.present?
-      message_bus_redis_slave_host
-    end
-  end
-
-  def self.get_message_bus_redis_replica_port
-    return message_bus_redis_replica_port if message_bus_redis_replica_port.present?
-    if respond_to?(:message_bus_redis_slave_port) && message_bus_redis_slave_port.present?
-      message_bus_redis_slave_port
-    end
-  end
-
   def self.redis_config
     @config ||=
       begin
         c = {}
         c[:host] = redis_host if redis_host
         c[:port] = redis_port if redis_port
-
-        if get_redis_replica_host && get_redis_replica_port && defined?(RailsFailover)
-          c[:client_implementation] = RailsFailover::Redis::Client
-          c[:custom] = {
-            replica_host: get_redis_replica_host,
-            replica_port: get_redis_replica_port,
-          }
-        end
 
         c[:username] = redis_username if redis_username.present?
         c[:password] = redis_password if redis_password.present?
@@ -240,14 +196,6 @@ class GlobalSetting
         c = {}
         c[:host] = message_bus_redis_host if message_bus_redis_host
         c[:port] = message_bus_redis_port if message_bus_redis_port
-
-        if get_message_bus_redis_replica_host && get_message_bus_redis_replica_port
-          c[:client_implementation] = RailsFailover::Redis::Client
-          c[:custom] = {
-            replica_host: get_message_bus_redis_replica_host,
-            replica_port: get_message_bus_redis_replica_port,
-          }
-        end
 
         c[:username] = message_bus_redis_username if message_bus_redis_username.present?
         c[:password] = message_bus_redis_password if message_bus_redis_password.present?

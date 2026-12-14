@@ -37,10 +37,6 @@ if ENV["SKIP_DB_AND_REDIS"] == "1"
   GlobalSetting.skip_redis = true
 end
 
-require "rails_failover/active_record" if !GlobalSetting.skip_db?
-
-require "rails_failover/redis" if !GlobalSetting.skip_redis?
-
 require "pry-rails" if Rails.env.development?
 
 require "discourse_fonts"
@@ -117,7 +113,6 @@ module Discourse
     # wrong position
     config.skip_message_bus_middleware = true
     config.skip_multisite_middleware = true
-    config.skip_rails_failover_active_record_middleware = true
 
     multisite_config_path =
       ENV["DISCOURSE_MULTISITE_CONFIG_PATH"] || GlobalSetting.multisite_config_path

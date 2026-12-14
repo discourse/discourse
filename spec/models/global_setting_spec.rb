@@ -92,35 +92,6 @@ RSpec.describe GlobalSetting do
       expect { GlobalSetting.configure! }.to raise_error(/discourse\.conf is not supported/)
     end
   end
-
-  describe ".redis_config" do
-    describe "when replica config is not present" do
-      it "does not set any custom client nor replica config" do
-        expect(GlobalSetting.redis_config[:client_implementation]).to be_nil
-        expect(GlobalSetting.redis_config[:custom]).to be_nil
-      end
-    end
-
-    describe "when replica config is present" do
-      before do
-        GlobalSetting.reset_redis_config!
-        GlobalSetting.expects(:redis_replica_port).returns(6379).at_least_once
-        GlobalSetting.expects(:redis_replica_host).returns("0.0.0.0").at_least_once
-      end
-
-      after { GlobalSetting.reset_redis_config! }
-
-      it "sets the right config" do
-        expect(GlobalSetting.redis_config).to include(
-          client_implementation: RailsFailover::Redis::Client,
-          custom: {
-            replica_host: "0.0.0.0",
-            replica_port: 6379,
-          },
-        )
-      end
-    end
-  end
 end
 
 RSpec.describe GlobalSetting::EnvProvider do

@@ -257,8 +257,6 @@ gem "web-push"
 gem "colored2", require: false
 gem "maxminddb"
 
-gem "rails_failover", require: false
-
 gem "faraday"
 gem "faraday-retry"
 

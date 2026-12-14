@@ -14,19 +14,7 @@ module RailsMultisite
       each_active_connection do |db|
         yield(db) if block_given?
       rescue PG::ConnectionBad, PG::UnableToSend, PG::ServerError
-        break if !defined?(RailsFailover::ActiveRecord)
-        break if db == RailsMultisite::ConnectionManagement::DEFAULT
-
-        reading_role = :"#{db}_#{ActiveRecord.reading_role}"
-        spec = RailsMultisite::ConnectionManagement.connection_spec(db: db)
-        handler = ActiveRecord::Base.connection_handler
-
-        RailsFailover::ActiveRecord.establish_reading_connection(
-          handler,
-          spec.to_hash,
-          role: reading_role,
-        )
-        ActiveRecord::Base.connected_to(role: reading_role) { yield(db) if block_given? }
+        break
       rescue => e
         STDERR.puts "URGENT: Failed to initialize site #{db}: " \
                       "#{e.class} #{e.message}\n#{e.backtrace.join("\n")}"
