@@ -30,7 +30,7 @@ RSpec.describe "Admin configuring a video provider" do
 
     expect(provider_form.field("config.worker_url")).to have_value("https://worker.example.com")
     expect(provider_form.field("config.video_codecs")).to have_value("h264, av1")
-    expect(provider_form.field("config.max_height")).to have_value("1080")
+    expect(provider_form.field("config.max_height")).to have_value("2160")
     expect(provider_form.field("config.fallback_mp4_enabled")).to be_unchecked
     expect(provider_form.field("config.storyboard_enabled")).to be_checked
     expect(provider_form.field("credentials.shared_secret")).to have_value("")
