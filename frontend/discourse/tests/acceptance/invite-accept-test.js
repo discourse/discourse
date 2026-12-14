@@ -459,6 +459,33 @@ acceptance(
 );
 
 acceptance(
+  "Email Invite link with authentication data from a provider with HTML in its name",
+  function (needs) {
+    needs.settings({ enable_local_logins: false });
+
+    setAuthenticationData(needs.hooks, {
+      auth_provider: "<Acme SSO>",
+      email: "foobar@example.com",
+      email_valid: true,
+      username: "foobar",
+      name: "barfoo",
+    });
+
+    test("shows the provider name as text", async function (assert) {
+      preloadInvite();
+
+      await visit("/invites/my-valid-invite-token");
+
+      assert
+        .dom(".email-message")
+        .hasText(
+          "foobar@example.com has been authenticated by <Acme SSO>. Pick a username to finish signing up."
+        );
+    });
+  }
+);
+
+acceptance(
   "Email Invite link with different external email address",
   function (needs) {
     needs.settings({ enable_local_logins: false });

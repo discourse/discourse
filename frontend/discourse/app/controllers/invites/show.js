@@ -12,7 +12,7 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DiscourseURL from "discourse/lib/url";
 import UserFieldsValidationHelper from "discourse/lib/user-fields-validation-helper";
 import UsernameValidationHelper from "discourse/lib/username-validation-helper";
-import { emailValid } from "discourse/lib/utilities";
+import { emailValid, escapeExpression } from "discourse/lib/utilities";
 import LoginMethod, {
   findAll as findLoginMethods,
 } from "discourse/models/login-method";
@@ -191,8 +191,8 @@ export default class InvitesShowController extends Controller {
 
     if (provider) {
       return i18n("invites.your_email_authenticated", {
-        email: this.email,
-        provider,
+        email: escapeExpression(this.email),
+        provider: escapeExpression(provider),
       });
     }
 
