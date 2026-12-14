@@ -67,4 +67,61 @@ acceptance("Admin - API keys index", function (needs) {
       .dom(".admin-api_keys__items")
       .includesText("Custom IP key", "shows unfiltered results");
   });
+
+  test("revoking a key reloads the first page of the site default filter", async function (assert) {
+    const key = { scope_mode: "global", truncated_key: "abcd" };
+    let keys = [
+      { ...key, id: 1, description: "First active key" },
+      { ...key, id: 2, description: "Next active key" },
+    ];
+    const filters = "uses_default=true&order=last_used_at&asc=true";
+    let query;
+
+    pretender.get("/admin/api/keys", ({ queryParams }) => {
+      query = queryParams;
+      const offset = Number(query.offset ?? 0);
+      return response({
+        keys: keys.slice(offset, offset + 1),
+        total_rows_keys: keys.length,
+        load_more_keys:
+          offset + 1 < keys.length
+            ? `/admin/api/keys?offset=${offset + 1}&${filters}`
+            : null,
+      });
+    });
+    pretender.post("/admin/api/keys/1/revoke", () => {
+      const [revoked, ...remaining] = keys;
+      keys = remaining;
+      return response({
+        api_key: { ...revoked, revoked_at: "2026-01-01T00:00:00Z" },
+      });
+    });
+
+    const row = ".admin-api_keys__items tbody tr";
+    await visit(`/admin/api/keys?${filters}`);
+    assert.dom(row).exists({ count: 1 }, "only one key fits on the first page");
+    assert.dom(row).includesText("First active key", "shows the first key");
+    assert.dom(".admin-api_keys__load-more").exists("has another page");
+
+    await click(`${row} .api_key-menu-trigger`);
+    query = null;
+    await click(".api_key-menu-content .btn-danger");
+
+    assert.deepEqual(
+      query,
+      { uses_default: "true", order: "last_used_at", asc: "true" },
+      "re-requests the first page with the same filter and sort"
+    );
+    assert.dom(row).exists({ count: 1 }, "replaces the old page");
+    assert
+      .dom(row)
+      .includesText("Next active key", "shows the next active key");
+    assert
+      .dom(row)
+      .doesNotIncludeText("First active key", "removes the revoked key");
+    assert
+      .dom(".admin-api_keys__load-more")
+      .doesNotExist("has no remaining pages");
+    assert.dom(".api_key-menu-content").doesNotExist("closes the revoke menu");
+  });
 });

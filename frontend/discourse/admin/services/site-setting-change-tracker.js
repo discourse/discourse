@@ -67,7 +67,11 @@ export default class SiteSettingChangeTracker extends Service {
 
   async save() {
     const settings = [...this.dirtySiteSettings];
-    if (!this.validateSettings(settings)) {
+    if (
+      settings.length === 0 ||
+      settings.some((setting) => setting.isSaving) ||
+      !this.validateSettings(settings)
+    ) {
       return;
     }
 

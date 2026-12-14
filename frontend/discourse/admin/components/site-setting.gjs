@@ -502,7 +502,7 @@ export default class SiteSettingComponent extends Component {
   async update() {
     const dirtySettings = this.dirtySettings;
 
-    if (dirtySettings.length === 0) {
+    if (dirtySettings.length === 0 || this.disableControls) {
       return;
     }
 
@@ -514,35 +514,39 @@ export default class SiteSettingComponent extends Component {
       dirtySettings.map((setting) => [setting, setting.pendingValue])
     );
 
-    for (const setting of dirtySettings.filter(
-      (item) => item.requiresConfirmation
-    )) {
-      const confirm = await this.siteSettingChangeTracker.confirmChanges(
-        setting,
-        values.get(setting)
-      );
+    dirtySettings.forEach((setting) => (setting.isSaving = true));
 
-      if (!confirm) {
-        return;
-      }
-    }
-
-    for (const setting of dirtySettings) {
-      if (setting.affectsExistingUsers) {
-        await this.siteSettingChangeTracker.configureBackfill(
+    try {
+      for (const setting of dirtySettings.filter(
+        (item) => item.requiresConfirmation
+      )) {
+        const confirm = await this.siteSettingChangeTracker.confirmChanges(
           setting,
           values.get(setting)
         );
-      }
-    }
 
-    await this.save(dirtySettings, values);
+        if (!confirm) {
+          return;
+        }
+      }
+
+      for (const setting of dirtySettings) {
+        if (setting.affectsExistingUsers) {
+          await this.siteSettingChangeTracker.configureBackfill(
+            setting,
+            values.get(setting)
+          );
+        }
+      }
+
+      await this.save(dirtySettings, values);
+    } finally {
+      dirtySettings.forEach((setting) => (setting.isSaving = false));
+    }
   }
 
   @action
   async save(settings, values) {
-    settings.forEach((setting) => (setting.isSaving = true));
-
     try {
       await this._save(settings, values);
 
@@ -578,8 +582,6 @@ export default class SiteSettingComponent extends Component {
           (setting) => (setting.validationMessage = i18n("generic_error"))
         );
       }
-    } finally {
-      settings.forEach((setting) => (setting.isSaving = false));
     }
   }
 

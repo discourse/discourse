@@ -1760,6 +1760,57 @@ module(
       });
     }
 
+    for (const [first, second, expected] of [
+      [".setting-controls__ok", ".d-floating-control-bar .btn-primary", "row"],
+      [
+        ".d-floating-control-bar .btn-primary",
+        ".setting-controls__ok",
+        "banner",
+      ],
+    ]) {
+      test(`${expected} save prevents a second confirmation while counting affected keys`, async function (assert) {
+        let pending;
+        let countRequests = 0;
+        pretender.get(
+          "/admin/api/keys.json",
+          (request) => {
+            countRequests++;
+            if (countRequests === 1) {
+              pending = request;
+            }
+            return response({ total_keys_using_default: 2 });
+          },
+          () => countRequests === 1
+        );
+        const writes = [];
+        pretender.put(
+          "/admin/site_settings/api_key_default_allowed_ips",
+          () => {
+            writes.push("row");
+            return response({ success: "OK" });
+          }
+        );
+        pretender.put("/admin/site_settings/bulk_update.json", () => {
+          writes.push("banner");
+          return response({ success: "OK" });
+        });
+
+        await click(".ip-address-list__remove");
+        const saving = click(first);
+        await waitUntil(() => pending);
+        try {
+          find(second).click();
+        } finally {
+          pretender.resolve(pending);
+          await saving;
+        }
+
+        assert.strictEqual(countRequests, 1, "counts affected keys only once");
+        assert.true(this.alert.calledOnce, "shows only one confirmation");
+        assert.deepEqual(writes, [expected], "only the first save submits");
+      });
+    }
+
     test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {
       await fillIn(".ip-address-list__input", "bogus");
       await click(".d-floating-control-bar .btn-primary");
