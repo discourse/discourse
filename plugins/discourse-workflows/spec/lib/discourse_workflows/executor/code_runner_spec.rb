@@ -93,4 +93,36 @@ RSpec.describe DiscourseWorkflows::Executor::CodeRunner do
     expect(null_result).to be_nil
     expect(undefined_result).to eq(described_class::JAVASCRIPT_UNDEFINED)
   end
+
+  it "runs code with large valid input payloads without failing setup" do
+    large_text = "a" * 700_000
+    large_runner =
+      described_class.new(
+        input_items: [{ "json" => { "body" => large_text } }],
+        parameters: {
+        },
+        input_context: {
+        },
+        resolver_context: {
+        },
+        flow_context: {
+        },
+        runtime_state: runtime_state,
+        user: nil,
+        vars: nil,
+        workflow_vars: {
+        },
+      )
+
+    result =
+      large_runner.run(
+        {
+          "nodeMode" => "runOnceForEachItem",
+          "code" => "return { json: { len: $json.body.length } };",
+        },
+        0,
+      )
+
+    expect(result).to eq([{ "json" => { "len" => 700_000 } }])
+  end
 end

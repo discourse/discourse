@@ -3291,4 +3291,89 @@ HTML
       expect(cook_duration(raw)).to be < 2
     end
   end
+
+  describe "cooking output and context limits" do
+    it "caps amplified cooked HTML output from repeated markdown references" do
+      definition = "[a]: https://example.com/#{"x" * 2000}\n\n"
+      raw = definition + ("[a]" * 1500) + "\n\n[file|attachment][a]"
+
+      cooked = PrettyText.cook(raw)
+
+      expect(cooked.bytesize).to be <= 500_000
+      expect(cooked).to include("https://example.com/")
+      expect(cooked).to include("file|attachment")
+    end
+
+    it "renders legitimate repeated markdown reference links without double counting" do
+      definition = "[ref]: https://example.com/#{"x" * 2000}\n\n"
+      raw = definition + ("[![thumb][ref]][ref]\n" * 40)
+
+      cooked = PrettyText.cook(raw)
+      fragment = Nokogiri::HTML5.fragment(cooked)
+
+      expect(fragment.css("a").size).to eq(40)
+      expect(fragment.css("img").size).to eq(40)
+    end
+
+    it "preserves unrelated inline links and images after reference expansion hits the cap" do
+      definition = "[ref]: https://example.com/#{"x" * 4000}\n\n"
+      raw =
+        definition + ("[a][ref] " * 200) +
+          "\n\n[inline link](https://inline.example.com/page) ![inline alt](https://inline.example.com/pic.png)"
+
+      cooked = PrettyText.cook(raw)
+      fragment = Nokogiri::HTML5.fragment(cooked)
+
+      inline_link = fragment.at_css('a[href="https://inline.example.com/page"]')
+      inline_img = fragment.at_css('img[src="https://inline.example.com/pic.png"]')
+      expect(inline_link).to be_present
+      expect(inline_link.text).to eq("inline link")
+      expect(inline_img).to be_present
+      expect(inline_img["alt"]).to eq("inline alt")
+    end
+
+    it "does not strip image tokens during direct engine.parse calls" do
+      definition = "[ref]: https://example.com/#{"x" * 2000}\n\n"
+      raw = definition + ("![alt][ref]\n" * 200)
+
+      PrettyText.cook("warm up")
+      image_count = PrettyText.v8.eval(<<~JS)
+          (function() {
+            const DiscourseMarkdownIt = require("discourse-markdown-it").default;
+            const engine = DiscourseMarkdownIt.minimal();
+            const tokens = engine.parse(#{raw.to_json});
+            let count = 0;
+            for (const token of tokens) {
+              if (token.children) {
+                for (const child of token.children) {
+                  if (child.type === "image") count += 1;
+                }
+              }
+            }
+            return count;
+          })()
+        JS
+
+      expect(image_count).to eq(200)
+    end
+
+    it "preserves full output for emoji-heavy posts" do
+      raw = "#{"😀" * 3000}\n\nIMPORTANT TAIL PARAGRAPH"
+
+      cooked = PrettyText.cook(raw)
+
+      expect(cooked).to include("IMPORTANT TAIL PARAGRAPH")
+      expect(Nokogiri::HTML5.fragment(cooked).css("img.emoji").size).to eq(3000)
+    end
+
+    it "resets the V8 context after a script termination error" do
+      PrettyText.cook("warm up")
+      original_ctx = PrettyText.v8
+      original_ctx.stubs(:call).raises(MiniRacer::ScriptTerminatedError.new("timeout"))
+
+      expect { PrettyText.markdown("hello") }.to raise_error(MiniRacer::ScriptTerminatedError)
+      expect(PrettyText.v8).not_to equal(original_ctx)
+      expect(PrettyText.cook("hello")).to eq("<p>hello</p>")
+    end
+  end
 end

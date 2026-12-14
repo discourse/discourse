@@ -9,6 +9,8 @@ module DiscourseAi
       # processing time and must count against the runner's timeout.
       module Crypto
         MAX_CRYPTO_INPUT_BYTES = 10_000_000
+        MAX_RSA_PEM_BYTES = 16_384
+        MAX_RSA_KEY_BITS = 4096
 
         def attach_crypto(mini_racer_context)
           # HMAC functions — hex output
@@ -145,7 +147,7 @@ module DiscourseAi
               validate_crypto_input!(base64)
               # Tolerate input with or without padding
               padded = base64 + ("=" * ((4 - (base64.length % 4)) % 4))
-              MiniRacer::Binary.new(Base64.urlsafe_decode64(padded))
+              wrap_crypto_binary!(Base64.urlsafe_decode64(padded))
             end,
           )
 
@@ -156,7 +158,7 @@ module DiscourseAi
             ->(data) do
               data = data.to_s
               validate_crypto_input!(data)
-              MiniRacer::Binary.new(Digest::SHA256.digest(data))
+              wrap_crypto_binary!(Digest::SHA256.digest(data))
             end,
           )
 
@@ -165,7 +167,7 @@ module DiscourseAi
             ->(data) do
               data = data.to_s
               validate_crypto_input!(data)
-              MiniRacer::Binary.new(Digest::SHA1.digest(data))
+              wrap_crypto_binary!(Digest::SHA1.digest(data))
             end,
           )
 
@@ -175,7 +177,7 @@ module DiscourseAi
               key = key.to_s
               data = data.to_s
               validate_crypto_input!(key, data)
-              MiniRacer::Binary.new(OpenSSL::HMAC.digest("SHA256", key, data))
+              wrap_crypto_binary!(OpenSSL::HMAC.digest("SHA256", key, data))
             end,
           )
 
@@ -185,7 +187,7 @@ module DiscourseAi
               key = key.to_s
               data = data.to_s
               validate_crypto_input!(key, data)
-              MiniRacer::Binary.new(OpenSSL::HMAC.digest("SHA1", key, data))
+              wrap_crypto_binary!(OpenSSL::HMAC.digest("SHA1", key, data))
             end,
           )
 
@@ -196,14 +198,10 @@ module DiscourseAi
               pem_key = pem_key.to_s
               data = data.to_s
               validate_crypto_input!(pem_key, data)
-              key =
-                begin
-                  OpenSSL::PKey::RSA.new(pem_key)
-                rescue OpenSSL::PKey::RSAError => e
-                  raise ArgumentError, "Invalid RSA private key: #{e.message}"
-                end
-              raise ArgumentError, "Expected an RSA private key for signing" unless key.private?
-              MiniRacer::Binary.new(key.sign(OpenSSL::Digest.new("SHA256"), data))
+              key = load_rsa_private_key!(pem_key)
+              result = wrap_crypto_binary!(key.sign(OpenSSL::Digest.new("SHA256"), data))
+              enforce_execution_budget!
+              result
             end,
           )
 
@@ -213,14 +211,10 @@ module DiscourseAi
               pem_key = pem_key.to_s
               data = data.to_s
               validate_crypto_input!(pem_key, data)
-              key =
-                begin
-                  OpenSSL::PKey::RSA.new(pem_key)
-                rescue OpenSSL::PKey::RSAError => e
-                  raise ArgumentError, "Invalid RSA private key: #{e.message}"
-                end
-              raise ArgumentError, "Expected an RSA private key for signing" unless key.private?
-              MiniRacer::Binary.new(key.sign(OpenSSL::Digest.new("SHA1"), data))
+              key = load_rsa_private_key!(pem_key)
+              result = wrap_crypto_binary!(key.sign(OpenSSL::Digest.new("SHA1"), data))
+              enforce_execution_budget!
+              result
             end,
           )
 
@@ -228,11 +222,12 @@ module DiscourseAi
           mini_racer_context.attach(
             "_crypto_random_bytes",
             ->(length) do
+              enforce_execution_budget!
               length = length.to_i
               if length <= 0 || length > 1024
                 raise ArgumentError, "randomBytes length must be between 1 and 1024"
               end
-              MiniRacer::Binary.new(SecureRandom.random_bytes(length))
+              wrap_crypto_binary!(SecureRandom.random_bytes(length))
             end,
           )
         end
@@ -240,12 +235,43 @@ module DiscourseAi
         private
 
         def validate_crypto_input!(*inputs)
+          enforce_execution_budget!
           inputs.each do |input|
             if input.bytesize > MAX_CRYPTO_INPUT_BYTES
               raise ArgumentError,
                     "Crypto input exceeds maximum size of #{MAX_CRYPTO_INPUT_BYTES} bytes"
             end
           end
+        end
+
+        def load_rsa_private_key!(pem_key)
+          if pem_key.bytesize > MAX_RSA_PEM_BYTES
+            raise ArgumentError,
+                  "RSA private key exceeds maximum size of #{MAX_RSA_PEM_BYTES} bytes"
+          end
+
+          key =
+            begin
+              OpenSSL::PKey::RSA.new(pem_key)
+            rescue OpenSSL::PKey::RSAError => e
+              raise ArgumentError, "Invalid RSA private key: #{e.message}"
+            end
+
+          raise ArgumentError, "Expected an RSA private key for signing" unless key.private?
+          if key.n.num_bits > MAX_RSA_KEY_BITS
+            raise ArgumentError, "RSA key size exceeds maximum of #{MAX_RSA_KEY_BITS} bits"
+          end
+
+          enforce_execution_budget!
+          key
+        end
+
+        def wrap_crypto_binary!(bytes)
+          @crypto_binary_bytes = (@crypto_binary_bytes || 0) + bytes.bytesize
+          if @crypto_binary_bytes > MAX_MEMORY
+            raise ArgumentError, "Crypto binary output exceeds memory limit"
+          end
+          MiniRacer::Binary.new(bytes)
         end
       end
     end

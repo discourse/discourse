@@ -145,6 +145,36 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool, timeout: 10)
       expect(runner.eval_with_timeout("sleep(50); 42")).to eq(42)
     end
+
+    it "enforces timeout on top-level script code and custom context hooks" do
+      tool.update!(script: "while (true) {}")
+      runner =
+        described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool, timeout: 20)
+
+      expect(runner.invoke).to eq(error: "Script terminated due to timeout")
+      expect(runner.has_custom_context?).to eq(false)
+      expect(runner.custom_context).to be_nil
+      expect(runner.has_custom_system_message?).to eq(false)
+      expect(runner.custom_system_message).to be_nil
+    end
+
+    it "blocks WebAssembly and oversized Uint8Array allocations" do
+      tool.update!(script: <<~JS)
+        function invoke() {
+          try {
+            new Uint8Array(20 * 1024 * 1024);
+            return { ok: true };
+          } catch (e) {
+            return { wasm: typeof WebAssembly, error: e.message };
+          }
+        }
+      JS
+      runner = described_class.new(parameters: {}, llm: llm, bot_user: bot_user, tool: tool)
+      result = runner.invoke
+
+      expect(result["wasm"]).to eq("undefined")
+      expect(result["error"]).to include("ArrayBuffer allocation exceeds memory limit")
+    end
   end
 
   describe "#has_custom_system_message?" do

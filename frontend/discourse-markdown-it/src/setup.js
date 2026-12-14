@@ -208,9 +208,14 @@ class Setup {
     // the features, because these can be a limited subset and we don't want to
     // change the original object reference
     const features = cloneJSON(defaultOptions.discourse.features);
+    defaultOptions.discourse.cookState ??= {
+      depth: 0,
+      nestedBudgetRemaining: null,
+    };
     options.discourse = {
       ...defaultOptions.discourse,
       features,
+      cookState: defaultOptions.discourse.cookState,
     };
 
     this.#enableMarkdownFeatures({

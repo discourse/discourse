@@ -139,9 +139,12 @@ module UserNameSuggester
       name.unicode_normalize!
 
       if name.include?("Σ")
-        ctx = MiniRacer::Context.new
-        name = ctx.eval("#{name.to_s.to_json}.toLowerCase()")
-        ctx.dispose
+        ctx = MiniRacer::Context.new(timeout: 1_000, max_memory: 25_000_000)
+        begin
+          name = ctx.eval("#{name.to_s.to_json}.toLowerCase()")
+        ensure
+          ctx.dispose
+        end
       end
     else
       name = ActiveSupport::Inflector.transliterate(name)

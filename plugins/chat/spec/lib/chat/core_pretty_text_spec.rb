@@ -142,4 +142,43 @@ RSpec.describe PrettyText do
     cooked = PrettyText.cook("Less than &#60; and greater than &#62;")
     expect(cooked).to include("Less than &lt; and greater than &gt;")
   end
+
+  it "preserves quoted chat content with a bounded plain-text fallback when nested HTML exceeds the cap" do
+    raw = <<~MD
+      Intro paragraph.
+
+      [chat quote="alice;101;2023-12-01T21:10:53Z"]
+      #{"😀" * 3500}
+
+      IMPORTANT TAIL PARAGRAPH <script>alert(1)</script>
+      [/chat]
+
+      Closing paragraph.
+    MD
+
+    cooked = PrettyText.cook(raw)
+    doc = Nokogiri::HTML5.fragment(cooked)
+
+    expect(cooked.bytesize).to be <= 512_000
+    expect(doc.text).to include("Intro paragraph.")
+    expect(doc.text).to include("Closing paragraph.")
+    expect(doc.at_css(".chat-transcript-messages pre code").text).to include(
+      "IMPORTANT TAIL PARAGRAPH <script>alert(1)</script>",
+    )
+    expect(doc.css("script")).to be_empty
+  end
+
+  it "does not refund nested render budget across repeated oversized chat quotes" do
+    quote = <<~MD
+      [chat quote="alice;101;2023-12-01T21:10:53Z"]
+      #{"😀" * 3500}
+      [/chat]
+    MD
+    raw = (quote + "\n") * 8
+
+    cooked = PrettyText.cook(raw)
+    doc = Nokogiri::HTML5.fragment(cooked)
+
+    expect(doc.css(".chat-transcript-messages pre code").size).to eq(5)
+  end
 end

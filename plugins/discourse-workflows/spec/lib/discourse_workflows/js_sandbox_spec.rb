@@ -195,4 +195,55 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
       )
     end
   end
+
+  describe "memory and result hardening" do
+    it "removes off-heap typed array globals" do
+      expect(sandbox.eval("typeof ArrayBuffer")).to eq("undefined")
+      expect(sandbox.eval("typeof Uint8Array")).to eq("undefined")
+      expect(sandbox.eval("typeof WebAssembly")).to eq("undefined")
+    end
+
+    it "rejects shared reference graph explosions" do
+      expect {
+        sandbox.eval("var a = ['x']; for (var i = 0; i < 25; i++) a = [a, a]; a")
+      }.to raise_error(described_class::SandboxError, /maximum/)
+    end
+
+    it "bounds console.log arguments inside V8 and hides raw host callbacks" do
+      logging_sandbox =
+        described_class.new(workflow_context, user: user, vars: vars, capture_logs: true)
+
+      expect(logging_sandbox.eval("typeof __captureLog")).to eq("undefined")
+      expect(logging_sandbox.eval("typeof __getSiteSetting")).to eq("undefined")
+      expect(logging_sandbox.eval("typeof __getNodeItem")).to eq("undefined")
+
+      result = logging_sandbox.eval(<<~JS)
+        (function() {
+          var a = ["x"];
+          for (var i = 0; i < 25; i++) a = [a, a];
+          console.log(a);
+          return null;
+        })()
+      JS
+
+      expect(result).to be_nil
+      expect(logging_sandbox.log.entries.size).to eq(1)
+      expect(logging_sandbox.log.entries.first["message"].length).to be <=
+        described_class::MAX_LOG_MESSAGE_CHARS
+      expect(logging_sandbox.log.entries.first["message"]).to end_with("...")
+    ensure
+      logging_sandbox&.dispose
+    end
+
+    it "preserves long URLs in $helpers.absoluteUrl and rejects over-limit URLs" do
+      long_url = "https://example.com/path?sig=#{"a" * 2000}"
+      expect(sandbox.eval("$helpers.absoluteUrl(#{long_url.to_json})")).to eq(long_url)
+
+      oversized_url = "https://example.com/path?sig=#{"a" * described_class::MAX_URL_ARG_CHARS}"
+      expect { sandbox.eval("$helpers.absoluteUrl(#{oversized_url.to_json})") }.to raise_error(
+        described_class::SandboxError,
+        /maximum length/,
+      )
+    end
+  end
 end

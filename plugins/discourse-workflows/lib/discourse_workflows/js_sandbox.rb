@@ -39,7 +39,23 @@ module DiscourseWorkflows
 
     def eval(code)
       started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @js_context.eval(code)
+      MiniRacerSandbox.safe_eval(@js_context, code)
+    rescue MiniRacer::ScriptTerminatedError
+      raise BudgetExceededError, "JavaScript evaluation exceeded #{EVAL_TIMEOUT_MS}ms time limit"
+    rescue MiniRacer::Error => e
+      raise SandboxError, "Sandbox execution failed: #{e.message}"
+    rescue SandboxError, PayloadTooLargeError
+      raise
+    rescue StandardError => e
+      raise SandboxError, "Sandbox execution failed: #{e.message}"
+    ensure
+      finish_eval!(started_at)
+    end
+
+    def exec(code)
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @js_context.eval("#{code}\n;undefined;")
+      nil
     rescue MiniRacer::ScriptTerminatedError
       raise BudgetExceededError, "JavaScript evaluation exceeded #{EVAL_TIMEOUT_MS}ms time limit"
     rescue MiniRacer::Error => e
@@ -54,12 +70,12 @@ module DiscourseWorkflows
 
     def rebind_code_item(item, item_index: 0)
       item_js = serialize_json_payload(item, label: "$input.item")
-      self.eval("$input.item = #{item_js}; __itemIndex = #{item_index};")
+      self.exec("$input.item = #{item_js}; __itemIndex = #{item_index};")
     end
 
     def rebind_expression_item(item, item_index: 0)
       item_js = serialize_json_payload(item, label: "$input.item")
-      self.eval(
+      self.exec(
         "$input.item = #{item_js}; " \
           "__data[\"__inputItem\"] = $input.item; " \
           "__data[\"$json\"] = $input.item.json; " \
@@ -69,7 +85,7 @@ module DiscourseWorkflows
 
     def declare_json(name, value)
       value_js = serialize_json_payload(value, label: name)
-      self.eval("var #{name} = #{value_js};")
+      self.exec("var #{name} = #{value_js};")
     end
 
     def attach(name, callable)
@@ -111,12 +127,22 @@ module DiscourseWorkflows
     private
 
     def create_js_context
-      MiniRacer::Context.new(
-        timeout: EVAL_TIMEOUT_MS,
-        max_memory: MAX_MEMORY_BYTES,
-        marshal_stack_depth: MARSHAL_STACK_DEPTH,
-      )
+      ctx =
+        MiniRacer::Context.new(
+          timeout: EVAL_TIMEOUT_MS,
+          max_memory: MAX_MEMORY_BYTES,
+          marshal_stack_depth: MARSHAL_STACK_DEPTH,
+        )
+      MiniRacerSandbox.harden_globals(ctx)
+      MiniRacerSandbox.install_safe_eval(ctx)
+      ctx
     end
+
+    MAX_LOG_MESSAGE_CHARS = 4_096
+    MAX_LOG_NODES = 1_000
+    MAX_LOG_DEPTH = 10
+    MAX_CALLBACK_ARG_CHARS = 1_024
+    MAX_URL_ARG_CHARS = 8_192
 
     def setup_core_environment!
       @js_context.attach("__getSiteSetting", method(:fetch_site_setting))
@@ -133,108 +159,179 @@ module DiscourseWorkflows
       declare_json("__executionData", execution)
       declare_json("__currentUser", build_current_user)
 
-      eval(<<~JS)
-        Object.defineProperty(this, '$vars', {
-          value: Object.freeze(__vars)
-        });
-        Object.defineProperty(this, '$workflow_vars', {
-          value: Object.freeze(__workflow_vars)
-        });
-        Object.defineProperty(this, '$execution', {
-          value: Object.freeze(__executionData)
-        });
-        Object.defineProperty(this, '$current_user', {
-          value: Object.freeze(__currentUser)
-        });
-        Object.defineProperty(this, '$site_settings', {
-          value: new Proxy({}, {
-            get: function(target, prop) {
-              if (prop in target) return target[prop];
-              target[prop] = __getSiteSetting(prop);
-              return target[prop];
-            },
-            set: function() { return false; }
-          })
-        });
-        function __WorkflowNodeOutput(name) {
-          this.name = name;
-        }
+      exec(<<~JS)
+        (function() {
+          "use strict";
+          const MAX_ARG_CHARS = #{MAX_CALLBACK_ARG_CHARS};
+          const MAX_URL_CHARS = #{MAX_URL_ARG_CHARS};
+          const origDefineProperty = Object.defineProperty;
+          const origFreeze = Object.freeze;
+          const origJsonParse = JSON.parse;
+          const origString = String;
+          const origNumber = Number;
+          const origIsFinite = Number.isFinite;
+          const origMathTrunc = Math.trunc;
+          const origRangeError = RangeError;
+          const origReflectApply = Reflect.apply;
 
-        function __workflowItemIndex() {
-          return typeof __itemIndex === "undefined" ? 0 : __itemIndex;
-        }
+          const rawGetSiteSetting = globalThis.__getSiteSetting;
+          const rawGetNodeItem = globalThis.__getNodeItem;
+          const rawGetNodeItems = globalThis.__getNodeItems;
+          const rawGetNodeContext = globalThis.__getNodeContext;
+          const rawGetNodeParams = globalThis.__getNodeParams;
+          const rawIsNodeExecuted = globalThis.__isNodeExecuted;
+          const rawAbsoluteUrl = globalThis.__absoluteUrl;
 
-        Object.defineProperty(__WorkflowNodeOutput.prototype, 'item', {
-          get: function() {
-            return JSON.parse(__getNodeItem(this.name, __workflowItemIndex()));
-          },
-          configurable: true
-        });
+          delete globalThis.__getSiteSetting;
+          delete globalThis.__getNodeItem;
+          delete globalThis.__getNodeItems;
+          delete globalThis.__getNodeContext;
+          delete globalThis.__getNodeParams;
+          delete globalThis.__isNodeExecuted;
+          delete globalThis.__absoluteUrl;
 
-        Object.defineProperty(__WorkflowNodeOutput.prototype, 'context', {
-          get: function() {
-            return JSON.parse(__getNodeContext(this.name));
-          },
-          configurable: true
-        });
-
-        Object.defineProperty(__WorkflowNodeOutput.prototype, 'params', {
-          get: function() {
-            return JSON.parse(__getNodeParams(this.name));
-          },
-          configurable: true
-        });
-
-        Object.defineProperty(__WorkflowNodeOutput.prototype, 'isExecuted', {
-          get: function() {
-            return __isNodeExecuted(this.name);
-          },
-          configurable: true
-        });
-
-        __WorkflowNodeOutput.prototype.itemMatching = function(itemIndex) {
-          if (itemIndex === undefined) {
-            throw new Error("Missing item index for .itemMatching()");
+          function boundString(val, maxChars = MAX_ARG_CHARS) {
+            if (typeof val === "symbol") {
+              return "";
+            }
+            const str = typeof val === "string" ? val : origString(val);
+            if (str.length > maxChars) {
+              throw new origRangeError("Callback argument exceeds maximum length of " + maxChars);
+            }
+            return str;
           }
-          return JSON.parse(__getNodeItem(this.name, itemIndex));
-        };
 
-        __WorkflowNodeOutput.prototype.pairedItem = function(itemIndex) {
-          return JSON.parse(
-            __getNodeItem(
-              this.name,
-              itemIndex === undefined ? __workflowItemIndex() : itemIndex
-            )
-          );
-        };
+          function boundOptionalInt(val) {
+            if (val === undefined || val === null) {
+              return null;
+            }
+            const n = origNumber(val);
+            if (!origIsFinite(n)) {
+              return null;
+            }
+            return origMathTrunc(n);
+          }
 
-        __WorkflowNodeOutput.prototype.all = function(branchIndex, runIndex) {
-          return JSON.parse(__getNodeItems(this.name, branchIndex, runIndex));
-        };
+          origDefineProperty(globalThis, '$vars', {
+            value: origFreeze(__vars)
+          });
+          origDefineProperty(globalThis, '$workflow_vars', {
+            value: origFreeze(__workflow_vars)
+          });
+          origDefineProperty(globalThis, '$execution', {
+            value: origFreeze(__executionData)
+          });
+          origDefineProperty(globalThis, '$current_user', {
+            value: origFreeze(__currentUser)
+          });
+          origDefineProperty(globalThis, '$site_settings', {
+            value: new Proxy({}, {
+              get: function(target, prop) {
+                if (typeof prop === "symbol") return undefined;
+                if (prop in target) return target[prop];
+                target[prop] = origReflectApply(rawGetSiteSetting, null, [boundString(prop)]);
+                return target[prop];
+              },
+              set: function() { return false; }
+            })
+          });
 
-        __WorkflowNodeOutput.prototype.first = function(branchIndex, runIndex) {
-          var items = this.all(branchIndex, runIndex);
-          return items[0] || { json: {} };
-        };
+          function __WorkflowNodeOutput(name) {
+            this.name = boundString(name);
+          }
 
-        __WorkflowNodeOutput.prototype.last = function(branchIndex, runIndex) {
-          var items = this.all(branchIndex, runIndex);
-          return items[items.length - 1] || { json: {} };
-        };
+          function __workflowItemIndex() {
+            return typeof __itemIndex === "undefined" ? 0 : boundOptionalInt(__itemIndex);
+          }
 
-        Object.defineProperty(this, '$', {
-          value: function(name) {
-            return new __WorkflowNodeOutput(name);
-          },
-          configurable: true,
-          writable: false
-        });
+          origDefineProperty(__WorkflowNodeOutput.prototype, 'item', {
+            get: function() {
+              return origJsonParse(
+                origReflectApply(rawGetNodeItem, null, [boundString(this.name), __workflowItemIndex()])
+              );
+            },
+            configurable: true
+          });
 
-        Object.defineProperty(this, '$helpers', {
-          value: Object.freeze({
-            absoluteUrl: function(path) { return __absoluteUrl(path); }
-          })
-        });
+          origDefineProperty(__WorkflowNodeOutput.prototype, 'context', {
+            get: function() {
+              return origJsonParse(
+                origReflectApply(rawGetNodeContext, null, [boundString(this.name)])
+              );
+            },
+            configurable: true
+          });
+
+          origDefineProperty(__WorkflowNodeOutput.prototype, 'params', {
+            get: function() {
+              return origJsonParse(
+                origReflectApply(rawGetNodeParams, null, [boundString(this.name)])
+              );
+            },
+            configurable: true
+          });
+
+          origDefineProperty(__WorkflowNodeOutput.prototype, 'isExecuted', {
+            get: function() {
+              return origReflectApply(rawIsNodeExecuted, null, [boundString(this.name)]);
+            },
+            configurable: true
+          });
+
+          __WorkflowNodeOutput.prototype.itemMatching = function(itemIndex) {
+            if (itemIndex === undefined) {
+              throw new Error("Missing item index for .itemMatching()");
+            }
+            return origJsonParse(
+              origReflectApply(rawGetNodeItem, null, [boundString(this.name), boundOptionalInt(itemIndex)])
+            );
+          };
+
+          __WorkflowNodeOutput.prototype.pairedItem = function(itemIndex) {
+            return origJsonParse(
+              origReflectApply(rawGetNodeItem, null, [
+                boundString(this.name),
+                itemIndex === undefined ? __workflowItemIndex() : boundOptionalInt(itemIndex)
+              ])
+            );
+          };
+
+          __WorkflowNodeOutput.prototype.all = function(branchIndex, runIndex) {
+            return origJsonParse(
+              origReflectApply(rawGetNodeItems, null, [
+                boundString(this.name),
+                boundOptionalInt(branchIndex),
+                boundOptionalInt(runIndex)
+              ])
+            );
+          };
+
+          __WorkflowNodeOutput.prototype.first = function(branchIndex, runIndex) {
+            var items = this.all(branchIndex, runIndex);
+            return items[0] || { json: {} };
+          };
+
+          __WorkflowNodeOutput.prototype.last = function(branchIndex, runIndex) {
+            var items = this.all(branchIndex, runIndex);
+            return items[items.length - 1] || { json: {} };
+          };
+
+          origDefineProperty(globalThis, '$', {
+            value: function(name) {
+              return new __WorkflowNodeOutput(name);
+            },
+            configurable: true,
+            writable: false
+          });
+
+          origDefineProperty(globalThis, '$helpers', {
+            value: origFreeze({
+              absoluteUrl: function(path) {
+                return origReflectApply(rawAbsoluteUrl, null, [boundString(path, MAX_URL_CHARS)]);
+              }
+            })
+          });
+        })();
       JS
     end
 
@@ -288,20 +385,167 @@ module DiscourseWorkflows
 
     def setup_console_capture!
       @log = Executor::StepLog.new
-      capture = proc { |level, *args| @log.public_send(level, args.map(&:to_s).join(" ")) }
-      @js_context.attach("__captureLog", proc { |*args| capture.call(:info, *args) })
-      @js_context.attach("__captureWarn", proc { |*args| capture.call(:warn, *args) })
-      @js_context.attach("__captureError", proc { |*args| capture.call(:error, *args) })
+      capture =
+        proc do |level, message|
+          @log.public_send(level, message.to_s.byteslice(0, MAX_LOG_MESSAGE_CHARS).scrub)
+        end
+      @js_context.attach("__captureLog", proc { |message| capture.call(:info, message) })
+      @js_context.attach("__captureWarn", proc { |message| capture.call(:warn, message) })
+      @js_context.attach("__captureError", proc { |message| capture.call(:error, message) })
 
-      eval(<<~JS)
-        Object.defineProperty(this, 'console', {
-          value: Object.freeze({
-            log: function() { __captureLog(...arguments); },
-            info: function() { __captureLog(...arguments); },
-            warn: function() { __captureWarn(...arguments); },
-            error: function() { __captureError(...arguments); }
-          })
-        });
+      exec(<<~JS)
+        (function() {
+          "use strict";
+          const MAX_CHARS = #{MAX_LOG_MESSAGE_CHARS};
+          const MAX_NODES = #{MAX_LOG_NODES};
+          const MAX_DEPTH = #{MAX_LOG_DEPTH};
+          const MAX_ENTRIES = #{Executor::StepLog::MAX_ENTRIES};
+
+          const origDefineProperty = Object.defineProperty;
+          const origFreeze = Object.freeze;
+          const origKeys = Object.keys;
+          const origIsArray = Array.isArray;
+          const origReflectApply = Reflect.apply;
+          const origStringSlice = String.prototype.slice;
+          const origNumberToString = Number.prototype.toString;
+          const origBigIntToString = BigInt.prototype.toString;
+          const origDateToISOString = Date.prototype.toISOString;
+          const origSymbolToString = Symbol.prototype.toString;
+
+          const rawLog = globalThis.__captureLog;
+          const rawWarn = globalThis.__captureWarn;
+          const rawError = globalThis.__captureError;
+          delete globalThis.__captureLog;
+          delete globalThis.__captureWarn;
+          delete globalThis.__captureError;
+
+          let capturedEntries = 0;
+
+          function formatArgs(args) {
+            let out = "";
+            let nodes = 0;
+            let truncated = false;
+
+            function append(str) {
+              if (truncated) {
+                return;
+              }
+              const remaining = MAX_CHARS - out.length;
+              if (remaining <= 0) {
+                truncated = true;
+                return;
+              }
+              if (str.length > remaining) {
+                out += origReflectApply(origStringSlice, str, [0, remaining]);
+                truncated = true;
+              } else {
+                out += str;
+              }
+            }
+
+            function writeValue(value, depth) {
+              if (truncated) {
+                return;
+              }
+              nodes += 1;
+              if (nodes > MAX_NODES) {
+                truncated = true;
+                return;
+              }
+              if (value === null) {
+                append("null");
+                return;
+              }
+              if (value === undefined) {
+                append("undefined");
+                return;
+              }
+              const t = typeof value;
+              if (t === "string") {
+                append(value);
+                return;
+              }
+              if (t === "boolean") {
+                append(value ? "true" : "false");
+                return;
+              }
+              if (t === "number") {
+                append(origReflectApply(origNumberToString, value, []));
+                return;
+              }
+              if (t === "bigint") {
+                append(origReflectApply(origBigIntToString, value, []));
+                return;
+              }
+              if (t === "symbol") {
+                append(origReflectApply(origSymbolToString, value, []));
+                return;
+              }
+              if (t === "function") {
+                append("[Function]");
+                return;
+              }
+              try {
+                append(origReflectApply(origDateToISOString, value, []));
+                return;
+              } catch {}
+
+              if (depth >= MAX_DEPTH) {
+                append("[Object]");
+                return;
+              }
+
+              if (origIsArray(value)) {
+                append("[");
+                const len = value.length;
+                for (let i = 0; i < len && !truncated; i++) {
+                  if (i > 0) append(", ");
+                  writeValue(value[i], depth + 1);
+                }
+                append("]");
+                return;
+              }
+
+              const keys = origKeys(value);
+              append("{");
+              for (let i = 0; i < keys.length && !truncated; i++) {
+                if (i > 0) append(", ");
+                append(keys[i]);
+                append(": ");
+                writeValue(value[keys[i]], depth + 1);
+              }
+              append("}");
+            }
+
+            for (let i = 0; i < args.length && !truncated; i++) {
+              if (i > 0) append(" ");
+              writeValue(args[i], 0);
+            }
+
+            if (truncated) {
+              const limit = MAX_CHARS > 3 ? MAX_CHARS - 3 : 0;
+              out = origReflectApply(origStringSlice, out, [0, limit]) + "...";
+            }
+            return out;
+          }
+
+          function emit(fn, args) {
+            if (capturedEntries >= MAX_ENTRIES) {
+              return;
+            }
+            capturedEntries += 1;
+            origReflectApply(fn, null, [formatArgs(args)]);
+          }
+
+          origDefineProperty(globalThis, 'console', {
+            value: origFreeze({
+              log: function() { emit(rawLog, arguments); },
+              info: function() { emit(rawLog, arguments); },
+              warn: function() { emit(rawWarn, arguments); },
+              error: function() { emit(rawError, arguments); }
+            })
+          });
+        })();
       JS
     end
 

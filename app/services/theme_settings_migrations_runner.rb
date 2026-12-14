@@ -256,6 +256,8 @@ class ThemeSettingsMigrationsRunner
 
   def execute(migration, settings)
     context = MiniRacer::Context.new(timeout: @timeout, max_memory: @memory)
+    MiniRacerSandbox.harden_globals(context)
+    MiniRacerSandbox.install_safe_eval(context)
 
     context.eval(self.class.loader_js_lib_content, filename: "loader.js")
 
@@ -275,7 +277,7 @@ class ThemeSettingsMigrationsRunner
 
     context.eval(MIGRATION_ENTRY_POINT_JS, filename: "migration-entrypoint.js")
 
-    context.call("main", settings)
+    MiniRacerSandbox.safe_call(context, "main", settings)
   ensure
     context&.dispose
   end

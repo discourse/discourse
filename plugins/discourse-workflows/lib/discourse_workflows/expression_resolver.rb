@@ -306,7 +306,7 @@ module DiscourseWorkflows
         @sandbox.attach(node_executed_callback, method(:node_executed_for_expression?))
         @sandbox.attach(fetch_input_items_callback, method(:fetch_input_items))
         @sandbox.declare_json("__data", data)
-        @sandbox.eval(expression_setup_js)
+        @sandbox.exec(expression_setup_js)
       end
 
       def fetch_node_item_callback

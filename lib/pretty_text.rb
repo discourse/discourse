@@ -57,8 +57,21 @@ module PrettyText
     CORE_BUNDLE.load_or_build
   end
 
+  class OutputLimitExceededError < StandardError
+  end
+
+  V8_TIMEOUT_MS = 5_000
+  V8_MAX_MEMORY_BYTES = 256 * 1024 * 1024
+
   def self.create_es6_context
-    ctx = MiniRacer::Context.new(timeout: 25_000, ensure_gc_after_idle: 2000)
+    ctx =
+      MiniRacer::Context.new(
+        timeout: V8_TIMEOUT_MS,
+        max_memory: V8_MAX_MEMORY_BYTES,
+        ensure_gc_after_idle: 2000,
+      )
+
+    ctx.eval("delete globalThis.WebAssembly; delete globalThis.SharedArrayBuffer;")
 
     ctx.eval("window = globalThis; window.devicePixelRatio = 2;") # hack to make code think stuff is retina
 
@@ -178,6 +191,11 @@ module PrettyText
     protect do
       DiscourseEvent.trigger(:markdown_context, v8)
       v8.call("__PrettyText.cook", text, opt_input)
+    rescue MiniRacer::RuntimeError => e
+      if e.message.include?("Rendered markdown exceeds maximum output size")
+        raise OutputLimitExceededError, e.message
+      end
+      raise
     end
   end
 
@@ -231,6 +249,7 @@ module PrettyText
     opt_input[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
+    opt_input[:strictOutputLimit] = true if opts[:strict_output_limit]
 
     opt_input
   end
@@ -744,7 +763,12 @@ module PrettyText
   def self.protect
     rval = nil
     @mutex.synchronize do
-      rval = yield
+      begin
+        rval = yield
+      rescue MiniRacer::V8OutOfMemoryError, MiniRacer::ScriptTerminatedError
+        reset_context
+        raise
+      end
       collect = GlobalSetting.mini_racer_single_threaded
       if collect && Rails.env.test?
         # Amortize explicit collections in test runs; automatic GC still runs between notifications.

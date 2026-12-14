@@ -242,4 +242,27 @@ martin</div>
 </div>
     COOKED
   end
+
+  it "caps deeply nested chat transcript cooking depth" do
+    depth = 15
+    raw =
+      (1..depth).map { |i| "[chat quote=\"martin;#{i};2022-01-25T05:40:39Z\"]" }.join("\n") +
+        "\nDeep message\n" + (["[/chat]"] * depth).join("\n")
+
+    post.update!(raw: raw)
+
+    fragment = Nokogiri::HTML5.fragment(post.cooked)
+    expect(fragment.css(".chat-transcript").size).to be_between(1, 4)
+  end
+
+  it "preserves surrounding post content when a chat transcript is large" do
+    raw =
+      "Meeting notes: please read.\n\n[chat quote=\"martin;1;2022-01-25T05:40:39Z\"]\n#{"😀" * 1700}\n[/chat]\n\nFollow up paragraph."
+
+    post.update!(raw: raw)
+
+    expect(post.cooked).to include("Meeting notes: please read.")
+    expect(post.cooked).to include("Follow up paragraph.")
+    expect(Nokogiri::HTML5.fragment(post.cooked).css("img.emoji").size).to eq(1700)
+  end
 end

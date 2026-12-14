@@ -212,7 +212,7 @@ module Chat
     # It's used to call the TranscriptService, which will
     # generate the markdown for a given set of messages.
     def create_post_from_batch(chat_messages, batch_thread_ranges)
-      create_post(
+      raw =
         Chat::TranscriptService.new(
           chat_channel,
           chat_channel_archive.archived_by,
@@ -221,9 +221,59 @@ module Chat
           opts: {
             no_link: true,
             include_reactions: true,
+            no_thread_expansion: true,
           },
-        ).generate_markdown,
-      ) { delete_message_batch(chat_messages.map(&:id)) }
+        ).generate_markdown
+
+      create_post(raw, cooking_options: { strict_output_limit: true }) do
+        delete_message_batch(chat_messages.map(&:id))
+      end
+    rescue PrettyText::OutputLimitExceededError
+      if chat_messages.size <= 1
+        create_post(
+          plain_text_fallback_markdown(chat_messages.first),
+          cooking_options: {
+            strict_output_limit: true,
+          },
+        ) { delete_message_batch(chat_messages.map(&:id)) }
+        return
+      end
+
+      mid = chat_messages.size / 2
+      create_post_from_batch(chat_messages[0...mid], batch_thread_ranges)
+      create_post_from_batch(chat_messages[mid..], batch_thread_ranges)
+    end
+
+    def plain_text_fallback_markdown(message)
+      content = message.message.to_s
+      max_ticks = content.scan(/`+/).map(&:length).max.to_i
+      fence = "`" * [max_ticks + 1, 3].max
+      username = message.user&.username || I18n.t("chat.deleted_chat_username")
+      parts = ["#{username} (#{message.created_at.utc.iso8601}):"]
+      parts << "#{fence}text\n#{content}\n#{fence}" if content.present?
+      upload_markdown =
+        message
+          .upload_references
+          .includes(:upload)
+          .order(:created_at)
+          .map(&:to_markdown)
+          .reject(&:empty?)
+      parts << upload_markdown.join("\n") if upload_markdown.any?
+      reactions_by_emoji =
+        message
+          .reactions
+          .joins(:user)
+          .order(:emoji, "users.username")
+          .pluck(:emoji, "users.username")
+          .group_by(&:first)
+          .transform_values { |rows| rows.map(&:last).uniq }
+      if reactions_by_emoji.any?
+        reactions_summary =
+          reactions_by_emoji.map { |emoji, users| "#{emoji}: #{users.join(", ")}" }.join("; ")
+        reactions_fence = "`" * [reactions_summary.scan(/`+/).map(&:length).max.to_i + 1, 3].max
+        parts << "#{reactions_fence}text\nReactions: #{reactions_summary}\n#{reactions_fence}"
+      end
+      parts.join("\n\n")
     end
 
     # Message batches can be greater than the maximum number of messages
@@ -266,7 +316,7 @@ module Chat
       ranges
     end
 
-    def create_post(raw)
+    def create_post(raw, cooking_options: nil)
       pc = nil
       Post.transaction do
         pc =
@@ -282,6 +332,7 @@ module Chat
             # don't want to be stopped by watched word or post length validations
             skip_validations: true,
             topic_id: chat_channel_archive.destination_topic_id,
+            cooking_options: cooking_options,
           )
 
         pc.create

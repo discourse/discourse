@@ -892,6 +892,21 @@ RSpec.describe PostCreator do
     end
   end
 
+  describe "oversized raw posts" do
+    fab!(:topic) { Fabricate(:topic, user: user) }
+
+    it "rejects posts exceeding max_post_length before checking host spam" do
+      SiteSetting.max_post_length = 200
+      tl0_user = Fabricate(:user, trust_level: TrustLevel[0])
+      Post.any_instance.expects(:has_host_spam?).never
+
+      creator = PostCreator.new(tl0_user, raw: "a" * 250, topic_id: topic.id)
+      creator.create
+
+      expect(creator.errors).to be_present
+    end
+  end
+
   # more integration testing ... maximise our testing
   describe "existing topic" do
     fab!(:topic) { Fabricate(:topic, user: user, title: "topic title with 25 chars") }

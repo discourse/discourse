@@ -53,9 +53,12 @@ module DiscourseAi
           context =
             MiniRacer::Context.new(
               timeout: timeout,
-              max_memory: MAX_MEMORY,
+              max_memory: max_memory,
               marshal_stack_depth: MARSHAL_STACK_DEPTH,
             )
+
+          MiniRacerSandbox.harden_globals(context)
+          MiniRacerSandbox.install_safe_eval(context)
 
           # works around llms like anthropic loving console.log
           eval_script = <<~JS
@@ -67,7 +70,7 @@ module DiscourseAi
             #{script}
           JS
 
-          result = context.eval(eval_script)
+          result = MiniRacerSandbox.safe_eval(context, eval_script)
 
           # only do special handling and truncating for long strings
           if result.to_s.length > 1000
@@ -81,6 +84,8 @@ module DiscourseAi
           { error: "JavaScript execution exceeded memory limit: #{e.message}" }
         rescue MiniRacer::Error => e
           { error: "JavaScript execution error: #{e.message}" }
+        ensure
+          context&.dispose
         end
 
         def details

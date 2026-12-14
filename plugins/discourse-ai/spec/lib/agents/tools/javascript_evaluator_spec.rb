@@ -68,5 +68,25 @@ RSpec.describe DiscourseAi::Agents::Tools::JavascriptEvaluator do
       result = evaluator.invoke(&progress_blk)
       expect(result[:result]).to eq(20)
     end
+
+    it "blocks off-heap typed array allocations" do
+      evaluator =
+        described_class.new({ script: "new Uint8Array(1024).length" }, bot_user: bot_user, llm: llm)
+
+      result = evaluator.invoke(&progress_blk)
+      expect(result[:error]).to include("JavaScript execution error")
+    end
+
+    it "rejects shared reference graph explosions" do
+      evaluator =
+        described_class.new(
+          { script: "let a = ['x']; for (let i = 0; i < 25; i++) a = [a, a]; a;" },
+          bot_user: bot_user,
+          llm: llm,
+        )
+
+      result = evaluator.invoke(&progress_blk)
+      expect(result[:error]).to include("JavaScript execution error")
+    end
   end
 end

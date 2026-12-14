@@ -103,7 +103,8 @@ module DiscourseWorkflows
         end
 
         def self.syntax_error(code)
-          js = MiniRacer::Context.new(timeout: 100)
+          js = MiniRacer::Context.new(timeout: 100, max_memory: 25.megabytes)
+          MiniRacerSandbox.harden_globals(js)
           js.eval("new Function(#{code.to_json})")
           nil
         rescue MiniRacer::Error => e

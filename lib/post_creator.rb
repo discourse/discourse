@@ -182,6 +182,22 @@ class PostCreator
 
     return true if skip_validations?
 
+    post_validator =
+      PostValidator.new(
+        skip_topic: true,
+        private_message: @opts[:archetype] == Archetype.private_message,
+      )
+
+    if !@post.acting_user&.staged? &&
+         !(@post.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(@post.topic_id)) &&
+         @post.raw.present? && @post.raw.length > SiteSetting.max_post_length
+      post_validator.stripped_length(@post)
+      if @post.errors.present?
+        add_errors_from(@post)
+        return false
+      end
+    end
+
     if @post.has_host_spam?
       @spam = true
       errors.add(:base, I18n.t(:spamming_host))
@@ -191,11 +207,6 @@ class PostCreator
     DiscourseEvent.trigger :before_create_post, @post, @opts
     DiscourseEvent.trigger :validate_post, @post
 
-    post_validator =
-      PostValidator.new(
-        skip_topic: true,
-        private_message: @opts[:archetype] == Archetype.private_message,
-      )
     post_validator.validate(@post)
 
     valid = @post.errors.blank?

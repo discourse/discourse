@@ -291,6 +291,44 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         result = tool.runner({}, llm: nil, bot_user: nil).invoke
         expect(result["error"]).to include("Invalid RSA private key")
       end
+
+      it "rejects oversized RSA PEM keys" do
+        script = <<~JS
+          function invoke(params) {
+            try {
+              crypto.signRsaSha256(params.pem, "data");
+              return { ok: true };
+            } catch (e) {
+              return { error: e.message };
+            }
+          }
+        JS
+
+        tool = create_tool(script: script)
+        result = tool.runner({ "pem" => "x" * 20_000 }, llm: nil, bot_user: nil).invoke
+        expect(result["error"]).to include("RSA private key exceeds maximum size")
+      end
+
+      it "bounds cumulative binary output from crypto callbacks" do
+        script = <<~JS
+          function invoke() {
+            const chunk = "AAAA".repeat(500000);
+            try {
+              const items = [];
+              for (let i = 0; i < 10; i++) {
+                items.push(crypto.base64UrlDecode(chunk));
+              }
+              return { ok: true, count: items.length };
+            } catch (e) {
+              return { error: e.message };
+            }
+          }
+        JS
+
+        tool = create_tool(script: script)
+        result = tool.runner({}, llm: nil, bot_user: nil).invoke
+        expect(result["error"]).to include("Crypto binary output exceeds memory limit")
+      end
     end
 
     describe "randomBytes" do

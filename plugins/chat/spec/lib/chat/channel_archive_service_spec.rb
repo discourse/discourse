@@ -478,6 +478,74 @@ describe Chat::ChannelArchiveService do
         # existing posts + 7 archive posts
         expect(topic.posts.count).to eq(10)
       end
+
+      it "splits batches when nested transcript cooking exceeds the output limit without losing messages" do
+        35.times do |i|
+          Fabricate(
+            :chat_message,
+            chat_channel: channel,
+            user: user,
+            message: "#{"😀" * 120} marker-#{i}",
+          )
+        end
+
+        channel_archive.update!(total_messages: channel.chat_messages.count)
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel_archive.archived_messages).to eq(35)
+        expect(topic.posts.count).to be > 4
+
+        cooked = topic.posts.order(:post_number).pluck(:cooked).join("\n")
+        35.times { |i| expect(cooked).to include("marker-#{i}") }
+      end
+
+      it "archives a single message exceeding the nested output limit with a lossless plain-text fallback" do
+        reactor = Fabricate(:user, username: "reactor_one")
+        msg = Fabricate(:chat_message, chat_channel: channel, user: user, message: "placeholder")
+        content = "#{"😀" * 3500} single-oversized"
+        msg.update_column(:message, content)
+        Fabricate(:chat_message_reaction, chat_message: msg, user: reactor, emoji: "heart")
+        Fabricate(:chat_message_reaction, chat_message: msg, user: user, emoji: "+1")
+
+        channel_archive.update!(total_messages: channel.chat_messages.count)
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        expect(channel_archive.complete?).to eq(true)
+        expect(Chat::Message.find_by(id: msg.id)).to be_nil
+
+        archived_post = topic.posts.order(:post_number).last
+        expect(archived_post.raw).to include(content)
+        expect(archived_post.raw).to include("heart: reactor_one")
+        expect(archived_post.raw).to include("+1: #{user.username}")
+      end
+
+      it "splits an oversized three-message thread without singleton thread re-expansion" do
+        channel.update!(threading_enabled: true)
+        thread = Fabricate(:chat_thread, channel: channel, original_message_user: user)
+        thread.original_message.update_column(:message, "#{"😀" * 1200} thread-om")
+        reply1 =
+          Fabricate(:chat_message, chat_channel: channel, thread: thread, user: user, message: "r1")
+        reply1.update_column(:message, "#{"😀" * 1200} thread-r1")
+        reply2 =
+          Fabricate(:chat_message, chat_channel: channel, thread: thread, user: user, message: "r2")
+        reply2.update_column(:message, "#{"😀" * 1200} thread-r2")
+        thread.update!(replies_count: 2)
+
+        channel_archive.update!(total_messages: channel.chat_messages.count)
+        described_class.new(channel_archive).execute
+
+        channel_archive.reload
+        expect(channel_archive.complete?).to eq(true)
+        expect(channel_archive.archived_messages).to eq(3)
+
+        cooked = topic.posts.order(:post_number).pluck(:cooked).join("\n")
+        expect(cooked).to include("thread-om")
+        expect(cooked).to include("thread-r1")
+        expect(cooked).to include("thread-r2")
+      end
     end
   end
 end

@@ -36,6 +36,7 @@ export default function buildOptions(state) {
     hashtagLookup,
     hashtagLookupLimit,
     allowedIframes,
+    strictOutputLimit,
   } = state;
 
   let features = {};
@@ -90,6 +91,7 @@ export default function buildOptions(state) {
     hashtagIcons,
     hashtagLookup,
     hashtagLookupLimit,
+    strictOutputLimit,
   };
 
   return { options, siteSettings, state };

@@ -61,6 +61,9 @@ module DiscourseAi
 
         @sleep_calls_made = 0
         @http_requests_made = 0
+        @crypto_binary_bytes = 0
+        @execution_budget_mutex = Mutex.new
+        @execution_budget_state = nil
       end
 
       def system_guardian
@@ -108,6 +111,12 @@ module DiscourseAi
                 max_memory: MAX_MEMORY,
                 marshal_stack_depth: MARSHAL_STACK_DEPTH,
               )
+            MiniRacerSandbox.harden_globals(
+              ctx,
+              keep_uint8_array: true,
+              max_array_buffer_bytes: MAX_MEMORY,
+            )
+            MiniRacerSandbox.install_safe_eval(ctx)
             attach_truncate(ctx)
             attach_http(ctx)
             attach_index(ctx)
@@ -356,30 +365,35 @@ module DiscourseAi
         eval_with_timeout("details()")
       end
 
-      def eval_with_timeout(script, timeout: nil)
+      def eval_with_timeout(script, timeout: nil, sanitize: true)
         timeout ||= @timeout
         context = mini_racer_context
-        mutex = Mutex.new
         done = false
-        elapsed = 0
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        @execution_budget_mutex.synchronize do
+          @execution_budget_state = {
+            elapsed_ms: 0.0,
+            segment_started_at: now,
+            timeout_ms: timeout.to_f,
+            paused: false,
+          }
+        end
 
         watchdog =
           Thread.new do
             loop do
               # Ruby callbacks are not interruptible by the script watchdog.
-              sleep(0.001)
+              sleep(0.005)
               finished =
-                mutex.synchronize do
+                @execution_budget_mutex.synchronize do
                   if done
                     true
+                  elsif execution_budget_exceeded_locked?
+                    context.stop
+                    true
                   else
-                    elapsed += 1 if !running_attached_function
-                    if elapsed > timeout
-                      context.stop
-                      true
-                    else
-                      false
-                    end
+                    false
                   end
                 end
               break if finished
@@ -389,10 +403,17 @@ module DiscourseAi
             STDERR.puts "FAILED TO TERMINATE DUE TO TIMEOUT"
           end
 
-        context.eval(script)
+        if sanitize
+          MiniRacerSandbox.safe_eval(context, script)
+        else
+          context.eval("#{script}\n;undefined;")
+        end
       ensure
         # Failed evaluations must release the watchdog too, without stopping a later evaluation.
-        mutex&.synchronize { done = true }
+        @execution_budget_mutex&.synchronize do
+          done = true
+          @execution_budget_state = nil
+        end
         watchdog&.join
       end
 
@@ -409,7 +430,8 @@ module DiscourseAi
                 )
         end
         preload_secrets(source_bindings)
-        mini_racer_context.eval(tool.script)
+        @crypto_binary_bytes = 0
+        load_tool_script!
         eval_with_timeout("invoke(#{JSON.generate(parameters)})")
       rescue MiniRacer::ScriptTerminatedError
         { error: "Script terminated due to timeout" }
@@ -418,28 +440,28 @@ module DiscourseAi
       end
 
       def has_custom_context?
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("typeof customContext === 'function'")
+        load_tool_script!
+        eval_with_timeout("typeof customContext === 'function'")
       rescue StandardError
         false
       end
 
       def custom_context
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("customContext()")
+        load_tool_script!
+        eval_with_timeout("customContext()")
       rescue StandardError
         nil
       end
 
       def has_custom_system_message?
-        mini_racer_context.eval(tool.script)
-        mini_racer_context.eval("typeof customSystemMessage === 'function'")
+        load_tool_script!
+        eval_with_timeout("typeof customSystemMessage === 'function'")
       rescue StandardError
         false
       end
 
       def custom_system_message
-        mini_racer_context.eval(tool.script)
+        load_tool_script!
         result = eval_with_timeout("customSystemMessage()")
         return result if result.is_a?(String)
         if result.present?
@@ -545,11 +567,50 @@ module DiscourseAi
         end
       end
 
+      def load_tool_script!
+        eval_with_timeout(tool.script, sanitize: false)
+      end
+
+      def enforce_execution_budget!
+        exceeded = @execution_budget_mutex.synchronize { execution_budget_exceeded_locked? }
+        if exceeded
+          @mini_racer_context&.stop
+          raise MiniRacer::ScriptTerminatedError, "JavaScript execution timed out"
+        end
+      end
+
+      def execution_budget_exceeded_locked?
+        state = @execution_budget_state
+        return false if state.nil?
+
+        elapsed = state[:elapsed_ms]
+        if !state[:paused] && state[:segment_started_at]
+          elapsed +=
+            (Process.clock_gettime(Process::CLOCK_MONOTONIC) - state[:segment_started_at]) * 1000.0
+        end
+        elapsed > state[:timeout_ms]
+      end
+
       def in_attached_function
+        @execution_budget_mutex.synchronize do
+          if (state = @execution_budget_state) && !state[:paused] && state[:segment_started_at]
+            state[:elapsed_ms] += (
+              Process.clock_gettime(Process::CLOCK_MONOTONIC) - state[:segment_started_at]
+            ) * 1000.0
+            state[:segment_started_at] = nil
+            state[:paused] = true
+          end
+        end
         self.running_attached_function = true
         yield
       ensure
         self.running_attached_function = false
+        @execution_budget_mutex.synchronize do
+          if (state = @execution_budget_state) && state[:paused]
+            state[:segment_started_at] = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            state[:paused] = false
+          end
+        end
       end
 
       def recursive_as_json(obj)

@@ -101,7 +101,7 @@ module DiscourseWorkflows
           @input_items[start_index...end_index].each_with_index.filter_map do |item, offset|
             item_index = start_index + offset
             sandbox.rebind_code_item(item, item_index: item_index)
-            sandbox.eval("item = $input.item;")
+            sandbox.exec("item = $input.item;")
             result = raw_javascript_result(sandbox, settings.fetch("code"))
             next if result.nil?
 
@@ -155,7 +155,7 @@ module DiscourseWorkflows
         sandbox.declare_json("__inputParams", input_params)
         sandbox.declare_json("__inputContext", input_context)
         sandbox.declare_json("__initialItem", item_alias)
-        sandbox.eval(<<~JS)
+        sandbox.exec(<<~JS)
           function __WorkflowCodeInput(item) {
             this.item = item;
             this.params = __inputParams;

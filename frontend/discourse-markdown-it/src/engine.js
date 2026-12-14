@@ -4,6 +4,14 @@ import guid from "pretty-text/guid";
 import { sanitize } from "pretty-text/sanitizer";
 import { TextPostProcessRuler } from "./features/text-post-process.js";
 
+const MAX_COOK_DEPTH = 4;
+const MAX_REFERENCE_EXPANSION_MULTIPLIER = 10;
+const MAX_REFERENCE_EXPANSION_MIN_LENGTH = 256_000;
+const MAX_COOKED_OUTPUT_MULTIPLIER = 200;
+const MAX_COOKED_OUTPUT_MIN_LENGTH = 2_000_000;
+const MAX_COOKED_OUTPUT_MAX_LENGTH = 5_000_000;
+const MAX_NESTED_COOK_OUTPUT_LENGTH = 512_000;
+
 // note, this will mutate options due to the way the API is designed
 // may need a refactor
 export default function makeEngine(
@@ -12,6 +20,8 @@ export default function makeEngine(
   markdownItRules
 ) {
   const engine = makeMarkdownIt(markdownItOptions, markdownItRules);
+  setupReferenceExpansionLimit(engine);
+  setupRenderOutputLimit(engine);
 
   const quotes =
     options.discourse.limitedSiteSettings.markdownTypographerQuotationMarks;
@@ -69,19 +79,366 @@ export default function makeEngine(
 }
 
 export function cook(raw, options) {
-  // we still have to hoist html_raw nodes so they bypass the allowlister
-  // this is the case for oneboxes and also certain plugins that require
-  // raw HTML rendering within markdown bbcode rules
-  options.discourse.hoisted ??= {};
+  const cookState = (options.discourse.cookState ??= {
+    depth: 0,
+    nestedBudgetRemaining: null,
+  });
 
-  const rendered = options.engine.render(raw);
-  let cooked = options.discourse.sanitizer(rendered).trim();
+  if (cookState.depth >= MAX_COOK_DEPTH) {
+    if (options.discourse.strictOutputLimit) {
+      throw new RangeError("Rendered markdown exceeds maximum output size");
+    }
+    return "";
+  }
 
-  // opts.discourse.hoisted guid keys will be deleted within here to
-  // keep the object empty
-  cooked = unhoistForCooked(options.discourse.hoisted, cooked);
+  const isRootCook = cookState.depth === 0;
+  let localBudget;
+  if (isRootCook) {
+    localBudget = Math.min(
+      Math.max(
+        raw.length * MAX_COOKED_OUTPUT_MULTIPLIER,
+        MAX_COOKED_OUTPUT_MIN_LENGTH
+      ),
+      MAX_COOKED_OUTPUT_MAX_LENGTH
+    );
+    cookState.nestedBudgetRemaining = Math.floor(localBudget / 2);
+  } else {
+    localBudget = Math.min(
+      cookState.nestedBudgetRemaining ?? MAX_NESTED_COOK_OUTPUT_LENGTH,
+      MAX_NESTED_COOK_OUTPUT_LENGTH
+    );
+    if (localBudget <= 0) {
+      if (options.discourse.strictOutputLimit) {
+        throw new RangeError("Rendered markdown exceeds maximum output size");
+      }
+      return "";
+    }
+  }
 
-  return cooked;
+  const renderBudget = { remaining: localBudget, truncated: false };
+  cookState.depth += 1;
+  const prevHoisted = options.discourse.hoisted;
+  const localHoisted = {};
+
+  try {
+    // we still have to hoist html_raw nodes so they bypass the allowlister
+    // this is the case for oneboxes and also certain plugins that require
+    // raw HTML rendering within markdown bbcode rules
+    options.discourse.hoisted = localHoisted;
+
+    let rendered = options.engine.render(raw, {
+      __discourseRenderBudget: renderBudget,
+    });
+    let usedPlainTextFallback = false;
+    if (renderBudget.truncated) {
+      if (options.discourse.strictOutputLimit) {
+        throw new RangeError("Rendered markdown exceeds maximum output size");
+      }
+      if (!isRootCook) {
+        rendered = renderBoundedPlainText(raw, localBudget);
+        renderBudget.remaining = 0;
+        usedPlainTextFallback = true;
+      }
+    }
+    let cooked = options.discourse.sanitizer(rendered).trim();
+
+    if (!usedPlainTextFallback) {
+      // opts.discourse.hoisted guid keys will be deleted within here to
+      // keep the object empty
+      cooked = unhoistForCooked(localHoisted, cooked);
+    }
+
+    if (!isRootCook && cookState.nestedBudgetRemaining !== null) {
+      const consumed = localBudget - Math.max(renderBudget.remaining, 0);
+      cookState.nestedBudgetRemaining = Math.max(
+        cookState.nestedBudgetRemaining - consumed,
+        0
+      );
+    }
+
+    return cooked;
+  } finally {
+    options.discourse.hoisted = prevHoisted;
+    cookState.depth -= 1;
+    if (isRootCook) {
+      cookState.nestedBudgetRemaining = null;
+    }
+  }
+}
+
+function renderBoundedPlainText(raw, maxLength) {
+  const open = "<pre><code>";
+  const close = "</code></pre>";
+  const bodyBudget = maxLength - open.length - close.length;
+  if (bodyBudget <= 0) {
+    return "";
+  }
+
+  let result = "";
+  for (const char of raw) {
+    let escaped;
+    switch (char) {
+      case "&":
+        escaped = "&amp;";
+        break;
+      case "<":
+        escaped = "&lt;";
+        break;
+      case ">":
+        escaped = "&gt;";
+        break;
+      case '"':
+        escaped = "&quot;";
+        break;
+      case "'":
+        escaped = "&#39;";
+        break;
+      default:
+        escaped = char;
+    }
+
+    if (result.length + escaped.length > bodyBudget) {
+      break;
+    }
+    result += escaped;
+  }
+
+  return `${open}${result}${close}`;
+}
+
+function wrapReferenceInlineRule(engine, ruleName, expectedTokenType) {
+  const idx = engine.inline.ruler.__find__(ruleName);
+  if (idx === -1) {
+    return;
+  }
+
+  const rule = engine.inline.ruler.__rules__[idx];
+  const origFn = rule.fn;
+  engine.inline.ruler.at(
+    ruleName,
+    (state, silent) => {
+      const refStack = state.env?.__discourseRefStack;
+      if (!refStack) {
+        return origFn(state, silent);
+      }
+
+      const frame = { silent, fromReference: false };
+      refStack.push(frame);
+      const tokenStart = state.tokens.length;
+      try {
+        const matched = origFn(state, silent);
+        if (matched && !silent && frame.fromReference) {
+          const token = state.tokens[tokenStart];
+          if (token && token.type === expectedTokenType) {
+            token.meta = { ...token.meta, fromReference: true };
+          }
+        }
+        return matched;
+      } finally {
+        refStack.pop();
+      }
+    },
+    { alt: rule.alt }
+  );
+}
+
+function setupReferenceExpansionLimit(engine) {
+  wrapReferenceInlineRule(engine, "link", "link_open");
+  wrapReferenceInlineRule(engine, "image", "image");
+
+  engine.core.ruler.before("inline", "discourse-reference-track", (state) => {
+    if (!state.env?.__discourseRenderBudget) {
+      return;
+    }
+
+    const refs = state.env?.references;
+    if (!refs || typeof refs !== "object" || Object.keys(refs).length === 0) {
+      return;
+    }
+
+    const refStack = [];
+    state.env.__discourseRefStack = refStack;
+    state.env.__discourseOrigReferences = refs;
+    state.env.references = new Proxy(refs, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (
+          Object.prototype.hasOwnProperty.call(target, prop) &&
+          value &&
+          refStack.length > 0
+        ) {
+          const top = refStack[refStack.length - 1];
+          if (!top.silent) {
+            top.fromReference = true;
+          }
+        }
+        return value;
+      },
+    });
+  });
+
+  engine.core.ruler.after("inline", "discourse-reference-limit", (state) => {
+    if (!state.env?.__discourseRenderBudget) {
+      return;
+    }
+
+    if (state.env.__discourseOrigReferences) {
+      state.env.references = state.env.__discourseOrigReferences;
+      delete state.env.__discourseOrigReferences;
+    }
+    delete state.env.__discourseRefStack;
+
+    const refs = state.env?.references;
+    if (!refs || typeof refs !== "object" || Object.keys(refs).length === 0) {
+      return;
+    }
+
+    const maxRefBytes = Math.max(
+      state.src.length * MAX_REFERENCE_EXPANSION_MULTIPLIER,
+      MAX_REFERENCE_EXPANSION_MIN_LENGTH
+    );
+    let expandedBytes = 0;
+
+    function trimTokens(tokens) {
+      const hiddenLinkStack = [];
+
+      for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+
+        if (token.type === "link_open") {
+          let hidden = false;
+          if (token.meta?.fromReference) {
+            const href = token.attrGet("href") || "";
+            const title = token.attrGet("title") || "";
+            const size = href.length + title.length;
+            if (expandedBytes + size > maxRefBytes) {
+              token.attrs = [];
+              token.hidden = true;
+              hidden = true;
+            } else {
+              expandedBytes += size;
+            }
+          }
+          hiddenLinkStack.push(hidden);
+        } else if (token.type === "link_close") {
+          if (hiddenLinkStack.pop()) {
+            token.hidden = true;
+          }
+        } else if (token.type === "image") {
+          if (token.meta?.fromReference) {
+            const src = token.attrGet("src") || "";
+            const title = token.attrGet("title") || "";
+            const size = src.length + title.length;
+            if (expandedBytes + size > maxRefBytes) {
+              token.type = "text";
+              token.tag = "";
+              token.attrs = null;
+              token.content = token.content || "";
+              token.children = null;
+            } else {
+              expandedBytes += size;
+            }
+          }
+        }
+
+        if (token.children && token.children.length > 0) {
+          trimTokens(token.children);
+        }
+      }
+    }
+
+    trimTokens(state.tokens);
+  });
+}
+
+function setupRenderOutputLimit(engine) {
+  const renderer = engine.renderer;
+
+  function renderTokens(tokens, options, env, inline) {
+    const renderBudget = env?.__discourseRenderBudget;
+    if (!renderBudget || renderBudget.remaining === null) {
+      return inline
+        ? origRenderInline.call(this, tokens, options, env)
+        : origRender.call(this, tokens, options, env);
+    }
+
+    let result = "";
+    let skippedDepth = 0;
+    const rules = this.rules;
+
+    for (let i = 0, len = tokens.length; i < len; i++) {
+      const token = tokens[i];
+      const type = token.type;
+
+      if (renderBudget.remaining <= 0) {
+        if (token.nesting === 1) {
+          renderBudget.truncated = true;
+          skippedDepth += 1;
+          continue;
+        }
+        if (token.nesting === -1) {
+          if (skippedDepth > 0) {
+            skippedDepth -= 1;
+            continue;
+          }
+        } else {
+          renderBudget.truncated = true;
+          continue;
+        }
+      }
+
+      let piece;
+      if (!inline && type === "inline") {
+        piece = this.renderInline(token.children, options, env);
+      } else if (typeof rules[type] !== "undefined") {
+        piece = rules[type](tokens, i, options, env, this);
+      } else {
+        piece = this.renderToken(tokens, i, options, env);
+      }
+
+      if (!inline && type === "inline") {
+        result += piece;
+        continue;
+      }
+
+      if (
+        renderBudget.remaining <= 0 &&
+        token.nesting !== -1 &&
+        piece.length > 0
+      ) {
+        renderBudget.truncated = true;
+        if (token.nesting === 1) {
+          skippedDepth += 1;
+        }
+        continue;
+      }
+
+      if (piece.length > renderBudget.remaining && token.nesting !== -1) {
+        renderBudget.remaining = 0;
+        renderBudget.truncated = true;
+        if (token.nesting === 1) {
+          skippedDepth += 1;
+        }
+        continue;
+      }
+
+      renderBudget.remaining -= piece.length;
+      result += piece;
+    }
+
+    return result;
+  }
+
+  const origRender = renderer.render;
+  const origRenderInline = renderer.renderInline;
+
+  renderer.render = function (tokens, options, env) {
+    return renderTokens.call(this, tokens, options, env, false);
+  };
+
+  renderer.renderInline = function (tokens, options, env) {
+    return renderTokens.call(this, tokens, options, env, true);
+  };
 }
 
 function makeMarkdownIt(markdownItOptions, markdownItRules) {
@@ -323,6 +680,9 @@ export const ATTACHMENT_CSS_CLASS = "attachment";
 
 function renderAttachment(tokens, idx, options, env, slf) {
   const linkToken = tokens[idx];
+  if (linkToken.hidden) {
+    return "";
+  }
 
   // Link text may span multiple tokens when it contains inline formatting.
   // Scan forward to find the last text token which holds the |attachment marker.
