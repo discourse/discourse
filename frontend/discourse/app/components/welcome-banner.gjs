@@ -1,20 +1,25 @@
 import Component from "@glimmer/component";
 import { registerDestructor } from "@ember/destroyable";
 import { next, schedule } from "@ember/runloop";
-import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
+import SearchMenu from "discourse/components/lazy/search-menu";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import SearchMenu from "discourse/components/search-menu";
 import bodyClass from "discourse/helpers/body-class";
 import helperFn from "discourse/helpers/helper-fn";
 import getURL, { getURLWithCDN } from "discourse/lib/get-url";
 import { headerOffset } from "discourse/lib/offset-calculator";
+import { service } from "discourse/lib/service";
 import { prioritizeNameFallback } from "discourse/lib/settings";
 import { sanitize } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage, escapeExpression } from "discourse/lib/utilities";
+import AppEventsService from "discourse/services/app-events";
+import CurrentUserService from "discourse/services/current-user";
+import SearchService from "discourse/services/search";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import I18n, { i18n } from "discourse-i18n";
@@ -36,11 +41,11 @@ export const ALL_PAGES_EXCLUDED_ROUTES = [
 
 export default class WelcomeBanner extends Component {
   @service router;
-  @service site;
-  @service siteSettings;
-  @service currentUser;
-  @service appEvents;
-  @service search;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => AppEventsService) appEvents;
+  @service(() => SearchService) search;
 
   checkViewport = modifier((element) => {
     if (!this.site.can_search) {

@@ -1,33 +1,41 @@
 import { action, computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { service } from "@ember/service";
-import NotActivatedModal from "discourse/components/modal/not-activated";
 import { RouteException } from "discourse/controllers/exception";
+import DialogService from "discourse/dialog-holder/services/dialog";
 import EmbedMode from "discourse/lib/embed-mode";
 import getURL from "discourse/lib/get-url";
 import logout from "discourse/lib/logout";
 import { getCurrentPushSubscription } from "discourse/lib/push-notifications";
+import { lazyLookup, service } from "discourse/lib/service";
 import identifySource, { consolePrefix } from "discourse/lib/source-identifier";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
-import Composer from "discourse/models/composer";
 import DiscourseRoute from "discourse/routes/discourse";
+import ClientErrorHandlerService from "discourse/services/client-error-handler";
+import CurrentUserService from "discourse/services/current-user";
+import DocumentTitleService from "discourse/services/document-title";
+import EmbedAuthFlowService from "discourse/services/embed-auth-flow";
+import ExceptionService from "discourse/services/exception";
+import HistoryStoreService from "discourse/services/history-store";
+import LoadingSliderService from "discourse/services/loading-slider";
+import ModalService from "discourse/services/modal";
+import RestrictedRoutingService from "discourse/services/restricted-routing";
+import SiteService from "discourse/services/site";
 import { i18n } from "discourse-i18n";
 
 export default class ApplicationRoute extends DiscourseRoute {
-  @service clientErrorHandler;
-  @service composer;
-  @service currentUser;
-  @service dialog;
-  @service exception;
-  @service documentTitle;
-  @service embedAuthFlow;
-  @service historyStore;
-  @service loadingSlider;
-  @service modal;
+  @service(() => ClientErrorHandlerService) clientErrorHandler;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => DialogService) dialog;
+  @service(() => ExceptionService) exception;
+  @service(() => DocumentTitleService) documentTitle;
+  @service(() => EmbedAuthFlowService) embedAuthFlow;
+  @service(() => HistoryStoreService) historyStore;
+  @service(() => LoadingSliderService) loadingSlider;
+  @service(() => ModalService) modal;
   @service router;
-  @service site;
-  @service restrictedRouting;
+  @service(() => SiteService) site;
+  @service(() => RestrictedRoutingService) restrictedRouting;
 
   @computed("siteSettings.title")
   get siteTitle() {
@@ -91,7 +99,7 @@ export default class ApplicationRoute extends DiscourseRoute {
   }
 
   @action
-  composePrivateMessage(user, post) {
+  async composePrivateMessage(user, post) {
     const recipients = user ? user.get("username") : "";
     const reply = post
       ? `${window.location.protocol}//${window.location.host}${post.url}`
@@ -102,12 +110,13 @@ export default class ApplicationRoute extends DiscourseRoute {
         })
       : null;
 
-    // used only once, one less dependency
-    return this.composer.open({
-      action: Composer.PRIVATE_MESSAGE,
+    const composer = await this.#composer();
+
+    return composer.open({
+      action: "privateMessage",
       recipients,
       archetypeId: "private_message",
-      draftKey: this.composer.privateMessageDraftKey,
+      draftKey: composer.privateMessageDraftKey,
       draftSequence: 0,
       reply,
       title,
@@ -194,7 +203,9 @@ export default class ApplicationRoute extends DiscourseRoute {
 
   @action
   showNotActivated(props) {
-    this.modal.show(NotActivatedModal, { model: props });
+    this.modal.show(() => import("discourse/components/modal/not-activated"), {
+      model: props,
+    });
   }
 
   @action
@@ -216,6 +227,13 @@ export default class ApplicationRoute extends DiscourseRoute {
   @action
   checkEmail(user) {
     user.checkEmail();
+  }
+
+  #composer() {
+    return lazyLookup(
+      getOwner(this),
+      () => import("discourse/services/composer")
+    );
   }
 
   @action

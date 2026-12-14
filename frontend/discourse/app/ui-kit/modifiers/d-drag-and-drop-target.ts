@@ -1,15 +1,12 @@
-import {
-  dropTargetForElements,
-  type ElementDragPayload,
-} from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
+import type { ElementDragPayload } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
 import { modifier } from "ember-modifier";
 import {
   type DropTargetKernelArgs,
   type DropTargetKernelEvent,
   type DropTargetKernelFeedback,
-  type DropTargetRegistrar,
   registerDropTargetKernel,
 } from "discourse/lib/-internals/drag-and-drop/drop-target-kernel";
+import { registerWhenLoaded } from "discourse/lib/-internals/drag-and-drop/library";
 import {
   isAdoptedDrag,
   type NativeDragAdoption,
@@ -113,10 +110,10 @@ export function registerDragAndDropTarget(
   return registerDropTargetKernel({
     element,
     attribute: "data-drop-target",
-    // The library falls back to its default drop effect when `getDropEffect`
-    // returns `undefined` (`getDropEffect?.() ?? defaultDropEffect`), but its type
-    // does not admit `undefined`.
-    register: dropTargetForElements as DropTargetRegistrar<ElementDragPayload>,
+    register: (registration) =>
+      registerWhenLoaded(({ dropTargetForElements }) =>
+        dropTargetForElements(registration)
+      ),
     decorateSource: (source: ElementDragPayload) => normalizeDragSource(source),
     accepts: (source) => {
       const args = getArgsRef();

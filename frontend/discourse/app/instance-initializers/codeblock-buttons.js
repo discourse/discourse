@@ -1,7 +1,7 @@
 import { scheduleOnce } from "@ember/runloop";
 import CodeblockButtons from "discourse/lib/codeblock-buttons";
+import { withPluginApi } from "discourse/lib/core-api";
 import { isTesting } from "discourse/lib/environment";
-import { withPluginApi } from "discourse/lib/plugin-api";
 
 export default {
   initialize(owner) {

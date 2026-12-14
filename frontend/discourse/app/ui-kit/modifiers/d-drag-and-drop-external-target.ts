@@ -1,4 +1,3 @@
-import { dropTargetForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/drop-target-for-external";
 import type { ExternalDragPayload as NativeExternalDragPayload } from "@atlaskit/pragmatic-drag-and-drop/adapter/external-adapter-types";
 import { modifier } from "ember-modifier";
 import {
@@ -6,7 +5,6 @@ import {
   type DropTargetKernelArgs,
   type DropTargetKernelEvent,
   type DropTargetKernelFeedback,
-  type DropTargetRegistrar,
   registerDropTargetKernel,
 } from "discourse/lib/-internals/drag-and-drop/drop-target-kernel";
 import {
@@ -15,6 +13,7 @@ import {
   type ExternalDragPayload,
   matchesExternalKind,
 } from "discourse/lib/-internals/drag-and-drop/external-vocabulary";
+import { registerWhenLoaded } from "discourse/lib/-internals/drag-and-drop/library";
 import type { Axis } from "discourse/lib/geometry";
 
 /** What a synchronous gate (`canDrop`, a `dropEffect` function) is asked about. */
@@ -74,11 +73,10 @@ export function registerDragAndDropExternalTarget(
   return registerDropTargetKernel({
     element,
     attribute: "data-drop-target-external",
-    // The library falls back to its default drop effect when `getDropEffect`
-    // returns `undefined` (`getDropEffect?.() ?? defaultDropEffect`), but its type
-    // does not admit `undefined`.
-    register:
-      dropTargetForExternal as DropTargetRegistrar<NativeExternalDragPayload>,
+    register: (registration) =>
+      registerWhenLoaded(({ dropTargetForExternal }) =>
+        dropTargetForExternal(registration)
+      ),
     decorateSource: (source: NativeExternalDragPayload) =>
       decorateExternalSource(source),
     accepts: (source) => matchesExternalKind(getArgsRef().accepts, source),

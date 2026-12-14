@@ -1,20 +1,26 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
 import { modifier as modifierFn } from "ember-modifier";
+import HamburgerDropdownWrapper from "discourse/components/lazy/hamburger-dropdown-wrapper";
+import SearchMenuWrapper from "discourse/components/lazy/search-menu-wrapper";
+import UserMenuWrapper from "discourse/components/lazy/user-menu-wrapper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DAG from "discourse/lib/dag";
 import scrollLock from "discourse/lib/scroll-lock";
 import { scrollTop } from "discourse/lib/scroll-top";
+import { service } from "discourse/lib/service";
 import DiscourseURL from "discourse/lib/url";
+import AppEventsService from "discourse/services/app-events";
+import CurrentUserService from "discourse/services/current-user";
+import HeaderService from "discourse/services/header";
+import SearchService from "discourse/services/search";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 import dCloseOnClickOutside from "discourse/ui-kit/modifiers/d-close-on-click-outside";
 import AuthButtons from "./header/auth-buttons.gjs";
 import Contents from "./header/contents.gjs";
-import HamburgerDropdownWrapper from "./header/hamburger-dropdown-wrapper.gjs";
 import Icons from "./header/icons.gjs";
-import SearchMenuWrapper from "./header/search-menu-wrapper.gjs";
-import UserMenuWrapper from "./header/user-menu-wrapper.gjs";
 
 export const SEARCH_BUTTON_ID = "search-button";
 const USER_BUTTON_ID = "toggle-current-user";
@@ -39,12 +45,12 @@ export function clearExtraHeaderButtons() {
 
 export default class GlimmerHeader extends Component {
   @service router;
-  @service search;
-  @service currentUser;
-  @service siteSettings;
-  @service site;
-  @service appEvents;
-  @service header;
+  @service(() => SearchService) search;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => SiteService) site;
+  @service(() => AppEventsService) appEvents;
+  @service(() => HeaderService) header;
 
   appEventsListeners = modifierFn(() => {
     this.appEvents.on(

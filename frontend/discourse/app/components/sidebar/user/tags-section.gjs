@@ -1,12 +1,16 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
-import SidebarEditNavigationMenuTagsModal from "discourse/components/sidebar/edit-navigation-menu/tags-modal";
+import { service } from "discourse/lib/service";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
 import { hasDefaultSidebarTags } from "discourse/lib/sidebar/helpers";
 import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
 import TagSectionLink from "discourse/lib/sidebar/user/tags-section/tag-section-link";
+import CurrentUserService from "discourse/services/current-user";
+import ModalService from "discourse/services/modal";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
+import TopicTrackingStateService from "discourse/services/topic-tracking-state";
 import { i18n } from "discourse-i18n";
 import AllTagsSectionLink from "../common/all-tags-section-link.gjs";
 import Section from "../section.gjs";
@@ -14,11 +18,11 @@ import SectionLink from "../section-link.gjs";
 
 export default class SidebarUserTagsSection extends Component {
   @service router;
-  @service currentUser;
-  @service modal;
-  @service site;
-  @service siteSettings;
-  @service topicTrackingState;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => ModalService) modal;
+  @service(() => SiteService) site;
+  @service(() => SiteSettingsService) siteSettings;
+  @service(() => TopicTrackingStateService) topicTrackingState;
 
   constructor() {
     super(...arguments);
@@ -85,7 +89,10 @@ export default class SidebarUserTagsSection extends Component {
 
   @action
   showModal() {
-    this.modal.show(SidebarEditNavigationMenuTagsModal);
+    this.modal.show(
+      () =>
+        import("discourse/components/sidebar/edit-navigation-menu/tags-modal")
+    );
   }
 
   <template>

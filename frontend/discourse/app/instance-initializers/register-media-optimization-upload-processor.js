@@ -1,6 +1,8 @@
 import { Promise } from "rsvp";
-import { addComposerUploadPreProcessor } from "discourse/components/composer-editor";
-import UppyMediaOptimization from "discourse/lib/uppy-media-optimization-plugin";
+import { addComposerUploadPreProcessor } from "discourse/lib/plugin-registries/composer-uploads";
+import { lookup } from "discourse/lib/service";
+import CapabilitiesService from "discourse/services/capabilities";
+import SiteSettingsService from "discourse/services/site-settings";
 
 // Devices stuck on EOL iOS versions are older hardware where WebKit's memory
 // watchdog kills (and reloads) the page during WASM image processing instead
@@ -10,8 +12,8 @@ export const MAX_EOL_IOS_MAJOR_VERSION = 18;
 
 export default {
   initialize(owner) {
-    const siteSettings = owner.lookup("service:site-settings");
-    const capabilities = owner.lookup("service:capabilities");
+    const siteSettings = lookup(owner, SiteSettingsService);
+    const capabilities = lookup(owner, CapabilitiesService);
 
     if (siteSettings.composer_media_optimization_image_enabled) {
       if (
@@ -23,29 +25,33 @@ export default {
         return;
       }
 
-      addComposerUploadPreProcessor(
-        UppyMediaOptimization,
-        ({ isMobileDevice }) => {
-          return {
-            optimizeFn: (data, opts) => {
-              if (owner.isDestroying) {
-                return Promise.resolve();
-              }
+      // The composer loads on demand too, so the plugin is registered well before it is used.
+      import("discourse/lib/uppy-media-optimization-plugin").then(
+        ({ default: UppyMediaOptimization }) =>
+          addComposerUploadPreProcessor(
+            UppyMediaOptimization,
+            ({ isMobileDevice }) => {
+              return {
+                optimizeFn: (data, opts) => {
+                  if (owner.isDestroying) {
+                    return Promise.resolve();
+                  }
 
-              return owner
-                .lookup("service:media-optimization-worker")
-                .optimizeImage(data, opts);
-            },
-            cancelFn: (fileId) => {
-              if (!owner.isDestroying) {
-                owner
-                  .lookup("service:media-optimization-worker")
-                  .cancel(fileId);
-              }
-            },
-            runParallel: !isMobileDevice,
-          };
-        }
+                  return owner
+                    .lookup("service:media-optimization-worker")
+                    .optimizeImage(data, opts);
+                },
+                cancelFn: (fileId) => {
+                  if (!owner.isDestroying) {
+                    owner
+                      .lookup("service:media-optimization-worker")
+                      .cancel(fileId);
+                  }
+                },
+                runParallel: !isMobileDevice,
+              };
+            }
+          )
       );
     }
   },

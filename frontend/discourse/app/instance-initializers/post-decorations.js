@@ -1,23 +1,27 @@
 import { schedule } from "@ember/runloop";
-import FullscreenTableModal from "discourse/components/modal/fullscreen-table";
 import Columns from "discourse/lib/columns";
+import { withPluginApi } from "discourse/lib/core-api";
 import highlightSyntax from "discourse/lib/highlight-syntax";
 import { iconElement, iconHTML } from "discourse/lib/icon-library";
 import setupImageGridCarousel from "discourse/lib/image-grid-carousel";
 import { nativeLazyLoading } from "discourse/lib/lazy-load-images";
-import lightbox from "discourse/lib/lightbox";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { lookup } from "discourse/lib/service";
 import { setTextDirections } from "discourse/lib/text-direction";
+import CapabilitiesService from "discourse/services/capabilities";
+import ModalService from "discourse/services/modal";
+import SessionService from "discourse/services/session";
+import SiteService from "discourse/services/site";
+import SiteSettingsService from "discourse/services/site-settings";
 import { i18n } from "discourse-i18n";
 
 export default {
   initialize(owner) {
     withPluginApi((api) => {
-      const siteSettings = owner.lookup("service:site-settings");
-      const session = owner.lookup("service:session");
-      const site = owner.lookup("service:site");
-      const capabilities = owner.lookup("service:capabilities");
-      const modal = owner.lookup("service:modal");
+      const siteSettings = lookup(owner, SiteSettingsService);
+      const session = lookup(owner, SessionService);
+      const site = lookup(owner, SiteService);
+      const capabilities = lookup(owner, CapabilitiesService);
+      const modal = lookup(owner, ModalService);
 
       api.decorateCookedElement((elem) => {
         return highlightSyntax(elem, siteSettings, session);
@@ -44,12 +48,16 @@ export default {
 
         if (needsLightboxAfterRender) {
           schedule("afterRender", () => {
-            lightbox(elem, { post: helper.model });
+            import("discourse/lib/lightbox").then(({ default: lightbox }) =>
+              lightbox(elem, { post: helper.model })
+            );
           });
           return;
         }
 
-        return lightbox(elem, { post: helper.model });
+        return import("discourse/lib/lightbox").then(({ default: lightbox }) =>
+          lightbox(elem, { post: helper.model })
+        );
       });
 
       if (siteSettings.support_mixed_text_direction) {
@@ -149,13 +157,16 @@ export default {
           return;
         }
 
-        modal.show(FullscreenTableModal, {
-          model: {
-            table,
-            postId,
-            displayFootnotesInline: siteSettings.display_footnotes_inline,
-          },
-        });
+        modal.show(
+          () => import("discourse/components/modal/fullscreen-table"),
+          {
+            model: {
+              table,
+              postId,
+              displayFootnotesInline: siteSettings.display_footnotes_inline,
+            },
+          }
+        );
       }
 
       function generatePopups(tables, post) {

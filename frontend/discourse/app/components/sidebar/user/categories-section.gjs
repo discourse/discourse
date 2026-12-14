@@ -1,13 +1,18 @@
 import { cached } from "@glimmer/tracking";
-import { service } from "@ember/service";
 import { debounce } from "discourse/lib/decorators";
+import { service } from "discourse/lib/service";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
 import { hasDefaultSidebarCategories } from "discourse/lib/sidebar/helpers";
 import Category from "discourse/models/category";
+import AppEventsService from "discourse/services/app-events";
+import CategoryTypeChooserService from "discourse/services/category-type-chooser";
+import CurrentUserService from "discourse/services/current-user";
+import ModalService from "discourse/services/modal";
+import NavigationMenuService from "discourse/services/navigation-menu";
+import SiteSettingsService from "discourse/services/site-settings";
 import { i18n } from "discourse-i18n";
 import AllCategoriesSectionLink from "../common/all-categories-section-link.gjs";
 import CommonCategoriesSection from "../common/categories-section.gjs";
-import EditNavigationMenuCategoriesModal from "../edit-navigation-menu/categories-modal.gjs";
 import Section from "../section.gjs";
 import SectionLink from "../section-link.gjs";
 
@@ -15,13 +20,13 @@ export const REFRESH_COUNTS_APP_EVENT_NAME =
   "sidebar:refresh-categories-section-counts";
 
 export default class SidebarUserCategoriesSection extends CommonCategoriesSection {
-  @service appEvents;
-  @service categoryTypeChooser;
-  @service currentUser;
-  @service modal;
-  @service navigationMenu;
+  @service(() => AppEventsService) appEvents;
+  @service(() => CategoryTypeChooserService) categoryTypeChooser;
+  @service(() => CurrentUserService) currentUser;
+  @service(() => ModalService) modal;
+  @service(() => NavigationMenuService) navigationMenu;
   @service router;
-  @service siteSettings;
+  @service(() => SiteSettingsService) siteSettings;
 
   constructor() {
     super(...arguments);
@@ -81,7 +86,10 @@ export default class SidebarUserCategoriesSection extends CommonCategoriesSectio
 
     actions.push({
       id: "edit-categories",
-      action: () => this.modal.show(EditNavigationMenuCategoriesModal),
+      action: () =>
+        this.modal.show(
+          () => import("../edit-navigation-menu/categories-modal.gjs")
+        ),
       title: i18n(
         `sidebar.sections.categories.header_action_edit_${this.navigationMenu.displayMode}`
       ),

@@ -1,6 +1,5 @@
-import ComposerPickerDetached from "discourse/components/composer-picker/detached";
 import { composerPickerTabs } from "discourse/lib/composer-picker";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { withPluginApi } from "discourse/lib/core-api";
 
 export default {
   initialize(owner) {
@@ -24,7 +23,10 @@ export default {
           id: "emoji",
           group: "extras",
           icon: tabs[0].icon,
-          sendAction: () => {
+          sendAction: async () => {
+            const { default: ComposerPickerDetached } = await import(
+              "discourse/components/composer-picker/detached"
+            );
             const menu = api.container.lookup("service:menu");
 
             // every editor on the page has this button, and a redesigned
