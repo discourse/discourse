@@ -35,7 +35,7 @@ class PushNotificationController < ApplicationController
 
   def unsubscribe
     if params[:current_session] == "true"
-      removed =
+      conflict =
         with_authenticated_session do
           token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
           PushNotificationPusher.unsubscribe_session(
@@ -44,7 +44,8 @@ class PushNotificationController < ApplicationController
             user_auth_token_id: token_id,
           )
         end
-      return head(removed ? :no_content : :conflict)
+      return render json: { opt_in_id: conflict.opt_in_id }, status: :conflict if conflict
+      return head :no_content
     end
 
     PushSubscription.validate_endpoint!(push_params[:endpoint])

@@ -3,7 +3,10 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { withPushLock } from "discourse/lib/push-notifications";
+import {
+  pushRequestOptions,
+  withPushLock,
+} from "discourse/lib/push-notifications";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
@@ -70,7 +73,7 @@ export default class PushNotificationSelect extends Component {
     this.level = value;
     this.args.model.set("user_option.push_notification_level", value);
     await this.args.model
-      .save(["push_notification_level"])
+      .save(["push_notification_level"], pushRequestOptions)
       .catch(popupAjaxError);
   }
 

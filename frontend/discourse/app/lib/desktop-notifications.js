@@ -1,4 +1,5 @@
 import { Promise } from "rsvp";
+import { getAbsoluteURL, withoutPrefix } from "discourse/lib/get-url";
 import KeyValueStore from "discourse/lib/key-value-store";
 import discourseLater from "discourse/lib/later";
 import DiscourseURL from "discourse/lib/url";
@@ -170,24 +171,46 @@ async function onNotification(data, siteSettings, user, appEvents) {
 
     await requestPermission();
 
-    const notification = new Notification(notificationTitle, {
+    const options = {
       body: data.excerpt,
       icon: notificationIcon,
       tag: notificationTag,
-    });
-
-    notification.addEventListener(
-      "click",
-      () => {
-        DiscourseURL.routeTo(data.post_url);
-        appEvents.trigger("desktop-notification-opened", {
-          url: data.post_url,
-        });
-        notification.close();
-      },
-      { once: true }
+    };
+    return showDesktopNotification(
+      notificationTitle,
+      options,
+      data.post_url,
+      appEvents
     );
   }
+}
+
+export async function showDesktopNotification(title, options, url, appEvents) {
+  let notification;
+  try {
+    notification = new Notification(title, options);
+  } catch (error) {
+    // Some mobile browsers only support persistent notifications.
+    if (!(error instanceof TypeError) || !navigator.serviceWorker?.controller) {
+      throw error;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    return registration.showNotification(title, {
+      ...options,
+      data: { url: withoutPrefix(url || "/"), baseUrl: getAbsoluteURL("") },
+    });
+  }
+
+  notification.addEventListener(
+    "click",
+    () => {
+      DiscourseURL.routeTo(url);
+      appEvents.trigger("desktop-notification-opened", { url });
+      notification.close();
+    },
+    { once: true }
+  );
 }
 
 // Utility function

@@ -3,6 +3,8 @@ import { helperContext } from "discourse/lib/helpers";
 import KeyValueStore from "discourse/lib/key-value-store";
 
 export const keyValueStore = new KeyValueStore("discourse_push_notifications_");
+// A stalled request must release the lock for other tabs.
+export const pushRequestOptions = { ignoreUnsent: false, timeout: 30000 };
 export const consentPromptDismissedKey = "dismissed-prompt";
 
 export function userSubscriptionKey(user) {
@@ -27,6 +29,7 @@ export function withPushLock(callback) {
 
 function sendSubscriptionToServer(subscription, sendConfirmation) {
   return ajax("/push_notifications/subscribe", {
+    ...pushRequestOptions,
     type: "POST",
     data: {
       subscription: subscription.toJSON(),
@@ -232,6 +235,7 @@ export async function unsubscribe(
   if (currentSession) {
     // A renewal can replace the endpoint, but only a new opt-in changes this ID.
     await ajax("/push_notifications/unsubscribe", {
+      ...pushRequestOptions,
       type: "POST",
       data: { current_session: true, ...(optInId && { opt_in_id: optInId }) },
     });
@@ -250,6 +254,7 @@ export async function unsubscribe(
         !currentSession
       ) {
         await ajax("/push_notifications/unsubscribe", {
+          ...pushRequestOptions,
           type: "POST",
           data: { subscription: subscription.toJSON() },
         });

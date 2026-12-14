@@ -173,25 +173,40 @@ export default class DesktopNotificationsService extends Service {
   async disable() {
     const choice = this.#storedPushChoice;
     if (choice == null ? this.isEnabledPush : choice === SUBSCRIBED) {
+      const key = optInKey(this.currentUser);
+      const optInId =
+        choice == null
+          ? this.#optInId
+          : pushNotificationKeyValueStore.getItem(key);
       try {
         const removed = await unsubscribePushNotification(
           this.currentUser,
           () => this.setIsEnabledPush(false),
-          {
-            currentSession: true,
-            optInId:
-              choice == null
-                ? this.#optInId
-                : pushNotificationKeyValueStore.getItem(
-                    optInKey(this.currentUser)
-                  ),
-          }
+          { currentSession: true, optInId }
         );
         if (!removed) {
           return false;
         }
         this.#optInId = null;
-      } catch {
+      } catch (error) {
+        const xhr = error?.jqXHR;
+        if (
+          xhr?.status === 409 &&
+          xhr.responseJSON &&
+          "opt_in_id" in xhr.responseJSON
+        ) {
+          // Only a fresh user action may opt out of this newer registration.
+          const currentId = xhr.responseJSON.opt_in_id;
+          if (choice == null) {
+            this.#optInId = currentId;
+          } else if (pushNotificationKeyValueStore.getItem(key) === optInId) {
+            if (currentId) {
+              pushNotificationKeyValueStore.setItem(key, currentId);
+            } else {
+              pushNotificationKeyValueStore.remove(key);
+            }
+          }
+        }
         this.toasts.error({
           duration: "short",
           data: { message: i18n("user.desktop_notifications.disable_failed") },

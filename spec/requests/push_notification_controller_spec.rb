@@ -70,6 +70,9 @@ RSpec.describe PushNotificationController do
              }
 
         expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body.fetch("opt_in_id")).to eq(
+          user.push_subscriptions.reload.sole.opt_in_id,
+        )
         expect(user.push_subscriptions.reload.sole.parsed_data["endpoint"]).to eq(
           replacement[:endpoint],
         )

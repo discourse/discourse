@@ -1,5 +1,6 @@
 import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
+import $ from "jquery";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import {
@@ -10,6 +11,7 @@ import {
   subscribe,
   userSubscriptionKey,
 } from "discourse/lib/push-notifications";
+import Session from "discourse/models/session";
 import pretender, {
   parsePostData,
   response,
@@ -68,6 +70,32 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
     keyValueStore.remove(pendingRestoreKey(user));
     keyValueStore.remove(userSubscriptionKey(user));
   });
+
+  for (const csrf of [true, false]) {
+    test(`network loss during ${csrf ? "CSRF fetch" : "registration"} releases recovery`, async function (assert) {
+      keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+      const token = Session.currentProp("csrfToken");
+      Session.currentProp("csrfToken", csrf ? null : "token");
+      sinon.stub(console, "error");
+      sinon.stub($, "ajax").callsFake((url, options) => {
+        assert.strictEqual(
+          url,
+          csrf ? "/session/csrf" : "/push_notifications/subscribe"
+        );
+        assert.true(options.timeout > 0, "the network wait is bounded");
+        options.error(
+          { readyState: 0, status: 0, getResponseHeader: () => null },
+          "timeout"
+        );
+      });
+      const result = await Promise.race([
+        register(user, "1|2|3"),
+        settled().then(() => "pending"),
+      ]);
+      Session.currentProp("csrfToken", token);
+      assert.false(result, "recovery settles and allows fallback alerts");
+    });
+  }
 
   test("restores a subscription the browser dropped", async function (assert) {
     keyValueStore.setItem(userSubscriptionKey(user), "subscribed");

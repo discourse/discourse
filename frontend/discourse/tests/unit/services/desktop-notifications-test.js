@@ -2,7 +2,11 @@ import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { context } from "discourse/lib/desktop-notifications";
+import {
+  context,
+  showDesktopNotification,
+} from "discourse/lib/desktop-notifications";
+import { setupURL } from "discourse/lib/get-url";
 import KeyValueStore from "discourse/lib/key-value-store";
 import {
   keyValueStore,
@@ -318,6 +322,72 @@ module("Unit | Service | desktop-notifications", function (hooks) {
       "only the confirmed opt-out removes the subscription"
     );
     assert.false(service.isEnabledPush, "the toggle turns off");
+  });
+
+  test("a conflict refreshes the ID for a separate explicit retry", async function (assert) {
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const subscription = { unsubscribe: sinon.stub().resolves(true) };
+    const pushManager = {
+      getSubscription: sinon.stub().resolves(subscription),
+    };
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ pushManager }));
+    const service = this.owner.lookup("service:desktop-notifications");
+    keyValueStore.setItem(optInKey(this.user), "previous");
+    const attempts = [];
+    pretender.post("/push_notifications/unsubscribe", (request) => {
+      attempts.push(parsePostData(request.requestBody).opt_in_id);
+      return attempts.length === 1
+        ? response(409, { opt_in_id: "current" })
+        : response(204);
+    });
+
+    assert.false(await service.disable(), "conflict leaves push on");
+    assert.deepEqual(attempts, ["previous"], "no automatic retry");
+    assert.true(
+      subscription.unsubscribe.notCalled,
+      "browser registration survives"
+    );
+    assert.true(await service.disable(), "a new opt-out succeeds");
+    assert.deepEqual(
+      attempts,
+      ["previous", "current"],
+      "retry uses the confirmed ID"
+    );
+  });
+
+  test("worker fallback separates the site prefix from the click route", async function (assert) {
+    setupURL(null, "https://example.com/forum", "/forum");
+    sinon
+      .stub(navigator.serviceWorker, "controller")
+      .get(() => ({ state: "activated" }));
+    const showNotification = sinon.stub().resolves();
+    sinon
+      .stub(navigator.serviceWorker, "ready")
+      .get(() => Promise.resolve({ showNotification }));
+    sinon
+      .stub(window, "Notification")
+      .throws(new TypeError("Illegal constructor"));
+    await showDesktopNotification(
+      "Mention",
+      { body: "Hello" },
+      "/forum/t/123",
+      this.owner.lookup("service:app-events")
+    );
+    assert.true(
+      showNotification.calledOnceWith(
+        "Mention",
+        sinon.match({
+          body: "Hello",
+          data: { url: "/t/123", baseUrl: "https://example.com/forum" },
+        })
+      ),
+      "worker clicks open the post"
+    );
   });
 
   test("a delayed opt-out response cannot clear a newer opt-in", async function (assert) {

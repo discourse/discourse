@@ -176,10 +176,11 @@ class PushNotificationPusher
 
   def self.unsubscribe_session(user, opt_in_id, user_auth_token_id:)
     login = user.push_subscriptions.where(user_auth_token_id:)
-    return false if login.any? { |subscription| subscription.opt_in_id != opt_in_id }
+    conflict = login.find { |subscription| subscription.opt_in_id != opt_in_id }
+    return conflict if conflict
 
     login.delete_all
-    true
+    nil
   end
 
   def self.confirm_subscription(user, subscription_id)

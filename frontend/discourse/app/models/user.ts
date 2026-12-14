@@ -13,7 +13,7 @@ import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import type { MomentInput } from "moment";
 import { Promise } from "rsvp";
-import { ajax } from "discourse/lib/ajax";
+import { ajax, type AjaxOptions } from "discourse/lib/ajax";
 import {
   addUniqueValueToArray,
   removeValueFromArray,
@@ -1461,7 +1461,10 @@ export default class User extends RestModel.extend(Evented) {
     });
   }
 
-  override save(fields?: string[]) {
+  override save(
+    fields?: string[],
+    options?: Pick<AjaxOptions, "ignoreUnsent" | "timeout">
+  ) {
     const data = this.getProperties(
       userFields.filter((uf) => !fields || fields.includes(uf))
     ) as Record<string, unknown>;
@@ -1526,6 +1529,7 @@ export default class User extends RestModel.extend(Evented) {
     // TODO: We can remove this when migrated fully to rest model.
     this.set("isSaving", true);
     return ajax(userPath(`${this.username_lower}.json`), {
+      ...options,
       data,
       type: "PUT",
     })
