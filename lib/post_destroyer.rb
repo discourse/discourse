@@ -132,29 +132,30 @@ class PostDestroyer
   end
 
   def recover
-    staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
-    own_soft_delete_recovery = !staff_recovery && guardian.can_recover_own_soft_deleted_post?(@post)
+    if @post.trashed?
+      recovered =
+        Post.transaction do
+          # Reload in place to invalidate cached fields and preserve object identity.
+          @post.reload(lock: true)
+          @post.set_preloaded_custom_fields(nil)
+          @topic.reload
+          @post.topic = @topic
 
-    soft_delete_recovery = staff_recovery || own_soft_delete_recovery
-    user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
+          if @post.trashed?
+            restore_post_state
+            true
+          else
+            false
+          end
+        end
 
-    author_deleted_at =
-      if own_soft_delete_recovery ||
-           (
-             staff_recovery && @post.deleted_by_id == @post.user_id &&
-               @post.custom_fields[IMMEDIATELY_WITHDRAWN]
-           )
-        @post.deleted_at
-      end
-
-    staff_recovered if soft_delete_recovery
-    restore_reviewables_for_author_recovery(author_deleted_at) if author_deleted_at
-    user_recovered if user_recovery
-
-    @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
-    if (soft_delete_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
-      @topic.recover!(@user)
+      return unless recovered
+    else
+      # Delayed author recovery revises the post and must not run inside
+      # the soft-deletion recovery transaction.
+      restore_post_state
     end
+
     @topic.update_statistics!
     Topic.publish_stats_to_clients!(@topic.id, :recovered)
 
@@ -217,8 +218,10 @@ class PostDestroyer
     # skip also publishing topic stats because they weren't updated yet
     change_options = { skip_topic_stats: true }
     change_options[:immediately_withdrawn] = true if immediately_withdrawn
-    @post.publish_change_to_clients!(:recovered, change_options)
-    TopicTrackingState.publish_recover(@post.topic) if @post.topic && @post.is_first_post?
+    DB.after_commit do
+      @post.publish_change_to_clients!(:recovered, change_options)
+      TopicTrackingState.publish_recover(@post.topic) if @post.topic && @post.is_first_post?
+    end
   end
 
   # When a post is properly deleted. Well, it's still soft deleted, but it will no longer
@@ -386,6 +389,42 @@ class PostDestroyer
   end
 
   private
+
+  def restore_post_state
+    staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
+    own_soft_delete_recovery = !staff_recovery && guardian.can_recover_own_soft_deleted_post?(@post)
+
+    soft_delete_recovery = staff_recovery || own_soft_delete_recovery
+
+    if @post.trashed? && @user.id == @post.user_id && @post.deleted_by_id == @user.id &&
+         !soft_delete_recovery &&
+         (
+           @post.custom_fields[IMMEDIATELY_WITHDRAWN] ||
+             @post.custom_fields[AUTHOR_RECOVERY_REVOKED]
+         )
+      raise Discourse::InvalidAccess
+    end
+
+    user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
+
+    author_deleted_at =
+      if own_soft_delete_recovery ||
+           (
+             staff_recovery && @post.deleted_by_id == @post.user_id &&
+               @post.custom_fields[IMMEDIATELY_WITHDRAWN]
+           )
+        @post.deleted_at
+      end
+
+    staff_recovered if soft_delete_recovery
+    restore_reviewables_for_author_recovery(author_deleted_at) if author_deleted_at
+    user_recovered if user_recovery
+
+    @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
+    if (soft_delete_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
+      @topic.recover!(@user)
+    end
+  end
 
   def guardian
     @guardian ||= Guardian.new(@user)

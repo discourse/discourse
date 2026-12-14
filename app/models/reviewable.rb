@@ -463,7 +463,7 @@ class Reviewable < ActiveRecord::Base
     perform_method = :"perform_#{aliases[action_id] || action_id}"
     guardian = args[:guardian] || Guardian.new(performed_by)
 
-    validate_action!(guardian, action_id, perform_method, args)
+    validate_action!(guardian, action_id, perform_method, args) unless target_type == "Post"
 
     affected_candidate_ids =
       delete_user_action?(action_id) ? pending_reviewable_ids_for_target_user : []
@@ -471,6 +471,18 @@ class Reviewable < ActiveRecord::Base
     result = nil
     update_count = false
     Reviewable.transaction do
+      if target_type == "Post"
+        # Author recovery locks the post before updating reviewables.
+        # Acquire locks in the same order and validate against current state.
+        if locked_post = target_post
+          locked_post.reload(lock: true)
+          locked_post.set_preloaded_custom_fields(nil)
+          self.target = locked_post
+        end
+
+        validate_action!(guardian, action_id, perform_method, args)
+      end
+
       increment_version!(args[:version])
       result = public_send(perform_method, performed_by, args)
 

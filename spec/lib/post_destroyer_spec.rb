@@ -507,6 +507,83 @@ RSpec.describe PostDestroyer do
       expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
     end
 
+    it "publishes the immediate topic recovery event only after the topic is restored" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(topic.reload).to be_trashed
+
+      observed_topic_states = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        observed_topic_states << Topic.with_deleted.find(topic.id).trashed? if type == :recovered
+
+        original.call(type, *args)
+      end
+
+      PostDestroyer.new(trusted_author, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(observed_topic_states).to eq([false])
+    end
+
+    it "defers the immediate topic recovery event until the surrounding transaction commits" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      recoveries = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        recoveries << args.first[:immediately_withdrawn] if type == :recovered
+        original.call(type, *args)
+      end
+
+      Post.transaction(requires_new: true) do
+        PostDestroyer.new(trusted_author, first_post.reload).recover
+
+        expect(topic.reload).not_to be_trashed
+        expect(recoveries).to be_empty
+      end
+
+      expect(recoveries).to eq([true])
+    end
+
+    it "does not publish the immediate topic recovery event when the transaction rolls back" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      recoveries = []
+
+      allow(first_post).to receive(
+        :publish_change_to_clients!,
+      ).and_wrap_original do |original, type, *args|
+        recoveries << args.first[:immediately_withdrawn] if type == :recovered
+        original.call(type, *args)
+      end
+
+      Post.transaction(requires_new: true) do
+        PostDestroyer.new(trusted_author, first_post.reload).recover
+
+        expect(topic.reload).not_to be_trashed
+
+        raise ActiveRecord::Rollback
+      end
+
+      expect(first_post.reload).to be_trashed
+      expect(topic.reload).to be_trashed
+      expect(recoveries).to be_empty
+    end
+
     it "defers the immediate withdrawal event until the surrounding transaction commits" do
       reply = create_post(topic: post.topic, user: trusted_author)
       channel = "/topic/#{reply.topic_id}"

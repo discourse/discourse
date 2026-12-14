@@ -38,6 +38,60 @@ RSpec.describe ReviewablePost do
       expect(Guardian.new(author.reload).can_recover_post?(reply)).to eq(false)
     end
 
+    it "rejects recovery using stale post data after a moderator keeps it deleted" do
+      reply = create_post(topic: create_post.topic, user: author)
+
+      SiteSetting.review_every_post = true
+      reviewable = described_class.queue_for_review(reply)
+
+      UserSilencer.silence(author, admin, post_id: reply.id)
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      expect(reviewable.reload).to be_pending
+
+      stale_reply = Post.with_deleted.find(reply.id)
+
+      expect(Guardian.new(author.reload).can_recover_post?(stale_reply)).to eq(true)
+
+      expect(reviewable.perform(admin, :reject_and_keep_deleted)).to be_success
+
+      expect(reviewable.reload).to be_rejected
+      expect(reply.reload.custom_fields[PostDestroyer::AUTHOR_RECOVERY_REVOKED]).to be_truthy
+
+      aggregate_failures do
+        expect { PostDestroyer.new(author, stale_reply).recover }.to raise_error(
+          Discourse::InvalidAccess,
+        )
+
+        expect(reply.reload).to be_trashed
+      end
+    end
+
+    it "rejects a stale keep-deleted action after the author recovers the post" do
+      reply = create_post(topic: create_post.topic, user: author)
+
+      SiteSetting.review_every_post = true
+      reviewable = described_class.queue_for_review(reply)
+
+      UserSilencer.silence(author, admin, post_id: reply.id)
+
+      PostDestroyer.new(author, reply.reload).destroy
+
+      stale_reviewable = described_class.find(reviewable.id)
+      expect(stale_reviewable.send(:target_post)).to be_trashed
+
+      PostDestroyer.new(author, reply.reload).recover
+
+      expect(reply.reload).not_to be_trashed
+
+      expect { stale_reviewable.perform(admin, :reject_and_keep_deleted) }.to raise_error(
+        Reviewable::InvalidAction,
+      )
+
+      expect(reviewable.reload).to be_pending
+    end
+
     it "prevents author recovery after reject_and_silence on a withdrawn post" do
       reply = create_post(topic: create_post.topic, user: author)
 
