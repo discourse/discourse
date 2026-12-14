@@ -199,6 +199,15 @@ export default class DimensionCalculator {
     detentMarkerDimensions: Marker[],
     contentSize: number
   ) {
+    if (contentSize === 0) {
+      // Until content loads, only the order of the detents is known.
+      const count = detentMarkerDimensions.length || 1;
+      return Array.from({ length: count + 1 }, (_, index) => {
+        const exact = index / count;
+        return { before: exact, exact, after: exact };
+      });
+    }
+
     const createProgressEntry = (baseOffset: number) => ({
       before: (baseOffset - PROGRESS_TOLERANCE) / contentSize,
       exact: baseOffset / contentSize,

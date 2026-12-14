@@ -714,7 +714,12 @@ export function travelToDetent(config: TravelOptions) {
 
   onProgrammaticScroll?.();
 
-  if (behavior === "smooth" && view && config.contentWrapper) {
+  if (
+    behavior === "smooth" &&
+    view &&
+    config.contentWrapper &&
+    dimensions.content.travelAxis.unitless > 0
+  ) {
     return executeSheetTravel({
       ...config,
       animationConfig: animationConfig ?? {},

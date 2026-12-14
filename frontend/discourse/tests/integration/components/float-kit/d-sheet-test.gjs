@@ -236,6 +236,59 @@ module("Integration | Component | FloatKit | DSheet", function (hooks) {
     );
   });
 
+  test.each(
+    "an empty sheet stays open when content loads",
+    { instant: true, animated: false },
+    async function (assert, skip) {
+      const body = tracked("");
+      const samples = [];
+      const onTravel = ({ progress }) => samples.push(progress);
+
+      await render(
+        <template>
+          <DSheet.Root @defaultPresented={{true}} as |sheet|>
+            <DSheet.Portal @sheet={{sheet}}>
+              <DSheet.View
+                @enteringAnimationSettings={{hash skip=skip}}
+                @onTravel={{onTravel}}
+                @sheet={{sheet}}
+              >
+                <DSheet.Content @sheet={{sheet}} as |ContentTag|>
+                  <ContentTag
+                    style="height: fit-content;"
+                  >{{body.value}}</ContentTag>
+                </DSheet.Content>
+              </DSheet.View>
+            </DSheet.Portal>
+          </DSheet.Root>
+        </template>
+      );
+      await waitForSheetOpen();
+      const controller = findSheet(this.owner);
+      assert.strictEqual(controller.content.offsetHeight, 0);
+      assert.strictEqual(samples.at(-1), 1, "reports the open position");
+      assert.deepEqual(
+        controller.dimensions.exactProgressValueAtDetents,
+        [0, 1]
+      );
+      assert.strictEqual(
+        controller.scrollProgressCalculator.calculateProgress(),
+        null,
+        "there is no distance to scroll"
+      );
+
+      body.value = "Loaded";
+      await waitUntil(
+        () => controller.dimensions.content.travelAxis.unitless > 0
+      );
+      assert.strictEqual(
+        controller.activeDetent,
+        1,
+        "remains open after resizing"
+      );
+    }
+  );
+
   test("a resize correction completes before closing travel", async function (assert) {
     const resize = stubResizeObserver();
 

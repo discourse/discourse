@@ -10,7 +10,11 @@ export default class ScrollProgressCalculator {
 
   calculateProgress() {
     const { scrollContainer, dimensions } = this.#controller;
-    if (!scrollContainer || !dimensions) {
+    if (
+      !scrollContainer ||
+      !dimensions ||
+      dimensions.content.travelAxis.unitless === 0
+    ) {
       return null;
     }
 
