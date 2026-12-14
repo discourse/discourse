@@ -14,6 +14,23 @@ require_relative "../lib/discourse_plugin_registry"
 require_relative "../lib/plugin_gem"
 require_relative "../lib/vendored_assets"
 
+# Experimental: haproxy-experiment/run listens on these ports and forwards to the
+# configured primaries, falling back to their replicas.
+if %w[1 true].include?(ENV["DISCOURSE_HAPROXY_FAILOVER"])
+  { "DB" => 15_432, "REDIS" => 16_379 }.each do |name, port|
+    ENV["DISCOURSE_#{name}_HOST"] = "127.0.0.1"
+    ENV["DISCOURSE_#{name}_PORT"] = port.to_s
+    ENV.delete("DISCOURSE_#{name}_REPLICA_HOST")
+    ENV.delete("DISCOURSE_#{name}_REPLICA_PORT")
+  end
+
+  # database.yml ignores DISCOURSE_DB_* in development.
+  if Rails.env.development?
+    ENV["PGHOST"] = "127.0.0.1"
+    ENV["PGPORT"] = "15432"
+  end
+end
+
 # Global config
 require_relative "../app/models/global_setting"
 GlobalSetting.configure!

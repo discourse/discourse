@@ -1,0 +1,83 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Experimental: a DNS proxy for HAProxy's resolvers, which ignore SRV priorities.
+# An SRV query for `_prio-<min>-<max>.<name>` returns the SRV records of <name> whose
+# priority is in [min, max]. Every other query is forwarded to the upstream nameserver.
+
+require "resolv"
+require "socket"
+
+UPSTREAM =
+  if (upstream = ENV["DISCOURSE_HAPROXY_DNS_UPSTREAM"])
+    host, port = upstream.split(":")
+    [host, (port || 53).to_i]
+  else
+    [Resolv::DNS::Config.default_config_hash[:nameserver].first, 53]
+  end
+PRIO = /\A_prio-(\d+)-(\d+)\z/
+SRV = Resolv::DNS::Resource::IN::SRV
+ADDRESS = [Resolv::DNS::Resource::IN::A, Resolv::DNS::Resource::IN::AAAA]
+
+def forward(packet)
+  socket = UDPSocket.new(Addrinfo.ip(UPSTREAM[0]).afamily)
+  socket.send(packet, 0, *UPSTREAM)
+  socket.wait_readable(2) ? socket.recv(65_535) : nil
+ensure
+  socket&.close
+end
+
+def filtered_srv(query, question, min, max)
+  upstream_query = Resolv::DNS::Message.new(query.id)
+  upstream_query.rd = 1
+  upstream_query.add_question(Resolv::DNS::Name.new(question.to_a.drop(1), true), SRV)
+  upstream = forward(upstream_query.encode)
+
+  reply = Resolv::DNS::Message.new(query.id)
+  reply.qr = 1
+  reply.rd = query.rd
+  reply.ra = 1
+  reply.add_question(question, SRV)
+  if !upstream
+    reply.rcode = Resolv::DNS::RCode::ServFail
+    return reply.encode
+  end
+
+  upstream = Resolv::DNS::Message.decode(upstream)
+  reply.rcode = upstream.rcode
+  targets = []
+  upstream.each_answer do |_, ttl, data|
+    next if !data.is_a?(SRV) || !data.priority.between?(min, max)
+    reply.add_answer(question, ttl, data)
+    targets << data.target
+  end
+  upstream.each_additional do |name, ttl, data|
+    reply.add_additional(name, ttl, data) if targets.include?(name) && ADDRESS.include?(data.class)
+  end
+  reply.encode
+end
+
+def answer(packet)
+  query = Resolv::DNS::Message.decode(packet)
+  question, type = query.question.first
+  if type == SRV && (match = PRIO.match(question.to_a.first.to_s))
+    filtered_srv(query, question, match[1].to_i, match[2].to_i)
+  else
+    forward(packet)
+  end
+end
+
+server = UDPSocket.new
+server.bind("127.0.0.1", 15_353)
+$stdout.sync = true
+puts "dns-proxy: listening on 127.0.0.1:15353, upstream #{UPSTREAM.join(":")}"
+
+loop do
+  packet, (_, client_port, _, client_ip) = server.recvfrom(65_535)
+  Thread.new do
+    reply = answer(packet)
+    server.send(reply, 0, client_ip, client_port) if reply
+  rescue StandardError => e
+    warn "dns-proxy: #{e.class}: #{e.message}"
+  end
+end

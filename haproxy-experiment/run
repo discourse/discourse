@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Experimental: runs HAProxy in the foreground in front of Postgres and Redis. Run it as a
+# service alongside ./dns-proxy, and set DISCOURSE_HAPROXY_FAILOVER=true for Discourse.
+exec haproxy -db -f "$(dirname "$0")/haproxy.cfg" "$@"
