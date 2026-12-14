@@ -82,6 +82,13 @@ module VideoPlatform
         upload_url
       end
 
+      def validate_config(errors)
+        account_id
+        customer_subdomain
+      rescue Discourse::InvalidParameters => e
+        errors.add(:config, e.message)
+      end
+
       # Server-to-server copy ingest (used for migration or Discourse-stored source -> CF Stream)
       def submit(asset)
         source_url =

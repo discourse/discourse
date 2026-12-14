@@ -1072,4 +1072,82 @@ RSpec.describe VideosController do
       end
     end
   end
+
+  describe "abuse limits and visibility guards" do
+    let!(:provider) do
+      VideoProvider.create!(
+        name: "Mux Direct",
+        adapter: "mux",
+        is_default: true,
+        enabled: true,
+        credentials: {
+          token_id: "tid",
+          token_secret: "tsec",
+        },
+      )
+    end
+
+    it "blocks create_direct_upload for externally banned users and excessive pending uploads" do
+      SiteSetting.video_platform_enabled = true
+      SiteSetting.authorized_extensions = "mp4"
+      sign_in(user)
+
+      ExternalUploadManager.stubs(:user_banned?).with(user).returns(true)
+      post "/videos/direct-uploads.json", params: { filename: "clip.mp4", filesize: 1000 }
+      expect(response.status).to eq(403)
+
+      ExternalUploadManager.stubs(:user_banned?).with(user).returns(false)
+      VideosController::MAX_PENDING_DIRECT_UPLOADS.times do
+        upload = Fabricate(:video_upload, user: user, url: "", skip_video_conversion: true)
+        VideoAsset.create!(upload: upload, video_provider: provider, state: :pending_upload)
+      end
+
+      post "/videos/direct-uploads.json", params: { filename: "clip.mp4", filesize: 1000 }
+      expect(response.status).to eq(429)
+    end
+
+    it "enqueues status polling in complete_direct_upload even if a webhook already moved state to processing" do
+      SiteSetting.video_platform_enabled = true
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, url: "", skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :processing)
+
+      expect_enqueued_with(
+        job: :poll_video_asset_status,
+        args: {
+          video_asset_id: asset.id,
+          attempt: 1,
+        },
+      ) { post "/videos/direct-uploads/#{asset.token}/complete.json" }
+
+      expect(response.status).to eq(200)
+    end
+
+    it "enforces track limit per asset and hides restricted uploads from unauthorized viewers" do
+      sign_in(user)
+      pm_post = Fabricate(:private_message_post)
+      upload =
+        Fabricate(
+          :video_upload,
+          user: pm_post.user,
+          skip_video_conversion: true,
+          access_control_post_id: pm_post.id,
+        )
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+
+      get "/videos/#{asset.token}/status.json"
+      expect(response.status).to eq(403)
+
+      sign_in(pm_post.user)
+      stub_const(VideoTrack, :MAX_TRACKS_PER_ASSET, 0) do
+        post "/videos/#{asset.token}/tracks.json",
+             params: {
+               language: "en",
+               label: "English",
+               content: "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi\n",
+             }
+      end
+      expect(response.status).to eq(422)
+    end
+  end
 end

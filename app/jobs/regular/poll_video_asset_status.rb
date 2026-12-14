@@ -34,7 +34,7 @@ module Jobs
           asset.publish_status_update!
         end
       when :failed
-        return if asset.reload.state_ready? || asset.state_deleted?
+        return if asset.reload.state_ready? || asset.state_failed? || asset.state_deleted?
         asset.update!(
           state: :failed,
           error_code: result[:error_code].presence || "transcode_failed",
@@ -42,7 +42,7 @@ module Jobs
         )
         asset.publish_status_update!
       else
-        return if asset.reload.state_ready? || asset.state_deleted?
+        return if asset.reload.state_ready? || asset.state_failed? || asset.state_deleted?
         if result[:progress_percent].present? &&
              result[:progress_percent].to_i != asset.progress_percent
           asset.update!(

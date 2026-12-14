@@ -14,15 +14,17 @@ module Jobs
     SourceTooLarge = Class.new(StandardError)
 
     def execute(args)
+      return if SiteSetting.secure_uploads?
+
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || !asset.state_ready? || asset.source_backed_up_at.present?
       return if !asset.video_provider.backup_to_store?
 
+      upload = asset.upload
+      return if upload.blank? || upload.stored?
+
       backup_url = asset.adapter_instance.fetch_backup_source_url(asset)
       return wait_for_source(asset, args[:attempt].to_i) if backup_url.blank?
-
-      upload = asset.upload
-      return if upload.blank?
 
       tempfile = Tempfile.new(["video-backup-#{asset.token}", ".mp4"])
       tempfile.binmode
@@ -37,7 +39,10 @@ module Jobs
       return if bytes_written <= 0
 
       tempfile.rewind
-      url = Discourse.store.store_upload(tempfile, upload.reload, "video/mp4")
+      upload.reload
+      return if upload.stored?
+
+      url = Discourse.store.store_upload(tempfile, upload, "video/mp4")
 
       upload.update!(
         url: url,

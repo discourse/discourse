@@ -565,6 +565,45 @@ RSpec.describe VideoPlatform::Adapters do
 
         expect(asset.reload.poster_upload).to have_attributes(filesize: poster.bytesize)
       end
+
+      it "rejects an overlong completed output, records usage, and enqueues cleanup" do
+        SiteSetting.video_max_duration_seconds = 10
+        stub_request(:get, "#{endpoint}/jobs/job_1").to_return(
+          status: 200,
+          body: {
+            job: {
+              id: "job_1",
+              status: "COMPLETE",
+              settings: {
+                outputGroups: [{ name: "CMAF" }],
+              },
+              outputGroupDetails: [
+                {
+                  outputDetails: [
+                    { durationInMs: 15_000, videoDetails: { widthInPx: 640, heightInPx: 360 } },
+                  ],
+                },
+              ],
+            },
+          }.to_json,
+        )
+
+        expect_enqueued_with(
+          job: :delete_video_asset_storage,
+          args: {
+            video_provider_id: provider.id,
+            storage_prefix: "videos/ab/abc123",
+          },
+        ) do
+          expect(provider.adapter_instance.poll_status(asset)).to include(
+            state: :failed,
+            error_code: "duration_exceeded",
+          )
+        end
+
+        expect(asset.reload).to have_attributes(state: "failed", error_code: "duration_exceeded")
+        expect(VideoUsageEvent.where(video_asset_id: asset.id, event_type: :encode).count).to eq(1)
+      end
     end
 
     describe "#test_connection and endpoint/region validation" do
@@ -584,12 +623,14 @@ RSpec.describe VideoPlatform::Adapters do
 
       it "rejects non-AWS or non-HTTPS endpoints and invalid regions" do
         setup_s3
-        provider.update!(config: provider.config.merge("endpoint" => "http://169.254.169.254"))
+        provider.update_columns(
+          config: provider.config.merge("endpoint" => "http://169.254.169.254"),
+        )
         result = provider.adapter_instance.test_connection
         expect(result[:ok]).to eq(false)
         expect(result[:message]).to include("Invalid AWS MediaConvert endpoint")
 
-        provider.update!(
+        provider.update_columns(
           config:
             provider.config.merge(
               "endpoint" => "https://abc.mediaconvert.us-east-1.amazonaws.com",
@@ -827,19 +868,37 @@ RSpec.describe VideoPlatform::Adapters do
     end
 
     it "rejects invalid account_id or customer_subdomain" do
-      asset.update!(external_asset_id: "cf_uid_99")
-      provider.update!(config: provider.config.merge("account_id" => "acct/../../evil"))
+      asset.update!(
+        state: :ready,
+        external_asset_id: "cf_uid_99",
+        external_playback_id: "cf_uid_99",
+      )
+      provider.update_columns(config: provider.config.merge("account_id" => "acct/../../evil"))
       expect { adapter.test_connection }.not_to raise_error
       expect(adapter.test_connection[:ok]).to eq(false)
       expect { adapter.open_resumable_upload(asset) }.to raise_error(Discourse::InvalidParameters)
 
-      provider.update!(
+      provider.update_columns(
         config: {
           "account_id" => "acct_123",
           "customer_subdomain" => "bad..host/path",
         },
       )
       expect { adapter.public_manifest_url(asset) }.to raise_error(Discourse::InvalidParameters)
+      expect(asset.public_manifest_url).to be_nil
+    end
+
+    it "ignores progress updates on already failed or ready assets even from stale instances" do
+      asset.update!(state: :processing, progress_percent: 10)
+      stale = VideoAsset.find(asset.id)
+      asset.update!(state: :ready, progress_percent: 100)
+
+      adapter.send(:record_progress!, stale, progress_percent: 42)
+      expect(asset.reload).to have_attributes(state: "ready", progress_percent: 100)
+
+      asset.update!(state: :failed, error_code: "duration_exceeded", progress_percent: 10)
+      adapter.send(:record_progress!, stale, progress_percent: 55)
+      expect(asset.reload).to have_attributes(state: "failed", progress_percent: 10)
     end
 
     it "ignores late error payloads when the asset is already ready" do
@@ -1283,10 +1342,10 @@ RSpec.describe VideoPlatform::Adapters do
     end
 
     it "rejects invalid library_id or cdn_hostname" do
-      provider.update!(config: provider.config.merge("library_id" => "42/evil"))
+      provider.update_columns(config: provider.config.merge("library_id" => "42/evil"))
       expect(provider.adapter_instance.test_connection[:ok]).to eq(false)
 
-      provider.update!(config: { "library_id" => "42", "cdn_hostname" => "bad..host/path" })
+      provider.update_columns(config: { "library_id" => "42", "cdn_hostname" => "bad..host/path" })
       asset =
         VideoAsset.create!(
           upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
@@ -1296,6 +1355,29 @@ RSpec.describe VideoPlatform::Adapters do
         )
       expect { provider.adapter_instance.public_manifest_url(asset) }.to raise_error(
         Discourse::InvalidParameters,
+      )
+      expect(asset.public_manifest_url).to be_nil
+    end
+
+    it "rejects non-image or oversized posters in local storage" do
+      asset =
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+          video_provider: provider,
+          state: :processing,
+          storage_prefix: "uploads/default/videos/aa/poster_guard",
+        )
+      local_dir = File.join(Discourse.store.public_dir, "uploads/default/videos/aa/poster_guard")
+      FileUtils.mkdir_p(local_dir)
+      File.binwrite(File.join(local_dir, "video.mp4"), "not-an-image")
+      expect(provider.adapter_instance.import_poster_from_storage(asset, "video.mp4")).to be_nil
+
+      File.binwrite(File.join(local_dir, "huge.jpg"), "huge")
+      File.stubs(:size).with(File.join(local_dir, "huge.jpg")).returns(20.megabytes)
+      expect(provider.adapter_instance.import_poster_from_storage(asset, "huge.jpg")).to be_nil
+    ensure
+      FileUtils.rm_rf(
+        File.join(Discourse.store.public_dir, "uploads/default/videos/aa/poster_guard"),
       )
     end
   end

@@ -35,16 +35,25 @@ class VideoCreditAllocation < ActiveRecord::Base
   end
 
   def record_usage!(seconds)
-    return if seconds.to_i <= 0
-    reset_if_new_month!
+    secs = seconds.to_i
+    return if secs <= 0
+
+    now = Time.zone.now
+    month_start = now.beginning_of_month
     self
       .class
       .where(id: id)
       .update_all(
         [
-          "monthly_used_seconds = monthly_used_seconds + ?, updated_at = ?",
-          seconds.to_i,
-          Time.zone.now,
+          "monthly_used_seconds = CASE WHEN last_reset_at IS NULL OR last_reset_at < ? THEN ? ELSE monthly_used_seconds + ? END, " \
+            "last_reset_at = CASE WHEN last_reset_at IS NULL OR last_reset_at < ? THEN ? ELSE last_reset_at END, " \
+            "updated_at = ?",
+          month_start,
+          secs,
+          secs,
+          month_start,
+          now,
+          now,
         ],
       )
     reload
@@ -52,9 +61,13 @@ class VideoCreditAllocation < ActiveRecord::Base
 
   def reset_if_new_month!
     now = Time.zone.now
-    if last_reset_at.nil? || last_reset_at < now.beginning_of_month
-      update!(monthly_used_seconds: 0, last_reset_at: now)
-    end
+    updated =
+      self
+        .class
+        .where(id: id)
+        .where("last_reset_at IS NULL OR last_reset_at < ?", now.beginning_of_month)
+        .update_all(monthly_used_seconds: 0, last_reset_at: now, updated_at: now)
+    reload if updated > 0
   end
 end
 

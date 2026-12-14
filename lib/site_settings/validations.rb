@@ -171,7 +171,7 @@ module SiteSettings::Validations
     if new_val == "t" && !SiteSetting.Upload.enable_s3_uploads
       validate_error :secure_uploads_requirements
     end
-    if new_val == "t" && SiteSetting.video_platform_enabled?
+    if new_val == "t" && (SiteSetting.video_platform_enabled? || VideoAsset.active.exists?)
       validate_error :secure_uploads_video_platform_incompatible
     end
   end

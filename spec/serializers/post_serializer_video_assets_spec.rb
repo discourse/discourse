@@ -41,6 +41,22 @@ RSpec.describe PostSerializer do
       ).to be_nil
     end
 
+    it "leaves out videos on a hidden post the reader cannot see" do
+      public_post.update_columns(hidden: true, hidden_reason_id: 1)
+
+      expect(serialized_video_assets).to be_nil
+      expect(
+        serialized_video_assets(topic_view: TopicView.new(public_post.topic_id, reader)),
+      ).to be_nil
+    end
+
+    it "skips an asset removed between topic preload queries" do
+      topic_view = TopicView.new(public_post.topic_id, reader)
+      VideoAsset.stubs(:where).with(id: [asset.id]).returns(VideoAsset.none)
+
+      expect(topic_view.post_video_assets[public_post.id]).to be_blank
+    end
+
     it "looks for no videos in a topic whose posts show none" do
       public_post.update_columns(cooked: "<p>No video here</p>")
       topic_view = TopicView.new(public_post.topic_id, reader)

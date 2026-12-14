@@ -262,6 +262,18 @@ RSpec.describe SiteSettings::Validations do
         )
       end
 
+      it "raises when active video_assets exist even if video_platform_enabled is false" do
+        SiteSetting.enable_s3_uploads = true
+        SiteSetting.video_platform_enabled = false
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(:direct_video_asset, state: :ready)
+
+        expect { validations.validate_secure_uploads("t") }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("errors.site_settings.secure_uploads_video_platform_incompatible"),
+        )
+      end
+
       it "allows disabling when video_platform_enabled is true" do
         SiteSetting.video_platform_enabled = true
 

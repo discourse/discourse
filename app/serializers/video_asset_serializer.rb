@@ -79,7 +79,7 @@ class VideoAssetSerializer < ApplicationSerializer
   end
 
   def shows_public_files?
-    return false if !object.state_ready?
+    return false if !object.state_ready? || SiteSetting.secure_uploads?
 
     !object.files_withheld_from_visitors? || scope&.authenticated?
   end

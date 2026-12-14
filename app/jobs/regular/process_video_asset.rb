@@ -11,6 +11,8 @@ module Jobs
     MAX_SUBMIT_RETRIES = 3
 
     def execute(args)
+      return if SiteSetting.secure_uploads?
+
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || asset.state_ready? || asset.state_deleted?
       return if being_encoded?(asset)

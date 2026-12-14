@@ -91,6 +91,15 @@ module VideoPlatform
         ]
       end
 
+      def validate_config(errors)
+        region = config_value("region")
+        validate_region!(region) if region.present?
+        endpoint = config_value("endpoint")
+        validate_endpoint!(endpoint) if endpoint.present?
+      rescue Discourse::InvalidParameters => e
+        errors.add(:config, e.message)
+      end
+
       def submit(asset)
         unless Discourse.store.external?
           raise Discourse::InvalidParameters.new("S3 uploads must be enabled for AWS MediaConvert")
@@ -105,7 +114,9 @@ module VideoPlatform
         input_s3_uri = build_input_s3_uri(asset.upload)
         source = probe_source(input_s3_uri)
         # Measured before a job exists, so a video over the limit is never encoded.
-        return false if reject_overlong!(asset, (source&.duration.to_f * 1000).round)
+        if reject_overlong!(asset, (source&.duration.to_f * 1000).round, record_usage: false)
+          return false
+        end
 
         tracks = source&.tracks.to_a
         # A source with no sound still comes out with an audio rendition, of silence.
@@ -152,8 +163,11 @@ module VideoPlatform
 
         case job.status
         when "COMPLETE"
-          finalize_completed_asset!(asset, job_details: extract_job_details(job))
-          { state: :ready, progress_percent: 100 }
+          if finalize_completed_asset!(asset, job_details: extract_job_details(job)) == :rejected
+            { state: :failed, error_code: "duration_exceeded", error_message: asset.error_message }
+          else
+            { state: :ready, progress_percent: 100 }
+          end
         when "ERROR", "CANCELED"
           {
             state: :failed,
@@ -446,6 +460,7 @@ module VideoPlatform
       def finalize_completed_asset!(asset, job_details:)
         # Polling and the webhook both report completion.
         return if asset.state_ready?
+        return :rejected if reject_overlong!(asset, job_details[:duration_ms] || asset.duration_ms)
 
         manifest_rel = "hls/master.m3u8"
         dash_rel =
@@ -497,8 +512,8 @@ module VideoPlatform
 
         asset.update!(attrs)
         if asset.claim_completion!
-          import_poster_from_storage(asset, poster_rel) if poster_rel.present?
           asset.record_encode_usage!
+          import_poster_from_storage(asset, poster_rel) if poster_rel.present?
         end
         asset.publish_status_update!
       end

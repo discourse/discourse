@@ -21,6 +21,8 @@ class VideoProvider < ActiveRecord::Base
   validates :adapter, presence: true
   validate :validate_registered_adapter
   validate :validate_adapter_kept_with_videos, on: :update
+  validate :validate_adapter_config
+  validate :validate_default_must_be_enabled
   validate :validate_retention_days
 
   before_validation :sync_storage_mode_from_adapter
@@ -162,6 +164,15 @@ class VideoProvider < ActiveRecord::Base
     elsif cleanup_pending?
       errors.add(:adapter, I18n.t("video_platform.errors.adapter_has_cleanup_pending"))
     end
+  end
+
+  def validate_adapter_config
+    return if adapter.blank? || !VideoPlatform::AdapterRegistry.valid_adapter?(adapter)
+    adapter_instance.validate_config(errors)
+  end
+
+  def validate_default_must_be_enabled
+    errors.add(:is_default, :invalid) if is_default? && !enabled?
   end
 
   def validate_retention_days

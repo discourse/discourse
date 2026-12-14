@@ -24,6 +24,8 @@ module Jobs
     ]
 
     def execute(args)
+      return if SiteSetting.secure_uploads?
+
       source_provider = VideoProvider.find_by(id: args[:source_provider_id])
       target_provider = VideoProvider.find_by(id: args[:target_provider_id])
       return if source_provider.blank? || target_provider.blank? || !target_provider.enabled?
@@ -37,7 +39,7 @@ module Jobs
           .includes(:upload)
           .where(video_provider_id: source_provider.id)
           .where("id > ?", after_id)
-          .where.not(state: VideoAsset.states[:deleted])
+          .where(state: VideoAsset.states.values_at(:ready, :failed))
           .order(:id)
           .limit(batch_size)
           .to_a
@@ -62,6 +64,7 @@ module Jobs
           progress_percent: 0,
           storage_prefix: nil,
           external_job_id: nil,
+          external_upload_id: nil,
           external_asset_id: nil,
           external_playback_id: nil,
           manifest_path: nil,
@@ -70,6 +73,7 @@ module Jobs
           storyboard_vtt_path: nil,
           error_code: nil,
           error_message: nil,
+          started_at: nil,
           completed_at: nil,
         )
 

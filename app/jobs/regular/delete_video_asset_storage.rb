@@ -12,6 +12,7 @@ module Jobs
 
     def execute(args)
       return if kept_for_migrated_video?(args)
+      return if still_referenced_by_active_asset?(args)
 
       provider = VideoProvider.find_by(id: args[:video_provider_id])
       if provider.present?
@@ -39,6 +40,8 @@ module Jobs
     # What the provider a video left still has is its only encoded copy until the new
     # provider has it ready. A video the new provider fails goes back to that copy.
     def kept_for_migrated_video?(args)
+      return false if args[:migrated_video_asset_id].blank?
+
       asset = VideoAsset.find_by(id: args[:migrated_video_asset_id])
       if asset.blank? || asset.video_provider_id != args[:migrated_to_provider_id] ||
            asset.state_ready?
@@ -56,6 +59,21 @@ module Jobs
         )
       end
       true
+    end
+
+    def still_referenced_by_active_asset?(args)
+      active = VideoAsset.where.not(state: VideoAsset.states.values_at(:failed, :deleted))
+      if args[:external_asset_id].present? &&
+           active.exists?(
+             video_provider_id: args[:video_provider_id],
+             external_asset_id: args[:external_asset_id],
+           )
+        return true
+      end
+      if args[:storage_prefix].present? && active.exists?(storage_prefix: args[:storage_prefix])
+        return true
+      end
+      false
     end
 
     def return_to_previous_provider(asset, args)

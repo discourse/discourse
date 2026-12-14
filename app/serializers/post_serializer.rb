@@ -310,6 +310,7 @@ class PostSerializer < BasicPostSerializer
 
   def post_video_assets_records
     return @post_video_assets_records if defined?(@post_video_assets_records)
+    return @post_video_assets_records = [] if object.hidden? && !scope.can_see_hidden_post?(object)
 
     assets =
       if @topic_view.present?

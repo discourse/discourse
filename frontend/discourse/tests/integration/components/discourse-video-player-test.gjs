@@ -339,4 +339,55 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
       .dom(".discourse-video-player__speed option:checked")
       .hasText("1×", "the current speed is selected");
   });
+
+  test("switches to the ready stream when MessageBus notifies completion after an original playback failure", async function (assert) {
+    const asset = {
+      token: "tok_recover_ready",
+      state: "processing",
+      progress_percent: 25,
+      original_playable: true,
+    };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @fallbackUrl="/uploads/default/original/1X/raw.mov"
+        />
+      </template>
+    );
+
+    await click(".discourse-video-player__poster-button");
+    const video = document.querySelector(".discourse-video-player__video");
+    video.dispatchEvent(new Event("error"));
+    await settled();
+
+    assert
+      .dom(".discourse-video-player__playback-error")
+      .exists("shows playback error while original fails");
+
+    document
+      .querySelector(".discourse-video-player__stage")
+      .addEventListener("error", (event) => event.stopPropagation(), {
+        capture: true,
+      });
+
+    await publishToMessageBus("/video-assets/tok_recover_ready", {
+      token: "tok_recover_ready",
+      state: "ready",
+      progress_percent: 100,
+      manifest_url: "https://cdn.example.com/ready.mp4",
+    });
+
+    assert
+      .dom(".discourse-video-player__playback-error")
+      .doesNotExist("clears playback error once transcoded stream arrives");
+    assert
+      .dom(".discourse-video-player__video")
+      .hasAttribute(
+        "src",
+        "https://cdn.example.com/ready.mp4",
+        "switches to the newly ready stream"
+      );
+  });
 });

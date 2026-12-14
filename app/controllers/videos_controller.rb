@@ -3,6 +3,8 @@
 require "digest/sha1"
 
 class VideosController < ApplicationController
+  MAX_PENDING_DIRECT_UPLOADS = 10
+
   requires_login only: %i[
                    create_direct_upload
                    open_resumable_upload
@@ -16,12 +18,24 @@ class VideosController < ApplicationController
   skip_before_action :check_xhr, only: :open_resumable_upload
 
   def create_direct_upload
+    raise Discourse::InvalidAccess if !guardian.can_upload_external?
+
     RateLimiter.new(
       current_user,
       "videos-direct-upload-per-minute",
       SiteSetting.max_uploads_per_minute,
       1.minute,
     ).performed!
+
+    if VideoAsset.sent_directly_by(current_user).where(state: :pending_upload).count >=
+         MAX_PENDING_DIRECT_UPLOADS
+      return(
+        render_json_error(
+          I18n.t("video_platform.errors.too_many_pending_uploads"),
+          status: :too_many_requests,
+        )
+      )
+    end
 
     provider = VideoProvider.active_for_ingest
     if provider.blank? || !provider.storage_mode_provider_managed?
@@ -132,12 +146,20 @@ class VideosController < ApplicationController
   end
 
   def complete_direct_upload
+    if SiteSetting.secure_uploads?
+      return(
+        render_json_error(I18n.t("video_platform.errors.direct_upload_not_configured"), status: 422)
+      )
+    end
+
     asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
     raise Discourse::InvalidAccess if asset.upload.user_id != current_user.id
 
     if asset.state_pending_upload?
       asset.update!(state: :queued)
       asset.publish_status_update!
+    end
+    if !asset.state_ready? && !asset.state_failed? && !asset.state_deleted?
       Jobs.enqueue_in(15.seconds, :poll_video_asset_status, video_asset_id: asset.id, attempt: 1)
     end
 
@@ -185,7 +207,8 @@ class VideosController < ApplicationController
     raise Discourse::NotFound if vtt_content.blank?
 
     response.headers["Cache-Control"] = (
-      if SiteSetting.login_required? || SiteSetting.prevent_anons_from_downloading_files
+      if SiteSetting.login_required? || SiteSetting.prevent_anons_from_downloading_files ||
+           asset.upload.access_control_post_id.present?
         "private, no-store"
       else
         "public, max-age=3600"
@@ -195,6 +218,13 @@ class VideosController < ApplicationController
   end
 
   def create_track
+    RateLimiter.new(
+      current_user,
+      "videos-create-track-per-minute",
+      SiteSetting.max_uploads_per_minute,
+      1.minute,
+    ).performed!
+
     asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
     ensure_can_caption_video!(asset)
 
@@ -236,6 +266,10 @@ class VideosController < ApplicationController
       )
     end
 
+    track = asset.video_tracks.find_or_initialize_by(kind: kind, language: language)
+    track.assign_attributes(label: label, source: :uploaded)
+    return render_json_error(track, status: 422) if !track.valid?
+
     tempfile = Tempfile.new(["video-track-#{asset.token}-#{language}", ".vtt"])
     tempfile.binmode
     tempfile.write(vtt_body)
@@ -254,9 +288,11 @@ class VideosController < ApplicationController
       return(render_json_error(upload || I18n.t("video_platform.errors.invalid_vtt"), status: 422))
     end
 
-    track = asset.video_tracks.find_or_initialize_by(kind: kind, language: language)
-    track.assign_attributes(label: label, source: :uploaded, upload: upload)
-    track.save!
+    track.upload = upload
+    unless track.save
+      upload.destroy
+      return render_json_error(track, status: 422)
+    end
 
     render json: VideoTrackSerializer.new(track, scope: guardian, root: false).as_json
   ensure
@@ -272,6 +308,7 @@ class VideosController < ApplicationController
     if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
       raise Discourse::InvalidAccess
     end
+    raise Discourse::InvalidAccess if !guardian.can_see_upload?(upload)
   end
 
   # Staff may caption a video of another user, but only one they may watch.

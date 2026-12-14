@@ -289,6 +289,22 @@ RSpec.describe VideoPlatform do
         expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
       end
     end
+
+    it "skips an upload that is already stored in Discourse" do
+      stored_upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      stored_asset =
+        VideoAsset.create!(
+          upload: stored_upload,
+          video_provider: asset.video_provider,
+          state: :ready,
+          external_asset_id: "mux_stored_1",
+        )
+
+      expect { described_class.new.execute(video_asset_id: stored_asset.id) }.not_to change {
+        stored_upload.reload.url
+      }
+      expect(stored_asset.reload.source_backed_up_at).to be_nil
+    end
   end
 
   describe Jobs::EnforceVideoRetention do
@@ -603,6 +619,49 @@ RSpec.describe VideoPlatform do
 
       expect(asset.reload.storage_prefix).to be_present
       expect(asset.storage_prefix).not_to eq(replaced_prefix)
+    end
+
+    it "skips processing assets and does not delete restored storage on cleanup retry" do
+      p1 = VideoProvider.create!(name: "Old", adapter: "mux")
+      p2 = VideoProvider.create!(name: "New", adapter: "bunny_stream")
+      in_flight =
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user: user, skip_video_conversion: true),
+          video_provider: p1,
+          state: :processing,
+        )
+
+      described_class.new.execute(source_provider_id: p1.id, target_provider_id: p2.id)
+      expect(in_flight.reload.video_provider_id).to eq(p1.id)
+
+      rolled_back =
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user: user, skip_video_conversion: true),
+          video_provider: p2,
+          state: :failed,
+          external_asset_id: "bunny_failed",
+        )
+      delete_args = {
+        video_provider_id: p1.id,
+        external_asset_id: "mux_original",
+        migrated_video_asset_id: rolled_back.id,
+        migrated_to_provider_id: p2.id,
+        previous: {
+          "state" => "ready",
+          "external_asset_id" => "mux_original",
+        },
+      }
+      VideoPlatform::Adapters::MuxAdapter.any_instance.expects(:delete_remote).never
+
+      Jobs::DeleteVideoAssetStorage.new.execute(delete_args)
+      expect(rolled_back.reload).to have_attributes(
+        video_provider_id: p1.id,
+        state: "ready",
+        external_asset_id: "mux_original",
+      )
+
+      # Retrying the same cleanup job must not delete the restored active copy.
+      Jobs::DeleteVideoAssetStorage.new.execute(delete_args)
     end
   end
 end

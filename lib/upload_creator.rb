@@ -149,8 +149,14 @@ class UploadCreator
         # do we already have that upload?
         @upload = Upload.find_by(sha1: sha1)
 
-        # make sure the previous upload has not failed
-        if @upload && @upload.url.blank? && @upload.video_asset.blank?
+        # make sure the previous upload has not failed (preserve fileless direct/pruned videos)
+        legitimate_fileless_video =
+          @upload&.video_asset.present? &&
+            (
+              @upload.video_asset.source_pruned_at.present? ||
+                @upload.video_asset.video_provider&.storage_mode_provider_managed?
+            )
+        if @upload && @upload.url.blank? && !legitimate_fileless_video
           @upload.destroy
           @upload = nil
         end

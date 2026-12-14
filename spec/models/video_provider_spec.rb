@@ -184,4 +184,30 @@ RSpec.describe VideoProvider do
       expect(described_class.active_for_ingest).to be_nil
     end
   end
+
+  it "validates adapter config hostnames and ids on save" do
+    cf =
+      described_class.new(
+        name: "Bad CF",
+        adapter: "cloudflare_stream",
+        config: {
+          "account_id" => "bad/account",
+          "customer_subdomain" => "cdn.example.com/path",
+        },
+      )
+    expect(cf).not_to be_valid
+    expect(cf.errors[:config]).to be_present
+  end
+
+  it "does not allow a disabled provider to be marked default" do
+    provider =
+      described_class.new(
+        name: "Disabled Default",
+        adapter: "remote_transcoder",
+        enabled: false,
+        is_default: true,
+      )
+    expect(provider).not_to be_valid
+    expect(provider.errors[:is_default]).to be_present
+  end
 end

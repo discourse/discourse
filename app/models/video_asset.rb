@@ -80,6 +80,8 @@ class VideoAsset < ActiveRecord::Base
     else
       public_url_for_relative_path(manifest_path)
     end
+  rescue Discourse::InvalidParameters
+    nil
   end
 
   def public_poster_url
@@ -98,6 +100,8 @@ class VideoAsset < ActiveRecord::Base
     else
       public_url_for_relative_path(storyboard_vtt_path)
     end
+  rescue Discourse::InvalidParameters
+    nil
   end
 
   def public_fallback_mp4_url
@@ -107,13 +111,12 @@ class VideoAsset < ActiveRecord::Base
     else
       public_url_for_relative_path(fallback_mp4_path)
     end
+  rescue Discourse::InvalidParameters
+    nil
   end
 
-  # The web server sends these to anyone who has their address, so the addresses are kept
-  # from visitors of a site that does not let them download files.
   def files_withheld_from_visitors?
-    SiteSetting.prevent_anons_from_downloading_files && !Discourse.store.external? &&
-      video_provider.storage_mode_discourse_store?
+    SiteSetting.prevent_anons_from_downloading_files
   end
 
   def publish_status_update!
@@ -130,11 +133,15 @@ class VideoAsset < ActiveRecord::Base
     }
 
     if state_ready?
+      payload[:has_audio] = has_audio
       payload[:manifest_url] = public_manifest_url
       payload[:poster_url] = public_poster_url
       payload[:storyboard_url] = public_storyboard_url
       payload[:fallback_mp4_url] = public_fallback_mp4_url
       payload[:renditions] = renditions
+      payload[:tracks] = video_tracks.map do |track|
+        VideoTrackSerializer.new(track, root: false).as_json
+      end
     end
 
     targets = message_bus_targets

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class VideoTrack < ActiveRecord::Base
+  MAX_TRACKS_PER_ASSET = 50
+
   enum :kind, { captions: 0, subtitles: 1, chapters: 2 }, prefix: true
   enum :source, { uploaded: 0, provider_auto: 1, machine_generated: 2 }, prefix: true
 
@@ -11,6 +13,7 @@ class VideoTrack < ActiveRecord::Base
   validates :language, presence: true, length: { maximum: 16 }
   validates :label, presence: true, length: { maximum: 100 }
   validates :language, uniqueness: { scope: %i[video_asset_id kind] }
+  validate :validate_track_count_limit, on: :create
 
   after_destroy :release_upload
   after_save :hold_upload, if: :saved_change_to_upload_id?
@@ -32,6 +35,16 @@ class VideoTrack < ActiveRecord::Base
   end
 
   private
+
+  def validate_track_count_limit
+    return if video_asset.blank?
+    if video_asset.video_tracks.count >= MAX_TRACKS_PER_ASSET
+      errors.add(
+        :base,
+        I18n.t("video_platform.errors.too_many_tracks", count: MAX_TRACKS_PER_ASSET),
+      )
+    end
+  end
 
   # An uploaded track is an upload no post refers to. Its tie to the video's upload is
   # what keeps it, and nothing else removes that tie.

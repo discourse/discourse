@@ -324,7 +324,8 @@ class TopicView
               .index_by(&:id)
 
           refs.each_with_object({}) do |(post_id, asset_id), acc|
-            (acc[post_id] ||= []) << assets_by_id[asset_id]
+            asset = assets_by_id[asset_id]
+            (acc[post_id] ||= []) << asset if asset
           end
         end
       end

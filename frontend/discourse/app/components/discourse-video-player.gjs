@@ -105,8 +105,23 @@ export default class DiscourseVideoPlayer extends Component {
       }
     }
 
+    const wasTranscoded = this.isTranscoded;
     this.#applyAsset(update);
     this.args.onAssetUpdate?.(update);
+
+    if (
+      !wasTranscoded &&
+      this.isTranscoded &&
+      this.isActivated &&
+      this.#videoEl
+    ) {
+      if (this.playbackError || this.#videoEl.paused) {
+        this.#playingFallback = false;
+        this.#loadSource(this.currentSeconds || null);
+      } else if (this.storyboardUrl && !this.#storyboardLoaded) {
+        this.#loadStoryboard();
+      }
+    }
 
     if (!this.isProcessing) {
       this.#unsubscribeMessageBus();

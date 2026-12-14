@@ -46,6 +46,13 @@ module VideoPlatform
         ]
       end
 
+      def validate_config(errors)
+        library_id
+        cdn_hostname
+      rescue Discourse::InvalidParameters => e
+        errors.add(:config, e.message)
+      end
+
       # Direct browser TUS upload with Bunny's SHA256 presigned auth headers
       def create_direct_upload(upload:, asset:, options: {})
         resp =

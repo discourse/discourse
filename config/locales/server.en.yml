@@ -6890,3 +6890,5 @@ en:
       upload_in_use: "This video is already in use, so its upload can't be cancelled."
       upload_already_started: "This video's upload has already started."
       provider_unavailable: "The video provider could not accept the upload. Try again later."
+      too_many_pending_uploads: "You have too many video uploads in progress. Please wait for them to finish before starting another."
+      too_many_tracks: "This video cannot have more than %{count} tracks."

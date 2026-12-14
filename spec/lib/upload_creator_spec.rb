@@ -1105,4 +1105,17 @@ RSpec.describe UploadCreator do
       DiscourseEvent.off(:before_upload_creation, &event)
     end
   end
+
+  it "replaces an incomplete store-backed upload with an empty url when retried" do
+    file = file_from_fixtures("smallest.png")
+    provider = VideoProvider.create!(name: "Worker", adapter: "remote_transcoder")
+    broken_upload = Fabricate(:upload, user: user, url: "", sha1: Upload.generate_digest(file.path))
+    VideoAsset.create!(upload: broken_upload, video_provider: provider, state: :queued)
+
+    retried = described_class.new(file, "smallest.png").create_for(user.id)
+
+    expect(retried.id).not_to eq(broken_upload.id)
+    expect(retried.url).to be_present
+    expect(Upload.exists?(broken_upload.id)).to eq(false)
+  end
 end

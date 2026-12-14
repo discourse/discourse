@@ -326,6 +326,26 @@ RSpec.describe VideoAsset do
         MessageBus.track_publish(asset.message_bus_channel) { asset.publish_status_update! }
       expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:trust_level_0])
     end
+
+    it "keeps provider-managed addresses from visitors when anonymous downloads are prevented" do
+      SiteSetting.prevent_anons_from_downloading_files = true
+      mux_provider = VideoProvider.create!(name: "Mux", adapter: "mux")
+      mux_asset =
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user: user, skip_video_conversion: true),
+          video_provider: mux_provider,
+          state: :ready,
+          external_asset_id: "mux_1",
+          external_playback_id: "pb_1",
+        )
+
+      expect(
+        VideoAssetSerializer.new(mux_asset, scope: Guardian.new, root: false).as_json,
+      ).not_to include(:manifest_url, :storyboard_url)
+      expect(
+        VideoAssetSerializer.new(mux_asset, scope: user.guardian, root: false).as_json,
+      ).to include(:manifest_url)
+    end
   end
 
   describe "#original_playable?" do

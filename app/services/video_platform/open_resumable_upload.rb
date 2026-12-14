@@ -25,7 +25,8 @@ module VideoPlatform
     end
 
     def awaiting_its_file(video_asset:)
-      video_asset.state_pending_upload? && video_asset.external_upload_id.blank?
+      !SiteSetting.secure_uploads? && video_asset.state_pending_upload? &&
+        video_asset.external_upload_id.blank?
     end
 
     def open_upload_at_provider(video_asset:)

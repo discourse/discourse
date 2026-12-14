@@ -650,8 +650,7 @@ RSpec.describe UploadsController do
       end
 
       it "leads to a post only its participants see for one of them" do
-        enable_secure_uploads
-        upload.update_columns(secure: true, access_control_post_id: private_message_post.id)
+        upload.update_columns(access_control_post_id: private_message_post.id)
         sign_in(private_message_post.user)
 
         get "#{upload.short_path}?dl=1"

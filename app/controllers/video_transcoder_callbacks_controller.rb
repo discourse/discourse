@@ -134,22 +134,7 @@ class VideoTranscoderCallbacksController < ApplicationController
     end
 
     duration_ms = params[:duration_ms].presence&.to_i || @asset.duration_ms
-    max_seconds = SiteSetting.video_max_duration_seconds
-    if duration_ms.to_i > max_seconds * 1000
-      @asset.update!(
-        state: :failed,
-        error_code: "duration_exceeded",
-        error_message: I18n.t("video_platform.errors.duration_exceeded", max_seconds:),
-        duration_ms: duration_ms,
-      )
-      @asset.publish_status_update!
-      if @asset.storage_prefix.present?
-        Jobs.enqueue(
-          :delete_video_asset_storage,
-          video_provider_id: @asset.video_provider_id,
-          storage_prefix: @asset.storage_prefix,
-        )
-      end
+    if @adapter.reject_overlong!(@asset, duration_ms)
       return(
         render json: { ok: false, error_code: "duration_exceeded" }, status: :unprocessable_entity
       )
@@ -223,8 +208,8 @@ class VideoTranscoderCallbacksController < ApplicationController
     )
 
     if @asset.claim_completion!
-      @adapter.import_poster_from_storage(@asset, poster_path) if poster_path.present?
       @asset.record_encode_usage!
+      @adapter.import_poster_from_storage(@asset, poster_path) if poster_path.present?
     end
     @asset.publish_status_update!
 

@@ -10,6 +10,8 @@ module VideoPlatform
     class BaseAdapter
       DEFAULT_LADDER_HEIGHTS = [360, 540, 720, 1080].freeze
       DEFAULT_HTTP_TIMEOUT = 30
+      POSTER_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
+      MAX_POSTER_BYTES = 10.megabytes
 
       # A provider that was not reached, or that says it is busy. Nothing came of the
       # request, so it is worth another try.
@@ -80,6 +82,9 @@ module VideoPlatform
         end
       end
       private_class_method :cast_config_value
+
+      def validate_config(_errors)
+      end
 
       def submit(_asset)
         raise NotImplementedError, "#{self.class} must implement #submit"
@@ -160,15 +165,23 @@ module VideoPlatform
         end
       end
 
-      def read_storage_object(full_path)
+      def read_storage_object(full_path, max_bytes: nil)
         return nil if full_path.blank?
 
         if Discourse.store.external?
-          # Bytes, as a local file is read: the client would hand an image out marked as text.
-          Discourse.store.s3_helper.object(full_path).get.body.read.force_encoding(Encoding::BINARY)
+          body = Discourse.store.s3_helper.object(full_path).get.body
+          if max_bytes
+            data = body.read(max_bytes + 1)
+            return nil if data.nil? || data.bytesize > max_bytes
+            data.force_encoding(Encoding::BINARY)
+          else
+            # Bytes, as a local file is read: the client would hand an image out marked as text.
+            body.read.force_encoding(Encoding::BINARY)
+          end
         else
           local_path = safe_local_storage_path(full_path)
           return nil if local_path.nil? || !File.file?(local_path)
+          return nil if max_bytes && File.size(local_path) > max_bytes
           File.binread(local_path)
         end
       rescue Aws::S3::Errors::NoSuchKey
@@ -274,18 +287,28 @@ module VideoPlatform
 
       def import_poster_from_storage(asset, relative_poster_path)
         return nil if relative_poster_path.blank?
+
+        ext = File.extname(relative_poster_path).downcase
+        return nil if !POSTER_EXTENSIONS.include?(ext)
+
         full_path = asset.storage_object_path(relative_poster_path)
-        bytes = read_storage_object(full_path)
+        bytes = read_storage_object(full_path, max_bytes: MAX_POSTER_BYTES)
         return nil if bytes.blank?
 
-        ext = File.extname(relative_poster_path).presence || ".jpg"
         import_poster_bytes(asset, bytes: bytes, filename: "poster_#{asset.token}#{ext}")
+      rescue => e
+        Discourse.warn_exception(
+          e,
+          message: "Failed to import video poster from storage for asset #{asset.id}",
+        )
+        nil
       end
 
       def import_poster_from_url(asset, url, headers: {})
         return nil if url.blank?
         resp = http_request(method: :get, url: url, headers: headers)
         return nil unless resp.is_a?(Net::HTTPSuccess) && resp.body.present?
+        return nil if resp.body.bytesize > MAX_POSTER_BYTES
 
         ext =
           case resp["content-type"].to_s
@@ -303,6 +326,47 @@ module VideoPlatform
           message: "Failed to import video poster from URL for asset #{asset.id}",
         )
         nil
+      end
+
+      # A provider that is sent a file by the browser is the first to learn how long the
+      # video is, so the limit is held to what it measured. A video over it is not kept.
+      def reject_overlong!(asset, duration_ms, record_usage: true)
+        max_seconds = SiteSetting.video_max_duration_seconds
+        return false if asset.state_ready? || duration_ms.to_i <= max_seconds * 1000
+
+        storage_prefix = asset.storage_prefix
+        external_asset_id = asset.external_asset_id
+        external_upload_id = asset.external_upload_id
+        terminal = VideoAsset.states.values_at(:ready, :failed, :deleted)
+
+        updated =
+          VideoAsset
+            .where(id: asset.id)
+            .where.not(state: terminal)
+            .update_all(
+              state: VideoAsset.states[:failed],
+              error_code: "duration_exceeded",
+              error_message: I18n.t("video_platform.errors.duration_exceeded", max_seconds:),
+              duration_ms: duration_ms,
+              storage_prefix: nil,
+              external_asset_id: nil,
+              external_upload_id: nil,
+              updated_at: Time.zone.now,
+            )
+        return false if updated == 0
+
+        asset.reload
+        asset.record_encode_usage! if record_usage
+        asset.publish_status_update!
+
+        cleanup_args = {
+          video_provider_id: provider.id,
+          storage_prefix: storage_prefix,
+          external_asset_id: external_asset_id,
+          external_upload_id: external_upload_id,
+        }.compact_blank
+        Jobs.enqueue(:delete_video_asset_storage, cleanup_args) if cleanup_args.size > 1
+        true
       end
 
       def import_poster_bytes(asset, bytes:, filename:)
@@ -354,33 +418,14 @@ module VideoPlatform
 
       # Providers redeliver and reorder events; a late progress event must not reopen a finished asset.
       def record_progress!(asset, progress_percent: nil, **attrs)
-        return if asset.state_ready? || asset.state_deleted?
+        in_progress = VideoAsset.states.values_at(:pending_upload, :queued, :probing, :processing)
+        updates = attrs.merge(state: VideoAsset.states[:processing], updated_at: Time.zone.now)
+        updates[:progress_percent] = progress_percent.to_i.clamp(0, 99) if progress_percent
 
-        attrs[:progress_percent] = progress_percent.to_i.clamp(0, 99) if progress_percent
-        asset.update!(state: :processing, **attrs)
+        return if VideoAsset.where(id: asset.id, state: in_progress).update_all(updates) == 0
+
+        asset.reload
         asset.publish_status_update!
-      end
-
-      # A provider that is sent a file by the browser is the first to learn how long the
-      # video is, so the limit is held to what it measured. A video over it is not kept.
-      def reject_overlong!(asset, duration_ms)
-        max_seconds = SiteSetting.video_max_duration_seconds
-        return false if asset.state_ready? || duration_ms.to_i <= max_seconds * 1000
-
-        asset.update!(
-          state: :failed,
-          error_code: "duration_exceeded",
-          error_message: I18n.t("video_platform.errors.duration_exceeded", max_seconds:),
-          duration_ms: duration_ms,
-        )
-        asset.publish_status_update!
-        Jobs.enqueue(
-          :delete_video_asset_storage,
-          video_provider_id: provider.id,
-          external_asset_id: asset.external_asset_id,
-          external_upload_id: asset.external_upload_id,
-        )
-        true
       end
 
       def config_value(key, default = nil)

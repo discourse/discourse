@@ -78,6 +78,10 @@ export default class VideoNodeView extends Component {
     this.args.dom.classList.add("composer-image-node");
   }
 
+  get activeAssets() {
+    return this.asset ? [this.asset] : [];
+  }
+
   @action
   activateVideo() {
     this.error = null;
@@ -181,10 +185,10 @@ export default class VideoNodeView extends Component {
   }
 
   @action
-  updateAsset(update) {
+  updateAsset(token, update) {
     // The view is built again as the document changes, so what a player heard about the
     // video is kept with the video.
-    if (this.asset) {
+    if (this.asset && this.asset.token === token) {
       Object.assign(this.asset, update);
     }
   }
@@ -267,10 +271,12 @@ export default class VideoNodeView extends Component {
 
   <template>
     {{#if this.asset}}
-      <DiscourseVideoPlayer
-        @asset={{this.asset}}
-        @onAssetUpdate={{this.updateAsset}}
-      />
+      {{#each this.activeAssets key="token" as |asset|}}
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @onAssetUpdate={{fn this.updateAsset asset.token}}
+        />
+      {{/each}}
     {{else}}
       <video
         aria-label={{@node.attrs.alt}}
