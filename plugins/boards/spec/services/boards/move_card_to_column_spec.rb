@@ -521,7 +521,8 @@ RSpec.describe Boards::MoveCardToColumn do
 
       before do
         SiteSetting.suppress_secured_categories_from_admin = true
-        board.update!(category_ids: [private_category.id])
+        board.update!(category_ids: [topic.category_id])
+        destination.update!(move_to_category: private_category)
       end
 
       it "rejects the repair and preserves the topic category and existing card" do

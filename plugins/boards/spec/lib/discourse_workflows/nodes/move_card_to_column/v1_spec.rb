@@ -124,11 +124,27 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
       end
     end
 
-    expect(visible_ids.call({})).to be_empty
+    expect(visible_ids.call({})).to eq([:topic_id])
     expect(visible_ids.call("source_type" => "card", "topic_id" => topic.id)).to eq([:card_id])
     expect(visible_ids.call("source_type" => "topic", "card_id" => 1)).to eq([:topic_id])
     expect(visible_ids.call("card_id" => 1)).to eq([:card_id])
     expect(visible_ids.call("topic_id" => "={{ $json.id }}")).to eq([:topic_id])
+  end
+
+  it "requires a topic ID by default and accepts a saved card ID without a source type" do
+    card = Fabricate(:boards_card, column: source)
+    parameters = { "board_id" => board.id, "column_id" => destination.id }
+    node = { "type" => described_class.identifier, "parameters" => parameters }
+
+    expect(DiscourseWorkflows::NodeIssues.for_node(node, described_class)).to contain_exactly(
+      { path: "topic_id", name: "topic_id", message: "required" },
+    )
+    expect(
+      DiscourseWorkflows::NodeIssues.for_node(
+        node.merge("parameters" => parameters.merge("card_id" => card.id)),
+        described_class,
+      ),
+    ).to be_empty
   end
 
   it "moves the selected card and ignores a saved topic ID" do

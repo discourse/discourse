@@ -83,6 +83,7 @@ if defined?(DiscourseWorkflows)
                   },
                   hide: {
                     source_type: [{ condition: { exists: false } }],
+                    card_id: [{ condition: { exists: true } }],
                     topic_id: [{ condition: { exists: false } }],
                   },
                 },

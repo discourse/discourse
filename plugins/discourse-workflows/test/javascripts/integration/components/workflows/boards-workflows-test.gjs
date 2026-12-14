@@ -86,6 +86,24 @@ module("Integration | Component | BoardsWorkflows", function (hooks) {
     );
   });
 
+  test("defaults new move-card actions to moving by topic", function (assert) {
+    const node = createNode("action:move_card_to_column", []);
+    assert.strictEqual(
+      node.configuration.source_type,
+      "topic",
+      "defaults to requiring a topic ID"
+    );
+
+    const byCard = createNode("action:move_card_to_column", [], null, {
+      configOverrides: { source_type: "card" },
+    });
+    assert.strictEqual(
+      byCard.configuration.source_type,
+      "card",
+      "keeps an explicitly configured card source"
+    );
+  });
+
   test("uses the board permissions and submits changes through FormKit", async function (assert) {
     await render(
       <template>

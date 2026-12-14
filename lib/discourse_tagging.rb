@@ -133,61 +133,8 @@ module DiscourseTagging
         # add missing mandatory parent tags
         tag_ids = tags.map(&:id)
 
-        parent_tags_sql =
-          +"
-          SELECT tgm.tag_id, tg.parent_tag_id
-            FROM tag_groups tg
-          INNER JOIN tag_group_memberships tgm
-              ON tgm.tag_group_id = tg.id
-           WHERE tg.parent_tag_id IS NOT NULL
-             AND tgm.tag_id IN (:tag_ids)
-        "
-
-        query_params = { tag_ids: }
-
-        if category
-          if category.has_restricted_tags?
-            if category.allow_global_tags
-              # include parent tags from tag groups that are not restricted to any category
-              # AND tag groups restricted to the current category
-              parent_tags_sql << "
-                 AND (
-                   tg.id NOT IN (SELECT tag_group_id FROM category_tag_groups)
-                   OR tg.id IN (SELECT tag_group_id FROM category_tag_groups WHERE category_id = :category_id)
-                 )
-              "
-            else
-              # only include parent tags from tag groups restricted to the current category
-              parent_tags_sql << "
-                 AND tg.id IN (SELECT tag_group_id FROM category_tag_groups WHERE category_id = :category_id)
-              "
-            end
-            query_params[:category_id] = category.id
-          else
-            # category has no tag restrictions,
-            # so only include parent tags from tag groups not restricted to any category
-            parent_tags_sql << "
-               AND tg.id NOT IN (SELECT tag_group_id FROM category_tag_groups)
-            "
-          end
-        end
-
-        parent_tags_map =
-          DB
-            .query(parent_tags_sql, query_params)
-            .inject({}) do |h, v|
-              h[v.tag_id] ||= []
-              h[v.tag_id] << v.parent_tag_id
-              h
-            end
-
-        missing_parent_tag_ids =
-          parent_tags_map
-            .flat_map do |_, parent_tag_ids|
-              (tag_ids & parent_tag_ids).size == 0 ? parent_tag_ids : []
-            end
-            .uniq
-
+        missing_parent_tags_by_child = missing_tag_parents(tag_ids, category:)
+        missing_parent_tag_ids = missing_parent_tags_by_child.values.flatten.uniq
         missing_parent_tags = Tag.where(id: missing_parent_tag_ids).all
 
         tags = tags + missing_parent_tags unless missing_parent_tags.empty?
@@ -203,9 +150,7 @@ module DiscourseTagging
           # we need to get the original tag names that introduced conflicting missing parent tags to return an useful
           # error message
           parent_child_names_map = {}
-          parent_tags_map.each do |tag_id, parent_tag_ids|
-            next if (tag_ids & parent_tag_ids).size > 0 # tag already has a parent tag
-
+          missing_parent_tags_by_child.each do |tag_id, parent_tag_ids|
             original_child_tag = tags.select { |t| t.id == tag_id }.first
             next if original_child_tag.blank?
 
@@ -289,6 +234,31 @@ module DiscourseTagging
   def self.tag_topic_by_ids(topic, guardian, tag_ids, append: false)
     tag_names = Tag.where(id: tag_ids).pluck(:name)
     tag_topic_by_names(topic, guardian, tag_names, append: append)
+  end
+
+  def self.missing_tag_parents(tag_ids, category:)
+    groups =
+      TagGroup
+        .joins(:tag_group_memberships)
+        .where(tag_group_memberships: { tag_id: tag_ids })
+        .where.not(parent_tag_id: nil)
+
+    if category
+      global_groups = groups.where.not(id: CategoryTagGroup.select(:tag_group_id))
+      groups =
+        if category.has_restricted_tags?
+          category_groups = groups.where(id: category.category_tag_groups.select(:tag_group_id))
+          category.allow_global_tags ? global_groups.or(category_groups) : category_groups
+        else
+          global_groups
+        end
+    end
+
+    groups
+      .pluck("tag_group_memberships.tag_id", :parent_tag_id)
+      .group_by(&:first)
+      .transform_values { |memberships| memberships.map(&:last) }
+      .reject { |_, parent_ids| tag_ids.intersect?(parent_ids) }
   end
 
   def self.validate_category_tags(guardian, model, category, tags = [])

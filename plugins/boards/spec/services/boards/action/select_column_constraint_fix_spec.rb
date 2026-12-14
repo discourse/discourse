@@ -49,6 +49,20 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       it { is_expected.to be_nil }
     end
 
+    context "when an offered category is hidden from the administrator" do
+      fab!(:acting_user, :admin)
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:public_category, :category)
+
+      let(:categories_needed) { [private_category.id, public_category.id] }
+
+      before { SiteSetting.suppress_secured_categories_from_admin = true }
+
+      it "selects the visible category" do
+        expect(fix).to eq("category_id" => public_category.id)
+      end
+    end
+
     context "when multiple tags are offered, including a sibling column's tag" do
       fab!(:sibling_tag) { Fabricate(:tag, name: "a-sibling") }
       fab!(:first_eligible_tag) { Fabricate(:tag, name: "b-eligible") }
@@ -59,6 +73,23 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
 
       it "selects the alphabetically first eligible tag that will survive the move" do
         expect(fix).to eq("tag_ids" => [first_eligible_tag.id])
+      end
+    end
+
+    context "when the alphabetically first repair tag requires a sibling column's tag" do
+      fab!(:sibling_tag, :tag)
+      fab!(:dependent_tag) { Fabricate(:tag, name: "a-dependent") }
+      fab!(:eligible_tag) { Fabricate(:tag, name: "b-eligible") }
+      fab!(:tag_group) do
+        Fabricate(:tag_group, parent_tag_id: sibling_tag.id, tags: [dependent_tag])
+      end
+      fab!(:sibling_column) { Fabricate(:boards_column, board:, tag: sibling_tag) }
+      fab!(:topic) { Fabricate(:topic, tags: [sibling_tag]) }
+
+      let(:tags_needed) { [dependent_tag.name, eligible_tag.name] }
+
+      it "selects the tag compatible with the untagged destination" do
+        expect(fix).to eq("tag_ids" => [eligible_tag.id])
       end
     end
 

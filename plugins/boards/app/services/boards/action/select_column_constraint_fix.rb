@@ -16,7 +16,9 @@ module Boards
           by_id = Category.where(id: categories_needed).index_by(&:id)
           categories_needed
             .filter_map { |id| by_id[id] }
-            .select { |category| guardian.can_move_topic_to_category?(category) }
+            .select do |category|
+              guardian.can_see_category?(category) && guardian.can_move_topic_to_category?(category)
+            end
         else
           [column.move_to_category || topic.category]
         end
@@ -37,8 +39,12 @@ module Boards
         return selected_category ? { "category_id" => selected_category.id } : {}
       end
 
-      sibling_tags = Tag.where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
-      candidates = tags_needed - sibling_tags.pluck(:name)
+      sibling_tags =
+        Tag
+          .where(id: column.board.columns.where.not(id: column.id).select(:tag_id))
+          .pluck(:id, :name)
+          .to_h
+      candidates = tags_needed - sibling_tags.values
       return {} if candidates.empty?
 
       categories.each do |category|
@@ -54,6 +60,10 @@ module Boards
             )
             .sort_by(&:name)
             .find do |candidate|
+              final_tag_ids = column_tag_ids | [candidate.id]
+              parent_tag_ids = DiscourseTagging.missing_tag_parents(final_tag_ids, category:).values
+              next false if sibling_tags.keys.intersect?(parent_tag_ids.flatten)
+
               DiscourseTagging.validate_category_tags(
                 guardian,
                 topic.dup,
