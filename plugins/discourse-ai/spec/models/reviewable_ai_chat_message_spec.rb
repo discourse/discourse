@@ -7,7 +7,10 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
   fab!(:chat_message) { Fabricate(:chat_message, chat_channel: chat_channel, user: user) }
   fab!(:reviewable) { described_class.needs_review!(target: chat_message, created_by: moderator) }
 
-  before { enable_current_plugin }
+  before do
+    enable_current_plugin
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+  end
 
   describe "#build_actions" do
     it "requests classification only for account penalties when the message is deleted" do

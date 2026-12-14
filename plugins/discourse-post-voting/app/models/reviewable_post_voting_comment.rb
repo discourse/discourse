@@ -158,14 +158,10 @@ class ReviewablePostVotingComment < Reviewable
       content_type: :comment,
     ) do
       context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
-      next if context_topic.blank? || context_topic.trashed?
-
       guardian = user.guardian
       context_url =
-        if guardian.can_see?(post)
-          post.full_url
-        elsif guardian.can_see?(context_topic)
-          context_topic.url
+        if context_topic && !context_topic.trashed? && guardian.can_see?(context_topic)
+          guardian.can_see?(post) ? post.full_url : context_topic.url
         end
       comment_reference =
         I18n.t(

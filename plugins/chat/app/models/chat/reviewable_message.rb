@@ -212,14 +212,12 @@ module Chat
         message_type: "flagged_chat_message_removed",
         content_type: :chat_message,
       ) do
-        next if chat_message.chat_channel.blank?
-
         {
           flagged_post_raw_content: [
             chat_message.message,
             *chat_message.uploads.pluck(:original_filename),
           ].compact_blank.join("\n"),
-          context_url: chat_message.removal_notice_url,
+          message_reference: chat_message.removal_notice_reference,
         }
       end
     end

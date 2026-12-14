@@ -35,10 +35,11 @@ en:
     flagged_chat_message_removed:
       title: "Flagged chat message removed by staff"
       subject_template: "Flagged chat message removed by staff"
+      message_reference: "your chat message"
       text_body_template: |
         Hello,
 
-        This is an automated message from %{site_name} to let you know that [your chat message](%{context_url}) was removed.
+        This is an automated message from %{site_name} to let you know that %{message_reference} was removed.
 
         %{flag_reason}
 

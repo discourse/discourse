@@ -9,6 +9,8 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     Fabricate(:chat_reviewable_message, target: chat_message, created_by: moderator)
   end
 
+  before { SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone] }
+
   it { is_expected.to validate_length_of(:type).is_at_most(100) }
   it { is_expected.to validate_length_of(:target_type).is_at_most(100) }
 
@@ -29,15 +31,17 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(notification.url).to eq("/review/#{reviewable.id}")
   end
 
-  it "lets staff resolve a message whose chat channel was already removed" do
+  it "sends a removal notice without a link when the chat channel is already removed" do
     Jobs.run_immediately!
 
     chat_channel.trash!(moderator)
 
-    expect {
-      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
-    }.not_to change { Topic.where(archetype: Archetype.private_message).count }
-    expect(chat_message.reload.deleted_at).to be_present
+    expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+    notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+    cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+    expect(cooked.text).to include("your chat message was removed")
+    expect(cooked.css("a").map(&:text)).not_to include("your chat message")
   end
 
   describe "#actions_for" do
@@ -56,6 +60,18 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
   end
 
   describe "#perform" do
+    it "sends a removal notice without a link when the author cannot access chat" do
+      Jobs.run_immediately!
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(reviewable.perform(moderator, :agree_and_delete)).to be_success
+
+      notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.text).to include("your chat message was removed")
+      expect(cooked.css("a").map(&:text)).not_to include("your chat message")
+    end
+
     it "links to the channel timeline when staff remove a thread's original message" do
       Jobs.run_immediately!
       chat_channel.update!(threading_enabled: true)
