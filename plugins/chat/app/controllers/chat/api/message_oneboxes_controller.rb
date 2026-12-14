@@ -9,7 +9,8 @@ module Chat
       raise Discourse::InvalidParameters.new(:links) if links.size > MessageOneboxes::MAX_LINKS
 
       response.headers["Cache-Control"] = "no-store"
-      render json: { oneboxes: MessageOneboxes.lookup(links, guardian) }
+      include_media = params[:include_media] == true
+      render json: { oneboxes: MessageOneboxes.lookup(links, guardian, include_media:) }
     end
   end
 end

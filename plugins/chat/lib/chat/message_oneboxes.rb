@@ -28,7 +28,7 @@ module Chat
       end
     end
 
-    def self.lookup(links, guardian)
+    def self.lookup(links, guardian, include_media: false)
       routes =
         links.filter_map do |link|
           route = message_route(link[:url])
@@ -74,7 +74,9 @@ module Chat
         next if thread && !guardian.can_see_chat_thread?(thread)
 
         preview = { url: link[:url], title: InlineOneboxHandler.message_title(message) }
-        preview[:html] = OneboxHandler.message_onebox(message, thread) if link[:block] == true
+        if link[:block] == true
+          preview[:html] = OneboxHandler.message_onebox(message, thread, include_media:)
+        end
         preview
       end
     end

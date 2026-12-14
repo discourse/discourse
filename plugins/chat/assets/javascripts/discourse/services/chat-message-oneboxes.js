@@ -6,6 +6,9 @@ import getURL from "discourse/lib/get-url";
 import { decorateHashtags } from "discourse/lib/hashtag-decorator";
 import { i18n } from "discourse-i18n";
 import { scrollListToBottom } from "discourse/plugins/chat/discourse/lib/scroll-helpers";
+import { decorateSpoilers } from "discourse/plugins/spoiler-alert/lib/apply-spoiler" with {
+  discourseImport: "optional",
+};
 
 const MARKER = "[data-internal-chat-link]";
 const BATCH_SIZE = 20;
@@ -16,10 +19,11 @@ export default class ChatMessageOneboxes extends Service {
   @service site;
   @service siteSettings;
 
-  #pending = new Map();
+  #pendingPostPreviews = new Map();
+  #pendingChatPreviews = new Map();
   #seen = new WeakSet();
 
-  decorate(element) {
+  decorate(element, { includeMedia = false } = {}) {
     if (
       !this.currentUser?.can_chat ||
       !this.siteSettings.chat_enabled ||
@@ -28,6 +32,9 @@ export default class ChatMessageOneboxes extends Service {
       return;
     }
 
+    const pending = includeMedia
+      ? this.#pendingChatPreviews
+      : this.#pendingPostPreviews;
     for (const target of element.querySelectorAll(MARKER)) {
       if (
         this.#seen.has(target) ||
@@ -58,7 +65,7 @@ export default class ChatMessageOneboxes extends Service {
       }
 
       this.#seen.add(target);
-      this.#enqueue(url, { element: target, block });
+      this.#enqueue(pending, url, { element: target, block });
     }
   }
 
@@ -79,17 +86,22 @@ export default class ChatMessageOneboxes extends Service {
     }
   }
 
-  #enqueue(url, target) {
-    if (!this.#pending.has(url)) {
-      this.#pending.set(url, { targets: [], requested: false });
+  #enqueue(pending, url, target) {
+    if (!pending.has(url)) {
+      pending.set(url, { targets: [], requested: false });
     }
-    this.#pending.get(url).targets.push(target);
+    pending.get(url).targets.push(target);
     scheduleOnce("afterRender", this, this.#flush);
   }
 
   #flush() {
+    this.#flushPreviews(this.#pendingPostPreviews, false);
+    this.#flushPreviews(this.#pendingChatPreviews, true);
+  }
+
+  #flushPreviews(pending, includeMedia) {
     const links = [];
-    for (const [url, entry] of this.#pending) {
+    for (const [url, entry] of pending) {
       if (entry.requested) {
         continue;
       }
@@ -97,7 +109,7 @@ export default class ChatMessageOneboxes extends Service {
         ({ element }) => element.isConnected
       );
       if (!entry.targets.length) {
-        this.#pending.delete(url);
+        pending.delete(url);
         continue;
       }
       entry.requested = true;
@@ -105,17 +117,17 @@ export default class ChatMessageOneboxes extends Service {
     }
 
     for (let index = 0; index < links.length; index += BATCH_SIZE) {
-      this.#load(links.slice(index, index + BATCH_SIZE));
+      this.#load(pending, links.slice(index, index + BATCH_SIZE), includeMedia);
     }
   }
 
-  async #load(links) {
+  async #load(pending, links, includeMedia) {
     let oneboxes = [];
     try {
       ({ oneboxes } = await ajax("/chat/api/message-oneboxes", {
         type: "POST",
         contentType: "application/json",
-        data: JSON.stringify({ links }),
+        data: JSON.stringify({ links, include_media: includeMedia }),
       }));
     } catch {
       // Keep the original links if the preview request fails.
@@ -124,8 +136,8 @@ export default class ChatMessageOneboxes extends Service {
     const byUrl = new Map(oneboxes.map((preview) => [preview.url, preview]));
     const renders = [];
     for (const { url, block } of links) {
-      const { targets } = this.#pending.get(url);
-      this.#pending.delete(url);
+      const { targets } = pending.get(url);
+      pending.delete(url);
       const preview = byUrl.get(url);
       if (!preview) {
         continue;
@@ -136,7 +148,7 @@ export default class ChatMessageOneboxes extends Service {
           continue;
         }
         if (target.block && !block) {
-          this.#enqueue(url, target);
+          this.#enqueue(pending, url, target);
         } else {
           renders.push({ target, preview });
         }
@@ -172,6 +184,9 @@ export default class ChatMessageOneboxes extends Service {
 
     const [quote] = domFromString(preview.html);
     decorateHashtags(quote, this.site);
+    if (this.siteSettings.spoiler_enabled) {
+      decorateSpoilers?.(quote);
+    }
     const date = quote.querySelector(".chat-transcript-datetime a");
     const timestamp = moment(quote.dataset.datetime);
     const timezone = this.currentUser.user_option?.timezone;

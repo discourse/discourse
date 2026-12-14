@@ -37,8 +37,8 @@ module Chat
       end
     end
 
-    def self.message_onebox(message, thread)
-      render_message_onebox(build_args(message.chat_channel), message, thread)
+    def self.message_onebox(message, thread, include_media: true)
+      render_message_onebox(build_args(message.chat_channel), message, thread, include_media:)
     end
 
     private
@@ -72,20 +72,29 @@ module Chat
       Mustache.render(Chat.thread_onebox_template, args)
     end
 
-    def self.render_message_onebox(args, message, thread)
+    def self.render_message_onebox(args, message, thread, include_media:)
       args.merge!(
         message_id: message.id,
         username: message.user.username,
         avatar_url: message.user.avatar_template_url.gsub("{size}", "20"),
-        cooked: message.cooked,
+        cooked: include_media ? message.cooked : without_embedded_media(message.cooked),
         created_at: message.created_at,
         created_at_str: message.created_at.iso8601,
         thread_id: message.thread_id,
         thread_title: thread&.title,
-        images: get_image_uploads(message),
+        images: include_media ? get_image_uploads(message) : [],
       )
 
       Mustache.render(Chat.message_onebox_template, args)
+    end
+
+    def self.without_embedded_media(cooked)
+      fragment = Loofah.html5_fragment(cooked)
+      fragment.css(
+        "img:not(.emoji), picture, video, audio, iframe, object, embed, " \
+          ".lightbox-wrapper, .lazy-video-container, .video-placeholder-container",
+      ).remove
+      fragment.to_html
     end
 
     def self.render_channel_onebox(args, chat_channel)

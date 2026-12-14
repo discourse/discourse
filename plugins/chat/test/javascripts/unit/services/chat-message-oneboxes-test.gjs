@@ -1,5 +1,5 @@
 import { run } from "@ember/runloop";
-import { find, render, settled } from "@ember/test-helpers";
+import { click, find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import domFromString from "discourse/lib/dom-from-string";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -12,6 +12,7 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     this.currentUser.can_chat = true;
     this.siteSettings.chat_enabled = true;
     this.siteSettings.login_required = true;
+    this.siteSettings.spoiler_enabled = true;
 
     const url = "/chat/c/-/2/149";
     const fullUrl = new URL(url, window.location.href).href;
@@ -19,7 +20,7 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     const quote = `
       <div class="chat-transcript" data-datetime="2026-11-26T10:00:00Z">
         <div class="chat-transcript-datetime"><a href="${url}"></a></div>
-        <div class="chat-transcript-messages">Quoted message</div>
+        <div class="chat-transcript-messages"><span class="spoiler">Quoted message</span></div>
       </div>`;
     const requests = [];
     pretender.post("/chat/api/message-oneboxes", ({ requestBody }) => {
@@ -54,7 +55,7 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     await settled();
     assert.deepEqual(
       requests,
-      [{ links: [{ url, block: true }] }],
+      [{ links: [{ url, block: true }], include_media: false }],
       "marked links share a lookup"
     );
     assert
@@ -66,5 +67,13 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     assert
       .dom("p:first-child a")
       .hasText(fullUrl, "the unmarked link stays plain");
+    assert
+      .dom(".chat-transcript [data-spoiler-state='blurred']")
+      .exists("the quote's spoiler starts blurred");
+
+    await click(".chat-transcript .spoiled");
+    assert
+      .dom(".chat-transcript [data-spoiler-state='revealed']")
+      .exists("readers can reveal the spoiler");
   });
 });

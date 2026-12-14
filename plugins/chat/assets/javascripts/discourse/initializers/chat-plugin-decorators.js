@@ -1,6 +1,6 @@
 import { applyLocalDates } from "discourse/lib/local-dates";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import applySpoiler from "discourse/plugins/spoiler-alert/lib/apply-spoiler" with {
+import { decorateSpoilers } from "discourse/plugins/spoiler-alert/lib/apply-spoiler" with {
   discourseImport: "optional",
 };
 
@@ -21,18 +21,7 @@ export default {
     );
 
     if (siteSettings.spoiler_enabled) {
-      api.decorateChatMessage(
-        (element) => {
-          element.querySelectorAll(".spoiler").forEach((spoiler) => {
-            spoiler.classList.remove("spoiler");
-            spoiler.classList.add("spoiled");
-            applySpoiler(spoiler);
-          });
-        },
-        {
-          id: "spoiler",
-        }
-      );
+      api.decorateChatMessage(decorateSpoilers, { id: "spoiler" });
     }
   },
 

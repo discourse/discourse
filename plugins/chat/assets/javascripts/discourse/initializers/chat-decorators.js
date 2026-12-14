@@ -16,7 +16,9 @@ export default {
     const site = container.lookup("service:site");
     const messageOneboxes = container.lookup("service:chat-message-oneboxes");
 
-    api.decorateChatMessage((element) => messageOneboxes.decorate(element));
+    api.decorateChatMessage((element) =>
+      messageOneboxes.decorate(element, { includeMedia: true })
+    );
 
     api.decorateChatMessage((element) => decorateGithubOneboxBody(element), {
       id: "onebox-github-body",

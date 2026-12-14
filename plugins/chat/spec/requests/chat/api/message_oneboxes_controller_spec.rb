@@ -17,6 +17,31 @@ RSpec.describe Chat::Api::MessageOneboxesController do
   end
 
   describe "#create" do
+    it "only includes embedded media in chat previews" do
+      sign_in(reader)
+      upload = Fabricate(:image_upload)
+      source_message.update!(
+        cooked: %(<p>Quoted message</p><img src="#{upload.url}">),
+        uploads: [upload],
+      )
+      links = [{ url: source_message.url, block: true }]
+
+      post "/chat/api/message-oneboxes", params: { links: }, as: :json
+
+      expect(response.status).to eq(200)
+      preview = Nokogiri::HTML5.fragment(response.parsed_body["oneboxes"].sole["html"])
+      expect(preview.at_css(".chat-transcript-messages").text.strip).to eq("Quoted message")
+      expect(preview.css(".chat-transcript-messages img, .chat-transcript-images img")).to be_empty
+
+      post "/chat/api/message-oneboxes", params: { links:, include_media: true }, as: :json
+
+      expect(response.status).to eq(200)
+      preview = Nokogiri::HTML5.fragment(response.parsed_body["oneboxes"].sole["html"])
+      expect(preview.css(".chat-transcript-messages img, .chat-transcript-images img").size).to eq(
+        2,
+      )
+    end
+
     it "checks the source channel for each reader even when anonymous chat is enabled" do
       sign_in(reader)
       url = source_message.url
@@ -74,6 +99,11 @@ RSpec.describe Chat::Api::MessageOneboxesController do
 
   it "returns a full composer preview only to a reader who can open the message" do
     url = source_message.full_url
+    upload = Fabricate(:image_upload)
+    source_message.update!(
+      cooked: %(<p>#{source_message.message}</p><img src="#{upload.url}">),
+      uploads: [upload],
+    )
     sign_in(reader)
 
     get "/onebox.json", params: { url:, refresh: "false" }
@@ -81,6 +111,7 @@ RSpec.describe Chat::Api::MessageOneboxesController do
     expect(response.status).to eq(200)
     expect(response.headers["Cache-Control"]).to include("no-store")
     expect(response.body).to include(source_message.message)
+    expect(response.body).not_to include(upload.url)
 
     sign_in(other_reader)
 
