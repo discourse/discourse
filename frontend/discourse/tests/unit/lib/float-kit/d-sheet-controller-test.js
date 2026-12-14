@@ -1519,6 +1519,25 @@ module("Unit | FloatKit | d-sheet controller", function (hooks) {
     assert.deepEqual(calls, [1, 0], "later manual resting changes notify");
   });
 
+  test.each(
+    "invalid detent indices cannot start a step",
+    [1.5, "2"],
+    async function (assert, value) {
+      const frames = stubAnimationFrames();
+      const controller = openSteppableController();
+      await frames.settle();
+      const travel = sinon.stub(controller.animationTravel, "animateToDetent");
+
+      controller.configure({ activeDetent: value });
+      controller.stepToDetent(value);
+      await frames.settle();
+
+      assert.true(travel.notCalled);
+      assert.false(controller.isStepping);
+      assert.strictEqual(controller.activeDetent, 1);
+    }
+  );
+
   test("resolves opening detents from integer configuration", function (assert) {
     const controller = createController();
 

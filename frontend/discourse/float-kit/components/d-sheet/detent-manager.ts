@@ -52,10 +52,11 @@ export default class DetentManager {
   }
 
   isValidDetent(detent: number | undefined): detent is number {
-    const detentCount = this.maxDetent;
     return (
-      detent! >= 1 &&
-      detent! <= detentCount &&
+      detent !== undefined &&
+      Number.isInteger(detent) &&
+      detent >= 1 &&
+      detent <= this.maxDetent &&
       detent !== this.controller.activeDetent
     );
   }
