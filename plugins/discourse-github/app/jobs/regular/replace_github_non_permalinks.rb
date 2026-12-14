@@ -33,7 +33,7 @@ module Jobs
             new_sha = commit["sha"]
             old_url = "github.com/#{user}/#{repo}/blob/#{sha1}/#{file}#{from_to}"
             new_url = "github.com/#{user}/#{repo}/blob/#{new_sha}/#{file}#{from_to}"
-            raw.sub!(old_url, new_url)
+            raw.sub!(old_url) { new_url }
           end
         rescue Discourse::GithubApi::NotFound
           next

@@ -155,10 +155,16 @@ class Guardian
 
   def is_category_group_moderator?(category)
     return false if !category
-    return false if !category_group_moderation_allowed?
+    moderated_category_ids.include?(category.id)
+  end
+
+  EMPTY_CATEGORY_ID_SET = Set.new.freeze
+  private_constant :EMPTY_CATEGORY_ID_SET
+
+  def moderated_category_ids
+    return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
 
     @moderated_category_ids ||= category_group_moderator_scope.pluck(:id).to_set
-    @moderated_category_ids.include?(category.id)
   end
 
   def is_silenced?
@@ -296,6 +302,7 @@ class Guardian
   def can_delete_reviewable_queued_post?(reviewable)
     return false if reviewable.blank?
     return false if !authenticated?
+    return false if !reviewable.pending?
     return true if is_api? && is_admin?
 
     reviewable.target_created_by_id == @user.id
@@ -414,6 +421,39 @@ class Guardian
 
   def can_grant_moderation?(user)
     can_administer?(user) && !user.moderator?
+  end
+
+  def can_grant_bot_role?(bot, role, grants: nil)
+    bot_role_target_eligible?(bot, role, grants:) && !bot.public_send("#{role}?")
+  end
+
+  def can_change_bot_role?(bot, role, grants: nil)
+    return false if !bot_role_target?(bot, role)
+    grants ||= bot.bot_role_grants.to_a
+    bot_role_target_eligible?(bot, role, grants:) && bot.public_send("#{role}?") &&
+      !grants.find { |grant| grant.role == role.to_s }.due?
+  end
+
+  def can_revoke_bot_role?(bot, role, grants: nil)
+    bot_role_target?(bot, role) && bot.public_send("#{role}?") &&
+      (grants || bot.bot_role_grants).any? { |grant| grant.role == role.to_s }
+  end
+
+  def can_manage_bot_roles?
+    is_admin? && user.human? && user.active? && !user.suspended? && !user.anonymous? &&
+      !user.is_impersonating && !bot_role_api_request? && !shared_session_request?
+  end
+
+  def can_view_bot_roles?(bot)
+    is_admin? && bot&.bot? && !bot.is_system_user?
+  end
+
+  def bot_role_api_request?
+    is_api? || request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV)
+  end
+
+  def shared_session_request?
+    request&.env&.key?("HTTP_X_SHARED_SESSION_KEY")
   end
 
   def can_grant_title?(user, title = nil)
@@ -590,8 +630,7 @@ class Guardian
   end
 
   def can_mute_users?
-    return false if anonymous?
-    @user.staff? || @user.trust_level >= TrustLevel.levels[:basic]
+    authenticated?
   end
 
   def can_ignore_user?(target_user)
@@ -663,6 +702,14 @@ class Guardian
     !SiteSetting.login_required? || authenticated?
   end
 
+  def auth_token_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_TOKEN_KEY)&.id
+  end
+
+  def current_login_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::BROWSER_LOGIN_ID)
+  end
+
   def auth_token
     return if !request
 
@@ -702,6 +749,14 @@ class Guardian
   end
 
   private
+
+  def bot_role_target?(bot, role)
+    can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)
+  end
+
+  def bot_role_target_eligible?(bot, role, grants:)
+    bot_role_target?(bot, role) && BotRoleGrant.manages_all_staff_roles?(bot, grants:)
+  end
 
   def is_my_own?(obj)
     return false if anonymous?

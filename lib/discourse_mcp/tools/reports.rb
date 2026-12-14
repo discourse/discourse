@@ -4,21 +4,22 @@ module DiscourseMcp
   module Tools
     class ListReports
       REQUIRED_SCOPES = [Scopes::REPORTS_READ].freeze
+      INPUT_SCHEMA = SchemaDefinition.object
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          reports: {
-            type: "array",
-            items:
-              OutputSchema.object(
-                optional: %w[plugin plugin_display_name],
-                type: OutputSchema::STRING,
-                title: OutputSchema::STRING,
-                description: OutputSchema::STRING_OR_NULL,
-                description_link: OutputSchema::STRING_OR_NULL,
-                plugin: OutputSchema::STRING,
-                plugin_display_name: OutputSchema::STRING_OR_NULL,
-              ),
-          },
+        SchemaDefinition.object(
+          reports:
+            SchemaDefinition.array(
+              items:
+                SchemaDefinition.object(
+                  optional: %w[plugin plugin_display_name],
+                  type: SchemaDefinition.string,
+                  title: SchemaDefinition.string,
+                  description: SchemaDefinition.string(nullable: true),
+                  description_link: SchemaDefinition.string(nullable: true),
+                  plugin: SchemaDefinition.string,
+                  plugin_display_name: SchemaDefinition.string(nullable: true),
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)
@@ -32,7 +33,60 @@ module DiscourseMcp
       MAX_RANGE_DAYS = 366
       MAX_LIMIT = 50
       REQUIRED_SCOPES = ListReports::REQUIRED_SCOPES
-      OUTPUT_SCHEMA = OutputSchema.object(report: OutputSchema::OBJECT)
+      PRIVATE_MESSAGE_REPORTS = %w[
+        topic_view_stats
+        top_entry_urls
+        top_uploads
+        top_referrers_by_browser_pageviews
+      ].freeze
+      SCALAR_FILTER_SCHEMA = {
+        anyOf: [
+          SchemaDefinition.string(max_length: 250),
+          { type: "number" },
+          SchemaDefinition::BOOLEAN,
+        ],
+      }.freeze
+      DATE_SCHEMA =
+        SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", max_length: 10).freeze
+
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[report_type],
+          report_type:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: 100,
+              pattern: "^[a-z0-9_-]+$",
+              not: {
+                pattern: "[^a-z0-9_-]",
+              },
+            ),
+          start_date: DATE_SCHEMA,
+          end_date: DATE_SCHEMA,
+          facets:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 50),
+              max_items: 20,
+            ),
+          filters: {
+            type: "object",
+            maxProperties: 20,
+            propertyNames: {
+              minLength: 1,
+              maxLength: 100,
+            },
+            additionalProperties: {
+              anyOf: [
+                SCALAR_FILTER_SCHEMA,
+                SchemaDefinition.array(items: SCALAR_FILTER_SCHEMA, max_items: 100),
+              ],
+            },
+          },
+          limit: SchemaDefinition.integer(minimum: 1, maximum: MAX_LIMIT),
+          cache: SchemaDefinition::BOOLEAN,
+          include_related_items: SchemaDefinition::BOOLEAN,
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(report: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -41,6 +95,9 @@ module DiscourseMcp
         type = arguments.fetch("report_type")
         unless Reports::ListQuery.call(guardian:).any? { |report| report[:type] == type }
           raise ToolError, I18n.t("mcp.errors.report_not_found")
+        end
+        if PRIVATE_MESSAGE_REPORTS.include?(type)
+          request_context.ensure_scopes!([Scopes::PRIVATE_MESSAGES_READ])
         end
 
         options = report_options(arguments).merge(guardian:)

@@ -7,8 +7,6 @@
 sk:
   site_settings:
     chat_separate_sidebar_mode: "Zobraziť samostatné režimy bočného panela pre fórum a chat."
-    chat_enabled: "Povoliť chat."
-    enable_public_channels: "Povoliť verejné kanály na základe kategórií."
     chat_dm_retention_days: "Chatové správy v osobných chatovacích kanáloch sa budú uchovávať toľko dní. Ak chcete správy uchovať navždy, nastavte na „0“."
     chat_auto_silence_duration: "Počet minút, na ktoré budú používatelia stíšení, keď prekročia limit rýchlosti vytvárania četových správ. Ak chcete vypnúť automatické stíšenie, nastavte na „0“."
     chat_allowed_messages_for_trust_level_0: "Počet správ, ktoré môžu používatelia úrovne 0 dôveryhodne odoslať za 30 sekúnd. Ak chcete limit deaktivovať, nastavte na „0“."
@@ -16,8 +14,6 @@ sk:
     chat_silence_user_sensitivity: "Pravdepodobnosť, že používateľ označený v čete bude automaticky stlmený."
     chat_auto_silence_from_flags_duration: "Počet minút, na ktoré budú používatelia stíšení, keď budú automaticky stíšení z dôvodu označených četových správ."
     chat_duplicate_message_sensitivity: "Pravdepodobnosť, že duplicitná správa od rovnakého odosielateľa bude v krátkom čase zablokovaná. Desatinné číslo medzi 0 a 1,0, pričom 1,0 je najvyššie nastavenie (blokuje správy častejšie za kratší čas). Ak chcete povoliť duplicitné správy, nastavte na 0."
-    chat_minimum_message_length: "Minimálny počet znakov pre chatovú správu."
-    chat_allow_uploads: "Povoľte nahrávanie vo verejných kanáloch chatu a kanáloch priamych správ."
     chat_archive_destination_topic_status: "Stav, že cieľová téma by mala byť po dokončení archívu kanála. Platí to len vtedy, keď je cieľovou témou nová téma, nie existujúca."
     direct_message_enabled_groups: "Povoliť používateľom v rámci týchto skupín vytvárať osobné rozhovory medzi používateľmi. Poznámka: Zamestnanci môžu vždy vytvárať osobné rozhovory a používatelia budú môcť odpovedať na osobné rozhovory iniciované používateľmi, ktorí majú povolenie na ich vytváranie."
     chat_message_flag_allowed_groups: "Používatelia v týchto skupinách môžu označovať chatové správy. Všimnite si, že správcovia a moderátori môžu správy četu vždy nahlásiť."

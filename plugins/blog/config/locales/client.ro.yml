@@ -15,6 +15,12 @@ ro:
         desktop: Desktop
         mobile: Mobil
         save: Salvează
+        about_tab: Despre
+        settings_tab: Setări
+        theme_tab: Temă
+        column_name: Nume
+        column_category: Categorie
+        column_status: Stare
         path_formats:
           custom: Personalizat
         new_theme_short: Temă nouă
@@ -34,6 +40,7 @@ ro:
           title: titlu
           body: corp
           tags: etichete
+        settings_button: Setări
       review:
         create: Creează legătură
         copy: Copiază
@@ -49,6 +56,12 @@ ro:
         edit: Editează
         status: Stare
         replies: Răspunsuri
+        title: Titlu
+        page: Pagină
+      all: Toate
       drafts: Ciorne
+      pages: Pagini
       preview: Previzualizează
+      article_settings:
+        kind_page: Pagină
       appearance_link: Aspect

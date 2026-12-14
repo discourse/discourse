@@ -17,6 +17,7 @@ de:
     topic_voting:
       notification_label:
         vote_released: "Stimme zurückgegeben"
+        voting_closed: "Abstimmung beendet"
       hot_nav_help: "Die aktuellsten Themen, einschließlich derer, bei denen kürzlich abgestimmt wurde"
       voted: "Du hast für dieses Thema gestimmt"
       vote_title: "Abstimmen"

@@ -1,4 +1,4 @@
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";

@@ -20,6 +20,7 @@ module ::Blog
                :preview_url,
                :url,
                :path,
+               :generated_paths,
                :excerpt,
                :meta_description,
                :canonical_url,
@@ -27,6 +28,7 @@ module ::Blog
                :cover_url,
                :cover_alt,
                :co_authors,
+               :author,
                :featured,
                :page,
                :published_at,
@@ -37,6 +39,8 @@ module ::Blog
                :draft,
                :replies,
                :can_publish,
+               :blog_id,
+               :can_change_blog,
                :review_feedback_count,
                :active_review_links,
                :awaiting_approval,
@@ -56,7 +60,7 @@ module ::Blog
       return "draft" if viewed_topic.id == working_copy&.id
       # Any public Blog-category topic is a discussion, whether or not it has been published yet.
       return "discussion" if viewed_topic.id == object.discussion_topic_id
-      return "discussion" if viewed_topic.category_id == SiteSetting.blog_category.to_i
+      return "discussion" if viewed_topic.category_id == object.blog.category_id
       "source"
     end
 
@@ -115,6 +119,14 @@ module ::Blog
       metadata["path"]
     end
 
+    def generated_paths
+      @generated_paths ||= object.generated_paths
+    end
+
+    def include_generated_paths?
+      generated_paths.present?
+    end
+
     def excerpt
       metadata["excerpt"]
     end
@@ -144,6 +156,16 @@ module ::Blog
       return [] if ids.empty?
       usernames = User.where(id: ids).pluck(:id, :username).to_h
       usernames.values_at(*ids).compact
+    end
+
+    # The username or group name the next publish credits: a chosen author, else the
+    # topic's owner. A deleted choice reads as the owner, and a system owner as nobody.
+    def author
+      group = Group.find_by(id: metadata["author_group_id"]) if metadata["author_group_id"]
+      return group.name if group
+      user = User.find_by(id: metadata["author_user_id"]) if metadata["author_user_id"]
+      user ||= (working_copy || object.topic).user
+      user.username if user&.human?
     end
 
     def featured
@@ -177,6 +199,10 @@ module ::Blog
 
     def can_publish
       scope.is_blog_publisher?
+    end
+
+    def can_change_blog
+      object.blog_movable?
     end
 
     def review_feedback_count

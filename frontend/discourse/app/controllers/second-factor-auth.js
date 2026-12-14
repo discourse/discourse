@@ -1,7 +1,9 @@
 import Controller from "@ember/controller";
 import { action, computed } from "@ember/object";
+import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
+import { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import { getWebauthnCredential } from "discourse/lib/webauthn";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
@@ -10,6 +12,8 @@ import { i18n } from "discourse-i18n";
 const { TOTP, BACKUP_CODE, SECURITY_KEY, PASSKEY } = SECOND_FACTOR_METHODS;
 
 export default class SecondFactorAuthController extends Controller {
+  @service router;
+
   TOTP = TOTP;
   BACKUP_CODE = BACKUP_CODE;
   SECURITY_KEY = SECURITY_KEY;
@@ -50,7 +54,7 @@ export default class SecondFactorAuthController extends Controller {
 
   @computed("model.allowed_methods")
   get allowedMethods() {
-    return this.model?.allowed_methods;
+    return this.model?.allowed_methods ?? [];
   }
 
   @computed("model.description")
@@ -110,19 +114,20 @@ export default class SecondFactorAuthController extends Controller {
   get shownSecondFactorMethod() {
     if (this.userSelectedMethod !== null) {
       return this.userSelectedMethod;
-    } else {
-      if (this.passkeysAvailable) {
-        return PASSKEY;
-      } else if (this.securityKeysAvailable) {
-        return SECURITY_KEY;
-      } else if (this.totpAvailable) {
-        return TOTP;
-      } else if (this.backupCodesAvailable) {
-        return BACKUP_CODE;
-      } else {
-        throw new Error("unexpected state of user 2fa settings!");
-      }
     }
+    if (this.passkeysAvailable) {
+      return PASSKEY;
+    }
+    if (this.securityKeysAvailable) {
+      return SECURITY_KEY;
+    }
+    if (this.totpAvailable) {
+      return TOTP;
+    }
+    if (this.backupCodesAvailable) {
+      return BACKUP_CODE;
+    }
+    return null;
   }
 
   @computed(
@@ -267,17 +272,26 @@ export default class SecondFactorAuthController extends Controller {
 
       const callbackResponse = await ajax(response.callback_path, {
         type: response.callback_method,
-        data: {
-          second_factor_nonce: this.nonce,
-          ...response.callback_params,
-        },
+        data: { second_factor_nonce: this.nonce },
       });
 
       this.displaySuccess(i18n("second_factor_auth.redirect_after_success"));
 
-      DiscourseURL.routeTo(
-        callbackResponse.redirect_url || response.redirect_url
-      );
+      const destination =
+        callbackResponse.redirect_url || response.redirect_url;
+      if (callbackResponse.generated_api_key) {
+        // A generated key is only available in this response. Keep it out of the URL and browser storage.
+        const transition = this.router.transitionTo(withoutPrefix(destination));
+        transition.data.generatedApiKey = {
+          ...callbackResponse.key,
+          key: callbackResponse.generated_api_key,
+        };
+        await transition;
+      } else if (callbackResponse.reload) {
+        DiscourseURL.redirectTo(destination);
+      } else {
+        DiscourseURL.routeTo(destination);
+      }
     } catch (error) {
       this.displayError(extractError(error));
     } finally {

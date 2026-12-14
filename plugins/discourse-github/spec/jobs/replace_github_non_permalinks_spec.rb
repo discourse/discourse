@@ -96,6 +96,15 @@ describe Jobs::ReplaceGithubNonPermalinks do
       updated_post = "#{github_permanent_url} #{github_permanent_url2} https://github.com"
       expect(post.raw).to eq(updated_post)
     end
+
+    it "keeps backslash sequences in the link as literal text" do
+      stub_request(:any, %r{https://(github|raw\.githubusercontent)\.com/}).to_return(status: 200)
+      post = Fabricate(:post, raw: "#{github_url}\\'\n\nlast words")
+
+      job.execute(post_id: post.id)
+
+      expect(post.reload.raw).to eq("#{github_permanent_url}\\'\n\nlast words")
+    end
   end
 
   describe "#excluded?" do

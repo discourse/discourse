@@ -52,4 +52,33 @@ RSpec.describe AiAgent do
       expect(AiAgent.pluck(:id)).to match_array(DiscourseAi::Agents::Agent.system_agents.values)
     end
   end
+
+  context "when seeding the chat summarizer" do
+    fab!(:group)
+
+    let(:chat_summarizer_id) do
+      DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::ChatSummarizer]
+    end
+
+    def reseed_chat_summarizer(topic_summarizer_groups)
+      load Rails.root.join("plugins/discourse-ai/db/fixtures/agents/603_ai_agents.rb") # rubocop:disable Discourse/Plugins/UseRequireRelative
+      AiAgent.find(SiteSetting.ai_summarization_agent).update!(
+        allowed_group_ids: topic_summarizer_groups,
+      )
+      AiAgent.where(id: chat_summarizer_id).delete_all
+      load Rails.root.join("plugins/discourse-ai/db/fixtures/agents/603_ai_agents.rb") # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+
+    it "copies the allowed groups of the topic summarization agent" do
+      reseed_chat_summarizer([group.id])
+
+      expect(AiAgent.find(chat_summarizer_id).allowed_group_ids).to eq([group.id])
+    end
+
+    it "keeps chat summaries closed when the topic summarization agent allows no groups" do
+      reseed_chat_summarizer([])
+
+      expect(AiAgent.find(chat_summarizer_id).allowed_group_ids).to eq([])
+    end
+  end
 end

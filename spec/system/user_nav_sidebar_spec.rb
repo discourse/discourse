@@ -22,49 +22,33 @@ RSpec.describe "User nav sidebar" do
     "#{panel} .sidebar-section-wrapper[data-section-name='user-nav-#{name}']"
   end
 
-  it "takes over the sidebar on user routes and hides the navs it replaces" do
+  it "moves profile navigation to the sidebar and shows the Badges tab only once earned" do
     visit("/u/alice/summary")
 
     expect(page).to have_css(panel)
     expect(page).to have_no_css(".user-navigation-primary")
     expect(page).to have_no_css("#d-sidebar .sidebar__panel-switch-button")
     expect(page).to have_css(".sidebar-filter__input")
+    expect(page).to have_no_css(".controls .user-preferences-btn")
+    expect(page).to have_css(section("preferences"))
 
     within(panel) do
       expect(page).to have_link("Summary")
       expect(page).to have_css("[data-section-name='user-nav-messages']")
     end
+    expect(page).to have_no_link("Badges")
+
+    BadgeGranter.grant(Badge.find(Badge::Autobiographer), current_user)
+
+    visit("/u/alice/summary")
+    within(panel) { expect(page).to have_link("Badges") }
   end
 
-  it "keeps the panel across every user tab and hands the sidebar back on the way out" do
-    visit("/u/alice/activity")
-    expect(page).to have_css(panel)
-
-    visit("/u/alice/preferences/account")
-    expect(page).to have_css(panel)
-
-    visit("/latest")
-
-    expect(page).to have_no_css(panel)
-    expect(page).to have_css("#d-sidebar .sidebar-section-wrapper")
-  end
-
-  it "navigates between tabs from the panel" do
+  it "keeps the user panel across Activity, Summary and Preferences but not on Latest" do
     visit("/u/alice/activity")
 
-    find(panel).click_link("Summary")
-
-    expect(page).to have_current_path("/u/alice/summary")
-    expect(page).to have_css(
-      "#d-sidebar .sidebar-section-link.active[data-link-name='user-nav-summary']",
-    )
-  end
-
-  it "expands the section you are inside and nests its horizontal nav" do
-    visit("/u/alice/activity")
-
-    expect(page).to have_no_css(".user-navigation-secondary")
     expect(page).to have_css("#{section("activity")}.sidebar-section--expanded")
+    expect(page).to have_no_css(".user-navigation-secondary")
 
     # Read, Drafts and Bookmarks are gated on the user controller rather than
     # the user model, so they are easy to drop by accident.
@@ -73,9 +57,25 @@ RSpec.describe "User nav sidebar" do
         expect(page).to have_link(label)
       end
     end
+
+    find(panel).click_link("Summary")
+
+    expect(page).to have_current_path("/u/alice/summary")
+    expect(page).to have_css(
+      "#d-sidebar .sidebar-section-link.active[data-link-name='user-nav-summary']",
+    )
+
+    visit("/u/alice/preferences/account")
+    expect(page).to have_css(panel)
+
+    visit("/latest")
+    expect(page).to have_css(
+      "#d-sidebar .sidebar-sections:not(.user-nav-panel) .sidebar-section-wrapper",
+    )
+    expect(page).to have_no_css(panel)
   end
 
-  it "links staff to the admin page for the user being viewed" do
+  it "takes staff from a profile to its admin page and keeps the user panel active" do
     visit("/u/bob/summary")
 
     expect(find(panel)).to have_link("Manage user", href: "/admin/users/#{other_user.id}/bob")
@@ -87,22 +87,18 @@ RSpec.describe "User nav sidebar" do
 
     find(panel).click_link("Manage user")
 
-    # An href link gets no active state from <LinkTo>, so the panel has to
-    # report it, and must keep reporting it on the page's sub-routes.
-    expect(page).to have_css(
-      "#{panel} .sidebar-section-link.active[data-link-name='user-nav-admin']",
-    )
-  end
-
-  it "keeps the panel on a user's admin page and leaves the back link alone" do
-    visit("/u/bob/summary")
-    find(panel).click_link("Manage user")
-
     expect(page).to have_current_path("/admin/users/#{other_user.id}/bob")
     expect(page).to have_css(panel)
     within(panel) { expect(page).to have_link("Summary") }
     expect(page).to have_css(".sidebar-sections__back-to-forum", text: "Back to Forum")
     expect(page).to have_css(section("preferences"))
+    expect(page).to have_no_css(".admin-users.admin-config-page")
+
+    # An href link gets no active state from <LinkTo>, so the panel has to
+    # report it, and must keep reporting it on the page's sub-routes.
+    expect(page).to have_css(
+      "#{panel} .sidebar-section-link.active[data-link-name='user-nav-admin']",
+    )
   end
 
   it "points the back link at admin when the admin area was the entry point" do
@@ -114,14 +110,6 @@ RSpec.describe "User nav sidebar" do
     expect(page).to have_css(".sidebar-sections__back-to-forum", text: "Back to Admin")
     # Came from the users list, so its header and tabs are the trail back.
     expect(page).to have_css(".admin-users.admin-config-page")
-  end
-
-  it "drops the users config header when the profile was the entry point" do
-    visit("/u/bob/summary")
-    find(panel).click_link("Manage user")
-
-    expect(page).to have_current_path("/admin/users/#{other_user.id}/bob")
-    expect(page).to have_no_css(".admin-users.admin-config-page")
   end
 
   it "keeps the panel when the admin page hands back to a profile" do
@@ -251,24 +239,6 @@ RSpec.describe "User nav sidebar" do
 
     expect(page).to have_css(section("messages"))
     expect(page).to have_no_css(".user-navigation-secondary")
-  end
-
-  it "defers to the user controller for conditional tabs" do
-    visit("/u/alice/summary")
-    expect(page).to have_css(panel)
-    expect(page).to have_no_link("Badges")
-
-    BadgeGranter.grant(Badge.find(Badge::Autobiographer), current_user)
-
-    visit("/u/alice/summary")
-    within(panel) { expect(page).to have_link("Badges") }
-  end
-
-  it "leaves preferences to the panel rather than a button on your own profile" do
-    visit("/u/alice/summary")
-
-    expect(page).to have_no_css(".controls .user-preferences-btn")
-    expect(page).to have_css(section("preferences"))
   end
 
   it "leaves the horizontal navs alone while the change is off" do

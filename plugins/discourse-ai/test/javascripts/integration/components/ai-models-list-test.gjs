@@ -9,10 +9,6 @@ import AiModelsList, {
   modelTypes,
 } from "discourse/plugins/discourse-ai/discourse/components/ai-models-list";
 
-class FilterState {
-  @tracked type = null;
-}
-
 class AdminPluginNavManagerStub extends Service {
   currentPlugin = { name: "discourse-ai" };
 }
@@ -163,7 +159,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
       ],
       resultSetMeta: { presets: [] },
     };
-    const state = new FilterState();
+    const type = tracked(null);
 
     await render(
       <template>
@@ -171,7 +167,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
           @decisionModels={{this.decisionModels}}
           @embeddings={{this.embeddings}}
           @llms={{this.llms}}
-          @type={{state.type}}
+          @type={{type.value}}
         />
       </template>
     );
@@ -196,7 +192,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
       )
       .includesText("Embedding");
 
-    state.type = "embedding";
+    type.value = "embedding";
     await settled();
 
     assert.dom(".ai-models-list__row").exists({ count: 1 });
@@ -222,9 +218,6 @@ module("Integration | Component | AiModelsList", function (hooks) {
   });
 
   test("shows the default LLM setting only when filtered to LLMs", async function (assert) {
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () =>
-      response({ ai_llms: [{ id: 1, display_name: "Test model" }] })
-    );
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -233,6 +226,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
             value: "1",
             default: "",
             type: "enum",
+            valid_values: [{ name: "Test model", value: 1 }],
           },
         ],
       })
@@ -250,21 +244,21 @@ module("Integration | Component | AiModelsList", function (hooks) {
       resultSetMeta: { presets: [] },
     };
     this.embeddings = { content: [], resultSetMeta: { presets: [] } };
-    const state = new FilterState();
+    const type = tracked(null);
 
     await render(
       <template>
         <AiModelsList
           @embeddings={{this.embeddings}}
           @llms={{this.llms}}
-          @type={{state.type}}
+          @type={{type.value}}
         />
       </template>
     );
 
     assert.dom(".ai-configure-default-llm").doesNotExist();
 
-    state.type = "llm";
+    type.value = "llm";
     await settled();
 
     assert.dom(".ai-configure-default-llm").exists();

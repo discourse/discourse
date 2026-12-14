@@ -37,6 +37,7 @@ export interface ApiKeyFields {
   scope_mode: "global" | "read_only" | "granular" | null;
   last_used_at: string | null;
   revoked_at: string | null;
+  expires_at: string | null;
   created_at?: string;
   updated_at?: string;
   key?: string;
@@ -85,6 +86,11 @@ export default class ApiKey extends RestModel {
     return `${this.truncated_key} ...`;
   }
 
+  @computed("expires_at")
+  get expired(): boolean {
+    return !!this.expires_at && new Date(this.expires_at) <= new Date();
+  }
+
   @computed("_created_by")
   get createdBy(): AdminUser | null | undefined {
     return this._created_by;
@@ -126,9 +132,13 @@ export default class ApiKey extends RestModel {
     );
   }
 
-  undoRevoke() {
+  undoRevoke({
+    returnTo,
+    filters,
+  }: { returnTo?: "list"; filters?: object } = {}) {
     return ajax(`${this.basePath}/undo-revoke`, {
       type: "POST",
+      data: { return_to: returnTo, filters },
     }).then((result: { api_key: ApiKeyCreateAttrs }) =>
       this.setProperties(result.api_key)
     );
@@ -136,13 +146,14 @@ export default class ApiKey extends RestModel {
 
   createProperties(): Pick<
     ApiKey,
-    "description" | "username" | "scopes" | "scope_mode"
+    "description" | "username" | "scopes" | "scope_mode" | "expires_at"
   > {
     return this.getProperties(
       "description",
       "username",
       "scopes",
-      "scope_mode"
+      "scope_mode",
+      "expires_at"
     );
   }
 }

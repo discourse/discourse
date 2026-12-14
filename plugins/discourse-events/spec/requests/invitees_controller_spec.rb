@@ -9,7 +9,7 @@ module DiscourseEvents::Events
       sign_in(user)
     end
 
-    let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+    fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
     let(:topic_1) { Fabricate(:topic, user: user) }
     let(:post_1) { Fabricate(:post, user: user, topic: topic_1) }
 
@@ -79,11 +79,11 @@ module DiscourseEvents::Events
       end
 
       context "when params are included" do
-        let(:invitee1) { Fabricate(:user, username: "Francis", name: "Francis") }
-        let(:invitee2) { Fabricate(:user, username: "Francisco", name: "Francisco") }
-        let(:invitee3) { Fabricate(:user, username: "Frank", name: "Frank") }
-        let(:invitee4) { Fabricate(:user, username: "Franchesca", name: "Franchesca") }
-        let!(:random_user) { Fabricate(:user, username: "Franny") }
+        fab!(:invitee1) { Fabricate(:user, username: "Francis", name: "Francis") }
+        fab!(:invitee2) { Fabricate(:user, username: "Francisco", name: "Francisco") }
+        fab!(:invitee3) { Fabricate(:user, username: "Frank", name: "Frank") }
+        fab!(:invitee4) { Fabricate(:user, username: "Franchesca", name: "Franchesca") }
+        fab!(:random_user) { Fabricate(:user, username: "Franny") }
         let(:post_event_1) do
           pe = Fabricate(:event, post: post_1)
           pe.create_invitees(
@@ -307,6 +307,43 @@ module DiscourseEvents::Events
           expect(response.parsed_body["errors"].join).to include("full")
         end
 
+        it "returns 422 when the last seat is taken after the capacity policy passes" do
+          sign_in(user_b)
+          Event.any_instance.stubs(:at_capacity?).returns(false, true)
+
+          post "/discourse-post-event/events/#{full_event.id}/invitees.json",
+               params: {
+                 invitee: {
+                   status: "going",
+                 },
+               }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
+        end
+
+        it "returns 422 when an interested invitee tries to join as going" do
+          interested_invitee =
+            Fabricate(
+              :invitee,
+              post_id: full_event.id,
+              user_id: user_b.id,
+              status: Invitee.statuses[:interested],
+            )
+          sign_in(user_b)
+
+          post "/discourse-post-event/events/#{full_event.id}/invitees.json",
+               params: {
+                 invitee: {
+                   status: "going",
+                 },
+               }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
+          expect(interested_invitee.reload.status).to eq(Invitee.statuses[:interested])
+        end
+
         it "allows interested when full" do
           sign_in(user_b)
 
@@ -411,6 +448,21 @@ module DiscourseEvents::Events
 
           expect(response.status).to eq(422)
           expect(response.parsed_body["errors"].join).to include("full")
+        end
+
+        it "returns 422 when the last seat is taken after the capacity policy passes" do
+          sign_in(user_b)
+          Event.any_instance.stubs(:at_capacity?).returns(false, true)
+
+          put "/discourse-post-event/events/#{full_event.id}/invitees/#{interested_invitee.id}.json",
+              params: {
+                invitee: {
+                  status: "going",
+                },
+              }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
         end
 
         it "allows changing to interested" do

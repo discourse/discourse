@@ -5,6 +5,7 @@ class LlmModel < ActiveRecord::Base
   # has been promoted to pre-deploy
   self.ignored_columns = %w[enabled_chat_bot]
 
+  SEEDED_API_KEY_MODIFIER = :ai_seeded_llm_api_key
   BEDROCK_PROVIDER_NAME = "aws_bedrock"
   BEDROCK_CONVERSE_PROVIDER_NAME = "aws_bedrock_converse"
   GOOGLE_VERTEX_AI_PROVIDER_NAME = "google_vertex_ai"
@@ -568,8 +569,8 @@ class LlmModel < ActiveRecord::Base
 
   def api_key
     if seeded?
-      env_key = "DISCOURSE_AI_SEEDED_LLM_API_KEY_#{id.abs}"
-      ENV[env_key] || self[:api_key]
+      ENV["DISCOURSE_AI_SEEDED_LLM_API_KEY_#{id.abs}"] ||
+        DiscoursePluginRegistry.apply_modifier(SEEDED_API_KEY_MODIFIER, self[:api_key], self)
     elsif ai_secret.present?
       ai_secret.secret
     else

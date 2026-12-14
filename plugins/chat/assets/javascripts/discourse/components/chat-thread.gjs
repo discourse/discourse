@@ -3,12 +3,14 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -42,6 +44,8 @@ import ChatMessagesScroller from "./chat-messages-scroller.gjs";
 import ChatSkeleton from "./chat-skeleton.gjs";
 import ChatThreadHeading from "./chat-thread-heading.gjs";
 import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
+
+const ACTIVE_THREAD_MESSAGE_OWNERS = new WeakMap();
 
 export default class ChatThread extends Component {
   @service capabilities;
@@ -92,9 +96,13 @@ export default class ChatThread extends Component {
   setup(element) {
     this.uploadDropZone = element;
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
     if (this.currentUser) {
       this.args.thread.draft =
+        this.args.initialDraft ||
         this.chatDraftsManager.get(
           this.args.thread.channel?.id,
           this.args.thread.id
@@ -109,16 +117,38 @@ export default class ChatThread extends Component {
   }
 
   @action
+  onTargetMessageIdChange() {
+    if (this.args.targetMessageId) {
+      this.highlightOrFetchMessage(this.args.targetMessageId);
+    }
+  }
+
+  @action
   teardown() {
+    this.messagesLoader.cancel();
     this.paneState.teardown();
     this.subscriptionManager.teardown();
     cancel(this._debouncedFillPaneAttemptHandler);
     cancel(this._debouncedUpdateLastReadMessageHandler);
+
+    if (
+      this.messagesManager &&
+      ACTIVE_THREAD_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action
   onScroll(state) {
     next(() => {
+      if (!this.#isActive()) {
+        return;
+      }
+
       if (this.#flushIgnoreNextScroll()) {
         return;
       }
@@ -148,6 +178,10 @@ export default class ChatThread extends Component {
 
   @action
   onScrollEnd(state) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.isScrolling = false;
     this.atBottom = state.atBottom;
     this.paneState.updateLiveEdgeFromScrollState(state);
@@ -187,6 +221,10 @@ export default class ChatThread extends Component {
 
   @bind
   updateLastReadMessage() {
+    if (!this.scroller) {
+      return;
+    }
+
     if (!this.paneState.shouldMarkRead()) {
       return;
     }
@@ -235,6 +273,10 @@ export default class ChatThread extends Component {
 
   @action
   didResizePane() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     this.debounceFillPaneAttempt();
     this.maybeDebouncedUpdateLastReadMessage();
@@ -264,7 +306,7 @@ export default class ChatThread extends Component {
     }
 
     const result = await this.messagesLoader.load(findArgs);
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
     }
 
@@ -288,7 +330,7 @@ export default class ChatThread extends Component {
     }
 
     const result = await this.messagesLoader.loadMore({ direction });
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
     }
 
@@ -331,6 +373,10 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToLatestMessage() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (this.messagesLoader.canLoadMoreFuture) {
       await this.fetchMessages({
         target_message_id: this.args.thread.lastMessageId,
@@ -345,7 +391,9 @@ export default class ChatThread extends Component {
       return;
     }
 
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500
@@ -353,6 +401,10 @@ export default class ChatThread extends Component {
   }
 
   async fillPaneAttempt() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     // safeguard
     if (this.messagesManager.messages.length > 200) {
       return;
@@ -374,6 +426,10 @@ export default class ChatThread extends Component {
     messageId,
     opts = { highlight: false, position: "start", autoExpand: false }
   ) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     const message = this.messagesManager.findMessage(messageId);
     scrollListToMessage(this.scroller, message, opts);
@@ -502,8 +558,15 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToBottom() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToBottom(this.scroller);
+    if (this.isDestroying) {
+      return;
+    }
     if (this.paneState.shouldMarkRead()) {
       this.debouncedUpdateLastReadMessage();
     }
@@ -512,6 +575,10 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToTop() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToTop(this.scroller);
   }
@@ -525,10 +592,7 @@ export default class ChatThread extends Component {
     this.chatApi
       .sendMessage(this.args.thread.channel.id, {
         cooked: stagedMessage.cooked,
-        message: stagedMessage.message,
-        upload_ids: stagedMessage.uploads.map((upload) => upload.id),
-        staged_id: stagedMessage.id,
-        thread_id: this.args.thread.id,
+        ...this.#sendMessagePayload(stagedMessage),
       })
       .catch((error) => {
         stagedMessage.setSendError(error);
@@ -536,6 +600,17 @@ export default class ChatThread extends Component {
       .finally(() => {
         this.chatThreadPane.sending = false;
       });
+  }
+
+  #sendMessagePayload(message) {
+    return {
+      message: message.message,
+      in_reply_to_id: message.inReplyTo?.id ?? null,
+      upload_ids: message.uploads.map((upload) => upload.id),
+      staged_id: message.id,
+      thread_id: this.args.thread.id,
+      broadcast: message.broadcasted,
+    };
   }
 
   async #sendNewMessage(message) {
@@ -556,11 +631,7 @@ export default class ChatThread extends Component {
       const response = await this.chatApi.sendMessage(
         this.args.thread.channel.id,
         {
-          message: message.message,
-          in_reply_to_id: null,
-          staged_id: message.id,
-          upload_ids: message.uploads.map((upload) => upload.id),
-          thread_id: message.thread.id,
+          ...this.#sendMessagePayload(message),
           ...extractCurrentTopicInfo(this),
         }
       );
@@ -624,6 +695,17 @@ export default class ChatThread extends Component {
     return prev;
   }
 
+  #canApplyMessages() {
+    return (
+      this.#isActive() &&
+      ACTIVE_THREAD_MESSAGE_OWNERS.get(this.messagesManager) === this
+    );
+  }
+
+  #isActive() {
+    return !this.isDestroying && !!this.scroller;
+  }
+
   <template>
     <div
       class={{dConcatClass
@@ -633,6 +715,7 @@ export default class ChatThread extends Component {
       }}
       data-id={{@thread.id}}
       {{didInsert this.setup}}
+      {{didUpdate this.onTargetMessageIdChange @targetMessageId}}
       {{willDestroy this.teardown}}
     >
       <ChatMessagesScroller

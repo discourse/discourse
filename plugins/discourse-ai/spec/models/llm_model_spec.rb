@@ -50,10 +50,70 @@ RSpec.describe LlmModel do
   describe "api_key" do
     fab!(:llm_model, :seeded_model)
 
-    before { ENV["DISCOURSE_AI_SEEDED_LLM_API_KEY_2"] = "blabla" }
-
     it "uses the environment variable instead of the database value for a seeded LLM" do
+      ENV["DISCOURSE_AI_SEEDED_LLM_API_KEY_2"] = "blabla"
       expect(llm_model.api_key).to eq("blabla")
+    ensure
+      ENV.delete("DISCOURSE_AI_SEEDED_LLM_API_KEY_2")
+    end
+
+    context "with a plugin modifier" do
+      fab!(:custom_model, :llm_model)
+      let(:plugin) { Plugin::Instance.new }
+      let(:modifier) { Proc.new { |key, model| "plugin-key-#{model.id.abs}-#{key}" } }
+
+      before do
+        DiscoursePluginRegistry.register_modifier(
+          plugin,
+          LlmModel::SEEDED_API_KEY_MODIFIER,
+          &modifier
+        )
+      end
+
+      after do
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          LlmModel::SEEDED_API_KEY_MODIFIER,
+          &modifier
+        )
+      end
+
+      it "lets the plugin supply the key for a seeded LLM" do
+        expect(llm_model.api_key).to eq("plugin-key-2-DSC")
+      end
+
+      it "prefers the environment variable over the plugin" do
+        ENV["DISCOURSE_AI_SEEDED_LLM_API_KEY_2"] = "blabla"
+        expect(llm_model.api_key).to eq("blabla")
+      ensure
+        ENV.delete("DISCOURSE_AI_SEEDED_LLM_API_KEY_2")
+      end
+
+      it "leaves admin-created LLMs alone" do
+        expect(custom_model.api_key).to eq("123")
+      end
+
+      it "sends the plugin key in completion requests" do
+        model =
+          Fabricate(
+            :seeded_model,
+            id: -3,
+            provider: "open_ai",
+            url: "https://cdck.test/v1/chat/completions",
+          )
+        stub_request(:post, "https://cdck.test/v1/chat/completions").to_return(
+          status: 200,
+          body: { choices: [{ message: { content: "hi" } }] }.to_json,
+        )
+
+        model.to_llm.generate("hello", user: Discourse.system_user)
+
+        expect(WebMock).to have_requested(:post, "https://cdck.test/v1/chat/completions").with(
+          headers: {
+            "Authorization" => "Bearer plugin-key-3-DSC",
+          },
+        )
+      end
     end
   end
 

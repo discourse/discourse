@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -74,12 +73,20 @@ export default class UserMenuItem extends Component {
     });
   }
 
+  @action
+  onAuxClick(event) {
+    if (event.button === 1) {
+      return this.onClick(event);
+    }
+  }
+
   <template>
     <li class={{this.className}}>
       <a
         href={{this.linkHref}}
         title={{this.linkTitle}}
         {{on "click" this.onClick}}
+        {{on "auxclick" this.onAuxClick}}
       >
         {{#if this.iconComponent}}
           <this.iconComponent @data={{this.iconComponentArgs}} />

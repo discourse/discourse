@@ -61,6 +61,18 @@ module DiscourseAi
         render json: {}, status: :ok
       end
 
+      def check_access
+        agent = AiAgent.find_by(user_id: current_user.id, external_bot: true)
+        raise Discourse::NotFound if !agent
+
+        user = User.find_by_username(params.require(:username))
+        raise Discourse::NotFound if !user
+
+        allowed =
+          SiteSetting.ai_bot_enabled && AiAgent.external_for_conversation(agent.id, user:).present?
+        render json: { allowed: }
+      end
+
       def retry_response
         raise Discourse::InvalidAccess unless SiteSetting.ai_bot_enabled
         unless current_user.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map)
@@ -80,6 +92,10 @@ module DiscourseAi
         guardian.ensure_can_see!(prompt_post)
 
         agent_id = retry_agent_id(post, prompt_post)
+        if AiAgent.exists?(external_bot: true, id: agent_id) ||
+             AiAgent.exists?(external_bot: true, user_id: post.user_id)
+          raise Discourse::InvalidParameters.new(:post_id)
+        end
         llm_model_id = post.custom_fields[DiscourseAi::AiBot::POST_AI_LLM_MODEL_ID_FIELD]
         authorization_user_id =
           post.custom_fields[DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD].presence

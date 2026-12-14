@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import CreateCouponForm from "discourse/plugins/discourse-subscriptions/discourse/components/create-coupon-form";

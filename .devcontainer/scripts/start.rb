@@ -7,8 +7,6 @@ puts "Setting permissions on volume mounts..."
 system "sudo chown discourse .", exception: true
 system "sudo chown discourse node_modules", exception: true
 system "sudo chown -R postgres /shared/postgres_data", exception: true
-system "sudo ln -sf #{File.expand_path(".devcontainer/scripts/chrome_wrapper", Dir.pwd)} /usr/bin/google-chrome",
-       exception: true
 
 puts "Starting services..."
 fork do
@@ -29,6 +27,6 @@ puts <<~TXT
     4. Open your browser to http://localhost:3000
 
   Running tests:
-    Run the "deps/testing" task once to install Playwright + discourse_test DB
+    Run the "deps/testing" task once to install Chromium + discourse_test DB
     Then you can run qunit and rspec tests (boot-dev server should be running)
 TXT

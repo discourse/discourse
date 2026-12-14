@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import FKCollection from "discourse/form-kit/components/fk/collection";
 import FKField from "discourse/form-kit/components/fk/field";
 
@@ -30,6 +29,7 @@ export default class FKObject extends Component {
             unregisterField=@unregisterField
             triggerRevalidationFor=@triggerRevalidationFor
             parentName=this.name
+            layout=@layout
           )
           Object=(component
             FKObject
@@ -41,6 +41,7 @@ export default class FKObject extends Component {
             unregisterField=@unregisterField
             triggerRevalidationFor=@triggerRevalidationFor
             parentName=this.name
+            layout=@layout
             remove=@remove
           )
           Collection=(component
@@ -53,6 +54,7 @@ export default class FKObject extends Component {
             unregisterField=@unregisterField
             triggerRevalidationFor=@triggerRevalidationFor
             parentName=this.name
+            layout=@layout
             remove=@remove
           )
         )

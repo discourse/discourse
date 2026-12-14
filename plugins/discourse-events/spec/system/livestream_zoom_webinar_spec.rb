@@ -3,7 +3,6 @@
 describe "Discourse Livestream - Livestream with Zoom webinar" do
   fab!(:group)
   fab!(:current_user) { Fabricate(:user, trust_level: 1, groups: [group]) }
-  fab!(:category)
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:topic_livestream) { PageObjects::Pages::TopicLivestream.new }
@@ -39,12 +38,13 @@ describe "Discourse Livestream - Livestream with Zoom webinar" do
 
     context "when we are not close to the event start time" do
       it "shows a disabled Join Zoom button for livestream events which have a Zoom location" do
-        topic_livestream.create_livestream_event_topic(
-          composer,
-          topic_page,
-          location: "https://zoom.us/j/1234567890",
-          start: 5.days.from_now.strftime("%Y-%m-%d %H:%M"),
-        )
+        post =
+          create_post_with_event(
+            current_user,
+            'status="public" livestream="true" location="https://zoom.us/j/1234567890"',
+            5.days.from_now,
+          )
+        topic_page.visit_topic(post.topic)
 
         expect(page).to have_css(
           ".discourse-calendar-livestream-zoom-entry__actions .btn[disabled]",

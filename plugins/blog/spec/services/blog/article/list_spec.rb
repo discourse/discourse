@@ -66,7 +66,9 @@ RSpec.describe Blog::Article::List do
   end
 
   describe ".call" do
-    subject(:result) { described_class.call(params:, **dependencies) }
+    subject(:result) do
+      described_class.call(params: { blog_id: blog.id, **params }, **dependencies)
+    end
 
     include_context "with a public blog"
 
@@ -86,6 +88,7 @@ RSpec.describe Blog::Article::List do
       )
     end
 
+    let(:blog) { Blog::Instance.default_blog }
     let(:params) { {} }
     let(:dependencies) { { guardian: Guardian.new } }
 
@@ -122,6 +125,13 @@ RSpec.describe Blog::Article::List do
     context "when everything's ok" do
       it { is_expected.to run_successfully }
 
+      it "leaves out articles from other blogs" do
+        other_blog = Blog::Instance.create!(name: "Engineering", slug: "engineering")
+        newer_publication.update_columns(blog_id: other_blog.id)
+
+        expect(result.listing[:publications]).to eq([featured_publication, older_publication])
+      end
+
       it "leaves out standalone pages" do
         newer_publication.update_columns(page: true)
 
@@ -156,6 +166,74 @@ RSpec.describe Blog::Article::List do
       end
     end
 
+    context "when a group is requested" do
+      fab!(:team) { Fabricate(:group, name: "team") }
+
+      let(:params) { { author_username: "Team" } }
+
+      before { newer_publication.update_columns(author_group_id: team.id) }
+
+      it "lists only the articles credited to the group" do
+        expect(result.author).to eq(team)
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when a group whose name Ruby and the database lowercase differently is requested" do
+      fab!(:group) do
+        SiteSetting.unicode_usernames = true
+        Fabricate(:group, name: "İstanbul")
+      end
+
+      let(:params) { { author_username: group.name } }
+
+      before { newer_publication.update_columns(author_group_id: group.id) }
+
+      it "finds the group by the name its byline links to" do
+        expect(result.author).to eq(group)
+      end
+    end
+
+    context "when the owner of an article credited to a group is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_group_id: Fabricate(:group).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
+    context "when the chosen author of someone else's article is requested" do
+      fab!(:ada, :user)
+
+      let(:params) { { author_username: ada.username } }
+
+      before { newer_publication.update_columns(author_user_id: ada.id) }
+
+      it "lists the article on their page" do
+        expect(result.listing[:publications]).to eq([newer_publication])
+      end
+    end
+
+    context "when the owner of an article credited to someone else is requested" do
+      let(:owner) { newer_publication.discussion_topic.user }
+      let(:params) { { author_username: owner.username } }
+
+      before do
+        newer_publication.update_columns(author_user_id: Fabricate(:user).id)
+        featured_publication.discussion_topic.update!(user: owner)
+      end
+
+      it "leaves that article off their page" do
+        expect(result.listing[:publications]).to eq([featured_publication])
+      end
+    end
+
     context "when searching" do
       let(:params) { { query: "NEEDLE" } }
 
@@ -186,7 +264,7 @@ RSpec.describe Blog::Article::List do
     context "with more articles than fit on a page" do
       let(:params) { { page: 2 } }
 
-      before { SiteSetting.blog_posts_per_page = 1 }
+      before { update_default_blog(posts_per_page: 1) }
 
       it "lists the requested page and reports that more follow" do
         expect(result.listing).to eq(publications: [newer_publication], has_more: true)

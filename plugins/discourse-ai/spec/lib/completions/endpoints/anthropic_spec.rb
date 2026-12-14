@@ -1348,6 +1348,76 @@ RSpec.describe DiscourseAi::Completions::Endpoints::Anthropic do
     expect(parsed_body[:system]).to eq("You are hello bot")
   end
 
+  it "counts Anthropic native-tool input against the group quota" do
+    group = Fabricate(:group)
+    user = Fabricate(:user)
+    group.add(user)
+    quota = Fabricate(:llm_quota, group: group, llm_model: model, max_tokens: 500)
+    prompt.native_tools = [DiscourseAi::Completions::NativeTools::WEB_SEARCH]
+    events = [
+      {
+        type: "message_start",
+        message: {
+          id: "msg_native_tool",
+          usage: {
+            input_tokens: 20,
+            cache_read_input_tokens: 2,
+            output_tokens: 1,
+          },
+        },
+      },
+      {
+        type: "content_block_start",
+        content_block: {
+          type: "server_tool_use",
+          id: "tool_1",
+          name: "web_search",
+          input: {
+          },
+        },
+      },
+      { type: "content_block_stop" },
+      {
+        type: "message_delta",
+        delta: {
+          stop_reason: "end_turn",
+          usage: {
+            output_tokens: 10,
+          },
+        },
+        usage: {
+          input_tokens: 800,
+          cache_read_input_tokens: 40,
+          output_tokens: nil,
+        },
+      },
+      { type: "message_stop" },
+    ]
+    stub_request(:post, url).with(
+      body:
+        proc do |body|
+          JSON
+            .parse(body)
+            .fetch("tools")
+            .include?({ "type" => "web_search_20250305", "name" => "web_search" })
+        end,
+    ).to_return(status: 200, body: events.map { |event| "data: #{event.to_json}\n\n" }.join)
+
+    llm.generate(prompt, user: user) { |_partial| }
+
+    expect(AiApiAuditLog.order(:id).last).to have_attributes(
+      request_tokens: 800,
+      response_tokens: 10,
+      cache_read_tokens: 40,
+    )
+    usage = LlmQuotaUsage.find_by!(user: user, llm_quota: quota)
+    expect(usage.total_tokens_used).to eq(810)
+    expect(usage.cache_read_tokens_used).to eq(40)
+    expect { llm.generate(prompt, user: user) { |_partial| } }.to raise_error(
+      LlmQuotaUsage::QuotaExceededError,
+    )
+  end
+
   it "handles streaming with cache tokens" do
     body = <<~STRING.strip
       event: message_start

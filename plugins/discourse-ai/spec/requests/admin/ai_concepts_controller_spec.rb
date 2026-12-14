@@ -1,0 +1,573 @@
+# frozen_string_literal: true
+
+RSpec.describe DiscourseAi::Admin::AiConceptsController do
+  fab!(:admin)
+  fab!(:user)
+  fab!(:vector_def, :cloudflare_embedding_def)
+
+  before do
+    enable_current_plugin
+    SiteSetting.ai_embeddings_selected_model = vector_def.id
+    SiteSetting.ai_embeddings_enabled = true
+    SiteSetting.inferred_concepts_enabled = true
+    sign_in(admin)
+  end
+
+  describe "#index" do
+    fab!(:active_concept) do
+      Fabricate(
+        :inferred_concept,
+        name: "Kubernetes",
+        description: "Container orchestration platform",
+        aliases: %w[k8s kube],
+        status: :active,
+      )
+    end
+    fab!(:candidate_concept) do
+      Fabricate(:inferred_concept, name: "Edge Caching", description: "CDN", status: :candidate)
+    end
+    fab!(:retired_concept) { Fabricate(:inferred_concept, name: "Legacy VM", status: :retired) }
+
+    before do
+      InferredConceptTopic.create!(inferred_concept: active_concept, topic: Fabricate(:topic))
+      InferredConceptTopic.create!(inferred_concept: active_concept, topic: Fabricate(:topic))
+      InferredConceptPost.create!(inferred_concept: candidate_concept, post: Fabricate(:post))
+    end
+
+    it "rejects non-admin users" do
+      sign_in(user)
+      get "/admin/plugins/discourse-ai/ai-concepts.json"
+      expect(response.status).to eq(404)
+    end
+
+    it "lists concepts ordered by usage with counts and metadata" do
+      get "/admin/plugins/discourse-ai/ai-concepts.json"
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["ai_concepts"].map { |c| c["name"] }).to eq(
+        ["Kubernetes", "Edge Caching", "Legacy VM"],
+      )
+      expect(json["ai_concepts"].first["topics_count"]).to eq(2)
+      expect(json["ai_concepts"].second["posts_count"]).to eq(1)
+      expect(json["meta"]["counts"]).to eq({ "active" => 1, "candidate" => 1, "retired" => 1 })
+      expect(json["meta"]["enabled"]).to eq(true)
+      expect(json["meta"]["embeddings_enabled"]).to eq(true)
+      expect(json["meta"]["posts_enabled"]).to eq(false)
+
+      SiteSetting.inferred_concepts_daily_posts_limit = 10
+      get "/admin/plugins/discourse-ai/ai-concepts.json"
+      expect(response.parsed_body["meta"]["posts_enabled"]).to eq(true)
+    end
+
+    it "filters by status, search query across aliases, and orders by name" do
+      get "/admin/plugins/discourse-ai/ai-concepts.json",
+          params: {
+            status: "active",
+            filter: "k8s",
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["ai_concepts"].map { |c| c["id"] }).to eq([active_concept.id])
+
+      get "/admin/plugins/discourse-ai/ai-concepts.json",
+          params: {
+            status: "non_retired",
+            order: "name",
+          }
+      expect(response.parsed_body["ai_concepts"].map { |c| c["name"] }).to eq(
+        ["Edge Caching", "Kubernetes"],
+      )
+    end
+
+    it "paginates results" do
+      get "/admin/plugins/discourse-ai/ai-concepts.json", params: { per_page: 2, page: 1 }
+      expect(response.parsed_body["ai_concepts"].size).to eq(2)
+      expect(response.parsed_body["meta"]["has_more"]).to eq(true)
+
+      get "/admin/plugins/discourse-ai/ai-concepts.json", params: { per_page: 2, page: 2 }
+      expect(response.parsed_body["ai_concepts"].size).to eq(1)
+      expect(response.parsed_body["meta"]["has_more"]).to eq(false)
+    end
+  end
+
+  describe "#show" do
+    it "returns concept details, child concepts, and visible public tagged topics ordered by relevance" do
+      parent = Fabricate(:inferred_concept, name: "Infrastructure", status: :active)
+      concept = Fabricate(:inferred_concept, name: "Kubernetes", parent: parent, status: :active)
+      child = Fabricate(:inferred_concept, name: "Helm", parent: concept, status: :candidate)
+
+      public_topic = Fabricate(:topic, title: "Public Kubernetes Deployment Guide")
+      deleted_topic =
+        Fabricate(:topic, title: "Deleted Kubernetes Guide", deleted_at: Time.zone.now)
+      pm_topic = Fabricate(:private_message_topic, title: "Private Message Kubernetes Note")
+
+      InferredConceptTopic.create!(
+        inferred_concept: concept,
+        topic: public_topic,
+        relevance: 0.92,
+        primary: true,
+      )
+      InferredConceptTopic.create!(inferred_concept: concept, topic: deleted_topic, relevance: 0.9)
+      InferredConceptTopic.create!(inferred_concept: concept, topic: pm_topic, relevance: 0.99)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json"
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["ai_concept"]["parent_name"]).to eq("Infrastructure")
+      expect(json["ai_concept"]["children_count"]).to eq(1)
+      expect(json["children"].map { |c| c["id"] }).to eq([child.id])
+      expect(json["topics_total"]).to eq(1)
+      expect(json["topics"].map { |t| t["id"] }).to eq([public_topic.id])
+      expect(json["topics"].first["primary"]).to eq(true)
+    end
+
+    it "returns topic concept pills, neighbor concepts by cosine similarity, and co-occurring concepts" do
+      dim = vector_def.dimensions
+      concept = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
+      docker = Fabricate(:inferred_concept, name: "Docker", status: :active)
+      helm = Fabricate(:inferred_concept, name: "Helm", status: :candidate)
+      retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
+
+      topic1 = Fabricate(:topic, title: "Kubernetes and Docker with Helm")
+      topic2 = Fabricate(:topic, title: "Kubernetes and Helm Overview")
+      pm_topic = Fabricate(:private_message_topic, title: "Hidden Private Message Topic")
+      deleted_topic =
+        Fabricate(:topic, title: "Deleted Concept Test Topic", deleted_at: Time.zone.now)
+
+      [topic1, topic2, pm_topic, deleted_topic].each do |t|
+        InferredConceptTopic.create!(inferred_concept: concept, topic: t, primary: true)
+      end
+      [topic1, topic2].each do |t|
+        InferredConceptTopic.create!(inferred_concept: helm, topic: t, primary: false)
+      end
+      [topic1, pm_topic, deleted_topic].each do |t|
+        InferredConceptTopic.create!(inferred_concept: docker, topic: t, primary: false)
+      end
+      InferredConceptTopic.create!(inferred_concept: retired, topic: topic1, primary: false)
+
+      schema = DiscourseAi::Embeddings::Schema.for(InferredConcept)
+      schema.store(concept, [1.0] + [0.0] * (dim - 1), "k8s")
+      schema.store(docker, [0.9, 0.4359] + [0.0] * (dim - 2), "docker")
+      schema.store(helm, [0.4, 0.9165] + [0.0] * (dim - 2), "helm")
+      schema.store(retired, [1.0] + [0.0] * (dim - 1), "retired")
+
+      get "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json"
+      expect(response.status).to eq(200)
+
+      json = response.parsed_body
+      expect(json["topics_total"]).to eq(2)
+
+      topic1_payload = json["topics"].find { |t| t["id"] == topic1.id }
+      expect(topic1_payload["concepts"].map { |c| c["name"] }).to contain_exactly(
+        "Kubernetes",
+        "Docker",
+        "Helm",
+      )
+
+      expect(json["neighbor_concepts"].map { |c| c["name"] }).to eq(%w[Docker Helm])
+      expect(json["neighbor_concepts"].first["similarity"]).to be >
+        json["neighbor_concepts"].second["similarity"]
+
+      expect(json["co_occurring_concepts"]).to eq(
+        [
+          {
+            "id" => helm.id,
+            "name" => "Helm",
+            "status" => "candidate",
+            "shared_topics_count" => 2,
+          },
+          {
+            "id" => docker.id,
+            "name" => "Docker",
+            "status" => "active",
+            "shared_topics_count" => 1,
+          },
+        ],
+      )
+    end
+  end
+
+  describe "#show hierarchy" do
+    it "returns the ancestors from the root down and each child's topic count" do
+      grandparent = Fabricate(:inferred_concept, name: "Platform")
+      parent = Fabricate(:inferred_concept, name: "Containers", parent: grandparent)
+      concept = Fabricate(:inferred_concept, name: "Docker", parent: parent)
+      child = Fabricate(:inferred_concept, name: "Networking", parent: concept)
+      InferredConceptTopic.create!(inferred_concept: child, topic: Fabricate(:topic))
+
+      get "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json"
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["ancestors"]).to eq(
+        [
+          { "id" => grandparent.id, "name" => "Platform", "status" => "active" },
+          { "id" => parent.id, "name" => "Containers", "status" => "active" },
+        ],
+      )
+      expect(json["max_depth"]).to eq(DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH)
+      expect(json["children"]).to eq(
+        [{ "id" => child.id, "name" => "Networking", "status" => "active", "topics_count" => 1 }],
+      )
+    end
+  end
+
+  describe "#create" do
+    it "creates a concept and enqueues embedding generation" do
+      expect do
+        post "/admin/plugins/discourse-ai/ai-concepts.json",
+             params: {
+               ai_concept: {
+                 name: "Observability",
+                 description: "Metrics, traces, and logs",
+                 aliases: %w[o11y telemetry],
+                 status: "active",
+               },
+             }
+      end.to change { Jobs::GenerateEmbeddings.jobs.size }.by(1)
+
+      expect(response.status).to eq(201)
+      created = InferredConcept.find_by!(name: "Observability")
+      expect(created.aliases).to eq(%w[o11y telemetry])
+    end
+
+    it "rejects retired parents and blank names" do
+      retired = Fabricate(:inferred_concept, name: "Deprecated", status: :retired)
+
+      post "/admin/plugins/discourse-ai/ai-concepts.json",
+           params: {
+             ai_concept: {
+               name: "Child",
+               parent_id: retired.id,
+             },
+           }
+      expect(response.status).to eq(422)
+
+      post "/admin/plugins/discourse-ai/ai-concepts.json", params: { ai_concept: { name: "" } }
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#update" do
+    it "updates concept attributes, rejects cycles, and deletes embeddings on retire" do
+      parent = Fabricate(:inferred_concept, name: "Infrastructure", status: :active)
+      child = Fabricate(:inferred_concept, name: "Kubernetes", parent: parent, status: :active)
+      DiscourseAi::Embeddings::Schema.for(InferredConcept).store(
+        child,
+        [0.1] * vector_def.dimensions,
+        "child-vec",
+      )
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{parent.id}.json",
+          params: {
+            ai_concept: {
+              parent_id: child.id,
+            },
+          }
+      expect(response.status).to eq(422)
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{child.id}.json",
+          params: {
+            ai_concept: {
+              status: "retired",
+            },
+          }
+      expect(response.status).to eq(200)
+      expect(child.reload).to be_retired
+      expect(DiscourseAi::Embeddings::Schema.for(InferredConcept).find_by_target(child)).to be_nil
+    end
+
+    it "allows unrelated edits when the existing parent is retired, while still rejecting new retired parents" do
+      parent = Fabricate(:inferred_concept, name: "Legacy Platform", status: :retired)
+      other_retired = Fabricate(:inferred_concept, name: "Deprecated", status: :retired)
+      child = Fabricate(:inferred_concept, name: "Kubernetes", parent: parent, status: :active)
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{child.id}.json",
+          params: {
+            ai_concept: {
+              name: "Renamed Child",
+              description: "Updated description",
+              parent_id: parent.id,
+            },
+          }
+      expect(response.status).to eq(200)
+      expect(child.reload.name).to eq("Renamed Child")
+      expect(child.parent_id).to eq(parent.id)
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{child.id}.json",
+          params: {
+            ai_concept: {
+              parent_id: other_retired.id,
+            },
+          }
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#update hierarchy" do
+    it "returns the new ancestors after a concept is reparented" do
+      grandparent = Fabricate(:inferred_concept, name: "Platform")
+      parent = Fabricate(:inferred_concept, name: "Containers", parent: grandparent)
+      concept = Fabricate(:inferred_concept, name: "Docker", parent: parent)
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json",
+          params: {
+            ai_concept: {
+              parent_id: grandparent.id,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["ancestors"].map { |ancestor| ancestor["id"] }).to eq(
+        [grandparent.id],
+      )
+      expect(concept.reload.parent_id).to eq(grandparent.id)
+    end
+  end
+
+  describe "#destroy" do
+    it "destroys a concept and returns 204" do
+      concept = Fabricate(:inferred_concept, name: "Temporary")
+
+      delete "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(InferredConcept.find_by(id: concept.id)).to be_nil
+    end
+  end
+
+  describe "#merge" do
+    it "losslessly merges source into target canonical concept" do
+      source = Fabricate(:inferred_concept, name: "k8s", status: :candidate)
+      target = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
+      topic = Fabricate(:topic)
+      InferredConceptTopic.create!(inferred_concept: source, topic: topic, relevance: 0.9)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{source.id}/merge.json",
+           params: {
+             target_concept_id: target.id,
+           }
+
+      expect(response.status).to eq(200)
+      expect(source.reload).to be_retired
+      expect(target.reload.topics).to contain_exactly(topic)
+      expect(response.parsed_body["ai_concept"]["id"]).to eq(target.id)
+    end
+
+    it "rejects merging into self or retired targets" do
+      concept = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
+      retired = Fabricate(:inferred_concept, name: "Old", status: :retired)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/merge.json",
+           params: {
+             target_concept_id: concept.id,
+           }
+      expect(response.status).to eq(422)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/merge.json",
+           params: {
+             target_concept_id: retired.id,
+           }
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#promote_to_tag" do
+    fab!(:moderator)
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "rejects non-admin users including moderators" do
+      concept = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
+
+      [user, moderator].each do |non_admin|
+        sign_in(non_admin)
+
+        post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+             params: {
+               tag_name: "kubernetes",
+             }
+        expect(response.status).to eq(404)
+      end
+    end
+
+    it "creates the tag, enqueues topic tagging in the background, and logs a staff action" do
+      concept =
+        Fabricate(
+          :inferred_concept,
+          name: "Service Mesh",
+          description: "Traffic management",
+          status: :active,
+        )
+      public_topic = Fabricate(:topic)
+      deleted_topic = Fabricate(:topic, deleted_at: 1.day.ago)
+      pm_topic = Fabricate(:private_message_topic)
+
+      [public_topic, deleted_topic, pm_topic].each do |topic|
+        InferredConceptTopic.create!(inferred_concept: concept, topic: topic)
+      end
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+             params: {
+               tag_name: "service-mesh",
+               tag_description: "Service mesh topics",
+             }
+      end.to change { Jobs::PromoteInferredConceptToTag.jobs.size }.by(1)
+
+      expect(response.status).to eq(201)
+      json = response.parsed_body
+      expect(json["tag"]["name"]).to eq("service-mesh")
+      expect(json["tag"]["description"]).to eq("Service mesh topics")
+      expect(json["eligible_topics_count"]).to eq(1)
+
+      expect(
+        UserHistory.where(
+          action: UserHistory.actions[:custom_staff],
+          custom_type: "promote_ai_concept_to_tag",
+        ).exists?,
+      ).to eq(true)
+
+      job_args = Jobs::PromoteInferredConceptToTag.jobs.last["args"].first.symbolize_keys
+      Jobs::PromoteInferredConceptToTag.new.execute(job_args)
+
+      tag = Tag.find(json["tag"]["id"])
+      expect(public_topic.reload.tags).to contain_exactly(tag)
+      expect(deleted_topic.tags).to be_empty
+      expect(pm_topic.tags).to be_empty
+    end
+
+    it "returns 422 for non-string tag_name, duplicate tag name, retired concept, or disabled tagging" do
+      concept = Fabricate(:inferred_concept, name: "Service Mesh", status: :active)
+      retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
+      Fabricate(:tag, name: "existing-tag")
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: {
+               nested: "invalid",
+             },
+           }
+      expect(response.status).to eq(422)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "existing-tag",
+           }
+      expect(response.status).to eq(422)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{retired.id}/promote-to-tag.json",
+           params: {
+             tag_name: "legacy-vm",
+           }
+      expect(response.status).to eq(422)
+
+      SiteSetting.tagging_enabled = false
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "service-mesh",
+           }
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#curate" do
+    it "enqueues the curation job when enabled and returns 422 when disabled" do
+      expect do post "/admin/plugins/discourse-ai/ai-concepts/curate.json" end.to change {
+        Jobs::CurateInferredConcepts.jobs.size
+      }.by(1)
+      expect(response.status).to eq(204)
+
+      SiteSetting.inferred_concepts_enabled = false
+      post "/admin/plugins/discourse-ai/ai-concepts/curate.json"
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#seed" do
+    after { DiscourseAi::InferredConcepts::Seeder.reset_status! }
+
+    it "enqueues the seed job, exposes seed_status in #index, and guards duplicate or disabled runs" do
+      expect do post "/admin/plugins/discourse-ai/ai-concepts/seed.json" end.to change {
+        Jobs::SeedInferredConcepts.jobs.size
+      }.by(1)
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["seed_status"]["status"]).to eq("queued")
+      expect(response.parsed_body["seed_status"]["run_id"]).to be_present
+      expect(Jobs::SeedInferredConcepts.jobs.last["args"].first["run_id"]).to eq(
+        response.parsed_body["seed_status"]["run_id"],
+      )
+
+      get "/admin/plugins/discourse-ai/ai-concepts.json"
+      expect(response.parsed_body["meta"]["seed_status"]["status"]).to eq("queued")
+
+      post "/admin/plugins/discourse-ai/ai-concepts/seed.json"
+      expect(response.status).to eq(422)
+
+      DiscourseAi::InferredConcepts::Seeder.reset_status!
+      SiteSetting.inferred_concepts_enabled = false
+      post "/admin/plugins/discourse-ai/ai-concepts/seed.json"
+      expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#tree" do
+    fab!(:root) { Fabricate(:inferred_concept, name: "Infrastructure") }
+    fab!(:child) { Fabricate(:inferred_concept, name: "Kubernetes", parent: root) }
+
+    it "returns every non-retired concept as a flat node with its usage" do
+      retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
+      InferredConceptTopic.create!(inferred_concept: child, topic: Fabricate(:topic))
+      InferredConceptPost.create!(inferred_concept: child, post: Fabricate(:post))
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      expect(response.status).to eq(200)
+      nodes = response.parsed_body["nodes"]
+      expect(nodes.map { |node| node["id"] }).to contain_exactly(root.id, child.id)
+      expect(nodes.find { |node| node["id"] == child.id }).to eq(
+        "id" => child.id,
+        "name" => "Kubernetes",
+        "slug" => child.slug,
+        "status" => "active",
+        "aliases" => [],
+        "parent_id" => root.id,
+        "topics_count" => 1,
+        "usage_count" => 2,
+        "usage_inversion" => false,
+      )
+      expect(response.parsed_body["meta"]).to eq(
+        "max_depth" => DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH,
+      )
+    end
+
+    it "flags a concept used far more than its parent with the curation rule" do
+      Fabricate
+        .times(DiscourseAi::InferredConcepts::Hierarchy::INVERSION_MIN_USAGE, :topic)
+        .each { |topic| InferredConceptTopic.create!(inferred_concept: child, topic: topic) }
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      inversions =
+        response.parsed_body["nodes"].to_h { |node| [node["id"], node["usage_inversion"]] }
+      expect(inversions).to eq(root.id => false, child.id => true)
+    end
+
+    it "denies access to non-admins" do
+      sign_in(user)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
+  describe "client translations" do
+    it "keeps secrets.modal and concepts keys under their expected scopes" do
+      expect(I18n.t("js.discourse_ai.secrets.modal.title")).to eq("Create new credential")
+      expect(I18n.t("js.discourse_ai.concepts.short_title")).to eq("Concepts")
+    end
+  end
+end

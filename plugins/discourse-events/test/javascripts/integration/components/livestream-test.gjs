@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";

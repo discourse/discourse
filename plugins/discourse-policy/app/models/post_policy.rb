@@ -26,7 +26,7 @@ class PostPolicy < ActiveRecord::Base
   def not_accepted_by
     return User.none if !groups.exists?
 
-    policy_group_users(should_order: false).where.not(id: accepted_policy_users.select(:user_id))
+    policy_group_users.where.not(id: accepted_policy_users.select(:user_id))
   end
 
   def emailed_by

@@ -245,7 +245,7 @@ class Category < ActiveRecord::Base
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
           WITH RECURSIVE ancestors(category_id) AS (
-            SELECT ?
+            SELECT ?::integer
             UNION
             SELECT parent_category_id
             FROM categories, ancestors
@@ -429,11 +429,15 @@ class Category < ActiveRecord::Base
 
     params = {}
     params_index = 0
+    slug_method = SiteSetting.slug_generation_method == "none" ? :encoded : nil
 
     sqls =
       slugs.map do |slug|
         category_slugs =
-          slug.split(":").first(SiteSetting.max_category_nesting).map { Slug.for(it, "") }
+          slug
+            .split(":")
+            .first(SiteSetting.max_category_nesting)
+            .map { |part| Slug.for(part, "", method: slug_method) }
 
         sql = ""
 

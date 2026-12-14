@@ -14,6 +14,22 @@ describe Chat::MessageRateLimiter do
 
   after { limiter.clear! }
 
+  context "with an interactive bot on its first day" do
+    fab!(:user) { Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1]) }
+
+    it "allows a higher message volume and throttles without silencing the bot" do
+      60.times { limiter.run! }
+
+      expect { limiter.run! }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.available_in).to eq(30)
+      end
+      expect(user.reload.silenced?).to be false
+
+      freeze_time 30.seconds.from_now
+      expect { limiter.run! }.not_to raise_error
+    end
+  end
+
   it "does nothing when rate limits are not exceeded" do
     limiter.run!
     expect(user.reload.silenced?).to be false

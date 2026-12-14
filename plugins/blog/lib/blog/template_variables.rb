@@ -13,8 +13,10 @@ module ::Blog
       archive: false,
       tag: nil,
       author: nil,
-      article: nil
+      article: nil,
+      blog: Instance.default_blog
     )
+      @blog = blog
       @title = title
       @preview_token = preview_token
       @path = path
@@ -38,7 +40,9 @@ module ::Blog
             ArticleVariables.new(
               publication,
               preview_token: @preview_token,
-              co_author_users:,
+              credited_users:,
+              author_groups:,
+              visible_tags:,
             ).summary(index:)
           end,
         "article" => @article&.to_h,
@@ -46,7 +50,7 @@ module ::Blog
     end
 
     def description
-      return SiteSetting.blog_description if description_cooked.blank?
+      return @blog.description if description_cooked.blank?
       Nokogiri::HTML5.fragment(description_cooked).text.squish
     end
 
@@ -54,8 +58,8 @@ module ::Blog
 
     def site
       {
-        "title" => SiteSetting.blog_title,
-        "description" => SiteSetting.blog_description,
+        "title" => @blog.name,
+        "description" => @blog.description,
         "url" => url("/"),
         "archive_url" => url("/archive"),
         "about_url" => url("/about"),
@@ -63,9 +67,7 @@ module ::Blog
         "community_url" => Discourse.base_url,
         "editor_url" => "#{Discourse.base_url}/blog-editor",
         "about_html" =>
-          TemplateRenderer::Html.new(
-            PrettyText.cook(SiteSetting.blog_about.presence || SiteSetting.blog_description),
-          ),
+          TemplateRenderer::Html.new(PrettyText.cook(@blog.about.presence || @blog.description)),
       }
     end
 
@@ -88,7 +90,7 @@ module ::Blog
     def heading
       return I18n.t("blog.archive") if @archive
       return Revision.author_name(@author) if @author
-      @tag&.name || SiteSetting.blog_title
+      @tag&.name || @blog.name
     end
 
     def eyebrow
@@ -101,9 +103,9 @@ module ::Blog
       return if !@author
       {
         "name" => Revision.author_name(@author),
-        "username" => @author.username,
+        "username" => @author.try(:username) || @author.name,
         "url" => url(Revision.author_path(@author)),
-        "avatar_url" => UrlHelper.absolute(@author.avatar_template.gsub("{size}", "240")),
+        "avatar_url" => Revision.author_avatar_url(@author, size: 240),
         "bio_html" => (TemplateRenderer::Html.new(ArticleHtml.render(author_bio)) if author_bio),
       }
     end
@@ -111,8 +113,8 @@ module ::Blog
     def description_html
       if description_cooked.present?
         TemplateRenderer::Html.new(ArticleHtml.render(description_cooked))
-      elsif !@author && SiteSetting.blog_description.present?
-        TemplateRenderer::Html.new("<p>#{ERB::Util.html_escape(SiteSetting.blog_description)}</p>")
+      elsif !@author && @blog.description.present?
+        TemplateRenderer::Html.new("<p>#{ERB::Util.html_escape(@blog.description)}</p>")
       end
     end
 
@@ -120,17 +122,40 @@ module ::Blog
       @tag&.description_cooked || author_bio
     end
 
-    # Bylines are public, but a bio follows the profile's visibility. Public
-    # profiles of inactive users show no bio either.
+    # Bylines are public, but a bio follows the profile's or the group's visibility.
+    # Public profiles of inactive users show no bio either.
     def author_bio
+      return group_bio if @author.is_a?(Group)
       return if !@author&.active? || !Guardian.new.can_see_profile?(@author)
       @author.user_profile&.bio_cooked.presence
     end
 
-    # One query for every card's co-authors.
-    def co_author_users
-      @co_author_users ||=
-        User.where(id: @publications.flat_map { _1.article.co_author_ids }).index_by(&:id)
+    def group_bio
+      @author.bio_cooked.presence if Guardian.new.can_see_group?(@author)
+    end
+
+    # One query for every card's chosen author and co-authors.
+    def credited_users
+      @credited_users ||=
+        User.where(id: @publications.flat_map { _1.article.credited_user_ids }).index_by(&:id)
+    end
+
+    # One query for every card's author group.
+    def author_groups
+      @author_groups ||=
+        Group
+          .includes(:flair_upload)
+          .where(id: @publications.filter_map { _1.article.author_group_id })
+          .index_by(&:id)
+    end
+
+    # One query for every card's tags.
+    def visible_tags
+      @visible_tags ||=
+        Tag
+          .visible(Guardian.new)
+          .where(name: @publications.flat_map { Array(_1.article.data["tags"]) })
+          .index_by(&:name)
     end
 
     def page_url(number)
@@ -138,7 +163,7 @@ module ::Blog
     end
 
     def url(path)
-      Configuration.url(path, preview_token: @preview_token)
+      Configuration.url(path, blog: @blog, preview_token: @preview_token)
     end
   end
 end

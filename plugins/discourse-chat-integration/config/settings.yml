@@ -142,6 +142,7 @@ chat_integration:
     default: 400
   chat_integration_groupme_bot_ids:
     default: ''
+    secret: true
   chat_integration_groupme_instance_names:
     default: ''
 ###########################################

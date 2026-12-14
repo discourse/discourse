@@ -1,0 +1,50 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ar:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "الاسم"
+            channels:
+              label: "القنوات"
+              schema:
+                properties:
+                  type:
+                    label: "النوع"
+                  id:
+                    label: "المعرِّف"
+  create_channel:
+    types:
+      text:
+        title: "النص"
+      forum:
+        title: "المنتدى"
+    name: "اسم القناة"
+    container_name: "قنوات الدردشة"
+  channel_menu:
+    name: "الاسم"
+    move_up: "التحريك لأعلى"
+    move_down: "التحريك لأسفل"
+    delete: "حذف"
+    notifications: "الإشعارات"
+    default: "افتراضي"
+    mute: "صامت"
+    copy_link: "نسخ الرابط"
+    link_copied: "تم نسخ الرابط"
+    privacy: "الخصوصية"
+  channel_header:
+    back: "العودة إلى %{name}"
+    more: "المزيد"
+    threads: "سلاسل الدردشة"
+    pins: "الرسائل المثبتة"
+  member_list:
+    title: "الأعضاء"
+    online: "متصل"
+    offline: "غير متصل"

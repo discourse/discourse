@@ -12,6 +12,77 @@ RSpec.describe PostLocalization do
     it { is_expected.to belong_to(:post) }
   end
 
+  describe "media validation" do
+    fab!(:localizer) { Fabricate(:user, refresh_auto_groups: true) }
+
+    let(:restricted_group) { Group::AUTO_GROUPS[:trust_level_4].to_s }
+    let(:original_image) { "https://example.com/original.png" }
+    let(:localization) do
+      Fabricate.build(
+        :post_localization,
+        post:,
+        localizer_user_id: localizer.id,
+        raw: "![new](https://example.com/new.png)",
+      )
+    end
+
+    before { post.update_columns(raw: "![original](#{original_image})") }
+
+    it "allows media the localizer could add to the post" do
+      expect(localization).to be_valid
+    end
+
+    it "rejects new media when the localizer can't embed media" do
+      SiteSetting.embedded_media_post_allowed_groups = restricted_group
+
+      expect(localization).not_to be_valid
+      expect(localization.errors[:base]).to contain_exactly(I18n.t(:localization_adds_media))
+    end
+
+    it "rejects new media when the localizer's media needs review" do
+      SiteSetting.skip_review_media_groups = restricted_group
+
+      expect(localization).not_to be_valid
+    end
+
+    it "allows media from the post when the localizer's media needs review" do
+      SiteSetting.skip_review_media_groups = restricted_group
+      localization.raw = "![traduit](#{original_image})"
+
+      expect(localization).to be_valid
+    end
+
+    it "rejects new media beyond a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+      localization.raw = "![traduit](#{original_image}) ![new](https://example.com/new.png)"
+
+      expect(localization).not_to be_valid
+    end
+
+    it "rejects repeating the post's media beyond a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+      localization.raw = "![a](#{original_image}) ![b](#{original_image})"
+
+      expect(localization).not_to be_valid
+    end
+
+    it "allows new media within a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+
+      expect(localization).to be_valid
+    end
+
+    it "skips the check when the raw is unchanged" do
+      localization.save!(validate: false)
+      SiteSetting.skip_review_media_groups = restricted_group
+
+      expect(localization.reload).to be_valid
+    end
+  end
+
   describe "#link_post_uploads" do
     let(:base_url) { "#{Discourse.base_url_no_prefix}#{Discourse.base_path}" }
     let(:image_url) { "#{base_url}#{upload1.url}" }

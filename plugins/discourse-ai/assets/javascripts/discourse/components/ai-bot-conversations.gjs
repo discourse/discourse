@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
@@ -23,7 +21,7 @@ import {
   initUserStatusHtml,
   renderUserStatusHtml,
 } from "discourse/lib/user-status-on-autocomplete";
-import { clipboardHelpers, slugify } from "discourse/lib/utilities";
+import { clipboardHelpers } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
@@ -162,10 +160,17 @@ export default class AiBotConversations extends Component {
     return this.uploads?.length > 0 || this.inProgressUploads?.length > 0;
   }
 
+  get selectedAgentIsExternal() {
+    return this.currentUser.ai_enabled_agents?.some(
+      (agent) => agent.id === this.selectedAgentId && agent.external_bot
+    );
+  }
+
   get isSubmitDisabled() {
     return (
       !this.selectedAgentId ||
-      (this.currentUser.ai_available_llm_models?.length > 0 &&
+      (!this.selectedAgentIsExternal &&
+        this.currentUser.ai_available_llm_models?.length > 0 &&
         !this.selectedLlmId) ||
       this.creditStatus?.hard_limit_reached === true
     );
@@ -183,7 +188,9 @@ export default class AiBotConversations extends Component {
     this.aiBotConversationsHiddenSubmit.agentId = id;
     // Only check agent credits if no LLM is explicitly selected
     // (e.g., when agent has force_default_llm)
-    if (!this.selectedLlmId) {
+    if (this.selectedAgentIsExternal) {
+      this.creditStatus = null;
+    } else if (!this.selectedLlmId) {
       await this.#checkCreditStatus(id, "agent");
     }
   }
@@ -196,14 +203,14 @@ export default class AiBotConversations extends Component {
   }
 
   @action
-  onSelectionChanged({ agentName, llmName }) {
+  onSelectionChanged({ agent, llm }) {
     const controller = this.args.controller;
     if (!controller) {
       return;
     }
 
-    controller.agent = agentName ? slugify(agentName) || agentName : null;
-    controller.llm = llmName ? slugify(llmName) || llmName : null;
+    controller.agent = agent;
+    controller.llm = llm;
   }
 
   @action
@@ -214,8 +221,9 @@ export default class AiBotConversations extends Component {
   @action
   updateInputValue(value) {
     this._autoExpandTextarea();
+    // an emptied textarea gives "", which must not fall back to the event
     this.aiBotConversationsHiddenSubmit.inputValue =
-      value.target?.value || value;
+      typeof value === "string" ? value : (value.target?.value ?? "");
   }
 
   @action
@@ -476,7 +484,8 @@ export default class AiBotConversations extends Component {
             {{didInsert this.registerFileInput}}
           />
         </div>
-
+      </:default>
+      <:controls>
         <AiAgentLlmSelector
           @agentName={{@controller.agent}}
           @llmName={{@controller.llm}}
@@ -484,9 +493,9 @@ export default class AiBotConversations extends Component {
           @setAgentId={{this.setAgentId}}
           @setLlmId={{this.setLlmId}}
           @setTargetRecipient={{this.setTargetRecipient}}
-          @showLabels={{true}}
+          @showMenuHeadings={{true}}
         />
-      </:default>
+      </:controls>
       <:footer>
         {{#if this.showUploadsContainer}}
           <div class="ai-bot-conversations__uploads-container">

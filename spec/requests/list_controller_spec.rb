@@ -87,6 +87,30 @@ RSpec.describe ListController do
       expect(response.parsed_body["topic_list"]["filter_new_topic_ids"]).to eq([unread.id])
     end
 
+    it "applies the selected subset when the query uses the whole filter budget" do
+      sign_in(user)
+      unread = Fabricate(:topic, highest_post_number: 2)
+      Fabricate(
+        :topic_user,
+        user: user,
+        topic: unread,
+        last_read_post_number: 1,
+        notification_level: 2,
+      )
+      Fabricate(:topic)
+
+      get "/filter.json",
+          params: {
+            q: Array.new(20, "status:open").join(" "),
+            subset: "new-replies",
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
+        [unread.id],
+      )
+    end
+
     it "ignores unknown subsets and disables subset filtering with unified New" do
       sign_in(user)
       %w[unsupported new-replies].each do |subset|
@@ -156,6 +180,104 @@ RSpec.describe ListController do
         site_settings = JSON.parse(data_preloaded["siteSettings"])
 
         expect(site_settings).not_to have_key("klipy_api_key")
+      end
+    end
+
+    context "when a relisted topic has a hidden first post" do
+      fab!(:first_post) { Fabricate(:post, topic: topic, user: user) }
+
+      before do
+        SiteSetting.always_include_topic_excerpts = true
+        first_post.sync_first_post_caches
+      end
+
+      def hide_first_post_and_relist
+        first_post.hide!(PostActionType.types[:off_topic])
+        topic.update_status(
+          "visible",
+          true,
+          Discourse.system_user,
+          visibility_reason_id: Topic.visibility_reasons[:manually_relisted],
+        )
+      end
+
+      def listed_excerpt
+        response.parsed_body["topic_list"]["topics"].find { |listed| listed["id"] == topic.id }[
+          "excerpt"
+        ]
+      end
+
+      it "omits the localized excerpt from the JSON topic list" do
+        SiteSetting.content_localization_enabled = true
+        topic.update!(locale: "ja")
+        localization =
+          Fabricate(:topic_localization, topic: topic, locale: "en", excerpt: "A localized excerpt")
+        hide_first_post_and_relist
+
+        get "/latest.json"
+
+        expect(response.status).to eq(200)
+        expect(localization.reload.excerpt).to be_nil
+        expect(listed_excerpt).to be_nil
+      end
+
+      it "omits the excerpt from the Markdown topic list" do
+        SiteSetting.enable_markdown_endpoints = true
+        hide_first_post_and_relist
+
+        get "/latest.md"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include(topic.title)
+        expect(response.body).not_to include(first_post.raw)
+      end
+
+      context "when the excerpts were cached before the first post was hidden" do
+        fab!(:localization) do
+          Fabricate(:topic_localization, topic: topic, locale: "en", excerpt: "A localized excerpt")
+        end
+
+        before do
+          first_post.update_columns(hidden: true, hidden_at: Time.zone.now)
+          topic.update_columns(
+            locale: "ja",
+            pinned_at: 1.hour.ago,
+            pinned_globally: true,
+            pinned_until: 1.week.from_now,
+          )
+        end
+
+        it "omits the cached excerpts from the JSON topic list" do
+          get "/latest.json"
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.excerpt).to be_present
+          expect(listed_excerpt).to be_nil
+
+          SiteSetting.content_localization_enabled = true
+          get "/latest.json"
+
+          expect(localization.reload.excerpt).to be_present
+          expect(listed_excerpt).to be_nil
+        end
+
+        it "omits the cached excerpt from the pinned crawler topic list" do
+          get "/latest", params: { _escaped_fragment_: "true" }
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(topic.title)
+          expect(response.body).not_to include(topic.excerpt)
+        end
+
+        it "omits the cached excerpt from the Markdown topic list" do
+          SiteSetting.enable_markdown_endpoints = true
+
+          get "/latest.md"
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(topic.title)
+          expect(response.body).not_to include(first_post.raw)
+        end
       end
     end
 
@@ -339,6 +461,15 @@ RSpec.describe ListController do
       expect(response.status).to eq(200)
       parsed = response.parsed_body
       expect(parsed["topic_list"]["topics"].length).to eq(1)
+    end
+
+    it "leaves a search shorter than the minimum length unlimited" do
+      RateLimiter.enable
+      SiteSetting.rate_limit_search_anon_user_per_minute = 1
+
+      2.times { get "/latest.json", params: { search: "ke" } }
+
+      expect(response).to have_http_status(:ok)
     end
 
     it "does not reveal topics that only match non-visible post content" do
@@ -743,6 +874,19 @@ RSpec.describe ListController do
   end
 
   describe "#private_messages_group" do
+    it "requires access to the target user's message list" do
+      other_member = Fabricate(:user)
+      group.add(user)
+      group.add(other_member)
+      sign_in(user)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}.json"
+      expect(response.status).to eq(404)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}/archive.json"
+      expect(response.status).to eq(404)
+    end
+
     describe "#private_messages_group_new and #private_messages_group_unread" do
       before do
         group.add(user)
@@ -761,7 +905,7 @@ RSpec.describe ListController do
     end
 
     describe "when user not in personal_message_enabled_groups group" do
-      let!(:topic) { Fabricate(:private_message_topic, allowed_groups: [group]) }
+      fab!(:topic) { Fabricate(:private_message_topic, allowed_groups: [group]) }
 
       before do
         group.add(user)
@@ -864,17 +1008,11 @@ RSpec.describe ListController do
   end
 
   describe "#group_topics" do
-    %i[user user2].each do |user|
-      let(user) do
-        user = Fabricate(:user)
-        group.add(user)
-        user
-      end
-    end
-
-    let!(:topic) { Fabricate(:topic, user: user) }
-    let!(:topic2) { Fabricate(:topic, user: user2) }
-    let!(:another_topic) { Fabricate(:topic) }
+    fab!(:group_member) { Fabricate(:user).tap { |member| group.add(member) } }
+    fab!(:other_group_member) { Fabricate(:user).tap { |member| group.add(member) } }
+    fab!(:topic) { Fabricate(:topic, user: group_member) }
+    fab!(:topic2) { Fabricate(:topic, user: other_group_member) }
+    fab!(:another_topic, :topic)
 
     describe "when an invalid group name is given" do
       it "returns the expected response" do
@@ -952,7 +1090,7 @@ RSpec.describe ListController do
     end
 
     describe "for a group user" do
-      before { sign_in(user) }
+      before { sign_in(group_member) }
 
       it "allows viewing topics started by group members" do
         get "/topics/groups/#{group.name}.json"
@@ -994,6 +1132,22 @@ RSpec.describe ListController do
       expect(response.body).to include(visible_first_post.raw)
     end
 
+    it "does not expose a whispered first post" do
+      whisper =
+        Fabricate(
+          :post,
+          topic:,
+          post_type: Post.types[:whisper],
+          raw: "whispered first post latest RSS secret",
+        )
+
+      get "/latest.rss"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(topic.title)
+      expect(response.body).not_to include(whisper.raw)
+    end
+
     it "renders latest RSS" do
       get "/latest.rss"
       expect(response.status).to eq(200)
@@ -1001,8 +1155,19 @@ RSpec.describe ListController do
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end
 
+    it "charges a keyword feed once against the search limit" do
+      RateLimiter.enable
+      SiteSetting.rate_limit_search_anon_user_per_minute = 1
+
+      get "/latest.rss", params: { search: "keyword" }
+      expect(response).to have_http_status(:ok)
+
+      get "/latest.json", params: { search: "keyword" }
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
     it "localizes latest RSS from Accept-Language for clients classified as crawlers" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.content_localization_enabled = true
@@ -1309,6 +1474,30 @@ RSpec.describe ListController do
           deleted_moderated_child_topic.id,
         )
       end
+    end
+
+    it "does not expose whisper content from deleted topics in the category RSS feed" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      whispered_topic = Fabricate(:topic_with_op, category:, user:)
+      whisper =
+        Fabricate(
+          :post,
+          topic: whispered_topic,
+          user: admin,
+          post_type: Post.types[:whisper],
+          raw: "Staff only: the supplier contract number is ZEBRA-4471.",
+        )
+
+      sign_in(user)
+
+      delete "/t/#{whispered_topic.id}.json"
+      expect(response.status).to eq(200)
+
+      get "/c/#{category.slug}/#{category.id}.rss", params: { status: "deleted" }
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(whispered_topic.title)
+      expect(response.body).not_to include(whisper.raw)
     end
   end
 
@@ -1732,6 +1921,15 @@ RSpec.describe ListController do
       expect(json["topic_list"]["topics"].pluck("id")).to eq(
         [topic_ids[1], topic_ids[2], topic_ids[0]],
       )
+
+      get "/topics/private-messages/#{user.username}.json",
+          params: {
+            order: "activity",
+            page: 1,
+            per_page: 1,
+          }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["topic_list"]["topics"].pluck("id")).to eq([topic_ids[2]])
     end
   end
 
@@ -2249,6 +2447,42 @@ RSpec.describe ListController do
       ).to contain_exactly(topic.id)
     end
 
+    context "when rate limited" do
+      before do
+        RateLimiter.enable
+        SiteSetting.rate_limit_search_anon_user_per_minute = 1
+      end
+
+      it "charges a keyword filter once against the shared search limit" do
+        get "/filter.json", params: { q: "keyword", search: "ignored" }
+        expect(response).to have_http_status(:ok)
+
+        get "/latest.json", params: { search: "keyword" }
+        expect(response).to have_http_status(:too_many_requests)
+      end
+
+      it "shares the user's search limit only with lists that search posts" do
+        SiteSetting.enable_unified_new = true
+        SiteSetting.rate_limit_search_user = 1
+        sign_in(user)
+
+        get "/topics/private-messages/#{user.username}.json", params: { search: "ignored" }
+        expect(response).to have_http_status(:ok)
+
+        get "/filter.json", params: { q: "keyword" }
+        expect(response).to have_http_status(:ok)
+
+        get "/search/query.json", params: { term: "keyword" }
+        expect(response).to have_http_status(:too_many_requests)
+      end
+
+      it "leaves filters without keywords unlimited" do
+        2.times { get "/filter.json", params: { q: "status:open" } }
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     it "keeps anonymous repeated negated filters from amplifying SQL" do
       query = Array.new(8, "-status:closed").join(" ")
 
@@ -2259,6 +2493,40 @@ RSpec.describe ListController do
         response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] },
       ).to contain_exactly(topic.id)
       expect(sql_queries.sum(&:bytesize)).to be < 50_000
+    end
+
+    it "rejects oversized invalid tag and category filters without superlinear regex backtracking" do
+      original_timeout = Regexp.timeout
+      Regexp.timeout = 0.1
+
+      get "/filter.json", params: { q: "tag:#{"a" * 9_999}! category:#{"a" * 9_999}!" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"]).to be_empty
+    ensure
+      Regexp.timeout = original_timeout
+    end
+
+    it "keeps anonymous repeated filters from adding unbounded subqueries" do
+      query = Array.new(20) { |index| "tag:#{tag.name},other#{index}" }.join(" ")
+
+      sql_queries = track_sql_queries { get "/filter.json", params: { q: query } }
+
+      expect(response.status).to eq(200)
+      expect(sql_queries.map { |sql| sql.scan('FROM "topic_tags"').size }.max).to eq(20)
+    end
+
+    it "accepts dashboard-style filters with more than 20 categories" do
+      categories = Fabricate.times(21, :category)
+      matching_topic = Fabricate(:topic, category: categories.last)
+      query = "status:open created-after:2000-01-01 =category:#{categories.map(&:slug).join(",")}"
+
+      get "/filter.json", params: { q: query }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
+        [matching_topic.id],
+      )
     end
 
     it "returns category definition topics if `show_category_definitions_in_topic_lists` site setting is enabled" do
@@ -2423,6 +2691,16 @@ RSpec.describe ListController do
 
     describe "when filtering with the `category:<category_slug>` filter" do
       fab!(:topic_in_category) { Fabricate(:topic, category:) }
+
+      it "returns topics in the category when slug generation is disabled" do
+        SiteSetting.slug_generation_method = "none"
+        sign_in(user)
+        get "/filter.json", params: { q: "category:#{category.slug}" }
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] },
+        ).to contain_exactly(topic_in_category.id)
+      end
 
       it "does not return any topics when `q` query param is `category:private-category-slug` and user is not allowed to see category" do
         sign_in(user)

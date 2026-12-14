@@ -91,9 +91,11 @@ class Auth::ManagedAuthenticator < Auth::Authenticator
     # Save to the DB. Do this even if we don't have a user - it might be linked up later in after_create_account
     association.save!
 
-    # Update avatar/profile
-    UserAvatar.retrieve_for_associated_account(association)
-    retrieve_profile(association.user, association.info)
+    # Suspended accounts are refused login, so the provider must not update their avatar/profile
+    if !association.user&.suspended?
+      UserAvatar.retrieve_for_associated_account(association)
+      retrieve_profile(association.user, association.info)
+    end
 
     # Build the Auth::Result object
     info = auth_token[:info]
@@ -102,7 +104,7 @@ class Auth::ManagedAuthenticator < Auth::Authenticator
     result.name = "#{info[:first_name]} #{info[:last_name]}".presence || info[:name]
     # Some IDPs send the email address in the name parameter (e.g. Auth0 with default configuration)
     # We add some generic protection here, so that users don't accidentally make their email addresses public
-    result.name = nil if result.name.present? && result.name == result.email
+    result.name = nil if result.name&.strip&.casecmp?(result.email.to_s.strip)
     result.username = info[:nickname]
     result.email_valid = primary_email_verified?(auth_token) if result.email.present?
     result.overrides_email = always_update_user_email?

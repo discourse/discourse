@@ -7,9 +7,7 @@
 zh_TW:
   site_settings:
     chat_separate_sidebar_mode: "為論壇和聊天顯示單獨的邊欄模式。"
-    chat_enabled: "啟用聊天。"
     chat_pinned_messages: "在聊天頻道中啟用置頂消息。"
-    enable_public_channels: "基于分類啟用公開頻道。"
     chat_dm_retention_days: "個人聊天頻道中的聊天消息將保留此天數。設置為 0 將永久保留消息。"
     chat_auto_silence_duration: "使用者超過聊天消息創建速率限值時將被禁言的分鐘數。設置為 0 將禁用自動禁言。"
     chat_allowed_messages_for_trust_level_0: "信任級別 0 使用者在 30 秒內可以發送的消息數。設置為 0 將禁用限制。"
@@ -17,8 +15,6 @@ zh_TW:
     chat_silence_user_sensitivity: "聊天中被檢舉的使用者被自動禁言的可能性。"
     chat_auto_silence_from_flags_duration: "使用者由于被檢舉的聊天消息而被自動禁言時將被禁言的分鐘數。"
     chat_duplicate_message_sensitivity: "同一發件人的重復郵件在短時間內被屏蔽的可能性。0 到 1.0 之間的十進制數，1.0 是最高設置（在更短的時間內更頻繁地屏蔽消息）。設置為 0 將允許重復消息。"
-    chat_minimum_message_length: "聊天消息的最少字符數。"
-    chat_allow_uploads: "允許在公共聊天頻道和直接消息頻道中上傳文件。"
     chat_show_copy_button_on_codeblocks: "在聊天消息中的代碼塊上顯示復制按鈕。"
     chat_archive_destination_topic_status: "頻道歸檔完成后目標主題應處于的狀態。這僅適用于目標主題是新主題而不是現有主題的情況。"
     direct_message_enabled_groups: "允許這些群組中的使用者創建使用者間的個人聊天。請注意：管理人員始終可以創建個人聊天，使用者將能夠回復有權創建個人聊天的使用者發起的個人聊天。"
@@ -31,8 +27,6 @@ zh_TW:
     chat_editing_grace_period_max_diff_low_trust: "聊天編輯寬限期內允許的最大字符更改數，超過此值將在聊天消息旁邊顯示（已編輯）標簽（信任級別 0 和 1）。"
     chat_editing_grace_period_max_diff_high_trust: "聊天編輯寬限期內允許的最大字符更改數，超過此值將在聊天消息旁邊顯示（已編輯）標簽（信任級別 2 及以上）。"
     chat_preferred_index: "加載/聊天時的首選項標簽頁。"
-    allow_chat_in_anonymous_mode: "啟用此設置可允許匿名瀏覽您網站的使用者使用聊天功能。此設置需要先啟用 {{setting:allow_anonymous_mode}} 設置。"
-    chat_search_enabled: "啟用此設置以允許使用者搜尋聊天消息。"
     errors:
       chat_default_channel: "默認聊天頻道必須是公共頻道。"
       direct_message_enabled_groups_invalid: "您必須為此設置至少指定一個群組。如果您不希望管理人員以外的任何人發送直接消息，請選擇管理人員群組。"

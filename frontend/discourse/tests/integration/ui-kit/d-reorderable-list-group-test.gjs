@@ -3,6 +3,7 @@ import { trackedArray } from "@ember/reactive/collections";
 import {
   click,
   find,
+  findAll,
   render,
   resetOnerror,
   settled,
@@ -16,7 +17,9 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   centerOf,
   dragEvent,
+  dragOver,
   simulateDrag,
+  startDrag,
 } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import {
   assertDragReady,
@@ -607,6 +610,110 @@ module("Integration | ui-kit | DReorderableList | group", function (hooks) {
       announce.calledOnceWith("Secondary Alpha is already first"),
       "and the reader is told they reached the member's boundary"
     );
+  });
+
+  for (const partial of [false, true]) {
+    test(`${partial ? "a partial" : "an empty"} destination tree keeps every eligible list reachable`, async function (assert) {
+      const items = objectItems();
+      const lists = [
+        { id: "source", items: trackedArray([items[0]]) },
+        { id: "first", items: trackedArray([items[1]]) },
+        { id: "last", items: trackedArray([items[2]]) },
+      ];
+      const destinationTree = () =>
+        partial ? [{ label: "First", listId: "first" }] : [];
+      const onMove = (move) => {
+        lists
+          .find(({ id }) => id === move.fromList)
+          .items.splice(move.fromIndex, 1);
+        lists
+          .find(({ id }) => id === move.toList)
+          .items.splice(move.toIndex, 0, move.item);
+      };
+      await render(
+        <template>
+          <DMenus />
+          <DReorderableListGroup
+            @destinationTree={{destinationTree}}
+            @onMove={{onMove}}
+            as |group|
+          >
+            {{#each lists as |list|}}
+              <DReorderableList
+                id={{list.id}}
+                @group={{group}}
+                @items={{list.items}}
+                @key="id"
+                @label={{label}}
+                @listId={{list.id}}
+                @listLabel={{list.id}}
+              >
+                <:row as |item|>{{item.name}}</:row>
+              </DReorderableList>
+            {{/each}}
+          </DReorderableListGroup>
+        </template>
+      );
+      await openMoveMenu("alpha", "#source");
+      const choices = findAll(".d-reorderable-list__move-item.--list");
+      assert.strictEqual(choices.length, 2);
+      assert.dom(choices[0]).isFocused();
+      await triggerKeyEvent(choices[0], "keydown", "ArrowDown");
+      assert.dom(choices[1]).isFocused();
+      const sourceFocus = sinon.spy(
+        find(handleSelector("alpha", "#source")),
+        "focus"
+      );
+      await click(choices[1]);
+      assert.false(
+        sourceFocus.called,
+        "closing the menu skips the original handle"
+      );
+      assert.dom(handleSelector("alpha", "#last")).isFocused();
+    });
+  }
+
+  test("dragging cannot target a blocked row or an empty blocked list", async function (assert) {
+    const items = objectItems();
+    const lists = [
+      { id: "source", items: [items[0]] },
+      { id: "filled", items: [items[1]] },
+      { id: "empty", items: [] },
+    ];
+    const canMoveTo = (item) => item !== items[0];
+    const onMove = sinon.spy();
+    await render(
+      <template>
+        <DReorderableListGroup
+          @canMoveTo={{canMoveTo}}
+          @onMove={{onMove}}
+          as |group|
+        >
+          {{#each lists as |list|}}
+            <DReorderableList
+              id={{list.id}}
+              @group={{group}}
+              @items={{list.items}}
+              @key="id"
+              @label={{label}}
+              @listId={{list.id}}
+            >
+              <:row as |item|>{{item.name}}</:row>
+            </DReorderableList>
+          {{/each}}
+        </DReorderableListGroup>
+      </template>
+    );
+    const source = rowSelector("alpha", "#source");
+    for (const target of [rowSelector("bravo", "#filled"), "#empty"]) {
+      const dataTransfer = new DataTransfer();
+      await startDrag(source, { dataTransfer });
+      await dragOver(target, { dataTransfer });
+      assert.dom(".--drag-above, .--drag-below, .--drag-inside").doesNotExist();
+      await dragEvent(target, "drop", { dataTransfer, ...centerOf(target) });
+      await dragEvent(source, "dragend", { dataTransfer });
+    }
+    assert.false(onMove.called);
   });
 
   test("DReorderableList accepts a cross-list drop on an empty member root", async function (assert) {

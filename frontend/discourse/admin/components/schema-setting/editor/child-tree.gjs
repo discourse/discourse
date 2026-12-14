@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import ChildTreeNode from "discourse/admin/components/schema-setting/editor/child-tree-node";
 import DButton from "discourse/ui-kit/d-button";

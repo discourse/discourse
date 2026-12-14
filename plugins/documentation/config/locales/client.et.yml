@@ -1,0 +1,33 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+et:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategooriad"
+  js:
+    documentation:
+      move_selection:
+        position: "Paiguta"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Välja lülitatud"
+          add_menu:
+            label: "Lisa…"
+            topic: "Teema"
+          save: "Salvesta"
+          batch_select_all: "vali kõik"
+          batch_delete: "kustuta valitud"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Otsi"
+            shown: "%{shown} %{total}-st"
+            clear: "Tühjenda"
+            dismiss: "Ignoreeri"

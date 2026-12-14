@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+lt:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Vardas"
+            channels:
+              label: "Kanalai"
+              schema:
+                properties:
+                  type:
+                    label: "Tipas"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Sukurti kanalą"
+    title: "Sukurti kanalą"
+    types:
+      text:
+        title: "Tekstas"
+      forum:
+        title: "Forumas"
+    name: "Kanalo pavadinimas"
+    container_name: "Pokalbių kanalai"
+    submit: "Sukurti kanalą"
+  channel_menu:
+    name: "Vardas"
+    move_up: "Perkelti aukštyn"
+    move_down: "Perkelti žemyn"
+    delete: "Pašalinti"
+    notifications: "Pranešimai"
+    default: "Numatytasis"
+    mute: "Nutildyti"
+    copy_link: "Kopijuoti nuorodą"
+    link_copied: "Nuoroda nukopijuota"
+    privacy: "Privatumas"
+  channel_header:
+    more: "Daugiau"
+    threads: "Temos"
+    pins: "Prisegtos žinutės"
+    settings: "Kanalo nustatymai"
+  member_list:
+    title: "Nariai"
+    online: "Prisijungęs"
+    offline: "Neprisijungęs"

@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+uk:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Категорія"
+  js:
+    documentation:
+      placement:
+        no_section: "Без розділу"
+      move_selection:
+        destination: "Призначення"
+        position: "Позиція"
+      simple_mode:
+        updated: "Оновлено"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "залишитися"
+          mode_none: "Вимкнено"
+          mode_direct: "Редактор"
+          add_menu:
+            label: "Додати…"
+            topic: "Тема"
+            link: "Посилання"
+          section_title_placeholder: "Назва розділу"
+          include_subcategories: "Включити підкатегорії"
+          edit_link_title: "Редагувати %{title}"
+          all_topics_section: "Всі теми"
+          save: "Зберегти"
+          batch_edit: "Масовий вибір"
+          batch_select_all: "обрати усе"
+          batch_delete: "видалити вибрані"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Пошук"
+            search_placeholder: "Фільтрувати за назвою"
+            shown: "%{shown} з %{total}"
+            selected:
+              one: "%{count} вибрано"
+              few: "%{count} вибрано"
+              many: "%{count} вибрано"
+              other: "%{count} вибрано"
+            clear: "Очистити"
+            load_more: "Завантажити більше"
+            retry: "Повторити спробу"
+            dismiss: "Відкласти"

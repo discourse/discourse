@@ -84,7 +84,7 @@ class NestedTopic::ListRoots
   end
 
   def prepare_posts(params:, loader:, preloader:, all_posts:)
-    posts = params.page == 0 ? [loader.op_post] + all_posts : all_posts.dup
+    posts = params.page == 0 ? [loader.op_post, *all_posts].compact : all_posts.dup
 
     preloader.prepare(posts)
     counts = loader.tree_counts(posts)
@@ -124,7 +124,9 @@ class NestedTopic::ListRoots
   )
     suppress_suggested_and_related_queries(topic_view) if has_more_roots
     response[:topic] = serializer.serialize_topic
-    response[:op_post] = serializer.serialize_post(loader.op_post, reply_counts, descendant_counts)
+    response[:op_post] = (
+      serializer.serialize_post(loader.op_post, reply_counts, descendant_counts) if loader.op_post
+    )
     response[:sort] = params.sort
     response[:effective_sort] = loader.effective_sort(params.sort)
     response[:message_bus_last_id] = topic_view.message_bus_last_id
