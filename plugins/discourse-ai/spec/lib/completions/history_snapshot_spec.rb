@@ -500,6 +500,9 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
 
     category.update!(permissions: { Fabricate(:group).name => :full })
     expect(post_messages(latest).to_s).not_to include(private_post.raw)
+
+    category.update!(permissions: { everyone: :full })
+    expect(post_messages(latest).to_s).to include(private_post.raw)
   end
 
   it "does not reforce the first-turn tool on a later unthreaded DM request" do

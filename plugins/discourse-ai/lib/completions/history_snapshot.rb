@@ -147,7 +147,10 @@ module DiscourseAi
         return false if previous_staff && !current[2]
         previous_categories = previous_permissions.map(&:first).uniq
         current_categories = current[3].map(&:first).uniq
-        (previous_categories - current_categories).empty?
+        lost = previous_categories - current_categories
+        return true if lost.empty?
+        # a category opened to everyone has no grant rows left
+        Category.where(id: lost, read_restricted: false).count == lost.size
       end
 
       def metadata_for(source_id)
