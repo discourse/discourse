@@ -98,6 +98,30 @@ RSpec.describe Chat::Api::MessageOneboxesController do
       expect(response.parsed_body["oneboxes"]).to be_empty
     end
 
+    it "previews readable messages in public read-only channels on login-required sites" do
+      category = Fabricate(:category)
+      category.set_permissions(everyone: :readonly)
+      category.save!
+      channel = Fabricate(:category_channel, chatable: category)
+      message = Fabricate(:chat_message, chat_channel: channel)
+      sign_in(reader)
+
+      get "/chat/api/channels/#{channel.id}/messages"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["messages"].sole["id"]).to eq(message.id)
+
+      get "/chat/api/message-oneboxes", params: { links: [{ url: message.url, block: true }] }
+
+      expect(response.status).to eq(200)
+      preview = response.parsed_body["oneboxes"].sole
+      expect(preview).to include(
+        "url" => message.url,
+        "title" => "#{message.user.username} in ##{channel.name}",
+      )
+      expect(preview["html"]).to include(message.message)
+    end
+
     it "only returns a title for inline requests and verifies the permalink" do
       sign_in(reader)
       url = source_message.url

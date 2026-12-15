@@ -60,7 +60,7 @@ module Chat
             guardian.can_join_chat_channel?(
               channel,
               post_allowed_category_ids: allowed_category_ids,
-            )
+            ) || guardian.can_preview_anonymous_public_chat_channel?(channel)
           end
           .to_set
 
