@@ -104,13 +104,21 @@
   }
 }
 
-.d-combo-button:hover {
-  border-radius: var(--d-button-border-radius);
-  box-shadow: 0 0 0 4px var(--button-box-shadow);
+.d-combo-button.--has-menu {
+  &:hover,
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 4px var(--button-box-shadow);
+  }
 
-  button:hover {
-    // remove duplicate shadow from child button
-    box-shadow: none;
+  .discourse-no-touch & :is(.d-combo-button-button, .d-combo-button-menu) {
+    &:hover,
+    &:focus-visible {
+      box-shadow: none;
+      background-image: linear-gradient(
+        color-mix(in srgb, var(--primary) 6%, transparent),
+        color-mix(in srgb, var(--primary) 6%, transparent)
+      );
+    }
   }
 }
 

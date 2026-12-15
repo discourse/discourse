@@ -4,6 +4,18 @@
   display: inline-flex;
 
   &.--has-menu {
+    border-radius: var(--d-button-border-radius);
+
+    .d-combo-button-button,
+    .d-combo-button-menu {
+      &,
+      &:hover,
+      &:focus-visible,
+      &:active {
+        box-shadow: none;
+      }
+    }
+
     .d-combo-button-button {
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
@@ -21,19 +33,40 @@
       }
     }
 
-    // A filled variant reads the gutter above as a slot between two solid fills.
-    // A bordered one has no fill to separate, so the same gutter leaves the top
-    // and bottom border unpainted across it; those halves overlap onto one shared
-    // line instead. :where() adds no specificity, so theme overrides still win.
-    .d-combo-button-button:where(.btn-default) {
-      border-right: var(--d-button-default-border);
-    }
+    &:has(.d-combo-button-button.btn-default) {
+      border: var(--d-button-default-border);
 
-    // Both facing edges stay painted and overlap exactly, so they coincide into a
-    // single 1px divider instead of stacking into a 2px double line.
-    .d-combo-button-menu:where(.btn-default) {
-      border-left: var(--d-button-default-border);
-      margin-left: -1px;
+      &:hover {
+        border: var(--d-button-default-border--hover);
+      }
+
+      .d-combo-button-button,
+      .d-combo-button-menu {
+        &,
+        &:hover,
+        &:focus-visible,
+        &:active {
+          border: none;
+        }
+      }
+
+      .d-combo-button-button {
+        border-top-left-radius: calc(var(--d-button-border-radius) - 1px);
+        border-bottom-left-radius: calc(var(--d-button-border-radius) - 1px);
+      }
+
+      .d-combo-button-menu {
+        margin-left: 0;
+        border-top-right-radius: calc(var(--d-button-border-radius) - 1px);
+        border-bottom-right-radius: calc(var(--d-button-border-radius) - 1px);
+
+        &,
+        &:hover,
+        &:focus-visible,
+        &:active {
+          border-left: var(--d-button-default-border);
+        }
+      }
     }
   }
 
