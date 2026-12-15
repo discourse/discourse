@@ -9,84 +9,63 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   READ_TIMEOUT = 5
   WRITE_TIMEOUT = 5
 
+  # Net::BufferedIO checks its timeouts only when the socket would block.
+  # Refresh them on every attempt, including partial reads and writes.
+  module DeadlineSocket
+    attr_writer :http_buffer
+
+    def read_nonblock(*args, exception: true)
+      return super(*args, exception: true) if @http_buffer.checking_eof?
+
+      @http_buffer.refresh_read_timeout
+      super
+    end
+
+    def write_nonblock(...)
+      @http_buffer.refresh_write_timeout
+      super
+    end
+  end
+
   module DeadlineBufferedIO
     attr_accessor :deadline, :idle_read_timeout, :idle_write_timeout
 
+    def self.extended(buffer)
+      buffer.io.singleton_class.prepend(DeadlineSocket)
+      buffer.io.http_buffer = buffer
+    end
+
+    def refresh_read_timeout
+      self.read_timeout = remaining(idle_read_timeout) || raise(Net::ReadTimeout.new(io))
+    end
+
+    def refresh_write_timeout
+      self.write_timeout = remaining(idle_write_timeout) || raise(Net::WriteTimeout.new(io))
+    end
+
+    def remaining(timeout)
+      FinalDestination::HTTP.time_left(deadline, timeout)
+    end
+
     def continue_timeout
       timeout = super
-      FinalDestination::HTTP.time_left(deadline, timeout) || 0 if timeout
+      remaining(timeout) || 0 if timeout
     end
 
+    def checking_eof? = @checking_eof
+
+    # Net::HTTP probes reused connections. Keep any bytes we read in Ruby's
+    # buffer and never wait for another TLS record during the probe.
     def eof?
-      return false if !@rbuf_empty
-
-      case rv = @io.read_nonblock(Net::BufferedIO::BUFSIZE, @rbuf, exception: false)
-      when String
-        @rbuf_empty = false
-        @rbuf_offset = 0
-        false
-      when nil
-        true
-      else
-        false
-      end
-    end
-
-    private
-
-    def rbuf_fill
-      tmp = @rbuf_empty ? @rbuf : nil
-      loop do
-        wait = read_wait
-        case rv = @io.read_nonblock(Net::BufferedIO::BUFSIZE, tmp, exception: false)
-        when String
-          @rbuf_empty = false
-          if rv.equal?(tmp)
-            @rbuf_offset = 0
-          else
-            @rbuf << rv
-            rv.clear
-          end
-          return
-        when :wait_readable
-          @io.to_io.wait_readable(wait) or raise Net::ReadTimeout.new(io)
-        when :wait_writable
-          @io.to_io.wait_writable(wait) or raise Net::ReadTimeout.new(io)
-        when nil
-          raise EOFError, "end of file reached"
-        end
-      end
-    end
-
-    def write0(*strs)
-      @debug_output << strs.map(&:dump).join if @debug_output
-      orig_written_bytes = @written_bytes
-      strs.each do |str|
-        loop do
-          wait = write_wait
-          case len = @io.write_nonblock(str, exception: false)
-          when Integer
-            @written_bytes += len
-            break if len == str.bytesize
-            str = str.byteslice(len..)
-          when :wait_readable
-            @io.to_io.wait_readable(wait) or raise Net::WriteTimeout.new(io)
-          when :wait_writable
-            @io.to_io.wait_writable(wait) or raise Net::WriteTimeout.new(io)
-          end
-        end
-      end
-      @written_bytes - orig_written_bytes
-    end
-
-    def read_wait
-      FinalDestination::HTTP.time_left(deadline, idle_read_timeout) or
-        raise Net::ReadTimeout.new(io)
-    end
-
-    def write_wait
-      FinalDestination::HTTP.time_left(deadline, idle_write_timeout) or
-        raise Net::WriteTimeout.new(io)
+      @checking_eof = true
+      rbuf_fill if rbuf_size.zero?
+      false
+    rescue IO::WaitReadable, IO::WaitWritable
+      false
+    rescue EOFError
+      true
+    ensure
+      @checking_eof = false
     end
   end
 
@@ -161,21 +140,17 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   end
 
   def total_timeout
-    limit(:total_timeout, @total_timeout)
+    FinalDestination.limit(:total_timeout, @total_timeout)
   end
 
   def max_body_bytes
-    limit(:max_body_bytes, @max_body_bytes)
+    FinalDestination.limit(:max_body_bytes, @max_body_bytes)
   end
 
   def start
-    return super.tap { @deadline = nil } if !block_given?
-
-    begin
-      super
-    ensure
-      @deadline = nil
-    end
+    super
+  ensure
+    @deadline = nil
   end
 
   def connect
@@ -210,6 +185,7 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     end
 
     connect_with_timeout(time_left(@open_timeout)) { super }
+    @socket.extend(DeadlineBufferedIO)
     apply_deadline
   rescue StandardError
     @deadline = nil
@@ -225,30 +201,25 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   def request(req, body = nil, &block)
     return super if !started?
 
-    begin
-      @deadline ||= new_deadline
-      apply_deadline
+    @deadline ||= new_deadline
+    apply_deadline
 
-      super(req, body) do |response|
-        response.extend(BoundedBody)
-        response.max_body_bytes = max_body_bytes
-        block&.call(response)
-      end
-    ensure
-      @deadline = nil
+    super(req, body) do |response|
+      response.extend(BoundedBody)
+      response.max_body_bytes = max_body_bytes
+      block&.call(response)
     end
+  ensure
+    @deadline = nil
   end
 
   private
-
-  def limit(name, value) = FinalDestination.limit(name, value)
 
   def new_deadline
     Process.clock_gettime(Process::CLOCK_MONOTONIC) + total_timeout
   end
 
   def apply_deadline
-    @socket.extend(DeadlineBufferedIO)
     @socket.deadline = @deadline
     @socket.idle_read_timeout = read_timeout
     @socket.idle_write_timeout = write_timeout

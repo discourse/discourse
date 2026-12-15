@@ -567,17 +567,14 @@ describe FinalDestination::HTTP do
     end
 
     it "checks a reused connection for EOF without blocking" do
-      stalled = Object.new
-      def stalled.read_nonblock(*, exception:) = :wait_readable
-      def stalled.eof? = sleep(10)
-      io = Net::BufferedIO.new(stalled).extend(described_class::DeadlineBufferedIO)
+      reader, writer = IO.pipe
+      io = Net::BufferedIO.new(reader).extend(described_class::DeadlineBufferedIO)
+      io.deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
 
       expect(elapsed { expect(io.eof?).to eq(false) }).to be < 1
 
-      reader, writer = IO.pipe
       writer.write("ok")
       writer.close
-      io = Net::BufferedIO.new(reader).extend(described_class::DeadlineBufferedIO)
 
       expect(io.eof?).to eq(false)
       expect(io.read(2)).to eq("ok")
