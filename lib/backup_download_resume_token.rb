@@ -16,6 +16,8 @@ class BackupDownloadResumeToken
   end
 
   def self.compare(user_id, backup_filename, token)
+    return false if token.blank?
+
     token == Discourse.redis.get(key(user_id, backup_filename))
   end
 end

@@ -7,6 +7,17 @@ RSpec.describe BackupDownloadResumeToken do
   let(:token) { "secret-token" }
 
   describe ".set and .compare" do
+    it "rejects a missing token when no resume grant exists" do
+      Discourse.redis.del(described_class.key(user_id, backup_filename))
+
+      expect(described_class.compare(user_id, backup_filename, nil)).to eq(false)
+    end
+
+    it "rejects blank resume tokens" do
+      expect(described_class.compare(user_id, backup_filename, "")).to eq(false)
+      expect(described_class.compare(user_id, backup_filename, " ")).to eq(false)
+    end
+
     it "stores a token for the same user and backup" do
       described_class.set(user_id, backup_filename, token, ttl: 1.hour)
 

@@ -115,9 +115,9 @@ class Admin::BackupsController < Admin::AdminController
     token = params.fetch(:token)
     backup_id = params.fetch(:id)
 
-    email_token_valid = EmailBackupToken.compare(current_user.id, token)
+    email_token_valid = token.present? && EmailBackupToken.compare(current_user.id, token)
     resume_token_valid =
-      !email_token_valid && valid_backup_resume_range? &&
+      token.present? && !email_token_valid && valid_backup_resume_range? &&
         BackupDownloadResumeToken.compare(current_user.id, backup_id, token)
 
     if !email_token_valid && !resume_token_valid

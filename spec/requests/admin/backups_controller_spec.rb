@@ -217,6 +217,35 @@ RSpec.describe Admin::BackupsController do
         expect(response.headers["Content-Disposition"]).to match(/attachment; filename/)
       end
 
+      it "rejects null and blank tokens when no emailed token exists" do
+        EmailBackupToken.del(admin.id)
+        create_backup_files(backup_filename)
+
+        [nil, "", " "].each do |token|
+          get "/admin/backups/#{backup_filename}.json", params: { token: token }, as: :json
+
+          expect(response.status).to eq(422)
+        end
+      end
+
+      it "rejects a null token when no backup resume grant exists" do
+        EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        Discourse.redis.del(BackupDownloadResumeToken.key(admin.id, backup_filename))
+
+        get "/admin/backups/#{backup_filename}.json",
+            params: {
+              token: nil,
+            },
+            headers: {
+              "Range" => "bytes=5-",
+            },
+            as: :json
+
+        expect(response.status).to eq(422)
+      end
+
       it "rejects a malformed Range header when using a resume grant" do
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename)
