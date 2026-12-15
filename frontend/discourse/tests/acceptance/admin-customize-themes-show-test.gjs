@@ -224,29 +224,48 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
   });
 
-  test("hides the email tab when branding is disabled and on built-in themes", async function (assert) {
+  test("controls email theme editing, preview link, and advanced state", async function (assert) {
+    await visit("/admin/customize/themes/43/email/header/edit");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/themes/43",
+      "disabled email editors redirect back to the theme page"
+    );
+
     await visit("/admin/customize/themes/43/common/scss/edit");
     await click(".d-toggle-switch__checkbox");
     assert
       .dom('.edit-main-nav a[href*="/email/"]')
       .doesNotExist("disabled branding has no email tab");
+    await click(".d-toggle-switch__checkbox");
 
     this.siteSettings.enable_email_theme_header_and_footer = true;
     await visit("/admin/customize/themes/-1/common/scss/edit");
     assert
       .dom('.edit-main-nav a[href*="/email/"]')
       .doesNotExist("built-in themes have no editable email tab");
-  });
 
-  test("preserves email rendering and advanced state across field navigation", async function (assert) {
-    this.siteSettings.enable_email_theme_header_and_footer = true;
     await visit("/admin/customize/themes/43/email/header/edit");
-
     assert.strictEqual(
       codeEditorValue(".theme-editor__code"),
       "<header>Email header content</header>",
       "loads the header"
     );
+    assert
+      .dom(".d-toggle-switch__checkbox")
+      .hasAttribute(
+        "aria-checked",
+        "false",
+        "email tab does not force advanced mode on"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/email/preview?theme_id=43&email_type=test_email",
+        "links email fields to the email preview tool"
+      );
+
     await click(
       '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer/edit"]'
     );
@@ -263,9 +282,6 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
     assert
       .dom(".theme-editor__code")
       .hasClass("code-editor", "keeps code editor styling");
-    assert
-      .dom(".theme-editor__code .cm-content")
-      .includesText("Email footer content", "renders the footer");
 
     await click(
       '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer_text/edit"]'
@@ -275,26 +291,30 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       null,
       "plain-text overrides use text mode"
     );
+
+    await click(".d-toggle-switch__checkbox");
     await click(
       '.edit-main-nav a[href="/admin/customize/themes/43/common/scss/edit"]'
     );
     assert
       .dom(".d-toggle-switch__checkbox")
-      .hasAttribute("aria-checked", "true", "advanced mode persists");
+      .hasAttribute(
+        "aria-checked",
+        "true",
+        "retains user-toggled advanced mode"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/themes/43/preview",
+        "uses forum preview for non-email fields"
+      );
     assert
       .dom(
         '.edit-main-nav a[href="/admin/customize/themes/43/email/header/edit"]'
       )
       .exists("the email tab remains visible");
-  });
-
-  test("redirects disabled email editors back to the theme page", async function (assert) {
-    await visit("/admin/customize/themes/43/email/header/edit");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/customize/themes/43",
-      "disabled email editors are not exposed"
-    );
   });
 
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {

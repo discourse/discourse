@@ -822,7 +822,7 @@ RSpec.describe Email::MessageBuilder do
             },
           )
 
-        expect(builder.body).to include(bad_title)
+        expect(builder.body).to include(bad_title, bad_user_name)
         expect(builder.html_body_source).to eq(<<~EMAIL)
           &amp;lt;a href=&amp;quot;https://link.com&amp;quot;&amp;gt;link&amp;lt;/a&amp;gt; invited you to a discussion
 

@@ -137,7 +137,8 @@
 
 .email-preview {
   &__subject,
-  &__template-notice {
+  &__template-notice,
+  &__missing-translations {
     margin: 1em 0.5em;
   }
 

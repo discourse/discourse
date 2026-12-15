@@ -88,7 +88,8 @@ RSpec.describe GroupSmtpMailer do
     theme.save!
     SiteSetting.default_theme_id = theme.id
 
-    PostCreator.create(user, topic_id: receiver.incoming_email.topic.id, raw: raw)
+    mail = GroupSmtpMailer.send_mail(group, recipient.email, Fabricate(:post))
+    Email::Sender.new(mail, :group_smtp, recipient).send
 
     expect(ActionMailer::Base.deliveries.size).to eq(1)
     sent_mail = ActionMailer::Base.deliveries.last

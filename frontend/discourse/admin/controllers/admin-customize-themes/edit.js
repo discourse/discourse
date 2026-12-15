@@ -11,12 +11,16 @@ export default class AdminCustomizeThemesEditController extends Controller {
   currentTarget = 0;
   maximized = false;
 
-  showAdvanced = false;
   editRouteName = "adminCustomizeThemes.edit";
   showRouteName = "adminCustomizeThemes.show";
 
-  @computed("model.id")
+  @computed("model.id", "currentTargetName")
   get previewUrl() {
+    if (this.currentTargetName === "email") {
+      return getURL(
+        `/admin/email/preview?theme_id=${this.model?.id}&email_type=test_email`
+      );
+    }
     return getURL(`/admin/themes/${this.model?.id}/preview`);
   }
 
@@ -41,14 +45,6 @@ export default class AdminCustomizeThemesEditController extends Controller {
   setTargetName(name) {
     const target = this.get("model.targets").find((t) => t.name === name);
     this.set("currentTarget", target && target.id);
-    if (name === "email") {
-      this.set("showAdvanced", true);
-    }
-  }
-
-  @action
-  setShowAdvanced(showAdvanced) {
-    this.set("showAdvanced", showAdvanced);
   }
 
   @action

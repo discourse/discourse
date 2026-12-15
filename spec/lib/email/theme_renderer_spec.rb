@@ -42,16 +42,28 @@ RSpec.describe Email::ThemeRenderer do
     expect(renderer.text("Body")).to eq(
       "Société ACME\n\nBody\n\nTous droits réservés [Unsubscribe](#{unsubscribe_url}) %{unknown}",
     )
+    expect(renderer.missing_translations.uniq).to eq(["unknown"])
+
+    next_recipient = described_class.new(locale: :fr, unsubscribe_url: "https://example.com/other")
+    expect(next_recipient.html_footer).to include("https://example.com/other")
+    expect(next_recipient.text("Body")).not_to include(unsubscribe_url)
   end
 
-  it "omits theme fragments by default" do
+  it "omits theme fragments by default and without a default theme" do
     expect(SiteSetting.enable_email_theme_header_and_footer).to eq(false)
-    renderer = described_class.new
+    disabled_renderer = described_class.new
 
-    expect(renderer.html_header).to eq("")
-    expect(renderer.html_footer).to eq("")
-    expect(renderer.html("<main>Body</main>")).to eq("<main>Body</main>")
-    expect(renderer.text("Body")).to eq("Body")
+    expect(disabled_renderer.html_header).to eq("")
+    expect(disabled_renderer.html_footer).to eq("")
+    expect(disabled_renderer.html("<main>Body</main>")).to eq("<main>Body</main>")
+    expect(disabled_renderer.text("Body")).to eq("Body")
+
+    SiteSetting.enable_email_theme_header_and_footer = true
+    SiteSetting.default_theme_id = -1
+    no_theme_renderer = described_class.new
+
+    expect(no_theme_renderer.html("<main>Body</main>")).to eq("<main>Body</main>")
+    expect(no_theme_renderer.text("Body")).to eq("Body")
   end
 
   it "uses the preferences URL when an unsubscribe URL is unavailable" do
@@ -59,15 +71,6 @@ RSpec.describe Email::ThemeRenderer do
     text = described_class.new.text("Body")
 
     expect(text).to include("[Unsubscribe](#{Discourse.base_url}/my/preferences)")
-  end
-
-  it "returns the content unchanged without a default theme" do
-    SiteSetting.enable_email_theme_header_and_footer = true
-    SiteSetting.default_theme_id = -1
-    renderer = described_class.new
-
-    expect(renderer.html("<main>Body</main>")).to eq("<main>Body</main>")
-    expect(renderer.text("Body")).to eq("Body")
   end
 
   it "preserves semantic containers and relative links in derived text" do
@@ -127,17 +130,30 @@ RSpec.describe Email::ThemeRenderer do
     expect(text).not_to include("[Unsubscribe]")
   end
 
-  it "previews a non-default theme without enabling live branding" do
+  it "previews a non-default theme without enabling live branding and ignores components" do
     other_theme = Fabricate(:theme)
     other_theme.set_field(target: :email, name: "header", value: "<header>Draft branding</header>")
     other_theme.save!
 
-    renderer = described_class.new(theme_id: other_theme.id, preview_theme: true)
+    renderer = described_class.new(preview_theme_id: other_theme.id)
 
     expect(renderer.html_header).to eq("<header>Draft branding</header>")
     expect(renderer.text("Body")).to eq("Draft branding\n\nBody")
     expect(described_class.new.html_header).to eq("")
     expect(SiteSetting.default_theme_id).to eq(theme.id)
     expect(SiteSetting.enable_email_theme_header_and_footer).to eq(false)
+
+    component_footer = "Powered by ACME"
+    component = Fabricate(:theme, component: true)
+    component.set_field(target: :email, name: "footer", value: "<div>#{component_footer}</div>")
+    component.save!
+    theme.add_relative_theme!(:child, component)
+    SiteSetting.enable_email_theme_header_and_footer = true
+
+    default_renderer = described_class.new
+    expect(default_renderer.html_footer).to include("All rights reserved")
+    expect(default_renderer.html_footer).not_to include(component_footer)
+    expect(default_renderer.text("Body")).not_to include(component_footer)
+    expect(described_class.new(preview_theme_id: component.id).html_footer).to eq("")
   end
 end

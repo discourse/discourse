@@ -21,7 +21,7 @@ export default class EmailStylesEditor extends Component {
   }
 
   get defaultTheme() {
-    return this.site.user_themes.find((theme) => theme.default);
+    return this.site.user_themes?.find((theme) => theme.default);
   }
 
   get showThemeEmailFields() {

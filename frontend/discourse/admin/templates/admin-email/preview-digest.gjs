@@ -74,7 +74,9 @@ export default <template>
             @id="email-preview-theme-selector"
             @onChange={{@controller.updateTheme}}
             @options={{hash
+              clearable=true
               filterable=true
+              headerAriaLabel=(i18n "admin.email.preview_theme")
               none="admin.email.preview_default_theme"
             }}
             @value={{@controller.themeId}}
@@ -124,6 +126,11 @@ export default <template>
             {{i18n "admin.email.template_preview_notice"}}
           </div>
         {{/if}}
+        {{#if @controller.missingTranslationsWarning}}
+          <div class="email-preview__missing-translations alert alert-warning">
+            {{@controller.missingTranslationsWarning}}
+          </div>
+        {{/if}}
 
         {{#if @controller.model.subject}}
           <p class="email-preview__subject">
@@ -132,7 +139,7 @@ export default <template>
           </p>
         {{/if}}
 
-        {{#if @controller.showSendEmailForm}}
+        {{#unless @controller.htmlEmpty}}
           <div class="controls">
             <div class="inline-form">
               {{#if @controller.sendingEmail}}
@@ -157,7 +164,7 @@ export default <template>
               {{/if}}
             </div>
           </div>
-        {{/if}}
+        {{/unless}}
 
         <div class="preview-output">
           {{#if @controller.showHtml}}

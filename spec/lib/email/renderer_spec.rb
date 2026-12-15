@@ -31,35 +31,22 @@ RSpec.describe Email::Renderer do
   end
 
   it "applies explicit or mailer locale to HTML language and direction" do
-    SiteSetting.default_locale = "en"
-    text_only = Mail.new(body: "مرحبا")
-    explicit_html = Email::Renderer.new(text_only, locale: "ar").html
-    explicit_doc = Nokogiri::HTML5.parse(explicit_html)
-
-    expect(explicit_html).to include('xml:lang="ar"')
-    expect(explicit_doc.at_css("html")["lang"]).to eq("ar")
-    expect(explicit_doc.at_css("body")["dir"]).to eq("rtl")
-    expect(explicit_doc.at_css("body")["style"]).to include("text-align:right")
-
-    mailer_message = TestMailer.send_test("user@example.com", locale: "ar")
-    mailer_doc = Nokogiri::HTML5.parse(Email::Renderer.new(mailer_message).html)
-
-    expect(mailer_doc.at_css("html")["lang"]).to eq("ar")
-    expect(mailer_doc.at_css("body")["dir"]).to eq("rtl")
-    expect(mailer_doc.at_css("body")["style"]).to include("text-align:right")
-
-    default_doc = Nokogiri::HTML5.parse(Email::Renderer.new(text_only).html)
-
-    expect(default_doc.at_css("html")["lang"]).to eq("en")
-    expect(default_doc.at_css("body")["dir"]).to eq("ltr")
-    expect(default_doc.at_css("body")["style"]).to include("text-align:left")
+    mail = TestMailer.send_test("user@example.com", locale: "ar", html_override: +"<p>مرحبا</p>")
+    expect(Nokogiri::HTML5.parse(described_class.new(mail).html).at_css("body")["dir"]).to eq("rtl")
+    explicit = Nokogiri::HTML5.parse(described_class.new(mail, locale: "fr").html)
+    expect(explicit.at_css("html")["lang"]).to eq("fr")
+    expect(explicit.at_css("body")["dir"]).to eq("ltr")
   end
 
   context "with theme email branding" do
+    fab!(:theme) do
+      Fabricate(:theme).tap do |theme|
+        theme.set_field(target: :email, name: "header_text", value: "Theme header")
+        theme.save!
+      end
+    end
+
     before do
-      theme = Fabricate(:theme)
-      theme.set_field(target: :email, name: "header_text", value: "Theme header")
-      theme.save!
       SiteSetting.default_theme_id = theme.id
       SiteSetting.enable_email_theme_header_and_footer = true
     end

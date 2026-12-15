@@ -6,11 +6,20 @@ module Email
   class ThemeRenderer
     PLACEHOLDER_PATTERN = /%\{([a-zA-Z0-9_.-]+)\}/
 
-    def initialize(unsubscribe_url: nil, locale: I18n.locale, theme_id: nil, preview_theme: false)
+    attr_reader :locale, :missing_translations
+
+    def self.branding_themes
+      Theme.not_system.not_components.where(enabled: true).includes(:remote_theme)
+    end
+
+    def initialize(unsubscribe_url: nil, locale: I18n.locale, preview_theme_id: nil)
       @unsubscribe_url = unsubscribe_url.presence || "#{Discourse.base_url}/my/preferences"
       @locale = locale
-      @theme_id = theme_id
-      @preview_theme = preview_theme
+      @translation_locale = locale || I18n.locale
+      @theme_id =
+        preview_theme_id ||
+          (SiteSetting.default_theme_id if SiteSetting.enable_email_theme_header_and_footer)
+      @missing_translations = []
     end
 
     def html_header
@@ -35,27 +44,45 @@ module Email
 
     private
 
-    def enabled?
-      SiteSetting.enable_email_theme_header_and_footer || (@preview_theme && @theme_id.present?)
+    def fragment(name, escape: true)
+      return "" unless @theme_id&.positive?
+
+      @fields, @translations = branding unless @fields
+      @fields[name]
+        .to_s
+        .gsub(PLACEHOLDER_PATTERN) do |placeholder|
+          key = Regexp.last_match(1)
+          replacement = key == "unsubscribe_url" ? @unsubscribe_url : @translations[key]
+          if replacement.nil?
+            @missing_translations << key
+            next placeholder
+          end
+
+          escape ? ERB::Util.html_escape(replacement.to_s) : replacement.to_s
+        end
     end
 
-    def fragment(name, escape: true)
-      return "" if !enabled? || theme.blank?
+    # Cache only theme data. Unsubscribe URLs belong to a single recipient.
+    def branding
+      Theme.get_set_cache("email_branding:#{@theme_id}:#{@translation_locale}") do
+        theme = self.class.branding_themes.find_by(id: @theme_id)
+        next {}, {} unless theme&.supported?
 
-      @fields ||=
-        ThemeField
-          .where(theme_id: theme.id, target_id: Theme.targets[:email])
-          .pluck(:name, :value)
-          .to_h
-      value = @fields[name].to_s
-      return "" if value.blank?
+        fields =
+          theme.theme_fields.where(target_id: Theme.targets[:email]).pluck(:name, :value).to_h
+        keys =
+          fields.values.flat_map { |value| value.scan(PLACEHOLDER_PATTERN).flatten } -
+            ["unsubscribe_url"]
+        next fields, {} if keys.empty?
 
-      value.gsub(PLACEHOLDER_PATTERN) do
-        key = Regexp.last_match(1)
-        replacement = key == "unsubscribe_url" ? @unsubscribe_url : translations[key]
-        next Regexp.last_match(0) if replacement.nil?
-
-        escape ? ERB::Util.html_escape(replacement.to_s) : replacement.to_s
+        translations =
+          I18n.with_locale(@translation_locale) do
+            theme
+              .translations
+              .to_h { |translation| [translation.key, translation.value] }
+              .slice(*keys)
+          end
+        [fields, translations]
       end
     end
 
@@ -80,21 +107,6 @@ module Email
           attribute.remove
         end
       HtmlToMarkdown.new(document.to_html).to_markdown
-    end
-
-    def theme
-      return @theme if defined?(@theme)
-
-      @theme = @theme_id.present? ? Theme.find_by(id: @theme_id) : Theme.find_default
-      @theme = nil if @theme&.component || (@theme && (!@theme.enabled? || !@theme.supported?))
-      @theme
-    end
-
-    def translations
-      @translations ||=
-        I18n.with_locale(@locale) do
-          theme.translations.to_h { |translation| [translation.key, translation.value] }
-        end
     end
   end
 end

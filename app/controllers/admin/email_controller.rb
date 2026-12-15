@@ -14,34 +14,19 @@ class Admin::EmailController < Admin::AdminController
 
   def test
     recipient = test_email_recipient!(:email_address)
-    RateLimiter.new(
-      current_user,
-      "admin-email-test-send",
-      10,
-      1.minute,
-      apply_limit_to_staff: true,
-    ).performed!
+    rate_limit_test_send!("admin-email-test-send")
     begin
       message = TestMailer.send_test(recipient)
       Email::Sender.new(message, :test_message).send
 
       render json: { sent_test_email_message: I18n.t("admin.email.sent_test") }
     rescue => e
-      render json: { errors: [e.message] }, status: :unprocessable_entity
+      render_json_error(e.message)
     end
   end
 
   def preview
-    preview = email_preview
-    if preview.empty?
-      render json: { subject: nil, html_content: "", text_content: "" }
-    else
-      render json: {
-               subject: preview.message.subject,
-               html_content: preview.renderer.html,
-               text_content: preview.renderer.text,
-             }
-    end
+    render json: email_preview.render
   end
 
   def preview_redirect
@@ -70,28 +55,9 @@ class Admin::EmailController < Admin::AdminController
   def send_preview
     recipient = test_email_recipient!(:email)
     preview = email_preview
-    if SiteSetting.disable_emails == "yes" ||
-         (SiteSetting.disable_emails == "non-staff" && !User.find_by_email(recipient)&.staff?)
-      render json: {
-               errors: [I18n.t("email_settings.preview_sends_disabled")],
-             },
-             status: :unprocessable_entity
-      return
-    end
-    RateLimiter.new(
-      current_user,
-      "admin-email-preview-send",
-      10,
-      1.minute,
-      apply_limit_to_staff: true,
-    ).performed!
-    if preview.empty?
-      render json: {
-               errors: [I18n.t("email_settings.preview_empty")],
-             },
-             status: :unprocessable_entity
-      return
-    end
+    rate_limit_test_send!("admin-email-preview-send")
+    return render_json_error(I18n.t("email_settings.preview_empty")) if preview.empty?
+
     begin
       delivery = preview.deliver_to(recipient)
       if delivery.is_a?(EmailLog)
@@ -100,7 +66,7 @@ class Admin::EmailController < Admin::AdminController
         render_json_error(delivery&.reason || I18n.t("email_settings.preview_sends_disabled"))
       end
     rescue => error
-      render json: { errors: [error.message] }, status: :unprocessable_entity
+      render_json_error(error.message)
     end
   end
 
@@ -143,6 +109,10 @@ class Admin::EmailController < Admin::AdminController
 
   private
 
+  def rate_limit_test_send!(key)
+    RateLimiter.new(current_user, key, 10, 1.minute, apply_limit_to_staff: true).performed!
+  end
+
   def test_email_recipient!(parameter)
     recipient = params.require(parameter)
     raise Discourse::InvalidParameters unless recipient.is_a?(String)
@@ -160,9 +130,15 @@ class Admin::EmailController < Admin::AdminController
   end
 
   def email_preview
-    params.require(:username)
-    user = User.find_by_username(params[:username])
-    raise Discourse::InvalidParameters.new(:username) if !user
+    %i[username email_type locale theme_id last_seen_at].each do |key|
+      value = params[key]
+      next if value.nil? || value.is_a?(String) || (key == :theme_id && value.is_a?(Integer))
+      raise Discourse::InvalidParameters.new(key)
+    end
+    user = User.find_by_username(params.require(:username))
+    unless user
+      raise Discourse::InvalidParameters.new(I18n.t("email_settings.invalid_preview_user"))
+    end
 
     Email::Preview.new(
       user:,

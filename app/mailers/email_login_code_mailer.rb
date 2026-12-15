@@ -18,8 +18,7 @@ class EmailLoginCodeMailer < ActionMailer::Base
     purpose: nil,
     user: nil,
     locale: nil,
-    theme_id: nil,
-    preview_theme: false
+    preview_theme_id: nil
   )
     resolved_purpose =
       if purpose
@@ -36,8 +35,7 @@ class EmailLoginCodeMailer < ActionMailer::Base
       code: code,
       minutes: EmailLoginCode::VALID_FOR.in_minutes.to_i,
       locale: resolved_locale || I18n.locale,
-      theme_id:,
-      preview_theme:,
+      preview_theme_id:,
     }
     opts[:recipient_user] = user if user
 

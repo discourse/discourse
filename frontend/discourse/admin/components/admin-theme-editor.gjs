@@ -94,16 +94,18 @@ export default class AdminThemeEditor extends Component {
       : null;
   }
 
-  @computed("showAdvanced")
-  get advancedModeEnabled() {
-    return this.showAdvanced;
-  }
-
   @computed("currentTargetName", "fieldName")
   get navigationFieldName() {
     return this.currentTargetName === "email" ? "scss" : this.fieldName;
   }
 
+  @computed(
+    "showAdvanced",
+    "siteSettings.enable_email_theme_header_and_footer",
+    "theme.component",
+    "theme.id",
+    "theme.targets"
+  )
   get visibleTargets() {
     return this.theme.targets.filter((target) => {
       if (target.name === "email") {
@@ -116,7 +118,7 @@ export default class AdminThemeEditor extends Component {
       if (target.edited) {
         return true;
       }
-      if (!this.advancedModeEnabled && ADVANCED_TARGETS.includes(target.name)) {
+      if (!this.showAdvanced && ADVANCED_TARGETS.includes(target.name)) {
         return false;
       }
       return true;
@@ -126,7 +128,7 @@ export default class AdminThemeEditor extends Component {
   @computed("currentTargetName", "showAdvanced", "theme.fields")
   get visibleFields() {
     let fields = this.theme.fields[this.currentTargetName];
-    if (!this.advancedModeEnabled) {
+    if (!this.showAdvanced && this.currentTargetName !== "email") {
       fields = fields.filter(
         (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
       );
@@ -201,8 +203,7 @@ export default class AdminThemeEditor extends Component {
 
   @action
   toggleShowAdvanced() {
-    this.showAdvanced = !this.advancedModeEnabled;
-    this.onShowAdvancedChange(this.showAdvanced);
+    this.showAdvanced = !this.showAdvanced;
 
     if (
       !this.visibleTargets.some(
@@ -246,7 +247,7 @@ export default class AdminThemeEditor extends Component {
         <div class="editor-information__admin-actions">
           <DToggleSwitch
             @label="admin.customize.theme.show_advanced"
-            @state={{this.advancedModeEnabled}}
+            @state={{this.showAdvanced}}
             {{on "click" this.toggleShowAdvanced}}
           />
 
@@ -279,11 +280,7 @@ export default class AdminThemeEditor extends Component {
                 >
                   {{#if target.error}}{{dIcon "triangle-exclamation"}}{{/if}}
                   {{#if target.icon}}{{dIcon target.icon}}{{/if}}
-                  {{#if target.translatedName}}
-                    {{target.translatedName}}
-                  {{else}}
-                    {{i18n (concat "admin.customize.theme." target.name)}}
-                  {{/if}}
+                  {{i18n (concat "admin.customize.theme." target.name)}}
                 </LinkTo>
               </li>
             {{/each}}

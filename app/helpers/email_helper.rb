@@ -3,9 +3,6 @@
 require "erb"
 
 module EmailHelper
-  EMAIL_TEMPLATE_PLACEHOLDERS =
-    /%\{(?:email_content|theme_email_header|theme_email_footer|email_preview|html_lang|dark_mode_meta_tags|dark_mode_styles)\}/
-
   def mailing_list_topic(topic, post_count)
     render(
       partial: partial_for("mailing_list_post"),
@@ -39,28 +36,19 @@ module EmailHelper
       email_content = "#{theme_email_header}#{email_content}#{theme_email_footer}".html_safe
     end
 
-    email_content_replaced = false
+    slots = {
+      "%{email_content}" => email_content,
+      "%{theme_email_header}" => theme_email_header,
+      "%{theme_email_footer}" => theme_email_footer,
+      "%{email_preview}" => email_preview,
+      "%{html_lang}" => html_lang,
+      "%{dark_mode_meta_tags}" => dark_mode_meta_tags,
+      "%{dark_mode_styles}" => dark_mode_styles,
+    }
+    # Expand the body only once, without interpreting placeholders in inserted content.
     template
-      .gsub(EMAIL_TEMPLATE_PLACEHOLDERS) do |placeholder|
-        case placeholder
-        when "%{email_content}"
-          next placeholder if email_content_replaced
-
-          email_content_replaced = true
-          email_content
-        when "%{theme_email_header}"
-          theme_email_header
-        when "%{theme_email_footer}"
-          theme_email_footer
-        when "%{email_preview}"
-          email_preview
-        when "%{html_lang}"
-          html_lang
-        when "%{dark_mode_meta_tags}"
-          dark_mode_meta_tags
-        when "%{dark_mode_styles}"
-          dark_mode_styles
-        end
+      .gsub(/%\{\w+\}/) do |slot|
+        slot == "%{email_content}" ? slots.delete(slot) { slot } : slots.fetch(slot, slot)
       end
       .html_safe
   end

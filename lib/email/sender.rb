@@ -275,6 +275,7 @@ module Email
         style.inline_secure_images(@message.attachments, @message_attachments_index)
       end
 
+      # Terminate the last MIME line before the multipart boundary.
       @message.html_part.body = "#{style}\n"
 
       email_log.message_id = @message.message_id

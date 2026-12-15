@@ -10,8 +10,11 @@ module Email
       # HTML built outside the email layout has no theme branding, so the text part gets none either.
       @html_uses_layout = @message.html_part.nil? || @theme_renderer.present?
       @opts = opts || {}
-      @locale =
-        @opts[:locale].presence || built_message.instance_variable_get(:@discourse_email_locale)
+      @locale = @opts[:locale].presence || @theme_renderer&.locale
+    end
+
+    def missing_translations
+      @theme_renderer&.missing_translations&.uniq
     end
 
     def text
@@ -61,8 +64,6 @@ module Email
         Email::ThemeRenderer.new(
           unsubscribe_url: unsubscribe_url,
           locale: @opts[:locale] || I18n.locale,
-          theme_id: @opts[:theme_id],
-          preview_theme: @opts[:preview_theme],
         )
     end
 

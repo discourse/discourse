@@ -1581,6 +1581,10 @@ en:
     host_resolve_failed: "The provided host could not be resolved."
     preview_sends_disabled: "Preview emails cannot be sent while email delivery is disabled for the recipient."
     preview_empty: "There is no email content to send."
+    invalid_preview_locale: "That language is unavailable. Choose another language and refresh the preview."
+    invalid_preview_type: "That message is unavailable. Choose another message type and refresh the preview."
+    invalid_preview_theme: "That theme is unavailable. Choose another branding theme and refresh the preview."
+    invalid_preview_user: "That user is unavailable. Choose another user and refresh the preview."
     test_email_restricted: "Test emails can only be sent to an email address associated with your account."
   webauthn:
     validation:

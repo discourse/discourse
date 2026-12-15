@@ -92,7 +92,7 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
       .isDisabled("the reset field matches its default again");
   });
 
-  test("links the HTML template to the default theme email fields", async function (assert) {
+  test("links the HTML template to custom default theme email fields when enabled", async function (assert) {
     const styles = EmailStyle.create({
       html: "%{theme_email_header}%{email_content}%{theme_email_footer}",
       default_html:
@@ -124,16 +124,9 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
         "/admin/customize/themes/42",
         "links to the theme page for local and Git editing guidance"
       );
-  });
 
-  test("hides theme authoring when disabled or using a built-in default", async function (assert) {
     this.siteSettings.enable_email_theme_header_and_footer = false;
-    const styles = EmailStyle.create({ html: "%{email_content}" });
-    await render(
-      <template>
-        <EmailStylesEditor @fieldName="html" @styles={{styles}} />
-      </template>
-    );
+    await settled();
     assert
       .dom(".email-styles-editor__theme-fields")
       .doesNotExist("branding controls are hidden when disabled");

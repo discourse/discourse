@@ -37,7 +37,7 @@ export default class AdminCustomizeThemesEditRoute extends Route {
     if (
       wrapper.target === "email" &&
       (!this.siteSettings.enable_email_theme_header_and_footer ||
-        wrapper.model.id < 0 ||
+        wrapper.model.id <= 0 ||
         wrapper.model.component)
     ) {
       this.router.replaceWith("adminCustomizeThemes.show", wrapper.model.id);

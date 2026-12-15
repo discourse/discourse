@@ -9372,7 +9372,6 @@ en:
           show_advanced: "Show advanced"
           maximize_editor: "Maximize editor"
           minimize_editor: "Minimize editor"
-          email_theme_fields_disabled: "Theme email headers and footers are disabled for this site. Configured content will not be included in outgoing emails."
           is_default: "Theme is enabled by default"
           user_selectable: "Theme can be selected by users"
           user_selectable_badge_label: "User selectable"
@@ -9713,9 +9712,7 @@ en:
           instructions: "Customize the template in which all html emails are rendered, and style using CSS."
           theme_fields_git_guidance: "For a theme installed from Git, edit email/header.html and email/footer.html in its repository. Optional email/header.txt and email/footer.txt files override the plain-text versions."
           theme_fields_description: "The email header and footer are supplied by the site's default theme and inserted using placeholders in this HTML template."
-          theme_fields_disabled: "Theme email headers and footers are currently disabled and will not be inserted into outgoing emails."
           theme_fields_edit: "Edit the email header and footer in %{themeName}"
-          theme_fields_view: "View the email header and footer in %{themeName}"
 
       email:
         title: "Emails"
@@ -9769,6 +9766,9 @@ en:
         preview_theme: "Branding theme"
         preview_default_theme: "Site default"
         preview_stale: "The selections have changed. Refresh the preview before sending."
+        preview_missing_translations:
+          one: "Missing theme translation key: %{keys}"
+          other: "Missing theme translation keys: %{keys}"
         preview_locale: "Preview language"
         template_preview_notice: "Template previews leave substitution tokens unresolved. Links, dynamic content, and specialized HTML may differ from sent messages."
         preview_subject: "Subject"

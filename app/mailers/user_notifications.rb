@@ -10,25 +10,11 @@ class UserNotifications < ActionMailer::Base
   include Email::BuildEmailHelper
 
   def signup(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.signup",
-      user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
-    )
+    build_user_email_token_by_template("user_notifications.signup", user, opts)
   end
 
   def activation_reminder(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.activation_reminder",
-      user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
-    )
+    build_user_email_token_by_template("user_notifications.activation_reminder", user, opts)
   end
 
   def signup_after_approval(user, opts = {})
@@ -137,19 +123,11 @@ class UserNotifications < ActionMailer::Base
   end
 
   def confirm_old_email(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email", user, opts)
   end
 
   def confirm_old_email_add(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email_add",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email_add", user, opts)
   end
 
   def confirm_new_email(user, opts = {})
@@ -162,10 +140,7 @@ class UserNotifications < ActionMailer::Base
         end
       ),
       user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
+      opts,
     )
   end
 
@@ -173,44 +148,20 @@ class UserNotifications < ActionMailer::Base
     build_user_email_token_by_template(
       user.has_password? ? "user_notifications.forgot_password" : "user_notifications.set_password",
       user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
+      opts,
     )
   end
 
   def email_login(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.email_login",
-      user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
-    )
+    build_user_email_token_by_template("user_notifications.email_login", user, opts)
   end
 
   def admin_login(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.admin_login",
-      user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
-    )
+    build_user_email_token_by_template("user_notifications.admin_login", user, opts)
   end
 
   def account_created(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.account_created",
-      user,
-      opts[:email_token],
-      locale: opts[:locale],
-      theme_id: opts[:theme_id],
-      preview_theme: opts[:preview_theme],
-    )
+    build_user_email_token_by_template("user_notifications.account_created", user, opts)
   end
 
   def account_deleted(email, reviewable, community_rule: nil)
@@ -466,8 +417,7 @@ class UserNotifications < ActionMailer::Base
           topic_ids: topics_for_digest.map(&:id),
           post_ids: topics_for_digest.filter_map { |topic| topic.first_post&.id },
           locale:,
-          theme_id: opts[:theme_id],
-          preview_theme: opts[:preview_theme],
+          preview_theme_id: opts[:preview_theme_id],
         }
 
         opts[:recipient_user] = user
@@ -1071,22 +1021,14 @@ class UserNotifications < ActionMailer::Base
 
   private
 
-  def build_user_email_token_by_template(
-    template,
-    user,
-    email_token,
-    locale: nil,
-    theme_id: nil,
-    preview_theme: false
-  )
+  def build_user_email_token_by_template(template, user, opts)
     build_email(
       user.email,
-      template: template,
-      locale: locale.presence || user_locale(user),
-      email_token: email_token,
+      template:,
+      locale: opts[:locale].presence || user_locale(user),
+      email_token: opts[:email_token],
       recipient_user: user,
-      theme_id:,
-      preview_theme:,
+      preview_theme_id: opts[:preview_theme_id],
     )
   end
 
