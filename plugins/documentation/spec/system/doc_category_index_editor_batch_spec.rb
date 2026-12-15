@@ -45,7 +45,6 @@ describe "Doc Category Index Editor | batch mode" do
   before do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = true
-    SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
 
     editor.visit_doc_index_tab(category)
