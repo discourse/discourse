@@ -174,13 +174,11 @@ export default class GroupSmtpEmailSettings extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control as |select|>
-                {{#each this.sslModes as |sslMode|}}
-                  <select.Option
-                    @value={{sslMode.value}}
-                  >{{sslMode.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @options={{this.sslModes}}
+                @valueField="value"
+                @variant="static"
+              />
             </form.Field>
           </row.Col>
           <row.Col @size={{6}}>

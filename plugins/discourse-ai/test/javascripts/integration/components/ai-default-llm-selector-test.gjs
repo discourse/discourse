@@ -1,8 +1,10 @@
-import { render, settled } from "@ember/test-helpers";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 import AiDefaultLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-default-llm-selector";
 
 module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
@@ -185,5 +187,56 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
       "1",
       "keeps the saved selection even when the follow-up refresh fails"
     );
+  });
+
+  test("holds and saves a model with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    value = "1";
+    const saved = [];
+    pretender.put("/admin/site_settings/ai_default_llm_model", (request) => {
+      saved.push(
+        new URLSearchParams(request.requestBody).get("ai_default_llm_model")
+      );
+      return response({});
+    });
+    const selector = ".ai-configure-default-llm__setting .d-select";
+
+    await render(<template><AiDefaultLlmSelector /></template>);
+
+    assert.dom("#ai-default-llm-title").hasText("Default language model");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAria("labelledby", "ai-default-llm-title");
+    assert.dSelect(selector).hasLabel("GPT-5");
+
+    await dSelect(selector).select("2");
+    await dSelect(selector).clear();
+
+    assert.deepEqual(saved, ["2", ""], "none is saved as an empty setting");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
+  });
+
+  test("doesn't claim there is no model while the setting loads", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const setting = Promise.withResolvers();
+    pretender.get("/admin/config/site_settings.json", () => setting.promise);
+    const selector = ".ai-configure-default-llm__setting .d-select";
+
+    const rendered = render(<template><AiDefaultLlmSelector /></template>);
+    await waitFor(selector);
+
+    assert.dSelect(selector).isDisabled();
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("select_placeholder"));
+
+    setting.resolve(response({ site_settings: [{ value: "" }] }));
+    await rendered;
+
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
   });
 });

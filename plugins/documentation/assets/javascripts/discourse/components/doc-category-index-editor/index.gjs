@@ -992,11 +992,9 @@ export default class DocCategoryIndexEditor extends Component {
           ]))
     );
     if (targets.length) {
-      const parent = section && this.#ancestors(section).at(-1);
       return {
         section,
-        label: section ? this.sectionLabel(section) : this.topLevelLabel,
-        parentLabel: parent && this.sectionPath(parent),
+        label: section ? this.sectionPath(section) : this.topLevelLabel,
         targets,
       };
     }

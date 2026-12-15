@@ -4,26 +4,41 @@ module PageObjects
   module Modals
     class Assign < PageObjects::Modals::Base
       def select_suggested_assignee(assignee)
-        assignee_chooser.select_row_by_value(assignee.username)
+        if new_controls?
+          new_assignee_chooser.select_value(assignee.username)
+        else
+          assignee_chooser.select_row_by_value(assignee.username)
+        end
       end
 
       def search_for_assignee(assignee)
         assignee = assignee.is_a?(Group) ? assignee.name : assignee.username
-        assignee_chooser.search(assignee)
-        assignee_chooser.select_row_by_value(assignee)
+        if new_controls?
+          new_assignee_chooser.search(assignee)
+          new_assignee_chooser.select_value(assignee)
+        else
+          assignee_chooser.search(assignee)
+          assignee_chooser.select_row_by_value(assignee)
+        end
       end
 
       def select_assignee_with_keyboard(assignee)
         assignee = assignee.is_a?(Group) ? assignee.name : assignee.username
-        input = find(".control-group input")
+        input = find(new_controls? ? "#assignee-chooser" : ".control-group input")
         input.fill_in(with: assignee)
-        find("li[data-value='#{assignee}'].is-highlighted")
+        find(
+          "li[data-value='#{assignee}'].is-highlighted, [role='option'][data-value='#{assignee}'].--active",
+        )
         input.send_keys(:enter)
       end
 
       def status=(status)
-        find("#assign-status").click
-        find("[data-value='#{status}']").click
+        if new_controls?
+          PageObjects::Components::UiKit::DSelect.at("#assign-status").select_value(status)
+        else
+          find("#assign-status").click
+          find("[data-value='#{status}']").click
+        end
       end
 
       def note=(note)
@@ -35,6 +50,14 @@ module PageObjects
       end
 
       private
+
+      def new_controls?
+        find("#assignee-chooser").matches_css?("[role='combobox']", wait: 0)
+      end
+
+      def new_assignee_chooser
+        PageObjects::Components::UiKit::DSelect.at("#assignee-chooser")
+      end
 
       def assignee_chooser
         @assignee_chooser ||= PageObjects::Components::SelectKit.new("#assignee-chooser")

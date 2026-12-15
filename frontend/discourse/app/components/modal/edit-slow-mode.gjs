@@ -11,6 +11,7 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DFutureDateInput from "discourse/ui-kit/d-future-date-input";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const SLOW_MODE_OPTIONS = [
@@ -62,6 +63,7 @@ const SLOW_MODE_OPTIONS = [
 
 export default class EditSlowMode extends Component {
   @service currentUser;
+  @service siteSettings;
 
   @tracked selectedSlowMode;
   @tracked hours;
@@ -201,15 +203,27 @@ export default class EditSlowMode extends Component {
           </label>
         </div>
         <div class="control-group">
-          <label class="slow-mode-label">
+          <label class="slow-mode-label" id="slow-mode-type-label">
             {{i18n "topic.slow_mode_update.select"}}
           </label>
-          <ComboBox
-            class="slow-mode-type"
-            @content={{this.slowModes}}
-            @onChange={{this.setSlowModeDuration}}
-            @value={{this.selectedSlowMode}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="slow-mode-type"
+              @ariaLabelledBy="slow-mode-type-label"
+              @clearMode="never"
+              @onChange={{this.setSlowModeDuration}}
+              @options={{this.slowModes}}
+              @value={{this.selectedSlowMode}}
+            />
+          {{else}}
+            <ComboBox
+              class="slow-mode-type"
+              @content={{this.slowModes}}
+              @onChange={{this.setSlowModeDuration}}
+              @value={{this.selectedSlowMode}}
+            />
+          {{/if}}
         </div>
         {{#if this.showCustomSelect}}
           <div class="control-group">

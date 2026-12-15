@@ -132,8 +132,15 @@ module PageObjects
         has_css?(".admin-config-components__component-row[data-component-id=\"#{id}\"]")
       end
 
-      def status_selector
-        PageObjects::Components::DNativeSelect.new(find(".d-filter-controls__dropdown"))
+      def select_status(value)
+        dropdown = find(".d-filter-controls__dropdown")
+        if dropdown.matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".d-filter-controls__dropdown").select_value(
+            value,
+          )
+        else
+          PageObjects::Components::DNativeSelect.new(dropdown).select(value)
+        end
       end
 
       def name_filter_input

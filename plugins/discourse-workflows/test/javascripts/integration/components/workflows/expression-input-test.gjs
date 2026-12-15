@@ -149,6 +149,19 @@ module(
       );
     });
 
+    test("keeps today's picker without new select controls", async function (assert) {
+      await openPicker(this);
+
+      assert
+        .dom(`${PICKER}__filter`)
+        .hasAria(
+          "label",
+          i18n("discourse_workflows.reference_pill.properties"),
+          "the search is named by what it lists, not by its placeholder"
+        );
+      assert.dom(`${PICKER} .d-select.--list`).doesNotExist();
+    });
+
     test("is named by its field's label, and says Enter opens a reference's properties", async function (assert) {
       await renderField(this);
 
@@ -169,6 +182,67 @@ module(
       assert.dom(PICKER).doesNotExist();
       assert.dom(".cm-content").isFocused();
       assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+    });
+
+    module("with new select controls", function (flagHooks) {
+      flagHooks.beforeEach(function () {
+        this.siteSettings.enable_new_select_controls = true;
+      });
+
+      test("lists the properties from the current one, and a pick replaces it", async function (assert) {
+        await openPicker(this);
+
+        assert.dom(`${PICKER} .d-select.--list`).exists();
+        assert.deepEqual(
+          [...document.querySelectorAll(`${PICKER} [role='option']`)].map(
+            (row) => row.dataset.name
+          ),
+          ["raw", "title"]
+        );
+        assert
+          .dom(`${PICKER} .d-select__input`)
+          .isFocused()
+          .hasAria(
+            "label",
+            i18n("discourse_workflows.reference_pill.properties"),
+            "the search is named by what it lists, not by its placeholder"
+          );
+        assert
+          .dom(`${PICKER} [role='option'].--active`)
+          .hasAttribute("data-name", "raw", "the current property is active");
+
+        await click(`${PICKER} [role='option'][data-name='title']`);
+
+        assert.dom(PICKER).doesNotExist("the pick closes the picker");
+        assert.true(this.field.set.calledWith("={{ $json.post.title }}"));
+      });
+
+      test("picking the current property again closes the picker on the pill", async function (assert) {
+        await openPicker(this);
+        await triggerKeyEvent(`${PICKER} .d-select__input`, "keydown", "Enter");
+
+        assert.dom(PICKER).doesNotExist();
+        assert.dom(".cm-content").isFocused();
+        assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+        assert.deepEqual(
+          this.field.set.args.filter(([value]) => value !== this.field.value),
+          [],
+          "the reference is unchanged"
+        );
+      });
+
+      test("Escape closes the picker and returns to the selected pill", async function (assert) {
+        await openPicker(this);
+        await triggerKeyEvent(
+          `${PICKER} .d-select__input`,
+          "keydown",
+          "Escape"
+        );
+
+        assert.dom(PICKER).doesNotExist();
+        assert.dom(".cm-content").isFocused();
+        assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+      });
     });
   }
 );

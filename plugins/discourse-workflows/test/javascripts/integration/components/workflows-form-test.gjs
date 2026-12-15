@@ -120,6 +120,31 @@ module("Integration | Component | WorkflowsForm", function (hooks) {
     assert.dom('input[name="name"]').isFocused();
   });
 
+  test("autofocuses a first field that is a select", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.model = {
+      data: { plan: "basic", name: "" },
+      fields: [
+        {
+          name: "plan",
+          title: "Plan",
+          type: "select",
+          options: [
+            { value: "basic", label: "Basic" },
+            { value: "pro", label: "Pro" },
+          ],
+        },
+        { name: "name", title: "Name", type: "input" },
+      ],
+    };
+
+    await render(<template><WorkflowsForm @model={{this.model}} /></template>);
+
+    assert
+      .dom(document.activeElement)
+      .matchesSelector("[data-name='plan'] [role='combobox']");
+  });
+
   test("renders the test mode banner", async function (assert) {
     this.model = {
       form_mode: "test",

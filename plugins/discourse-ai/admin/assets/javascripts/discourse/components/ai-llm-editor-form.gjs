@@ -142,6 +142,23 @@ export default class AiLlmEditorForm extends Component {
       .sort((first, second) => first.name.localeCompare(second.name));
   }
 
+  get visionModes() {
+    return [
+      {
+        id: "disabled",
+        name: i18n("discourse_ai.llms.vision_modes.disabled.title"),
+      },
+      {
+        id: "delegated",
+        name: i18n("discourse_ai.llms.vision_modes.delegated.title"),
+      },
+      {
+        id: "native",
+        name: i18n("discourse_ai.llms.vision_modes.native.title"),
+      },
+    ];
+  }
+
   get selectedProviders() {
     const t = (provName) => {
       return i18n(`discourse_ai.llms.providers.${provName}`);
@@ -451,13 +468,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.selectedProviders as |provider|}}
-              <select.Option
-                @value={{provider.id}}
-              >{{provider.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.selectedProviders}} />
         </form.Field>
 
         {{#if (this.canEditURL data.provider)}}
@@ -482,6 +493,7 @@ export default class AiLlmEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{this.availableSecrets}}
               @value={{data.ai_secret_id}}
@@ -509,18 +521,17 @@ export default class AiLlmEditorForm extends Component {
                   as |field|
                 >
                   {{#if (eq params.type "enum")}}
-                    <field.Control @includeNone={{false}} as |select|>
-                      {{#each params.values as |option|}}
-                        <select.Option
-                          @value={{option.id}}
-                        >{{option.name}}</select.Option>
-                      {{/each}}
-                    </field.Control>
+                    <field.Control
+                      @includeNone={{false}}
+                      @options={{params.values}}
+                      @variant="static"
+                    />
                   {{else if (eq params.type "checkbox")}}
                     <field.Control />
                   {{else if (eq params.type "secret")}}
                     <field.Control>
                       <AiSecretSelector
+                        @field={{field}}
                         @onChange={{field.set}}
                         @secrets={{this.availableSecrets}}
                         @value={{field.value}}
@@ -543,13 +554,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.tokenizers as |tokenizer|}}
-              <select.Option
-                @value={{tokenizer.id}}
-              >{{tokenizer.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.tokenizers}} @variant="static" />
         </form.Field>
 
         <form.Field
@@ -633,17 +638,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            <select.Option @value="disabled">
-              {{i18n "discourse_ai.llms.vision_modes.disabled.title"}}
-            </select.Option>
-            <select.Option @value="delegated">
-              {{i18n "discourse_ai.llms.vision_modes.delegated.title"}}
-            </select.Option>
-            <select.Option @value="native">
-              {{i18n "discourse_ai.llms.vision_modes.native.title"}}
-            </select.Option>
-          </field.Control>
+          <field.Control @options={{this.visionModes}} @variant="static" />
         </form.Field>
 
         {{#if (eq data.vision_mode "delegated")}}
@@ -659,6 +654,7 @@ export default class AiLlmEditorForm extends Component {
             <field.Control>
               <AiLlmSelector
                 class="ai-llm-editor__vision-model-selector"
+                @field={{field}}
                 @llms={{this.nativeVisionModels}}
                 @onChange={{field.set}}
                 @value={{field.value}}
@@ -682,6 +678,7 @@ export default class AiLlmEditorForm extends Component {
         >
           <field.Control>
             <AiLlmAttachmentTypes
+              @id={{field.id}}
               @onChange={{field.set}}
               @value={{field.value}}
             />
@@ -786,6 +783,7 @@ export default class AiLlmEditorForm extends Component {
                     <field.Control>
                       <DurationSelector
                         class="ai-llm-quotas__duration"
+                        @field={{field}}
                         @onChange={{field.set}}
                         @value={{collectionData.duration_seconds}}
                       />

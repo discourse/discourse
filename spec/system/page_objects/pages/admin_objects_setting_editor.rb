@@ -71,6 +71,16 @@ module PageObjects
       end
 
       def select_categories(*categories)
+        if SiteSetting.enable_new_select_controls
+          selector =
+            PageObjects::Components::UiKit::DSelect.at(
+              '.schema-field[data-name="categories"] .d-select',
+            )
+          categories.each { |category| selector.select_value(category.id) }
+          selector.close
+          return self
+        end
+
         selector =
           PageObjects::Components::SelectKit.new(
             '.schema-field[data-name="categories"] .select-kit',

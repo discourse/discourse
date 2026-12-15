@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 describe "Content Localization" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  with_select_controls(false)
+
+  let(:switcher_selector) { PageObjects::Components::LanguageSwitcher.selector }
 
   fab!(:japanese_user) { Fabricate(:user, locale: "ja") }
   fab!(:site_local_user) { Fabricate(:user, locale: "en") }
@@ -193,6 +195,49 @@ describe "Content Localization" do
       preferences_interface_page.visit(site_local_user)
       expect(preferences_interface_page).to have_removable_understood_language("en")
       expect(preferences_interface_page).to have_understood_language_option("ja")
+    end
+
+    it "saves the understood languages picked in the modal" do
+      site_local_user.user_option.update!(understood_languages: ["en"])
+
+      sign_in(site_local_user)
+      topic_page.visit_topic(topic)
+
+      modal = topic_page.open_content_language_preferences
+      modal.add_understood_language("ja").save
+
+      try_until_success do
+        expect(site_local_user.user_option.reload.understood_languages).to eq(%w[en ja])
+      end
+
+      modal = topic_page.open_content_language_preferences
+      expect(modal).to have_removable_understood_language("ja")
+    end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      it "saves the understood languages picked in the modal, and removes the last one" do
+        site_local_user.user_option.update!(understood_languages: ["en"])
+
+        sign_in(site_local_user)
+        topic_page.visit_topic(topic)
+
+        modal = topic_page.open_content_language_preferences
+        modal.add_understood_language("ja").save
+
+        try_until_success do
+          expect(site_local_user.user_option.reload.understood_languages).to eq(%w[en ja])
+        end
+
+        modal = topic_page.open_content_language_preferences
+        expect(modal).to have_removable_understood_language("ja")
+        expect(modal).to have_removable_understood_language("en")
+        modal.remove_understood_language("en").remove_understood_language("ja").save
+
+        modal = topic_page.open_content_language_preferences
+        expect(modal).to have_understood_language_option("en")
+      end
     end
 
     it "lets users remove their last understood language from the modal" do
@@ -704,7 +749,7 @@ describe "Content Localization" do
     context "for tags" do
       let(:discovery) { PageObjects::Pages::Discovery.new }
       let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
-      let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
+      let(:switcher) { PageObjects::Components::LanguageSwitcher.new }
 
       fab!(:tag) { Fabricate(:tag, name: "strategy", locale: "en") }
       fab!(:tag_localization) { Fabricate(:tag_localization, tag:, locale: "ja", name: "戦略") }
@@ -733,8 +778,7 @@ describe "Content Localization" do
         topic_list.visit_topic_with_title("孫子兵法からの人生戦略")
         expect(page).to have_css(".title-wrapper .discourse-tag", text: "戦略")
 
-        switcher.expand
-        switcher.option("[data-menu-option-id='en']").click
+        switcher.select_language("en")
 
         visit("/")
         expect(sidebar).to have_section_link("strategy")

@@ -1,7 +1,9 @@
-import { render } from "@ember/test-helpers";
+import { trackedObject } from "@ember/reactive/collections";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import FieldPathControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/field-path-control";
 
 const NODE = {
@@ -148,6 +150,77 @@ module(
 
       const picker = selectKit(".workflows-field-path");
       assert.strictEqual(picker.header().value(), "vanished_field");
+    });
+
+    module("with the new select controls", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
+        this.siteSettings.enable_new_select_controls = true;
+        this.renderControl = (value, schema) => {
+          const field = trackedObject({
+            value,
+            set(next) {
+              this.value = next;
+            },
+          });
+          const session = buildSession();
+
+          return render(
+            <template>
+              <FieldPathControl
+                @connections={{GRAPH.connections}}
+                @field={{field}}
+                @node={{NODE}}
+                @nodes={{GRAPH.nodes}}
+                @schema={{schema}}
+                @session={{session}}
+              />
+            </template>
+          ).then(() => field);
+        };
+      });
+
+      test("one path is picked, typed or cleared", async function (assert) {
+        const field = await this.renderControl("", { ui: {} });
+        const picker = ".workflows-field-path";
+
+        assert.dSelect(picker).hasNoSelection();
+
+        await dSelect(picker).open();
+
+        assert.dSelect(picker).hasOptions(["topic_id", "username", "score"]);
+
+        await dSelect(picker).select("username");
+
+        assert.strictEqual(field.value, "username");
+
+        await dSelect(picker).search(" author.name ");
+        await click("[role='option'].--create");
+
+        assert.strictEqual(field.value, "author.name");
+
+        await dSelect(picker).clear();
+
+        assert.strictEqual(field.value, "");
+      });
+
+      test("several paths are stored as one list, with those no longer offered", async function (assert) {
+        const field = await this.renderControl("topic_id, vanished", {
+          ui: { multiple: true },
+        });
+        const picker = ".workflows-field-path";
+
+        assert
+          .dom(`${picker} [data-value='vanished'] .d-select__chip-label`)
+          .hasText("vanished");
+
+        await dSelect(picker).select("score");
+
+        assert.strictEqual(field.value, "topic_id, vanished, score");
+
+        await dSelect(picker).remove("vanished");
+
+        assert.strictEqual(field.value, "topic_id, score");
+      });
     });
   }
 );

@@ -29,6 +29,12 @@ export default class UserNotificationsController extends Controller {
 
   queryParams = ["filter"];
 
+  filterOptions = [
+    { id: "all", name: i18n("user.user_notifications.filters.all") },
+    { id: "read", name: i18n("user.user_notifications.filters.read") },
+    { id: "unread", name: i18n("user.user_notifications.filters.unread") },
+  ];
+
   get isFiltered() {
     return this.filter && this.filter !== "all";
   }

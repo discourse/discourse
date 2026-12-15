@@ -10,8 +10,12 @@ module PageObjects
       end
 
       def select_category(category)
-        find(".category-chooser").click
-        find(".category-row[data-value=\"#{category.id}\"]").click
+        if find(".category-chooser, .d-select-category").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".d-select-category").select_value(category.id)
+        else
+          find(".category-chooser").click
+          find(".category-row[data-value=\"#{category.id}\"]").click
+        end
       end
 
       def select_emoji(emoji)

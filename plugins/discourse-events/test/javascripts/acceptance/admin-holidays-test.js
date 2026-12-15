@@ -2,6 +2,36 @@ import { click, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
+
+/** Stubs the plugin's admin page and Canada's holidays. */
+function holidaysPretender(server, helper) {
+  server.get("/admin/plugins/discourse-events.json", () => {
+    return helper.response({
+      id: "discourse-events",
+      name: "discourse-events",
+      enabled: true,
+      has_settings: true,
+      humanized_name: "Events",
+      is_discourse_owned: true,
+      admin_route: {
+        label: "discourse_events.title",
+        location: "discourse-events",
+        use_new_show_route: true,
+      },
+    });
+  });
+
+  server.get("/admin/discourse-calendar/holiday-regions/ca/holidays", () => {
+    return helper.response({
+      holidays: [
+        { date: "2022-01-01", name: "New Year's Day" },
+        { date: "2022-04-15", name: "Good Friday" },
+      ],
+    });
+  });
+}
 
 acceptance("Admin - Events - Holidays", function (needs) {
   needs.user();
@@ -11,30 +41,7 @@ acceptance("Admin - Events - Holidays", function (needs) {
   });
 
   needs.pretender((server, helper) => {
-    server.get("/admin/plugins/discourse-events.json", () => {
-      return helper.response({
-        id: "discourse-events",
-        name: "discourse-events",
-        enabled: true,
-        has_settings: true,
-        humanized_name: "Events",
-        is_discourse_owned: true,
-        admin_route: {
-          label: "discourse_events.title",
-          location: "discourse-events",
-          use_new_show_route: true,
-        },
-      });
-    });
-
-    server.get("/admin/discourse-calendar/holiday-regions/ca/holidays", () => {
-      return helper.response({
-        holidays: [
-          { date: "2022-01-01", name: "New Year's Day" },
-          { date: "2022-04-15", name: "Good Friday" },
-        ],
-      });
-    });
+    holidaysPretender(server, helper);
 
     server.post("/admin/discourse-calendar/holidays/disable", () => {
       return helper.response({ success: "OK" });
@@ -98,5 +105,33 @@ acceptance("Admin - Events - Holidays", function (needs) {
         "--disabled",
         "after clicking the enable button, it removes the .--disabled CSS class"
       );
+  });
+});
+
+acceptance("Admin - Events - Holidays | new select controls", function (needs) {
+  needs.user();
+  needs.settings({
+    discourse_events_enabled: true,
+    enable_new_select_controls: true,
+  });
+  needs.pretender(holidaysPretender);
+
+  test("picks a region, without a None option, and lists its holidays", async function (assert) {
+    await visit("/admin/plugins/discourse-events");
+    const regions = dSelect(".region-input");
+
+    assert
+      .dom(".region-input [role='combobox']")
+      .hasAttribute("aria-label", i18n("discourse_events.region.title"));
+
+    await regions.open();
+
+    assert
+      .dom("[role='option']")
+      .hasAttribute("data-value", "ar", "the first region, not None");
+
+    await regions.select("ca");
+
+    assert.dom(".admin-holidays-list").includesText("New Year's Day");
   });
 });

@@ -49,10 +49,27 @@
     &.--active {
       border-color: var(--tertiary);
     }
+
+    // A static select sizes to its label, so a short one would shift the row on change.
+    &.d-select {
+      min-width: 8rem;
+    }
   }
 
   &__sort-trigger {
     flex: none;
+  }
+
+  &__sort.d-select {
+    flex: none;
+    width: auto;
+  }
+
+  &__sort-heading {
+    padding: var(--space-2) var(--d-select-option-padding-inline) var(--space-1);
+    color: var(--primary-medium);
+    font-size: var(--font-down-1-rem);
+    font-weight: bold;
   }
 
   &__sort-option {

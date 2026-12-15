@@ -1,8 +1,12 @@
+import EmberObject from "@ember/object";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { i18n } from "discourse-i18n";
 import RegionInput from "discourse/plugins/discourse-events/discourse/components/region-input";
+import Region from "discourse/plugins/discourse-events/discourse/connectors/user-custom-preferences/region";
 
 module("Integration | Component | RegionInput", function (hooks) {
   setupRenderingTest(hooks);
@@ -39,3 +43,43 @@ module("Integration | Component | RegionInput", function (hooks) {
       );
   });
 });
+
+module(
+  "Integration | Component | region preference | new select controls",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("is named by its caption, stores the picked region and can be emptied", async function (assert) {
+      const model = EmberObject.create({ custom_fields: {} });
+
+      await render(
+        <template><Region @outletArgs={{hash model=model}} /></template>
+      );
+
+      assert
+        .dom(".region-input[role='combobox'], .region-input [role='combobox']")
+        .hasAria("labelledby", "user-holidays-region-label");
+
+      await dSelect(".region-input").open();
+
+      assert
+        .dom(".d-select__content [role='option']")
+        .hasText(
+          i18n("discourse_events.region.names.ar"),
+          "regions are sorted by name"
+        );
+
+      await dSelect(".region-input").select("ca");
+
+      assert.strictEqual(model.custom_fields["holidays-region"], "ca");
+
+      await dSelect(".region-input").clear();
+
+      assert.strictEqual(model.custom_fields["holidays-region"], null);
+    });
+  }
+);

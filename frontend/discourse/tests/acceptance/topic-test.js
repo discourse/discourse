@@ -8,6 +8,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
+import { FORMAT, timeShortcuts } from "discourse/lib/time-shortcut";
 import CategoryFixtures from "discourse/tests/fixtures/category-fixtures";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, {
@@ -18,11 +19,13 @@ import {
   acceptance,
   chromeTest,
   fakeTime,
+  loggedInUser,
   publishToMessageBus,
   selectText,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance(`Topic`, function (needs) {
@@ -564,6 +567,43 @@ acceptance(`Topic pinning/unpinning as an admin`, function (needs) {
       assert
         .dom(".d-modal.feature-topic")
         .doesNotExist("topic is pinned and modal closes");
+    } finally {
+      clock.restore();
+    }
+  });
+});
+
+acceptance(`Topic pinning with the new select controls`, function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_new_select_controls: true });
+
+  test("pins until the picked timeframe", async function (assert) {
+    const timezone = loggedInUser().user_option.timezone;
+    const clock = fakeTime("2100-12-13T08:00:00", timezone, true);
+    let pinnedUntil;
+    pretender.put(
+      "/t/a-topic-with-group-category-moderators/2480/status",
+      (request) => {
+        pinnedUntil = parsePostData(request.requestBody).until;
+        return response({ success: "OK" });
+      }
+    );
+
+    try {
+      await visit("/t/topic-for-group-moderators/2480");
+      await click(".toggle-admin-menu");
+      await click(".topic-admin-pin .btn");
+      await dSelect(".pin-until .d-select").select("tomorrow");
+      await click(".feature-topic .btn-primary");
+
+      assert.strictEqual(
+        pinnedUntil.slice(0, 16),
+        timeShortcuts(timezone)
+          .tomorrow()
+          .time.locale("en")
+          .format(FORMAT)
+          .slice(0, 16)
+      );
     } finally {
       clock.restore();
     }

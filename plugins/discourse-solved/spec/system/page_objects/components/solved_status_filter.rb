@@ -10,18 +10,24 @@ module PageObjects
       end
 
       def filter_solved
-        select_kit.expand
-        select_kit.select_row_by_value("solved")
-        self
+        select_status("solved")
       end
 
       def filter_unsolved
-        select_kit.expand
-        select_kit.select_row_by_value("unsolved")
-        self
+        select_status("unsolved")
       end
 
       private
+
+      def select_status(status)
+        if SiteSetting.enable_new_select_controls
+          PageObjects::Components::UiKit::DSelect.at(SELECTOR).select_value(status)
+        else
+          select_kit.expand
+          select_kit.select_row_by_value(status)
+        end
+        self
+      end
 
       def select_kit
         @select_kit ||= PageObjects::Components::SelectKit.new(SELECTOR)

@@ -13,7 +13,12 @@ class Notificationstracking {
   async selectLevelId(levelId) {
     await click(this.element);
     const content = this.content();
-    await click(content.querySelector(`[data-level-id="${levelId}"]`));
+    // TODO (select-kit-replacement-cleanup): Drop the first selector after rollout.
+    await click(
+      content.querySelector(
+        `[data-level-id="${levelId}"], [role="option"][data-value="${levelId}"]`
+      )
+    );
   }
 
   content() {

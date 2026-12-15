@@ -10,6 +10,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   isAiMode,
@@ -25,11 +26,13 @@ import { prefetchEngineAssets } from "../../lib/live/noise-suppression.js";
 import {
   engineForMode,
   noiseSuppressionModeLabel,
+  noiseSuppressionModeOption,
 } from "../../lib/live/ns-engines.js";
 import { queuePosition } from "../../lib/live/speak-queue.js";
 import LiveVideoSettingsModal from "../modal/live-video-settings.gjs";
 import LiveVoiceSettingsModal from "../modal/live-voice-settings.gjs";
 import LiveCallSubmenu from "./call-submenu.gjs";
+import SelectLiveDevice from "./select-live-device.gjs";
 
 const AUDIO_MENU = "live-audio-menu";
 const VIDEO_MENU = "live-video-menu";
@@ -53,11 +56,21 @@ export default class LiveCallControls extends Component {
   @tracked audioOutputDevices = [];
   @tracked videoInputDevices = [];
   @tracked recordingPending = false;
+  @tracked audioInputWithheld = false;
+  @tracked audioOutputWithheld = false;
+  @tracked videoInputWithheld = false;
+
+  /** Settle at the first listing of each kind, so a select asked before it waits instead of reading an empty list. */
+  #audioListing = Promise.withResolvers();
+  #videoListing = Promise.withResolvers();
 
   #onDeviceChange = () => {
     this.#listAudioDevices();
     this.loadVideoDevices();
   };
+  @tracked _audioDevicesListed = false;
+
+  @tracked _videoDevicesListed = false;
 
   constructor() {
     super(...arguments);
@@ -77,6 +90,24 @@ export default class LiveCallControls extends Component {
 
   get room() {
     return this.args.room;
+  }
+
+  get inputDeviceChoices() {
+    return this._audioDevicesListed
+      ? this.audioInputDevices
+      : this.#audioListing.promise.then(() => this.audioInputDevices);
+  }
+
+  get outputDeviceChoices() {
+    return this._audioDevicesListed
+      ? this.audioOutputDevices
+      : this.#audioListing.promise.then(() => this.audioOutputDevices);
+  }
+
+  get cameraChoices() {
+    return this._videoDevicesListed
+      ? this.videoInputDevices
+      : this.#videoListing.promise.then(() => this.videoInputDevices);
   }
 
   get videoAllowed() {
@@ -177,6 +208,10 @@ export default class LiveCallControls extends Component {
 
   get noiseSuppressionOn() {
     return this.liveWebrtc.noiseSuppressionState === "on";
+  }
+
+  get noiseSuppressionModeOptions() {
+    return NOISE_SUPPRESSION_MODES.map(noiseSuppressionModeOption);
   }
 
   get noiseSuppressionStarting() {
@@ -356,6 +391,11 @@ export default class LiveCallControls extends Component {
   }
 
   @action
+  pickNoiseSuppressionMode(mode) {
+    this.liveWebrtc.setNoiseSuppressionMode(mode);
+  }
+
+  @action
   openNoiseSuppressionMenu(_actionArg, event) {
     this.#openSubmenu(
       event,
@@ -383,11 +423,29 @@ export default class LiveCallControls extends Component {
 
   @action
   async loadVideoDevices() {
-    const inputs = await enumerateVideoDevices();
+    const { inputs, withheld } = await enumerateVideoDevices();
     if (this.isDestroying) {
       return;
     }
     this.videoInputDevices = [this.#systemDefaultDevice(), ...inputs];
+    this.videoInputWithheld = withheld;
+    this._videoDevicesListed = true;
+    this.#videoListing.resolve();
+  }
+
+  @action
+  pickInputDevice(deviceId) {
+    this.liveWebrtc.setInputDevice(deviceId);
+  }
+
+  @action
+  pickOutputDevice(deviceId) {
+    this.liveWebrtc.setOutputDevice(deviceId);
+  }
+
+  @action
+  pickCamera(deviceId) {
+    this.liveWebrtc.setVideoInputDevice(deviceId);
   }
 
   @action
@@ -433,13 +491,18 @@ export default class LiveCallControls extends Component {
   }
 
   async #listAudioDevices() {
-    const { inputs, outputs } = await enumerateAudioDevices();
+    const { inputs, outputs, inputsWithheld, outputsWithheld } =
+      await enumerateAudioDevices();
     if (this.isDestroying) {
       return;
     }
     const defaultDevice = this.#systemDefaultDevice();
     this.audioInputDevices = [defaultDevice, ...inputs];
     this.audioOutputDevices = [defaultDevice, ...outputs];
+    this.audioInputWithheld = inputsWithheld;
+    this.audioOutputWithheld = outputsWithheld;
+    this._audioDevicesListed = true;
+    this.#audioListing.resolve();
   }
 
   #systemDefaultDevice() {
@@ -529,56 +592,112 @@ export default class LiveCallControls extends Component {
         >
           <:content as |audioMenu|>
             <DDropdownMenu as |dropdown|>
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openInputDeviceMenu}}
-                  @forwardEvent={{true}}
-                  @icon="microphone"
-                  @label="live.voice_settings.input_audio"
-                  @suffixIcon="angle-right"
-                >
-                  {{#if this.currentInputDeviceName}}
-                    <span class="live-call-menu__current-device">
-                      {{this.currentInputDeviceName}}
-                    </span>
-                  {{/if}}
-                </DButton>
-              </dropdown.item>
-              {{#if this.audioOutputSupported}}
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <SelectLiveDevice
+                    class="live-call-menu__input-select"
+                    @caption={{i18n "live.voice_settings.input_audio"}}
+                    @devices={{this.inputDeviceChoices}}
+                    @icon="microphone"
+                    @kind="audioinput"
+                    @menuItem={{true}}
+                    @onChange={{this.pickInputDevice}}
+                    @value={{this.liveWebrtc.inputDeviceId}}
+                    @withheld={{this.audioInputWithheld}}
+                  />
+                </dropdown.item>
+              {{else}}
                 <dropdown.item>
                   <DButton
                     class="btn-transparent live-call-menu__device-row"
-                    @action={{this.openOutputDeviceMenu}}
+                    @action={{this.openInputDeviceMenu}}
                     @forwardEvent={{true}}
-                    @icon="volume-high"
-                    @label="live.voice_settings.output_audio"
+                    @icon="microphone"
+                    @label="live.voice_settings.input_audio"
                     @suffixIcon="angle-right"
                   >
-                    {{#if this.currentOutputDeviceName}}
+                    {{#if this.currentInputDeviceName}}
                       <span class="live-call-menu__current-device">
-                        {{this.currentOutputDeviceName}}
+                        {{this.currentInputDeviceName}}
                       </span>
                     {{/if}}
                   </DButton>
                 </dropdown.item>
               {{/if}}
+              {{#if this.audioOutputSupported}}
+                {{! TODO (select-kit-replacement-cleanup) }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <dropdown.item>
+                    <SelectLiveDevice
+                      class="live-call-menu__output-select"
+                      @caption={{i18n "live.voice_settings.output_audio"}}
+                      @devices={{this.outputDeviceChoices}}
+                      @icon="volume-high"
+                      @kind="audiooutput"
+                      @menuItem={{true}}
+                      @onChange={{this.pickOutputDevice}}
+                      @value={{this.liveWebrtc.outputDeviceId}}
+                      @withheld={{this.audioOutputWithheld}}
+                    />
+                  </dropdown.item>
+                {{else}}
+                  <dropdown.item>
+                    <DButton
+                      class="btn-transparent live-call-menu__device-row"
+                      @action={{this.openOutputDeviceMenu}}
+                      @forwardEvent={{true}}
+                      @icon="volume-high"
+                      @label="live.voice_settings.output_audio"
+                      @suffixIcon="angle-right"
+                    >
+                      {{#if this.currentOutputDeviceName}}
+                        <span class="live-call-menu__current-device">
+                          {{this.currentOutputDeviceName}}
+                        </span>
+                      {{/if}}
+                    </DButton>
+                  </dropdown.item>
+                {{/if}}
+              {{/if}}
               <dropdown.divider />
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row live-call-menu__noise-suppression"
-                  @action={{this.openNoiseSuppressionMenu}}
-                  @disabled={{this.noiseSuppressionStarting}}
-                  @forwardEvent={{true}}
-                  @icon="discourse-sparkles"
-                  @label="live.voice_settings.noise_suppression"
-                  @suffixIcon="angle-right"
-                >
-                  <span class="live-call-menu__current-device">
-                    {{this.currentNoiseSuppressionModeName}}
-                  </span>
-                </DButton>
-              </dropdown.item>
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <DSelect
+                    class="live-call-menu__noise-suppression-select"
+                    @clearMode="never"
+                    @descriptionField="description"
+                    @disabled={{this.noiseSuppressionStarting}}
+                    @icon="discourse-sparkles"
+                    @menuItem={{true}}
+                    @onChange={{this.pickNoiseSuppressionMode}}
+                    @options={{this.noiseSuppressionModeOptions}}
+                    @texts={{hash
+                      caption=(i18n "live.voice_settings.noise_suppression")
+                    }}
+                    @value={{this.liveWebrtc.noiseSuppressionMode}}
+                    @variant="static"
+                  />
+                </dropdown.item>
+              {{else}}
+                <dropdown.item>
+                  <DButton
+                    class="btn-transparent live-call-menu__device-row live-call-menu__noise-suppression"
+                    @action={{this.openNoiseSuppressionMenu}}
+                    @disabled={{this.noiseSuppressionStarting}}
+                    @forwardEvent={{true}}
+                    @icon="discourse-sparkles"
+                    @label="live.voice_settings.noise_suppression"
+                    @suffixIcon="angle-right"
+                  >
+                    <span class="live-call-menu__current-device">
+                      {{this.currentNoiseSuppressionModeName}}
+                    </span>
+                  </DButton>
+                </dropdown.item>
+              {{/if}}
+              <dropdown.divider />
               <dropdown.item>
                 <DButton
                   class="btn-transparent"
@@ -605,22 +724,39 @@ export default class LiveCallControls extends Component {
         <:content as |audioMenu|>
           <DDropdownMenu as |dropdown|>
             {{#if this.audioOutputSupported}}
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openOutputDeviceMenu}}
-                  @forwardEvent={{true}}
-                  @icon="volume-high"
-                  @label="live.voice_settings.output_audio"
-                  @suffixIcon="angle-right"
-                >
-                  {{#if this.currentOutputDeviceName}}
-                    <span class="live-call-menu__current-device">
-                      {{this.currentOutputDeviceName}}
-                    </span>
-                  {{/if}}
-                </DButton>
-              </dropdown.item>
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <SelectLiveDevice
+                    class="live-call-menu__output-select"
+                    @caption={{i18n "live.voice_settings.output_audio"}}
+                    @devices={{this.outputDeviceChoices}}
+                    @icon="volume-high"
+                    @kind="audiooutput"
+                    @menuItem={{true}}
+                    @onChange={{this.pickOutputDevice}}
+                    @value={{this.liveWebrtc.outputDeviceId}}
+                    @withheld={{this.audioOutputWithheld}}
+                  />
+                </dropdown.item>
+              {{else}}
+                <dropdown.item>
+                  <DButton
+                    class="btn-transparent live-call-menu__device-row"
+                    @action={{this.openOutputDeviceMenu}}
+                    @forwardEvent={{true}}
+                    @icon="volume-high"
+                    @label="live.voice_settings.output_audio"
+                    @suffixIcon="angle-right"
+                  >
+                    {{#if this.currentOutputDeviceName}}
+                      <span class="live-call-menu__current-device">
+                        {{this.currentOutputDeviceName}}
+                      </span>
+                    {{/if}}
+                  </DButton>
+                </dropdown.item>
+              {{/if}}
             {{/if}}
             <dropdown.item>
               <DButton
@@ -698,22 +834,39 @@ export default class LiveCallControls extends Component {
         >
           <:content as |videoMenu|>
             <DDropdownMenu as |dropdown|>
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openCameraMenu}}
-                  @forwardEvent={{true}}
-                  @icon="video"
-                  @label="live.video_settings.camera"
-                  @suffixIcon="angle-right"
-                >
-                  {{#if this.currentVideoDeviceName}}
-                    <span class="live-call-menu__current-device">
-                      {{this.currentVideoDeviceName}}
-                    </span>
-                  {{/if}}
-                </DButton>
-              </dropdown.item>
+              {{! TODO (select-kit-replacement-cleanup) }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <dropdown.item>
+                  <SelectLiveDevice
+                    class="live-call-menu__camera-select"
+                    @caption={{i18n "live.video_settings.camera"}}
+                    @devices={{this.cameraChoices}}
+                    @icon="video"
+                    @kind="videoinput"
+                    @menuItem={{true}}
+                    @onChange={{this.pickCamera}}
+                    @value={{this.liveWebrtc.videoInputDeviceId}}
+                    @withheld={{this.videoInputWithheld}}
+                  />
+                </dropdown.item>
+              {{else}}
+                <dropdown.item>
+                  <DButton
+                    class="btn-transparent live-call-menu__device-row"
+                    @action={{this.openCameraMenu}}
+                    @forwardEvent={{true}}
+                    @icon="video"
+                    @label="live.video_settings.camera"
+                    @suffixIcon="angle-right"
+                  >
+                    {{#if this.currentVideoDeviceName}}
+                      <span class="live-call-menu__current-device">
+                        {{this.currentVideoDeviceName}}
+                      </span>
+                    {{/if}}
+                  </DButton>
+                </dropdown.item>
+              {{/if}}
               <dropdown.divider />
               <dropdown.item>
                 <DButton

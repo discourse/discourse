@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Assign | User Preferences" do
+  with_select_controls(false)
+
   fab!(:user)
 
   let(:selector) { "[data-setting-name='user-notification-level-when-assigned'] .combobox" }
@@ -35,6 +37,31 @@ describe "Assign | User Preferences" do
       page.refresh
 
       expect(when_assigned).to have_selected_value("track_topic")
+    end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      let(:when_assigned) do
+        PageObjects::Components::UiKit::DSelect.at(
+          "[data-setting-name='user-notification-level-when-assigned'] .d-select",
+        )
+      end
+
+      it "saves the 'when assigned' tracking user preference" do
+        visit "/my/preferences/tracking"
+
+        expect(when_assigned).to have_selected_value("watch_topic")
+
+        when_assigned.select_value("track_topic")
+        page.find("button.save-changes").click
+
+        expect(page).to have_css(".save-button .saved")
+
+        page.refresh
+
+        expect(when_assigned).to have_selected_value("track_topic")
+      end
     end
   end
 end

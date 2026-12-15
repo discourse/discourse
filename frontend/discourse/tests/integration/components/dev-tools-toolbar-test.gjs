@@ -2,10 +2,12 @@ import { find, render, triggerEvent } from "@ember/test-helpers";
 import "discourse/static/dev-tools/styles.css";
 import { module, test } from "qunit";
 import { setEnvironment } from "discourse/lib/environment";
+import AnalyzerToolbar from "discourse/static/dev-tools/bundle-analyzer/components/analyzer-toolbar";
 import Toolbar from "discourse/static/dev-tools/toolbar";
 import { CORE_TOOLS } from "discourse/static/dev-tools/tools";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { stubPointerCapture } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -396,3 +398,39 @@ module("Integration | Component | DevTools | Toolbar", function (hooks) {
       .exists("the disable button is a child of the toolbar, not of a tool");
   });
 });
+
+module(
+  "Integration | Component | dev-tools | AnalyzerToolbar",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("picks the bundle scope from a named select", async function (assert) {
+      let scope = "all";
+      const onScope = (value) => (scope = value);
+      const view = { onlyLoaded: false, toggle() {} };
+
+      await render(
+        <template>
+          <AnalyzerToolbar
+            @onFilter={{onScope}}
+            @onScope={{onScope}}
+            @scope="all"
+            @view={{view}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".ba-toolbar [role='combobox']")
+        .hasAttribute("aria-label", "Scope");
+
+      await dSelect(".ba-toolbar .d-select").open();
+      assert
+        .dSelect(".ba-toolbar .d-select")
+        .hasOptions(["all", "core", "plugins"]);
+
+      await dSelect(".ba-toolbar .d-select").select("core");
+      assert.strictEqual(scope, "core");
+    });
+  }
+);

@@ -336,9 +336,7 @@ describe "Reviewables" do
 
         expect(revise_modal).to be_open
 
-        reason_dropdown =
-          PageObjects::Components::SelectKit.new(".revise-and-reject-reviewable__reason")
-        reason_dropdown.select_row_by_value(SiteSetting.reviewable_revision_reasons_map.first)
+        review_page.select_revise_reason(SiteSetting.reviewable_revision_reasons_map.first)
         find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
         revise_modal.click_primary_button
 
@@ -367,9 +365,7 @@ describe "Reviewables" do
         review_page.select_bundled_action(queued_post_reviewable, "revise_and_reject_post")
         expect(revise_modal).to be_open
 
-        reason_dropdown =
-          PageObjects::Components::SelectKit.new(".revise-and-reject-reviewable__reason")
-        reason_dropdown.select_row_by_value("other_reason")
+        review_page.select_revise_reason("other_reason")
         find(".revise-and-reject-reviewable__custom-reason").fill_in(with: "I felt like it")
         find(".revise-and-reject-reviewable__feedback").fill_in(with: "This is a test")
         revise_modal.click_primary_button

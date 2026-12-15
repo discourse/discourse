@@ -10,6 +10,7 @@ import {
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 function stubPrivateMessage(details) {
@@ -500,5 +501,58 @@ acceptance("Topic - Edit timer", function (needs) {
     await click(".topic-admin-open button");
 
     assert.dom(".topic-timer-heading").doesNotExist();
+  });
+});
+
+acceptance("Topic - Edit timer | new select controls", function (needs) {
+  needs.user();
+  needs.settings({ enable_new_select_controls: true });
+  needs.pretender((server, helper) => {
+    const topicResponse = cloneJSON(topicFixtures["/t/54077.json"]);
+    topicResponse.details.can_delete = false;
+    server.get("/t/54077.json", () => helper.response(topicResponse));
+  });
+
+  needs.hooks.beforeEach(function () {
+    this.timezone = loggedInUser().user_option.timezone;
+    this.clock = fakeTime("2100-06-15T08:00:00", this.timezone, true);
+  });
+
+  needs.hooks.afterEach(function () {
+    this.clock.restore();
+  });
+
+  test("picks the timer type from a named list without none", async function (assert) {
+    updateCurrentUser({ moderator: true });
+
+    await visit("/t/internationalization-localization");
+    await click(".toggle-admin-menu");
+    await click(".admin-topic-timer-update button");
+
+    assert
+      .dom(".timer-type[role='combobox'], .timer-type [role='combobox']")
+      .hasAttribute("aria-label", i18n("topic.topic_status_update.timer_type"));
+
+    const timerType = dSelect(".timer-type");
+    await timerType.open();
+
+    assert
+      .dSelect(".timer-type")
+      .hasOptions([
+        "close",
+        "close_after_last_post",
+        "delete",
+        "delete_after_last_post",
+        "bump",
+        "delete_replies",
+        "open",
+      ]);
+
+    await timerType.select("open");
+    await click("#tap_tile_start_of_next_business_week");
+
+    assert
+      .dom(".edit-topic-timer-modal .topic-timer-info")
+      .matchesText(/will automatically open in/g);
   });
 });

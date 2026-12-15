@@ -3,13 +3,17 @@ import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { next } from "@ember/runloop";
+import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import BaseField from "./da-base-field.gjs";
 import DAFieldDescription from "./da-field-description.gjs";
 import DAFieldLabel from "./da-field-label.gjs";
 
 export default class PeriodField extends BaseField {
+  @service siteSettings;
+
   @tracked interval = 1;
   @tracked frequency = null;
 
@@ -69,13 +73,27 @@ export default class PeriodField extends BaseField {
           {{on "input" this.mutInterval}}
         />
 
-        <ComboBox
-          @content={{this.replacedContent}}
-          @onChange={{this.mutFrequency}}
-          @options={{hash allowAny=false disabled=@field.isDisabled}}
-          @required={{@field.isRequired}}
-          @value={{this.frequency}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaRequired={{@field.isRequired}}
+            @clearMode="never"
+            @disabled={{@field.isDisabled}}
+            @onChange={{this.mutFrequency}}
+            @options={{this.replacedContent}}
+            @texts={{hash ariaLabel=@label}}
+            @value={{this.frequency}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.replacedContent}}
+            @onChange={{this.mutFrequency}}
+            @options={{hash allowAny=false disabled=@field.isDisabled}}
+            @required={{@field.isRequired}}
+            @value={{this.frequency}}
+          />
+        {{/if}}
 
         <DAFieldDescription @description={{@description}} />
       </div>

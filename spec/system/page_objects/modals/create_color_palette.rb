@@ -7,8 +7,15 @@ module PageObjects
         find(".create-color-palette")
       end
 
-      def base_dropdown
-        PageObjects::Components::SelectKit.new(".select-base-palette")
+      BASE_PALETTE = ".select-base-palette"
+
+      def select_base(name)
+        if find(BASE_PALETTE).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(BASE_PALETTE).select_name(name)
+        else
+          PageObjects::Components::SelectKit.new(BASE_PALETTE).select_row_by_name(name)
+        end
+        self
       end
 
       def create_button

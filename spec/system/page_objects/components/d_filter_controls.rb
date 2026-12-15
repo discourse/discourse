@@ -21,15 +21,21 @@ module PageObjects
       end
 
       def select_dropdown_option(text, dropdown_id: nil)
-        selector = ".d-filter-controls__dropdown"
-        selector += "#{selector}--#{dropdown_id}" if dropdown_id
+        selector = dropdown_selector(dropdown_id)
+        return d_select(selector).select_name(text) if d_select?(selector)
+
         component.find(selector).select(text)
       end
 
+      def select_dropdown_value(value, dropdown_id: nil)
+        selector = dropdown_selector(dropdown_id)
+        return d_select(selector).select_value(value) if d_select?(selector)
+
+        component.find(selector).find("option[value='#{value}']").select_option
+      end
+
       def select_all_dropdown_option(dropdown_id: nil)
-        selector = ".d-filter-controls__dropdown"
-        selector += "#{selector}--#{dropdown_id}" if dropdown_id
-        find(selector).find("option[value='all']").select_option
+        select_dropdown_value("all", dropdown_id:)
       end
 
       def toggle_dropdown_filters
@@ -65,13 +71,32 @@ module PageObjects
       end
 
       def has_dropdown_value?(text, dropdown_id: nil)
-        selector = ".d-filter-controls__dropdown"
-        selector += "#{selector}--#{dropdown_id}" if dropdown_id
+        selector = dropdown_selector(dropdown_id)
+        return d_select(selector).has_selected_name?(text) if d_select?(selector)
+
         component.has_css?("#{selector} option:checked", text: text)
       end
 
       def dropdown_value
-        component.find(".d-filter-controls__dropdown option:checked").text
+        selector = dropdown_selector(nil)
+        return component.find(selector)["data-name"] if d_select?(selector)
+
+        component.find("#{selector} option:checked").text
+      end
+
+      private
+
+      def dropdown_selector(dropdown_id)
+        selector = ".d-filter-controls__dropdown"
+        dropdown_id ? "#{selector}#{selector}--#{dropdown_id}" : selector
+      end
+
+      def d_select?(selector)
+        component.find(selector, match: :first).matches_css?(".d-select", wait: 0)
+      end
+
+      def d_select(selector)
+        PageObjects::Components::UiKit::DSelect.at("#{@component_selector} #{selector}")
       end
     end
   end

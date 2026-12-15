@@ -399,6 +399,7 @@ export default class BlogDashboard extends Component {
         @dropdownFilterQueryParams={{this.dropdownQueryParams}}
         @dropdownOptions={{this.dropdownOptions}}
         @dropdownValue={{this.dropdownValue}}
+        @dropdownVariant={{hash blog="typeahead"}}
         @initialTextFilter={{this.query}}
         @inputPlaceholder={{i18n "blog.editor_search_hint"}}
         @loading={{this.loading}}

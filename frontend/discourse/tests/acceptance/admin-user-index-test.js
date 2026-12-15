@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const { TOTP, BACKUP_CODE, SECURITY_KEY } = SECOND_FACTOR_METHODS;
@@ -55,6 +56,8 @@ acceptance("Admin - User Index", function (needs) {
         active: true,
         admin: false,
         moderator: false,
+        trust_level: 1,
+        can_change_trust_level: true,
         can_grant_admin: true,
         can_revoke_admin: false,
         can_grant_moderation: true,
@@ -306,6 +309,18 @@ acceptance("Admin - User Index", function (needs) {
     assert
       .dom(".admin-user__bot-source a")
       .exists({ count: 1 }, "only linked sources have anchors");
+  });
+
+  test("lists the trust levels by number and name", async function (assert) {
+    await visit("/admin/users/3/user1");
+
+    const trustLevel = selectKit(".change-trust-level-dropdown");
+    assert.strictEqual(trustLevel.header().label(), "1: basic user");
+
+    await trustLevel.expand();
+    assert
+      .dom(".change-trust-level-dropdown .select-kit-row[data-value='0']")
+      .hasText("0: new user");
   });
 
   test("can edit username", async function (assert) {
@@ -575,6 +590,161 @@ acceptance("Admin - User Index", function (needs) {
       }),
       "asks to confirm merging into the chosen user"
     );
+  });
+
+  test("will clear unsaved groups when switching user with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/users/2/sam");
+
+    const groups = dSelect(".admin-user__custom-groups .d-select");
+    await groups.selectByName("Macdonald");
+    await groups.close();
+    assert
+      .dom(".admin-user__custom-groups .d-select")
+      .hasAttribute("data-value", "42", "group should be set");
+    assert.dom(".admin-user__custom-groups .controls .ok").exists();
+
+    await visit("/admin/users/1/eviltrout");
+    assert
+      .dom(".admin-user__custom-groups .d-select")
+      .hasAttribute("data-value", "", "group should not be set");
+  });
+
+  test("merge user - the chosen target user is carried to the confirmation with the new controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/users/13/merge_source");
+    await click(".btn-user-merge");
+
+    assert.dom(".d-modal__footer .btn-primary").isDisabled();
+
+    const targetUser = dSelect(".d-modal .d-select");
+    await targetUser.search("merge_target");
+    await targetUser.selectByName("merge_target");
+    assert.dom(".d-modal__footer .btn-primary").isEnabled();
+
+    await click(".d-modal__footer .btn-primary");
+    assert.dom(".d-modal__body").includesText(
+      i18n("admin.user.merge.confirmation.text", {
+        username: "merge_source",
+        targetUsername: "merge_target",
+      })
+    );
+  });
+});
+
+acceptance("Admin - User Index - new select controls", function (needs) {
+  needs.user();
+  needs.settings({ enable_new_select_controls: true });
+
+  let savedPrimaryGroup;
+
+  needs.pretender((server, helper) => {
+    savedPrimaryGroup = undefined;
+
+    server.get("/admin/users/20.json", () =>
+      helper.response({
+        id: 20,
+        username: "night_rider",
+        active: true,
+        trust_level: 1,
+        can_change_trust_level: true,
+        primary_group_id: 42,
+        groups: [
+          { id: 10, name: "trust_level_0", automatic: true },
+          { id: 42, name: "riders", full_name: "Night riders" },
+          { id: 43, name: "goths", full_name: "Goths" },
+        ],
+        avatar_template: "/letter_avatar_proxy/v4/letter/n/f0a364/{size}.png",
+      })
+    );
+    server.get("/admin/users/21.json", () =>
+      helper.response({
+        id: 21,
+        username: "locked_rider",
+        active: true,
+        trust_level: 0,
+        can_change_trust_level: false,
+        avatar_template: "/letter_avatar_proxy/v4/letter/l/f0a364/{size}.png",
+      })
+    );
+    server.put("/admin/users/20/primary_group", (request) => {
+      savedPrimaryGroup = new URLSearchParams(request.requestBody).get(
+        "primary_group_id"
+      );
+      return helper.response({});
+    });
+  });
+
+  test("picks a trust level", async function (assert) {
+    const select = ".change-trust-level-dropdown.d-select";
+    await visit("/admin/users/20/night_rider");
+
+    assert
+      .dom(`${select} .trust-level-option`)
+      .hasText("Basic user Level 1", "the field names the level");
+    assert
+      .dom(`${select}[role='combobox']`)
+      .hasAria("labelledby", /\badmin-user-trust-level-label\b/);
+
+    await dSelect(select).open();
+    assert.deepEqual(
+      [...document.querySelectorAll("[role='option']")].map((option) =>
+        option.textContent.trim().replace(/\s+/g, " ")
+      ),
+      [
+        "New user Level 0",
+        "Basic user Level 1",
+        "Member Level 2",
+        "Regular Level 3",
+        "Leader Level 4",
+      ],
+      "the options read like the field"
+    );
+
+    await dSelect(select).select(0);
+    assert.dom(`${select} .trust-level-option`).hasText("New user Level 0");
+    assert
+      .dom(".admin-user__trust-level ~ div .ok")
+      .exists("offers to save the change");
+
+    await click(".admin-user__trust-level ~ div .cancel");
+    assert.dom(`${select} .trust-level-option`).hasText("Basic user Level 1");
+  });
+
+  test("shows a trust level that can't be changed", async function (assert) {
+    const select = ".change-trust-level-dropdown.d-select";
+    await visit("/admin/users/21/locked_rider");
+
+    assert.dom(`${select} .trust-level-option`).hasText("New user Level 0");
+    assert.dSelect(select).isDisabled();
+  });
+
+  test("picks and removes the primary group", async function (assert) {
+    const select = ".admin-user__primary-group .d-select";
+    await visit("/admin/users/20/night_rider");
+
+    assert.dSelect(select).hasValue(42);
+    assert
+      .dom(`${select} [role='combobox']`)
+      .hasAria("labelledby", "admin-user-primary-group-label");
+
+    await dSelect(select).open();
+    assert
+      .dom("[role='option'][data-value='10']")
+      .doesNotExist("automatic groups can't be primary");
+    await dSelect(select).select(43);
+    await click(".admin-user__primary-group .ok");
+    assert.strictEqual(savedPrimaryGroup, "43");
+    assert
+      .dom(".admin-user__primary-group .ok")
+      .doesNotExist("nothing left to save");
+
+    await dSelect(select).clear();
+    assert
+      .dom(`${select} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("admin.groups.no_primary"));
+    await click(".admin-user__primary-group .ok");
+    assert.strictEqual(savedPrimaryGroup, "", "no primary group is saved");
   });
 });
 

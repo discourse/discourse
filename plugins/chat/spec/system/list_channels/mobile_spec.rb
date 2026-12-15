@@ -197,7 +197,9 @@ RSpec.describe "List channels | mobile", mobile: true do
         )
       end
 
+      # TODO (select-kit-replacement-cleanup): Remove this old submenu's example after rollout.
       it "changes the notification level from the menu submenu" do
+        SiteSetting.enable_new_select_controls = false
         visit("/chat/channels")
 
         channel_row.long_press
@@ -208,6 +210,27 @@ RSpec.describe "List channels | mobile", mobile: true do
         expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
           "never",
         )
+      end
+
+      context "with the new select controls" do
+        with_select_controls(true)
+
+        let(:level) do
+          PageObjects::Components::UiKit::DSelect.by_identifier("chat-channel-notification-level")
+        end
+
+        it "changes the notification level from the channel menu" do
+          visit("/chat/channels")
+
+          channel_row.long_press
+          level.open_trigger
+          level.select_value("never")
+
+          expect(page).to have_no_css(".chat-channel-sidebar-link-menu__notification-level")
+          expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(
+            "never",
+          )
+        end
       end
 
       context "when direct message channel" do

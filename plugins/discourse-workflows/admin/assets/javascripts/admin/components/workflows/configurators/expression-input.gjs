@@ -109,6 +109,7 @@ export default class ExpressionInput extends Component {
       identifier: REFERENCE_PICKER_IDENTIFIER,
       component: ReferencePropertyPicker,
       placement: "bottom-start",
+      autofocus: true,
       // The pill can't take focus, so closing returns to the editor, which keeps it selected.
       focusTarget: () => this.#editorView?.contentDOM ?? null,
       data: {

@@ -212,6 +212,7 @@ body.signup-page {
 
     input,
     .select-kit-header,
+    .d-select__trigger,
     textarea {
       padding: 0.75em 0.77em;
       min-width: 250px;
@@ -224,7 +225,7 @@ body.signup-page {
       border-radius: var(--d-input-border-radius);
     }
 
-    input:not(.filter-input):focus {
+    input:not(.filter-input, .d-select__input):focus {
       outline: none;
       border: 1px solid var(--tertiary);
       box-shadow: 0 0 0 2px rgb(var(--tertiary-rgb), 0.25);
@@ -365,6 +366,11 @@ body.signup-page {
         input {
           height: 2.5em;
           margin-bottom: 0.25em;
+        }
+
+        .d-select__input {
+          height: auto;
+          margin-bottom: 0;
         }
 
         input:focus + label,

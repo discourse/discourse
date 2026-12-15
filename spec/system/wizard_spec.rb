@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Wizard" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   let(:wizard_page) { PageObjects::Pages::Wizard.new }

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Navigate with mobile tab bar", mobile: true do
+  with_select_controls(false)
+
   fab!(:current_user) { Fabricate(:admin, username: "alice", refresh_auto_groups: true) }
   fab!(:other_user) { Fabricate(:user, username: "bob", refresh_auto_groups: true) }
 

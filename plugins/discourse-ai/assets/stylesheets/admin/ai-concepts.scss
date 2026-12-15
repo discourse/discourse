@@ -352,6 +352,10 @@ a.ai-concept-pill {
   &__preset {
     width: auto;
     margin: 0;
+
+    &.d-select {
+      width: 14em; // fits the longest option and its check
+    }
   }
 
   &__focus {
@@ -393,6 +397,10 @@ a.ai-concept-pill {
   &__metric {
     width: auto;
     margin: 0;
+
+    &.d-select {
+      width: 14em; // fits the longest option and its check
+    }
   }
 
   &__focus {

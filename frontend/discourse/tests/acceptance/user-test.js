@@ -10,16 +10,20 @@ import {
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
+import { FORMAT, timeShortcuts } from "discourse/lib/time-shortcut";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
 import pretender, {
   response as jsonResponse,
 } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
+  fakeTime,
+  loggedInUser,
   publishToMessageBus,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -313,6 +317,43 @@ acceptance(
 );
 
 acceptance(
+  "User - Muting other user from the redesigned profile header with the new select controls",
+  function (needs) {
+    needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
+    needs.settings({
+      enable_new_select_controls: true,
+      user_profile_redesign: true,
+    });
+
+    needs.pretender((server, helper) => {
+      server.get("/u/charlie.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/charlie.json"]);
+        cloned.user.can_mute_user = true;
+        return helper.response(200, cloned);
+      });
+
+      server.put("/u/charlie/notification_level.json", (request) => {
+        const level = new URLSearchParams(request.requestBody).get(
+          "notification_level"
+        );
+        return helper.response(level === "mute" ? 200 : 422, {});
+      });
+    });
+
+    test("the level is picked with the new select", async function (assert) {
+      await visit("/u/charlie");
+
+      assert.dom(".select-kit").doesNotExist("the old dropdown is gone");
+      assert.dSelect(".user-notifications-dropdown").hasValue("normal");
+
+      await dSelect(".user-notifications-dropdown").select("mute");
+
+      assert.dSelect(".user-notifications-dropdown").hasValue("mute");
+    });
+  }
+);
+
+acceptance(
   "User - Ignoring other user with notification level dropdown",
   function (needs) {
     needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
@@ -363,6 +404,133 @@ acceptance(
         notificationLevelDropdown.selectedRow().value(),
         "changeToIgnored"
       );
+    });
+  }
+);
+
+acceptance(
+  "User - Notification level with the new select controls",
+  function (needs) {
+    const LEVEL = ".user-notifications-dropdown";
+    const MODAL = ".ignore-duration-with-username-modal";
+    const requests = [];
+
+    needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
+    needs.settings({ enable_new_select_controls: true });
+    needs.hooks.beforeEach(() => requests.splice(0));
+    needs.pretender((server, helper) => {
+      server.get("/u/charlie.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/charlie.json"]);
+        cloned.user.can_ignore_user = true;
+        cloned.user.can_mute_user = true;
+        return helper.response(200, cloned);
+      });
+
+      server.put("/u/charlie/notification_level.json", (request) => {
+        requests.push(
+          Object.fromEntries(new URLSearchParams(request.requestBody))
+        );
+        return helper.response(200, {});
+      });
+    });
+
+    test("shows the held level and saves a picked one", async function (assert) {
+      await visit("/u/charlie");
+
+      assert.dSelect(LEVEL).hasValue("normal");
+      assert.dom(`${LEVEL} .d-icon-bell`).exists();
+      assert
+        .dom(LEVEL)
+        .hasAttribute("title", "Notifications from charlie: Normal")
+        .hasAria("label", "Notifications from charlie, Normal");
+
+      await dSelect(LEVEL).open();
+
+      assert
+        .dom("[role='option'][data-value='mute']")
+        .includesText(i18n("user.user_notifications.mute_option_title"));
+
+      await dSelect(LEVEL).select("mute");
+
+      assert.dSelect(LEVEL).hasValue("mute");
+      assert.dom(`${LEVEL} .d-icon-bell-slash`).exists();
+      assert.deepEqual(
+        requests.map((request) => request.notification_level),
+        ["mute"]
+      );
+
+      await dSelect(LEVEL).select("mute");
+
+      assert.strictEqual(
+        requests.length,
+        1,
+        "the held level isn't saved again"
+      );
+    });
+
+    test("keeps the held level when saving fails", async function (assert) {
+      pretender.put("/u/charlie/notification_level.json", () =>
+        jsonResponse(422, { errors: ["No"] })
+      );
+
+      await visit("/u/charlie");
+      await dSelect(LEVEL).select("mute");
+
+      assert.dom(".dialog-body").includesText("No");
+      assert.dSelect(LEVEL).hasValue("normal");
+    });
+
+    test("holds ignored only once the dialog is confirmed", async function (assert) {
+      const timezone = loggedInUser().user_option.timezone;
+      const clock = fakeTime("2100-05-03T08:00:00", timezone, true);
+
+      try {
+        await visit("/u/charlie");
+        await dSelect(LEVEL).select("ignore");
+
+        assert.dom(MODAL).exists();
+        assert.dSelect(LEVEL).hasValue("normal", "not while asking");
+
+        await click(`${MODAL} .modal-close`);
+
+        assert.dSelect(LEVEL).hasValue("normal", "not once cancelled");
+        assert.deepEqual(requests, []);
+
+        await dSelect(LEVEL).select("ignore");
+        await dSelect(`${MODAL} .future-date-input .d-select`).select(
+          "tomorrow"
+        );
+        await click(".d-modal__footer .btn-primary");
+
+        assert.dSelect(LEVEL).hasValue("ignore");
+        assert.strictEqual(requests[0].notification_level, "ignore");
+        assert.strictEqual(
+          requests[0].expiring_at,
+          timeShortcuts(timezone).tomorrow().time.locale("en").format(FORMAT)
+        );
+
+        await dSelect(LEVEL).select("ignore");
+
+        assert.dom(MODAL).exists("asks again to change for how long");
+      } finally {
+        clock.restore();
+      }
+    });
+
+    test("a saved level doesn't follow to another user", async function (assert) {
+      await visit("/u/charlie");
+      await dSelect(LEVEL).select("mute");
+
+      pretender.get("/u/eviltrout.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/eviltrout.json"]);
+        cloned.user.can_mute_user = true;
+        return jsonResponse(cloned);
+      });
+      await visit("/u/eviltrout");
+
+      assert.dSelect(LEVEL).hasValue("normal");
+      await dSelect(LEVEL).open();
+      assert.dSelect(LEVEL).hasNoOption("ignore");
     });
   }
 );
