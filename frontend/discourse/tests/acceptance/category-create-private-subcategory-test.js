@@ -73,9 +73,9 @@ acceptance("Create private subcategory", function (needs) {
     await visit("/c/bug");
     assert
       .dom(BUTTON)
-      .hasAttribute(
-        "title",
-        i18n("category.create_private_subcategory.button")
+      .hasText(
+        i18n("category.create_private_subcategory.button"),
+        "the private category button shows its label"
       );
 
     await click(BUTTON);
