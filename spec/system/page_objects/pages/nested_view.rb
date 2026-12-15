@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class NestedView < PageObjects::Pages::Base
+      ACTIVITY_LOG_BUTTON = "#topic-footer-button-activity-log"
+
       def visit_nested(topic, query: nil)
         url = "/t/#{topic.slug}/#{topic.id}"
         url += "?#{query}" if query
@@ -438,12 +440,20 @@ module PageObjects
         has_css?(".nested-view__topic-actions + .nested-view__roots")
       end
 
-      def has_activity_log_link?
-        has_css?(".nested-view__activity-link", wait: 10)
+      def has_activity_log_button?
+        has_css?(ACTIVITY_LOG_BUTTON, wait: 10)
       end
 
-      def has_no_activity_log_link?
-        has_no_css?(".nested-view__activity-link")
+      def has_no_activity_log_button?
+        has_no_css?(ACTIVITY_LOG_BUTTON)
+      end
+
+      def has_controls_bar?
+        has_css?(".nested-view__controls")
+      end
+
+      def has_no_controls_bar?
+        has_no_css?(".nested-view__controls")
       end
 
       def has_share_topic_action?
@@ -518,7 +528,7 @@ module PageObjects
       end
 
       def open_activity_log
-        find(".nested-view__activity-link").click
+        find(ACTIVITY_LOG_BUTTON).click
         self
       end
 
