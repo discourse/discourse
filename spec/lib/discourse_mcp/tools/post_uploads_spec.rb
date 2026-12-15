@@ -103,6 +103,49 @@ RSpec.describe DiscourseMcp::Tools::ReadPostUpload do
     )
   end
 
+  it "downloads images from S3 that are larger than a kilobyte" do
+    setup_s3
+    s3_image =
+      Fabricate(
+        :upload_s3,
+        original_filename: "logo.jpg",
+        extension: "jpg",
+        width: 512,
+        height: 512,
+        filesize: 26_729,
+      )
+    UploadReference.create!(target: post, upload: s3_image)
+    stub_request(:get, s3_image.url).to_return(
+      status: 200,
+      body: file_from_fixtures("logo.jpg").read,
+    )
+
+    result = read(s3_image.short_url)
+
+    expect(result[:content].map { |block| block[:type] }).to eq(%w[text image resource_link])
+  end
+
+  it "hides uploads whose access control post the user cannot see" do
+    hidden_post = Fabricate(:post, topic: Fabricate(:private_message_topic))
+    image.update!(access_control_post: hidden_post)
+
+    listed =
+      DiscourseMcp::Tools::GetPost.call(arguments: { "post_id" => post.id }, request_context:).dig(
+        :structuredContent,
+        :uploads,
+      )
+
+    expect(listed.map { |upload| upload[:short_url] }).to contain_exactly(pdf.short_url)
+    expect { read(image.short_url) }.to raise_error(
+      DiscourseMcp::ToolError,
+      I18n.t("mcp.errors.upload_not_found"),
+    )
+  end
+
+  it "runs outside the web request" do
+    expect(DiscourseMcp.registry.find(:tool, "discourse_read_post_upload")).to be_deferred
+  end
+
   it "only reads uploads referenced by the post" do
     other = Fabricate(:image_upload)
 

@@ -33,6 +33,16 @@ module DiscourseMcp
           .distinct
       end
 
+      # Matches UploadsController#lookup_urls: uploads bound to a post the user
+      # cannot see are left out.
+      def visible(uploads, guardian)
+        uploads
+          .includes(:access_control_post)
+          .select do |upload|
+            upload.access_control_post_id.blank? || guardian.can_see_upload?(upload)
+          end
+      end
+
       def as_json(upload)
         {
           short_url: upload.short_url,
@@ -93,7 +103,7 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
         post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
-        upload = find_upload(post, arguments.fetch("upload"))
+        upload = find_upload(post, arguments.fetch("upload"), request_context.guardian)
 
         if PostUploads.secure?(upload)
           raise ToolError, I18n.t("mcp.errors.secure_upload_not_supported")
@@ -110,7 +120,7 @@ module DiscourseMcp
           when "image"
             upload
           when "video"
-            video_thumbnail(post, upload)
+            video_thumbnail(post, upload, request_context.guardian)
           end
 
         if image_source
@@ -142,21 +152,22 @@ module DiscourseMcp
         { content:, isError: false }
       end
 
-      def self.find_upload(post, reference)
+      def self.find_upload(post, reference, guardian)
         sha1 = Upload.sha1_from_short_url(reference) || Upload.sha1_from_short_path(reference)
-        upload = sha1 && PostUploads.for_post(post).find_by(sha1:)
+        upload =
+          sha1 && PostUploads.visible(PostUploads.for_post(post).where(sha1:), guardian).first
         upload or raise ToolError, I18n.t("mcp.errors.upload_not_found")
       end
       private_class_method :find_upload
 
       # Video thumbnails are named after the video's sha1 and referenced by the same post.
-      def self.video_thumbnail(post, upload)
-        thumbnail =
+      def self.video_thumbnail(post, upload, guardian)
+        thumbnails =
           PostUploads
             .for_post(post)
             .where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(upload.sha1)}.%")
             .reorder(id: :desc)
-            .first
+        thumbnail = PostUploads.visible(thumbnails, guardian).first
         thumbnail if thumbnail && !PostUploads.secure?(thumbnail)
       end
       private_class_method :video_thumbnail
@@ -167,7 +178,8 @@ module DiscourseMcp
         source, width, height = sized_image(upload)
         return if source.blank? || source.filesize.to_i > max_image_bytes
 
-        file = Discourse.store.download(source, max_file_size_kb: max_image_bytes / 1.kilobyte)
+        # Despite its name, BaseStore#download compares max_file_size_kb against bytes.
+        file = Discourse.store.download(source, max_file_size_kb: max_image_bytes)
         return if file.blank?
 
         data = File.binread(file.respond_to?(:path) ? file.path : file)

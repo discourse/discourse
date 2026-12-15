@@ -520,6 +520,7 @@ module DiscourseMcp
         description:
           "Reads one file attached to a visible post, using a short_url from discourse_read_post. Images are returned as image content (resized when large), videos as their thumbnail when available, and every file as a link.",
         implementation: Tools::ReadPostUpload,
+        defer: true,
         annotations: READ_ONLY,
         default_enabled: true,
       )
