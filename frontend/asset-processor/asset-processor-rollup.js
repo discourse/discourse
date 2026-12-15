@@ -23,7 +23,6 @@ import discourseVirtualLoader from "./rollup-plugins/discourse-virtual-loader.js
 import { labelFor, routeNamesFor } from "./rollup-virtual-imports.js";
 import { urlTableFor } from "./route-map-parser.js";
 import buildEmberTemplateManipulatorPlugin from "./theme-hbs-ast-transforms.js";
-import transformActionSyntax from "./transform-action-syntax.js";
 import createVirtualFs from "./virtual-fs.js";
 
 let caches = new Map();
@@ -107,7 +106,6 @@ async function performRollup(modules, opts) {
               ],
               transforms: [
                 buildEmberTemplateManipulatorPlugin(opts.themeId),
-                transformActionSyntax,
                 ...(opts.minify ? [StripTestSelectorsPlugin] : []),
               ],
             },
