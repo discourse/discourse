@@ -110,9 +110,12 @@ const extension = {
   },
   plugins: {
     props: {
-      handleClickOn(view, pos, node, nodePos) {
-        // if the click position in the document is not the first within the summary node
-        if (pos > nodePos + 1 || node.type.name !== "summary") {
+      handleClickOn(view, _pos, node, nodePos, event) {
+        // Only the caret accepts pointer events on the summary.
+        if (
+          node.type.name !== "summary" ||
+          event.target.nodeName !== "SUMMARY"
+        ) {
           return false;
         }
 

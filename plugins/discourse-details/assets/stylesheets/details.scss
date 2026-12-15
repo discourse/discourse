@@ -209,12 +209,11 @@ summary::-webkit-details-marker {
   @include details-summary(after);
 
   > summary {
+    // Important for Firefox so clicking on summary allows proper caret positioning
     pointer-events: none;
 
     &::before {
-      // Firefox needs text in the click target to place the caret at the start.
-      content: "\2003";
-      text-align: center;
+      content: "";
       position: absolute;
       inset-inline-start: -0.375em;
       inset-block-start: 0;
