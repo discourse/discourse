@@ -25,7 +25,10 @@ module DiscourseEvents
         transaction do
           step :archive_occurrence
           step :create_successor
-          step :copy_successor_invitees
+          only_if :successor_created do
+            step :copy_successor_invitees
+            step :carry_forward_registrations
+          end
         end
       end
 
@@ -340,10 +343,20 @@ module DiscourseEvents
         context[:successor_topic] = context[:successor_post].topic
       end
 
-      def copy_successor_invitees(invitees:, successor_post:)
-        return if successor_post.nil?
+      def successor_created(successor_post:)
+        successor_post.present?
+      end
 
+      def copy_successor_invitees(invitees:, successor_post:)
         copy_recurring_invitees(invitees, successor_post)
+      end
+
+      def carry_forward_registrations(event:, event_date:, successor_post:)
+        Registration.carry_forward!(
+          from: event,
+          to: successor_post.event,
+          completed_starts_at: event_date.starts_at,
+        )
       end
 
       def event_date

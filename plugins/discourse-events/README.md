@@ -16,6 +16,8 @@ Signed-in members see their primary account email in a disabled field when they 
 
 When a bulk invitation specifies Going for an event with registration enabled, new invitees receive an invitation to register. Existing attendees keep their response and recurrence choice. Withdrawing from a later occurrence preserves earlier one-time RSVPs. Hosts who can see the event can still export its submissions after removing the form.
 
+With **Create a new topic for each occurrence** enabled, a recurring registration follows the member’s Going RSVP into each new topic. If the member picked a future date, their submission keeps that date until the series reaches it. Hosts can export the answers from the selected occurrence and later occurrences without receiving a new registration message each time. Withdrawing leaves completed occurrences unchanged.
+
 ## Customization
 
 ### Events

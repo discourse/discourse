@@ -10,6 +10,71 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
   end
 
+  describe ".call" do
+    subject(:result) { described_class.call(params:) }
+
+    fab!(:attendee, :user)
+    let(:event) do
+      create_post_with_event(
+        author,
+        %(status="public" recurrence="every_week" registrationForm="account"),
+        1.day.from_now,
+      ).event
+    end
+    let(:params) { { event_date_id: event.event_dates.pending.sole.id } }
+    let(:attributes) do
+      { event:, member: attendee, definition: event.registration_form, answers: {} }
+    end
+
+    before do
+      Fabricate(
+        :invitee,
+        event:,
+        user: attendee,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+        recurring: true,
+      )
+    end
+
+    context "when the latest registration was withdrawn but the member is still going" do
+      it "does not revive an older recurring registration" do
+        Fabricate(:event_registration, **attributes, recurring: true)
+        Fabricate(:event_registration, **attributes, recurring: true, withdrawn_at: Time.current)
+
+        expect(result).to run_successfully
+        successor = result[:successor_post].event
+        expect(successor.invitees.sole.user_id).to eq(attendee.id)
+        expect(successor.registrations).to be_empty
+      end
+    end
+
+    context "when a registration covers the completed occurrence and its successors" do
+      it "carries the active registration without losing history or repeating the host report" do
+        Fabricate(:event_registration, **attributes, recurring: false)
+        current = Fabricate(:event_registration, **attributes, recurring: true)
+        Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+        expect(current.reload.report_post_id).to be_present
+
+        expect(result).to run_successfully
+        successor = result[:successor_post].event
+        expect(successor.registrations.sole).to have_attributes(
+          user_id: attendee.id,
+          recurring: true,
+          occurrence_starts_at: successor.starts_at,
+          created_at: current.created_at,
+          report_post_id: nil,
+          report_skipped: true,
+          withdrawn_at: nil,
+        )
+        Jobs::ReportEventRegistrations.new.execute(event_id: successor.id)
+        expect(successor.reload.registration_topic_id).to be_nil
+        successor.invitees.sole.destroy!
+        expect(successor.registrations.sole.withdrawn_at).to be_present
+        expect(current.reload).to have_attributes(event_id: event.id, withdrawn_at: nil)
+      end
+    end
+  end
+
   it "rejects an unknown occurrence via a model failure" do
     result = described_class.call(params: { event_date_id: 0 })
 
@@ -172,12 +237,22 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     title = "Read-restricted attendee rollover"
 
     post = PostCreator.create!(event_author, title:, category: category.id, raw: <<~RAW)
-          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week" registrationForm="account"]
           Meeting notes.
           [/event]
         RAW
 
     source_event = post.reload.event
+    Fabricate(
+      :event_registration,
+      event: source_event,
+      member: attendee,
+      definition: source_event.registration_form,
+      answers: {
+      },
+      recurring: true,
+      occurrence_starts_at: starts_at + 1.week,
+    )
     source_event.create_invitees(
       [
         {
@@ -213,6 +288,7 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
       ),
     ).to eq(false)
 
+    expect(successor_event.registrations).to be_empty
     expect(TopicUser.exists?(topic_id: successor.id, user_id: attendee.id)).to eq(false)
   end
 

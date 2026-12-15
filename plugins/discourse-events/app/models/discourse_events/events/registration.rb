@@ -75,6 +75,70 @@ module DiscourseEvents
         raise InvalidSubmission, I18n.t("event_registration.required")
       end
 
+      def self.carry_forward!(from:, to:, completed_starts_at:)
+        return unless from.registration_form && to.registration_form
+        return if from.registration_form_id != to.registration_form_id
+
+        # A new post resolves the library form again, but a published series
+        # keeps the questions its attendees answered.
+        if to.registration_form != from.registration_form
+          to.update_column(:registration_form, from.registration_form)
+        end
+
+        # Only the most recent RSVP follows the member. Filter after selecting it
+        # so a withdrawal or a one-off RSVP cannot revive an older registration.
+        attendees = Invitee.unscoped.with_status(:going).where(post_id: to.id, recurring: true)
+        latest =
+          from
+            .registrations
+            .where(user_id: attendees.select(:user_id))
+            .select("DISTINCT ON (user_id) id")
+            .order(:user_id, id: :desc)
+        continuing =
+          from.registrations.active.where(
+            id: latest,
+            recurring: true,
+            definition: from.registration_form,
+          )
+
+        # Preserve past answers and their report links on the archived topic.
+        continuing
+          .where(occurrence_starts_at: ..completed_starts_at)
+          .find_in_batches do |batch|
+            to.registrations.insert_all!(
+              batch.map do |registration|
+                registration.attributes_for_occurrence(to.original_starts_at)
+              end,
+            )
+          end
+
+        # Until the selected occurrence arrives there is just one submission,
+        # even when the calendar selection is several topics ahead.
+        moved =
+          continuing.where("occurrence_starts_at > ?", completed_starts_at).update_all(
+            event_id: to.id,
+          )
+        return if moved.zero?
+
+        if from.registration_topic_id
+          from.update_column(:registration_summary_pending, true)
+          DB.after_commit { enqueue_report_for(from.id) }
+        end
+        DB.after_commit { enqueue_report_for(to.id) } if to.registrations.unreported.exists?
+      end
+
+      def attributes_for_occurrence(starts_at)
+        slice(
+          :user_id,
+          :username,
+          :email,
+          :submission_key,
+          :created_at,
+          :definition,
+          :answers,
+        ).merge(occurrence_starts_at: starts_at, recurring: true, report_skipped: true)
+      end
+
       def self.withdraw!(event:, user_id:)
         return if user_id.blank?
         submissions = active.where(event:, user_id:)

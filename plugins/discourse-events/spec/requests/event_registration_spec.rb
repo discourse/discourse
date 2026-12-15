@@ -416,6 +416,73 @@ RSpec.describe "Event registration" do
     )
   end
 
+  it "exports and withdraws a future registration on the topic for the selected occurrence" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+    author = Fabricate(:admin)
+    form = DiscourseEvents::Events::RegistrationForm.create!(definition:)
+    start = 1.day.from_now.utc.change(sec: 0)
+    series =
+      create_post_with_event(
+        author,
+        %(end="#{(start + 1.hour).iso8601}" status="public" recurrence="every_week" registrationFormId="#{form.id}"),
+        start,
+      ).event
+    title = series.post.topic.title
+    occurrence = (start + 2.weeks).iso8601
+    submission = {
+      key: SecureRandom.uuid,
+      revision: series.registration_revision,
+      answers:,
+      occurrence:,
+    }
+    post "/discourse-post-event/events/#{series.id}/invitees.json",
+         params: {
+           invitee: {
+             status: "going",
+             recurring: true,
+             registration: submission.to_json,
+           },
+         }
+    expect(response).to have_http_status(:ok)
+    reports = Jobs::ReportEventRegistrations.new
+    reports.execute(event_id: series.id)
+    registration = series.registrations.sole
+    expect(registration.report_post_id).to be_present
+    revised = definition.deep_dup
+    revised["fields"].first["label"] = "Revised track"
+    form.update!(definition: revised)
+
+    [start, start + 1.week].each do |date|
+      freeze_time(date + 2.hours)
+      Jobs::DiscourseCalendar::MonitorEventDates.new.execute({})
+    end
+
+    successor = Topic.find_by!(title:).first_post.event
+    expect(successor.starts_at.utc.iso8601).to eq(occurrence)
+    expect(successor.registration_form).to eq(definition)
+    expect(successor.registered_for_current_occurrence?(member)).to be(true)
+    expect(successor.registrations.sole.answers).to eq(answers)
+    export = DiscourseEvents::Events::RegistrationExport.new(successor, author)
+    expect(export.header.zip(export.each_row.to_a.sole).to_h).to include(
+      "username" => member.username,
+      "occurrence_starts_at" => occurrence,
+      "Track" => "Design",
+    )
+
+    reports.execute(event_id: successor.id)
+    expect(successor.reload.registration_topic_id).to be_nil
+    delete "/discourse-post-event/events/#{successor.id}/invitees/#{successor.invitees.sole.id}.json"
+    expect(response).to have_http_status(:ok)
+    reports.execute(event_id: successor.id)
+    expect(registration.reload).to have_attributes(event_id: successor.id, withdrawn_at: be_present)
+    withdrawal = Post.find(registration.withdrawal_post_id)
+    expect(withdrawal).to have_attributes(
+      topic_id: successor.reload.registration_topic_id,
+      action_code: "event_registration_withdrawn_unlinked",
+    )
+    expect(withdrawal.custom_fields).not_to have_key("action_code_path")
+  end
+
   it "requires an explicit valid submission for either attendance operation" do
     post url, params: { invitee: { status: "going" } }
     expect(response).to have_http_status(:unprocessable_entity)
