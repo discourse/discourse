@@ -57,11 +57,12 @@ en:
     footer: Written in Discourse. Open for conversation.
     from_the_blog: Notes from the community
     tagged: Filed under %{tag}
+    tags: Tags
     author: Author
     author_separator: ", "
     last_author_separator: " and "
     search: Search
-    search_placeholder: Search article titles and excerpts
+    search_placeholder: "Search…"
     featured: Featured
     reading_time:
       one: "%{count} min read"
@@ -75,9 +76,9 @@ en:
     newer: Newer articles
     older: Older articles
     all_articles: All articles
+    blog: Blog
     updated: Updated %{date}
     view_topic: View in the community
-    discussion: The conversation
     open_discussion: Open in the community
     discussion_closed:
       This conversation is closed to new replies. You can still read

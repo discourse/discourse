@@ -39,7 +39,8 @@ a deferred, interactive Discourse discussion below each article.
   dates, and an optional cover image with alt text, shown above the article and
   used for cards and social previews (otherwise the topic's first image upload).
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
-  Markdown About page.
+  Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
+  readers can see on the blog's public articles, by name, for a tag menu.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`
