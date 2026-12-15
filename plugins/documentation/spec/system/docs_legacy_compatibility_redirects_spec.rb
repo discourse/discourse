@@ -115,8 +115,21 @@ RSpec.describe "Legacy Docs redirects" do
       expect(composer).to have_value(reply)
     end
 
-    it "keeps form template answers when opening a local homepage" do
-      SiteSetting.documentation_homepage = "/about"
+    it "asks before following a homepage permalink to another site" do
+      Fabricate(:permalink, url: "old-handbook", external_url: "https://example.com/handbook")
+      SiteSetting.documentation_homepage = "/old-handbook"
+      compose_reply_at_draft_limit
+
+      click_link "Link to /docs", exact: true
+      dialog.click_no
+
+      expect(topic_page).to have_topic_title(source_topic.title)
+      expect(composer).to have_value(reply)
+    end
+
+    it "keeps form template answers when the homepage is a permalink to a category" do
+      Fabricate(:permalink, url: "old-handbook", category:)
+      SiteSetting.documentation_homepage = "/old-handbook"
       SiteSetting.enable_form_templates = true
       form_category = Fabricate(:category, form_template_ids: [Fabricate(:form_template).id])
       sign_in(Fabricate(:user, refresh_auto_groups: true))
@@ -130,7 +143,8 @@ RSpec.describe "Legacy Docs redirects" do
 
       click_link "Link to /docs", exact: true
 
-      expect(page).to have_current_path("/about")
+      expect(page).to have_current_path(category.relative_url)
+      expect(dialog).to be_closed
       expect(composer).to have_input_title("Getting started with the product")
       expect(page).to have_field("name", with: "Alex Smith")
     end

@@ -1,11 +1,12 @@
 import { service } from "@ember/service";
 import { apiInitializer } from "discourse/lib/api";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
+import { lookupPermalink } from "discourse/lib/permalink-check";
 import DiscourseURL, { searchParamsFromPath } from "discourse/lib/url";
 import { ID_CONSTRAINT } from "discourse/models/topic";
 import { i18n } from "discourse-i18n";
 
-function localDestination(router, homepage, url, anchor) {
+async function localDestination(router, homepage, url, anchor) {
   const params = searchParamsFromPath(url);
   const topicId = params.get("topic");
   params.delete("topic");
@@ -15,7 +16,7 @@ function localDestination(router, homepage, url, anchor) {
     return new URL(getURL("/404"), window.location.origin);
   }
 
-  const target = URL.parse(getURL(path), window.location.origin);
+  let target = URL.parse(getURL(path), window.location.origin);
   if (
     target?.origin !== window.location.origin ||
     !target.pathname.startsWith(router.rootURL)
@@ -25,7 +26,15 @@ function localDestination(router, homepage, url, anchor) {
 
   const route = router.recognize(target.pathname);
   if (!route || route.name === "unknown") {
-    return;
+    const permalink = await lookupPermalink(
+      withoutPrefix(target.pathname) + target.search
+    ).catch(() => null);
+    if (!permalink?.internal || !permalink.target_url) {
+      return;
+    }
+
+    anchor ||= target.hash;
+    target = new URL(getURL(permalink.target_url), window.location.origin);
   }
 
   for (const [key, value] of params) {
@@ -61,14 +70,17 @@ export default apiInitializer((api) => {
           }
 
           const anchor = transition._discourse_anchor;
-          transition.abort();
-
-          const target = localDestination(
+          const target = await localDestination(
             this.router,
             siteSettings.documentation_homepage,
             url,
             anchor
           );
+          if (transition.isAborted) {
+            return;
+          }
+
+          transition.abort();
           if (target) {
             await DiscourseURL.routeTo(target.href);
             // Ember drops undeclared query parameters. Don't overwrite a redirect.
