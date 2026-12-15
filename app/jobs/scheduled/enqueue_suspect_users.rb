@@ -38,21 +38,23 @@ module Jobs
           .limit(10)
 
       users.each do |user|
-        reviewable =
-          ReviewableUser.needs_review!(
-            target: user,
-            created_by: Discourse.system_user,
-            reviewable_by_moderator: true,
-            payload: ReviewableUser.payload_for(user),
-          )
+        Reviewable.transaction do
+          reviewable =
+            ReviewableUser.needs_review!(
+              target: user,
+              created_by: Discourse.system_user,
+              reviewable_by_moderator: true,
+              payload: ReviewableUser.payload_for(user),
+            )
 
-        if reviewable.created_new
-          reviewable.add_score(
-            Discourse.system_user,
-            ReviewableScore.types[:needs_approval],
-            reason: :suspect_user,
-            force_review: true,
-          )
+          if reviewable.created_new
+            reviewable.add_score(
+              Discourse.system_user,
+              ReviewableScore.types[:needs_approval],
+              reason: :suspect_user,
+              force_review: true,
+            )
+          end
         end
       end
     end

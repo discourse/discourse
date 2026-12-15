@@ -1064,7 +1064,14 @@ CREATE TABLE public.ai_reviewable_suggestions (
     action_name character varying,
     confidence double precision,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    evaluation_mode character varying DEFAULT 'action'::character varying NOT NULL,
+    spam_probability double precision,
+    other_concern_probability double precision,
+    negative_action_name character varying,
+    outcome_detail character varying,
+    custom_instructions_used boolean DEFAULT false NOT NULL,
+    reviewable_version integer
 );
 
 
@@ -27319,6 +27326,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215015105'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),
