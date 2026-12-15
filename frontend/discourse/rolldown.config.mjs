@@ -29,7 +29,7 @@ writeResolverConfig(
   }
 );
 
-const extensions = [".gjs", ".mjs", ".js", ".mts", ".gts", ".ts", ".hbs"];
+const extensions = [".gjs", ".mjs", ".js", ".mts", ".gts", ".ts"];
 
 const aliases = [
   { find: "pretty-text", replacement: "discourse/pretty-text" },
@@ -130,6 +130,7 @@ export function buildConfig({ devMode } = {}) {
               importer.includes("/node_modules/") ||
               source.includes("/node_modules/") ||
               source.includes("?") ||
+              // Embroider's resolver probes for `.hbs` candidates itself.
               /\.(m?js|c?js|[mc]?ts|gjs|gts|json|s?css|hbs|wasm)$/.test(source)
             ) {
               return null;
