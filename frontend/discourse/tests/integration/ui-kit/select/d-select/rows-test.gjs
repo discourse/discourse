@@ -913,7 +913,11 @@ module(
         .hasAttribute("data-name", "KIWI", "the hook remains the value label");
     });
 
-    test("local debounce retains the displayed query for creation, duplicate checks and extras", async function (assert) {
+    test("a debounced server search retains the displayed query for creation, duplicate checks and extras", async function (assert) {
+      const load = (filter) =>
+        Promise.resolve(
+          ITEMS.filter((item) => item.name.toLowerCase().includes(filter))
+        );
       const allowCreate = sinon.spy((filter) => filter === "ap");
       const extraOptions = sinon.spy(() => []);
       const createOption = sinon.spy((filter) => ({
@@ -928,7 +932,7 @@ module(
             @createOption={{createOption}}
             @debounce={{150}}
             @extraOptions={{extraOptions}}
-            @options={{ITEMS}}
+            @load={{load}}
           />
         </template>
       );

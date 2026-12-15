@@ -48,6 +48,7 @@ class FrameHost extends Component {
       @disabled={{@disabled}}
       @icon={{@icon}}
       @identifier="test-select"
+      @minChars={{@minChars}}
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
       @options={{ITEMS}}
@@ -680,23 +681,31 @@ module(
         .exists({ count: 2 }, "no held item is removed out of sight");
     });
 
-    test("panel chips: @panelChips opts a local popup into field chips", async function (assert) {
-      await render(
-        <template>
-          <FrameHost
-            @multiple={{true}}
-            @panelChips={{true}}
-            @value={{array 1 2}}
-            @variant="button"
-          />
-        </template>
-      );
-      await click(TRIGGER);
-      assert
-        .dom(`${PANEL} .d-select__chip`)
-        .exists({ count: 2 }, "the search field carries the held items");
-      assert.dom(TRIGGER).hasAttribute("data-selection-removal", "panel-chips");
-    });
+    for (const [reason, chipsArg, minChars] of [
+      ["@panelChips opts a local popup into", true, undefined],
+      ["@minChars, which can hide every row, gives a local popup", false, 2],
+    ]) {
+      test(`panel chips: ${reason} field chips`, async function (assert) {
+        await render(
+          <template>
+            <FrameHost
+              @minChars={{minChars}}
+              @multiple={{true}}
+              @panelChips={{chipsArg}}
+              @value={{array 1 2}}
+              @variant="button"
+            />
+          </template>
+        );
+        await click(TRIGGER);
+        assert
+          .dom(`${PANEL} .d-select__chip`)
+          .exists({ count: 2 }, "the search field carries the held items");
+        assert
+          .dom(TRIGGER)
+          .hasAttribute("data-selection-removal", "panel-chips");
+      });
+    }
 
     test("panel field: an open desktop typeahead keeps its chips in the trigger", async function (assert) {
       await render(

@@ -462,7 +462,7 @@ export interface SelectEngineInit extends SelectPresentationArgs {
     | ((record: SelectRecord, term: string, config: SelectConfig) => boolean);
 
   /**
-   * Minimum filter length before the list searches, 2 or more. Omitted, any input searches;
+   * Minimum filter length before the list searches, a whole number of 2 or more. Omitted, any input searches;
    * a minimum of 1 would be the same, so it asserts. A query shorter than this — including
    * the empty query — is "below threshold": the list issues no source call and the component
    * shows a keep-typing hint. See {@link SelectEngine#belowMinChars}.
@@ -470,9 +470,9 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   minChars?: number;
 
   /**
-   * How long a filter change waits before asking the source: `true` uses the shared input
-   * delay, a number sets the milliseconds, `false` asks at once. Omitted, only a server source
-   * whose loader last answered with a promise waits. See {@link SelectEngine#filterDebounceDelay}.
+   * How long a filter change waits before asking a server source: `true` uses the shared input
+   * delay, a number sets the milliseconds, `false` asks at once. Omitted, it waits only when the
+   * loader last answered with a promise. A client source filters at once, so it asserts there. See {@link SelectEngine#filterDebounceDelay}.
    */
   debounce?: boolean | number;
 

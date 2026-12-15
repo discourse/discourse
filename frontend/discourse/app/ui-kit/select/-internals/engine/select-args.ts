@@ -136,6 +136,10 @@ export default class SelectArgsView {
     if (DEBUG) {
       this.#builtAround = builtAround(live);
     }
+    assert(
+      "DSelect: `@debounce` waits for a server source. A client `@options` list filters at once.",
+      !live.debounce || typeof live.load === "function"
+    );
     this.fixed = Object.freeze({
       kind: live.kind,
       identifier: live.identifier,
@@ -177,13 +181,13 @@ export default class SelectArgsView {
     return this.hooks.locked?.() ?? false;
   }
 
-  /** The query length a search needs: `0` when omitted. Asserts below 2. */
+  /** The query length a search needs: `0` when omitted. Asserts below 2 or on a fraction. */
   get minChars(): number {
     const minChars = this.live.minChars;
     assert(
-      `DSelect: \`@minChars\` (${minChars}) must be 2 or more. Any query of one character ` +
-        `already searches, so leave it out for no minimum.`,
-      minChars == null || minChars >= 2
+      `DSelect: \`@minChars\` (${minChars}) must be a whole number of 2 or more. Any query of ` +
+        `one character already searches, so leave it out for no minimum.`,
+      minChars == null || (Number.isInteger(minChars) && minChars >= 2)
     );
     return minChars ?? 0;
   }

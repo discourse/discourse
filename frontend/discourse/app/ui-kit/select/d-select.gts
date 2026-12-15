@@ -312,18 +312,18 @@ export interface DSelectSignature {
     /** Whether a source error offers a retry action. Defaults to `true`. */
     retryable?: boolean;
     /**
-     * Debounce the list source between re-filters: `true` uses the shared input delay, a number
-     * sets the milliseconds, `false` is instant. Defaults to whether the source is server-backed
-     * and its loader last answered with a promise, so a client source or a synchronous loader
-     * never flashes a loading skeleton while an async one is throttled. Only a filter change
-     * waits; a reveal, a reload or a cleared search fetches at once.
+     * Debounce a server source between re-filters: `true` uses the shared input delay, a number
+     * sets the milliseconds, `false` is instant. Defaults to whether the loader last answered
+     * with a promise, so a synchronous loader never flashes a loading skeleton while an async one
+     * is throttled. Only a filter change waits; a reveal, a reload or a cleared search fetches at
+     * once. A client `@options` list always filters at once, so it asserts there.
      */
     debounce?: boolean | number;
     /**
-     * Minimum query length before the list searches, 2 or more. A query shorter than this —
-     * including the empty query on open — shows a keep-typing hint and issues no source call
-     * (no request, no skeleton). Omitted, any input searches; a minimum of 1 would be the
-     * same, so it asserts.
+     * Minimum query length before the list searches, a whole number of 2 or more. A query shorter
+     * than this — including the empty query on open — shows a keep-typing hint and issues no
+     * source call (no request, no skeleton). Omitted, any input searches; a minimum of 1 would be
+     * the same, so it asserts. A static select has no search field, so it asserts there too.
      */
     minChars?: number;
     /**
