@@ -21,7 +21,6 @@ describe "Details button" do
         [/details]
       MD
 
-      # Click the caret at the start of the summary.
       rich.find("details p", text: "Second answer").click
       rich.find("summary", text: "Second").click(x: 6, y: 12)
       expect(rich).to have_css("details:not([open]) summary", text: "Second")
