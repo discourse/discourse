@@ -101,6 +101,8 @@ class Admin::BackupsController < Admin::AdminController
         :download_backup_email,
         user_id: current_user.id,
         backup_file_path: url_for(controller: "backups", action: "show"),
+        backup_filename: store.remote? ? nil : params.fetch(:id),
+        queue: store.remote? ? "critical" : "default",
       )
 
       render body: nil

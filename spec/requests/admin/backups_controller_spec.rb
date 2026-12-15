@@ -1125,13 +1125,34 @@ RSpec.describe Admin::BackupsController do
           Jobs::DownloadBackupEmail.jobs.size
         }.by(1)
 
-        job_args = Jobs::DownloadBackupEmail.jobs.last["args"].first
+        job = Jobs::DownloadBackupEmail.jobs.last
+        expect(job["queue"]).to eq("default")
+
+        job_args = job["args"].first
         expect(job_args["user_id"]).to eq(admin.id)
+        expect(job_args["backup_filename"]).to eq(backup_filename)
         expect(job_args["backup_file_path"]).to eq(
           "http://www.example.com/admin/backups/#{backup_filename}",
         )
 
         expect(response.status).to eq(200)
+      end
+
+      it "keeps remote backup emails on the critical queue" do
+        backup = BackupFile.new(filename: backup_filename, size: 11, last_modified: Time.zone.now)
+
+        store = instance_double(BackupRestore::BackupStore, remote?: true)
+
+        allow(store).to receive(:file).with(backup_filename).and_return(backup)
+        allow(BackupRestore::BackupStore).to receive(:create).and_return(store)
+
+        put "/admin/backups/#{backup_filename}.json"
+
+        expect(response.status).to eq(200)
+
+        job = Jobs::DownloadBackupEmail.jobs.last
+        expect(job["queue"]).to eq("critical")
+        expect(job["args"].first["backup_filename"]).to be_nil
       end
 
       it "works even when backups are disabled" do
