@@ -273,6 +273,7 @@ body.wizard {
     display: flex;
     justify-content: space-around;
     align-items: center;
+    margin-top: 2rem;
 
     @include viewport.until(sm) {
       flex-direction: column;
