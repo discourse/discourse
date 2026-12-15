@@ -264,7 +264,6 @@ describe "Doc Category Sidebar" do
   context "when in category settings" do
     before do
       Jobs.run_immediately!
-      SiteSetting.enable_simplified_category_creation = true
       SiteSetting.documentation_index_editor = true
       sign_in(admin)
     end

@@ -144,10 +144,6 @@
     text-align: start;
     cursor: pointer;
 
-    html.discourse-no-touch &:hover {
-      background-color: var(--d-hover);
-    }
-
     &.is-selected {
       background-color: var(--d-selected);
       color: var(--d-selected-text-color, var(--primary));
