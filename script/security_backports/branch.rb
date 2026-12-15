@@ -30,7 +30,7 @@ class BackportBranch
       raise "Unexpected source revision" unless checked.fetch("source") == @source
     end
     base = main ? git("merge-base", main, @source) : checked.fetch("base")
-    if !main && old.fetch("source") == @source
+    if approved && (!main || main == base) && old.fetch("source") == @source
       newer = old.fetch("base")
       if newer != @source && git("merge-base", base, newer) == base &&
            git("merge-base", newer, @source) == newer
@@ -46,6 +46,7 @@ class BackportBranch
     conflicts = stages.keys
     confirmations = []
     deletions = []
+    manual = []
     parents = ["-p", head || @release]
     if old
       generated = git("commit-tree", tree, "-p", @release, "-m", "Apply the current source diff")
@@ -63,15 +64,18 @@ class BackportBranch
       confirmations =
         previous_confirmations | collisions.keys |
           tracked.select { |path| inputs[path] != old.fetch("inputs")[path] }
+      manual = collisions.keys | (pending & old.fetch("manual", []))
       conflicts =
         tracked.select do |path|
-          next true if collisions.include?(path)
-          next true if pending.include?(path) && previous_confirmations.include?(path)
+          next true if manual.include?(path)
           next pending.include?(path) if inputs[path] == old.fetch("inputs")[path]
           next true if stages.key?(path)
           fresh = file_at(revision: generated, path: path)
-          fresh != file_at(revision: tree, path: path) ||
-            (pending.include?(path) && fresh != file_at(revision: @release, path: path))
+          if fresh != file_at(revision: tree, path: path)
+            manual << path
+            next true
+          end
+          pending.include?(path) && fresh != file_at(revision: @release, path: path)
         end
       confirmations.select! do |path|
         conflicts.include?(path) ||
@@ -83,7 +87,10 @@ class BackportBranch
       deletions =
         (confirmations - conflicts).select do |path|
           old.fetch("deletions", []).include?(path) ||
-            old.fetch("inputs").fetch(path, []).map { |stage| stage.split.last } == %w[1 2]
+            old
+              .fetch("inputs")
+              .fetch(path, [])
+              .filter_map { |stage| stage[/\A\d+ [a-f0-9]{40} ([123])\z/, 1] } == %w[1 2]
         end
     end
 
@@ -95,6 +102,7 @@ class BackportBranch
         conflicts: conflicts,
         confirmations: confirmations,
         deletions: deletions,
+        manual: manual,
         inputs: inputs,
       )
     commit = git("commit-tree", tree, *parents, "-m", "Backport source: #{@source}", "-m", metadata)
@@ -236,7 +244,13 @@ class BackportBranch
     pending =
       (conflicts | confirmations).select do |path|
         file = file_at(revision: head, path: path)
-        next false if !file.empty? && record.fetch("deletions", []).include?(path)
+        if !file.empty? && record.fetch("deletions", []).include?(path)
+          range = "#{sha}..#{head}"
+          if git("rev-list", "--count", range) ==
+               git("rev-list", "--count", "--ancestry-path", range)
+            next false
+          end
+        end
         changed = file_at(revision: sha, path: path) != file
         changed ? confirmations.include?(path) : conflicts.include?(path)
       end

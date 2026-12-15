@@ -260,13 +260,15 @@ class SecurityBackports
       else
         tip(MAIN)
       end
-    unless main
-      @results << "#{version} already contains the source merge"
-      return { "version" => version, "included" => release }
-    end
+    return included_release(version, release) unless main
     pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
+  end
+
+  def included_release(version, release)
+    @results << "#{version} already contains the source merge"
+    { "version" => version, "included" => release }
   end
 
   def rebuild(version)
@@ -286,6 +288,7 @@ class SecurityBackports
     branch = BackportBranch.new(branch: head, release: release, source: @sha)
     merge = @source.fetch("merge_commit_sha")
     main = branch.main_before_merge(merge, approved_base: entry.fetch("source_base"))
+    return included_release(version, release) unless main
     pr =
       synchronize(
         branch: branch,
