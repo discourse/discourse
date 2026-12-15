@@ -460,6 +460,37 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
+  test("lists a theme's fonts and images, and previews unsaved changes with them", async function (assert) {
+    draft.assets = ["fonts/body.woff2", "logo.png"];
+    let previewedTheme;
+    pretender.post(
+      "/admin/plugins/blog/theme-authoring/preview.json",
+      (request) => {
+        previewedTheme = new URLSearchParams(request.requestBody).get(
+          "theme_id"
+        );
+        return response({ url: "about:blank#preview" });
+      }
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+
+    assert
+      .dom(".blog-theme-editor__assets li")
+      .exists({ count: 2 }, "each file is listed");
+    assert
+      .dom(".blog-theme-editor__assets li:first-child")
+      .hasText("assets/fonts/body.woff2");
+
+    await click(".blog-theme-editor__preview-draft");
+
+    assert.strictEqual(
+      previewedTheme,
+      "candidate",
+      "the preview names the draft whose files it needs"
+    );
+  });
+
   test("previews unsaved changes in a modal without saving or activating", async function (assert) {
     const previewedPages = [];
     pretender.post(
