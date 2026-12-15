@@ -20,6 +20,13 @@ RSpec.describe DiscourseMcp::Tools::ReadPostUpload do
     UploadReference.create!(target: post, upload: pdf)
   end
 
+  def listed_short_urls
+    DiscourseMcp::Tools::GetPost
+      .call(arguments: { "post_id" => post.id }, request_context:)
+      .dig(:structuredContent, :uploads)
+      .map { |upload| upload[:short_url] }
+  end
+
   def read(reference, post_id: post.id)
     described_class.call(
       arguments: {
@@ -140,6 +147,46 @@ RSpec.describe DiscourseMcp::Tools::ReadPostUpload do
       DiscourseMcp::ToolError,
       I18n.t("mcp.errors.upload_not_found"),
     )
+  end
+
+  it "hides uploads bound to a private message without the private message scope" do
+    pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user:))
+    image.update!(access_control_post: pm_post)
+
+    expect(listed_short_urls).to contain_exactly(pdf.short_url)
+    expect { read(image.short_url) }.to raise_error(
+      DiscourseMcp::ToolError,
+      I18n.t("mcp.errors.upload_not_found"),
+    )
+  end
+
+  context "with the private message scope" do
+    let(:scopes) do
+      [DiscourseMcp::Scopes::CONTENT_READ, DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ]
+    end
+
+    it "lists uploads bound to a private message the user can see" do
+      pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user:))
+      image.update!(access_control_post: pm_post)
+
+      expect(listed_short_urls).to contain_exactly(image.short_url, pdf.short_url)
+    end
+  end
+
+  it "lists secure uploads with their secure URL rather than the CDN URL" do
+    setup_s3
+    SiteSetting.s3_cdn_url = "https://cdn.example.com"
+    SiteSetting.secure_uploads = true
+    secure = Fabricate(:upload_s3, secure: true)
+    UploadReference.create!(target: post, upload: secure)
+
+    listed =
+      DiscourseMcp::Tools::GetPost
+        .call(arguments: { "post_id" => post.id }, request_context:)
+        .dig(:structuredContent, :uploads)
+        .find { |upload| upload[:short_url] == secure.short_url }
+
+    expect(listed[:url]).to start_with("#{Discourse.base_url}/secure-uploads/")
   end
 
   it "runs outside the web request" do

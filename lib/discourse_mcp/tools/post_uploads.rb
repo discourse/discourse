@@ -34,19 +34,24 @@ module DiscourseMcp
       end
 
       # Matches UploadsController#lookup_urls: uploads bound to a post the user
-      # cannot see are left out.
-      def visible(uploads, guardian)
+      # cannot see are left out, as are uploads bound to a private message when
+      # the token lacks the private message scope.
+      def visible(uploads, request_context)
         uploads
-          .includes(:access_control_post)
+          .includes(access_control_post: :topic)
           .select do |upload|
-            upload.access_control_post_id.blank? || guardian.can_see_upload?(upload)
+            next true if upload.access_control_post_id.blank?
+            next false if !request_context.guardian.can_see_upload?(upload)
+
+            !upload.access_control_post&.topic&.private_message? ||
+              request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
           end
       end
 
       def as_json(upload)
         {
           short_url: upload.short_url,
-          url: absolute_url(upload.url),
+          url: absolute_url(upload.url, secure: secure?(upload)),
           original_filename: upload.original_filename,
           extension: upload.extension,
           mime_type: mime_type(upload),
@@ -80,8 +85,8 @@ module DiscourseMcp
         SiteSetting.secure_uploads? && upload.secure?
       end
 
-      def absolute_url(url)
-        url = Discourse.store.cdn_url(url)
+      def absolute_url(url, secure: false)
+        url = secure ? UrlHelper.cook_url(url, secure: true) : Discourse.store.cdn_url(url)
         url = "#{Discourse.base_protocol}:#{url}" if url.start_with?("//")
         UrlHelper.absolute(url)
       end
@@ -103,7 +108,7 @@ module DiscourseMcp
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess
         post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
-        upload = find_upload(post, arguments.fetch("upload"), request_context.guardian)
+        upload = find_upload(post, arguments.fetch("upload"), request_context)
 
         if PostUploads.secure?(upload)
           raise ToolError, I18n.t("mcp.errors.secure_upload_not_supported")
@@ -120,7 +125,7 @@ module DiscourseMcp
           when "image"
             upload
           when "video"
-            video_thumbnail(post, upload, request_context.guardian)
+            video_thumbnail(post, upload, request_context)
           end
 
         if image_source
@@ -152,22 +157,23 @@ module DiscourseMcp
         { content:, isError: false }
       end
 
-      def self.find_upload(post, reference, guardian)
+      def self.find_upload(post, reference, request_context)
         sha1 = Upload.sha1_from_short_url(reference) || Upload.sha1_from_short_path(reference)
         upload =
-          sha1 && PostUploads.visible(PostUploads.for_post(post).where(sha1:), guardian).first
+          sha1 &&
+            PostUploads.visible(PostUploads.for_post(post).where(sha1:), request_context).first
         upload or raise ToolError, I18n.t("mcp.errors.upload_not_found")
       end
       private_class_method :find_upload
 
       # Video thumbnails are named after the video's sha1 and referenced by the same post.
-      def self.video_thumbnail(post, upload, guardian)
+      def self.video_thumbnail(post, upload, request_context)
         thumbnails =
           PostUploads
             .for_post(post)
             .where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(upload.sha1)}.%")
             .reorder(id: :desc)
-        thumbnail = PostUploads.visible(thumbnails, guardian).first
+        thumbnail = PostUploads.visible(thumbnails, request_context).first
         thumbnail if thumbnail && !PostUploads.secure?(thumbnail)
       end
       private_class_method :video_thumbnail

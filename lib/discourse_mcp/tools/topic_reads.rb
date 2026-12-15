@@ -495,7 +495,7 @@ module DiscourseMcp
             :accepted_answer,
             :topic_accepted_answer,
           )
-        uploads = PostUploads.visible(PostUploads.for_post(post), request_context.guardian)
+        uploads = PostUploads.visible(PostUploads.for_post(post), request_context)
         result[:uploads] = uploads.map { |upload| PostUploads.as_json(upload) }
         ToolHelpers.text_and_structured(result)
       end
