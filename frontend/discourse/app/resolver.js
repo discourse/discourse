@@ -1,104 +1,17 @@
 import { dasherize } from "@ember/string";
 import Resolver from "ember-resolver";
 import { applyDeferredClassModifications } from "discourse/lib/deferred-class-modifications";
-import deprecated from "discourse/lib/deprecated";
 import DiscourseTemplateMap from "discourse/lib/discourse-template-map";
 import { findHelper } from "discourse/lib/helpers";
 import SuffixTrie from "discourse/lib/suffix-trie";
-import resolverShims from "./resolver-shims.js";
 
 let _options = {};
 let moduleSuffixTrie = null;
 
-const DEPRECATED_MODULES = new Map(
-  Object.entries({
-    "controller:discovery.categoryWithID": {
-      newName: "controller:discovery.category",
-      since: "2.6.0",
-    },
-    "controller:discovery.parentCategory": {
-      newName: "controller:discovery.category",
-      since: "2.6.0",
-    },
-    "controller:tags-show": { newName: "controller:tag-show", since: "2.6.0" },
-    "controller:tags.show": { newName: "controller:tag.show", since: "2.6.0" },
-    "controller:tagsShow": { newName: "controller:tagShow", since: "2.6.0" },
-    "route:discovery.categoryWithID": {
-      newName: "route:discovery.category",
-      since: "2.6.0",
-    },
-    "route:discovery.parentCategory": {
-      newName: "route:discovery.category",
-      since: "2.6.0",
-    },
-    "route:tags-show": { newName: "route:tag-show", since: "2.6.0" },
-    "route:tags.show": { newName: "route:tag.show", since: "2.6.0" },
-    "route:tagsShow": { newName: "route:tagShow", since: "2.6.0" },
-    "app-events:main": {
-      newName: "service:app-events",
-      since: "2.4.0",
-    },
-    // Deprecations below are silenced because they're in widespread use, and upgrading
-    // themes/plugins right now would break their compatibility with the stable branch.
-    // These should be unsilenced for the release of 2.9.0 stable.
-    "store:main": {
-      newName: "service:store",
-      since: "2.8.0.beta8",
-    },
-    "search-service:main": {
-      newName: "service:search",
-      since: "2.8.0.beta8",
-    },
-    "key-value-store:main": {
-      newName: "service:key-value-store",
-      since: "2.9.0.beta7",
-    },
-    "pm-topic-tracking-state:main": {
-      newName: "service:pm-topic-tracking-state",
-      since: "2.9.0.beta7",
-    },
-    "message-bus:main": {
-      newName: "service:message-bus",
-      since: "2.9.0.beta7",
-    },
-    "site-settings:main": {
-      newName: "service:site-settings",
-      since: "2.9.0.beta7",
-    },
-    "capabilities:main": {
-      newName: "service:capabilities",
-      since: "3.1.0.beta4",
-      silent: true,
-    },
-    "current-user:main": {
-      newName: "service:current-user",
-      since: "2.9.0.beta7",
-    },
-    "session:main": {
-      newName: "service:session",
-      since: "2.9.0.beta7",
-    },
-    "site:main": {
-      newName: "service:site",
-      since: "2.9.0.beta7",
-    },
-    "topic-tracking-state:main": {
-      newName: "service:topic-tracking-state",
-      since: "2.9.0.beta7",
-    },
-    "controller:composer": {
-      newName: "service:composer",
-      since: "3.1.0.beta3",
-      silent: true,
-    },
-    ...Object.fromEntries(
-      Object.entries(resolverShims).map(([oldName, newName]) => [
-        oldName,
-        { newName },
-      ])
-    ),
-  })
-);
+const RENAMED_MODULES = new Map([
+  ["capabilities:main", "service:capabilities"],
+  ["controller:composer", "service:composer"],
+]);
 
 export function setResolverOption(name, value) {
   _options[name] = value;
@@ -259,19 +172,7 @@ export function buildResolver(baseName) {
 
     // We overwrite this instead of `normalize` so we still get the benefits of the cache.
     _normalize(fullName) {
-      const deprecationInfo = DEPRECATED_MODULES.get(fullName);
-      if (deprecationInfo) {
-        if (!deprecationInfo.silent) {
-          deprecated(
-            `"${fullName}" is deprecated, use "${deprecationInfo.newName}" instead`,
-            {
-              since: deprecationInfo.since,
-              id: "discourse.resolver-resolutions",
-            }
-          );
-        }
-        fullName = deprecationInfo.newName;
-      }
+      fullName = RENAMED_MODULES.get(fullName) ?? fullName;
 
       const split = fullName.split(":");
       const type = split[0];
