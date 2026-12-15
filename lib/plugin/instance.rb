@@ -919,16 +919,13 @@ class Plugin::Instance
 
   def register_asset(file, opts = nil)
     raise <<~ERROR if file.end_with?(".hbs", ".handlebars")
-        [#{name}] Handlebars templates can no longer be included via `register_asset`.
-        Any hbs files under `assets/javascripts` will be automatically compiled and included."
+        [#{name}] Handlebars templates are not supported. Use `.gjs` files under `assets/javascripts`.
       ERROR
 
-    if file.start_with?("javascripts/") && file.end_with?(".js", ".js.es6", ".ts", ".gts")
-      raise <<~ERROR
+    raise <<~ERROR if file.start_with?("javascripts/") && file.end_with?(".js", ".ts", ".gts")
         [#{name}] Javascript files under `assets/javascripts` are automatically included in JS bundles.
         Manual register_asset calls should be removed. (attempted to add #{file})
       ERROR
-    end
 
     if opts && opts == :vendored_core_pretty_text
       full_path = DiscoursePluginRegistry.core_asset_for_name(file)

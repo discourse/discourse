@@ -98,13 +98,20 @@ describe "JS Deprecation Handling" do
     expect(message).to have_text(SiteSetting.warn_critical_js_deprecations_message)
   end
 
-  it "emits ember-this-fallback deprecation for theme .hbs connectors using property fallback",
+  it "emits ember-this-fallback deprecation for theme templates using property fallback",
      expected_js_deprecations: %w[ember-this-fallback.this-property-fallback] do
-    t = Fabricate(:theme, name: "Theme With Hbs Connector")
+    t = Fabricate(:theme, name: "Theme With Loose Template")
     t.set_field(
       target: :extra_js,
-      name: "discourse/connectors/below-footer/my-connector.hbs",
-      value: "{{someProperty}}",
+      name: "discourse/connectors/below-footer/my-connector.js",
+      value: <<~JS,
+      import Component from "@glimmer/component";
+      import { setComponentTemplate } from "@ember/component";
+      import { hbs } from "ember-cli-htmlbars";
+
+      export default class MyConnector extends Component {}
+      setComponentTemplate(hbs`{{someProperty}}`, MyConnector);
+    JS
     )
     t.save!
     SiteSetting.default_theme_id = t.id

@@ -215,7 +215,7 @@ class Autospec::Manager
         # process_change can acquire a mutex and block
         # the acceptor
         Thread.new do
-          if file =~ /(es6|js)\z/
+          if file =~ /js\z/
             process_change([[file]])
           else
             process_change([[file, line]])

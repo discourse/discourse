@@ -358,8 +358,6 @@ const workflows = [
     "discourse.ember-computed-decorators",
     "discourse.form-kit.legacy-field-yield",
     "discourse.format-age",
-    "discourse.hbs-extension",
-    "discourse.es6-extension",
     "discourse.html-safe-helper",
     "discourse.modify-class-model",
     "discourse.native-array-extensions.firstObject",
