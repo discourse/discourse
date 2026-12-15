@@ -5655,7 +5655,7 @@ en:
         simple_help: "Write the category description directly in these settings."
         topic_after_create: "After creating this category, you'll be taken to the About topic to write your description."
         topic_after_save: "An About topic will be created when you save this category."
-        view_topic: "View About topic"
+        edit_topic: "Edit About topic"
         editor_label: "Category description"
         placeholder: "Write your category description…"
       choose_style: "Choose category style (currently %{style})"

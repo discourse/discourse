@@ -17,7 +17,7 @@ import {
   USER_OPTION_COMPOSITION_MODES,
 } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import { runOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   applyBehaviorTransformer,
@@ -37,6 +37,7 @@ const DISCUSSION_TYPE_ID = "discussion";
 const RICH_EDITOR_MODE = USER_OPTION_COMPOSITION_MODES.rich;
 
 export default class UpsertCategoryGeneral extends Component {
+  @service router;
   @service site;
   @service siteSettings;
   @service categoryTypeChooser;
@@ -204,6 +205,14 @@ export default class UpsertCategoryGeneral extends Component {
     return ids
       .map((id) => this.categoryTypes.find((type) => type.id === id))
       .filter(Boolean);
+  }
+
+  @action
+  editAboutTopic() {
+    const transition = this.router.transitionTo(
+      withoutPrefix(this.args.category.topic_url)
+    );
+    transition.data.editFirstPost = true;
   }
 
   @action
@@ -566,8 +575,10 @@ export default class UpsertCategoryGeneral extends Component {
           </@form.Field>
         {{else if @category.topic_url}}
           <@form.Button
-            @href={{@category.topic_url}}
-            @label="category.description_mode.view_topic"
+            class="btn-default btn-small edit-category-description"
+            @action={{this.editAboutTopic}}
+            @icon="pencil"
+            @label="category.description_mode.edit_topic"
           />
         {{else}}
           <@form.Alert @icon="circle-info">

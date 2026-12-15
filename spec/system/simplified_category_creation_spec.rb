@@ -231,14 +231,31 @@ describe "Simplified Category Creation" do
       expect(group_chooser).to have_selected_name(group.name)
     end
 
-    it "links to the About topic when editing a topic-mode category" do
+    it "opens the About topic with its first post ready to edit" do
       category_with_definition = Fabricate(:category_with_definition)
+      composer = PageObjects::Components::Composer.new
       category_page.visit_general(category_with_definition)
 
-      expect(page).to have_link(
-        I18n.t("js.category.description_mode.view_topic"),
-        href: category_with_definition.topic_url,
-      )
+      click_button I18n.t("js.category.description_mode.edit_topic")
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
+      expect(composer).to be_opened
+      expect(composer).to have_value(category_with_definition.topic.first_post.raw)
+    end
+
+    it "opens the About topic composer after confirming unsaved settings can be discarded" do
+      category_with_definition = Fabricate(:category_with_definition)
+      composer = PageObjects::Components::Composer.new
+      dialog = PageObjects::Components::Dialog.new
+      category_page.visit_general(category_with_definition)
+      form.field("name").fill_in("Unsaved category name")
+
+      click_button I18n.t("js.category.description_mode.edit_topic")
+      expect(dialog).to have_content(I18n.t("js.form_kit.dirty_form"))
+      dialog.click_yes
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
+      expect(composer).to be_opened
     end
   end
 

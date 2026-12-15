@@ -86,7 +86,8 @@ $number-input-width: var(--form-kit-small-input);
     }
   }
 
-  .add-required-tag-group {
+  .add-required-tag-group,
+  .edit-category-description {
     align-self: start;
   }
 
