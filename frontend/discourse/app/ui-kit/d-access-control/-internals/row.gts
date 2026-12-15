@@ -134,7 +134,11 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
 
   get showPropagation() {
     const { row, onPropagationChange } = this.args;
-    return onPropagationChange && !row.owner && !row.mandatory;
+    return onPropagationChange && !row.owner;
+  }
+
+  get propagationLocked() {
+    return this.args.row.inherited || this.args.row.mandatory;
   }
 
   @action
@@ -216,8 +220,8 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
           }}
           checked={{@row.applyToChildren}}
           class="d-access-control__grant-propagation"
-          disabled={{@row.inherited}}
-          indeterminate={{@row.inherited}}
+          disabled={{this.propagationLocked}}
+          indeterminate={{this.propagationLocked}}
           type="checkbox"
           {{on "change" this.onPropagationChange}}
         />

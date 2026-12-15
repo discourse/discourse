@@ -268,7 +268,10 @@ acceptance("Category Edit - Moderation ACL, empty", function (needs) {
       .dom(`${rowSelector(1)} .d-access-control__permission`)
       .hasText("Space manager", "admins have the Space manager role")
       .isDisabled("the role is locked");
-    assert.dom(propagation(1)).doesNotExist("the admins grant applies locally");
+    assert
+      .dom(propagation(1))
+      .isDisabled("the admins grant cannot propagate")
+      .hasProperty("indeterminate", true, "shows the mixed checkbox state");
   });
 });
 
