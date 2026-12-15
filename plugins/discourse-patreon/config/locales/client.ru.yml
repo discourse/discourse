@@ -19,6 +19,8 @@ ru:
       title: 'Patreon'
       header:
         rules: 'Фильтры'
+      unconfigured: "Patreon ещё не подключён. Подробности — в <a href='%{url}' target='_blank'>документации на Discourse Meta</a>."
+      configure_tokens: 'Перейти в настройки'
       group: 'Группа'
       rewards: 'Награда'
       filter: 'Фильтр'

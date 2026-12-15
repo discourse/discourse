@@ -3417,6 +3417,15 @@ vi:
       collapsed_replies:
         other: "%{count} trả lời"
       collapse: "Thu gọn"
+      minimap:
+        aria_value_op: "Tút gốc"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Đã ghim"
+        replies_count:
+          other: "%{count} trả lời"
+        likes_count:
+          other: "%{count} lượt thích"
       category_settings:
         convert_existing: "Chuyển đổi các bài viết hiện có"
         convert_existing_description: "Các bài viết hiện có trong chuyên mục này sẽ không sử dụng phản hồi phân cấp cho đến khi được chuyển đổi. Chạy tính năng này một lần để chuyển sang giao diện phản hồi phân cấp."

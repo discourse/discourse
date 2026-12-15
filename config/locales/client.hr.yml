@@ -3592,6 +3592,18 @@ hr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Sakrij"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajka"
+          other: "%{count} lajkova"
       no_replies: "Još nema odgovora."
       deleted_post_placeholder: "[izbrisao]"
       ignored_post_placeholder: "[ignorirano]"

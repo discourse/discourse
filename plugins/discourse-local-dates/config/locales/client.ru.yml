@@ -19,6 +19,7 @@ ru:
         countdown:
           passed: прошедшая дата
       title: Дата / Время
+      edit: Изменить дату / время
       edit_date: Редактировать %{date}
       create:
         form:

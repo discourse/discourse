@@ -2700,6 +2700,15 @@ ro:
         few: "%{count} de răspunsuri"
         other: "%{count} răspunsuri"
       collapse: "Colaps"
+      minimap:
+        aria_value_op: "Postare originală"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixat"
+        replies_count:
+          one: "%{count} răspuns"
+          few: "%{count} de răspunsuri"
+          other: "%{count} răspunsuri"
       no_replies: "Nici un răspuns încă."
       deleted_post_placeholder: "[șters]"
       ignored_post_placeholder: "[ignorat]"

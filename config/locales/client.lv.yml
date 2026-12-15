@@ -2014,6 +2014,14 @@ lv:
         one: "%{count} atbilde"
         other: "%{count} atbildes"
       collapse: "Sakļaut"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Piesprausts"
+        replies_count:
+          zero: "%{count} atbildes"
+          one: "%{count} atbilde"
+          other: "%{count} atbildes"
       no_replies: "Vēl nav atbilžu."
       deleted_post_placeholder: "[dzēsts]"
       ignored_post_placeholder: "[ignorēts]"

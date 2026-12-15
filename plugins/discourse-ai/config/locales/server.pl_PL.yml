@@ -1002,21 +1002,26 @@ pl_PL:
         categories:
           read_private:
             name: "Przeczytaj prywatne"
+            description: "Uwzględnij kategorie widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         tags:
           read_private:
             name: "Przeczytaj prywatne"
+            description: "Uwzględnij tagi i liczbę tematów z kategorii widocznych dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         read:
           read_private:
             name: "Czytaj prywatnie"
+            description: "Uwzględnij tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         read_post:
           read_private:
             name: "Przeczytaj prywatne"
+            description: "Uwzględnij wpisów widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
           max_invocations:
             name: "Maksymalna liczba wywołań"
             description: "Maksymalna liczba uruchomień tego narzędzia podczas jednej tury agenta; pozostaw puste pole, aby nie było limitu"
         search:
           search_private:
             name: "Wyszukaj prywatnie"
+            description: "Wyszukaj tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
           max_results:
             name: "Maksymalna liczba wyników"
             description: "Maksymalna liczba wyników do uwzględnienia w wyszukiwaniu - jeśli zostaną użyte puste reguły domyślne, liczba zostanie przeskalowana w zależności od użytego modelu. Najwyższa wartość to 100."

@@ -2065,6 +2065,14 @@ sr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Spusti"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
       no_replies: "Bez odgovora, još uvek."
       ignored_post_placeholder: "[ignorisano]"
       toggle_ignored_content: "Prikaži ignorisani sadržaj"

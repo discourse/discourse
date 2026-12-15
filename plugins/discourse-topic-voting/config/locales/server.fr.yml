@@ -9,6 +9,7 @@ fr:
     ideas:
       name: "Idées"
       title: "idées"
+      description: "Recueillez des idées et laissez les membres voter pour leurs favorites."
   site_settings:
     enable_ideas_category_type_setup: "Active l'option de type de catégorie « Idées » lors de la configuration de la création d'une catégorie."
     topic_voting_enabled: 'Autoriser les utilisateurs à voter pour les sujets ?'
@@ -70,3 +71,7 @@ fr:
       name: "Visionnaire"
       description: "Recevoir 25 votes pour votre sujet"
       long_description: "Ce badge est attribué lorsque l'un de vos sujets reçoit 25 votes. :white_check_mark: Donnez aux gens ce qu'ils veulent ! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Voter pour des sujets"

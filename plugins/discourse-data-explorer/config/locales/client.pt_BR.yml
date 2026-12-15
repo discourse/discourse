@@ -5,11 +5,24 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Criar consulta do Data Explorer"
+            data_explorer_query_updated: "Atualizar consulta do Data Explorer"
+            data_explorer_query_deleted: "Excluir consulta do Data Explorer"
+      site_settings:
+        categories:
+          discourse_data_explorer: "Discourse Data Explorer"
   js:
     discourse_ai:
       features:
         data_explorer:
           name: "Explorador de Dados"
+          description: "Geração de consultas com IA para o Data Explorer"
+          query_generation: "Geração de consultas"
     errors:
       explorer:
         no_semicolons: "Remover os pontos e vírgulas da consulta."
@@ -17,31 +30,62 @@ pt_BR:
     data_explorer:
       admin_dashboard_card:
         no_results: "Nenhum resultado"
+      manage_reports_hint:
+        title: "Criar uma consulta do Data Explorer"
+        description: "Escreva uma consulta SQL personalizada para encontrar qualquer dado específico da sua comunidade."
     explorer:
+      resize_editor: "Redimensionar o editor de consultas"
       default_query_notice: "Esta é uma consulta padrão; o SQL não pode ser editado. Para editar o SQL, crie uma nova consulta."
       view_query: "Visualizar"
       queries: "Consultas"
+      back_to_queries: "Voltar para as consultas"
+      query_details: "Detalhes da consulta"
       query_created: "Consulta criada!"
+      mode:
+        label: "Modo de criação da consulta"
+        manual: "Escrever SQL"
+        ai: "Gerar com IA"
       or: "ou"
       admins_only: "O explorador de dados só está disponível para administradores."
+      hidden_relation: "Você não tem acesso a este conteúdo."
       allow_groups: "Permitir que grupos acessem esta consulta"
       title: "Explorador de Dados"
+      create: "Criar consulta"
+      new_query: "Nova consulta"
       create_placeholder: "Nome da consulta…"
       description_placeholder: "Insira uma descrição aqui"
       ai:
+        description_title: "Gerar com IA"
+        description_hint: "Descreva o que você quer em linguagem simples. Nós geramos o SQL, o nome e a descrição para você."
+        description_placeholder: "por exemplo, Mostre os cadastros ao longo do tempo"
+        regenerate_placeholder: "por exemplo, Atualize a consulta para limitar a 50 resultados"
+        prompt_label: "Prompt"
+        workflow_title: "Assistente de consultas com IA"
         generate: "Gerar"
+        regenerate: "Gerar consulta"
+        generating: "Gerando consulta com IA..."
+        generation_timeout: "A geração da consulta com IA excedeu o tempo limite. Você pode escrever o SQL manualmente."
+        generation_error: "Ocorreu um erro ao gerar a consulta."
+        save_query: "Salvar consulta"
+        write_manually: "Escrever SQL manualmente"
+        sql_label: "SQL"
       import:
+        label: "Importar consulta"
         unparseable_json: "Arquivo JSON não analisável"
         wrong_json: "Arquivo JSON incorreto. Um arquivo JSON deve conter um objeto \"consulta\", que deve ter pelo menos a propriedade \"sql\""
       help:
         label: "Ajuda"
         modal_title: "Ajuda do Explorador de Dados"
+        auto_resolution: "<h2>Resolução automática de entidades</h2> <p>Quando sua consulta retorna um ID de entidade, o Data Explorer pode substituí-lo automaticamente pelo nome da entidade e outras informações úteis nos resultados da consulta. A resolução automática está disponível para <i><b>user_id</b></i>, <i><b>group_id</b></i>, <i><b>topic_id</b></i>, <i><b>category_id</b></i>, <i><b>badge_id</b></i> e <i><b>reviewable_id</b></i>. Para testar, execute esta consulta:</p> <pre><code>SELECT user_id\nFROM posts</code></pre>"
         custom_params: "<h2>Criação de parâmetros personalizados</h2> <p>Para criar parâmetros personalizados para suas consultas, insira isto no topo da sua consulta e siga o formato:</p> <pre><code>-- [params]\n-- int :num = 1\n\nSELECT :num</code></pre> <p><i>Observação: a primeira linha com [params] é necessária, junto com dois traços antes dela e de cada parâmetro personalizado que você deseja criar.</i></p>"
         default_values: "<h3>Valores padrão</h3> <p>Você pode declarar parâmetros com ou sem valores padrão. Valores padrão serão exibidos em um campo de texto abaixo do editor de consultas, que pode ser editado conforme necessário. Parâmetros declarados sem valores padrão ainda irão gerar um campo de texto, mas estarão vazios e destacados em vermelho.</p> <pre><code>-- [params]\n-- text :username = my_username\n-- int :age</code></pre>"
         data_types: "<h3>Tipos de dados</h3> <p>Estes são os tipos de dados comuns que você pode usar:</p> <ul> <li><b>integer</b> - Integer assinado de quatro bytes</li> <li><b>text</b> - cadeia de caracteres de tamanho variado</li> <li><b>boolean</b> – verdadeiro/falso</li> <li><b>data</b> - data do calendário (ano, mês, dia)</li><li><b>current_user_id</b> - ID do usuário que está executando a consulta (injetado automaticamente, útil para relatórios de grupo)</li> </ul> <p>Para obter mais informações sobre tipos de dados, acesse <a href='http://www.postgresql.org/docs/9.3/static/datatype.html#DATATYPE-TABLE' target='_blank'>este site</a>.</p>"
       schema:
         title: "Esquema de Banco de Dados"
         filter: "Pesquisar..."
+        search_tables: "Pesquisar tabelas"
+        hide: "Ocultar esquema"
+        show: "Mostrar esquema"
         sensitive: "O conteúdo desta coluna pode conter informações particularmente sensíveis ou privadas. Por favor, tenha cuidado ao usar o conteúdo desta coluna."
       types:
         bool:
@@ -54,12 +98,43 @@ pt_BR:
       run: "Executar"
       undo: "Descartar alterações"
       delete: "Excluir"
+      delete_confirm: "Tem certeza de que deseja excluir esta consulta?"
+      delete_success: "Consulta excluída"
       recover: "Desfazer exclusão da consulta"
+      dashboard:
+        add: "Adicionar ao painel de controle"
+        remove: "Remover do painel de controle"
+        added: "Consulta adicionada ao painel de controle"
+        removed: "Consulta removida do painel de controle"
+        unmountable: "Consultas com parâmetros obrigatórios sem valor padrão não podem ser exibidas no painel de controle"
+      sql_label: "SQL"
+      run_with_explain: "Executar com plano de consulta"
+      run_options: "Mais opções de execução"
+      view:
+        label: "Visualização dos resultados"
       chart:
         form:
           label: "Tipo de gráfico"
+          line: "Linha"
           bar: "Barras"
+          stacked: "Empilhado"
+          dual_axis: "Eixo duplo"
+        tooltip:
+          total: "Total: %{count}"
+      chart_empty:
+        no_rows: "Não há linhas para exibir no gráfico."
+        no_numeric: "Esta consulta não tem colunas numéricas para exibir no gráfico."
+        no_numeric_with_columns: "Esta consulta não tem colunas numéricas para exibir no gráfico (ignoradas: %{columns})."
+        view_as_table: "Visualizar como tabela"
+      chart_footnote:
+        ignored: "Colunas fora do gráfico: %{columns}"
+      export_as:
+        label: "Exportar como…"
+        results_json: "Resultados (JSON)"
+        results_csv: "Resultados (CSV)"
+        query_json: "Definição da consulta (JSON)"
       run_time: "Consulta concluída em %{value} ms."
+      cached_result_notice: "Exibindo resultados em cache de %{relative_time}."
       result_count:
         one: "%{count} resultado."
         other: "%{count} resultados."
@@ -69,6 +144,7 @@ pt_BR:
       name: "Nome"
       query_groups: "Grupos"
       query_tags: "Tags"
+      automatic_tag_mandatory: "Esta tag é adicionada automaticamente e não pode ser removida."
       link: "Link para"
       report_name: "Relatório"
       query_description: "Descrição"
@@ -77,6 +153,9 @@ pt_BR:
       column: "Coluna %{number}"
       save_params: "Definir padrões"
       reset_params: "Redefinir"
+      search_placeholder: "Pesquisar consultas…"
+      filter_by_tag: "Filtrar por tag"
+      filter_by_this_tag: "Filtrar a lista por esta tag"
       no_search_results: "Desculpe, não conseguimos encontrar nenhum resultado contendo o seu texto."
       form:
         errors:
@@ -94,11 +173,26 @@ pt_BR:
             data_explorer:
               run_queries: "Execute consultas do Explorador de Dados. Restrinja a chave de API a um conjunto de consultas ao especificar suas IDs."
     discourse_workflows:
+      node_unavailable:
+        requires_data_explorer: "Requer que o plugin Data Explorer esteja ativado"
       nodes:
         "action:sql": "Explorador de Dados"
+      node_descriptions:
+        "action:sql": "Executar uma consulta SQL somente leitura no banco de dados"
       sql:
+        operation: "Modo"
+        operation_description: "Como executar a consulta"
+        operation_queries: "Consultas predefinidas"
+        operation_raw: "Consulta SQL manual"
         query_id: "Consulta"
+        query_id_description: "Selecione uma consulta salva para executar"
+        query_params: "Parâmetros da consulta"
+        query_params_description: "Preencha os parâmetros da consulta selecionada"
+        query: "Consulta SQL"
+        params: "Parâmetros da consulta"
+        params_description: "Os parâmetros podem ser usados como :my_param na consulta SQL."
         add_param: "Adicionar parâmetro"
+        param_name: "Parâmetro"
         param_value: "Valor"
         output:
           results: "Resultados"

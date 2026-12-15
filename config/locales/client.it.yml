@@ -3419,6 +3419,16 @@ it:
         one: "%{count} risposta"
         other: "%{count} risposte"
       collapse: "Comprimi"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Appuntato"
+        replies_count:
+          one: "%{count} risposta"
+          other: "%{count} risposte"
+        likes_count:
+          one: "%{count} \"Mi piace\""
+          other: "%{count} \"Mi piace\""
       no_replies: "Ancora nessuna risposta."
       deleted_post_placeholder: "[eliminato]"
       ignored_post_placeholder: "[ignorato]"

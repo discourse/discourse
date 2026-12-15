@@ -165,11 +165,10 @@ uk:
         import_file: ZIP-файл
         theme_file: Файл теми
         choose_theme_file: Виберіть ZIP-файл
-        import_file_description: "Виберіть експортований ZIP-архів теми блогу (до 2 МБ). Експорт тем форуму Discourse не підтримується."
+        import_file_description: "Виберіть експортований ZIP-архів теми блогу (до 10 МБ). Експорт тем форуму Discourse не підтримується."
         export: Експорт
         export_description: "Завантажте останню збережену версію як ZIP-файл. Збережіть усі зміни перед експортом."
         import_git: Git-репозиторій
-        git_description: "Імпортуйте публічний HTTPS-репозиторій, що містить blog-theme.json (версія, назва, accent_color, paper_color, ink_color), необов'язкові blog.css та blog.js, а також, для версії 2, необов'язкові перевизначення templates/*.liquid у кореневому каталозі. Файли є простими, без кроку збірки. Імпорт створює лише чернетки."
         repository: URL-адреса публічного репозиторію Git
         branch: Гілка (залиште порожнім для значення за замовчуванням)
         active_theme: "Активний дизайн: %{name} · редакція %{revision}"

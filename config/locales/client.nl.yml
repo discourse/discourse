@@ -3773,6 +3773,18 @@ nl:
         other: "%{count} antwoorden"
       collapse: "Samenvouwen"
       collapse_parent: "Bovenliggende thread samenvouwen"
+      minimap:
+        aria_value_op: "Oorspronkelijk bericht"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Vastgemaakt"
+        replies_count:
+          one: "%{count} antwoord"
+          other: "%{count} antwoorden"
+        likes_count:
+          one: "%{count} like"
+          other: "%{count} likes"
       category_settings:
         default_nested_view: "Gebruik geneste weergave als standaard voor topics in deze categorie"
       no_replies: "Nog geen antwoorden."

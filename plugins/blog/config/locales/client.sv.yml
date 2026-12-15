@@ -165,11 +165,10 @@ sv:
         import_file: ZIP-fil
         theme_file: Fil med tema
         choose_theme_file: Välj ZIP-fil
-        import_file_description: "Välj en exporterad ZIP-fil med bloggtema (högst 2 MB). Exporter av forumteman för Discourse stöds inte."
+        import_file_description: "Välj en exporterad ZIP-fil med bloggtema (högst 10 MB). Exporter av forumteman för Discourse stöds inte."
         export: Exportera
         export_description: "Hämta den senast sparade versionen som ZIP-fil. Spara ändringar innan du exporterar."
         import_git: Git-arkiv
-        git_description: "Importera ett offentligt HTTPS-arkiv som innehåller blog-theme.json (version, name, accent_color, paper_color, ink_color), valfri blog.css och blog.js samt, för version 2, valfria mallar i templates/*.liquid som ersätter standardmallarna i arkivets rot. Filerna används som de är, utan något byggsteg. Importen skapar bara utkast."
         repository: URL till offentligt Git-arkiv
         branch: Gren (lämna tomt för standardgrenen)
         active_theme: "Aktivt utseende: %{name} · version %{revision}"

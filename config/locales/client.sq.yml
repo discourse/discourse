@@ -3067,6 +3067,13 @@ sq:
         one: "%{count} përgjigje"
         other: "%{count} përgjigje"
       collapse: "Zvogëloni"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "E përzgjedhur"
+        replies_count:
+          one: "%{count} përgjigje"
+          other: "%{count} përgjigje"
       no_replies: "Nuk ka ende përgjigje."
       ignored_post_placeholder: "[injoruar]"
       pinned_reply: "E përzgjedhur"

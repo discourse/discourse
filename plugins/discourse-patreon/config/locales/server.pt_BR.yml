@@ -20,7 +20,12 @@ pt_BR:
     patreon_verbose_log: 'ativar registro prolixo do conteúdo do Patreon'
     patreon_donation_prompt_enabled: "Ativar solicitação de doação?"
     patreon_donation_prompt_show_after_topics: "Mostrar solicitação de doação após n tópicos"
+    patreon_api_version: "Versão da API do Patreon. O Patreon desativou a versão 1 — crie um novo cliente OAuth v2 no Patreon e mude para a versão 2."
     patreon_donation_prompt_campaign_url: "URL da campanha de solicitação de doação"
+  dashboard:
+    problem:
+      access_token_invalid: "O Patreon rejeitou o token de acesso do criador. O Patreon desativou a API v1, então, se suas credenciais vierem de um cliente v1, <a href='https://www.patreon.com/portal/registration/register-clients'>crie um novo cliente OAuth v2 no Patreon</a> e copie o ID de cliente, o segredo de cliente, o token de acesso do criador e o token de atualização do criador para as <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>configurações do site</a>. Caso contrário, copie novos tokens de criador do seu cliente existente do Patreon."
+      patreon_api_v1_deprecated: "Você está usando a API v1 do Patreon, que foi desativada pelo Patreon. A sincronização com o Patreon e a opção de entrar com o Patreon deixarão de funcionar. <a href='https://www.patreon.com/portal/registration/register-clients'>Crie um novo cliente OAuth v2 no Patreon</a>, atualize suas credenciais e mude para a API v2 nas <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>configurações do site</a>."
   patreon:
     error:
       invalid_response: "Resposta inválida da API do Patreon"

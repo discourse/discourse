@@ -5,3 +5,69 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  discourse_workflows:
+    errors:
+      create_board_column:
+        board_not_found: "Não foi possível encontrar o quadro desta coluna."
+        forbidden: "O usuário de execução do fluxo de trabalho não tem permissão para gerenciar este quadro."
+        invalid_params: "Não foi possível criar a coluna do quadro: %{errors}"
+        failed: "Não foi possível criar a coluna do quadro."
+      create_board:
+        forbidden: "Não foi possível criar o quadro: %{policy_reason}"
+        invalid_params: "Não foi possível criar o quadro: %{errors}"
+        acl_failed: "Não foi possível criar as permissões de acesso do quadro. Verifique os grupos e as permissões selecionados."
+        failed: "Não foi possível criar o quadro."
+  site_settings:
+    boards_enabled: "Organize tópicos e cartões \"flutuantes\" independentes e leves em quadros e colunas configuráveis no estilo kanban, com recurso de arrastar e soltar, tudo com uma interface de gerenciamento própria e controle de acesso por quadro. Acesse <a href='%{base_path}/boards'>/boards</a> para começar."
+    boards_manage_board_allowed_groups: "Grupos autorizados a criar e configurar quadros."
+  access_control_list:
+    errors:
+      "Boards::Board_user_will_lose_permission": "Você perderá as permissões para gerenciar este quadro se fizer esta alteração. Continuar?"
+      "Boards::Board_user_will_lose_permission_on_create": "Se você criar este quadro com estas permissões, não poderá gerenciá-lo. Continuar?"
+  boards:
+    board:
+      errors:
+        acl_update_failed: "Falha ao atualizar as permissões do quadro."
+        acl_create_failed: "Falha ao criar as permissões do quadro."
+    errors:
+      too_many_acl: "É possível definir até %{max} permissões do quadro de cada vez."
+      too_many_owner_user_ids: "Não é possível definir mais de %{max} pessoas proprietárias do quadro por vez."
+      slug_unavailable: "Esse slug de quadro já está em uso. Escolha outro slug."
+      board_not_found: "Quadro não encontrado"
+      board_read_forbidden: "Você não tem permissão para visualizar este quadro"
+      board_create_forbidden: "Você não tem permissão para criar quadros"
+      board_write_forbidden: "Você não tem permissão para modificar este quadro"
+      board_manage_forbidden: "Você não tem permissão para gerenciar este quadro"
+      column_not_found: "Coluna não encontrada"
+      column_move_out_of_bounds: "A coluna não pode ser movida mais nessa direção"
+      card_not_found: "Cartão não encontrado"
+      notes_too_long:
+        one: "As notas não podem ter mais do que %{count} caractere."
+        other: "As notas não podem ter mais do que %{count} caracteres."
+      invalid_card_type: "Tipo de cartão inválido"
+      unknown_group_ids: "IDs de grupos desconhecidos: %{group_ids}"
+      unknown_category_ids: "IDs de categorias desconhecidos: %{category_ids}"
+      unknown_tag_ids: "IDs de tags desconhecidos: %{tag_ids}"
+      topic_covered_by_filter: "Este é o único cartão deste tópico no quadro e ele corresponde aos filtros do quadro, portanto não pode ser removido."
+      category_definition_topic: "Tópicos de definição de categoria não podem ser adicionados a um quadro."
+      topic_already_in_column: "Este tópico já tem um cartão nessa coluna."
+      invalid_assignee: "Não foi possível encontrar um usuário ou grupo chamado \"%{name}\"."
+      topic_does_not_match_constraints: "Este tópico não corresponde às restrições de categoria e tag do quadro."
+      unknown_tag_name: "Nome de tag desconhecido: \"%{tag_name}\""
+      unknown_tag_names: "Nomes de tag desconhecidos: %{tag_names}"
+      cannot_assign: "Você não tem permissão para atribuir."
+      assignment_carry_over_failed: "Não foi possível transferir a atribuição do cartão para o tópico."
+      cannot_use_same_tag_multiple_times: "Não é possível usar a mesma tag (%{tag_name}) várias vezes em colunas do mesmo quadro."
+      cannot_reorder_recency_column: "Cartões em colunas ordenadas por atividade recente não podem ser reordenados."
+      invalid_column_sort: "Ordenação de coluna inválida: %{sort}"
+    onebox:
+      archived: "Quadro arquivado"
+      inline_to_card: "Cartão \"%{card_name}\" no quadro \"%{board_name}\""
+      inline_to_board: "Quadro \"%{board_name}\""
+      created_by: "Criado por %{username}"
+      column_count:
+        one: "%{count} coluna"
+        other: "%{count} colunas"
+      board: "Quadro"
+      card: "Cartão de quadro"
+      updated_by: "Atualizado por %{username}"

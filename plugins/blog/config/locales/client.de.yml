@@ -146,6 +146,8 @@ de:
         preview_short: Entwurf in der Vorschau anzeigen
         new_theme_short: Neues Theme
         git_source: Git-Quelle
+        theme_assets: Schriftarten und Bilder
+        theme_assets_hint: "Diese Dateien wurden mit dem Theme geliefert. Verwende eine davon im CSS als %{css} oder in einer Vorlage als %{liquid}, jeweils mit ihrem Pfad nach dem Ordner „assets“. Um sie zu ändern, importiere das Theme erneut oder ziehe es aus Git."
         themes: Themes
         themes_description: Behalte mehrere Designs und iteriere, ohne den Live-Blog zu verändern. Leser sehen den zuletzt aktivierten Snapshot, nicht deine Entwurfsänderungen oder Git-Updates.
         theme_name: Theme-Name
@@ -168,11 +170,11 @@ de:
         import_file: ZIP-Datei
         theme_file: Theme-Datei
         choose_theme_file: ZIP-Datei auswählen
-        import_file_description: "Wähle eine exportierte Blog-Theme-ZIP-Datei (bis zu 2 MB). Exporte von Discourse-Forum-Themes werden nicht unterstützt."
+        import_file_description: "Wähle eine ZIP-Datei mit einem exportierten Blog-Theme aus (bis zu 10 MB). Exporte von Discourse-Forum-Themes werden nicht unterstützt."
         export: Exportieren
         export_description: "Lade die zuletzt gespeicherte Version als ZIP-Datei herunter. Speichere alle Änderungen vor dem Exportieren."
         import_git: Git-Repository
-        git_description: "Importiere ein öffentliches HTTPS-Repository, das blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css und blog.js sowie, für Version 2, optionale templates/*.liquid-Überschreibungen in seinem Stammverzeichnis enthält. Die Dateien sind einfach gehalten, ohne Build-Schritt. Beim Import werden nur Entwürfe erstellt."
+        git_description: "Importiere ein öffentliches HTTPS-Repository, das in seinem Stammverzeichnis blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css und blog.js sowie für Version 2 optional Überschreibungen in templates/*.liquid enthält. Schriftarten und Bilder gehören in einen Ordner „assets“. Die Dateien sind unverarbeitet, ohne Build-Schritt. Beim Import werden nur Entwürfe erstellt."
         repository: URL des öffentlichen Git-Repositorys
         branch: Branch (leer lassen für den Standard)
         active_theme: "Aktives Design: %{name} · Überarbeitung %{revision}"

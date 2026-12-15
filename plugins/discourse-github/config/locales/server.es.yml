@@ -21,6 +21,7 @@ es:
     github_gold_badge_min_commits: "Número mínimo de commits para la insignia de oro"
     errors:
       invalid_badge_repo: "Debes proporcionar una URL de GitHub o el nombre del repositorio en el formato github_user/nombre_del_repositorio"
+      invalid_badge_repo_value: "'%{repo}' no es una URL de GitHub ni un nombre de repositorio válido. Usa el formato github_user/repository_name."
   github_linkback:
     commit_template: |
       Este commit ha sido mencionado en **%{title}**. Puede que haya detalles relevantes allí:
@@ -34,3 +35,8 @@ es:
       Este problema ha sido mencionado en **%{title}**. Puede que haya detalles relevantes allí:
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "GitHub ha rechazado el ajuste {{setting:github_linkback_access_token}}. Genera un nuevo token y actualiza el ajuste."
+      github_badges_repo_not_found: "El repositorio de GitHub <code>%{repo}</code> indicado en {{setting:github_badges_repos}} no existe o el token de {{setting:github_linkback_access_token}} no tiene acceso a él, por lo que sus contribuciones no se tienen en cuenta para las medallas."
+      github_badges_repo_moved: "El repositorio de GitHub <code>%{repo}</code> se ha movido a <code>%{new_name}</code>. Actualiza {{setting:github_badges_repos}} para usar el nuevo nombre."
