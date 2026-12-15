@@ -1715,10 +1715,6 @@ export default class SelectEngine {
           makeArray(this.value) as SelectId[],
           makeArray(nextValue) as SelectId[]
         );
-        // Looked up before the parent applies the change, which forgets what left.
-        const departing = new Map(
-          removed.map((value) => [this.#args.valueKey(value), lookUp(value)])
-        );
         this.#valueResolver.stage(picks);
         this.#args.hooks.onChange?.(nextValue, payload, {
           origin,
@@ -1726,12 +1722,7 @@ export default class SelectEngine {
           config: context.config,
         });
         const change = { reason, config: context.config };
-        this.#report(
-          this.#args.live.onDeselect,
-          removed,
-          (value) => departing.get(this.#args.valueKey(value)) ?? lookUp(value),
-          change
-        );
+        this.#report(this.#args.live.onDeselect, removed, lookUp, change);
         this.#report(this.#args.live.onSelect, picked, lookUp, change);
       }
     }, context);

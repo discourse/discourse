@@ -180,7 +180,7 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
     assert.false(resolveValue.called, "the extra-only held key never resolves");
   });
 
-  test("remembers pages that landed before their keys became held", async function (assert) {
+  test("remembers pages that landed before their keys became held, and after one leaves the value", async function (assert) {
     const first = { id: "first", name: "First page" };
     const later = { id: "later", name: "Later page" };
     const state = trackedObject({ value: null });
@@ -203,9 +203,12 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
       state.value = record.id;
       assertRecord(assert, engine, record);
     }
+    // As an Undo does: the value that left comes back while its page is still loaded.
+    state.value = first.id;
+    assertRecord(assert, engine, first);
     assert.false(
       resolveValue.called,
-      "every accepted row is known before a pick"
+      "every loaded row is known before a pick and after it leaves"
     );
   });
 
@@ -1492,29 +1495,33 @@ module(
       );
     });
 
-    test("record and settings drop on a held-to-unheld transition", async function (assert) {
+    test("record and settings come back with a value that left, as an Undo puts it back", function (assert) {
       const record = { id: "key", name: "Accepted pick" };
       const { engine, setValue } = controlledEngine({ options: [] });
-      engine.select(selectOption(record, { description: "Old pick settings" }));
-      assertHeldPick(assert, engine, record, "Old pick settings");
+      engine.select(selectOption(record, { description: "Pick settings" }));
+      assertHeldPick(assert, engine, record, "Pick settings");
       setValue(null);
-      await assertNoPick(assert, engine, record);
+      engine.resolveSingleSync(null);
       setValue(record.id);
-      await assertNoPick(assert, engine, record);
+      assertHeldPick(assert, engine, record, "Pick settings");
       engine.setFilter("reset");
       engine.reload();
-      await assertNoPick(assert, engine, record);
+      assertHeldPick(assert, engine, record, "Pick settings");
     });
 
     for (const origin of ["page", "resolver"]) {
-      test(`lifecycle keeps a merely absent ${origin} sighting until it becomes held and is dropped`, async function (assert) {
+      test(`lifecycle keeps a ${origin} sighting whether or not its key is held`, async function (assert) {
         const record = { id: "known", name: "Known before held" };
+        const description = origin === "page" ? undefined : "Answer settings";
         const state = trackedObject({ value: null });
         const engine = new SelectEngine(
           mergeArgs(
             origin === "page"
               ? { load: () => [record], resolveValue: () => undefined }
-              : { options: [], resolveValue: () => record },
+              : {
+                  options: [],
+                  resolveValue: () => selectOption(record, { description }),
+                },
             {
               get value() {
                 return state.value;
@@ -1529,7 +1536,7 @@ module(
         }
         for (const value of [null, "unrelated", null, record.id]) {
           state.value = value;
-          assertHeldPick(assert, engine, record, undefined);
+          assertHeldPick(assert, engine, record, description);
           assert.strictEqual(
             await engine.resolveSelection(record.id),
             record,
@@ -1537,16 +1544,9 @@ module(
           );
         }
         state.value = null;
-        assert.strictEqual(
-          engine.resolveSingleSync(record.id),
-          undefined,
-          "leaving the held set drops the sighting without a filter reset"
-        );
-        assert.strictEqual(
-          engine.resolvedOptionFor(record.id, { kind: "held" }),
-          undefined,
-          "the held surface also forgets the dropped sighting"
-        );
+        engine.resolveSingleSync(null);
+        state.value = record.id;
+        assertHeldPick(assert, engine, record, description);
       });
     }
 
@@ -1742,7 +1742,7 @@ module(
 
       for (const [read, readEmpty] of Object.entries(emptyReads)) {
         for (const multiple of [false, true]) {
-          test(`an emptied ${multiple ? "multi" : "single"} value forgets its pick when only ${read} observes it`, async function (assert) {
+          test(`an emptied ${multiple ? "multi" : "single"} value keeps its pick when only ${read} observes it`, async function (assert) {
             const picked = { id: "a", name: "Picked" };
             const fresh = { id: "a", name: "Fresh answer" };
             const empty = multiple ? [] : null;
@@ -1775,14 +1775,14 @@ module(
             const resolved = await engine.resolveSelection(state.value);
             assert.strictEqual(
               multiple ? resolved[0] : resolved,
-              fresh,
-              "the reapplied value resolves afresh"
+              picked,
+              "the reapplied value is the pick again"
             );
-            assert.true(resolveValue.calledOnce, "the resolver is asked again");
+            assert.false(resolveValue.called, "the resolver is not asked");
             assert.strictEqual(
               engine.resolvedOptionFor("a", { kind: "held" })?.description,
-              undefined,
-              "the old pick's settings are gone"
+              "Old settings",
+              "the pick's settings come back with it"
             );
           });
         }
@@ -1814,43 +1814,6 @@ module(
           engine.resolvedOptionFor(first.id, { kind: "held" })?.description,
           undefined,
           "the superseded pick's settings never show"
-        );
-      });
-
-      test("dropping many held keys at once reads each sighting's key a bounded number of times", async function (assert) {
-        const count = 300;
-        let reads = 0;
-        const rows = Array.from({ length: count }, (_, index) => ({
-          get id() {
-            reads++;
-            return index + 1;
-          },
-          name: `Row ${index + 1}`,
-        }));
-        const state = trackedObject({
-          value: rows.map((_, index) => index + 1),
-        });
-        const engine = new SelectEngine({
-          multiple: true,
-          load: () => rows,
-          resolveValue: () => undefined,
-          get value() {
-            return state.value;
-          },
-        });
-        await engine.loadOptions(engine.loadContext);
-        engine.resolveSingleSync(count);
-
-        state.value = [count];
-        reads = 0;
-        assert.strictEqual(
-          engine.resolveSingleSync(count),
-          rows[count - 1],
-          "the remaining held key keeps its record"
-        );
-        assert.true(
-          reads <= count * 4,
-          `dropping ${count - 1} keys read keys ${reads} times; one sweep per dropped key would read them about ${(count * count) / 2} times`
         );
       });
     });
