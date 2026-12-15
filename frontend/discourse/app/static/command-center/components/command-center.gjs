@@ -38,6 +38,7 @@ import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const ASYNC_DEBOUNCE_DELAY = 100;
+const ANON_ASYNC_DEBOUNCE_DELAY = 400;
 const ORDER_LOCK_DELAY = 200;
 const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
 const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
@@ -336,6 +337,7 @@ const CommandCenterItemBody = <template>
 export default class CommandCenter extends Component {
   @service a11y;
   @service keyValueStore;
+  @service site;
   @service siteSettings;
 
   @tracked query = this.args.initialQuery ?? "";
@@ -504,6 +506,27 @@ export default class CommandCenter extends Component {
       return i18n("command_center.no_results", { query: trimmed });
     }
     return i18n("command_center.no_items");
+  }
+
+  get showAnonCta() {
+    return !this.context?.currentUser && !this.site.isReadOnly;
+  }
+
+  get canSignUp() {
+    return (
+      !this.site.isReadOnly &&
+      !this.siteSettings.invite_only &&
+      this.siteSettings.allow_new_registrations &&
+      !this.siteSettings.enable_discourse_connect
+    );
+  }
+
+  get anonCtaMessage() {
+    return i18n(
+      this.canSignUp
+        ? "command_center.anon_signup_cta"
+        : "command_center.anon_login_cta"
+    );
   }
 
   @action
@@ -728,14 +751,25 @@ export default class CommandCenter extends Component {
     this.#focusInput();
   }
 
+  @action
+  showCreateAccount() {
+    this.args.closeModal?.();
+    getOwner(this).lookup("route:application")?.send("showCreateAccount");
+  }
+
+  @action
+  showLogin() {
+    this.args.closeModal?.();
+    getOwner(this).lookup("route:application")?.send("showLogin");
+  }
+
   #scheduleAsyncSearch() {
     this.#cancelAsyncSearch();
     this.isLoading = true;
-    this.#searchTimer = discourseDebounce(
-      this,
-      this.#runAsyncSearch,
-      ASYNC_DEBOUNCE_DELAY
-    );
+    const delay = this.context?.currentUser
+      ? ASYNC_DEBOUNCE_DELAY
+      : ANON_ASYNC_DEBOUNCE_DELAY;
+    this.#searchTimer = discourseDebounce(this, this.#runAsyncSearch, delay);
   }
 
   async #runAsyncSearch() {
@@ -1152,6 +1186,32 @@ export default class CommandCenter extends Component {
           <p class="command-center__empty">{{this.emptyMessage}}</p>
         {{/if}}
       </div>
+
+      {{#if this.showAnonCta}}
+        <div class="command-center__anon-cta">
+          <p class="command-center__anon-cta-text">{{this.anonCtaMessage}}</p>
+          <div class="command-center__anon-cta-actions">
+            {{#if this.canSignUp}}
+              <DButton
+                class="btn-primary btn-small command-center__anon-signup"
+                @action={{this.showCreateAccount}}
+                @label="sign_up"
+              />
+              <DButton
+                class="btn-flat btn-small command-center__anon-login"
+                @action={{this.showLogin}}
+                @label="log_in"
+              />
+            {{else}}
+              <DButton
+                class="btn-primary btn-small command-center__anon-login"
+                @action={{this.showLogin}}
+                @label="log_in"
+              />
+            {{/if}}
+          </div>
+        </div>
+      {{/if}}
     </div>
   </template>
 }

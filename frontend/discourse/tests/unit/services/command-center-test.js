@@ -1,3 +1,4 @@
+import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -83,7 +84,7 @@ module("Unit | Service | command-center", function (hooks) {
       .removeKeys((key) => key.includes("command-center-recents"));
   });
 
-  test("lazily loads runtime bundle and refuses to open for anonymous users", async function (assert) {
+  test("lazily loads runtime bundle and allows anonymous open unless login_required is enabled", async function (assert) {
     const commandCenter = this.owner.lookup("service:command-center");
     const runtime = await commandCenter.loadRuntime();
 
@@ -104,15 +105,30 @@ module("Unit | Service | command-center", function (hooks) {
     this.owner.unregister("service:current-user");
     this.owner.register("service:current-user", null, { instantiate: false });
 
-    const result = await commandCenter.open();
+    siteSettings.login_required = true;
+    const blockedResult = await commandCenter.open();
     assert.strictEqual(
-      result,
+      blockedResult,
       null,
-      "returns null when currentUser is not logged in"
+      "returns null when anonymous on a login_required site"
     );
     assert.false(
       commandCenter.isOpen,
-      "keeps command center closed for anonymous users"
+      "keeps command center closed for anonymous users when login_required is true"
+    );
+
+    siteSettings.login_required = false;
+    const openPromise = commandCenter.open();
+    await waitUntil(() => commandCenter.isOpen);
+    assert.true(
+      commandCenter.isOpen,
+      "opens command center for anonymous users when login_required is false"
+    );
+    await commandCenter.close();
+    await openPromise;
+    assert.false(
+      commandCenter.isOpen,
+      "closes command center cleanly for anonymous users"
     );
   });
 
@@ -1454,6 +1470,11 @@ module("Unit | Service | command-center", function (hooks) {
     );
     const topicItem = asyncResults.find((item) => item.id === "topic:901");
     assert.strictEqual(
+      topicItem.icon,
+      "layer-group",
+      "uses the layer-group sidebar topic icon for topic search results"
+    );
+    assert.strictEqual(
       topicItem.matchTier,
       MATCH_TIER.WORD,
       "caps topic prefix matches at WORD matchTier"
@@ -2747,6 +2768,279 @@ module("Unit | Service | command-center", function (hooks) {
       coreLabelOverride[0]?.label,
       i18n("command_center.groups.navigation"),
       "ignores custom groupLabel overrides on core groups"
+    );
+  });
+
+  test("uses exclude_topics /search/query for anonymous users without calling tag or user endpoints", async function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    siteSettings.min_search_term_length = 2;
+
+    let tagSearchRequests = 0;
+    let userSearchRequests = 0;
+    const searchQueryRequests = [];
+
+    pretender.get("/tags/filter/search", () => {
+      tagSearchRequests++;
+      return response({ results: [] });
+    });
+    pretender.get("/u/search/users", () => {
+      userSearchRequests++;
+      return response({ users: [], groups: [] });
+    });
+    pretender.get("/search/query", (request) => {
+      searchQueryRequests.push(request.queryParams);
+      return response({
+        posts: [{ id: 1, topic_id: 99 }],
+        topics: [{ id: 99, title: "Monkey topic", slug: "monkey-topic" }],
+        tags: [{ id: 5, name: "monkey-tag", slug: "monkey-tag" }],
+        users: [
+          {
+            id: 42,
+            username: "monkey_user",
+            name: "Monkey User",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/m/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 7,
+            name: "monkey-team",
+            full_name: "Monkey Team",
+          },
+        ],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+
+    const baseContext = buildContext(this.owner);
+    const anonContext = {
+      ...baseContext,
+      currentUser: null,
+      site: { ...baseContext.site, can_search: true },
+      sessionCache: new Map(),
+    };
+
+    const items = await getAsyncItems({
+      query: "monkey",
+      context: anonContext,
+    });
+
+    assert.strictEqual(
+      tagSearchRequests,
+      0,
+      "does not request /tags/filter/search when anonymous"
+    );
+    assert.strictEqual(
+      userSearchRequests,
+      0,
+      "does not request /u/search/users when anonymous"
+    );
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "issues one /search/query request"
+    );
+    assert.strictEqual(
+      searchQueryRequests[0].type_filter,
+      "exclude_topics",
+      "sends type_filter=exclude_topics when anonymous"
+    );
+    assert.true(
+      items.some((item) => item.id === "tag:monkey-tag"),
+      "maps tags from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "user:monkey_user"),
+      "maps users from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "group:monkey-team"),
+      "maps groups from exclude_topics search response"
+    );
+    assert.true(
+      items.some((item) => item.id === "search:all:monkey"),
+      "includes full-page search fallback on default queries"
+    );
+    assert.false(
+      items.some((item) => item.group === "topics"),
+      "does not return topic results when exclude_topics is active"
+    );
+
+    const prefixedTagItems = await getAsyncItems({
+      query: "#monkey",
+      context: anonContext,
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "reuses sessionCache for repeat exclude_topics queries"
+    );
+    assert.true(
+      prefixedTagItems.some((item) => item.id === "tag:monkey-tag"),
+      "supports # tag prefix for anonymous users"
+    );
+    assert.false(
+      prefixedTagItems.some((item) => item.id === "search:all:monkey"),
+      "omits search:all fallback for prefixed # queries"
+    );
+
+    const prefixedUserItems = await getAsyncItems({
+      query: "@monkey",
+      context: anonContext,
+    });
+    assert.true(
+      prefixedUserItems.some((item) => item.id === "user:monkey_user"),
+      "supports @ user prefix for anonymous users"
+    );
+    assert.false(
+      prefixedUserItems.some((item) => item.id === "search:all:monkey"),
+      "omits search:all fallback for prefixed @ queries"
+    );
+
+    const noSearchContext = {
+      ...anonContext,
+      site: { ...anonContext.site, can_search: false },
+      topic: {
+        id: 123,
+        url: "/t/example/123",
+        details: {},
+      },
+      sessionCache: new Map(),
+    };
+    const noSearchAsync = await getAsyncItems({
+      query: "monkey",
+      context: noSearchContext,
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "skips /search/query when site.can_search is false"
+    );
+    assert.strictEqual(
+      noSearchAsync.length,
+      0,
+      "returns no async search items or fallback when site.can_search is false"
+    );
+
+    const noSearchSync = getSyncItems({
+      query: "",
+      context: noSearchContext,
+    });
+    assert.false(
+      noSearchSync.some((item) => item.id === "topic:search-in-topic"),
+      "hides search-this-topic action when site.can_search is false"
+    );
+  });
+
+  test("gates search requests and full-page fallback on siteSettings.min_search_term_length", async function (assert) {
+    resetUserSearchCache();
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+
+    const searchQueryRequests = [];
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
+    pretender.get("/search/query", (request) => {
+      searchQueryRequests.push(request.queryParams);
+      return response({
+        posts: [],
+        topics: [{ id: 501, title: "猫 discussion", slug: "cat-discussion" }],
+        tags: [{ id: 8, name: "猫", slug: "cat" }],
+        users: [],
+        groups: [],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+
+    const baseContext = buildContext(this.owner);
+    const anonContext = {
+      ...baseContext,
+      currentUser: null,
+      site: { ...baseContext.site, can_search: true },
+      sessionCache: new Map(),
+    };
+
+    siteSettings.min_search_term_length = 3;
+
+    const shortLoggedInItems = await getAsyncItems({
+      query: "go",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      shortLoggedInItems.some((item) => item.id === "search:all:go"),
+      "omits search:all fallback when query is shorter than min_search_term_length for logged-in users"
+    );
+
+    const shortAnonItems = await getAsyncItems({
+      query: "go",
+      context: anonContext,
+    });
+    assert.deepEqual(
+      shortAnonItems,
+      [],
+      "returns no async items when query is shorter than min_search_term_length for anonymous visitors"
+    );
+    assert.strictEqual(
+      searchQueryRequests.length,
+      0,
+      "does not request /search/query below min_search_term_length"
+    );
+
+    siteSettings.min_search_term_length = 1;
+
+    const singleCharAnonItems = await getAsyncItems({
+      query: "猫",
+      context: { ...anonContext, sessionCache: new Map() },
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (anonymous)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[0].type_filter,
+      "exclude_topics",
+      "keeps type_filter=exclude_topics for 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "tag:猫"),
+      "returns tag result from 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char anonymous search when min_search_term_length is 1"
+    );
+
+    const singleCharLoggedInItems = await getAsyncItems({
+      query: "猫",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      2,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (logged-in)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[1].type_filter,
+      undefined,
+      "does not set type_filter for logged-in search"
+    );
+    const singleCharTopic = singleCharLoggedInItems.find(
+      (item) => item.id === "topic:501"
+    );
+    assert.strictEqual(
+      singleCharTopic?.icon,
+      "layer-group",
+      "returns topic result with layer-group icon for 1-char logged-in search"
+    );
+    assert.true(
+      singleCharLoggedInItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char logged-in search when min_search_term_length is 1"
     );
   });
 });

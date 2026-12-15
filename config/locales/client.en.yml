@@ -6981,6 +6981,8 @@ en:
         other: "%{count} results available"
       search_all: "Search all for \"%{query}\""
       copied_link: "Topic link copied to clipboard"
+      anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
+      anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
       groups:
         composer: "Composer"
         recent: "Recent"
