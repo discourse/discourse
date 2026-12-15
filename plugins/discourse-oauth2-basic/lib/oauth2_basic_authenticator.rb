@@ -224,7 +224,7 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
           total_timeout: request_timeout_seconds,
           read_timeout: request_timeout_seconds,
         ) { |http| http.send_request(user_json_method.to_s.upcase, uri.request_uri, nil, headers) }
-    rescue *FinalDestination::REQUEST_ERRORS => e
+    rescue FinalDestination::RequestError => e
       failure_detail = e.is_a?(Timeout::Error) ? "timed out" : "failed"
       Rails.logger.warn(
         "OAuth2 Basic: user_json request to #{user_json_log_url} #{failure_detail}: #{e.class}",

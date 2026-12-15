@@ -33,8 +33,6 @@ module DiscourseAi
       MAX_TOOL_PAGES = 100
       MAX_DISCOVERED_TOOLS = 10_000
       MAX_TOOL_CATALOG_BYTES = 10.megabytes
-      # SocketError covers FinalDestination::SSRFError.
-      TRANSPORT_ERRORS = FinalDestination::REQUEST_ERRORS
 
       Error = Class.new(StandardError)
       # Messages are admin-facing diagnostics; show end users generic wording instead.
@@ -310,7 +308,7 @@ module DiscourseAi
               )
       rescue AuthorizationError
         raise
-      rescue *TRANSPORT_ERRORS => e
+      rescue FinalDestination::RequestError => e
         raise transport_error(e)
       rescue JSON::ParserError
         raise Error, I18n.t("discourse_ai.mcp_servers.errors.invalid_response")
@@ -549,7 +547,7 @@ module DiscourseAi
         yield
       rescue AuthorizationError, ConnectionBlockedError
         raise
-      rescue *TRANSPORT_ERRORS => e
+      rescue FinalDestination::RequestError => e
         raise transport_error(e)
       rescue Error => e
         raise AuthorizationError, e.message

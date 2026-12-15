@@ -193,7 +193,7 @@ class TopicEmbed < ActiveRecord::Base
 
     begin
       response = FinalDestination::HTTP.get_response(uri)
-    rescue *FinalDestination::REQUEST_ERRORS
+    rescue FinalDestination::RequestError
       return
     end
 

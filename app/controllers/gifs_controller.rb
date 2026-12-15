@@ -70,7 +70,7 @@ class GifsController < ApplicationController
     render plain: redact_api_key(response.body.to_s),
            status: response.code.to_i,
            content_type: "application/json"
-  rescue *FinalDestination::REQUEST_ERRORS
+  rescue FinalDestination::RequestError
     head :bad_gateway
   end
 

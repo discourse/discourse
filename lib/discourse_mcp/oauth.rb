@@ -237,7 +237,7 @@ module DiscourseMcp
         end
         raise Discourse::InvalidAccess if !client.approved?
         client
-      rescue URI::InvalidURIError, JSON::ParserError, *FinalDestination::REQUEST_ERRORS
+      rescue URI::InvalidURIError, JSON::ParserError, FinalDestination::RequestError
         raise Discourse::InvalidAccess
       end
 

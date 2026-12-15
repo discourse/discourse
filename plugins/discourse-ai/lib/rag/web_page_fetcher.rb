@@ -60,7 +60,7 @@ module DiscourseAi
         build_result(response, body, url, redirects, valid_target)
       rescue FetchError
         raise
-      rescue *FinalDestination::REQUEST_ERRORS, URI::Error => error
+      rescue FinalDestination::RequestError, URI::Error => error
         raise FetchError, error.message
       end
 

@@ -5,7 +5,7 @@ require_relative "helpers"
 module Onebox
   class Preview
     WEB_EXCEPTIONS = [
-      *FinalDestination::REQUEST_ERRORS,
+      FinalDestination::RequestError,
       FinalDestination::HTTPError,
       Helpers::DownloadTooLarge,
       Addressable::URI::InvalidURIError,

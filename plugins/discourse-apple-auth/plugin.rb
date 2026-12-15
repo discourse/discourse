@@ -40,7 +40,7 @@ class AppleAuthenticator < ::Auth::ManagedAuthenticator
         end
         JSON.parse(response.body, symbolize_names: true)
       end
-  rescue FinalDestination::HTTPError, JSON::ParserError, *FinalDestination::REQUEST_ERRORS => e
+  rescue FinalDestination::HTTPError, JSON::ParserError, FinalDestination::RequestError => e
     Rails.logger.error("Unable to fetch sign-in-with-apple-jwks #{e.class}")
     nil
   end

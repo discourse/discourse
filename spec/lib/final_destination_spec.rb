@@ -3,6 +3,28 @@
 require "final_destination"
 
 RSpec.describe FinalDestination do
+  describe FinalDestination::RequestError do
+    it "rescues transport failures without replacing the original exception" do
+      [
+        Net::ReadTimeout.new,
+        Errno::ECONNREFUSED.new,
+        FinalDestination::ResponseTooLarge.new,
+      ].each do |failure|
+        raise failure
+      rescue FinalDestination::RequestError => error
+        expect(error).to equal(failure)
+      end
+    end
+
+    it "lets unrelated exceptions propagate" do
+      expect do
+        raise ArgumentError
+      rescue FinalDestination::RequestError
+        nil
+      end.to raise_error(ArgumentError)
+    end
+  end
+
   let(:opts) do
     {
       ignore_redirects: ["https://ignore-me.com"],

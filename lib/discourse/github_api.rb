@@ -128,7 +128,7 @@ module Discourse
           headers,
         )
       end
-    rescue *FinalDestination::REQUEST_ERRORS => e
+    rescue FinalDestination::RequestError => e
       raise Error.new("GitHub API request failed: #{e.class}"), cause: nil
     end
 

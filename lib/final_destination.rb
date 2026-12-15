@@ -44,17 +44,24 @@ class FinalDestination
     in_request? ? [value, default].min : value
   end
 
-  REQUEST_ERRORS = [
-    SocketError,
-    SystemCallError,
-    IOError,
-    Timeout::Error,
-    OpenSSL::SSL::SSLError,
-    Net::HTTPBadResponse,
-    Net::ProtocolError,
-    Net::HTTPHeaderSyntaxError,
-    Zlib::Error,
-  ].freeze
+  module RequestError
+    TYPES = [
+      SocketError,
+      SystemCallError,
+      IOError,
+      Timeout::Error,
+      OpenSSL::SSL::SSLError,
+      Net::HTTPBadResponse,
+      Net::ProtocolError,
+      Net::HTTPHeaderSyntaxError,
+      Zlib::Error,
+    ].freeze
+    private_constant :TYPES
+
+    def self.===(error)
+      TYPES.any? { |type| error.is_a?(type) }
+    end
+  end
 
   def self.clear_https_cache!(domain)
     key = redis_https_key(domain)

@@ -133,9 +133,7 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
                   )
           end
           JSON.parse(response.body)
-        rescue FinalDestination::HTTPError,
-               JSON::ParserError,
-               *FinalDestination::REQUEST_ERRORS => e
+        rescue FinalDestination::HTTPError, JSON::ParserError, FinalDestination::RequestError => e
           oidc_log("Fetching discovery document raised error #{e.class}", error: true)
           nil
         end
