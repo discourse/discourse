@@ -704,11 +704,18 @@ class UserNotifications < ActionMailer::Base
     I18n.with_locale(user_locale(user)) { send_notification_email(email_options) }
   end
 
+  def topic_reply_restriction(topic, user)
+    return if topic.private_message?
+    return :read_only unless user.guardian.can_create?(Post, topic)
+
+    # Email::Receiver rejects replies to closed topics even from staff.
+    :web_only if topic.closed?
+  end
+
   def send_notification_email(opts)
     post = opts[:post]
     title = opts[:title]
 
-    allow_reply_by_email = opts[:allow_reply_by_email]
     use_site_subject = opts[:use_site_subject]
     add_re_to_subject = opts[:add_re_to_subject] && post.post_number > 1
     use_topic_title_subject = opts[:use_topic_title_subject]
@@ -718,6 +725,8 @@ class UserNotifications < ActionMailer::Base
     user = opts[:user]
     group_name = opts[:group_name]
     locale = user_locale(user)
+    reply_restriction = topic_reply_restriction(post.topic, user)
+    allow_reply_by_email = opts[:allow_reply_by_email] && !reply_restriction
 
     template = +"user_notifications.user_#{notification_type}"
     if post.topic.private_message?
@@ -731,7 +740,7 @@ class UserNotifications < ActionMailer::Base
     end
 
     # category name
-    category = Topic.find_by(id: post.topic_id)&.category
+    category = post.topic.category
     if opts[:show_category_in_subject] && post.topic_id && category && !category.uncategorized?
       show_category_in_subject = category.name
 
@@ -921,6 +930,7 @@ class UserNotifications < ActionMailer::Base
       add_unsubscribe_link: !user.staged,
       mailing_list_mode: user.user_option.mailing_list_mode,
       unsubscribe_url: post.unsubscribe_url(user),
+      topic_reply_restriction: reply_restriction,
       allow_reply_by_email: allow_reply_by_email,
       only_reply_by_email: allow_reply_by_email && user.staged? && !SiteSetting.private_email?,
       use_site_subject: use_site_subject,
