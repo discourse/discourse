@@ -13,9 +13,9 @@ import {
   settled,
   triggerKeyEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import { Promise as RsvpPromise } from "rsvp";
 import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
@@ -1044,192 +1044,39 @@ module(
       assert.true(onChange.notCalled, "the newer, empty intent wins");
     });
 
-    for (const [answer, wrap] of [
-      ["a list", (list) => list],
-      ["a promise", (list) => Promise.resolve(list)],
-      ["an RSVP promise", (list) => RsvpPromise.resolve(list)],
-    ]) {
-      test(`a parsed paste adds every item and clears the query, given ${answer}`, async function (assert) {
-        const onChange = sinon.spy();
-        const parsePaste = (text) =>
-          text.includes("|")
-            ? wrap(
-                text
-                  .split("|")
-                  .map((name) => FRUIT.find((f) => f.name === name))
-              )
-            : null;
-
-        await renderFruit({ onChange, parsePaste });
-        await click("[role='combobox']");
-        await fillIn("[role='combobox']", "x");
-        const event = paste("[role='combobox']", "Apple|Cherry");
-        await settled();
-
-        assert.true(event.defaultPrevented, "the paste is consumed");
-        assert.true(onChange.calledOnce);
-        assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
-        assert.dom("[role='combobox']").hasValue("", "the query is cleared");
-      });
-    }
-
-    test("the open list shows as loading while a paste resolves, so no row can be picked", async function (assert) {
+    test("paste ownership: retyping the same search while a paste waits keeps it, and the rows stay pickable", async function (assert) {
       const parsed = deferred();
       const onChange = sinon.spy();
       const parsePaste = () => parsed.promise;
 
-      await renderFruit({ onChange, parsePaste, variant: "button" });
-      await dSelect().open();
+      await renderFruit({ onChange, parsePaste, value: [1] });
+      await click("[role='combobox']");
+      await fillIn("[role='combobox']", "Ban");
+      let event;
       try {
-        paste(".d-select__filter", "Apple|Cherry");
-        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
+        event = paste("[role='combobox']", "Cherry|Kiwi");
+        await waitFor(".d-select__pending-icon", { timeout: 2000 });
+        const input = find("[role='combobox']");
+        input.value = "Ban";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         assert
-          .dom("[role='option']")
-          .doesNotExist("the rows give way to loading placeholders");
-        assert
-          .dom(".d-select__listbox.--loading")
-          .hasAttribute("aria-busy", "true");
-        find(".d-select__filter").dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "Enter",
-            bubbles: true,
-            cancelable: true,
-          })
-        );
+          .dom(".d-select__chip .d-skeleton")
+          .exists("the chips show the ordinary skeletons");
+        assert.true(!!optionNamed("Banana"), "the rows stay pickable");
       } finally {
-        parsed.resolve([FRUIT[0], FRUIT[2]]);
+        parsed.resolve([FRUIT[2]]);
         await settled();
       }
 
+      assert.true(event.defaultPrevented, "the paste is consumed");
       assert.deepEqual(
         onChange.args.map(([value]) => value),
         [[1, 3]],
-        "only the paste lands"
+        "the paste lands"
       );
-      assert.dom("[role='option']").exists("the rows come back");
-    });
-
-    test("a rejected paste changes nothing and brings the rows back", async function (assert) {
-      const parsed = deferred();
-      const onChange = sinon.spy();
-      const parsePaste = () => parsed.promise;
-
-      await renderFruit({ onChange, parsePaste, variant: "button" });
-      await dSelect().open();
-      paste(".d-select__filter", "Apple|Cherry");
-      await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
-      parsed.reject(new Error("parse failed"));
-      await settled();
-
-      assert.true(onChange.notCalled, "nothing is added");
-      assert.dom("[role='option']").exists("the rows come back");
-    });
-
-    test("typing while a paste resolves keeps the list loading and the typed text", async function (assert) {
-      const parsed = deferred();
-      const onChange = sinon.spy();
-      const parsePaste = () => parsed.promise;
-
-      await renderFruit({ onChange, parsePaste, variant: "button" });
-      await dSelect().open();
-      try {
-        paste(".d-select__filter", "Apple|Cherry");
-        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
-        const input = find(".d-select__filter");
-        input.value = "Ban";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise((done) => setTimeout(done, 0));
-        assert
-          .dom("[role='option']")
-          .doesNotExist("the typed query's rows stay hidden");
-      } finally {
-        parsed.resolve([FRUIT[0], FRUIT[2]]);
-        await settled();
-      }
-
-      assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
-      assert.dom(".d-select__filter").hasValue("Ban", "the typed text stays");
-      assert.dom(optionNamed("Banana")).exists("its rows show once it lands");
-    });
-
-    test("typing while a single select's paste resolves keeps the list open and the typed text", async function (assert) {
-      const parsed = deferred();
-      const onChange = sinon.spy();
-      const parsePaste = () => parsed.promise;
-
-      await render(
-        <template>
-          <DSelect
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @variant="button"
-          />
-        </template>
-      );
-      await dSelect().open();
-      try {
-        paste(".d-select__filter", "Apple");
-        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
-        const input = find(".d-select__filter");
-        input.value = "Ban";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        await new Promise((done) => setTimeout(done, 0));
-      } finally {
-        parsed.resolve([FRUIT[0]]);
-        await settled();
-      }
-
-      assert.strictEqual(onChange.lastCall?.args[0], 1, "the paste lands");
-      assert.dom(".d-select__filter").hasValue("Ban", "the typed text stays");
-      assert.dom(optionNamed("Banana")).exists("the list stays open");
-    });
-
-    test("held chips stay while a paste resolves, followed by one placeholder", async function (assert) {
-      const parsed = deferred();
-      const parsePaste = () => parsed.promise;
-      const held = [2];
-
-      await renderFruit({ parsePaste, value: held });
-      try {
-        paste("[role='combobox']", "Apple|Cherry");
-        await waitFor(".d-select__pending-icon", { timeout: 2000 });
-        assert
-          .dom(".d-select__chip")
-          .exists({ count: 2 }, "the held chip and one placeholder");
-        assert
-          .dom(".d-select__chip:first-child .d-select__chip-label")
-          .hasText("Banana", "the held chip is still drawn");
-        assert
-          .dom(".d-select__chip.--loading:last-child .d-skeleton")
-          .exists("the placeholder comes after it, marked as loading");
-      } finally {
-        parsed.resolve([FRUIT[0], FRUIT[2]]);
-        await settled();
-      }
-    });
-
-    test("removing a chip while a paste resolves cancels the paste", async function (assert) {
-      const parsed = deferred();
-      const onChange = sinon.spy();
-      const parsePaste = () => parsed.promise;
-      const held = [2];
-
-      await renderFruit({ onChange, parsePaste, value: held });
-      try {
-        paste("[role='combobox']", "Apple|Cherry");
-        await waitFor(".d-select__pending-icon", { timeout: 2000 });
-        find(".d-select__chip-remove").click();
-      } finally {
-        parsed.resolve([FRUIT[0], FRUIT[2]]);
-        await settled();
-      }
-
-      assert.deepEqual(
-        onChange.args.map(([value]) => value),
-        [[]],
-        "only the removal lands"
-      );
+      assert
+        .dom("[role='combobox']")
+        .hasValue("Ban", "the retyped search stays");
     });
 
     test("the button variant's filter takes a parsed paste", async function (assert) {
@@ -2775,6 +2622,75 @@ module(
         .doesNotExist("the only match is selected, so nothing is seeded");
       assert.deepEqual(countReports(this.announce), [
         "1 result for “blu”, 1 of them selected",
+      ]);
+    });
+
+    test("a late pick among a server search's matches is in its count", async function (assert) {
+      let release;
+      const gate = new Promise((done) => (release = done));
+      const later = selectOption(
+        { id: "later", name: "Later" },
+        {
+          onSelect: (_record, control) =>
+            control.update(async (scope) => {
+              await gate;
+              scope.select(BERRIES[3]);
+            }),
+        }
+      );
+      const extraOptions = (snapshot) => (snapshot.filter ? [] : [later]);
+      const load = (query) => {
+        const options = BERRIES.filter((berry) =>
+          berry.name.toLowerCase().includes(query)
+        );
+        return Promise.resolve({ options, total: options.length });
+      };
+      const resolveValues = (ids) =>
+        BERRIES.filter((berry) => ids.includes(berry.id));
+      const held = tracked([2]);
+      const onChange = (next) => (held.value = next);
+      await render(
+        <template>
+          <DSelect
+            @extraOptions={{extraOptions}}
+            @load={{load}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      findAll("[role='option']")
+        .find((row) => row.textContent.includes("Later"))
+        .click();
+      await waitFor(".d-select__pending-icon");
+      this.announce.resetHistory();
+
+      // The pick lands once the matches show, while their count still waits.
+      const observer = new MutationObserver(() => {
+        const shows = (id) => find(`[role='option'][data-value='${id}']`);
+        if (shows(4) && !shows(1)) {
+          observer.disconnect();
+          release();
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+      });
+      const input = find("[role='combobox']");
+      input.value = "bl";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitUntil(() => countReports(this.announce).length, {
+        timeout: 2000,
+        timeoutMessage: "the count was never announced",
+      });
+
+      assert.deepEqual(held.value, [2, 4], "the late pick landed");
+      assert.deepEqual(countReports(this.announce), [
+        "2 results for “bl”, 1 of them selected",
       ]);
     });
 

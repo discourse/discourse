@@ -823,7 +823,9 @@ the `content`, `config`, `load` and `change` contexts carry it. It exposes:
 The scope has a `signal`, a `current` reader, and `select`, `selectMany`, `deselect` and `clear`.
 Pass `scope.signal` to requests so the select can cancel them. A newer update, a selection made
 any other way, opening the list again, or the select going away supersedes the scope and aborts
-its signal. Scope writes then do nothing.
+its signal. Scope writes then do nothing. Typing does not: a search typed into the closed select
+opens it and leaves the update running. When the user edits the search while the update waits, its
+late write leaves the search, the open list and the result count alone.
 
 ```js
 onSelect: (_record, control) => {
@@ -852,11 +854,17 @@ A batch that adds nothing because every value was held says "All already selecte
 
 ### Parsing pastes
 
-`@parsePaste(text, context)` receives the pasted text and `{ filter, config, value }`. It runs on
-the typeahead input and the button variant's search field. Return `null` or `undefined` to paste
-the text as usual, or an array of records or options to add them with `selectMany`. An accepted
-array clears the query. The parser may return a promise; until it settles, the list shows its
-loading state and one placeholder chip, and a selection made meanwhile cancels the paste.
+`@parsePaste(text, context)` receives the pasted text and `{ filter, config, value }`. It runs in a
+multi-select, on the typeahead input and the button variant's search field; a single select leaves
+pastes to the browser. Return `null` or `undefined` to paste the text as usual, or an array of
+records or options to add them with `selectMany`. An empty array takes the paste and adds nothing.
+Once records are added, the query clears, unless the user edited it meanwhile.
+
+The parser may return a promise. The paste then runs as an update (see `control.update`): the chips
+show their loading state, and a pick, a removal, reopening the list or another paste cancels it.
+Its answer is dropped when `@loadContext` differs once it arrives, since the parser read the names
+under other rules. The parser gets no abort signal, so it returns what to add and never writes the
+selection itself.
 
 The parser decides which pasted names are valid, since it may name values the list hasn't loaded.
 Leave out a value that can't be picked, or return it as an option with `disabled: true`. The chips

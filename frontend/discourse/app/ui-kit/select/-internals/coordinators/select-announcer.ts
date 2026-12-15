@@ -221,7 +221,11 @@ export default class SelectAnnouncer {
 
     const settledQuery = query ?? "";
     if (this.#engine.isAsync) {
-      if (this.#knownTotalQuery === settledQuery) {
+      // A count still waiting to be said is redone, since a late pick can change it.
+      if (
+        this.#knownTotalQuery === settledQuery &&
+        this.#pendingCount?.query !== settledQuery
+      ) {
         return;
       }
       this.#knownTotalQuery = total == null ? null : settledQuery;
@@ -511,8 +515,13 @@ export default class SelectAnnouncer {
   }
 
   /** Speaks a batch that added nothing, so the skipped rows are not met with silence. */
-  bulkUnchanged({ held, limit }: { held: number; limit: number }): void {
-    this.suppressCount();
+  bulkUnchanged(
+    { held, limit }: { held: number; limit: number },
+    origin?: SelectionOrigin
+  ): void {
+    if (!this.#engine.hasNewerQuery(origin)) {
+      this.suppressCount();
+    }
     this.#say(
       limit === 0
         ? this.#engine.text("allAlreadySelected")
@@ -540,16 +549,20 @@ export default class SelectAnnouncer {
 
   /**
    * Announces a selection change. Runs before the parent applies the value, and may call
-   * `onAddedWithQuery` when an add happened under a query.
+   * `onAddedWithQuery` when an add happened under a query. A late update's change leaves the
+   * result count of a search typed since to be spoken.
    */
   valueChanged(
     oldValues: SelectValue,
     nextValues: SelectValue,
     { onAddedWithQuery, origin, reason }: ValueChangedParams
   ): void {
+    const newerQuery = this.#engine.hasNewerQuery(origin);
     if (origin?.bulk) {
       const { added, held, limit } = origin.bulk;
-      this.suppressCount();
+      if (!newerQuery) {
+        this.suppressCount();
+      }
       this.#say(this.#bulkSummary(added, held, limit));
       return;
     }
@@ -574,10 +587,12 @@ export default class SelectAnnouncer {
       // Where rows show the selection, or a query is about to clear, the change re-runs the
       // count. The pick or removal announces itself, and a count landing after it would speak
       // over it. The next query reports the new selected count.
-      const addedWithQuery = added !== undefined && this.#engine.filter !== "";
+      const addedWithQuery =
+        added !== undefined && this.#engine.filter !== "" && !newerQuery;
       if (
         addedWithQuery ||
-        (this.#listsHeldRows() &&
+        (!newerQuery &&
+          this.#listsHeldRows() &&
           (added !== undefined || removed !== undefined))
       ) {
         this.suppressCount();

@@ -30,9 +30,6 @@ export default class DSelectListInteraction {
    */
   @tracked usesDirectFocus = false;
 
-  /** Counts the focus sessions. It goes up each time focus leaves the list. */
-  session = 0;
-
   /** Registers the persistent root and its delegated focus and chip-press handlers. */
   registerRoot = modifier((element: HTMLElement) => {
     this.#root = element;
@@ -104,7 +101,6 @@ export default class DSelectListInteraction {
       }
       this.focused = false;
       this._inputFocused = false;
-      this.session++;
       this.#announcer.cancelPending();
       this.#announcer.releaseSession();
       this.#clearCursor();

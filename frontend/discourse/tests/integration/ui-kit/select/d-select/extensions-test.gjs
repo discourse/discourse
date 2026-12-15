@@ -410,11 +410,12 @@ class AsyncUpdateHost extends Component {
   @action
   onChange(value) {
     this.value = value;
+    this.args.onChanged?.(value);
   }
 
   <template>
     <A11yLiveRegions />
-    <DSelect
+    <EngineProbe
       @icon={{@icon}}
       @iconOnly={{@iconOnly}}
       @multiple={{@multiple}}
@@ -829,6 +830,108 @@ module(
       assert
         .dom("input[role='combobox']")
         .hasValue("Banana", "the update applied after the query was reset");
+    });
+
+    test("search ownership: a search started in a closed select keeps a waiting update, which lands without closing it", async function (assert) {
+      for (const [name, variant, opener, type, pick, lands] of [
+        ["typing a re-pick", undefined, "[role='combobox']", "input", 0, true],
+        ["typing", undefined, "[role='combobox']", "input", 1, true],
+        ["a search letter", "button", ".d-select__trigger", "key", 1, true],
+        ["a static letter", "static", ".d-select__trigger", "key", 1, false],
+      ]) {
+        const gate = deferred();
+        const items = suggestItems(gate, ITEMS[pick]);
+        const changed = sinon.spy();
+        await render(
+          <template>
+            <AsyncUpdateHost
+              @onChanged={{changed}}
+              @options={{items}}
+              @value={{1}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+        await click(opener);
+        const clicking = click(requireOption("Suggest"));
+        let typing;
+        await duringUpdate(gate, clicking, async () => {
+          await waitUntil(() => !find("[role='listbox']"));
+          typing =
+            type === "input"
+              ? fillIn("input[role='combobox']", "b")
+              : triggerKeyEvent(".d-select__trigger", "keydown", "B");
+          await waitFor("[role='listbox']");
+          assert.strictEqual(
+            !!find(".d-select__pending-icon"),
+            lands,
+            `${name}: the update ${lands ? "still waits" : "ended"}`
+          );
+        });
+        await typing;
+
+        assert.deepEqual(
+          changed.args,
+          lands && pick ? [[2]] : [],
+          `${name}: what the update wrote`
+        );
+        assert.dom("[role='listbox']").exists(`${name}: the list stays open`);
+        if (variant !== "static") {
+          assert
+            .dom("[role='option']")
+            .includesText("Banana", `${name}: the search still shows`);
+        }
+      }
+    });
+
+    test("search ownership: text being composed survives a late pick, and composing counts as an edit", async function (assert) {
+      const gate = deferred();
+      const items = suggestItems(gate, ITEMS[1]);
+      const changed = sinon.spy();
+      await render(
+        <template>
+          <AsyncUpdateHost
+            @onChanged={{changed}}
+            @options={{items}}
+            @value={{1}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      const clicking = click(requireOption("Suggest"));
+      await duringUpdate(gate, clicking, async () => {
+        await waitUntil(() => !find("[role='listbox']"));
+        const edits = probedEngine().searchEdits;
+        const input = find("input[role='combobox']");
+        input.value = "に";
+        input.dispatchEvent(
+          new InputEvent("input", { bubbles: true, isComposing: true })
+        );
+        assert.strictEqual(
+          probedEngine().searchEdits,
+          edits + 1,
+          "composing counts as an edit"
+        );
+        assert.strictEqual(probedEngine().filter, "", "nothing searched yet");
+      });
+      await settled();
+
+      assert.deepEqual(changed.args, [[2]], "the late pick lands");
+      assert
+        .dom("input[role='combobox']")
+        .hasValue("に", "the text being composed is kept");
+
+      const input = find("input[role='combobox']");
+      input.dispatchEvent(
+        new CompositionEvent("compositionend", { bubbles: true, data: "に" })
+      );
+      await settled();
+      await triggerKeyEvent(input, "keydown", "Escape");
+      assert.notStrictEqual(
+        input.value,
+        "に",
+        "once composing ends, the input follows the select again"
+      );
     });
 
     test("an async update announces its start and its outcome", async function (assert) {

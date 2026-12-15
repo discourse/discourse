@@ -77,7 +77,7 @@ interface LoadingListSignature {
   Element: HTMLUListElement;
 }
 
-/** The list while rows are loading, while a paste resolves, or while hidden rows page on. */
+/** The list while rows are loading, or while hidden rows page on. */
 const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
   {{! The skeleton scrolls itself, and its rows are inert placeholders, so it would be
   adopted as a tab stop by a browser with keyboard-focusable scrollers — a stop onto
@@ -390,12 +390,6 @@ export default class SelectPanel<State> extends Component<
           </div>
         {{/if}}
       {{/let}}
-    {{else if @host.engine.pastePending}}
-      <LoadingList @hasSkeletonBlock={{@blocks.skeleton}} @host={{@host}}>
-        <:skeleton>
-          {{yield to="skeleton"}}
-        </:skeleton>
-      </LoadingList>
     {{else}}
       <DAsyncContent
         @asyncData={{@host.loadListContent}}

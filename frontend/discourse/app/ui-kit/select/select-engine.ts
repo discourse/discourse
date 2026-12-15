@@ -246,6 +246,8 @@ export default class SelectEngine {
   /** The query an immediate reload started, compared with the live {@link queryKey}. */
   #immediateQueryKey: string | null = null;
 
+  #searchEdits = 0;
+
   /** Sealed declarations collected once, before source validation. */
   #extensions: SelectExtensions;
 
@@ -386,6 +388,11 @@ export default class SelectEngine {
   /** Identifies a query across its pages, including explicit reloads of the same filter. */
   get queryKey(): string {
     return JSON.stringify([this.#state.nonce, this.#state.filter]);
+  }
+
+  /** How often the user edited the search; the host's own clears and reloads don't count. */
+  get searchEdits(): number {
+    return this.#searchEdits;
   }
 
   /**
@@ -659,14 +666,6 @@ export default class SelectEngine {
   }
 
   /**
-   * Whether a paste is resolving. The open list shows its loading state meanwhile, so no row
-   * can be picked, and the held chips stay drawn.
-   */
-  get pastePending(): boolean {
-    return this.#selectionUpdates.pastePending;
-  }
-
-  /**
    * The list `DAsyncContent`'s context. Its identity changes with the filter, reload nonce,
    * reveal cursor or local options, which makes the list re-fetch. `options` is read here so a
    * changed client source restarts the list even on the debounced path.
@@ -805,6 +804,21 @@ export default class SelectEngine {
     const { keys, problem } = getValue(this.#lockedKeyCheck)!;
     assert(problem ?? "", !problem);
     return keys;
+  }
+
+  /** Records a search edit by the user. */
+  noteSearchEdit(): void {
+    this.#searchEdits++;
+  }
+
+  /**
+   * Whether the user edited the search since the update behind `origin` started.
+   *
+   * @param origin - The write's origin.
+   * @returns `true` for an update's write made after a newer search edit.
+   */
+  hasNewerQuery(origin?: SelectionOrigin): boolean {
+    return !!origin?.record && origin.record.searchEdits !== this.#searchEdits;
   }
 
   /** Whether a held id is locked, matching by key; an unheld id never is. */
@@ -971,8 +985,7 @@ export default class SelectEngine {
   /**
    * Resolves a value to its display record(s) for the trigger `DAsyncContent`: synchronously when
    * every id is known, otherwise a promise. An id that can't resolve maps to a fallback; only an
-   * empty value gives `undefined`. While an update other than a paste is pending, returns its
-   * `done` promise.
+   * empty value gives `undefined`. While an update is pending, returns its `done` promise.
    *
    * @param value - The value (an id, or an array of ids).
    * @param opts - The load request, with its abort signal.
@@ -988,11 +1001,10 @@ export default class SelectEngine {
     | Promise<SelectRecord[]>
     | Promise<void>
     | undefined {
-    // A paste only adds to the held records, so they stay drawn while it resolves.
-    const done = this.#selectionUpdates.pastePending
-      ? undefined
-      : this.#selectionUpdates.done;
-    return done ?? this.#valueResolver.resolveSelection(value, opts);
+    return (
+      this.#selectionUpdates.done ??
+      this.#valueResolver.resolveSelection(value, opts)
+    );
   }
 
   /**
@@ -1260,7 +1272,7 @@ export default class SelectEngine {
         () => held
       );
       // A re-pick emits nothing but still closes, so Enter on the restored cursor is not inert.
-      if (!this.#args.multiple) {
+      if (!this.#args.multiple && !this.hasNewerQuery(origin)) {
         this.#args.hooks.requestClose?.();
       }
       return;
@@ -1286,7 +1298,7 @@ export default class SelectEngine {
         pick,
       ]);
       // A late update must not close the list over a search typed since it started.
-      if (!origin?.record || origin.record.query === this.queryKey) {
+      if (!this.hasNewerQuery(origin)) {
         this.#args.hooks.requestClose?.();
       }
     }
@@ -1356,7 +1368,7 @@ export default class SelectEngine {
         this.#valueResolver.resolveOneSync(value)
       );
       if (held + limit > 0) {
-        this.#args.hooks.onBulkUnchanged?.({ held, limit });
+        this.#args.hooks.onBulkUnchanged?.({ held, limit }, origin);
       }
       return;
     }
@@ -1453,17 +1465,21 @@ export default class SelectEngine {
    * Runs event-time work with a scope owned by this update.
    *
    * @param work - The update's work.
-   * @param opts - `paste` marks the update as a paste (see `pastePending`).
    */
   update(
-    work: (scope: SelectUpdateScope) => void | Promise<void>,
-    opts?: { paste?: boolean }
+    work: (scope: SelectUpdateScope) => void | Promise<void>
   ): Promise<void> {
-    if (opts?.paste) {
-      // Pasted names are parsed for this context, which no request may have recorded yet.
-      this.#requestLoadContext ??= this.#contextSnapshot();
-    }
-    return this.#selectionUpdates.update(work, opts);
+    return this.#selectionUpdates.update(work);
+  }
+
+  /**
+   * Captures the load context, for work that must not apply under other loader inputs.
+   *
+   * @returns A check that tells whether the load context still equals the captured one.
+   */
+  captureLoadContext(): () => boolean {
+    const snapshot = this.#contextSnapshot();
+    return () => !this.#contextChangedSince(snapshot);
   }
 
   /**
@@ -1532,20 +1548,7 @@ export default class SelectEngine {
     if (isDestroying(this) || !snapshot) {
       return;
     }
-    const context = this.#args.live.loadContext ?? {};
-    const keys = Reflect.ownKeys(context);
-    if (
-      keys.length !== Reflect.ownKeys(snapshot).length ||
-      keys.some(
-        (key) =>
-          !Object.hasOwn(snapshot, key) ||
-          this.#contextEntryChanged(key, Reflect.get(context, key), snapshot)
-      )
-    ) {
-      // The names were parsed for the old context, which may have allowed other options.
-      if (this.pastePending) {
-        this.#selectionUpdates.supersede();
-      }
+    if (this.#contextChangedSince(snapshot)) {
       this.#reloadList({ contextChanged: true });
     }
   }
@@ -1905,6 +1908,19 @@ export default class SelectEngine {
       label: resolved.label,
       record: resolved.record,
     }));
+  }
+
+  #contextChangedSince(snapshot: Readonly<Record<string, unknown>>): boolean {
+    const context = this.#args.live.loadContext ?? {};
+    const keys = Reflect.ownKeys(context);
+    return (
+      keys.length !== Reflect.ownKeys(snapshot).length ||
+      keys.some(
+        (key) =>
+          !Object.hasOwn(snapshot, key) ||
+          this.#contextEntryChanged(key, Reflect.get(context, key), snapshot)
+      )
+    );
   }
 
   #contextEntryChanged(

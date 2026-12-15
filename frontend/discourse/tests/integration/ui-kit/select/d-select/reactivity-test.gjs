@@ -1003,56 +1003,6 @@ module(
       );
     });
 
-    for (const minChars of [undefined, 2]) {
-      test(`a context change drops a paste still being resolved${minChars ? ", also before the first search" : ""}`, async function (assert) {
-        const state = contextState();
-        const gate = deferred();
-        const onChange = sinon.spy();
-        const load = (filter, opts) => rowsFor(opts.context);
-        const parsePaste = () => gate.promise;
-
-        await render(
-          <template>
-            <DSelect
-              @load={{load}}
-              @loadContext={{hash categoryId=state.categoryId}}
-              @minChars={{minChars}}
-              @multiple={{true}}
-              @onChange={{onChange}}
-              @parsePaste={{parsePaste}}
-            />
-          </template>
-        );
-        await dSelect().open();
-        const data = new DataTransfer();
-        data.setData("text/plain", "Cat 1 A|Cat 1 B");
-        find("[role='combobox']").dispatchEvent(
-          new ClipboardEvent("paste", {
-            clipboardData: data,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-        try {
-          state.categoryId = 2;
-          await rerender();
-        } finally {
-          gate.resolve(rowsFor({ categoryId: 1 }));
-          await settled();
-        }
-
-        assert.true(
-          onChange.notCalled,
-          "nothing from the old context is added"
-        );
-        assert.deepEqual(
-          optionLabels(),
-          minChars ? [] : ["Cat 2 A", "Cat 2 B"],
-          "the list shows no row from the old context"
-        );
-      });
-    }
-
     test("a context reload while open announces the new list", async function (assert) {
       disableClearA11yAnnouncementsInTests();
       const state = contextState();

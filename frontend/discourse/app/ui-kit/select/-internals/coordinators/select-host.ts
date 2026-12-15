@@ -9,12 +9,12 @@ import { makeArray } from "discourse/lib/helpers";
 import type A11yService from "discourse/services/a11y";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
+import { handlePaste } from "discourse/ui-kit/select/-internals/coordinators/select-paste";
 import type {
   OptionsPresenter,
   SelectPresenterArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
-import { isThenable } from "discourse/ui-kit/select/-internals/engine/extensions";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectEngine, {
   type SelectChangeHandler,
@@ -88,8 +88,6 @@ export interface SelectHostInit {
   getMultiple: () => boolean | undefined;
   /** Whether deferred source-context checks still have authority. */
   isLive: () => boolean;
-  /** Identity of the current interaction session. */
-  session: () => unknown;
   /** Focuses the element that controls the list: its search, or the trigger. */
   focusControl: () => void;
   /** Clears the engine query and the host's editing state together. */
@@ -179,7 +177,8 @@ export default class SelectHost {
       onChange: this.handleChange,
       onReloadList: () => this.announcer.reloadList(),
       onReconfirm: (record, origin) => this.announcer.reconfirm(record, origin),
-      onBulkUnchanged: (skipped) => this.announcer.bulkUnchanged(skipped),
+      onBulkUnchanged: (skipped, origin) =>
+        this.announcer.bulkUnchanged(skipped, origin),
       onUpdateStart: (isCurrent) => this.announcer.updateStarted(isCurrent),
       requestClose: () => this.#init.requestClose(),
     });
@@ -291,57 +290,16 @@ export default class SelectHost {
     }
   }
 
-  /** Consumes parsed pastes while keeping selection and query cleanup under one authority. */
+  /** Adds a parsed paste as an update (see `handlePaste`). */
   @action
   handlePaste(event: ClipboardEvent): void | Promise<void> {
-    const args = this.#init.args;
-    const parsePaste =
-      args.parsePaste ??
-      (this.engine.multiple ? this.engine.parsePaste : undefined);
-    if (this.#init.getPresenter().isLocked || !parsePaste) {
-      return;
-    }
-    const session = this.#init.session();
-    const query = this.engine.queryKey;
-    const result = parsePaste(
-      event.clipboardData?.getData("text/plain") ?? "",
-      {
-        filter: this.engine.filter,
-        config: this.engine.config,
-        value: this.engine.value,
-      }
-    );
-    if (result == null) {
-      return;
-    }
-    event.preventDefault();
-    return this.engine.update(
-      (scope) => {
-        const apply = (
-          entries: readonly SelectOptionLike[] | null | undefined
-        ) => {
-          if (entries == null || !scope.current) {
-            return;
-          }
-          scope.selectMany(entries);
-          // Middleware may synchronously replace the selection intent or edit the query.
-          if (
-            scope.current &&
-            this.#init.session() === session &&
-            this.engine.queryKey === query
-          ) {
-            this.announcer.suppressCount();
-            this.#init.clearQuery();
-          }
-        };
-        if (isThenable(result)) {
-          // A rejected parse changes nothing, like a parse that found nothing.
-          return result.then(apply, () => {});
-        }
-        apply(result);
-      },
-      { paste: true }
-    );
+    return handlePaste(event, {
+      engine: this.engine,
+      parsePaste: this.#init.args.parsePaste,
+      locked: this.#init.getPresenter().isLocked,
+      clearQuery: () => this.#init.clearQuery(),
+      suppressCount: () => this.announcer.suppressCount(),
+    });
   }
 
   /**

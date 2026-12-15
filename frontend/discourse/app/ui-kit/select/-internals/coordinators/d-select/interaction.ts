@@ -71,7 +71,7 @@ export default class DSelectInteraction {
   /** Passed as `@untriggers` for typeahead; see the template. */
   emptyTriggers: string[] = [];
 
-  /** Identifies an open session for deferred context checks. */
+  /** Identifies an open session, so a check deferred past a close or reopen can tell. */
   session = 0;
 
   /** The other query inputs only exist while the list is open. */
@@ -113,6 +113,9 @@ export default class DSelectInteraction {
 
   #onShow: () => void;
   #presenter: DSelectPresenter;
+
+  /** True while a search letter typed on the trigger opens the list. */
+  #searchOpening = false;
 
   /**
    * True only for the synchronous span of a programmatic focus whose caret is owned by
@@ -425,7 +428,10 @@ export default class DSelectInteraction {
       this.session++;
       this.usesDirectFocus = this.#capabilities.isTouchScreenReader;
       this.#engine.reloadIfContextChanged();
-      this.#engine.supersedeUpdate();
+      // A search typed into the closed select opens it, and typing leaves a waiting update be.
+      if (!this.queryActive && !this.#searchOpening) {
+        this.#engine.supersedeUpdate();
+      }
       this.#onShow();
     }
   }
@@ -497,8 +503,14 @@ export default class DSelectInteraction {
       isTypeAheadKey(event)
     ) {
       event.preventDefault();
+      this.#engine.noteSearchEdit();
       this.#engine.setFilter(this.#engine.filter + event.key);
-      this.#menu?.show();
+      this.#searchOpening = true;
+      try {
+        this.#menu?.show();
+      } finally {
+        this.#searchOpening = false;
+      }
       return;
     }
     const sideKey = this.#presenter.menuItem

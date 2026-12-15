@@ -73,6 +73,7 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
   - `windowed-list-coordinator.ts`: windowing, kept-mounted and sticky rows, jumps.
   - `load-feedback.ts`: loading timers and skeleton sizing.
   - `field-keyboard.ts`: keys in the query input that move between the field and its chips.
+  - `select-paste.ts`: adds a parsed paste to a multi-select as an update.
   - `d-select/presenter.ts` (`DSelectPresenter`): `DSelect`'s variant and ARIA policy.
   - `d-select/interaction.ts` (`DSelectInteraction`): `DSelect`'s opening and closing, focus and
     pointer session.
@@ -177,7 +178,7 @@ The engine compares every own key of `@loadContext`, and its value, with the sna
 current query's request, including the key count. A new object with equal entries reuses the
 settled list. A changed entry reloads while open, or on the next open when closed. A list counts as
 closed once a close is requested, so a pick that changes the context as it closes the panel waits
-for the next open. Open-list checks run after render and recheck the session and the live context
+for the next open. Open-list checks run after render and recheck that the list is open and the live context
 before acting. Retained content keeps the context of its displayed rows apart from the request
 being made.
 

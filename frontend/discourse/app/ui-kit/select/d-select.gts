@@ -71,10 +71,10 @@ export interface DSelectSignature {
      */
     maxVisibleChips?: number;
     /**
-     * Parses pasted text into a batch of records or options. A synchronous nullish result leaves
-     * native paste alone; a promise always prevents it. Arrays add the pickable ones and clear the
-     * original query, so a disabled or action option is skipped. Async results lose authority to
-     * newer selection intent; newer typing and sessions keep their query.
+     * Parses text pasted into a multi-select into a batch of records or options. A synchronous
+     * nullish result leaves native paste alone; a promise always prevents it. The pickable ones
+     * are added, and the query clears unless the user edited it meanwhile. A promise runs as an
+     * update: newer selection intent cancels it, and a changed `@loadContext` drops its answer.
      */
     parsePaste?: SelectHostArgs["parsePaste"];
     /** The select's recipe or family. Can't change once the select is created. */
@@ -560,7 +560,6 @@ export default class DSelect extends Component<DSelectSignature> {
       !this.isDestroying &&
       this.interaction.isExpanded &&
       !this.interaction.isClosing,
-    session: () => this.interaction.session,
     focusControl: () => this.interaction.focusControl(),
     clearQuery: () => {
       this.engine.setFilter("");
@@ -978,7 +977,6 @@ export default class DSelect extends Component<DSelectSignature> {
               @onEdit={{this.interaction.beginQuery}}
               @onFocus={{this.interaction.handleTriggerFocus}}
               @onInputKeydown={{this.interaction.handleInputKeydown}}
-              @onPaste={{this.host.handlePaste}}
               @pending={{this.engine.pending}}
               @placeholder={{this.presenter.triggerPlaceholder}}
               @presenter={{this.presenter}}

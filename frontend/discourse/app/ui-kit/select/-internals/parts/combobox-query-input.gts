@@ -82,6 +82,9 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
   /** Whether the coming focus is a pointer press's, whose label selection waits for the click. */
   #pointerFocus = false;
 
+  /** The text an IME is composing, which a render meanwhile must not overwrite. */
+  #composedText: string | null = null;
+
   /** Whether a pointer press focused the input, so its click selects the label. */
   #selectOnClick = false;
 
@@ -92,9 +95,12 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   /** The text in the input: the query while it is edited, otherwise `@displayValue` when given. */
   get value(): string {
-    return this.args.queryDisplay === "always" || this.args.editing
-      ? this.args.engine.filter
-      : (this.args.displayValue ?? this.args.engine.filter);
+    // Read the tracked inputs even while composing, so the value follows them again afterwards.
+    const shown =
+      this.args.queryDisplay === "always" || this.args.editing
+        ? this.args.engine.filter
+        : (this.args.displayValue ?? this.args.engine.filter);
+    return this.#composedText ?? shown;
   }
 
   /** `aria-controls` only resolves to a live element while the listbox is rendered. */
@@ -159,6 +165,8 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     // Wait for `compositionend` before searching so a half-composed CJK string
     // doesn't filter or open the list mid-composition.
     if ((event as InputEvent).isComposing) {
+      this.#composedText = (event.target as HTMLInputElement).value;
+      this.args.engine.noteSearchEdit();
       return;
     }
     this.#commitQuery((event.target as HTMLInputElement).value);
@@ -171,6 +179,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
    */
   @action
   handleCompositionEnd(event: CompositionEvent): void {
+    this.#composedText = null;
     this.#commitQuery((event.target as HTMLInputElement).value);
   }
 
@@ -301,6 +310,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       return;
     }
     this.args.onEdit?.();
+    this.args.engine.noteSearchEdit();
     // The list is open, or opens below, so it renders this query.
     this.args.engine.setFilter(value, { listShown: true });
     if (!this.args.expanded) {

@@ -159,7 +159,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
     getPresenter: () => this.presenter,
     getMultiple: () => this.multiple,
     isLive: () => !this.isDestroying,
-    session: () => this.interaction.session,
     focusControl: () => this.interaction.focusInput(),
     clearQuery: () => this.engine.setFilter(""),
     requestClose: () => {},
@@ -379,7 +378,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
                 @queryDisplay="always"
                 @registerInput={{this.interaction.registerFilter}}
                 @roleMode="search"
-                {{on "paste" this.host.handlePaste}}
                 {{on
                   "keydown"
                   this.interaction.handleInputKeydown
