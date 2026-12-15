@@ -29,10 +29,7 @@ class BackportBranch
       tracked = initial_conflicts | collisions | old.fetch("inputs").keys | old.fetch("conflicts")
     end
 
-    inputs =
-      tracked.to_h do |path|
-        [path, [base, @release, @source].map { |revision| file_at(revision: revision, path: path) }]
-      end
+    inputs = conflict_inputs(paths: tracked, base: base)
     conflicts = initial_conflicts
     if old
       pending = unresolved(record: old, head: head)
@@ -127,7 +124,7 @@ class BackportBranch
   end
 
   def record(head)
-    history = git("log", "--first-parent", "--format=%H %s", "#{@release}..#{head}")
+    history = git("log", "--topo-order", "--format=%H %s", "#{@release}..#{head}")
     match = history.match(/^([a-f0-9]{40}) Backport source: ([a-f0-9]{40})$/)
     raise "Unmanaged backport branch" unless match
     JSON.parse(git("show", "-s", "--format=%b", match[1])).merge(
@@ -155,13 +152,38 @@ class BackportBranch
     end
   end
 
+  def conflict_inputs(paths:, base:)
+    return {} if paths.empty?
+
+    release_names = renames(base: base, revision: @release)
+    source_names = renames(base: base, revision: @source)
+    paths.to_h do |path|
+      original = release_names.key(path) || source_names.key(path) || path
+      files = [
+        file_at(revision: base, path: original),
+        file_at(revision: @release, path: release_names.fetch(original, original)),
+        file_at(revision: @source, path: source_names.fetch(original, original)),
+      ]
+      files << @source if files[0].empty? && files[2].empty?
+      files << @release if files[0].empty? && files[1].empty?
+      [path, files]
+    end
+  end
+
+  def renames(base:, revision:)
+    git("diff", "--name-status", "--find-renames", "--diff-filter=R", "-z", base, revision)
+      .split("\0")
+      .each_slice(3)
+      .to_h { |_, previous, current| [previous, current] }
+  end
+
   def file_at(revision:, path:)
     git("--literal-pathspecs", "ls-tree", revision, "--", path)
   end
 
   def unresolved(record:, head:)
     sha = record.fetch("sha")
-    subjects = git("log", "--first-parent", "--format=%s", "#{sha}..#{head}")
+    subjects = git("log", "--ancestry-path", "--format=%s", "#{sha}..#{head}")
     return [] if subjects.lines(chomp: true).include?("Resolve backport conflicts: #{sha}")
     record
       .fetch("conflicts")
