@@ -37,7 +37,7 @@ describe "Command Center async stability" do
       command_center.open_with_shortcut
       expect(command_center).to be_open
 
-      command_center.fill_query("elena")
+      command_center.append_query("elena")
       search_request.wait
 
       expect(command_center).to have_item("user:elena")
@@ -60,7 +60,7 @@ describe "Command Center async stability" do
       command_center.open_with_shortcut
       expect(command_center).to be_open
 
-      command_center.fill_query("helena")
+      command_center.append_query("helena")
       users_request.wait
 
       expect(command_center).to have_item("category:#{helena_support_category.id}")
@@ -94,7 +94,7 @@ describe "Command Center async stability" do
     expect(command_center).to have_item("admin:setting:min_topic_title_length")
 
     cdp.with_pending_requests(%r{/admin/search/all\.json|/u/search/users|/search/query}) do
-      command_center.fill_query("max_topic_title_length")
+      command_center.replace_query("max_topic_title_length")
       expect(command_center).to have_item("admin:setting:max_topic_title_length")
     end
 
