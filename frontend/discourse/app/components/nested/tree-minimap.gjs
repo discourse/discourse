@@ -14,11 +14,13 @@ import {
   extractPostExcerpt,
   findMinimapItemAtY,
 } from "discourse/lib/nested-minimap-layout";
+import { prefersReducedMotion } from "discourse/lib/utilities";
 import TopicNotificationsButton from "discourse/select-kit/components/topic-notifications-button";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dPointerDrag from "discourse/ui-kit/modifiers/d-pointer-drag";
+import dTrapTab from "discourse/ui-kit/modifiers/d-trap-tab";
 import { i18n } from "discourse-i18n";
 import NestedSortSelector from "./sort-selector.gjs";
 
@@ -30,19 +32,13 @@ const MAX_DRAWER_TRACK_HEIGHT = 280;
 const WAVE_RADIUS = 2;
 const WAVE_MAX_BOOST_PX = 20;
 const VIEWPORT_BOOST_PX = 5;
+const END_OF_REPLIES_OVERSCROLL_PX = 64;
 
 const VISIBLE_POST_CONTENT_SELECTOR = [
   ".nested-view__roots .nested-post:not(.nested-post--cloaked) > .nested-post__main > .nested-post__article[data-post-number]:not([hidden])",
   ".nested-view__roots .nested-post:not(.nested-post--cloaked) > .nested-post__main > .nested-post__collapsed-bar[data-post-number]",
   ".nested-view__roots .nested-post:not(.nested-post--cloaked) > .nested-post__main > .nested-post__placeholder[data-post-number]:not([hidden])",
 ].join(", ");
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
-  );
-}
 
 function setsEqual(a, b) {
   if (a.size !== b.size) {
@@ -97,7 +93,7 @@ export default class NestedTreeMinimap extends Component {
   @service siteSettings;
 
   @tracked treeVersion = 0;
-  @tracked activeItem = null;
+  @tracked activePostNumber = null;
   @tracked atOp = true;
   @tracked hoveredItem = null;
   @tracked dragging = false;
@@ -117,6 +113,16 @@ export default class NestedTreeMinimap extends Component {
       }
       this.#rootsResizeObserver?.disconnect();
       this.#rootsResizeObserver = null;
+    };
+  });
+
+  // Captures the trigger before the trap moves focus into the drawer.
+  restoreFocusOnClose = modifier(() => {
+    const previouslyFocused = document.activeElement;
+    return () => {
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
     };
   });
 
@@ -203,6 +209,12 @@ export default class NestedTreeMinimap extends Component {
     cancelAnimationFrame(this.#treeChangeFrame);
     this.#rootsResizeObserver?.disconnect();
     this.#rootsResizeObserver = null;
+  }
+
+  // Resolved from the layout so a rebuild (e.g. prepended roots) never leaves stale indexes.
+  get activeItem() {
+    const { items, postNumberToIndex } = this.layout;
+    return items[postNumberToIndex.get(this.activePostNumber)] ?? null;
   }
 
   get isDrawer() {
@@ -441,6 +453,8 @@ export default class NestedTreeMinimap extends Component {
 
   @action
   jumpToOp() {
+    this.atOp = true;
+    this.activePostNumber = null;
     window.scrollTo({
       top: 0,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -454,13 +468,21 @@ export default class NestedTreeMinimap extends Component {
   jumpToEnd() {
     const lastItem = this.layout.items[this.layout.items.length - 1];
     if (lastItem) {
-      this.args.onJumpToPost?.(lastItem.postNumber);
-    } else {
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-      });
+      this.atOp = false;
+      this.activePostNumber = lastItem.postNumber;
     }
+    const rootsEl = document.querySelector(".nested-view__roots");
+    // Past the end of the replies, so the load-more sentinel after them comes into view.
+    const top = rootsEl
+      ? window.scrollY +
+        rootsEl.getBoundingClientRect().bottom -
+        window.innerHeight +
+        END_OF_REPLIES_OVERSCROLL_PX
+      : document.documentElement.scrollHeight;
+    window.scrollTo({
+      top: Math.max(0, top),
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
     if (this.isDrawer) {
       this.args.onCloseDrawer?.();
     }
@@ -474,10 +496,10 @@ export default class NestedTreeMinimap extends Component {
     }
 
     if (this.activeItem && this.activeItem.depth > 0) {
-      this.args.onJumpToPost?.(this.activeItem.rootPostNumber);
+      this.#jumpToPost(this.activeItem.rootPostNumber);
     } else if (this.currentRootIndex > 0) {
       const prevBand = bands[this.currentRootIndex - 1];
-      this.args.onJumpToPost?.(prevBand.rootPostNumber);
+      this.#jumpToPost(prevBand.rootPostNumber);
     } else {
       this.jumpToOp();
       return;
@@ -496,7 +518,7 @@ export default class NestedTreeMinimap extends Component {
     }
 
     if (this.atOp) {
-      this.args.onJumpToPost?.(bands[0].rootPostNumber);
+      this.#jumpToPost(bands[0].rootPostNumber);
       if (this.isDrawer) {
         this.args.onCloseDrawer?.();
       }
@@ -505,7 +527,7 @@ export default class NestedTreeMinimap extends Component {
 
     const nextIdx = this.currentRootIndex + 1;
     if (nextIdx < bands.length) {
-      this.args.onJumpToPost?.(bands[nextIdx].rootPostNumber);
+      this.#jumpToPost(bands[nextIdx].rootPostNumber);
       if (this.isDrawer) {
         this.args.onCloseDrawer?.();
       }
@@ -517,7 +539,7 @@ export default class NestedTreeMinimap extends Component {
       await this.args.loadMoreRoots();
       const updatedBands = this.layout.rootBands;
       if (updatedBands.length > prevCount) {
-        this.args.onJumpToPost?.(updatedBands[prevCount].rootPostNumber);
+        this.#jumpToPost(updatedBands[prevCount].rootPostNumber);
       }
       if (this.isDrawer) {
         this.args.onCloseDrawer?.();
@@ -535,7 +557,7 @@ export default class NestedTreeMinimap extends Component {
     if (!this.previewItem) {
       return;
     }
-    this.args.onJumpToPost?.(this.previewItem.postNumber);
+    this.#jumpToPost(this.previewItem.postNumber);
     if (this.isDrawer) {
       this.args.onCloseDrawer?.();
     }
@@ -582,12 +604,13 @@ export default class NestedTreeMinimap extends Component {
 
   @action
   handleDragEnd(event) {
+    // Dragging pans the map under the pointer, so re-hit-testing here could pick a different bar.
     const item =
-      this.#updateHoverFromClientY(event.clientY) || this.hoveredItem;
+      this.hoveredItem || this.#updateHoverFromClientY(event.clientY);
     this.dragging = false;
 
     if (item) {
-      this.args.onJumpToPost?.(item.postNumber);
+      this.#jumpToPost(item.postNumber);
       if (this.isDrawer) {
         this.args.onCloseDrawer?.();
       }
@@ -618,7 +641,7 @@ export default class NestedTreeMinimap extends Component {
         const nextIdx = this.atOp
           ? 0
           : Math.min(items.length - 1, (this.activeItem?.index ?? -1) + 1);
-        this.args.onJumpToPost?.(items[nextIdx].postNumber);
+        this.#jumpToPost(items[nextIdx].postNumber);
         break;
       }
       case "ArrowUp": {
@@ -627,7 +650,7 @@ export default class NestedTreeMinimap extends Component {
         if (curIdx <= 0) {
           this.jumpToOp();
         } else {
-          this.args.onJumpToPost?.(items[curIdx - 1].postNumber);
+          this.#jumpToPost(items[curIdx - 1].postNumber);
         }
         break;
       }
@@ -655,6 +678,15 @@ export default class NestedTreeMinimap extends Component {
     if (event.target === event.currentTarget) {
       this.args.onCloseDrawer?.();
     }
+  }
+
+  // Scrolling drives the selection, but a topic that fits the viewport never scrolls.
+  #jumpToPost(postNumber) {
+    if (this.layout.postNumberToIndex.has(postNumber)) {
+      this.atOp = false;
+      this.activePostNumber = postNumber;
+    }
+    this.args.onJumpToPost?.(postNumber);
   }
 
   #updateMaxTrackHeight() {
@@ -883,15 +915,15 @@ export default class NestedTreeMinimap extends Component {
       if (!this.atOp) {
         this.atOp = true;
       }
-      if (this.activeItem !== null) {
-        this.activeItem = null;
+      if (this.activePostNumber !== null) {
+        this.activePostNumber = null;
       }
     } else if (anchorItem) {
       if (this.atOp) {
         this.atOp = false;
       }
-      if (this.activeItem?.postNumber !== anchorItem.postNumber) {
-        this.activeItem = anchorItem;
+      if (this.activePostNumber !== anchorItem.postNumber) {
+        this.activePostNumber = anchorItem.postNumber;
       }
     }
 
@@ -930,6 +962,8 @@ export default class NestedTreeMinimap extends Component {
             aria-modal="true"
             class="nested-minimap-drawer"
             role="dialog"
+            {{this.restoreFocusOnClose}}
+            {{dTrapTab}}
           >
             <div class="nested-minimap-drawer__header">
               <div class="nested-minimap-drawer__title-group">

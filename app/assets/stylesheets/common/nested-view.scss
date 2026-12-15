@@ -1895,7 +1895,10 @@ html.footer-nav-visible {
 
   &__pan {
     will-change: transform;
-    transition: transform 0.12s ease-out;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 0.12s ease-out;
+    }
 
     .nested-minimap__viewport.--dragging & {
       transition: none;
@@ -1909,11 +1912,13 @@ html.footer-nav-visible {
   }
 
   &__bar {
-    transition:
-      x 140ms cubic-bezier(0.22, 1, 0.36, 1),
-      width 140ms cubic-bezier(0.22, 1, 0.36, 1),
-      fill 140ms ease,
-      opacity 140ms ease;
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        x 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        fill 140ms ease,
+        opacity 140ms ease;
+    }
 
     &.--root {
       fill: var(--primary-medium);

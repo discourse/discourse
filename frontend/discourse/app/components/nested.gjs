@@ -16,6 +16,7 @@ import EmbedMode from "discourse/lib/embed-mode";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import DiscourseURL from "discourse/lib/url";
+import { prefersReducedMotion } from "discourse/lib/utilities";
 import PostStreamViewportTracker from "discourse/modifiers/post-stream-viewport-tracker";
 import { includes } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
@@ -1200,7 +1201,7 @@ export default class Nested extends Component {
           (this.header.headerOffset || 0) -
           (controls?.offsetHeight || 0) -
           (banner?.offsetHeight || 0),
-        behavior: "smooth",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
       });
     } else if (this.#scrollAttempts < this.#maxScrollAttempts) {
       const cloakedPostNumber = this.#findCloakedTargetPostNumber(

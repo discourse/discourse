@@ -142,4 +142,22 @@ RSpec.describe "Nested view structural tree minimap" do
     find(".nested-minimap-drawer__close").click
     expect(page).to have_no_css(".nested-minimap-drawer")
   end
+
+  it "keeps keyboard focus inside the minimap drawer while it is open", mobile: true do
+    nested_view.visit_nested(topic)
+
+    trigger = find(".nested-view__minimap-trigger")
+    trigger.send_keys(:enter)
+    expect(page).to have_css(".nested-minimap-drawer__close:focus")
+
+    find(".nested-minimap-drawer__close").send_keys(%i[shift tab])
+    expect(page).to have_css(".nested-minimap-drawer .nested-minimap__viewport:focus")
+
+    find(".nested-minimap-drawer .nested-minimap__viewport").send_keys(:tab)
+    expect(page).to have_css(".nested-minimap-drawer__close:focus")
+
+    find(".nested-minimap-drawer__close").send_keys(:escape)
+    expect(page).to have_no_css(".nested-minimap-drawer")
+    expect(page).to have_css(".nested-view__minimap-trigger:focus")
+  end
 end

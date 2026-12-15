@@ -732,11 +732,7 @@ export default class NestedController extends Controller {
     }
 
     if (newNodes.length > 0) {
-      this.rootNodes = [...newNodes, ...this.rootNodes];
-      this.totalRootCount = Math.max(
-        (this.totalRootCount || 0) + newNodes.length,
-        this.rootNodes.length
-      );
+      this.#prependRoots(newNodes);
     }
   }
 
@@ -897,7 +893,7 @@ export default class NestedController extends Controller {
 
         const node = this.#processNode({ ...postData, children: [] });
         if (data.user_id === this.currentUser?.id) {
-          this.rootNodes = [node, ...this.rootNodes];
+          this.#prependRoots([node]);
         } else {
           this.newRootPostIds = [...this.newRootPostIds, data.id];
         }
@@ -1049,6 +1045,14 @@ export default class NestedController extends Controller {
         break;
       }
     }
+  }
+
+  #prependRoots(nodes) {
+    this.rootNodes = [...nodes, ...this.rootNodes];
+    this.totalRootCount = Math.max(
+      (this.totalRootCount || 0) + nodes.length,
+      this.rootNodes.length
+    );
   }
 
   #processNode(nodeData) {

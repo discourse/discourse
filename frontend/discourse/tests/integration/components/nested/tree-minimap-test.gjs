@@ -1,5 +1,13 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
-import { click, render, settled, triggerEvent } from "@ember/test-helpers";
+import {
+  click,
+  render,
+  rerender,
+  settled,
+  triggerEvent,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import NestedTreeMinimap from "discourse/components/nested/tree-minimap";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -216,5 +224,76 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
       ".nested-minimap-rail__footer-controls .nested-view__floating-reply"
     );
     assert.strictEqual(replyClicks, 1);
+  });
+  test("arrow keys move the selection when the page cannot scroll", async function (assert) {
+    const jumpedTo = [];
+    this.onJumpToPost = (postNumber) => jumpedTo.push(postNumber);
+
+    await render(
+      <template>
+        <NestedTreeMinimap
+          @onJumpToPost={{this.onJumpToPost}}
+          @rootNodes={{this.rootNodes}}
+          @topic={{this.topic}}
+          @totalRootCount={{2}}
+        />
+      </template>
+    );
+
+    const slider = ".nested-minimap__viewport";
+    await triggerKeyEvent(slider, "keydown", "ArrowDown");
+    await triggerKeyEvent(slider, "keydown", "ArrowDown");
+    await triggerKeyEvent(slider, "keydown", "ArrowDown");
+
+    assert.deepEqual(jumpedTo, [2, 3, 4]);
+    assert.dom(slider).hasAttribute("aria-valuetext", "Thread 2 of 2, bob");
+
+    await triggerKeyEvent(slider, "keydown", "ArrowUp");
+    assert.deepEqual(jumpedTo, [2, 3, 4, 3]);
+    assert
+      .dom(slider)
+      .hasAttribute("aria-valuetext", "Thread 1 of 2, op_author, depth 1");
+  });
+
+  test("next thread follows the selected post after roots are prepended", async function (assert) {
+    const jumpedTo = [];
+    const onJumpToPost = (postNumber) => jumpedTo.push(postNumber);
+    const rootNodes = tracked(this.rootNodes);
+    const totalRootCount = tracked(2);
+
+    await render(
+      <template>
+        <NestedTreeMinimap
+          @onJumpToPost={{onJumpToPost}}
+          @rootNodes={{rootNodes.value}}
+          @topic={{this.topic}}
+          @totalRootCount={{totalRootCount.value}}
+        />
+      </template>
+    );
+
+    await triggerKeyEvent(".nested-minimap__viewport", "keydown", "ArrowDown");
+    assert.deepEqual(jumpedTo, [2]);
+
+    const newRoot = {
+      post: this.store.createRecord("post", {
+        id: 104,
+        post_number: 5,
+        username: "carol",
+        user_id: 4,
+        cooked: "<p>A brand new root.</p>",
+      }),
+      children: [],
+    };
+    rootNodes.value = [newRoot, ...rootNodes.value];
+    totalRootCount.value = 3;
+    await rerender();
+
+    await click('.nested-minimap__step-btn[title="Next thread"]');
+    assert.deepEqual(
+      jumpedTo,
+      [2, 4],
+      "steps from the selected root's new position, not its stale index"
+    );
   });
 });
