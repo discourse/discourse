@@ -26,18 +26,20 @@ module DiscourseWorkflows
             @item_index,
           ).build
         never_error = config.fetch("never_error", false)
-        response = run_with_retries(request_method, uri, request_headers, request_body, config)
+        response, response_body =
+          run_with_retries(request_method, uri, request_headers, request_body, config)
         if !never_error && !(200..299).cover?(response.code.to_i)
           filtered_url = filtered_url_for_logging(config["url"], config["query_params"])
           raise_node_error!(
             "HTTP #{config["method"]} #{filtered_url} failed with status #{response.code.to_i}",
-            description: error_body_description(response),
+            description: error_body_description(response_body),
           )
         end
 
         parsed =
           DiscourseWorkflows::Nodes::HttpRequest::ResponseParser.parse(
             response,
+            body: response_body,
             max_size_kb: config["max_response_size_kb"],
             log: @exec_ctx.log,
           )
@@ -51,8 +53,8 @@ module DiscourseWorkflows
 
       private
 
-      def error_body_description(response)
-        body = response.body.to_s.scrub("").strip
+      def error_body_description(response_body)
+        body = response_body.to_s.scrub("").strip
         return if body.empty?
         return body if body.bytesize <= ERROR_BODY_MAX_BYTES
 
@@ -73,19 +75,42 @@ module DiscourseWorkflows
       def run_with_retries(method, uri, headers, body, config)
         attempts = max_retries(config, method) + 1
         statuses = retry_statuses(config)
-        response = nil
+        max_bytes = Nodes::HttpRequest::ResponseParser.max_bytes(config["max_response_size_kb"])
 
         attempts.times do |attempt|
-          response =
-            FinalDestination::HTTP.start(
-              uri.hostname,
-              uri.port,
-              use_ssl: uri.is_a?(URI::HTTPS),
-            ) { |http| http.send_request(method.to_s.upcase, uri.request_uri, body, headers) }
-          break if statuses.exclude?(response.code.to_i) || attempt >= attempts - 1
+          request =
+            Net::HTTPGenericRequest.new(
+              method.to_s.upcase,
+              !body.nil?,
+              method != :head,
+              uri.request_uri,
+              headers,
+            )
+          response, data = read_response(uri, request, body, max_bytes)
+          return response, data if statuses.exclude?(response.code.to_i) || attempt >= attempts - 1
         end
+      end
 
-        response
+      def read_response(uri, request, body, max_bytes)
+        response = nil
+        data = +"".b
+        # One extra byte lets the parser distinguish truncation from an exact fit.
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.is_a?(URI::HTTPS),
+          max_body_bytes: max_bytes + 1,
+        ) do |http|
+          http.request(request, body) do |res|
+            response = res
+            res.read_body(data)
+          end
+        end
+        [response, data]
+      rescue FinalDestination::ResponseTooLarge
+        raise if data.bytesize <= max_bytes
+
+        [response, data]
       end
 
       def max_retries(config, method)

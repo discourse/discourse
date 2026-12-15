@@ -20,6 +20,7 @@ module Live
         service:,
         method:,
         body:,
+        timeout: nil,
         grants: nil,
         claims: {},
         headers: {},
@@ -28,7 +29,13 @@ module Live
         uri = URI.parse("#{base_url}/twirp/livekit.#{service}/#{method}")
 
         response =
-          FinalDestination::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
+          FinalDestination::HTTP.start(
+            uri.host,
+            uri.port,
+            use_ssl: uri.scheme == "https",
+            total_timeout: timeout,
+            read_timeout: timeout,
+          ) do |http|
             http.post(
               uri.request_uri,
               body.to_json,

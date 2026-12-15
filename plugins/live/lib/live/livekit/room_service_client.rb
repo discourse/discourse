@@ -223,7 +223,7 @@ module Live
         end
 
         def post(method, body, grants)
-          Twirp.post(service: "RoomService", method: method, body: body, grants: grants)
+          Twirp.post(service: "RoomService", method: method, body: body, grants: grants, timeout: 2)
         end
       end
     end

@@ -515,7 +515,8 @@ module DiscourseAi
                 model_uri.port,
                 use_ssl: use_ssl?,
                 read_timeout: transport_timeout,
-                total_timeout: STREAM_DEADLINE,
+                total_timeout:
+                  cancel_manager ? cancel_manager.bound_timeout(STREAM_DEADLINE) : STREAM_DEADLINE,
               ) do |http|
                 if cancel_manager
                   cancel_manager_callback =
