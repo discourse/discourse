@@ -11,7 +11,9 @@ module DiscourseAi
 
       def self.register!(plugin)
         # The block runs in the context of Report, so names are fully qualified.
-        plugin.add_report(TYPE) do |report|
+        # Admin only for now. It's also offered on the admin dashboard through
+        # ActivityDashboardProvider (with filter presets), not as a core report.
+        plugin.add_report(TYPE, admin_only: true, exclude_from_dashboard: true) do |report|
           report.modes = [TYPE.to_sym]
 
           category_id, include_subcategories = report.add_category_filter

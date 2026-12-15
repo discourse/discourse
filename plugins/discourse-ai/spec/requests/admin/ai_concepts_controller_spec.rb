@@ -603,13 +603,24 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     it "only counts topics in categories the viewer can see" do
       topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
 
-      sign_in(Fabricate(:moderator))
-      get "/admin/reports/concept_activity.json"
-      expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
-
-      sign_in(admin)
       get "/admin/reports/concept_activity.json"
       expect(concept_row(child_concept.id)["views"]).to eq(7)
+
+      SiteSetting.suppress_secured_categories_from_admin = true
+      get "/admin/reports/concept_activity.json"
+      expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
+    end
+
+    it "is an admin-only report" do
+      sign_in(Fabricate(:moderator))
+
+      get "/admin/reports/concept_activity.json"
+      expect(response.status).to eq(404)
+
+      get "/admin/reports.json"
+      expect(response.parsed_body["reports"].map { |r| r["type"] }).not_to include(
+        "concept_activity",
+      )
     end
 
     it "treats the everyone group as no group filter" do
