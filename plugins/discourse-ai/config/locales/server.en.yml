@@ -1006,21 +1006,29 @@ en:
           base_query:
             name: "Base Search Query"
             description: "Base query to use when searching. Examples: 'site:example.com' will only include results from example.com, before:2022-01-01 will only includes results from 2021 and earlier. This text is prepended to the search query."
+        categories:
+          read_private:
+            name: "Read private"
+            description: "Include categories the requester can see. The agent can use private results in shared conversations."
+        tags:
+          read_private:
+            name: "Read private"
+            description: "Include tags and topic counts from categories the requester can see. The agent can use private results in shared conversations."
         read:
           read_private:
             name: "Read Private"
-            description: "Allow access to all topics user has access to (by default only public topics are included)"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         read_post:
           read_private:
             name: "Read private"
-            description: "Allow access to posts the requesting user can see (by default only public posts are included)"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
         search:
           search_private:
             name: "Search Private"
-            description: "Include all topics user has access to in search results (by default only public topics are included)"
+            description: "Search topics the requester can see. The agent can use private results in shared conversations."
           max_results:
             name: "Maximum number of results"
             description: "Maximum number of results to include in the search - if empty default rules will be used and count will be scaled depending on model used. Highest value is 100."

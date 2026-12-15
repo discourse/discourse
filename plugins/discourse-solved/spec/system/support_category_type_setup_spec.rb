@@ -23,7 +23,7 @@ RSpec.describe "Support Category Type Setup" do
 
     # Preload basic data for this category type
     expect(form.field("name").value).to eq("Support")
-    expect(category_page).to have_style_emoji("red_question_mark")
+    expect(category_page).to have_style_icon("circle-question")
 
     expect(banner).to be_visible
     banner.click_save
@@ -113,13 +113,13 @@ RSpec.describe "Support Category Type Setup" do
       end
     end
 
-    it "does not preload basic data for the support category type" do
+    it "suggests the available name and card icon for another category of this type" do
       visit("/new-category/setup")
       category_type_card.find_type_card("support").click
 
       expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "support"))
-      expect(form.field("name").value).to eq("")
-      expect(category_page).to have_no_style_emoji
+      expect(form.field("name").value).to eq("Support")
+      expect(category_page).to have_style_icon("circle-question")
     end
 
     it "can edit the settings of the support category in a tab" do

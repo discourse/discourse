@@ -373,7 +373,7 @@ module DiscourseAi
             "_discourse_search",
             ->(params) do
               in_attached_function do
-                search_params = params.symbolize_keys
+                search_params = params.symbolize_keys.except(:guardian)
                 if search_params.delete(:with_private)
                   search_params[:current_user] = ::Discourse.system_user
                 end

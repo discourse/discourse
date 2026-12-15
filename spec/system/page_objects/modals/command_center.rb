@@ -15,20 +15,15 @@ module PageObjects
         self
       end
 
+      # `append_query` and `replace_query` type with raw key presses and don't
+      # wait for the client to settle, unlike `fill_query`. Use them while a
+      # search request is held, otherwise the settle wait can block on it.
       def append_query(text)
-        page.driver.with_browser_page do |browser_page|
-          browser_page.evaluate(<<~JS)
-            (() => {
-              const input = document.querySelector("#{MODAL_SELECTOR} .command-center__input");
-              if (input) {
-                input.focus();
-                input.setSelectionRange?.(input.value.length, input.value.length);
-              }
-            })()
-          JS
-          text.each_char { |char| browser_page.keyboard.press(char) }
-        end
-        self
+        type_query(text, replace: false)
+      end
+
+      def replace_query(text)
+        type_query(text, replace: true)
       end
 
       def press_arrow_down
@@ -81,6 +76,24 @@ module PageObjects
         page.evaluate_script(
           "document.querySelector('#{MODAL_SELECTOR} [data-command-id=\"#{command_id}\"]')?.getBoundingClientRect().top",
         )
+      end
+
+      private
+
+      def type_query(text, replace:)
+        page.driver.with_browser_page do |browser_page|
+          browser_page.evaluate(<<~JS)
+            (() => {
+              const input = document.querySelector("#{MODAL_SELECTOR} .command-center__input");
+              if (input) {
+                input.focus();
+                input.setSelectionRange?.(#{replace ? 0 : "input.value.length"}, input.value.length);
+              }
+            })()
+          JS
+          text.each_char { |char| browser_page.keyboard.press(char) }
+        end
+        self
       end
     end
   end

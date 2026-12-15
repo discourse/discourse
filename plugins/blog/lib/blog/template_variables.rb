@@ -2,6 +2,8 @@
 
 module ::Blog
   class TemplateVariables
+    MAX_TAGS = 100
+
     def initialize(
       title: nil,
       preview_token: nil,
@@ -65,10 +67,23 @@ module ::Blog
         "about_url" => url("/about"),
         "feed_url" => url("/feed.xml"),
         "community_url" => Discourse.base_url,
+        "tags" => tags,
         "editor_url" => "#{Discourse.base_url}/blog-editor",
         "about_html" =>
           TemplateRenderer::Html.new(PrettyText.cook(@blog.about.presence || @blog.description)),
       }
+    end
+
+    # The tags readers can browse the blog by: those on its public articles.
+    def tags
+      topic_ids =
+        Publication.publicly_visible.where(blog_id: @blog.id).articles.select(:discussion_topic_id)
+      Tag
+        .visible(Guardian.new)
+        .where(id: TopicTag.where(topic_id: topic_ids).select(:tag_id))
+        .order("tags.name")
+        .limit(MAX_TAGS)
+        .map { |tag| { "name" => tag.name, "url" => url("/tag/#{tag.slug}") } }
     end
 
     def page

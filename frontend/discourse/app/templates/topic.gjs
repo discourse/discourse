@@ -187,7 +187,6 @@ export default <template>
 
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="topic-above-post-stream"
               @outletArgs={{lazyHash
                 model=@controller.model
@@ -366,7 +365,7 @@ export default <template>
               </div>
             {{/if}}
 
-            <PluginOutlet @connectorTagName="div" @name="above-timeline" />
+            <PluginOutlet @name="above-timeline" />
 
             <TopicNavigation
               class="topic-navigation"
@@ -376,7 +375,6 @@ export default <template>
               as |info toggleProgressExpansion footerSlot|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation"
                 @outletArgs={{lazyHash
                   topic=@controller.model
@@ -431,7 +429,6 @@ export default <template>
                     @topic={{@controller.model}}
                   >
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="before-topic-progress"
                       @outletArgs={{lazyHash
                         model=@controller.model
@@ -464,7 +461,6 @@ export default <template>
               {{/if}}
 
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation-bottom"
                 @outletArgs={{lazyHash model=@controller.model}}
               />
@@ -479,7 +475,6 @@ export default <template>
             }}
               <div class="topic-footer-presence">
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-footer-presence"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -495,7 +490,6 @@ export default <template>
                 <div class="posts-wrapper">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="topic-above-posts"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -689,7 +683,6 @@ export default <template>
                 </DConditionalLoadingSpinner>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-area-bottom"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -705,7 +698,6 @@ export default <template>
               {{#if @controller.currentUser}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="topic-above-footer-buttons"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -746,7 +738,6 @@ export default <template>
 
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-above-suggested"
                 @outletArgs={{lazyHash model=@controller.model}}
               />

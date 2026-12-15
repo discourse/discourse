@@ -66,6 +66,7 @@ RSpec.describe Jobs::CheckNewFeatures do
     freeze_time
     stub_new_features_endpoint(feature1, feature2, pending_feature)
     UpcomingChanges.stubs(:permanent_upcoming_changes).returns([])
+    UpcomingChanges.stubs(:whats_new_upcoming_changes).returns([])
   end
 
   after { DiscourseUpdates.clean_state }
@@ -102,6 +103,76 @@ RSpec.describe Jobs::CheckNewFeatures do
         .where(notification_type: Notification.types[:new_features], read: false)
         .count,
     ).to eq(1)
+  end
+
+  context "when a change shown at Beta becomes Permanent" do
+    let(:beta_at) { 10.days.ago }
+
+    before do
+      stub_permanent_upcoming_changes!(permanent_upcoming_changes)
+      stub_new_features_endpoint(build_feature_hash(id: 30, created_at: 8.days.ago))
+      UpcomingChangeEvent.create!(
+        event_type: :status_changed,
+        upcoming_change_name: "enable_upload_debug_mode",
+        event_data: {
+          previous_value: "beta",
+          new_value: "permanent",
+          whats_new_at: beta_at.iso8601(6),
+        },
+      )
+      UpcomingChanges.clear_caches!
+      DiscourseUpdates.bump_last_viewed_feature_date(admin1.id, 5.days.ago)
+      Notification.destroy_all
+    end
+
+    after { UpcomingChanges.clear_caches! }
+
+    def new_features_notifications
+      admin1.notifications.where(notification_type: Notification.types[:new_features])
+    end
+
+    it "does not notify an admin who already saw it on the What's New page" do
+      Discourse.redis.set("new_features_last_seen_user_#{admin1.id}", 4.days.ago.iso8601)
+
+      described_class.new.execute({})
+
+      expect(new_features_notifications).to be_empty
+      expect(DiscourseUpdates.get_last_viewed_feature_date(admin1.id).to_i).to eq(Time.current.to_i)
+    end
+
+    it "notifies an admin who hasn't seen it, even when its card predates their last notification" do
+      Discourse.redis.set("new_features_last_seen_user_#{admin1.id}", 20.days.ago.iso8601)
+
+      described_class.new.execute({})
+
+      expect(new_features_notifications.count).to eq(1)
+    end
+  end
+
+  it "keeps Beta upcoming changes out of daily new feature notifications" do
+    mock_upcoming_change_metadata(enable_upload_debug_mode: { status: :beta })
+    UpcomingChanges.unstub(:whats_new_upcoming_changes)
+    UpcomingChangeEvent.create!(
+      event_type: :status_changed,
+      upcoming_change_name: "enable_upload_debug_mode",
+      event_data: {
+        new_value: "beta",
+        whats_new_at: Time.current.iso8601(6),
+      },
+    )
+    UpcomingChanges.clear_caches!
+    stub_new_features_endpoint(
+      feature1.merge(upcoming_change_setting_name: "enable_upload_debug_mode"),
+    )
+
+    described_class.new.execute({})
+
+    expect(DiscourseUpdates.latest_new_feature_created_at).to be_present
+    expect(
+      admin1.notifications.where(notification_type: Notification.types[:new_features]),
+    ).to be_empty
+  ensure
+    UpcomingChanges.clear_caches!
   end
 
   context "when the site is brand new (< 1 hour old)" do

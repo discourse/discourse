@@ -139,6 +139,27 @@ RSpec.describe Live::InvitesController do
       expect(invitee.notifications.count).to eq(0)
     end
 
+    it "silently drops the notification when the inviter is silenced" do
+      user.update!(silenced_till: 1.year.from_now)
+      sign_in(user)
+
+      post "/live/rooms/#{room.id}/invites.json", params: { usernames: [invitee.username] }
+
+      expect(response.parsed_body["invited_usernames"]).to eq([invitee.username])
+      expect(invitee.notifications.count).to eq(0)
+    end
+
+    it "still notifies staff when the inviter is silenced, as personal messages do" do
+      user.update!(silenced_till: 1.year.from_now)
+      admin = Fabricate(:admin)
+      sign_in(user)
+
+      post "/live/rooms/#{room.id}/invites.json", params: { usernames: [admin.username] }
+
+      expect(response.parsed_body["invited_usernames"]).to eq([admin.username])
+      expect(admin.notifications.count).to eq(1)
+    end
+
     it "rate limits invite notifications per day" do
       RateLimiter.enable
       SiteSetting.live_max_invites_per_day = 1

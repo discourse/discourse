@@ -1,4 +1,24 @@
 import Service, { service } from "@ember/service";
+import { emojiExists } from "pretty-text/emoji";
+import { categoryTextColor } from "discourse/lib/category-type-utils";
+import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
+import { applyValueTransformer } from "discourse/lib/transformer";
+
+function unusedColor(palette, used) {
+  const preset = palette.find((color) => !used.has(color));
+  if (preset) {
+    return preset;
+  }
+
+  let color;
+  do {
+    color = Math.floor(Math.random() * 0x1000000)
+      .toString(16)
+      .padStart(6, "0")
+      .toUpperCase();
+  } while (used.has(color));
+  return color;
+}
 
 /**
  * @typedef {{
@@ -7,6 +27,7 @@ import Service, { service } from "@ember/service";
  *   title: string,
  *   description: string,
  *   icon: string,
+ *   svg_icon?: string | null,
  *   available: boolean,
  *   visible: boolean,
  *   configuration_schema: Record<string, Record<string, unknown>[]>,
@@ -17,63 +38,94 @@ import Service, { service } from "@ember/service";
  * }} CategoryType
  */
 
-/**
- * @typedef {{
- *   type: string,
- *   typeName: string,
- *   typeSchema: CategoryType["configuration_schema"],
- *   typeTitle: string,
- *   visible: boolean,
- *   available: boolean,
- *   count: number,
- * }} CategoryTypeSelection
- */
-
 export default class CategoryTypeChooser extends Service {
   @service router;
+  @service site;
+  @service siteSettings;
 
-  /** @type {CategoryTypeSelection | null} */
-  _selection = null;
-  _setupComplete = false;
+  /** @type {CategoryType[]} */
+  allTypes = [];
 
-  /** @type {CategoryType[] | null} */
-  _allTypes = null;
+  /** @type {Record<string, (number | null)[]>} */
+  nameConflicts = {};
 
-  get allTypes() {
-    return this._allTypes;
-  }
+  #defaults = new Map();
 
-  set allTypes(types) {
-    this._allTypes = types;
-  }
+  /** @type {{ type: CategoryType, count: number } | null} */
+  #selection = null;
 
   get hasCompletedSetup() {
-    return this._selection !== null || this._setupComplete;
+    return this.#selection !== null;
   }
 
   get currentSelection() {
-    return this._selection;
+    return this.#selection;
   }
 
-  choose(type, count) {
-    this._selection = {
-      type: type.id,
-      typeName: type.name,
-      typeSchema: type.configuration_schema,
-      typeTitle: type.title,
-      visible: type.visible,
-      available: type.available,
-      count,
-    };
-    this._setupComplete = true;
+  choose(type, count, accents = new Map()) {
+    this.#selection = { type, count };
+    this.#assignDefaults(accents);
+  }
+
+  defaultsFor(typeId, parentId = null) {
+    const defaults = this.#defaults.get(typeId);
+    const taken = this.nameConflicts[typeId]?.includes(parentId);
+    return { ...defaults, name: taken ? "" : defaults.name };
   }
 
   reset() {
-    this._selection = null;
-    this._setupComplete = false;
+    this.nameConflicts = {};
+    this.#defaults.clear();
+    this.#selection = null;
   }
 
   createCategory() {
     this.router.transitionTo("newCategory.setup");
+  }
+
+  #assignDefaults(accents) {
+    const used = new Set(accents.values());
+    for (const { color } of this.site.categories) {
+      if (color) {
+        used.add(normalizeHex(color).toUpperCase());
+      }
+    }
+    const palette = this.siteSettings.category_colors
+      .split("|")
+      .filter(isValidHex)
+      .map((color) => normalizeHex(color).toUpperCase());
+    const assigned = new Set();
+
+    for (const type of this.allTypes) {
+      const settings = Object.fromEntries(
+        (type.configuration_schema.general_category_settings ?? []).map(
+          (setting) => [setting.key, setting.default]
+        )
+      );
+      const emoji = type.icon || settings.emoji;
+      const useEmoji =
+        !type.svg_icon &&
+        this.siteSettings.enable_emoji &&
+        emoji &&
+        emojiExists(emoji);
+      let color = accents.get(type.id);
+      if (!color || assigned.has(color)) {
+        color = unusedColor(palette, used);
+      }
+      assigned.add(color);
+      used.add(color);
+      const { backgroundColor, textColor } = applyValueTransformer(
+        "category-default-colors",
+        { backgroundColor: color, textColor: categoryTextColor(color) }
+      );
+      this.#defaults.set(type.id, {
+        name: settings.name ?? type.name,
+        style_type: useEmoji ? "emoji" : "icon",
+        emoji: useEmoji ? emoji : null,
+        icon: type.svg_icon ?? "square-full",
+        color: backgroundColor,
+        text_color: textColor,
+      });
+    }
   }
 }

@@ -2,6 +2,31 @@ import { later } from "@ember/runloop";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 
+export class LandscapeComposerQuery {
+  #viewport = window.matchMedia(
+    "(pointer: coarse) and (orientation: landscape) and (max-height: 32rem)"
+  );
+
+  get matches() {
+    // A keyboard can make a portrait phone's layout viewport wider than tall.
+    const { orientation } = window.screen;
+    const landscape = orientation
+      ? orientation.type.startsWith("landscape")
+      : window.screen.width > window.screen.height;
+    return this.#viewport.matches && landscape;
+  }
+
+  onChange(callback) {
+    const { orientation } = window.screen;
+    this.#viewport.addEventListener("change", callback);
+    orientation?.addEventListener("change", callback);
+    return () => {
+      this.#viewport.removeEventListener("change", callback);
+      orientation?.removeEventListener("change", callback);
+    };
+  }
+}
+
 export function setupComposerPosition(
   editor,
   { swipeToCollapse = false } = {}
@@ -16,6 +41,9 @@ export function setupComposerPosition(
   const isIOS = html.classList.contains("ios-device");
   const isIpadOS = html.classList.contains("ipados-device");
 
+  const replyArea = swipeToCollapse ? editor.closest(".reply-area") : null;
+  const landscape = replyArea ? new LandscapeComposerQuery() : null;
+
   let editorFocused = document.activeElement === editor;
   let scrollLocked = false;
   let scrollLockTargets = null;
@@ -27,6 +55,10 @@ export function setupComposerPosition(
   }
 
   function getAllowedScrollTargets() {
+    if (landscape?.matches) {
+      return [replyArea];
+    }
+
     const replyControl = document.getElementById("reply-control");
     return [
       editor,
@@ -67,6 +99,17 @@ export function setupComposerPosition(
     }
   }
 
+  function updateScrollTargets() {
+    if (
+      scrollLocked &&
+      landscape.matches !== scrollLockTargets.includes(replyArea)
+    ) {
+      unlock(scrollLockTargets);
+      scrollLockTargets = getAllowedScrollTargets();
+      lock(scrollLockTargets);
+    }
+  }
+
   function onFocus() {
     editorFocused = true;
     refreshScrollLock();
@@ -89,7 +132,7 @@ export function setupComposerPosition(
     applyBehaviorTransformer("composer-position:editor-touch-move", () => {
       const notScrollable = editor.scrollHeight <= editor.clientHeight;
       const selection = window.getSelection();
-      if (notScrollable && selection.toString() === "") {
+      if (notScrollable && !landscape?.matches && selection.toString() === "") {
         event.preventDefault();
 
         // stopPropagation would swallow the composer's swipe-to-dismiss gesture
@@ -108,7 +151,9 @@ export function setupComposerPosition(
     editor.addEventListener("touchmove", editorTouchMove);
   }
 
+  let stopWatchingLandscape;
   if (isIOS) {
+    stopWatchingLandscape = landscape?.onChange(updateScrollTargets);
     editor.addEventListener("focus", onFocus);
     editor.addEventListener("blur", onBlur);
     refreshScrollLock();
@@ -130,6 +175,7 @@ export function setupComposerPosition(
     }
 
     if (isIOS) {
+      stopWatchingLandscape?.();
       editor.removeEventListener("focus", onFocus);
       editor.removeEventListener("blur", onBlur);
 

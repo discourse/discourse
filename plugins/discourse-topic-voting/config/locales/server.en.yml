@@ -3,7 +3,7 @@ en:
     ideas:
       name: "Ideas"
       title: "ideas"
-      description: "Where members can submit ideas and vote on the ones they want most."
+      description: "Collect ideas and let members vote for their favorites."
 
   site_settings:
     enable_ideas_category_type_setup: "Enables the Ideas category type option during category creation setup."
