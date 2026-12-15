@@ -284,6 +284,16 @@ RSpec.describe PushNotificationPusher do
       expect(subscription.error_count).to eq(1)
     end
 
+    it "handles endpoints that send an oversized response" do
+      WebPush.expects(:payload_send).raises(FinalDestination::ResponseTooLarge.new("too large"))
+      subscription = create_subscription
+
+      expect { execute_push }.to_not raise_exception
+
+      subscription.reload
+      expect(subscription.error_count).to eq(1)
+    end
+
     def create_untrusted_subscription(endpoint = "https://push.attacker.test/1")
       PushSubscription.create!(
         user: user,

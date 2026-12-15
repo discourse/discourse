@@ -293,7 +293,8 @@ class PushNotificationPusher
     rescue OpenSSL::SSL::SSLError => e
       handle_generic_error(subscription, e, user, endpoint, message)
     rescue FinalDestination::SSRFDetector::LookupFailedError,
-           FinalDestination::SSRFDetector::DisallowedIpError => e
+           FinalDestination::SSRFDetector::DisallowedIpError,
+           FinalDestination::ResponseTooLarge => e
       handle_generic_error(subscription, e, user, endpoint, message)
     end
   end
