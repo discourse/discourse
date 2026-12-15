@@ -120,10 +120,11 @@ summary {
   outline: none;
 }
 
-summary {
-  > p {
-    margin-block: 0;
-    padding-block: 1rem;
+summary > p {
+  margin-block: 0;
+
+  & + p {
+    margin-block-start: 1em;
   }
 }
 
