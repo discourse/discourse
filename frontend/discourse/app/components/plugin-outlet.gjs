@@ -14,9 +14,6 @@ import {
   renderedConnectorsFor,
 } from "discourse/lib/plugin-connectors";
 
-const ARGS_DEPRECATION_MSG =
-  "PluginOutlet arguments should now be passed using `@outletArgs=` instead of `@args=`";
-
 const DEPRECATION_ONLY_KEYS = ["since", "message", "id", "url", "raiseError"];
 const VALID_POSITIONS = ["before", "after"];
 
@@ -285,7 +282,6 @@ export function normalizeAlias(alias) {
  *   in this outlet.
  * @property {object} [Args.deprecatedArgs] Args with per-access deprecation
  *   warnings. Build entries with `deprecatedOutletArgument()`.
- * @property {object} [Args.args] Deprecated legacy alias for `outletArgs`.
  *
  * // Aliases & deprecation
  * @property {Array<string|PluginOutletAlias>} [Args.aliases] Alternative outlet
@@ -308,18 +304,6 @@ export default class PluginOutlet extends Component {
   context = {
     ...helperContext(),
   };
-
-  constructor() {
-    const result = super(...arguments);
-
-    if (this.args.args) {
-      deprecated(`${ARGS_DEPRECATION_MSG} (outlet: ${this.args.name})`, {
-        id: "discourse.plugin-outlet-args",
-      });
-    }
-
-    return result;
-  }
 
   /**
    * Normalized alias entries from @aliases arg.
@@ -383,11 +367,9 @@ export default class PluginOutlet extends Component {
     return result;
   }
 
-  // Traditionally, pluginOutlets had an argument named 'args'. However, that name is reserved
-  // in recent versions of ember so we need to migrate to outletArgs
   @cached
   get outletArgs() {
-    return this.args.outletArgs || this.args.args || {};
+    return this.args.outletArgs || {};
   }
 
   @cached
