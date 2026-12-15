@@ -92,9 +92,6 @@ export default class ValueResolver {
   /** The held keys when the staged picks were emitted, moved forward while equal by content. */
   #stagedHeld?: ReadonlySet<string | null>;
 
-  /** The held keys the ledger last saw, so a key leaving them drops what was seen for it. */
-  #observedHeld?: ReadonlySet<string | null>;
-
   /**
    * Advanced when a held key's record changes outside render. Async data never reads it, so a
    * page or an answer landing never re-runs a resolve in flight.
@@ -632,26 +629,16 @@ export default class ValueResolver {
   }
 
   /**
-   * Brings the ledger up to the held value: what was seen for a key that left it is forgotten,
-   * and a staged pick is accepted once its key is held or dropped once the value moved on
-   * without it. Runs on every read; its writes are untracked, and every reader already depends
-   * on the held value.
+   * Brings the ledger up to the held value: a staged pick is accepted once its key is held, or
+   * dropped once the value moved on without it. A key that leaves the value keeps what was seen
+   * for it, so putting it back shows the same option. Runs on every read; its writes are
+   * untracked, and every reader already depends on the held value.
    */
   #observe(): void {
-    const held = this.#heldKeys();
-    const previous = this.#observedHeld;
-    if (previous !== held) {
-      this.#observedHeld = held;
-      const departed = new Set(
-        [...(previous ?? [])].filter((key) => key != null && !held.has(key))
-      );
-      if (departed.size) {
-        this.#forget(departed as Set<string>);
-      }
-    }
     if (this.#staged.length === 0) {
       return;
     }
+    const held = this.#heldKeys();
     const unchanged = sameKeys(held, this.#stagedHeld!);
     const waiting = this.#staged.filter((pick) => {
       if (held.has(pick.key)) {
@@ -670,15 +657,6 @@ export default class ValueResolver {
     });
     this.#staged = waiting;
     this.#stagedHeld = held;
-  }
-
-  /** Forgets every sighting, pick and answer for keys the value let go, in one sweep. */
-  #forget(keys: ReadonlySet<string>): void {
-    for (const key of keys) {
-      this.#seen.delete(key);
-      this.#picks.delete(key);
-      this.#answers.delete(key);
-    }
   }
 
   /**
