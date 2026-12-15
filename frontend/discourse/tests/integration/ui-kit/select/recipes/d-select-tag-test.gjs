@@ -1710,27 +1710,6 @@ module(
         assert.strictEqual(lookups[0].q, undefined, "it sends no search term");
       });
 
-      test("pasted names are found while the open list answers another query", async function (assert) {
-        stubSearch();
-        const onChange = sinon.spy();
-        this.site.set("can_create_tag", false);
-        await render(
-          <template>
-            <SelectTagHost @multiple={{true}} @onChange={{onChange}} />
-          </template>
-        );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "pe");
-
-        await pasteTags("[role='combobox']", "bug|ui");
-
-        assert.deepEqual(
-          onChange.lastCall.args[0].map((tag) => tag.id),
-          [1, 2],
-          "names outside the typed query are added without creation permission"
-        );
-      });
-
       test("a pasted held tag isn't added again", async function (assert) {
         stubSearch();
         const onChange = sinon.spy();

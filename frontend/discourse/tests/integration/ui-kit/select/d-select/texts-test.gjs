@@ -151,6 +151,7 @@ async function mount(configuration = {}) {
         @onChange={{onChange}}
         @options={{state.value.options}}
         @panelChips={{state.value.panelChips}}
+        @parsePaste={{state.value.parsePaste}}
         @resolveValue={{state.value.resolveValue}}
         @suppressFooter={{state.value.suppressFooter}}
         @texts={{state.value.texts}}
@@ -738,6 +739,7 @@ const USES = [
     { labelledValue: true }
   ),
   spoken("updatingSelection", "pending update announcement", "update"),
+  spoken("pasteCancelled", "paste cancelled by typing", "pasteCancel"),
   spoken("optionSelected", "programmatic selection announcement", "select"),
   spoken("optionAdded", "addition announcement", "held", { action: "add" }),
   spoken("optionsAdded", "bulk addition", "bulk"),
@@ -988,6 +990,38 @@ async function drive(row, configuration, observe, failed = () => false) {
     }
     return;
   }
+  if (row.scenario === "pasteCancel") {
+    const pending = gate();
+    await mount({
+      ...configuration,
+      options: ITEMS,
+      multiple: true,
+      value: [1],
+      parsePaste: () => pending.promise,
+    });
+    await click(".d-select__trigger");
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "Banana, Cherry");
+    find("input[role='combobox']").dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData,
+      })
+    );
+    try {
+      // The cancelled paste's update still waits on the parser, so don't wait for settled.
+      const input = find("input[role='combobox']");
+      input.value = "b";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitUntil(() => !find(".d-select__pending-icon"));
+      await observe();
+    } finally {
+      pending.resolve(null);
+      await settled();
+    }
+    return;
+  }
   if (["update", "select", "bulk", "already"].includes(row.scenario)) {
     const pending = gate();
     const onSelect = (_record, control) => {
@@ -1109,6 +1143,7 @@ function assertUse(assert, row, expected, announce) {
         maximum: i18n("d_select.maximum", { count: 2 }),
         minimum: i18n("d_select.minimum", { count: 3, selected: 1 }),
         updatingSelection: i18n("d_select.updating_selection"),
+        pasteCancelled: i18n("d_select.paste_cancelled"),
         optionSelected: i18n("d_select.option_selected", { item: "Banana" }),
         optionAdded: i18n("d_select.option_added", { item: "Banana" }),
         optionsAdded: i18n("d_select.options_added", { count: 1 }),
@@ -1272,7 +1307,7 @@ function assertValues(assert, row, calls) {
   const multiple = Boolean(
     SCENARIOS[row.scenario]?.multiple ||
     SCENARIOS[row.scenario]?.list ||
-    ["bulk", "already", "loadingList"].includes(row.scenario)
+    ["bulk", "already", "loadingList", "pasteCancel"].includes(row.scenario)
   );
   assert.strictEqual(
     context?.kind,
@@ -2335,7 +2370,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     }
 
     for (const mobile of [false, true]) {
-      test(`a pending ${mobile ? "mobile modal" : "desktop"} input suppresses the held prompt`, async function (assert) {
+      test(`a pending ${mobile ? "mobile modal" : "desktop"} input says it is updating instead of the held prompt`, async function (assert) {
         const pending = gate();
         const action = selectOption(
           { id: "pending-action", name: "Pending action" },
@@ -2352,29 +2387,16 @@ module("Integration | ui-kit | select | texts", function (hooks) {
           texts: {
             addMorePlaceholder: "Held prompt",
             searchPlaceholder: "Search fallback",
+            updatingSelection: "Updating prompt",
           },
         });
         await click(".d-select__trigger");
         const choosing = click(optionWithText("Pending action"));
         try {
           await waitFor(".d-select__pending-icon");
-          const selector = mobile ? ".d-select__filter" : ".d-select__input";
-          if (mobile) {
-            assert
-              .dom(selector)
-              .hasAttribute(
-                "placeholder",
-                "Search fallback",
-                "pending mobile input falls back to the search prompt"
-              );
-          } else {
-            assert
-              .dom(selector)
-              .doesNotHaveAttribute(
-                "placeholder",
-                "pending desktop input omits the held prompt"
-              );
-          }
+          assert
+            .dom(mobile ? ".d-select__filter" : ".d-select__input")
+            .hasAttribute("placeholder", "Updating prompt");
         } finally {
           pending.resolve();
           await choosing;
@@ -2902,6 +2924,7 @@ const DEFAULT_LOCALE_KEYS = {
   selectedOptionsHint: "selected_options_hint",
   selectedCount: "selected_count",
   updatingSelection: "updating_selection",
+  pasteCancelled: "paste_cancelled",
   optionSelected: "option_selected",
   optionAdded: "option_added",
   optionsAdded: "options_added",

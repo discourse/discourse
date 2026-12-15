@@ -46,8 +46,6 @@ export interface SelectListContent {
 
 /** Snapshot supplied to a paste parser before its asynchronous work begins. */
 export interface SelectPasteContext {
-  /** The current query text. */
-  filter: string;
   /** The select's resolved presentation and recipe config. */
   config: SelectConfig;
   /** The current controlled selection. */
@@ -177,8 +175,7 @@ export default class SelectHost {
       onChange: this.handleChange,
       onReloadList: () => this.announcer.reloadList(),
       onReconfirm: (record, origin) => this.announcer.reconfirm(record, origin),
-      onBulkUnchanged: (skipped, origin) =>
-        this.announcer.bulkUnchanged(skipped, origin),
+      onBulkUnchanged: (skipped) => this.announcer.bulkUnchanged(skipped),
       onUpdateStart: (isCurrent) => this.announcer.updateStarted(isCurrent),
       requestClose: () => this.#init.requestClose(),
     });
@@ -297,8 +294,7 @@ export default class SelectHost {
       engine: this.engine,
       parsePaste: this.#init.args.parsePaste,
       locked: this.#init.getPresenter().isLocked,
-      clearQuery: () => this.#init.clearQuery(),
-      suppressCount: () => this.announcer.suppressCount(),
+      announce: (message) => this.announcer.say(message),
     });
   }
 

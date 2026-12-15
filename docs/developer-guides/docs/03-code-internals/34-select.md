@@ -584,7 +584,7 @@ failing function, two texts that read each other, or an empty required text. The
 | `optionsRemoved`                                              | `d_select.options_removed`                                                                                   | `count`                                                | Announced when a clear that keeps locked values removes several                                                                                                |
 | `bulkAddSummary`                                              | `d_select.bulk_add_summary`                                                                                  | `added`, `not_added`                                   | Joins the batch parts                                                                                                                                          |
 | `allAlreadySelected`                                          | `d_select.all_already_selected`                                                                              |                                                        | Announced when a batch adds nothing because every value was already held                                                                                       |
-| `selectionCleared`, `updatingSelection`                       | `d_select.selection_cleared`, `updating_selection`                                                           |                                                        | Announced                                                                                                                                                      |
+| `selectionCleared`, `updatingSelection`, `pasteCancelled`     | `d_select.selection_cleared`, `updating_selection`, `paste_cancelled`                                        |                                                        | Announced                                                                                                                                                      |
 | `resultsCount`, `resultsLoaded`                               | `d_select.results_count`, `results_loaded`                                                                   | `count`                                                | Announced                                                                                                                                                      |
 | `filteredResults` / `filteredResultsAll`                      | `d_select.filtered_results` / `filtered_results_all`                                                         | `results`, `query`, `selected` / `results`, `selected` | Announced count, with its query and how many are selected                                                                                                      |
 | `selectedOfResults` / `noneOfResultsSelected`                 | `d_select.selected_of_results` / `none_of_results_selected`                                                  | `count` / none                                         | The "selected" part of that count                                                                                                                              |
@@ -822,10 +822,8 @@ the `content`, `config`, `load` and `change` contexts carry it. It exposes:
 
 The scope has a `signal`, a `current` reader, and `select`, `selectMany`, `deselect` and `clear`.
 Pass `scope.signal` to requests so the select can cancel them. A newer update, a selection made
-any other way, opening the list again, or the select going away supersedes the scope and aborts
-its signal. Scope writes then do nothing. Typing does not: a search typed into the closed select
-opens it and leaves the update running. When the user edits the search while the update waits, its
-late write leaves the search, the open list and the result count alone.
+any other way, opening the list again, an edit of the search, or the select going away supersedes
+the scope and aborts its signal. Scope writes then do nothing.
 
 ```js
 onSelect: (_record, control) => {
@@ -848,23 +846,24 @@ Read `control.filter` before the first `await`, so later typing doesn't change t
 `scope.current` before reporting a result such as a toast. `update()` rejects when the work fails,
 so catch the promise.
 
-While async work runs, the trigger shows a loading state. Picks, removals and clears are
-announced. A batch announces one message, such as "3 added, 2 not added: already selected".
-A batch that adds nothing because every value was held says "All already selected".
+While async work runs, the trigger shows a loading state, and an empty search in a multi-select
+or an open list says the selection is updating. Picks, removals and clears are announced. A batch
+announces one message, such as "3 added, 2 not added: already selected". A batch that adds nothing
+because every value was held says "All already selected".
 
 ### Parsing pastes
 
-`@parsePaste(text, context)` receives the pasted text and `{ filter, config, value }`. It runs in a
-multi-select, on the typeahead input and the button variant's search field; a single select leaves
-pastes to the browser. Return `null` or `undefined` to paste the text as usual, or an array of
-records or options to add them with `selectMany`. An empty array takes the paste and adds nothing.
-Once records are added, the query clears, unless the user edited it meanwhile.
+`@parsePaste(text, context)` receives the pasted text and `{ config, value }`. It runs when the
+search of a multi-select is empty, on the typeahead input and the button variant's search field. A
+single select, or a search that has text, leaves pastes to the browser. Return `null` or
+`undefined` to paste the text as usual, or an array of records or options to add them with
+`selectMany`. An empty array takes the paste and adds nothing.
 
 The parser may return a promise. The paste then runs as an update (see `control.update`): the chips
-show their loading state, and a pick, a removal, reopening the list or another paste cancels it.
-Its answer is dropped when `@loadContext` differs once it arrives, since the parser read the names
-under other rules. The parser gets no abort signal, so it returns what to add and never writes the
-selection itself.
+show their loading state, and a pick, a removal, an edit of the search, reopening the list or
+another paste cancels it. A cancelled paste is announced. Its answer is dropped when
+`@loadContext` differs once it arrives, since the parser read the names under other rules. The
+parser gets no abort signal, so it returns what to add and never writes the selection itself.
 
 The parser decides which pasted names are valid, since it may name values the list hasn't loaded.
 Leave out a value that can't be picked, or return it as an option with `disabled: true`. The chips

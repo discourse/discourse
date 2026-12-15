@@ -12,8 +12,6 @@ import {
   rerender,
   settled,
   triggerKeyEvent,
-  waitFor,
-  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -1044,41 +1042,6 @@ module(
       assert.true(onChange.notCalled, "the newer, empty intent wins");
     });
 
-    test("paste ownership: retyping the same search while a paste waits keeps it, and the rows stay pickable", async function (assert) {
-      const parsed = deferred();
-      const onChange = sinon.spy();
-      const parsePaste = () => parsed.promise;
-
-      await renderFruit({ onChange, parsePaste, value: [1] });
-      await click("[role='combobox']");
-      await fillIn("[role='combobox']", "Ban");
-      let event;
-      try {
-        event = paste("[role='combobox']", "Cherry|Kiwi");
-        await waitFor(".d-select__pending-icon", { timeout: 2000 });
-        const input = find("[role='combobox']");
-        input.value = "Ban";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        assert
-          .dom(".d-select__chip .d-skeleton")
-          .exists("the chips show the ordinary skeletons");
-        assert.true(!!optionNamed("Banana"), "the rows stay pickable");
-      } finally {
-        parsed.resolve([FRUIT[2]]);
-        await settled();
-      }
-
-      assert.true(event.defaultPrevented, "the paste is consumed");
-      assert.deepEqual(
-        onChange.args.map(([value]) => value),
-        [[1, 3]],
-        "the paste lands"
-      );
-      assert
-        .dom("[role='combobox']")
-        .hasValue("Ban", "the retyped search stays");
-    });
-
     test("the button variant's filter takes a parsed paste", async function (assert) {
       const onChange = sinon.spy();
       const parsePaste = (text) =>
@@ -1156,13 +1119,11 @@ module(
 
       await renderFruit({ onChange });
       await click("[role='combobox']");
-      await fillIn("[role='combobox']", "x");
       const event = paste("[role='combobox']", "Apple|Cherry");
       await settled();
 
       assert.true(event.defaultPrevented, "the paste is consumed");
       assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
-      assert.dom("[role='combobox']").hasValue("", "the query is cleared");
 
       const matched = sinon.spy();
       await renderFruit({ onChange: matched });
@@ -2625,20 +2586,7 @@ module(
       ]);
     });
 
-    test("a late pick among a server search's matches is in its count", async function (assert) {
-      let release;
-      const gate = new Promise((done) => (release = done));
-      const later = selectOption(
-        { id: "later", name: "Later" },
-        {
-          onSelect: (_record, control) =>
-            control.update(async (scope) => {
-              await gate;
-              scope.select(BERRIES[3]);
-            }),
-        }
-      );
-      const extraOptions = (snapshot) => (snapshot.filter ? [] : [later]);
+    test("a held value changed while a server search's count waits is in that count", async function (assert) {
       const load = (query) => {
         const options = BERRIES.filter((berry) =>
           berry.name.toLowerCase().includes(query)
@@ -2648,47 +2596,30 @@ module(
       const resolveValues = (ids) =>
         BERRIES.filter((berry) => ids.includes(berry.id));
       const held = tracked([2]);
-      const onChange = (next) => (held.value = next);
       await render(
         <template>
           <DSelect
-            @extraOptions={{extraOptions}}
             @load={{load}}
             @multiple={{true}}
-            @onChange={{onChange}}
             @resolveValues={{resolveValues}}
             @value={{held.value}}
           />
         </template>
       );
       await click("[role='combobox']");
-      findAll("[role='option']")
-        .find((row) => row.textContent.includes("Later"))
-        .click();
-      await waitFor(".d-select__pending-icon");
       this.announce.resetHistory();
 
-      // The pick lands once the matches show, while their count still waits.
+      // The parent changes the value once the matches show, while their count still waits.
       const observer = new MutationObserver(() => {
         const shows = (id) => find(`[role='option'][data-value='${id}']`);
         if (shows(4) && !shows(1)) {
           observer.disconnect();
-          release();
+          held.value = [2, 4];
         }
       });
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-      const input = find("[role='combobox']");
-      input.value = "bl";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      await waitUntil(() => countReports(this.announce).length, {
-        timeout: 2000,
-        timeoutMessage: "the count was never announced",
-      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      await fillIn("[role='combobox']", "bl");
 
-      assert.deepEqual(held.value, [2, 4], "the late pick landed");
       assert.deepEqual(countReports(this.announce), [
         "2 results for “bl”, 1 of them selected",
       ]);

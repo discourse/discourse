@@ -114,9 +114,6 @@ export default class DSelectInteraction {
   #onShow: () => void;
   #presenter: DSelectPresenter;
 
-  /** True while a search letter typed on the trigger opens the list. */
-  #searchOpening = false;
-
   /**
    * True only for the synchronous span of a programmatic focus whose caret is owned by
    * something other than the select-on-focus rule (opening from a pointer, or a label
@@ -428,10 +425,7 @@ export default class DSelectInteraction {
       this.session++;
       this.usesDirectFocus = this.#capabilities.isTouchScreenReader;
       this.#engine.reloadIfContextChanged();
-      // A search typed into the closed select opens it, and typing leaves a waiting update be.
-      if (!this.queryActive && !this.#searchOpening) {
-        this.#engine.supersedeUpdate();
-      }
+      this.#engine.supersedeUpdate();
       this.#onShow();
     }
   }
@@ -505,12 +499,7 @@ export default class DSelectInteraction {
       event.preventDefault();
       this.#engine.noteSearchEdit();
       this.#engine.setFilter(this.#engine.filter + event.key);
-      this.#searchOpening = true;
-      try {
-        this.#menu?.show();
-      } finally {
-        this.#searchOpening = false;
-      }
+      this.#menu?.show();
       return;
     }
     const sideKey = this.#presenter.menuItem

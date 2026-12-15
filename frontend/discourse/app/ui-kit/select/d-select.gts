@@ -73,8 +73,9 @@ export interface DSelectSignature {
     /**
      * Parses text pasted into a multi-select into a batch of records or options. A synchronous
      * nullish result leaves native paste alone; a promise always prevents it. The pickable ones
-     * are added, and the query clears unless the user edited it meanwhile. A promise runs as an
-     * update: newer selection intent cancels it, and a changed `@loadContext` drops its answer.
+     * are added. Only a paste into an empty search is parsed. A promise runs as an update: newer
+     * selection intent or an edit of the search cancels it, and a changed `@loadContext` drops its
+     * answer.
      */
     parsePaste?: SelectHostArgs["parsePaste"];
     /** The select's recipe or family. Can't change once the select is created. */
