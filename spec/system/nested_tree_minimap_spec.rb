@@ -162,6 +162,25 @@ RSpec.describe "Nested view structural tree minimap" do
     )
   end
 
+  it "opens the drawer's sort and tracking menus above it in a narrow desktop window" do
+    resize_window(width: 800) do
+      nested_view.visit_nested(topic)
+
+      expect(page).to have_no_css(".nested-minimap-rail")
+      find(".nested-view__minimap-trigger").click
+
+      find(".nested-minimap-drawer__controls .nested-sort-selector__trigger").click
+      find(".dropdown-menu .btn", text: I18n.t("js.nested_replies.sort.new")).click
+      expect(nested_view).to have_sort_active("new")
+
+      find(".nested-minimap-drawer__controls .notifications-tracking-trigger-btn").click
+      find(".notifications-tracking-btn[data-level-id='3']").click
+      expect(page).to have_css(
+        ".nested-minimap-drawer__controls .notifications-tracking-trigger-btn[data-level-id='3']",
+      )
+    end
+  end
+
   it "keeps keyboard focus inside the minimap drawer while it is open", mobile: true do
     nested_view.visit_nested(topic)
 

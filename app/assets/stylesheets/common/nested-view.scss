@@ -2147,6 +2147,10 @@ html.footer-nav-visible {
     }
   }
 
+  &__float-outlet {
+    display: contents;
+  }
+
   &__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 92px;

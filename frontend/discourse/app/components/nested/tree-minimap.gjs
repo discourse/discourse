@@ -1104,6 +1104,11 @@ export default class NestedTreeMinimap extends Component {
                 </div>
               </div>
             </div>
+            {{! Menus opened from the drawer render here so they stack above its backdrop. }}
+            <div
+              class="nested-minimap-drawer__float-outlet"
+              data-float-outlet
+            ></div>
           </div>
         </div>
       {{/if}}
