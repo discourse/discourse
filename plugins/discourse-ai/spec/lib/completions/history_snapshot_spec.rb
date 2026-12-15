@@ -483,6 +483,25 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect(rebuilt).not_to include(private_post.raw)
   end
 
+  it "invalidates tool evidence after a logged-in users category is restricted" do
+    category = Fabricate(:category, permissions: { logged_in_users: :readonly })
+    private_post =
+      Fabricate(:post, topic: Fabricate(:topic, category:), raw: "Read while open to members")
+    entries = [
+      %w[{"arguments":{}} member-read tool_call read],
+      [private_post.raw, "member-read", "tool", "read"],
+      ["Visible answer", bot_user.username],
+    ]
+    post_snapshot(source).stamp!(entries)
+    reply = Fabricate(:post, topic: source.topic, user: bot_user, raw: "Visible answer")
+    PostCustomPrompt.create!(post_id: reply.id, custom_prompt: entries)
+    latest = Fabricate(:post, topic: source.topic, user:)
+    expect(post_messages(latest).to_s).to include(private_post.raw)
+
+    category.update!(permissions: { Fabricate(:group).name => :full })
+    expect(post_messages(latest).to_s).not_to include(private_post.raw)
+  end
+
   it "does not reforce the first-turn tool on a later unthreaded DM request" do
     channel = Fabricate(:direct_message_channel, users: [user, bot_user])
     Fabricate(:chat_message, chat_channel: channel, user: user)

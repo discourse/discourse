@@ -221,12 +221,15 @@ module DiscourseAi
         return @authorization_scope if @authorization_scope
         user = @guardian.user
         group_ids = user&.group_users&.order(:group_id)&.pluck(:group_id) || []
+        # logged_in_users is implicit, so group_users never lists it
+        grant_ids = group_ids + [Group::AUTO_GROUPS[:everyone]]
+        grant_ids << Group::AUTO_GROUPS[:logged_in_users] if user
         @authorization_scope = [
           group_ids,
           user&.trust_level,
           user&.staff?,
           CategoryGroup
-            .where(group_id: group_ids + [Group::AUTO_GROUPS[:everyone]])
+            .where(group_id: grant_ids)
             .order(:category_id, :group_id)
             .pluck(:category_id, :group_id, :permission_type),
         ]
