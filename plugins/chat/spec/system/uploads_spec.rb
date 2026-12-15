@@ -171,6 +171,8 @@ describe "Uploading files in chat messages" do
 
       expect(page).to have_no_css(".chat-composer-upload")
       expect(page).to have_css(".chat-img-upload", count: 2)
+      # The edited uploads render before the save request finishes.
+      expect(page).to have_no_css(".chat-channel--sending")
       expect(message_2.reload.uploads.count).to eq(2)
     end
   end

@@ -2,6 +2,7 @@
 
 class NestedTopicsController < ApplicationController
   include EmbedModeHandler
+  include NestedTopicResponses
 
   ACTIVITY_PAGE_SIZE = 50
   ACTIVITY_POST_ATTRIBUTES = %i[
@@ -80,9 +81,7 @@ class NestedTopicsController < ApplicationController
       return(redirect_to topic_route_url(params[:post_number]), status: topic_route_redirect_status)
     end
 
-    response = show_context_response
-    response = list_roots_response(page: 0) if response[:target_post][:post_number] == 1
-    render json: response
+    render json: show_context_response
   end
 
   # PUT /n/:slug/:topic_id/pin
@@ -160,41 +159,11 @@ class NestedTopicsController < ApplicationController
   end
 
   def list_roots_response(page:)
-    result = nil
-    NestedTopic::ListRoots.call(
-      service_params.deep_merge(
-        params: {
-          sort: validated_sort,
-          page: page,
-        },
-        topic_view: @topic_view,
-      ),
-    ) do
-      on_success { |response:| result = response }
-      on_failed_contract { raise Discourse::NotFound }
-      on_failure { raise Discourse::NotFound }
-    end
-    result
+    nested_list_roots_result(topic_view: @topic_view, page: page).first
   end
 
   def show_context_response
-    result = nil
-    NestedTopic::ShowContext.call(
-      service_params.deep_merge(
-        params: {
-          target_post_number: params[:post_number].to_i,
-          sort: validated_sort,
-          context_depth: params[:context]&.to_i,
-        },
-        topic_view: @topic_view,
-      ),
-    ) do
-      on_success { |response:| result = response }
-      on_failed_contract { raise Discourse::NotFound }
-      on_model_not_found(:target_post) { raise Discourse::NotFound }
-      on_failure { raise Discourse::NotFound }
-    end
-    result
+    nested_show_context_result(topic_view: @topic_view, post_number: params[:post_number]).first
   end
 
   def topic_route_redirect_status
@@ -291,7 +260,6 @@ class NestedTopicsController < ApplicationController
   end
 
   def validated_sort
-    sort = params[:sort].to_s.downcase
-    NestedReplies::Sort.valid?(sort) ? sort : SiteSetting.nested_replies_default_sort
+    validated_nested_sort
   end
 end

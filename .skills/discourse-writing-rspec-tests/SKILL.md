@@ -52,6 +52,7 @@ bin/rspec spec/models/topic_spec.rb:15
 
 ## Specialized Test Types
 
+- **Database migration specs** are for local verification. Write and run temporary migration specs in `/tmp` as needed. Do not add them to the repository.
 - **Request specs**: See [references/request-specs.md](references/request-specs.md) for controller/request spec structure, action-based `describe` grouping, and what to assert.
 - **System tests**: See [references/system-tests.md](references/system-tests.md) for file naming, test structure, page objects, and scoping patterns.
 - **Theme/component tests**: See [references/theme-tests.md](references/theme-tests.md) for theme upload helpers, settings, and directory structure.

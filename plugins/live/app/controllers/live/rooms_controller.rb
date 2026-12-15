@@ -10,6 +10,10 @@ module Live
     SIGNAL_REQUESTS_PER_USER = 30 # per 10 seconds
     SIGNAL_EVENTS_PER_USER_PER_MINUTE = 5_000
     SIGNAL_EVENTS_PER_ROOM_PER_MINUTE = 100_000
+    # Bounds what one member keeps in Redis to this budget times the signal
+    # backlog age. A many-address client joining a full mesh room stays well
+    # under it.
+    SIGNAL_BYTES_PER_USER_PER_MINUTE = 4.megabytes
 
     # Generous enough for a burst of applause, low enough that one user can't
     # flood every participant's MessageBus.
@@ -115,13 +119,14 @@ module Live
     def update
       guardian.ensure_can_manage_live_room!(@room)
 
-      name_changed = room_params[:name].present? && room_params[:name] != @room.name
-
       if @room.update(room_params)
         Live::StageRoles.sync_room_type_change!(@room) if @room.saved_change_to_room_type?
         Live::DirectoryBroadcaster.broadcast(action: :updated, room: @room)
-        refresh_participant_statuses(@room) if name_changed
         Live::ParticipantEvictor.evict_unauthorized!(@room)
+        if @room.saved_change_to_public? ||
+             (@room.saved_change_to_name? && @room.public? && !@room.ephemeral?)
+          Live::UserStatusManager.refresh_room_statuses(@room)
+        end
         render_serialized @room, Live::RoomSerializer, root: :room
       else
         render_json_error @room
@@ -166,6 +171,7 @@ module Live
         payload = {
           transport: transport,
           participant_session_id: params[:participant_session_id],
+          signal_message_bus_last_id: MessageBus.last_id(Live.room_signal_channel(@room.id)),
           ice: Live::IceConfig.payload(current_user),
           room:
             Live::RoomSerializer.new(
@@ -242,6 +248,9 @@ module Live
           end
         )
 
+      # Read before the session exists: peers can only signal a member who has
+      # one, so the client replays from here without missing the first offer.
+      signal_message_bus_last_id = MessageBus.last_id(Live.room_signal_channel(@room.id))
       participant_session_id =
         Live::ParticipantTracker.create_participant_session!(@room.id, current_user.id)
 
@@ -298,6 +307,7 @@ module Live
       payload = {
         transport: transport,
         participant_session_id: participant_session_id,
+        signal_message_bus_last_id: signal_message_bus_last_id,
         ice: Live::IceConfig.payload(current_user),
         room:
           Live::RoomSerializer.new(
@@ -461,15 +471,8 @@ module Live
 
     def participants
       guardian.ensure_can_join_live_room!(@room)
-      render json: {
-               participants:
-                 Live::RoomBroadcaster.participant_entries(
-                   @room,
-                   Live::ParticipantTracker.list(@room.id),
-                   guardian: guardian,
-                   metadata: Live::ParticipantTracker.get_all_metadata(@room.id),
-                 ),
-             }
+      participants, _resuming_ids = Live::RoomBroadcaster.roster(@room, guardian: guardian)
+      render json: { participants: participants }
     end
 
     def state
@@ -808,6 +811,12 @@ module Live
         period: 1.minute,
         weight: total_events,
       )
+      Live::ControlPlaneLimiter.perform!(
+        "signal-bytes:user:#{current_user.id}",
+        limit: SIGNAL_BYTES_PER_USER_PER_MINUTE,
+        period: 1.minute,
+        weight: messages.sum { |message| message[:events].to_json.bytesize },
+      )
 
       relay = Live::SignalRelay.new(@room)
       messages.each do |message|
@@ -934,17 +943,6 @@ module Live
                 custom_message: "live.errors.chat_requires_presence",
               )
       end
-    end
-
-    def refresh_participant_statuses(room)
-      Live::ParticipantTracker
-        .user_ids(room.id)
-        .each do |uid|
-          user = User.find_by(id: uid)
-          next unless user
-          next unless Live::UserStatusManager.live_status_active?(user)
-          Live::UserStatusManager.set_live_status(user, room)
-        end
     end
 
     def video_publisher_count(room, exclude_user_id: nil)

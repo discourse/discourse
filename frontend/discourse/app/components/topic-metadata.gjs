@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
@@ -44,7 +43,6 @@ export default <template>
   {{/if}}
 
   <PluginOutlet
-    @connectorTagName="div"
     @name="edit-topic"
     @outletArgs={{lazyHash model=@model buffered=@buffered}}
   />
@@ -57,7 +55,7 @@ export default <template>
       @icon="check"
     />
     <DButton
-      class="btn-default cancel-edit"
+      class="btn-transparent cancel-edit"
       @action={{@onCancel}}
       @ariaLabel="composer.cancel"
       @icon="xmark"

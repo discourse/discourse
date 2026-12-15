@@ -42,7 +42,7 @@ class UserSearch
     users = users.where(id: @user_ids) if @user_ids
 
     if @groups
-      users = users.joins(:group_users).where("group_users.group_id IN (?)", @groups.map(&:id))
+      users = users.where(id: GroupUser.where(group_id: @groups.map(&:id)).select(:user_id))
     end
 
     if @can_review
@@ -55,9 +55,9 @@ class UserSearch
             .unscope(:order)
             .select(:id)
         users =
-          users.left_joins(:group_users).where(
-            "users.admin OR users.moderator OR group_users.group_id IN (?)",
-            category_moderator_group_ids,
+          users.where(
+            "users.admin OR users.moderator OR users.id IN (?)",
+            GroupUser.where(group_id: category_moderator_group_ids).select(:user_id),
           )
       else
         users = users.merge(User.staff)
@@ -104,8 +104,13 @@ class UserSearch
       exact_matches = scoped_users.where(username_lower: @term)
 
       # don't pollute mentions with users who haven't shown up in over a year
-      exact_matches = exact_matches.where("last_seen_at > ?", 1.year.ago) if @topic_id ||
-        @category_id
+      if @topic_id || @category_id
+        exact_matches =
+          exact_matches.where(
+            "NOT #{@guardian.can_see_profile_sql} OR users.last_seen_at > ?",
+            1.year.ago,
+          )
+      end
 
       exact_matches.limit(@limit).pluck(:id).each { |id| users << id }
     end
@@ -131,7 +136,8 @@ class UserSearch
       end
 
       in_topic
-        .order("last_seen_at DESC NULLS LAST")
+        .where.not(users: { id: users.to_a })
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -187,7 +193,8 @@ class UserSearch
       end
 
       category_users
-        .order("last_seen_at DESC NULLS LAST")
+        .where.not(users: { id: users.to_a })
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -198,7 +205,8 @@ class UserSearch
     # 4. global matches
     if @term.present?
       filtered_by_term_users
-        .order("last_seen_at DESC NULLS LAST")
+        .where.not(users: { id: users.to_a })
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -209,7 +217,8 @@ class UserSearch
     # 5. last seen users (for search auto-suggestions)
     if @last_seen_users
       scoped_users
-        .order("last_seen_at DESC NULLS LAST")
+        .where.not(users: { id: users.to_a })
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -268,6 +277,12 @@ class UserSearch
       )
       OR users.id IN (#{observable_participant_ids})
     SQL
+  end
+
+  def last_seen_order
+    Arel.sql(
+      "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_seen_at END DESC NULLS LAST, users.id ASC",
+    )
   end
 
   # Filters `scoped_users` by matching `@term` against the `user_search_data`

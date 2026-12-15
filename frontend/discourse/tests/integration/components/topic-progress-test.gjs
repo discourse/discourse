@@ -44,8 +44,56 @@ module("Integration | Component | topic-progress", function (hooks) {
           `--progress-bg-width: ${docked ? 100 : "30.00"}%;`,
           "the fill preserves the existing docked behavior"
         );
+      assert.strictEqual(
+        document
+          .querySelector("#topic-progress-wrapper")
+          .classList.contains("docked"),
+        docked,
+        "the wrapper reflects the docked state"
+      );
     });
   }
+
+  test("applies the scroll event that preceded it", async function (assert) {
+    this.siteSettings.mobile_footer_navigation = false;
+    const topic = {
+      currentPost: 3,
+      postStream: { loaded: true, filteredPostsCount: 10 },
+    };
+    const prevEvent = { postIndex: 4, percent: 0.4 };
+
+    await render(
+      <template>
+        <TopicProgress @prevEvent={{prevEvent}} @topic={{topic}} />
+      </template>
+    );
+
+    assert
+      .dom("#topic-progress .nums")
+      .hasText("4 / 10", "the counter starts at the last scroll position");
+  });
+
+  test("follows reading state written with set()", async function (assert) {
+    this.siteSettings.mobile_footer_navigation = false;
+    const topic = getOwner(this)
+      .lookup("service:store")
+      .createRecord("topic", { id: 1, highest_post_number: 100 });
+    topic.postStream.isMegaTopic = true;
+    topic.postStream.loaded = true;
+
+    await render(<template><TopicProgress @topic={{topic}} /></template>);
+
+    assert.dom("#topic-progress").hasClass("hidden", "hidden before a post");
+    assert.dom(".progress-back").doesNotExist("no back button before a read");
+
+    topic.set("currentPost", 3);
+    topic.set("last_read_post_id", 5500);
+    topic.set("last_read_post_number", 80);
+    await settled();
+
+    assert.dom("#topic-progress").doesNotHaveClass("hidden", "shows progress");
+    assert.dom(".progress-back").exists("shows the back button");
+  });
 
   test("keeps the existing markup without mobile navigation", async function (assert) {
     this.siteSettings.mobile_footer_navigation = false;

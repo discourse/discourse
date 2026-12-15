@@ -44,13 +44,7 @@ class ReviewablePostVotingComment < Reviewable
 
     if comment.deleted_at?
       build_action(actions, :agree_and_restore, icon: "far-eye", bundle: agree)
-      build_action(
-        actions,
-        :agree_and_keep_deleted,
-        icon: "far-eye-slash",
-        bundle: agree,
-        dsa_classification_required: true,
-      )
+      build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree)
     else
       build_action(
         actions,
@@ -119,18 +113,21 @@ class ReviewablePostVotingComment < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { comment.trash!(performed_by) }
+    agree do
+      comment.trash!(performed_by)
+      notify_comment_removal(performed_by:, args:)
+    end
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -151,10 +148,35 @@ class ReviewablePostVotingComment < Reviewable
 
   private
 
+  def notify_comment_removal(performed_by:, args:)
+    user = comment_creator
+    notify_content_removal(
+      performed_by:,
+      args:,
+      user:,
+      message_type: "flagged_voting_comment_removed",
+      content_type: :comment,
+    ) do
+      context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
+      guardian = user.guardian
+      context_url =
+        if context_topic && !context_topic.trashed? && guardian.can_see?(context_topic)
+          guardian.can_see?(post) ? post.full_url : context_topic.url
+        end
+      comment_reference =
+        I18n.t(
+          "system_messages.flagged_voting_comment_removed.comment_reference",
+          locale: user.effective_locale,
+        )
+      comment_reference = "[#{comment_reference}](#{context_url})" if context_url
+
+      { flagged_post_raw_content: comment.raw, comment_reference: }
+    end
+  end
+
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_deleted,
-         :agree_and_keep_hidden
+    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_hidden
       {
         decision_facts: "The flagged voting comment was removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],

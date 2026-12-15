@@ -3,16 +3,15 @@
 module PageObjects
   module Modals
     class BulkUserSuspendConfirmation < Base
+      include SystemHelpers
+
       MODAL_SELECTOR = ".bulk-user-suspend-confirmation"
 
       def wait_for_progress_subscription
         # The first poll starts at the latest message and skips any progress already published.
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.wait_for_function(
-            "() => MessageBus.callbacks.some((callback) => callback.channel === '/bulk-user-suspend' && callback.last_id >= 0)",
-            timeout: Capybara.default_max_wait_time * 1000,
-          ).dispose
-        end
+        wait_for_browser_condition(<<~JS)
+          MessageBus.callbacks.some((callback) => callback.channel === "/bulk-user-suspend" && callback.last_id >= 0)
+        JS
       end
 
       def confirm

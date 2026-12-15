@@ -111,4 +111,12 @@ module DiscourseAi
   def self.register_tools(tool_classes, plugin:)
     tool_classes.each { |klass| DiscoursePluginRegistry.register_external_ai_tool(klass, plugin) }
   end
+
+  # Tells the Admin Assistant why a feature is unavailable, so it can pass the reason on
+  # instead of guessing. The block receives the bot context and returns the explanation,
+  # or nil when the feature is available. It runs even while the registering plugin is
+  # disabled, because a disabled plugin is one of the reasons to explain.
+  def self.register_admin_assistant_unavailable_explanation(&block)
+    DiscoursePluginRegistry.admin_assistant_unavailable_explanations << block
+  end
 end

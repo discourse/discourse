@@ -1,6 +1,9 @@
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { buildGifPickHandler } from "discourse/plugins/chat/discourse/lib/gif-pick-handler";
+import {
+  buildChatPickerSelectHandler,
+  buildGifPickHandler,
+} from "discourse/plugins/chat/discourse/lib/gif-pick-handler";
 
 function setupDraft() {
   const channelDraft = { resetDraft: sinon.spy() };
@@ -119,5 +122,79 @@ module("Unit | Lib | buildGifPickHandler", function () {
       channelDraft.resetDraft.called,
       "draft preserved so the user can retry"
     );
+  });
+});
+
+module("Unit | Lib | buildChatPickerSelectHandler", function () {
+  test("ignores a selection if the composer was disabled while the picker was open", function (assert) {
+    const composer = {
+      disabled: false,
+      onSelectEmoji: sinon.spy(),
+      sendPickedGif: sinon.spy(),
+    };
+    const select = buildChatPickerSelectHandler({ composer });
+
+    composer.disabled = true;
+    select("grinning", { id: "emoji" });
+    select("![gif](url)", { id: "gifs" });
+
+    assert.true(composer.onSelectEmoji.notCalled);
+    assert.true(composer.sendPickedGif.notCalled);
+  });
+
+  test("inserts an emoji into the composer", function (assert) {
+    const api = { sendChatMessage: sinon.stub().resolves() };
+    const composer = {
+      context: "channel",
+      draft: setupDraft().draft,
+      onSelectEmoji: sinon.spy(),
+    };
+
+    buildChatPickerSelectHandler({ api, composer, currentUser: { id: 1 } })(
+      "grinning",
+      { id: "emoji" }
+    );
+
+    assert.true(composer.onSelectEmoji.calledOnceWith("grinning"));
+    assert.true(api.sendChatMessage.notCalled);
+  });
+
+  test("sends any other tab's value as a thread message", async function (assert) {
+    const api = { sendChatMessage: sinon.stub().resolves() };
+    const { draft, threadDraft } = setupDraft();
+    draft.inReplyTo = null;
+    const composer = { context: "thread", draft, onSelectEmoji: sinon.spy() };
+
+    await buildChatPickerSelectHandler({
+      api,
+      composer,
+      currentUser: { id: 1 },
+    })("![g](u)", { id: "gifs" });
+
+    assert.deepEqual(api.sendChatMessage.firstCall.args, [
+      7,
+      { message: "![g](u)", threadId: 13, inReplyToId: null },
+    ]);
+    assert.true(threadDraft.resetDraft.calledOnce);
+    assert.true(composer.onSelectEmoji.notCalled);
+  });
+
+  test("hands other tabs' values to a composer that sends picked media itself", async function (assert) {
+    const api = { sendChatMessage: sinon.stub().resolves() };
+    const composer = {
+      context: "thread",
+      draft: { channel: { id: 7 } },
+      onSelectEmoji: sinon.spy(),
+      sendPickedGif: sinon.stub().resolves(),
+    };
+
+    await buildChatPickerSelectHandler({
+      api,
+      composer,
+      currentUser: { id: 1 },
+    })("![g](u)", { id: "gifs" });
+
+    assert.true(composer.sendPickedGif.calledOnceWith("![g](u)"));
+    assert.true(api.sendChatMessage.notCalled);
   });
 });

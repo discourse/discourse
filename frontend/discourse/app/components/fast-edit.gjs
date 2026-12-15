@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -106,7 +105,6 @@ export default class FastEdit extends Component {
         />
 
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="fast-edit-footer-after"
           @outletArgs={{lazyHash
             initialValue=@initialValue

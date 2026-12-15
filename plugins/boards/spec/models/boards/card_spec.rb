@@ -446,4 +446,70 @@ RSpec.describe Boards::Card do
       expect(card.unicode_title).to eq("Launch 🚀")
     end
   end
+
+  describe "notes length" do
+    it "rejects notes over the limit" do
+      card =
+        Fabricate.build(
+          :boards_card,
+          board:,
+          column:,
+          notes: "a" * (described_class::MAX_NOTES_LENGTH + 1),
+        )
+
+      expect(card).not_to be_valid
+      expect(card.errors[:notes]).to be_present
+    end
+
+    it "still saves other changes to a card whose existing notes are over the limit" do
+      card = Fabricate(:boards_card, board:, column:)
+      card.update_columns(notes: "a" * (described_class::MAX_NOTES_LENGTH + 1))
+
+      expect(card.reload.update(title: "Renamed")).to eq(true)
+    end
+  end
+
+  describe "#cooked_notes" do
+    it "cooks notes when they are saved" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
+
+      expect(card).to have_attributes(
+        cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
+        baked_version: described_class::BAKED_VERSION,
+      )
+    end
+
+    it "recooks notes when they change" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Before")
+      card.update_columns(baked_version: nil)
+
+      card.update!(notes: "After")
+
+      expect(card).to have_attributes(
+        cooked_notes: "<p>After</p>",
+        baked_version: described_class::BAKED_VERSION,
+      )
+    end
+
+    it "saves cooked notes when a concurrent edit replaced the HTML it originally loaded" do
+      card = Fabricate(:boards_card, board:, column:, notes: "**Original**")
+      concurrent_card = described_class.find(card.id)
+
+      card.update!(notes: "Different")
+      concurrent_card.update!(notes: "__Original__")
+
+      expect(card.reload).to have_attributes(
+        notes: "__Original__",
+        cooked_notes: "<p><strong>Original</strong></p>",
+      )
+    end
+
+    it "clears cooked notes when notes are removed" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Before")
+
+      card.update!(notes: "")
+
+      expect(card.cooked_notes).to be_nil
+    end
+  end
 end

@@ -11,6 +11,7 @@ const PARIS = "Europe/Paris";
 const LAGOS = "Africa/Lagos";
 const LONDON = "Europe/London";
 const SINGAPORE = "Asia/Singapore";
+const HO_CHI_MINH = "Asia/Ho_Chi_Minh";
 
 QUnit.assert.buildsCorrectDate = function (options, expected, message) {
   const localTimezone = options.localTimezone || PARIS;
@@ -140,6 +141,14 @@ module("Unit | Library | local-date-builder", function () {
         { timezone: LOS_ANGELES, displayedTimezone: LOS_ANGELES },
         { formatted: "March 20, 2022 (Los Angeles)" },
         "it removes prefix and replaces `_`"
+      );
+    });
+
+    freezeTime({}, () => {
+      assert.buildsCorrectDate(
+        { timezone: HO_CHI_MINH, displayedTimezone: HO_CHI_MINH },
+        { formatted: "March 20, 2022 (Ho Chi Minh)" },
+        "it replaces every `_` in the timezone name"
       );
     });
   });

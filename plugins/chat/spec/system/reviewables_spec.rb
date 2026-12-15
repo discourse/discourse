@@ -19,9 +19,9 @@ describe "Reviewables" do
 
   context "when visiting reviews for messages " do
     it "lists the correct message" do
-      visit("/review?type=Chat%3A%3AReviewableMessage")
+      visit "/review?type=Chat%3A%3AReviewableMessage"
 
-      expect(page).to have_content(message_1.message)
+      expect(page).to have_css(".review-item__post-content", text: message_1.message)
     end
   end
 

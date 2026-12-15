@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class Category < PageObjects::Pages::Base
+      TOPIC_TITLE_PLACEHOLDER_ID = "category-topic-title-placeholder"
+
       def visit(category)
         page.visit("/c/#{category.id}")
         self
@@ -30,6 +32,14 @@ module PageObjects
       def visit_edit_template(category)
         page.visit("/c/#{category.slug}/edit/topic-template")
         self
+      end
+
+      def fill_topic_title_placeholder(value)
+        fill_in TOPIC_TITLE_PLACEHOLDER_ID, with: value
+      end
+
+      def has_topic_title_placeholder?(value)
+        has_field?(TOPIC_TITLE_PLACEHOLDER_ID, with: value)
       end
 
       def visit_edit_localizations(category)
@@ -77,12 +87,11 @@ module PageObjects
         find(".category-style-trigger").click
       end
 
-      def has_style_emoji?(name)
-        has_css?(".category-style-trigger img.emoji[title='#{name}']")
-      end
+      def has_style_icon?(name, color: nil)
+        selector = ".category-style-trigger .d-icon-#{name}"
+        return has_css?(selector) unless color
 
-      def has_no_style_emoji?
-        has_css?(".category-style-trigger") && has_no_css?(".category-style-trigger img.emoji")
+        has_css?(selector, style: { "color" => color })
       end
 
       def save_settings

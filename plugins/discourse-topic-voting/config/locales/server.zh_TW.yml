@@ -9,7 +9,6 @@ zh_TW:
     ideas:
       name: "點子"
       title: "點子"
-      description: "成員可在此提交點子，並為最想要的點子投票。"
   site_settings:
     enable_ideas_category_type_setup: "在分類建立設定中啟用「點子」分類類型選項。"
     topic_voting_enabled: '允許使用者對話題投票？'

@@ -9,7 +9,6 @@ uk:
     events:
       name: "Події"
       title: "події"
-      description: "Де учасники можуть знайти та обговорити майбутні події у спільному календарі."
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "Читати стрічку подій календаря"
@@ -257,3 +256,7 @@ uk:
   discourse_push_notifications:
     popup:
       event_reminder: "Нагадування про подію"
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Переглянути події"

@@ -119,7 +119,10 @@ module SecondFactorManager
   def authenticate_second_factor(params, server_session)
     ok_result = SecondFactorAuthenticationResult.new(true)
     if !requires_second_factor_for_login? &&
-         (!passkeys_available_as_second_factor? || params[:second_factor_method].blank?)
+         (
+           !passkeys_available_as_second_factor? ||
+             params[:second_factor_method]&.to_i != UserSecondFactor.methods[:passkey]
+         )
       return ok_result
     end
 

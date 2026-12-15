@@ -174,8 +174,8 @@ module DiscourseAi
                   version: share.version_number,
                   created_at: share.created_at,
                   available:
-                    SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict]) &&
-                      policy_allows_viewing && viewable_posts.include?(share.ai_artifact&.post_id),
+                    AiArtifact.enabled? && policy_allows_viewing &&
+                      viewable_posts.include?(share.ai_artifact&.post_id),
                 },
               ],
             ]
@@ -267,8 +267,7 @@ module DiscourseAi
                   url: conversation.url,
                   embed_url: AiArtifact.embed_url(artifact_id, version),
                   available:
-                    SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict]) &&
-                      SiteSetting.discourse_ai_enabled && artifact[3]&.dig("public") == true &&
+                    AiArtifact.enabled? && artifact[3]&.dig("public") == true &&
                       conversation.publishes_artifact?(artifact_id),
                   artifact_id: artifact_id,
                   artifact_version: version,

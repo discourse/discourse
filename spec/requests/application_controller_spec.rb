@@ -1490,6 +1490,26 @@ RSpec.describe ApplicationController do
     expect(response.headers["X-Robots-Tag"]).to be_nil
   end
 
+  describe "pages rendered as the empty app shell" do
+    it "can be indexed by search engines" do
+      get "/u"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to be_nil
+    end
+
+    it "sends noindex when search engines are blocked from the site" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      %w[/u /new-topic].each do |path|
+        get path
+
+        expect(response.status).to eq(200), path
+        expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow"), path
+      end
+    end
+  end
+
   context "with default locale" do
     before do
       SiteSetting.default_locale = :fr

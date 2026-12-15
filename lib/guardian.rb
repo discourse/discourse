@@ -302,6 +302,7 @@ class Guardian
   def can_delete_reviewable_queued_post?(reviewable)
     return false if reviewable.blank?
     return false if !authenticated?
+    return false if !reviewable.pending?
     return true if is_api? && is_admin?
 
     reviewable.target_created_by_id == @user.id
@@ -422,6 +423,39 @@ class Guardian
     can_administer?(user) && !user.moderator?
   end
 
+  def can_grant_bot_role?(bot, role, grants: nil)
+    bot_role_target_eligible?(bot, role, grants:) && !bot.public_send("#{role}?")
+  end
+
+  def can_change_bot_role?(bot, role, grants: nil)
+    return false if !bot_role_target?(bot, role)
+    grants ||= bot.bot_role_grants.to_a
+    bot_role_target_eligible?(bot, role, grants:) && bot.public_send("#{role}?") &&
+      !grants.find { |grant| grant.role == role.to_s }.due?
+  end
+
+  def can_revoke_bot_role?(bot, role, grants: nil)
+    bot_role_target?(bot, role) && bot.public_send("#{role}?") &&
+      (grants || bot.bot_role_grants).any? { |grant| grant.role == role.to_s }
+  end
+
+  def can_manage_bot_roles?
+    is_admin? && user.human? && user.active? && !user.suspended? && !user.anonymous? &&
+      !user.is_impersonating && !bot_role_api_request? && !shared_session_request?
+  end
+
+  def can_view_bot_roles?(bot)
+    is_admin? && bot&.bot? && !bot.is_system_user?
+  end
+
+  def bot_role_api_request?
+    is_api? || request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV)
+  end
+
+  def shared_session_request?
+    request&.env&.key?("HTTP_X_SHARED_SESSION_KEY")
+  end
+
   def can_grant_title?(user, title = nil)
     return true if user && is_staff?
     return false if title.nil?
@@ -442,14 +476,16 @@ class Guardian
   def can_use_primary_group?(user, group_id = nil)
     return false if !user || !group_id
     group = Group.find_by(id: group_id.to_i)
+    return false if !is_me?(user) && !can_see_group_and_members?(group)
 
     user.group_ids.include?(group_id.to_i) && (group ? !group.automatic : false)
   end
 
   def can_use_flair_group?(user, group_id = nil)
     return false if !user || !group_id || !user.group_ids.include?(group_id.to_i)
-    flair_icon, flair_upload_id = Group.where(id: group_id.to_i).pick(:flair_icon, :flair_upload_id)
-    flair_icon.present? || flair_upload_id.present?
+    group = Group.find_by(id: group_id.to_i)
+    return false if !is_me?(user) && !can_see_group_and_members?(group)
+    group.present? && (group.flair_icon.present? || group.flair_upload_id.present?)
   end
 
   def can_change_primary_group?(user, group)
@@ -596,8 +632,7 @@ class Guardian
   end
 
   def can_mute_users?
-    return false if anonymous?
-    @user.staff? || @user.trust_level >= TrustLevel.levels[:basic]
+    authenticated?
   end
 
   def can_ignore_user?(target_user)
@@ -716,6 +751,14 @@ class Guardian
   end
 
   private
+
+  def bot_role_target?(bot, role)
+    can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)
+  end
+
+  def bot_role_target_eligible?(bot, role, grants:)
+    bot_role_target?(bot, role) && BotRoleGrant.manages_all_staff_roles?(bot, grants:)
+  end
 
   def is_my_own?(obj)
     return false if anonymous?

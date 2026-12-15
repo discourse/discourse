@@ -63,6 +63,16 @@ RSpec.describe Auth::DefaultCurrentUserProvider do
       expect(api_key.last_used_at).to eq(nil)
     end
 
+    it "raises once the key expires" do
+      api_key = ApiKey.create!(expires_at: 1.hour.from_now)
+      params = { "HTTP_API_USERNAME" => user.username.downcase, "HTTP_API_KEY" => api_key.key }
+      expect(provider("/", params).current_user.id).to eq(user.id)
+
+      freeze_time(api_key.expires_at)
+
+      expect { provider("/", params).current_user }.to raise_error(Discourse::InvalidAccess)
+    end
+
     it "raises errors for incorrect api_key" do
       params = { "HTTP_API_KEY" => "INCORRECT" }
       expect { provider("/", params).current_user }.to raise_error(

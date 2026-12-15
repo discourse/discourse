@@ -14,10 +14,7 @@ export default class CategoriesTopicList extends Component {
     <div ...attributes>
       <div aria-level="2" class="table-heading" role="heading">
         {{i18n (concat "filters." @filter ".title")}}
-        <PluginOutlet
-          @connectorTagName="div"
-          @name="categories-topics-table-heading"
-        />
+        <PluginOutlet @name="categories-topics-table-heading" />
       </div>
 
       {{#if @topics}}

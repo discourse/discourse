@@ -22,7 +22,11 @@ module DiscourseDataExplorer
       validate { errors.add(:sql, :blank) if provided?(:sql) && sql.nil? }
       validate { errors.add(:tags, :invalid) if provided?(:tags) && tags.nil? }
 
-      def query_attributes = slice(:name, :description, :sql)
+      def query_attributes
+        return {} if model&.default?
+
+        slice(*%i[name description sql].select { provided?(it) })
+      end
 
       def requested_group_ids = Array.wrap(group_ids).uniq
 
@@ -40,6 +44,7 @@ module DiscourseDataExplorer
 
     try ActiveRecord::RecordInvalid do
       transaction do
+        model :query, :lock_query
         step :update_query
         only_if(:groups_provided?) { step :replace_groups }
         only_if(:tags_provided?) { step :sync_tags }
@@ -69,6 +74,13 @@ module DiscourseDataExplorer
 
     def requested_groups_exist(params:, groups:)
       groups.size == params.requested_group_ids.size
+    end
+
+    def lock_query(query:)
+      # Require a visible row when fetch_query saw one, so restore_hidden cannot
+      # undo a concurrent delete.
+      scope = query.hidden? ? Query.all : Query.visible
+      scope.lock.find_by(id: query.id)
     end
 
     def update_query(query:, params:, options:)

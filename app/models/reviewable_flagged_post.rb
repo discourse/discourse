@@ -63,13 +63,7 @@ class ReviewableFlaggedPost < Reviewable
       actions.add_bundle("#{id}-agree", icon: "thumbs-up", label: "reviewables.actions.agree.title")
 
     if post.user_deleted? || post.trashed?
-      build_action(
-        actions,
-        :agree_and_keep_deleted,
-        icon: "far-eye-slash",
-        bundle: agree_bundle,
-        dsa_classification_required: true,
-      )
+      build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree_bundle)
     elsif post.hidden?
       build_action(
         actions,
@@ -473,7 +467,7 @@ class ReviewableFlaggedPost < Reviewable
         automated_decision:,
       }
     when :delete_and_agree, :delete_and_ignore, :delete_and_agree_replies,
-         :delete_and_ignore_replies, :agree_and_keep_deleted
+         :delete_and_ignore_replies
       {
         decision_facts: "The flagged post was removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
@@ -524,14 +518,6 @@ class ReviewableFlaggedPost < Reviewable
         automated_decision:,
       }
     end
-  end
-
-  def moderation_action(performed_by:, args:)
-    ReviewableModerationActions.new(
-      reviewable: self,
-      performed_by:,
-      classification: args[:dsa_classification],
-    )
   end
 
   def notify_poster(performed_by)

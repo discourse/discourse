@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import CodeLoginForm from "discourse/components/code-login-form";
 import FullnameInput from "discourse/components/fullname-input";
@@ -38,10 +37,7 @@ export default <template>
     />
 
     <div class={{dConcatClass "signup-body" @controller.bodyClasses}}>
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="create-account-before-modal-body"
-      />
+      <PluginOutlet @name="create-account-before-modal-body" />
 
       <div
         class={{dConcatClass

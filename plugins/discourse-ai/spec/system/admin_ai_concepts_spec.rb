@@ -184,6 +184,63 @@ describe "Admin AI concepts" do
     expect(page).to have_no_current_path(/filter=/)
   end
 
+  it "links from a concept to /filter and supports multi-concept filtering" do
+    untagged_topic = Fabricate(:topic, title: "General community discussion without concepts")
+    topic_list = PageObjects::Components::TopicList.new
+    topic_query_filter = PageObjects::Components::TopicQueryFilter.new
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
+
+    find(".ai-concept-editor__filter-link").click
+
+    expect(page).to have_current_path("/filter?q=concept%3Akubernetes")
+    expect(topic_query_filter).to have_input_text("concept:kubernetes")
+    expect(topic_list).to have_topic(k8s_topic)
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+
+    topic_query_filter.fill_in("concept:kubernetes+helm")
+
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(k8s_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+  end
+
+  it "promotes a concept to a tag with confirmation modal" do
+    SiteSetting.tagging_enabled = true
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
+
+    expect(page).to have_css(".ai-concept-editor__promote-tag-btn")
+    screenshot_marker(label: "ai-concept-promote-tag-button", only: :desktop)
+
+    find(".ai-concept-editor__promote-tag-btn").click
+
+    expect(page).to have_css(".ai-concept-promote-tag-modal")
+    expect(page).to have_css(".ai-concept-promote-tag-modal__summary", text: "up to 2 topics")
+    expect(find('.ai-concept-promote-tag-modal input[name="tag_name"]').value).to eq("kubernetes")
+    expect(find('.ai-concept-promote-tag-modal textarea[name="tag_description"]').value).to eq(
+      "Container orchestration, clusters, and workloads",
+    )
+    screenshot_marker(label: "ai-concept-promote-tag-modal", only: :desktop)
+
+    expect do
+      find(".ai-concept-promote-tag-modal__submit").click
+
+      expect(page).to have_no_css(".ai-concept-promote-tag-modal")
+      expect(page).to have_css(".fk-d-toasts", text: 'Created tag "kubernetes"')
+    end.to change { Jobs::PromoteInferredConceptToTag.jobs.size }.by(1)
+
+    job_args = Jobs::PromoteInferredConceptToTag.jobs.last["args"].first.symbolize_keys
+    Jobs::PromoteInferredConceptToTag.new.execute(job_args)
+
+    tag = Tag.find_by!(name: "kubernetes")
+    expect(tag.description).to eq("Container orchestration, clusters, and workloads")
+    expect(tag.staff_topic_count).to eq(2)
+    expect(k8s_topic.reload.tags).to contain_exactly(tag)
+    expect(helm_topic.reload.tags).to contain_exactly(tag)
+  end
+
   it "explains and starts initial concept seeding from the empty state" do
     InferredConceptTopic.delete_all
     InferredConceptPost.delete_all
@@ -204,5 +261,48 @@ describe "Admin AI concepts" do
     expect(page).to have_css(".ai-concepts-list__refresh-btn")
   ensure
     DiscourseAi::InferredConcepts::Seeder.reset_status!
+  end
+
+  it "explores the hierarchy in the tree and depth map views and detaches a nested concept" do
+    visit "/admin/plugins/discourse-ai/ai-concepts"
+
+    find("[data-view='tree']").click
+
+    expect(page).to have_css(".ai-concepts-summary")
+    expect(page).to have_css(
+      ".ai-concepts-tree__row[data-concept-id='#{kubernetes.id}']",
+      text: "Kubernetes",
+    )
+    expect(page).to have_no_css(".ai-concepts-tree__row[data-concept-id='#{legacy_vm.id}']")
+
+    find("[data-view='depth_map']").click
+    find(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']").click
+
+    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
+    expect(page).to have_css(
+      ".ai-concepts-inspector__description",
+      text: "Package manager for Kubernetes charts",
+    )
+
+    find(".ai-concepts-inspector__detach-btn").click
+
+    expect(page).to have_no_css(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']")
+    expect(helm.reload.parent_id).to be_nil
+  end
+
+  it "shows a concept's lineage on its edit page and opens it in the depth map" do
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
+
+    expect(page).to have_css(
+      ".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor",
+      text: "Infrastructure",
+    )
+
+    find(".ai-concept-editor__depth-map-link").click
+
+    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
+    expect(page).to have_css(
+      ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
+    )
   end
 end

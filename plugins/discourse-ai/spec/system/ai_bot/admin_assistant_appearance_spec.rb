@@ -73,17 +73,6 @@ RSpec.describe "Admin Assistant appearance changes" do
     )
   end
 
-  # Giving a theme new palettes recompiles its stylesheets during the request,
-  # which takes longer than clicks normally wait for the page to settle. That
-  # wait reads the global setting, which `using_wait_time` doesn't change.
-  def approve_with_stylesheet_compilation
-    wait_time = Capybara.default_max_wait_time
-    Capybara.default_max_wait_time = 30
-    click_button(approve_label)
-  ensure
-    Capybara.default_max_wait_time = wait_time
-  end
-
   it "saves new palettes to preview, then makes them live, each once approved" do
     generated =
       DiscourseAi::Agents::Tools::GenerateAppearanceChange.new(
@@ -131,7 +120,12 @@ RSpec.describe "Admin Assistant appearance changes" do
     within(chat_channel.message_by_id(activate_card.id)) do
       expect(page).to have_css(".chat-confirmation__title", text: "Make live: Acme")
       expect(page).to have_button(approve_label)
-      approve_with_stylesheet_compilation
+
+      # Keep the core and plugin CSS already loaded by the chat page. This spec
+      # checks which palette stylesheet is served, not the recompilation of
+      # every stylesheet that can depend on the default palette.
+      Stylesheet::Manager.cache.stubs(:clear)
+      click_button(approve_label)
     end
     expect(page).to have_text("Approved by @#{admin.username}", count: 2)
     expect(theme.reload).to have_attributes(

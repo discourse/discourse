@@ -14,8 +14,10 @@ es:
     about: Acerca de
     community: Comunidad
     preview: Vista previa
+    tags: etiquetas
     author: Autor
     search: Buscar
+    search_placeholder: "Buscar…"
     replies:
       one: "%{count} respuesta"
       other: "%{count} respuestas"

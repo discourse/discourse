@@ -156,6 +156,24 @@ RSpec.describe UserAction do
         expect(action.acting_user_id).to eq(admin.id)
         expect(action.action_type).to eq(UserAction::EDIT)
       end
+
+      it "excludes actions on topics whose category was deleted" do
+        log_test_action(
+          action_type: UserAction::NEW_TOPIC,
+          target_topic_id: public_topic.id,
+          target_post_id: public_post.id,
+        )
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        public_topic.update!(category: category)
+        category.destroy!
+
+        member_of_another_category = Fabricate(:user)
+        Fabricate(:private_category, group: Fabricate(:group, users: [member_of_another_category]))
+
+        expect(stream).to be_empty
+        expect(stream(member_of_another_category)).to be_empty
+        expect(stats_for_user).to be_empty
+      end
     end
 
     describe "assignments" do
@@ -203,21 +221,25 @@ RSpec.describe UserAction do
         log_test_action(action_type: UserAction::WAS_LIKED)
       end
 
-      after { DiscoursePluginRegistry.clear_modifiers! }
-
       it "allows the plugin to modify the builder query" do
-        Plugin::Instance
-          .new
-          .register_modifier(:user_action_stream_builder) do |builder|
+        plugin = Plugin::Instance.new
+        modifier =
+          proc do |builder|
             expect(builder).to be_a(MiniSqlMultisiteConnection::CustomBuilder)
             builder.limit(1)
           end
+        plugin.register_modifier(:user_action_stream_builder, &modifier)
 
-        stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
-
-        expect(stream.count).to eq(1)
-
-        DiscoursePluginRegistry.clear_modifiers!
+        begin
+          stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
+          expect(stream.count).to eq(1)
+        ensure
+          DiscoursePluginRegistry.unregister_modifier(
+            plugin,
+            :user_action_stream_builder,
+            &modifier
+          )
+        end
 
         stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
         expect(stream.count).to eq(2)

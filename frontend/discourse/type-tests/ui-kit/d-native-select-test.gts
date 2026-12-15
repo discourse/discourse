@@ -1,6 +1,3 @@
-// Positive type assertions for DNativeSelect's value typing: every invocation below
-// must compile. Keep this file free of Glint error directives, because one would
-// suppress reporting for the rest of the file.
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 
 declare function onChange(value: string | null): void;

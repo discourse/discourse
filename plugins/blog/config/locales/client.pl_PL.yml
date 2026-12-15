@@ -100,6 +100,9 @@ pl_PL:
         blog_category_description: Każdy opublikowany artykuł ma tutaj temat do dyskusji.
         blog_category_locked: Na tym blogu opublikowano artykuły, więc nie można zmienić kategorii dyskusji.
         posts_per_page: Artykuły na stronę
+        show_discussion: Pokaż dyskusję na temat artykułów
+        show_discussion_description: Czytelnicy mogą czytać i komentować każdy artykuł za pośrednictwem swojego konta społecznościowego. Po wyłączeniu tej opcji artykuły nie mają sekcji dyskusji.
+        show_discussion_needs_full_app: Artykuły linkują do dyskusji zamiast ją wyświetlać, ponieważ pełne osadzanie aplikacji jest wyłączone. Włącz je w <a href="%{url}">ustawieniach osadzania</a>. Dotyczy to każdego hosta osadzania na tej stronie.
         settings_tab: Ustawienia
         settings_tab_description: Wybierz miejsce, w którym będzie się znajdował ten blog i sposób adresowania jego artykułów
         theme_tab: Motyw
@@ -253,6 +256,7 @@ pl_PL:
           canonical_url: kanoniczny adres URL
           cover: obraz okładki
           co_authors: współautorzy
+          author: autor
           featured: wyróżniona flaga
           page: samodzielna strona
           tags: tagi
@@ -380,6 +384,8 @@ pl_PL:
       cover_alt_hint: Opisuje obraz okładki dla osób, które go nie widzą.
       co_authors: Współautorzy
       co_authors_hint: Podane obok autora w podpisie i wymienione na ich własnych stronach autorskich.
+      author: Autor
+      author_hint: Wymieniony jako pierwszy w podpisie. Może to być osoba lub grupa.
       meta_description: Metaopis
       meta_description_hint: Wyświetlają się podsumowania wyszukiwarek i podglądy linków.
       canonical_url: Kanoniczny adres URL

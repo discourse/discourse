@@ -169,7 +169,7 @@ module TopicGuardian
     return true if is_category_group_moderator?(topic.category) && can_see_topic?(topic)
     return true if can_delete_all_posts_and_topics?
 
-    is_my_own?(topic) && can_delete_own_topic?(topic)
+    is_my_own?(topic) && can_see_topic?(topic) && can_delete_own_topic?(topic)
   end
 
   def can_permanently_delete_topic?(topic)
@@ -305,10 +305,10 @@ module TopicGuardian
 
     records =
       if allowed_category_ids.size == 0
-        records.where("#{category_id_column} IS NULL")
+        records.where("topics.category_id IS NULL")
       else
         records.where(
-          "#{category_id_column} IS NULL or #{category_id_column} IN (?)",
+          "topics.category_id IS NULL or #{category_id_column} IN (?)",
           allowed_category_ids,
         )
       end
@@ -330,8 +330,8 @@ module TopicGuardian
   end
 
   def can_banner_topic?(topic)
-    topic && authenticated? && !topic.private_message? && !topic.category&.read_restricted? &&
-      is_staff?
+    topic && authenticated? && !topic.private_message? && !topic.category_missing? &&
+      !topic.category&.read_restricted? && is_staff?
   end
 
   def can_change_archetype?(topic, new_archetype)

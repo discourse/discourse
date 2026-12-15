@@ -4,20 +4,18 @@ import { rollup } from "@rollup/browser";
 import { babel, getBabelOutputPlugin } from "@rollup/plugin-babel";
 import HTMLBarsInlinePrecompile from "babel-plugin-ember-template-compilation";
 import DecoratorTransforms from "decorator-transforms";
-import colocatedBabelPlugin from "ember-cli-htmlbars/lib/colocated-babel-plugin";
 import { precompile } from "ember-source/ember-template-compiler/index.js";
 import StripTestSelectorsPlugin from "strip-test-selectors/src/strip-test-selectors";
 import { browsers } from "../discourse/config/targets.js";
 import babelTransformModuleRenames from "../discourse/lib/babel-transform-module-renames.js";
 import discourseSourceImports from "../discourse/lib/discourse-source-imports.mjs";
+import AddLoaderGlobals from "./add-loader-globals.js";
 import AddThemeGlobals from "./add-theme-globals.js";
 import BabelResolveCoreImports from "./babel-resolve-core-imports.js";
 import BabelResolvePluginImports from "./babel-resolve-plugin-imports.js";
-import discourseColocation from "./rollup-plugins/discourse-colocation.js";
 import discourseExternalLoader from "./rollup-plugins/discourse-external-loader.js";
 import discourseFileSearch from "./rollup-plugins/discourse-file-search.js";
 import discourseGjs from "./rollup-plugins/discourse-gjs.js";
-import discourseHbs from "./rollup-plugins/discourse-hbs.js";
 import discourseRegisterComponents from "./rollup-plugins/discourse-register-components.js";
 import discourseRouteMaps from "./rollup-plugins/discourse-route-maps.js";
 import discourseTerser from "./rollup-plugins/discourse-terser.js";
@@ -25,8 +23,6 @@ import discourseVirtualLoader from "./rollup-plugins/discourse-virtual-loader.js
 import { labelFor, routeNamesFor } from "./rollup-virtual-imports.js";
 import { urlTableFor } from "./route-map-parser.js";
 import buildEmberTemplateManipulatorPlugin from "./theme-hbs-ast-transforms.js";
-import buildThisFallbackPlugin from "./this-fallback.js";
-import transformActionSyntax from "./transform-action-syntax.js";
 import createVirtualFs from "./virtual-fs.js";
 
 let caches = new Map();
@@ -78,13 +74,12 @@ async function performRollup(modules, opts) {
         opts,
       }),
       discourseExternalLoader({ basePath }),
-      discourseColocation({ basePath }),
       getBabelOutputPlugin({
         plugins: [BabelResolveCoreImports, BabelResolvePluginImports],
         compact: false,
       }),
       babel({
-        extensions: [".js", ".gjs", ".ts", ".gts", ".hbs"],
+        extensions: [".js", ".gjs", ".ts", ".gts"],
         babelHelpers: "bundled",
         compact: false,
         // Support `import ... with { ... }` for cross-plugin imports
@@ -98,8 +93,8 @@ async function performRollup(modules, opts) {
         plugins: [
           [DecoratorTransforms, { runEarly: true }],
           opts.themeId ? AddThemeGlobals : null,
+          AddLoaderGlobals,
           babelTransformModuleRenames,
-          colocatedBabelPlugin,
           [
             HTMLBarsInlinePrecompile,
             {
@@ -110,9 +105,7 @@ async function performRollup(modules, opts) {
                 "htmlbars-inline-precompile",
               ],
               transforms: [
-                buildThisFallbackPlugin(),
                 buildEmberTemplateManipulatorPlugin(opts.themeId),
-                transformActionSyntax,
                 ...(opts.minify ? [StripTestSelectorsPlugin] : []),
               ],
             },
@@ -128,7 +121,6 @@ async function performRollup(modules, opts) {
           ],
         ],
       }),
-      discourseHbs(),
       discourseGjs(),
       discourseRegisterComponents({ basePath }),
       discourseTerser({ opts }),

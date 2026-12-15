@@ -429,6 +429,21 @@ RSpec.describe EmailController do
         expect(response.body).to include(I18n.t("unsubscribe.all", sitename: SiteSetting.title))
       end
 
+      it "hides topic details after the key owner loses access" do
+        key = unsubscribe_key
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        post.topic.change_category_to_id(category.id)
+        post.topic.update!(title: "Renamed restricted topic")
+        create_category_user(:watching)
+
+        navigate_to_unsubscribe(key)
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(post.topic.title)
+        expect(response.body).not_to include(category.name)
+        expect(response.body).to include(I18n.t("unsubscribe.all", sitename: SiteSetting.title))
+      end
+
       def create_category_user(notification_level)
         CategoryUser.create!(
           user_id: user.id,

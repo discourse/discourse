@@ -10,6 +10,21 @@ cs:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Obecné"
+        units:
+          messages:
+            one: "odeslat"
+            few: "zprávy"
+            many: "zprávy"
+            other: "zprávy"
+        chat_preferred_index:
+          channels: "Kanály"
+          my_threads: "Moje vlákna"
+        chat_archive_destination_topic_status:
+          archived: "Archivované"
+          open: "Otevřeno"
+          closed: "Zavřeno"
   js:
     admin:
       site_settings:
@@ -313,6 +328,7 @@ cs:
         none: "Žádná"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Pište si s %{username}"
       upload: "Připojit soubor"
       upload_to_channel: "Nahrát do %{title}"
       upload_to_thread: "Nahrát do vlákna"
@@ -513,6 +529,7 @@ cs:
           other: "<span>%{commaSeparatedUsernames} a %{count} dalších reagovalo na </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Přepnout nástrojovou lištu"
+        rich_text: "Formátovaný text"
         italic_text: "text kurzívou"
         bold_text: "tučný text"
         code_text: "text kódu"
@@ -732,6 +749,10 @@ cs:
         options:
           frequent: "Nejčastěji používané reakce v chatu"
           custom: "Vlastní reakce"
+      command_center:
+        group: "Konverzace"
+        new_message: "Nová zpráva chatu"
+        chat_with_group: "Pište si s %{group}"
     notifications:
       chat_invitation: "vás pozval/a, abyste se připojili ke kanálu chatu"
       chat_invitation_html: "<span>%{username}</span> <span>vás pozval/a, abyste se připojili ke kanálu chatu</span>"

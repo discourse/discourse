@@ -10,6 +10,19 @@ fr:
       site_settings:
         categories:
           chat: Discussion
+        sections:
+          chat_general: "Général"
+        units:
+          messages:
+            one: "message"
+            other: "messages directs"
+        chat_preferred_index:
+          channels: "Canaux"
+          my_threads: "Mes fils"
+        chat_archive_destination_topic_status:
+          archived: "Archivé"
+          open: "Ouvert"
+          closed: "Fermé"
   js:
     admin:
       site_settings:
@@ -340,6 +353,7 @@ fr:
         ethereal: "Verre éthéré"
       title: "discussion"
       title_capitalized: "Discussion"
+      chat_with_user: "Discuter avec %{username}"
       disabled:
         title: "Vous avez désactivé le chat."
         body: "Réactivez-le pour afficher les canaux et les messages."
@@ -531,6 +545,7 @@ fr:
           other: "<span>%{commaSeparatedUsernames} et %{count} autres utilisateurs ont réagi avec </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Basculer la barre d'outils"
+        rich_text: "Texte enrichi"
         italic_text: "texte souligné"
         bold_text: "texte gras"
         code_text: "texte codé"
@@ -736,6 +751,10 @@ fr:
         options:
           frequent: "Réactions de discussion les plus fréquemment utilisées"
           custom: "Réactions personnalisées"
+      command_center:
+        group: "Discussion"
+        new_message: "Nouveau message de discussion"
+        chat_with_group: "Discuter avec %{group}"
     notifications:
       chat_invitation: "vous a invité(e) à rejoindre un canal de discussion"
       chat_invitation_html: "<span>%{username}</span> <span>vous a invité(e) à rejoindre un canal de discussion</span>"

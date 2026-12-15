@@ -9,7 +9,6 @@ zh_CN:
     ideas:
       name: "想法"
       title: "想法"
-      description: "成员可以在这里提交想法并投票选出他们最想要的想法。"
   site_settings:
     enable_ideas_category_type_setup: "在类别创建设置期间启用“创意”类别类型选项。"
     topic_voting_enabled: '允许用户为话题投票？'

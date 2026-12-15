@@ -470,9 +470,6 @@ RSpec.describe User::CreateBot, ".call" do
       first_username, second_username = usernames
       first_started = Queue.new
       release_first = Queue.new
-      first_result = Queue.new
-      second_result = Queue.new
-      threads = []
       pool = ActiveRecord::Base.connection_pool
       service_class = described_class
       pause_first =
@@ -483,10 +480,10 @@ RSpec.describe User::CreateBot, ".call" do
           end
         end
       create_bot =
-        lambda do |username, result_queue|
+        lambda do |username|
           pool.with_connection do |connection|
             connection.execute("SET lock_timeout = '2s'")
-            result_queue << service_class.call(
+            service_class.call(
               params: {
                 username: username,
               },
@@ -495,29 +492,27 @@ RSpec.describe User::CreateBot, ".call" do
           ensure
             connection.execute("SET lock_timeout = DEFAULT")
           end
-        rescue => exception
-          result_queue << exception
         end
 
       User.set_callback(:create, :before, pause_first)
       pool.release_connection
 
       begin
-        threads << Thread.new { create_bot.call(first_username, first_result) }
+        first_thread = Thread.new { create_bot.call(first_username) }
         expect(first_started.pop(timeout: 5)).to eq(true)
-        threads << Thread.new { create_bot.call(second_username, second_result) }
-        second_outcome = second_result.pop(timeout: 5)
+        # Let the database lock timeout detect contention without timing the result handoff.
+        second_outcome = create_bot.call(second_username)
         expect(second_outcome).to run_successfully
       ensure
         release_first << true
-        threads.each do |thread|
-          thread.kill unless thread.join(5)
-          thread.join
+        begin
+          first_thread.kill.join if first_thread && !first_thread.join(5)
+        ensure
+          User.skip_callback(:create, :before, pause_first)
         end
-        User.skip_callback(:create, :before, pause_first)
       end
 
-      first_outcome = first_result.pop(timeout: 1)
+      first_outcome = first_thread.value
       expect(first_outcome).to run_successfully
       expect(second_outcome.user.id).to be < first_outcome.user.id
       expect(User.where(username: usernames).pluck(:username)).to contain_exactly(*usernames)

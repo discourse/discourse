@@ -98,6 +98,11 @@ el:
             select: "Επιλογή"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Αύριο"
+          success: "Παραδόθηκε"
+          locked: "Μόνο για ανάγνωση"
+          category_name: "Προσωπικό"
         empty_state:
           title: "Κενή κατάσταση"
         tooltips:

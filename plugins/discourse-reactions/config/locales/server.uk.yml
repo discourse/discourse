@@ -36,3 +36,7 @@ uk:
       description: "Список останніх реакцій."
       labels:
         day: "День"
+  mcp:
+    oauth:
+      scopes:
+        discourse_reactions_write: "Реагуйте на публікації"

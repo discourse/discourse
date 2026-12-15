@@ -200,5 +200,26 @@ RSpec.describe DiscourseAi::InferredConcepts::Merger do
 
       expect(merger.reparent!(concept: child, parent: retired)).to eq(false)
     end
+
+    it "enforces max_depth including the reparented concept's subtree height" do
+      l1 = Fabricate(:inferred_concept, name: "Root", status: :active)
+      l2 = Fabricate(:inferred_concept, name: "Branch", parent: l1, status: :active)
+      l3 = Fabricate(:inferred_concept, name: "Subbranch", parent: l2, status: :active)
+      l4 = Fabricate(:inferred_concept, name: "Leaf Parent", parent: l3, status: :active)
+
+      leaf = Fabricate(:inferred_concept, name: "Leaf", status: :active)
+      expect(merger.reparent!(concept: leaf, parent: l4, max_depth: 3)).to eq(false)
+      expect(leaf.reload.parent_id).to be_nil
+
+      expect(merger.reparent!(concept: leaf, parent: l3, max_depth: 3)).to eq(true)
+      expect(leaf.reload.parent).to eq(l3)
+
+      # Moving a parent-with-child under l3 would push grandchild to depth 4 (> 3)
+      parent_with_child = Fabricate(:inferred_concept, name: "Mini Tree", status: :active)
+      Fabricate(:inferred_concept, name: "Mini Leaf", parent: parent_with_child, status: :active)
+
+      expect(merger.reparent!(concept: parent_with_child, parent: l3, max_depth: 3)).to eq(false)
+      expect(merger.reparent!(concept: parent_with_child, parent: l2, max_depth: 3)).to eq(true)
+    end
   end
 end

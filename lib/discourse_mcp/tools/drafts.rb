@@ -4,13 +4,19 @@ module DiscourseMcp
   module Tools
     class GetDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[draft_key],
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[sequence data],
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          found: OutputSchema::BOOLEAN,
-          data: OutputSchema::OBJECT,
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
+          found: SchemaDefinition::BOOLEAN,
+          data: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -70,11 +76,26 @@ module DiscourseMcp
 
     class SaveDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[draft_key reply],
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          reply: SchemaDefinition.string(min_length: 1, max_length: 50_000),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 1),
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+          sequence: SchemaDefinition.integer(minimum: 0, default: 0),
+          action: SchemaDefinition.string(enum: %w[createTopic reply edit privateMessage]),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          saved: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
+          saved: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -129,8 +150,16 @@ module DiscourseMcp
 
     class DeleteDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(draft_key: OutputSchema::STRING, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition.string,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess

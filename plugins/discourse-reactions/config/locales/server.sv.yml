@@ -5,14 +5,31 @@
 # https://translate.discourse.org/
 
 sv:
+  discourse_reactions:
+    errors:
+      reaction_unavailable: "Reaktionen är inte tillgänglig"
+    discourse_workflows:
+      post_reaction:
+        cannot_react: "%{username} får inte reagera på det här inlägget."
   site_settings:
-    discourse_reactions_enabled: "Aktivera tillägget discourse-reactions."
+    discourse_reactions_like_icon: "Anger ikonen för huvudknappen för reaktioner. Värdet ska vara ett ikonnamn från <a href='https://fontawesome.com/v6/search?o=r&m=free' target='_blank'>Font Awesome</a>, inte ett emojinamn."
+    discourse_reactions_reaction_for_like: "Anger vilken reaktion som är kopplad till åtgärden Gilla. Befintliga gillningar ändras inte om den här inställningen ändras. Det är <strong>starkt rekommenderat</strong> att aldrig ändra den här inställningen."
+    discourse_reactions_enabled: "Aktivera insticksmodulen discourse-reactions."
+    enable_new_post_reply_count_position: "Flytta sammanfattningen av inläggsreaktioner före antalet svar i inläggskontrollerna."
     discourse_reactions_enabled_reactions: "Definierar en lista över aktiverade reaktioner. Alla emojier tillåts här."
     discourse_reactions_desaturated_reaction_panel: "Minskar reaktioners visuella inverkan genom att visa dem omättade tills du håller pekaren över dem."
+    discourse_reactions_excluded_from_like: "Reaktioner som inte räknas som gillningar. Reaktioner som inte finns i den här listan räknas som gillningar för märken, rapportering och andra ändamål."
+    discourse_reactions_like_sync_enabled: "Om detta är aktiverat skapas motsvarande gillningar för historiska reaktioner, utom för de reaktioner som anges i {{setting:discourse_reactions_excluded_from_like}}. Synkroniseringen körs dagligen i bakgrunden och även när du ändrar {{setting:discourse_reactions_excluded_from_like}} eller aktiverar den här inställningen."
+    discourse_reactions_allow_any_emoji: "Om detta är aktiverat läggs en knapp till så att användare kan välja valfri emoji i reaktionsväljaren. Medlemmar får välja vilken emoji som helst, även anpassade emojier, som reaktion. Begränsa vilka reaktioner som är tillgängliga med webbplatsinställningen {{setting:emoji_deny_list}}."
+    enable_discourse_reactions_by_default: "När den här kommande ändringen aktiveras ändras standardvärdet för inställningen {{setting:discourse_reactions_enabled}} från inaktiverat till aktiverat."
+    errors:
+      invalid_excluded_emoji: "Du kan inte undanta emojier som inte finns i 'discourse reactions enabled reactions' (förutom de inbyggda standardundantagen), och du kan inte undanta emojin som används för 'discourse reactions reaction for like'."
   badges:
     first_reaction:
       name: Första reaktionen
       description: Reagerade på inlägget
+      long_description: |
+        Märket delas ut första gången du använder emojiväljaren för reaktioner för att reagera på ett inlägg. Det skiljer sig från en vanlig gillning: det är ett fint sätt att visa andra i gemenskapen att du tyckte att deras inlägg var intressant, användbart, häftigt eller roligt!”
   reports:
     reactions:
       title: "Reaktioner"

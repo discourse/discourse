@@ -32,6 +32,17 @@ export default class AiLlm extends RestModel {
     return attrs;
   }
 
+  deletionPreview() {
+    return ajax(`/admin/plugins/discourse-ai/ai-llms/${this.id}/deletion.json`);
+  }
+
+  destroyWithOptions(data) {
+    return ajax(`/admin/plugins/discourse-ai/ai-llms/${this.id}.json`, {
+      type: "DELETE",
+      data,
+    });
+  }
+
   async testConfig(llmConfig) {
     return await ajax("/admin/plugins/discourse-ai/ai-llms/test.json", {
       type: "POST",

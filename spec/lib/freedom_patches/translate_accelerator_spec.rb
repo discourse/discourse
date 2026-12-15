@@ -202,6 +202,22 @@ RSpec.describe "translate accelerator" do
       end
     end
 
+    it "pluralizes a key missing in the requested locale with the fallback locale's rules" do
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+
+      override_translation("ru", "got", "summer")
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+    end
+
+    it "uses the fallback locale for plural forms missing from overrides" do
+      override_translation("ru", "items.other", "%{count} ru other")
+      override_translation("en_GB", "items.other", "%{count} fishies")
+
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 1.5) }).to eq("1.5 ru other")
+      expect(I18n.with_locale(:en_GB) { I18n.t("items", count: 1) }).to eq("one item")
+    end
+
     it "supports one and other when only a single pluralization key is overridden" do
       override_translation("en", "keys.magic.other", "no magic keys")
       expect(I18n.t("keys.magic", count: 1)).to eq("one magic key")

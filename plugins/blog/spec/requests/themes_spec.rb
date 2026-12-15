@@ -185,6 +185,31 @@ RSpec.describe "Blog themes", type: :request do
 
   describe "Discourse Blog preset" do
     it_behaves_like "a bundled theme", "discourse-blog", "discourse-journal"
+
+    it "swaps the listing's archive link for a menu of the blog's tags" do
+      blog = Blog::Instance.default_blog
+      token = Blog::ThemePreview.token_for(Blog::ThemePresets.find("discourse-blog"), blog:)
+      toolbar = -> do
+        get "https://blog.example.com/", params: { blog_theme_preview: token }
+        Nokogiri.HTML5(response.body).at_css(".discourse-journal__toolbar")
+      end
+      expect(toolbar.call.at_css("> a").text).to include(I18n.t("blog.all_articles"))
+
+      topic.tags << Fabricate(:tag, name: "field-notes")
+      publication =
+        Blog::Publication.create!(
+          topic:,
+          discussion_topic: topic,
+          published: true,
+          published_at: 1.day.ago,
+          path: "/reference-story",
+        )
+      Blog::Path.create!(publication:, path: publication.path)
+
+      menu = toolbar.call.at_css("details")
+      expect(menu.at_css("summary").text).to eq(I18n.t("blog.tags"))
+      expect(menu.css("a").map(&:text)).to eq(["field-notes"])
+    end
   end
 
   describe "Broadsheet preset" do

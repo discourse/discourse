@@ -1,13 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channel" with {
+import ChatChannel from "discourse/plugins/chat/api/chat-channel" with {
   discourseImport: "optional",
 };
 

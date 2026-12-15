@@ -5,13 +5,24 @@ import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import { isBoundary } from "discourse/static/prosemirror/lib/markdown-it";
 
+// keyed by context too, as each one resolves a slug in its own type order
 const VALID_HASHTAGS = new Map();
 const INVALID_HASHTAGS = new Set();
 
+function hashtagContext(context) {
+  return context.hashtagContext ?? "topic-composer";
+}
+
+function cacheKey(context, slug) {
+  return `${hashtagContext(context)}:${slug}`;
+}
+
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["hashtag-autocomplete"],
   nodeSpec: {
     hashtag: {
+      leafText: (node) => `#${node.attrs.name}`,
       attrs: {
         name: {},
         processed: { default: false },
@@ -153,14 +164,21 @@ const extension = {
             hashtagNodes.sort((a, b) => b.pos - a.pos);
 
             const updateHashtags = async () => {
-              await fetchHashtags(hashtagNames, getContext());
+              const context = getContext();
+              await fetchHashtags(hashtagNames, context);
+
+              if (view.isDestroyed) {
+                return;
+              }
 
               for (const hashtagNode of hashtagNodes) {
                 const { name, node, pos } = hashtagNode;
-                const validHashtag = VALID_HASHTAGS.get(name.toLowerCase());
+                const validHashtag = VALID_HASHTAGS.get(
+                  cacheKey(context, name.toLowerCase())
+                );
 
-                // check if node still exists at this position before updating
-                if (view.state.doc.nodeAt(pos)?.type !== node.type) {
+                // A newer hashtag may now occupy the same position.
+                if (view.state.doc.nodeAt(pos) !== node) {
                   continue;
                 }
 
@@ -214,29 +232,29 @@ const extension = {
 
 async function fetchHashtags(hashtags, context) {
   const slugs = hashtags.filter(
-    (tag) => !VALID_HASHTAGS.has(tag) && !INVALID_HASHTAGS.has(tag)
+    (tag) =>
+      !VALID_HASHTAGS.has(cacheKey(context, tag)) &&
+      !INVALID_HASHTAGS.has(cacheKey(context, tag))
   );
 
   if (!slugs.length) {
     return;
   }
 
-  const cache = getHashtagAutocompleteCache();
-  if (cache) {
-    const cachedItems = Object.values(cache).flat().filter(Boolean);
-    cachedItems.forEach((item) => {
-      if (slugs.includes(item.ref)) {
-        VALID_HASHTAGS.set(item.ref, item);
-        slugs.splice(slugs.indexOf(item.ref), 1);
-      }
-    });
-  }
+  const order = context.site.hashtag_configurations[hashtagContext(context)];
+  const cache = getHashtagAutocompleteCache(order);
+  const cachedItems = [...cache.values()].flat().filter(Boolean);
+  cachedItems.forEach((item) => {
+    if (slugs.includes(item.ref)) {
+      VALID_HASHTAGS.set(cacheKey(context, item.ref), item);
+      slugs.splice(slugs.indexOf(item.ref), 1);
+    }
+  });
 
   if (!slugs.length) {
     return;
   }
 
-  const order = context.site.hashtag_configurations["topic-composer"];
   const response = await ajax("/hashtags", { data: { slugs, order } });
 
   const validTags = Object.values(response || {})
@@ -244,12 +262,12 @@ async function fetchHashtags(hashtags, context) {
     .filter(Boolean);
 
   validTags.forEach((tag) => {
-    VALID_HASHTAGS.set(tag.ref, tag);
+    VALID_HASHTAGS.set(cacheKey(context, tag.ref), tag);
     hashtags.splice(hashtags.indexOf(tag.ref), 1);
   });
 
   // mark remaining hashtags as invalid to avoid repeated requests
-  hashtags.forEach((tag) => INVALID_HASHTAGS.add(tag));
+  hashtags.forEach((tag) => INVALID_HASHTAGS.add(cacheKey(context, tag)));
 }
 
 export default extension;

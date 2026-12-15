@@ -33,6 +33,17 @@ module DiscourseEvents
           can_see_livestream_event?(livestream_topic_chat.topic&.first_post&.event)
       end
 
+      # A private event's channel belongs to the event's audience, not to its
+      # category, and a channel whose event was removed is left to staff.
+      # `can_join_chat_channel?`, `can_see_chat_message?` and
+      # `can_preview_anonymous_public_chat_channel?` all go through here.
+      def can_preview_chat_channel?(channel)
+        return false if !super
+        return true if !channel&.category_channel?
+
+        !inaccessible_livestream_chat_channel_ids.include?(channel.id)
+      end
+
       def can_display_invitee_details?(event)
         return true if !event.private? || can_act_on_discourse_post_event?(event)
 
@@ -60,6 +71,16 @@ module DiscourseEvents
         end
 
         super
+      end
+
+      private
+
+      def inaccessible_livestream_chat_channel_ids
+        @inaccessible_livestream_chat_channel_ids ||=
+          DiscourseEvents::Livestream::TopicChatChannel
+            .inaccessible_to(user)
+            .pluck(:chat_channel_id)
+            .to_set
       end
     end
   end

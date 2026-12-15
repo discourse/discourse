@@ -44,6 +44,7 @@ pt_BR:
           other: "Prorietários(as)"
       manage:
         name: "Nome"
+        board_description: "Descrição"
         slug: "Slug"
         constraint_categories: "Categorias"
         constraint_tags: "Tags"

@@ -1,5 +1,4 @@
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import { debounce } from "discourse/lib/decorators";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";

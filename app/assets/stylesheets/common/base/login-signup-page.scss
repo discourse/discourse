@@ -342,6 +342,11 @@ body.signup-page {
     }
   }
 
+  // The code form stands in for #login-form, so it keeps the same gap below the header.
+  .login-left-side .code-login-form {
+    margin-top: 2em;
+  }
+
   .login-form,
   #login-form,
   .invite-form {

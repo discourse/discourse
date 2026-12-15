@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import withEventValue from "discourse/helpers/with-event-value";

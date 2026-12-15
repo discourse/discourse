@@ -41,7 +41,7 @@ Content-Type: application/json
 | `username`            | String  | Required if `user_unique_id` is omitted | Used in case the chat PM needs to be associated with an existing user.                                          |
 | `user_unique_id`      | String  | Required if `username` is omitted       | Identifies the end-user. Creates/reuses a staged user keyed by custom field `ai-stream-conversation-unique-id`. |
 | `preferred_username`  | String  | Optional\*                              | Username for the user (if `user_unique_id` is not used).                                                        |
-| `topic_id`            | Integer | Optional                                | Continue an existing PM conversation.                                                                           |
+| `topic_id`            | Integer | Optional                                | Continue an existing PM that already includes the user and the agent's bot.                                     |
 | `custom_instructions` | String  | Optional                                | Appended into the agent prompt context.                                                                         |
 
 **Note:** You must identify the end-user by either `username` (existing Discourse user) or `user_unique_id`.
@@ -287,3 +287,11 @@ end
 
 - If you want the conversation to be in the name of a new staged user, pass the `unique_user_id` and `preferred_username` as the new desired username and skip the `username` field.
 - If you want to converse using an existing user, pass that user's `username` and skip the `unique_user_id` and `preferred_username` fields.
+
+## Running a saved custom tool directly
+
+Use an administrator's granular API key with `ai:run_custom_tool`. Restrict `tool_id` to the intended IDs; leaving it blank grants access to every enabled custom tool. Send `POST /admin/plugins/discourse-ai/ai-tools/:tool_id/run.json` with a JSON body such as `{"arguments": {"query": "example"}}`. Success returns `{"output": ...}` without creating a conversation.
+
+Add `ai:list_custom_tools` to the same key for discovery. `GET /admin/plugins/discourse-ai/ai-tools/runnable.json` lists enabled tools the key can run, with their IDs, names, descriptions, and parameters. It does not expose tool scripts or secret bindings.
+
+The tool runs its saved script and can use its bound secrets. Topic read scopes do not limit what the script can read or change.

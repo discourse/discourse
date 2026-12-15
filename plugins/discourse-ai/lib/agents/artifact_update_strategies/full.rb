@@ -49,12 +49,7 @@ module DiscourseAi
             updated_content[section == :javascript ? :js : section] = content
           end
 
-          artifact.create_new_version(
-            html: updated_content[:html],
-            css: updated_content[:css],
-            js: updated_content[:js],
-            change_description: instructions,
-          )
+          updated_content
         end
 
         private

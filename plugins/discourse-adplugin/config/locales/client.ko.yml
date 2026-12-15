@@ -49,3 +49,6 @@ ko:
           post_bottom:
             title: "게시물 사이"
             description: "N 개의 게시물마다 게시물 사이에 광고가 게재됩니다."
+        dfp_settings:
+          category: "카테고리"
+          save: "저장"

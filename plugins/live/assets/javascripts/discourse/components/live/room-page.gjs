@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -225,6 +223,7 @@ export default class LiveRoomPage extends Component {
         : participant.username,
       handRaised: !!participant.hand_raised_at,
       invited: !!participant.speak_invited_at,
+      reconnecting: participant.reconnecting === true,
     }));
   }
 
@@ -280,7 +279,8 @@ export default class LiveRoomPage extends Component {
   get remoteScreenSharers() {
     return this.participants.filter(
       (participant) =>
-        participant.is_screen_sharing && participant.id !== this.currentUser?.id
+        this.#isSharingScreen(participant) &&
+        participant.id !== this.currentUser?.id
     );
   }
 
@@ -288,9 +288,9 @@ export default class LiveRoomPage extends Component {
     return (
       this.tiles.find((tile) => tile.spotlighted) ??
       this.tiles.find(
-        (tile) => tile.participant.is_screen_sharing && !tile.isSelf
+        (tile) => this.#isSharingScreen(tile.participant) && !tile.isSelf
       ) ??
-      this.tiles.find((tile) => tile.participant.is_screen_sharing) ??
+      this.tiles.find((tile) => this.#isSharingScreen(tile.participant)) ??
       this.tiles.find((tile) => tile.showVideo && !tile.isSelf) ??
       this.tiles.find((tile) => tile.showVideo) ??
       this.tiles.find((tile) =>
@@ -321,6 +321,12 @@ export default class LiveRoomPage extends Component {
   get presentationRailTiles() {
     const featuredId = this.presentationTile?.participant.id;
     return this.tiles.filter((tile) => tile.participant.id !== featuredId);
+  }
+
+  get hasPresentationRail() {
+    return (
+      this.presentationRailTiles.length > 0 || this.ringingEntries.length > 0
+    );
   }
 
   // In a one-to-one call your own camera is the least useful tile to you, so
@@ -693,22 +699,22 @@ export default class LiveRoomPage extends Component {
   }
 
   @action
-  openConnectionDiagnostics(closeMenu) {
-    closeMenu?.();
+  async openConnectionDiagnostics(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveConnectionDiagnosticsModal, {
       model: { room: this.room },
     });
   }
 
   @action
-  openRoomInfo(closeMenu) {
-    closeMenu?.();
+  async openRoomInfo(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveRoomInfoModal, { model: { room: this.room } });
   }
 
   @action
-  openInviteModal(closeMenu) {
-    closeMenu?.();
+  async openInviteModal(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveInviteUsersModal, { model: { room: this.room } });
   }
 
@@ -774,7 +780,30 @@ export default class LiveRoomPage extends Component {
     if (participant.id === this.currentUser?.id) {
       return !!this.liveWebrtc.localVideoKind;
     }
-    return participant.is_video_on || participant.is_screen_sharing;
+    return (
+      (participant.is_video_on || participant.is_screen_sharing) &&
+      this.#hasVideoIfReconnecting(participant)
+    );
+  }
+
+  #isSharingScreen(participant) {
+    return (
+      participant.is_screen_sharing && this.#hasVideoIfReconnecting(participant)
+    );
+  }
+
+  // A reconnecting member's publishing flags date from before they lapsed,
+  // and a viewer who joined since has no peer to them, so only video that is
+  // actually arriving earns them a video slot or the presentation.
+  #hasVideoIfReconnecting(participant) {
+    if (!participant.reconnecting) {
+      return true;
+    }
+    const stream = this.liveWebrtc.remoteStreamFor(
+      this.room.id,
+      participant.id
+    );
+    return !!stream?.getVideoTracks().length;
   }
 
   // Opened programmatically (not a nested <DMenu>) so the trigger stays a
@@ -855,43 +884,46 @@ export default class LiveRoomPage extends Component {
           {{#if this.tiles.length}}
             {{#if this.presentationLayout}}
               <div class="live-room-page__presentation">
-                <div class="live-room-page__presentation-main">
-                  <LiveVideoTile
-                    @animatesLayout={{true}}
-                    @isSelf={{this.presentationTile.isSelf}}
-                    @onSpotlight={{this.toggleSpotlight}}
-                    @participant={{this.presentationTile.participant}}
-                    @room={{this.room}}
-                    @showVideo={{this.presentationTile.showVideo}}
-                    @spotlighted={{this.presentationTile.spotlighted}}
-                  />
-                </div>
-
-                {{#if
-                  (or
-                    this.presentationRailTiles.length this.ringingEntries.length
-                  )
-                }}
-                  <div class="live-room-page__presentation-rail">
-                    {{#each
-                      this.presentationRailTiles key="participant.id"
-                      as |tile|
-                    }}
-                      <LiveVideoTile
-                        @animatesLayout={{true}}
-                        @isSelf={{tile.isSelf}}
-                        @onSpotlight={{this.toggleSpotlight}}
-                        @participant={{tile.participant}}
-                        @room={{this.room}}
-                        @showVideo={{tile.showVideo}}
-                        @spotlighted={{tile.spotlighted}}
-                      />
-                    {{/each}}
-                    {{#each this.ringingEntries key="user.id" as |entry|}}
-                      <LiveRingingTile @user={{entry.user}} />
-                    {{/each}}
+                <div
+                  class={{dConcatClass
+                    "live-room-page__presentation-layout"
+                    (if this.hasPresentationRail "--has-rail")
+                  }}
+                >
+                  <div class="live-room-page__presentation-main">
+                    <LiveVideoTile
+                      @animatesLayout={{true}}
+                      @isSelf={{this.presentationTile.isSelf}}
+                      @onSpotlight={{this.toggleSpotlight}}
+                      @participant={{this.presentationTile.participant}}
+                      @room={{this.room}}
+                      @showVideo={{this.presentationTile.showVideo}}
+                      @spotlighted={{this.presentationTile.spotlighted}}
+                    />
                   </div>
-                {{/if}}
+
+                  {{#if this.hasPresentationRail}}
+                    <div class="live-room-page__presentation-rail">
+                      {{#each
+                        this.presentationRailTiles key="participant.id"
+                        as |tile|
+                      }}
+                        <LiveVideoTile
+                          @animatesLayout={{true}}
+                          @isSelf={{tile.isSelf}}
+                          @onSpotlight={{this.toggleSpotlight}}
+                          @participant={{tile.participant}}
+                          @room={{this.room}}
+                          @showVideo={{tile.showVideo}}
+                          @spotlighted={{tile.spotlighted}}
+                        />
+                      {{/each}}
+                      {{#each this.ringingEntries key="user.id" as |entry|}}
+                        <LiveRingingTile @user={{entry.user}} />
+                      {{/each}}
+                    </div>
+                  {{/if}}
+                </div>
               </div>
             {{else}}
               <div
@@ -973,6 +1005,7 @@ export default class LiveRoomPage extends Component {
                       (if entry.isSelf "--self")
                       (if entry.handRaised "--hand-raised")
                       (if entry.invited "--invited")
+                      (if entry.reconnecting "--reconnecting")
                     }}
                     data-user-id={{entry.participant.id}}
                     @action={{this.openAudienceMemberMenu}}
@@ -995,6 +1028,11 @@ export default class LiveRoomPage extends Component {
                     {{#if entry.invited}}
                       <span class="live-room-page__audience-invited-badge">
                         {{i18n "live.stage.invited_badge"}}
+                      </span>
+                    {{/if}}
+                    {{#if entry.reconnecting}}
+                      <span class="live-room-page__audience-reconnecting-badge">
+                        {{i18n "live.room.reconnecting"}}
                       </span>
                     {{/if}}
                   </DButton>

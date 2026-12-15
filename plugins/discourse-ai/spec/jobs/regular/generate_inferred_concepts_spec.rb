@@ -148,9 +148,11 @@ RSpec.describe Jobs::GenerateInferredConcepts do
     end
 
     it "uses default batches of 100 IDs without loading absent topics" do
+      matched_topics = []
       allow_any_instance_of(DiscourseAi::InferredConcepts::Manager).to receive(
         :match_topic_to_concepts,
-      )
+      ) { |_manager, matched_topic| matched_topics << matched_topic }
+      allow(Topic).to receive(:where).and_call_original
       last_topic = Fabricate(:topic)
       topic_ids = [topic.id, *Array.new(99) { |index| 1_000_000 + index }, last_topic.id]
 
@@ -159,10 +161,10 @@ RSpec.describe Jobs::GenerateInferredConcepts do
           job.execute(item_type: "topics", item_ids: topic_ids, match_only: true)
         end
 
-      expect(queries).to include(
-        a_string_including(%{"topics"."id" IN (#{topic_ids.first(100).join(", ")})}),
-        a_string_including(%{"topics"."id" = #{last_topic.id}}),
-      )
+      expect(queries.count { |query| query.include?('FROM "topics"') }).to eq(2)
+      expect(Topic).to have_received(:where).with(id: topic_ids.first(100)).once
+      expect(Topic).to have_received(:where).with(id: [last_topic.id]).once
+      expect(matched_topics).to contain_exactly(topic, last_topic)
     end
 
     it "respects custom batch size" do

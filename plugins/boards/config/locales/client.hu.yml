@@ -40,6 +40,7 @@ hu:
           other: "tulajdonosok"
       manage:
         name: "Név"
+        board_description: "Leírás"
         slug: "URL slug"
         constraint_categories: "Kategóriák"
         constraint_tags: "Címkék"

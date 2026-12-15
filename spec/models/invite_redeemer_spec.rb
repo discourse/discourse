@@ -890,15 +890,6 @@ RSpec.describe InviteRedeemer do
         expect(user.admin).to eq(false)
         expect(AdminConfirmation.exists_for?(user.id)).to eq(false)
       end
-
-      it "redeems as a regular invite when enable_invite_modal_with_roles is disabled" do
-        SiteSetting.enable_invite_modal_with_roles = false
-
-        user = redeem
-
-        expect(user.moderator).to eq(false)
-        expect(AdminConfirmation.exists_for?(user.id)).to eq(false)
-      end
     end
 
     context "with an invite that grants admin and moderator" do

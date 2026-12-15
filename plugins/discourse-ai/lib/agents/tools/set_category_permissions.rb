@@ -207,7 +207,7 @@ module DiscourseAi
         def approval_changes
           return [] if !previewable_change?
 
-          access_changes.map do |group, before, after|
+          shown_access_changes.map do |_group_id, group, before, after|
             {
               label:
                 I18n.t(
@@ -224,7 +224,7 @@ module DiscourseAi
           return super if !previewable_change?
 
           details =
-            access_changes.map do |group, before, after|
+            shown_access_changes.map do |_group_id, group, before, after|
               I18n.t(
                 "discourse_ai.ai_bot.chat_tool_approval.category_group_access_change",
                 group:,
@@ -232,15 +232,27 @@ module DiscourseAi
                 after: access_level_label(after),
               )
             end
-          if becomes_private?
-            details << I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_becomes_private")
-          end
+          details << approval_question if becomes_private? || becomes_public?
           details.join("\n\n")
         end
 
         def approval_question
-          if previewable_change? && becomes_private?
-            return(I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_make_private_question"))
+          if previewable_change?
+            if becomes_private?
+              return(
+                I18n.t(
+                  "discourse_ai.ai_bot.chat_tool_approval.category_make_private_for_groups_question",
+                  groups: [
+                    *groups_with_access,
+                    I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_administrators"),
+                  ].to_sentence,
+                )
+              )
+            end
+
+            if becomes_public?
+              return(I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_make_public_question"))
+            end
           end
 
           I18n.t("discourse_ai.ai_bot.chat_tool_approval.category_permissions_question")
@@ -267,21 +279,42 @@ module DiscourseAi
             missing_group_names.empty?
         end
 
-        # [group name, permission type before, permission type after] for each
-        # group whose access changes, with nil meaning no access.
+        # [group id, group name, permission type before, permission type after]
+        # for each group whose access changes, with nil meaning no access.
         def access_changes
           @access_changes ||=
-            begin
-              before =
-                effective_access(current_permissions, read_restricted: category.read_restricted)
-              after = effective_access(new_permissions, read_restricted: new_read_restricted)
-              names = Group.where(id: before.keys | after.keys).pluck(:id, :name).to_h
-
-              (after.keys | before.keys).filter_map do |group_id|
-                next if before[group_id] == after[group_id]
-                [names[group_id] || group_id.to_s, before[group_id], after[group_id]]
-              end
+            (new_access.keys | current_access.keys).filter_map do |group_id|
+              next if current_access[group_id] == new_access[group_id]
+              [group_id, group_name(group_id), current_access[group_id], new_access[group_id]]
             end
+        end
+
+        # A category becoming private is described by its question, which names
+        # the groups keeping access, so "everyone" losing access isn't repeated
+        # as a separate row.
+        def shown_access_changes
+          return access_changes if !becomes_private?
+
+          access_changes.reject { |group_id, *| group_id == Group::AUTO_GROUPS[:everyone] }
+        end
+
+        def current_access
+          @current_access ||=
+            effective_access(current_permissions, read_restricted: category.read_restricted)
+        end
+
+        def new_access
+          @new_access ||= effective_access(new_permissions, read_restricted: new_read_restricted)
+        end
+
+        def group_name(group_id)
+          @group_names ||=
+            Group.where(id: current_access.keys | new_access.keys).pluck(:id, :name).to_h
+          @group_names[group_id] || group_id.to_s
+        end
+
+        def groups_with_access
+          new_access.keys.map { |group_id| group_name(group_id) }
         end
 
         def execution_phase
@@ -372,6 +405,10 @@ module DiscourseAi
 
         def becomes_private?
           !category.read_restricted && new_read_restricted
+        end
+
+        def becomes_public?
+          category.read_restricted && !new_read_restricted
         end
 
         # { group_id => permission_type } as the category form shows it: a

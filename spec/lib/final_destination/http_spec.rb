@@ -286,6 +286,8 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      # The fixture serves only one connection; a retry would wait on an unanswered socket.
+      http.max_retries = 0
       http.read_timeout = 2
       http.total_timeout = 0.5
 

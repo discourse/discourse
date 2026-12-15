@@ -16,6 +16,7 @@ en:
     gamification_score: "Cheers"
     gamification:
       score: "Cheers"
+      profile_rank: "#%{position} all time"
       you: "You"
       leaderboard:
         title: "Leaderboards"

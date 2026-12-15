@@ -150,6 +150,10 @@ class AiMcpServer < ActiveRecord::Base
     oauth? && oauth_status == "connected" && oauth_token_store.access_token.present?
   end
 
+  def available_for_agent?
+    enabled? && (!oauth? || oauth_connected?)
+  end
+
   def oauth_needs_refresh?
     oauth_access_token_expires_at.present? && oauth_access_token_expires_at <= 1.minute.from_now
   end

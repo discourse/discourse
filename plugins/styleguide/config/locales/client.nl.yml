@@ -149,6 +149,11 @@ nl:
           title: "Kringvelden"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Morgen"
+          success: "Afgeleverd"
+          locked: "Alleen-lezen"
+          category_name: "Medewerker"
         empty_state:
           title: "Lege toestand"
         tooltips:

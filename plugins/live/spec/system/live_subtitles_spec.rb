@@ -18,13 +18,11 @@ describe "Live subtitles" do
   end
 
   def stub_webgpu
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.add_init_script(script: <<~JS)
+    page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
         if (!navigator.gpu) {
           Object.defineProperty(navigator, "gpu", { configurable: true, value: {} });
         }
       JS
-    end
   end
 
   def join_room
@@ -39,6 +37,13 @@ describe "Live subtitles" do
       click_button(I18n.t("js.live.voice_settings.audio_settings"))
     end
     expect(page).to have_css(".live-voice-settings-modal")
+  end
+
+  def model_menu
+    PageObjects::Components::DMenu.new(
+      ".live-voice-settings__subtitles-model-select",
+      "live-stt-model",
+    )
   end
 
   it "hides the subtitles toggle when the site setting is off" do
@@ -62,8 +67,9 @@ describe "Live subtitles" do
       expect(page).to have_content(I18n.t("js.live.voice_settings.subtitles"))
     end
 
-    select = PageObjects::Components::SelectKit.new(".live-voice-settings__subtitles-model-select")
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    expect(model_menu).to have_value(
+      I18n.t("js.live.voice_settings.subtitles_models.cohere_2_nano"),
+    )
     expect(page.evaluate_script("localStorage.getItem('voice:stt-model') === null")).to eq(true)
 
     toggle = PageObjects::Components::DToggleSwitch.new(".live-voice-settings__subtitles-toggle")
@@ -77,10 +83,12 @@ describe "Live subtitles" do
     toggle.toggle
     expect(toggle.unchecked?).to eq(true)
 
-    select.expand
-    select.select_row_by_value("redux")
+    menu = model_menu
+    menu.expand
+    expect(page).to have_css(".live-stt-model-option__languages", count: 4)
+    menu.option(".live-stt-model-option[data-model='ultra']").click
 
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.redux"))
-    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("redux")
+    expect(model_menu).to have_value(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("ultra")
   end
 end

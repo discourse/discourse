@@ -5,8 +5,8 @@ import {
   render,
   settled,
   triggerEvent,
+  triggerKeyEvent,
 } from "@ember/test-helpers";
-import hbs from "htmlbars-inline-precompile";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Post from "discourse/components/post";
@@ -247,10 +247,12 @@ module("Integration | Component | Post", function (hooks) {
       showRawEmail: () => assert.step("show raw email called"),
     });
 
-    await click(".post-info.via-email");
+    const envelope = "button.post-info.via-email";
+    assert.dom(envelope).hasAria("label", i18n("raw_email.view"));
+    await triggerKeyEvent(envelope, "keydown", "Enter");
     assert.verifySteps(
       ["show raw email called"],
-      "clicking the envelope shows the raw email"
+      "pressing Enter on the envelope shows the raw email"
     );
   });
 
@@ -262,6 +264,7 @@ module("Integration | Component | Post", function (hooks) {
       showRawEmail: () => assert.step("show raw email called"),
     });
 
+    assert.dom("button.via-email").doesNotExist();
     await click(".post-info.via-email");
     assert.verifySteps([], "clicking the envelope doesn't show the raw email");
   });
@@ -389,12 +392,16 @@ module("Integration | Component | Post", function (hooks) {
 
   test("language indicator plugin outlet can render content before and after the icon", async function (assert) {
     registerTemporaryModule(
-      "discourse/plugins/test-plugin/templates/connectors/post-language-indicator__before/label-before",
-      hbs`<span class="language-before">Before {{@outletArgs.language}}</span>`
+      "discourse/plugins/test-plugin/connectors/post-language-indicator__before/label-before",
+      <template>
+        <span class="language-before">Before {{@outletArgs.language}}</span>
+      </template>
     );
     registerTemporaryModule(
-      "discourse/plugins/test-plugin/templates/connectors/post-language-indicator__after/label-after",
-      hbs`<span class="language-after">After {{@outletArgs.language}}</span>`
+      "discourse/plugins/test-plugin/connectors/post-language-indicator__after/label-after",
+      <template>
+        <span class="language-after">After {{@outletArgs.language}}</span>
+      </template>
     );
 
     this.post.is_localized = true;
@@ -427,8 +434,10 @@ module("Integration | Component | Post", function (hooks) {
 
   test("language indicator outlet content toggles the post when clicked", async function (assert) {
     registerTemporaryModule(
-      "discourse/plugins/test-plugin/templates/connectors/post-language-indicator__before/label-before",
-      hbs`<span class="language-before">Before {{@outletArgs.language}}</span>`
+      "discourse/plugins/test-plugin/connectors/post-language-indicator__before/label-before",
+      <template>
+        <span class="language-before">Before {{@outletArgs.language}}</span>
+      </template>
     );
 
     this.post.is_localized = true;
@@ -455,8 +464,12 @@ module("Integration | Component | Post", function (hooks) {
 
   test("language indicator outlet exposes whether the original is shown", async function (assert) {
     registerTemporaryModule(
-      "discourse/plugins/test-plugin/templates/connectors/post-language-indicator__before/translation-only",
-      hbs`{{#unless @outletArgs.showingOriginal}}<span class="translation-only">Translation</span>{{/unless}}`
+      "discourse/plugins/test-plugin/connectors/post-language-indicator__before/translation-only",
+      <template>
+        {{#unless @outletArgs.showingOriginal}}<span
+            class="translation-only"
+          >Translation</span>{{/unless}}
+      </template>
     );
 
     this.post.is_localized = true;

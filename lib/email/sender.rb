@@ -24,11 +24,12 @@ BYPASS_DISABLE_TYPES = %w[
 
 module Email
   class Sender
-    def initialize(message, email_type, user = nil)
+    def initialize(message, email_type, user = nil, to_address: nil)
       @message = message
       @message_attachments_index = {}
       @email_type = email_type
       @user = user
+      @to_address = to_address
     end
 
     def send

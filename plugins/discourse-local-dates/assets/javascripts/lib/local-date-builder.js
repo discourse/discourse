@@ -285,7 +285,7 @@ export default class LocalDateBuilder {
   }
 
   _formatTimezone(timezone) {
-    return timezone.replace("_", " ").replace("Etc/", "").split("/");
+    return timezone.replaceAll("_", " ").replace("Etc/", "").split("/");
   }
 
   _zoneWithoutPrefix(timezone) {

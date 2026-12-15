@@ -60,6 +60,27 @@ RSpec.describe Blog::PublicationSerializer do
     expect(serialize[:co_authors]).to eq(%w[bob ada])
   end
 
+  it "names the staged author: a chosen group or user, else the topic's owner" do
+    team = Fabricate(:group, name: "team")
+    ada = Fabricate(:user, username: "ada")
+    expect(serialize[:author]).to eq(admin.username)
+
+    publication.update!(author_user_id: ada.id)
+    expect(serialize[:author]).to eq("ada")
+
+    publication.update!(author_user_id: nil, author_group_id: team.id)
+    expect(serialize[:author]).to eq("team")
+
+    team.destroy!
+    expect(serialize[:author]).to eq(admin.username)
+  end
+
+  it "names no author for a topic the system user owns" do
+    topic.update!(user: Discourse.system_user)
+
+    expect(serialize[:author]).to be_nil
+  end
+
   it "reports public visibility unless the caller already knows it" do
     publish_blog_draft(publication, admin)
 

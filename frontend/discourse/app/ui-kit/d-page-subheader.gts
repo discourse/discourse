@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { assert } from "@ember/debug";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";

@@ -247,8 +247,7 @@ class Middleware::RequestTracker
 
     if request_data[:is_crawler]
       user_agent = env["HTTP_USER_AGENT"]
-      user_agent = HttpUserAgentEncoder.ensure_utf8(user_agent) if user_agent
-      request_data[:user_agent] = user_agent
+      request_data[:user_agent] = WebCrawlerRequest.truncate_user_agent(user_agent) if user_agent
     end
 
     if cache = headers["X-Discourse-Cached"]
@@ -661,7 +660,7 @@ class Middleware::RequestTracker
     env["rack.input"]&.rewind
     return if body.blank?
 
-    JSON.parse(body)
+    JSON.parse(body.force_encoding(Encoding::UTF_8).scrub)
   rescue JSON::ParserError
     nil
   end

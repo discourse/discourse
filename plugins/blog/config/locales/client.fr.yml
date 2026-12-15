@@ -49,6 +49,7 @@ fr:
         change:
           title: titre
           body: corps
+          author: auteur
           tags: étiquettes
         settings_button: Paramètres
       review:
@@ -75,5 +76,6 @@ fr:
       preview: Aperçu
       article_settings:
         kind_page: Page
+      author: Auteur
       unpublish: Annuler la publication
       appearance_link: Apparence

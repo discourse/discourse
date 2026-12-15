@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
 RSpec.describe ThemeJavascriptsController, type: %i[multisite request] do
-  after { FileUtils.rm_rf(ThemeJavascriptsController::DISK_CACHE_PATH) }
+  around do |example|
+    Dir.mktmpdir("theme-javascripts-cache", Rails.root.join("tmp")) do |cache_path|
+      stub_const(ThemeJavascriptsController, "DISK_CACHE_PATH", cache_path) { example.run }
+    end
+  end
 
   def create_javascript_cache(content, digest)
     JavascriptCache.create!(content:, theme: Fabricate(:theme)).update_columns(digest:)

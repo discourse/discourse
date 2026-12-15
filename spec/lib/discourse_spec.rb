@@ -290,6 +290,13 @@ RSpec.describe Discourse do
       SiteSetting.site_contact_username = ""
       expect(Discourse.site_contact_user.username).to eq("system")
     end
+
+    it "ignores a configured username that belongs to a non-staff account" do
+      non_staff = Fabricate(:user)
+      SiteSetting.site_contact_username = non_staff.username
+      expect(Discourse.site_contact_user).not_to eq(non_staff)
+      expect(Discourse.site_contact_user.username).to eq("system")
+    end
   end
 
   describe "#site_contact_group" do
@@ -850,6 +857,10 @@ RSpec.describe Discourse do
 
         expect(locale_for(cookie: "es")).to eq("es")
       end
+
+      it "falls back to the default locale when the cookie is invalid UTF-8" do
+        expect(locale_for(cookie: "%C0%A7")).to eq("en")
+      end
     end
 
     context "when the language switcher is enabled" do
@@ -885,6 +896,7 @@ RSpec.describe Discourse do
       end
 
       it "ignores the cookie when user locales are not allowed" do
+        SiteSetting.content_localization_supported_locales = "en"
         SiteSetting.allowed_user_locales = ""
 
         expect(locale_for(cookie: "es")).to eq("en")
@@ -913,7 +925,7 @@ RSpec.describe Discourse do
 
       it "keeps configured content translation URLs reachable" do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.content_localization_supported_locales = "de"
+        SiteSetting.stubs(:content_localization_supported_locales).returns("de")
         SiteSetting.content_localization_crawler_param = true
 
         expect(locale_for(path: "/?tl=de")).to eq("de")

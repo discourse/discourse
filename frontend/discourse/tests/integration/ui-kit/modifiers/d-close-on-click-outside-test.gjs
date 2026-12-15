@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -46,6 +45,54 @@ module(
       await triggerEvent(".inside", "pointerdown");
 
       assert.strictEqual(calls, 0, "the close function is not called");
+    });
+
+    test("can wait for a completed outside click on a button", async function (assert) {
+      const close = () => assert.step("close");
+      await render(
+        <template>
+          <div
+            class="panel"
+            {{dCloseOnClickOutside close (hash event="click")}}
+          >
+            <button type="button">Inside</button>
+          </div>
+          <button class="outside" type="button">Outside</button>
+        </template>
+      );
+
+      await triggerEvent(".panel button", "click");
+      await triggerEvent(".outside", "pointerdown");
+      assert.verifySteps([]);
+      await triggerEvent(".outside", "click");
+      assert.verifySteps(["close"]);
+    });
+
+    test("click mode keeps the editor open when a selection ends outside", async function (assert) {
+      const close = () => assert.step("close");
+      await render(
+        <template>
+          <div
+            class="panel"
+            {{dCloseOnClickOutside close (hash event="click")}}
+          >Select text</div>
+          <button class="outside" type="button">Outside</button>
+        </template>
+      );
+
+      await triggerEvent(".panel", "pointerdown", { isPrimary: true });
+      await triggerEvent(".outside", "pointerup", { isPrimary: true });
+      document
+        .querySelector(".outside")
+        .dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      assert.verifySteps([]);
+
+      await triggerEvent(".panel", "pointerdown", { isPrimary: true });
+      await triggerEvent(".outside", "click", { detail: 0 });
+      assert.verifySteps(
+        ["close"],
+        "a keyboard click outside can still dismiss"
+      );
     });
 
     test("ignores a pointerdown inside the target element", async function (assert) {

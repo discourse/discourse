@@ -83,6 +83,7 @@ class DiscoursePluginRegistry
   define_register :bot_creation_params, Hash
 
   define_filtered_register :first_admin_bootstrap
+  define_filtered_register :bot_role_return_destinations
 
   define_filtered_register :staff_user_custom_fields
   define_filtered_register :public_user_custom_fields
@@ -135,6 +136,7 @@ class DiscoursePluginRegistry
   define_filtered_register :admin_dashboard_highlight_kpis
   define_filtered_register :admin_dashboard_sections
   define_filtered_register :bookmarkables
+  define_register :notification_visibility_rules, Array
   define_filtered_register :admin_dashboard_report_sources
 
   define_filtered_register :list_suggested_for_providers
@@ -211,7 +213,7 @@ class DiscoursePluginRegistry
     Archetype.register(name, options)
   end
 
-  JS_REGEX = /\.js$|\.js\.erb$|\.js\.es6\z/
+  JS_REGEX = /\.js$|\.js\.erb$/
 
   def self.register_asset(asset, opts = nil, plugin_directory_name = nil)
     if asset =~ JS_REGEX

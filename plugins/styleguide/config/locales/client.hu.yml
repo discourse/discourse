@@ -145,6 +145,11 @@ hu:
           title: "Forgók"
         otp:
           title: "Egyszeri jelszó"
+        pill:
+          neutral: "Holnap"
+          success: "Kézbesítve"
+          locked: "Csak olvasható"
+          category_name: "Stáb"
         empty_state:
           title: "Üres állapot"
         tooltips:

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ParentCategoryRow from "discourse/components/parent-category-row";
@@ -175,7 +174,6 @@ export default class CategoriesOnly extends Component {
     </PluginOutlet>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-categories-only"
       @outletArgs={{lazyHash categories=@categories showTopics=@showTopics}}
     />

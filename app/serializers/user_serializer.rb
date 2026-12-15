@@ -23,16 +23,6 @@ class UserSerializer < UserCardSerializer
       groups: :ignore_allowed_groups_map,
       data: ->(user) { IgnoredUser.exists?(user_id: user.id) },
     },
-    muted_users: {
-      check: ->(guardian, _user) { guardian.can_mute_users? },
-    },
-    private_messages: {
-      check: ->(guardian, _user) { guardian.can_send_private_messages? },
-      groups: :personal_message_enabled_groups_map,
-      data: ->(user) do
-        !user.user_option.allow_private_messages || user.user_option.enable_allowed_pm_users
-      end,
-    },
   }
 
   STAFF_GROUP_IDS = Group::AUTO_GROUPS.values_at(*Group::STAFF_GROUPS)
@@ -49,6 +39,12 @@ class UserSerializer < UserCardSerializer
              :has_title_badges,
              :pending_count,
              :profile_view_count,
+             :available_profile_flag_ids,
+             :pending_profile_flag_id,
+             :pending_profile_report_id,
+             :pending_profile_report_flag_count,
+             :can_report_profile_by_email,
+             :can_submit_profile_dsa_notice,
              :second_factor_enabled,
              :second_factor_backup_enabled,
              :second_factor_remaining_backup_codes,
@@ -242,6 +238,67 @@ class UserSerializer < UserCardSerializer
     SiteSetting.enable_passkeys? && user_is_current_user
   end
 
+  def pending_profile_report
+    return @pending_profile_report if defined?(@pending_profile_report)
+
+    @pending_profile_report =
+      if scope.can_see_review_queue?
+        ReviewableFlaggedProfile
+          .viewable_by(scope.user, preload: false)
+          .pending
+          .find_by(target: object.user_profile)
+      end
+  end
+
+  def available_profile_flag_ids
+    return [] if !scope.can_flag_profile?(object) || pending_profile_flag_id
+
+    scope.allowed_profile_flags.ids
+  end
+
+  def pending_profile_flag_id
+    return @pending_profile_flag_id if defined?(@pending_profile_flag_id)
+
+    @pending_profile_flag_id =
+      if scope.user
+        ReviewableScore
+          .pending
+          .where(
+            reviewable: ReviewableFlaggedProfile.pending.where(target: object.user_profile),
+            user: scope.user,
+          )
+          .pick(:reviewable_score_type)
+      end
+  end
+
+  def include_pending_profile_flag_id?
+    pending_profile_flag_id.present?
+  end
+
+  def pending_profile_report_id
+    pending_profile_report.id
+  end
+
+  def include_pending_profile_report_id?
+    pending_profile_report.present?
+  end
+
+  def pending_profile_report_flag_count
+    pending_profile_report.reviewable_scores.pending.count
+  end
+
+  def include_pending_profile_report_flag_count?
+    pending_profile_report.present?
+  end
+
+  def can_report_profile_by_email
+    scope.can_report_profile_by_email?(object)
+  end
+
+  def can_submit_profile_dsa_notice
+    scope.can_submit_profile_dsa_notice?(object)
+  end
+
   def bio_raw
     object.user_profile.bio_raw
   end
@@ -344,7 +401,7 @@ class UserSerializer < UserCardSerializer
   end
 
   def can_mute_users
-    available_setting?(:muted_users)
+    scope.can_mute_users?
   end
 
   def ignored_usernames
@@ -353,12 +410,6 @@ class UserSerializer < UserCardSerializer
 
   def can_ignore_users
     available_setting?(:ignored_users)
-  end
-
-  def can_send_private_messages
-    return super if !can_edit
-
-    available_setting?(:private_messages)
   end
 
   def allowed_pm_usernames

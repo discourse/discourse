@@ -127,7 +127,16 @@ class UserCreator
   def find_upload
     return if attributes[:upload_id].blank?
 
-    Upload.find_by(id: attributes[:upload_id]) || raise(UploadNotFound)
+    upload = Upload.find_by(id: attributes[:upload_id])
+    if !upload ||
+         (
+           upload.user_id != guardian.user.id &&
+             !UserUpload.exists?(upload_id: upload.id, user_id: guardian.user.id)
+         )
+      raise UploadNotFound
+    end
+
+    upload
   end
 
   def approve(user)

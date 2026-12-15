@@ -22,8 +22,22 @@ export default class ParticipantAudio {
     this.#elements.set(key, elements);
   }
 
-  untrackElement(roomId, userId) {
-    this.#elements.delete(this.#key(roomId, userId));
+  untrackElement(roomId, userId, role = null) {
+    const key = this.#key(roomId, userId);
+    if (!role) {
+      this.#elements.delete(key);
+      return;
+    }
+
+    const elements = this.#elements.get(key);
+    if (!elements) {
+      return;
+    }
+
+    delete elements[role];
+    if (Object.keys(elements).length === 0) {
+      this.#elements.delete(key);
+    }
   }
 
   setVolume(roomId, userId, volume) {

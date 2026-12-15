@@ -230,33 +230,25 @@ class TopicTrackingState
   end
 
   def self.new_filter_sql
-    ActiveRecord::Base.connection.to_sql(
-      TopicQuery
-        .new_filter(Topic, treat_as_new_topic_clause_sql: treat_as_new_topic_clause)
-        .where_clause
-        .ast,
+    where_clause_sql(
+      TopicQuery.new_filter(Topic, treat_as_new_topic_clause_sql: treat_as_new_topic_clause),
     ) + " AND topics.created_at > :min_new_topic_date" + " AND dismissed_topic_users.id IS NULL"
   end
 
   def self.unread_filter_sql(whisperer: false)
-    ActiveRecord::Base.connection.to_sql(
-      TopicQuery.unread_filter(Topic, whisperer: whisperer).where_clause.ast,
-    )
+    where_clause_sql(TopicQuery.unread_filter(Topic, whisperer: whisperer))
   end
 
   def self.treat_as_new_topic_clause
-    ActiveRecord::Base.connection.to_sql(
-      User
-        .where(
-          "GREATEST(CASE
+    where_clause_sql(
+      User.where(
+        "GREATEST(CASE
                   WHEN COALESCE(uo.new_topic_duration_minutes, :default_duration) = :always THEN u.created_at
                   WHEN COALESCE(uo.new_topic_duration_minutes, :default_duration) = :last_visit THEN COALESCE(u.previous_visit_at,u.created_at)
                   ELSE (:now::timestamp - INTERVAL '1 MINUTE' * COALESCE(uo.new_topic_duration_minutes, :default_duration))
                END, u.created_at, :min_date)",
-          treat_as_new_topic_params,
-        )
-        .where_clause
-        .ast,
+        treat_as_new_topic_params,
+      ),
     )
   end
 
@@ -677,4 +669,12 @@ class TopicTrackingState
     MessageBus.publish(channel, message.as_json, user_ids:) if user_ids.present?
   end
   private_class_method :publish_to_topic_audience
+
+  # The SQL is spliced into raw queries, so binds must be inlined rather than
+  # left as placeholders when prepared statements are enabled.
+  def self.where_clause_sql(relation)
+    connection = ActiveRecord::Base.connection
+    connection.unprepared_statement { connection.to_sql(relation.where_clause.ast) }
+  end
+  private_class_method :where_clause_sql
 end

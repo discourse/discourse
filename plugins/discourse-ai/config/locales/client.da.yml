@@ -213,6 +213,39 @@ da:
           deleted_stage: "Slettet"
           save: "Gem"
       ai_agent:
+        external:
+          replies: "Svar:"
+          access: "Adgang"
+          title_model: "Model"
+          status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktiveret"
+            active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "Moderation"
+          appearance: "Udseende"
+          users: "Brugere"
+        tool_summary:
+          more: "+%{count} mere"
+          fewer: "Vis færre"
+        tools_modal:
+          description: "Beskrivelse"
+          group: "Gruppe"
+          selected: "valgt (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valgte"
+          mcp_server_assigned: "Tildelt"
+          mcp_server_unassigned: "Ikke tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -221,8 +254,6 @@ da:
         user: Bruger
         save: "Gem"
         enabled: "Aktiveret?"
-        mcp_tools_modal:
-          clear_all: "Ryd alle"
         allowed_groups: "Tilladte grupper"
         duplicate: "Dupliker"
         delete: "Slet"
@@ -248,6 +279,8 @@ da:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Statistik"
+        select_credential: "vælg"
+        done: "Færdig"
         save: "Gem"
         remove_parameter: "Fjern"
         parameter_required: "Obligatoriske"
@@ -289,6 +322,16 @@ da:
           primary: "Primær"
           relevance: "Relevans"
         primary_badge: "Primær"
+        promote_to_tag:
+          tag_name: "Mærke navn"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -412,7 +455,7 @@ da:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Opsummer"
+          panel_title: "Statistik"
       ai_search:
         related_replies:
           one: "%{count} svar"

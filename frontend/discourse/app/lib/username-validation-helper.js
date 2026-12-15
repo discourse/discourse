@@ -1,7 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { isEmpty } from "@ember/utils";
 import discourseDebounce from "discourse/lib/debounce";
-import { isRailsTesting } from "discourse/lib/environment";
 import User from "discourse/models/user";
 import { i18n } from "discourse-i18n";
 
@@ -61,11 +60,7 @@ export default class UsernameValidationHelper {
     const result = this.basicUsernameValidation(accountUsername);
 
     if (result.shouldCheck) {
-      discourseDebounce(
-        this,
-        this.checkUsernameAvailability,
-        isRailsTesting() ? 10 : 500
-      );
+      discourseDebounce(this, this.checkUsernameAvailability, 500);
     }
 
     return result;

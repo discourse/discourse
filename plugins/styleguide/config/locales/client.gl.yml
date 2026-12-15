@@ -107,6 +107,9 @@ gl:
           title: "Iconas de cabeceira"
         spinners:
           title: "Indicador de carga"
+        pill:
+          neutral: "Mañá"
+          category_name: "Equipo"
         tooltips:
           description: "Descrición"
           header: "Cabeceira"

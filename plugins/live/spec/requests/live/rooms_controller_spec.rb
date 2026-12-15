@@ -79,6 +79,28 @@ RSpec.describe Live::RoomsController do
       Live::ParticipantTracker.clear(room.id)
     end
 
+    it "lists a member whose presence lapsed but whose session is resumable as reconnecting" do
+      sign_in(user)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms.json"
+
+      listed_room = response.parsed_body["rooms"].find { |candidate| candidate["id"] == room.id }
+      expect(listed_room["active_participants"]).to contain_exactly(
+        include("id" => other_participant.id, "reconnecting" => true),
+      )
+    ensure
+      Live::ParticipantTracker.clear(room.id)
+    end
+
     it "does not add membership queries as the directory grows" do
       sign_in(user)
       get "/live/rooms.json"
@@ -214,6 +236,29 @@ RSpec.describe Live::RoomsController do
       get "/live/rooms/#{private_room.id}.json"
 
       expect(response.status).to eq(403)
+    end
+
+    it "marks a member whose presence lapsed but whose session is resumable as reconnecting" do
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+      sign_in(user)
+
+      get "/live/rooms/#{room.id}.json"
+
+      expect(response.status).to eq(200)
+      participants = response.parsed_body["room"]["active_participants"]
+      expect(participants.map { |p| p["id"] }).to contain_exactly(user.id, other_participant.id)
+      expect(participants.find { |p| p["id"] == other_participant.id }).to include(
+        "reconnecting" => true,
+      )
     end
   end
 
@@ -579,6 +624,31 @@ RSpec.describe Live::RoomsController do
         user.reload
         expect(user.user_status).to be_nil
       end
+
+      it "hides the public room name when live_allowed_groups excludes anonymous users on a public site" do
+        SiteSetting.login_required = false
+        SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        sign_in(user)
+
+        post "/live/rooms/#{room.id}/join.json"
+
+        user.reload
+        expect(user.user_status.emoji).to eq("studio_microphone")
+        expect(user.user_status.description).to eq("In a live room")
+        expect(user.user_status.description).not_to include(room.name)
+      end
+    end
+
+    it "returns the signal channel position to resume from" do
+      sign_in(user)
+      MessageBus.publish(Live.room_signal_channel(room.id), { type: "signal" })
+
+      post "/live/rooms/#{room.id}/join.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["signal_message_bus_last_id"]).to eq(
+        MessageBus.last_id(Live.room_signal_channel(room.id)),
+      )
     end
   end
 
@@ -700,8 +770,9 @@ RSpec.describe Live::RoomsController do
       expect(Live::ParticipantTracker.participant_session?(room.id, user.id)).to eq(false)
     end
 
-    it "flags lapsed members with a resumable session so peers keep their media" do
+    it "keeps lapsed members with a resumable session on the roster so peers keep their media" do
       sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
       session_id = establish_presence!(room, user)
       establish_presence!(room, other_participant)
       Live::ParticipantTracker.update_metadata(
@@ -719,7 +790,15 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(204)
       participants_message = published.find { |data| data[:type] == "participants" }
-      expect(participants_message[:participants].map { |p| p[:id] }).to contain_exactly(user.id)
+      expect(participants_message[:participants].map { |p| p[:id] }).to contain_exactly(
+        user.id,
+        other_participant.id,
+      )
+      reconnecting = participants_message[:participants].find { |p| p[:id] == other_participant.id }
+      expect(reconnecting[:reconnecting]).to eq(true)
+      expect(participants_message[:participants].find { |p| p[:id] == user.id }).not_to have_key(
+        :reconnecting,
+      )
       expect(participants_message[:resuming_ids]).to contain_exactly(other_participant.id)
     end
 
@@ -1410,6 +1489,30 @@ RSpec.describe Live::RoomsController do
       expect(response.status).to eq(200)
       expect(private_room.reload.max_quality_profile).to be_nil
     end
+
+    it "downgrades remaining members' live and AFK statuses when a public room becomes private" do
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+      room.update!(creator: room_owner)
+      room.room_memberships.create!(user: user)
+      room.room_memberships.create!(user: other_participant)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      Live::UserStatusManager.set_live_status(other_participant, room)
+      Live::UserStatusManager.set_afk_status(other_participant, room)
+      sign_in(room_owner)
+
+      put "/live/rooms/#{room.id}.json", params: { room: { public: false } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+      expect(other_participant.reload.user_status.emoji).to eq("zzz")
+      expect(other_participant.user_status.description).to eq("AFK in a live room")
+      expect(other_participant.user_status.description).not_to include(room.name)
+    end
   end
 
   describe "#destroy" do
@@ -1497,6 +1600,72 @@ RSpec.describe Live::RoomsController do
 
       entry = response.parsed_body["participants"].find { |p| p["id"] == private_room_member.id }
       expect(entry).to include("can_publish_video" => true, "can_screen_share" => false)
+    end
+
+    it "lists a member whose presence lapsed but whose session is resumable as reconnecting" do
+      sign_in(user)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant" },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      expect(response.status).to eq(200)
+      participants = response.parsed_body["participants"]
+      expect(participants.map { |p| p["id"] }).to contain_exactly(user.id, other_participant.id)
+      expect(participants.find { |p| p["id"] == other_participant.id }).to include(
+        "reconnecting" => true,
+      )
+      expect(participants.find { |p| p["id"] == user.id }).not_to have_key("reconnecting")
+    end
+
+    it "lists a reconnecting stage member with their current role, not the one stored before they lapsed" do
+      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "speaker", is_muted: false },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      entry = response.parsed_body["participants"].find { |p| p["id"] == other_participant.id }
+      expect(entry).to include("reconnecting" => true, "role" => "participant", "is_muted" => true)
+    end
+
+    it "drops the raised hand of a reconnecting stage member approved while away" do
+      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant", hand_raised_at: 123.0 },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+      Live::StageRoles.grant_session_speaker!(room, other_participant)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      entry = response.parsed_body["participants"].find { |p| p["id"] == other_participant.id }
+      expect(entry).to include("reconnecting" => true, "role" => "speaker")
+      expect(entry).not_to have_key("hand_raised_at")
     end
   end
 
@@ -1589,7 +1758,7 @@ RSpec.describe Live::RoomsController do
       }
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post "/live/rooms/#{room.id}/signal.json",
                params: {
                  payload: {
@@ -1619,7 +1788,7 @@ RSpec.describe Live::RoomsController do
 
     it "accepts batched events payloads" do
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post "/live/rooms/#{room.id}/signal.json",
                params: {
                  payload: {
@@ -1655,7 +1824,7 @@ RSpec.describe Live::RoomsController do
 
     it "relays multi-recipient batched messages" do
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post "/live/rooms/#{room.id}/signal.json",
                params: {
                  payload: {
@@ -1694,6 +1863,37 @@ RSpec.describe Live::RoomsController do
     end
   end
 
+  describe "#signal backlog" do
+    before do
+      sign_in(user)
+      @participant_session_id = establish_presence!(room, user)
+      establish_presence!(room, staff)
+    end
+
+    it "publishes signals on a dedicated channel with a short-lived backlog" do
+      publishes = []
+      allow(MessageBus).to receive(:publish).and_wrap_original do |original, channel, data, opts|
+        publishes << { channel: channel, max_backlog_age: opts&.dig(:max_backlog_age) }
+        original.call(channel, data, opts)
+      end
+
+      post "/live/rooms/#{room.id}/signal.json",
+           params: {
+             payload: {
+               recipient_id: staff.id,
+               events: [{ type: "offer", sdp: "v=0" }],
+             },
+             participant_session_id: @participant_session_id,
+           },
+           as: :json
+
+      expect(response.status).to eq(204)
+      expect(publishes).to contain_exactly(
+        { channel: Live.room_signal_channel(room.id), max_backlog_age: Live::SIGNAL_BACKLOG_AGE },
+      )
+    end
+  end
+
   describe "#signal validation" do
     before do
       sign_in(user)
@@ -1703,7 +1903,7 @@ RSpec.describe Live::RoomsController do
     end
 
     def post_signal_payload(payload)
-      MessageBus.track_publish(Live.room_channel(room.id)) do
+      MessageBus.track_publish(Live.room_signal_channel(room.id)) do
         post "/live/rooms/#{room.id}/signal.json",
              params: {
                payload: payload,
@@ -1869,6 +2069,47 @@ RSpec.describe Live::RoomsController do
     end
   end
 
+  describe "#signal stored size" do
+    before do
+      sign_in(user)
+      @participant_session_id = establish_presence!(room, user)
+      establish_presence!(room, staff)
+    end
+
+    def post_offers(sdps)
+      MessageBus.track_publish(Live.room_signal_channel(room.id)) do
+        post "/live/rooms/#{room.id}/signal.json",
+             params: {
+               payload: {
+                 recipient_id: staff.id,
+                 events: sdps.map { |sdp| { type: "offer", sdp: sdp } },
+               },
+               participant_session_id: @participant_session_id,
+             },
+             as: :json
+      end
+    end
+
+    it "counts an sdp by its JSON-encoded size" do
+      # Each control character takes six bytes once escaped.
+      sdp = "\u0001" * (Live::SignalValidator::MAX_SDP_BYTES / 4)
+
+      messages = post_offers([sdp])
+
+      expect(response.status).to eq(400)
+      expect(messages).to be_empty
+    end
+
+    it "rejects a recipient batch larger than one stored envelope may be" do
+      sdp = "a" * (Live::SignalValidator::MAX_SDP_BYTES - 100)
+
+      messages = post_offers([sdp] * 3)
+
+      expect(response.status).to eq(400)
+      expect(messages).to be_empty
+    end
+  end
+
   describe "#signal rate limits" do
     before do
       RateLimiter.enable
@@ -1896,7 +2137,7 @@ RSpec.describe Live::RoomsController do
     end
 
     def post_burst(recipient_ids, events_per_recipient)
-      MessageBus.track_publish(Live.room_channel(room.id)) do
+      MessageBus.track_publish(Live.room_signal_channel(room.id)) do
         post "/live/rooms/#{room.id}/signal.json",
              params: {
                payload: {
@@ -1926,6 +2167,30 @@ RSpec.describe Live::RoomsController do
       expect(response.status).to eq(204)
     end
 
+    it "accepts a full mesh room join burst from a client with many addresses" do
+      recipient_ids = recipient_sessions!(49)
+      # A browser offer runs to a few hundred CRLF-terminated lines.
+      sdp = 200.times.map { |line| "a=attribute-#{line}:#{"x" * 20}\r\n" }.join
+      candidates =
+        19.times.map do |seq|
+          {
+            type: "candidate",
+            candidate: {
+              candidate:
+                "candidate:#{seq} 1 udp 2122260223 2001:db8::#{seq} 50000 typ host generation 0 ufrag abcd network-id #{seq}",
+              sdpMid: "0",
+              sdpMLineIndex: 0,
+              usernameFragment: "abcd",
+            },
+          }
+        end
+
+      messages = post_burst(recipient_ids, [{ type: "offer", sdp: sdp }] + candidates)
+
+      expect(response.status).to eq(204)
+      expect(messages.size).to eq(49)
+    end
+
     it "rejects sustained signaling before any MessageBus work happens" do
       recipient_ids = recipient_sessions!(49)
       max_events =
@@ -1940,6 +2205,21 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(429)
       expect(messages).to be_empty
+    end
+
+    it "limits the bytes one user can signal per minute" do
+      stub_const(Live::RoomsController, :SIGNAL_BYTES_PER_USER_PER_MINUTE, 10_000) do
+        recipient_ids = recipient_sessions!(1)
+        offer = [{ type: "offer", sdp: "a" * 6_000 }]
+
+        post_burst(recipient_ids, offer)
+        expect(response.status).to eq(204)
+
+        messages = post_burst(recipient_ids, offer)
+
+        expect(response.status).to eq(429)
+        expect(messages).to be_empty
+      end
     end
 
     it "limits a room's aggregate signaling across users" do
@@ -1960,7 +2240,7 @@ RSpec.describe Live::RoomsController do
 
         sign_in(staff)
         messages =
-          MessageBus.track_publish(Live.room_channel(room.id)) do
+          MessageBus.track_publish(Live.room_signal_channel(room.id)) do
             post "/live/rooms/#{room.id}/signal.json",
                  params: {
                    payload: {
@@ -2028,7 +2308,7 @@ RSpec.describe Live::RoomsController do
       session_id = response.parsed_body["participant_session_id"]
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post_signal(room, session_id, recipient: other_participant)
         end
 
@@ -2042,7 +2322,7 @@ RSpec.describe Live::RoomsController do
       establish_presence!(room, other_participant)
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post_signal(room, nil, recipient: other_participant)
         end
 
@@ -2061,7 +2341,7 @@ RSpec.describe Live::RoomsController do
       post "/live/rooms/#{room.id}/join.json"
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post_signal(room, stale_session_id, recipient: other_participant)
         end
 
@@ -2080,7 +2360,7 @@ RSpec.describe Live::RoomsController do
 
       sign_in(user)
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post_signal(room, session_id, recipient: other_participant)
         end
 
@@ -2094,7 +2374,7 @@ RSpec.describe Live::RoomsController do
       establish_presence!(room, staff)
 
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post "/live/rooms/#{room.id}/signal.json",
                params: {
                  payload: {
@@ -2125,7 +2405,7 @@ RSpec.describe Live::RoomsController do
 
       sign_in(other_participant)
       messages =
-        MessageBus.track_publish(Live.room_channel(room.id)) do
+        MessageBus.track_publish(Live.room_signal_channel(room.id)) do
           post_signal(room, session_id, recipient: user)
         end
 

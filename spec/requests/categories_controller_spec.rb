@@ -794,7 +794,7 @@ RSpec.describe CategoriesController do
           expect(category.category_groups.map { |g| [g.group_id, g.permission_type] }.sort).to eq(
             [[Group[:everyone].id, readonly], [Group[:staff].id, create_post]],
           )
-          expect(UserHistory.count).to eq(2) # 1 + 1 (bootstrap first admin)
+          expect(UserHistory.count).to eq(3) # 1 + 1 (bootstrap first admin) + 1 (onboarding step)
         end
 
         it "creates a category with posting review mode" do
@@ -853,7 +853,7 @@ RSpec.describe CategoriesController do
                   "icon" => "memo",
                   "id" => "discussion",
                   "name" => I18n.t("category_types.discussion.name"),
-                  "svg_icon" => "comment",
+                  "svg_icon" => "paragraph",
                   "title" => "discussion",
                   "visible" => true,
                 },
@@ -909,6 +909,23 @@ RSpec.describe CategoriesController do
           end
         end
       end
+    end
+  end
+
+  describe "#types" do
+    it "returns only visible name conflicts and their parents when categories load on demand" do
+      SiteSetting.moderators_manage_categories = true
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      hidden = Fabricate(:category, name: "Discussion")
+      hidden.set_permissions(admins: :full)
+      hidden.save!
+      Fabricate(:category, parent_category: category, name: "discussion")
+      sign_in(Fabricate(:moderator))
+
+      get "/categories/types.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["name_conflicts"]).to eq("discussion" => [category.id])
     end
   end
 
@@ -2441,6 +2458,55 @@ RSpec.describe CategoriesController do
         expect(response.parsed_body["categories"].map { |c| c["name"] }).to include("Editions")
       end
 
+      it "matches an underscore literally" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a_b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a percent sign literally" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100%" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth percent sign literally after normalizing it" do
+        Fabricate(:category, name: "100% cotton")
+        Fabricate(:category, name: "100 cotton")
+
+        post "/categories/search.json", params: { term: "100％" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly(
+          "100% cotton",
+        )
+      end
+
+      it "matches a fullwidth underscore literally after normalizing it" do
+        Fabricate(:category, name: "a_b")
+        Fabricate(:category, name: "axb")
+
+        post "/categories/search.json", params: { term: "a＿b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a_b")
+      end
+
+      it "matches a backslash literally" do
+        Fabricate(:category, name: "a\\b")
+        Fabricate(:category, name: "ab")
+
+        post "/categories/search.json", params: { term: "a\\b" }
+
+        expect(response.parsed_body["categories"].map { |c| c["name"] }).to contain_exactly("a\\b")
+      end
+
       it "limits the number of term words used in SQL filters" do
         long_term = 50.times.map { |index| "word#{index}" }.join(" ")
 
@@ -2551,6 +2617,18 @@ RSpec.describe CategoriesController do
           "Notfoo",
         )
       end
+    end
+
+    it "rejects more category ids than the limit, counting nested ids" do
+      stub_const(CategoriesController, "MAX_CATEGORY_SEARCH_IDS", 2) do
+        post "/categories/search.json",
+             params: {
+               reject_category_ids: [[category.id, category2.id, subcategory.id]],
+             },
+             as: :json
+      end
+
+      expect(response.status).to eq(400)
     end
 
     context "with include_subcategories" do

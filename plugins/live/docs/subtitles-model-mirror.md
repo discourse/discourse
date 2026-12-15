@@ -2,30 +2,34 @@
 
 By default, live subtitles download their speech-to-text model on first use
 from Discourse's HuggingFace repository,
-[Discourse/Discourse-STT](https://huggingface.co/Discourse/Discourse-STT).
-The plugin pins that repository to a specific commit.
+[Discourse/Discourse-STT](https://huggingface.co/Discourse/Discourse-STT). The
+plugin pins it to a specific commit.
 
 Some sites can't let browsers reach `huggingface.co`, or prefer not to:
 airgapped deployments, enterprise networks, or anyone who wants to control
 the bytes. They can serve the models themselves and point the
 `live_stt_model_base_url` site setting at their own mirror.
 
-Only the **model weights** are affected. The runtime bundles (worker, VAD,
-onnxruntime) are always served from the plugin's own `public/` directory and
-need no extra hosting.
+Only the **model weights** are affected. The runtime bundles (worker, Cohere
+tokenizer, VAD, onnxruntime) are always served from the plugin's own `public/`
+directory and need no extra hosting.
 
 ## What to mirror
 
-The repository has one folder per model. Each user picks a model in their
-voice settings, so mirror every folder. **Keep the folder names and file
-names exactly as they are.**
+A mirror has one folder per model. Each user picks a model in their voice
+settings, so mirror every folder. **Keep the folder names and file names
+exactly as they are.**
 
-| Folder | Model | Size |
-| --- | --- | --- |
-| `ultra-q4/` | Parakeet Ultra, 4-bit encoder (default, "Best quality") | ~410 MB |
-| `redux-w2a8/` | Parakeet Redux, 2-bit encoder ("Smaller") | ~210 MB |
+| Folder | Model | Download per browser | Languages | License |
+| --- | --- | --- | --- | --- |
+| `cohere-transcribe-2-nano-q4/` | Cohere Transcribe 2 Nano (450M), 4-bit (default) | ~272–296 MB | 14 global | Apache-2.0 |
+| `cohere-transcribe-2-q4/` | Cohere Transcribe 2 (2B), 4-bit | ~1.25–1.38 GB | 14 global | Apache-2.0 |
+| `ultra-q4/` | Parakeet Ultra, 4-bit encoder | ~410 MB | 25 European | CC-BY-4.0 |
+| `redux-w2a8/` | Parakeet Redux, 2-bit encoder | ~210 MB | 25 European | CC-BY-4.0 |
 
-Every folder holds the same three files:
+### Parakeet folders (`ultra-q4/`, `redux-w2a8/`)
+
+Every Parakeet folder holds the same three files:
 
 | File | Purpose |
 | --- | --- |
@@ -33,22 +37,40 @@ Every folder holds the same three files:
 | `decoder_joint-model.int8.onnx` | int8 decoder/joint (runs on WASM) |
 | `vocab.txt` | tokenizer vocabulary |
 
-To download them, using the commit the plugin pins (see `DEFAULT_MODEL_ROOT`
-in `assets/javascripts/discourse/lib/live/stt-models.js`):
+### Cohere folders (`cohere-transcribe-2-nano-q4/`, `cohere-transcribe-2-q4/`)
+
+Every Cohere folder holds the WebGPU encoder pair (fp16 when `shader-f16` is
+available, fp32 otherwise) and the native WGSL WebGPU decoder weights.
+Word-alignment files (`align.onnx*`) and the ORT decoder (`decoder.onnx*`) are
+not used.
+
+| File | Purpose |
+| --- | --- |
+| `encoder-fp16.onnx` + `encoder-fp16.onnx.data` | 4-bit encoder with fp16 activations (WebGPU with `shader-f16`) |
+| `encoder.onnx` + `encoder.onnx.data` | 4-bit encoder with fp32 activations (WebGPU without `shader-f16`) |
+| `decoder.bin` + `decoder.json` | 4-bit weights for the native WGSL WebGPU decoder |
+
+To download all four folders at the commit pinned in
+`assets/javascripts/discourse/lib/live/stt-models.js`:
 
 ```bash
-REV=0862913c8a5c08254d1082747c6443a06e062988
-for model in ultra-q4 redux-w2a8; do
-  mkdir -p "discourse-stt/$model"
-  for f in encoder-model.onnx decoder_joint-model.int8.onnx vocab.txt; do
-    curl -L -o "discourse-stt/$model/$f" \
-      "https://huggingface.co/Discourse/Discourse-STT/resolve/$REV/$model/$f"
-  done
-done
-```
+REV=adea09a3f301fb6f057b3911541789a700d3a25f
+BASE="https://huggingface.co/Discourse/Discourse-STT/resolve/$REV"
+PARAKEET_FILES="encoder-model.onnx decoder_joint-model.int8.onnx vocab.txt"
+COHERE_FILES="encoder-fp16.onnx encoder-fp16.onnx.data encoder.onnx encoder.onnx.data decoder.bin decoder.json"
 
-The models are CC-BY-4.0. The repository's README lists the attribution and
-the source of every file.
+download() {
+  mkdir -p "discourse-stt/$1"
+  for f in $2; do
+    curl -fL -o "discourse-stt/$1/$f" "$BASE/$1/$f"
+  done
+}
+
+download cohere-transcribe-2-nano-q4 "$COHERE_FILES"
+download cohere-transcribe-2-q4 "$COHERE_FILES"
+download ultra-q4 "$PARAKEET_FILES"
+download redux-w2a8 "$PARAKEET_FILES"
+```
 
 The plugin requests `<base_url>/<folder>/<file>` and nothing else.
 
@@ -96,22 +118,22 @@ URL, frees the previous copy.
 
 ## Verifying a mirror
 
-The end-to-end smoke harness lives in the discourse_voice_assets gem
+The end-to-end smoke harness lives in the `discourse_voice_assets` gem
 repository, alongside the shipped worker bundle. It can run against a local
-copy of any one model folder:
+copy of any model folder:
 
 ```bash
 flite -t "the quick brown fox jumps over the lazy dog" /tmp/fix.wav
+
+# Parakeet model:
 STT_MODEL_DIR=/path/to/discourse-stt/ultra-q4 \
   node scripts/smoke-stt-worker.mjs /tmp/fix.wav
-```
 
-Or point it at the mirror itself:
-
-```bash
-STT_MODEL_BASE_URL=https://cdn.example.com/models/discourse-stt/ultra-q4 \
+# Cohere model:
+STT_ENGINE=cohere STT_MODEL_DIR=/path/to/discourse-stt/cohere-transcribe-2-nano-q4 \
   node scripts/smoke-stt-worker.mjs /tmp/fix.wav
 ```
 
+Or point it at the mirror itself with `STT_MODEL_BASE_URL=https://...`.
 The harness loads the shipped worker in Chromium (WebGPU required) and fails
 unless the fixture transcribes.
