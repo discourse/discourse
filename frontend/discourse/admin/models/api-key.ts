@@ -137,8 +137,8 @@ export default class ApiKey extends RestModel {
   revoke() {
     return ajax(`${this.basePath}/revoke`, {
       type: "POST",
-    }).then((result: { api_key: ApiKeyCreateAttrs }) =>
-      this.setProperties(result.api_key)
+    }).then((result: { api_key: Pick<ApiKeyFields, "revoked_at"> }) =>
+      this.set("revoked_at", result.api_key.revoked_at)
     );
   }
 
@@ -149,8 +149,8 @@ export default class ApiKey extends RestModel {
     return ajax(`${this.basePath}/undo-revoke`, {
       type: "POST",
       data: { return_to: returnTo, filters },
-    }).then((result: { api_key: ApiKeyCreateAttrs }) =>
-      this.setProperties(result.api_key)
+    }).then((result: { api_key: Pick<ApiKeyFields, "revoked_at"> }) =>
+      this.set("revoked_at", result.api_key.revoked_at)
     );
   }
 

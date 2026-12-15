@@ -1,4 +1,11 @@
-import { click, fillIn, render, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  findAll,
+  render,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ApiKeysShow from "discourse/admin/components/admin-config-areas/api-keys-show";
@@ -171,6 +178,61 @@ module(
 
       assert.dom(EDIT).exists("the editor closes once the save completes");
     });
+
+    for (const restoring of [false, true]) {
+      test(`a late ${restoring ? "restore" : "revoke"} response preserves the saved IP policy`, async function (assert) {
+        const revokedAt = "2026-12-02T00:00:00Z";
+        const label = restoring ? "admin.api.undo_revoke" : "admin.api.revoke";
+        const nextLabel = restoring
+          ? "admin.api.revoke"
+          : "admin.api.undo_revoke";
+        const controls = ".api-key-show .controls";
+        await this.renderKey({ revoked_at: restoring ? revokedAt : null });
+        let pending;
+        pretender.post(
+          `/admin/api/keys/34/${restoring ? "undo-revoke" : "revoke"}`,
+          (request) => {
+            pending = request;
+            return response({
+              api_key: {
+                ...this.key,
+                revoked_at: restoring ? null : revokedAt,
+              },
+            });
+          },
+          true
+        );
+
+        await click(EDIT);
+        await formKit().field("ipMode").select("only");
+        await fillIn(ADDRESS, "192.0.2.41");
+        const button = findAll(`${controls} button`).find(
+          (element) => element.textContent.trim() === i18n(label)
+        );
+        const changingRevocation = click(button);
+        await waitUntil(() => pending);
+        try {
+          find(SAVE).click();
+          await waitUntil(() => !find(SAVE));
+        } finally {
+          pretender.resolve(pending);
+          await changingRevocation;
+        }
+
+        assert.true(
+          findAll(`${controls} button`).some(
+            (element) => element.textContent.trim() === i18n(nextLabel)
+          ),
+          "updates revocation state"
+        );
+        assert
+          .dom(`${ROW} .api-key-ip-summary`)
+          .hasText(
+            "192.0.2.41",
+            "the older response doesn't replace the saved policy"
+          );
+      });
+    }
 
     test("previews and confirms a reset to a restricted default", async function (assert) {
       await this.renderKey({

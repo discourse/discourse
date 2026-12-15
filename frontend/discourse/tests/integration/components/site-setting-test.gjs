@@ -1811,6 +1811,41 @@ module(
       });
     }
 
+    test("banner discard is disabled during a row save and re-enabled on cancellation", async function (assert) {
+      let pending;
+      pretender.get(
+        "/admin/api/keys.json",
+        (request) => {
+          pending = request;
+          return response({ total_keys_using_default: 2 });
+        },
+        true
+      );
+      this.alert.callsFake(({ didCancel }) => didCancel());
+      const discard = ".d-floating-control-bar .btn-default";
+
+      await click(".ip-address-list__remove");
+      const saving = click(".setting-controls__ok");
+      await waitUntil(() => pending);
+      try {
+        assert
+          .dom(discard)
+          .isDisabled("cannot discard while the row is saving");
+      } finally {
+        pretender.resolve(pending);
+        await saving;
+      }
+
+      assert.deepEqual(this.body, {}, "cancellation sends no update");
+      assert
+        .dom(discard)
+        .isNotDisabled("can discard the draft after cancellation");
+      await click(discard);
+      assert
+        .dom(".ip-address-list__item")
+        .exists({ count: 2 }, "restores both saved entries");
+    });
+
     test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {
       await fillIn(".ip-address-list__input", "bogus");
       await click(".d-floating-control-bar .btn-primary");

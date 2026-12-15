@@ -29,6 +29,10 @@ export default class SiteSettingChangeTracker extends Service {
     return this.count > 0;
   }
 
+  get isSaving() {
+    return [...this.dirtySiteSettings].some((setting) => setting.isSaving);
+  }
+
   get saveLabel() {
     const count = this.hasUnsavedChanges ? "other" : "one";
 
@@ -69,7 +73,7 @@ export default class SiteSettingChangeTracker extends Service {
     const settings = [...this.dirtySiteSettings];
     if (
       settings.length === 0 ||
-      settings.some((setting) => setting.isSaving) ||
+      this.isSaving ||
       !this.validateSettings(settings)
     ) {
       return;
@@ -128,6 +132,10 @@ export default class SiteSettingChangeTracker extends Service {
   }
 
   discard() {
+    if (this.isSaving) {
+      return;
+    }
+
     this.dirtySiteSettings.forEach((setting) => {
       setting.rollback();
       setting.validationMessage = null;
