@@ -398,6 +398,30 @@ RSpec.describe DiscoursePoll::Poll do
     end
   end
 
+  describe ".create!" do
+    fab!(:post)
+
+    let(:options) { [{ "id" => "a", "html" => "1" }, { "id" => "b", "html" => "2" }] }
+
+    it "stores a bar chart for a ranked choice poll that asks for a pie chart" do
+      described_class.create!(
+        post.id,
+        { "type" => "ranked_choice", "charttype" => "pie", "options" => options },
+      )
+
+      expect(post.polls.first.chart_type).to eq("bar")
+    end
+
+    it "keeps the pie chart of a regular poll" do
+      described_class.create!(
+        post.id,
+        { "type" => "regular", "charttype" => "pie", "options" => options },
+      )
+
+      expect(post.polls.first.chart_type).to eq("pie")
+    end
+  end
+
   describe ".extract" do
     it "skips the polls inside quote" do
       raw = <<~RAW
