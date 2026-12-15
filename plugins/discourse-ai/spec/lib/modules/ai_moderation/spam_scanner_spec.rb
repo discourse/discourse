@@ -720,4 +720,98 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     expect(context).to include("Last Location: London (ISP2)")
     expect(context).to include(user.email)
   end
+
+  describe "the :ai_spam_scanner_target_content_msg modifier" do
+    fab!(:post_with_upload) do
+      post = Fabricate(:post_with_uploaded_image, user: user, topic: topic)
+      # the core fabricator is not linking, so we need it linked to get uploads scanned
+      post.link_post_uploads
+      post
+    end
+
+    def register_modifier(plugin, modifier)
+      DiscoursePluginRegistry.register_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    def unregister_modifier(plugin, modifier)
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    it "sends the modified content to the LLM and logs it" do
+      plugin = Plugin::Instance.new
+      received_posts = []
+      modifier = ->(msg, post) do
+        received_posts << post
+        # the String content shape is exercised here too: msg.merge would fail otherwise
+        msg.merge(content: msg[:content].sub("cheapest flights", "[redacted]"))
+      end
+      register_modifier(plugin, modifier)
+
+      begin
+        post.update!(raw: "check out the cheapest flights now")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post)
+          expect(prompts.first.messages.last[:content]).to include("[redacted]")
+          expect(prompts.first.messages.last[:content]).not_to include("cheapest flights")
+        end
+
+        expect(received_posts).to eq([post])
+        payload = AiSpamLog.find_by!(post:).payload
+        expect(payload).to include("[redacted]")
+        expect(payload).not_to include("cheapest flights")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
+
+    it "lets a plugin drop uploads from the payload" do
+      plugin = Plugin::Instance.new
+      incoming = nil
+      modifier =
+        lambda do |msg, _post|
+          incoming = msg[:content]
+          msg.merge(content: Array(msg[:content]).first)
+        end
+      register_modifier(plugin, modifier)
+
+      begin
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post_with_upload)
+          expect(prompts.first.messages.last[:content]).to be_a(String)
+        end
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+
+      # the seam runs after the upload parts are appended, so a plugin can see and drop them
+      expect(incoming).to be_an(Array)
+      expect(incoming.first).to be_a(String)
+    end
+
+    it "applies the modifier to what test_post reports as the sent message" do
+      plugin = Plugin::Instance.new
+      modifier = ->(msg, _post) { msg.merge(content: "[redacted]") }
+      register_modifier(plugin, modifier)
+
+      begin
+        sent_message = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+          sent_message = described_class.test_post(post)[:sent_message]
+        end
+
+        expect(sent_message).to eq("[redacted]")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
+  end
 end
