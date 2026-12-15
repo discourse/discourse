@@ -1,5 +1,5 @@
+import { rewriteBBCodeTag } from "./bbcode-rewriter.js";
 import { cook as cookIt } from "./engine.js";
-import { updateBBCodeTag } from "./features/bbcode-block.js";
 import DEFAULT_FEATURES from "./features/index.js";
 import buildOptions from "./options.js";
 import setup from "./setup.js";
@@ -105,7 +105,7 @@ export default class DiscourseMarkdownIt {
 
     return (
       raw.slice(0, start) +
-      updateBBCodeTag(token.markup, attributes) +
+      rewriteBBCodeTag(token.markup, tagName, 0, token.markup, attributes) +
       raw.slice(start + token.markup.length)
     );
   }

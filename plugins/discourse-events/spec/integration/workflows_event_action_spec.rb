@@ -104,6 +104,67 @@ RSpec.describe DiscourseWorkflows::Nodes::Event::V1 do
     )
   end
 
+  it "opens an event with a capitalized closed attribute" do
+    post = create_event_post(attributes: ' Closed="true"')
+
+    expect(post.event).to be_closed
+
+    event_id = post.event.id
+    expected_raw = post.raw.sub(' Closed="true"', "")
+
+    execute_event_action(post, "open")
+
+    post.reload
+    post.association(:event).reload
+
+    expect(post.event).to be_present
+    expect(post.event.id).to eq(event_id)
+    expect(post.event).not_to be_closed
+    expect(post.raw).to eq(expected_raw)
+  end
+
+  it "preserves an event when closed and start attributes are adjacent" do
+    post =
+      PostCreator.create!(
+        admin,
+        title: "Workflow event adjacent attributes",
+        raw:
+          "[event closed=\"true\"start=\"2030-04-24 14:15\" " \
+            "end=\"2030-04-24 15:15\" timezone=\"UTC\" status=\"public\"]\n" \
+            "Event description\n" \
+            "[/event]",
+      )
+
+    post.reload
+    post.association(:event).reload
+
+    expect(post.event).to be_closed
+
+    expect(post.event.status).to eq(DiscourseEvents::Events::Event.statuses[:public])
+
+    event_id = post.event.id
+    invitee =
+      Fabricate(
+        :post_event_invitee,
+        event: post.event,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+      )
+    invitee_status = invitee.status
+
+    execute_event_action(post, "open")
+
+    post.reload
+    post.association(:event).reload
+
+    expect(post.event).to be_present
+    expect(post.event.id).to eq(event_id)
+    expect(post.event).not_to be_closed
+    expect(post.raw).to start_with('[event start="2030-04-24 14:15"')
+    expect(post.event.status).to eq(DiscourseEvents::Events::Event.statuses[:public])
+    expect(invitee.reload.event).to eq(post.event)
+    expect(invitee.status).to eq(invitee_status)
+  end
+
   it "closes an event when its post contains a hashtag" do
     post = create_event_post(description: "Discuss in #general")
 
@@ -174,6 +235,37 @@ RSpec.describe DiscourseWorkflows::Nodes::Event::V1 do
 
     expect(post.reload.raw).to start_with(example)
     expect(post.event).to be_closed
+  end
+
+  it "preserves a concurrent organizer edit" do
+    post = create_event_post
+
+    updated_raw = post.raw.sub("Event description", "Updated event description")
+
+    allow(PrettyText).to receive(
+      :update_bbcode_attributes,
+    ).and_wrap_original do |original, *args, **kwargs|
+      new_raw = original.call(*args, **kwargs)
+
+      concurrent_post = Post.find(post.id)
+      expect(PostRevisor.new(concurrent_post).revise!(admin, { raw: updated_raw })).to eq(true)
+
+      new_raw
+    end
+
+    aggregate_failures do
+      expect { execute_event_action(post, "close") }.to raise_error(
+        DiscourseWorkflows::NodeError,
+        I18n.t("edit_conflict"),
+      )
+
+      expect(post.reload.raw).to eq(updated_raw)
+
+      post.association(:event).reload
+      expect(post.event).not_to be_closed
+    end
+
+    expect(PrettyText).to have_received(:update_bbcode_attributes).once
   end
 
   it "leaves an already closed event unchanged" do

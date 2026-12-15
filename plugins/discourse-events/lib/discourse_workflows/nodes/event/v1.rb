@@ -101,9 +101,10 @@ if defined?(DiscourseWorkflows)
             desired_closed_state = operation == "close"
 
             if event.closed? != desired_closed_state
+              expected_raw = event.post.raw
               new_raw =
                 PrettyText.update_bbcode_attributes(
-                  event.post.raw,
+                  expected_raw,
                   "event",
                   { closed: desired_closed_state ? "true" : nil },
                   topic_id: topic.id,
@@ -114,7 +115,8 @@ if defined?(DiscourseWorkflows)
                 raise_node_error!(I18n.t("discourse_workflows.errors.event.missing_event_block"))
               end
 
-              post = exec_ctx.edit_post(user: actor, post_id: event.post.id, raw: new_raw)
+              post =
+                exec_ctx.edit_post(user: actor, post_id: event.post.id, raw: new_raw, expected_raw:)
 
               post.association(:event).reload
               event = post.event
