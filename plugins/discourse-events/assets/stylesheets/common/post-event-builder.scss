@@ -122,6 +122,21 @@
 }
 
 .post-event-builder-modal {
+  &__anonymous-viewing-hint {
+    align-self: flex-start;
+    cursor: not-allowed;
+
+    .form-kit__control-checkbox-label {
+      color: var(--d-input-text-color--disabled);
+      pointer-events: none;
+    }
+
+    .form-kit__control-checkbox-checkmark {
+      background: var(--d-input-bg-color--disabled);
+      border: var(--d-input-border--disabled);
+    }
+  }
+
   [name="attendanceMode"] {
     .form-kit__control-radio-description {
       margin-top: var(--space-2);

@@ -73,6 +73,28 @@ export function livestreamSource(location, url) {
   return location?.trim() ? location : url;
 }
 
+// Match ZoomUrlParser before the event has been saved and classified by the server.
+export function zoomRequiresRegistration(
+  event,
+  siteSettings,
+  formId = event.registrationFormId
+) {
+  if (
+    !formId ||
+    event.status === "standalone" ||
+    !siteSettings.livestream_zoom_enabled
+  ) {
+    return false;
+  }
+
+  const source = livestreamSource(event.location, event.url);
+  if (!/(^|\.)zoom\.us$/.test(canonicalHost(source))) {
+    return false;
+  }
+
+  return /\/(j|w|wc)\/\d+(?:\/|$)/.test(new URL(source).pathname);
+}
+
 // Mirrors `Event#expired?` on the server.
 export function hasEventEnded({
   startsAt,

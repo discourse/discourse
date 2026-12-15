@@ -27,6 +27,7 @@ import {
   livestreamSource,
   reconcileDefaultReminder,
   showRecordingField,
+  zoomRequiresRegistration,
 } from "discourse/plugins/discourse-events/discourse/lib/raw-event-helper";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 import EventRegistrationPicker from "./event-registration-picker.gjs";
@@ -640,7 +641,9 @@ export default class CompactEventEditor extends Component {
     this.showLocalTime = s.showLocalTime;
     this.chatEnabled = s.chatEnabled;
     this.livestream = s.livestream;
-    this.allowAnonymousLivestream = s.allowAnonymousLivestream;
+    this.allowAnonymousLivestream =
+      s.allowAnonymousLivestream &&
+      !zoomRequiresRegistration(s, this.siteSettings);
     this.minimal = s.minimal;
     this.url = s.url;
     this.recording = s.recording;
@@ -661,6 +664,12 @@ export default class CompactEventEditor extends Component {
   }
 
   #emitChange() {
+    if (
+      this.allowAnonymousLivestream &&
+      zoomRequiresRegistration(this, this.siteSettings)
+    ) {
+      this.allowAnonymousLivestream = false;
+    }
     this.args.onChange?.(this.currentState);
   }
 

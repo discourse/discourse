@@ -1,5 +1,12 @@
 import { getOwner } from "@ember/owner";
-import { click, fillIn, find, render, settled } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  render,
+  settled,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -480,6 +487,106 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       event.livestream,
       "livestream is reset so it is not submitted for a non-livestream url"
     );
+  });
+
+  test("a Zoom registration form clears guest access until the host opts back in", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [{ id: 3, title: "Workshop signup" }] })
+    );
+    const event = eventWith({
+      url: "https://us06web.zoom.us/j/123456789?pwd=secret",
+      livestream: true,
+    });
+    await renderAdvanced(event);
+    const guests = formKit().field("allowAnonymousLivestream");
+    const form = formKit().field("registrationForm");
+    const hint =
+      '[data-name="allowAnonymousLivestream"] .fk-d-tooltip__trigger';
+
+    await guests.toggle();
+    await formKit().field("registrationNotify").toggle();
+    assert.true(guests.value(), "RSVP notifications preserve guest access");
+    assert.false(guests.isDisabled(), "notifications allow guest access");
+
+    await form.select("3");
+    assert.false(guests.value(), "choosing a form unchecks guest access");
+    assert.true(guests.isDisabled(), "registration prevents opting in");
+    await triggerKeyEvent(hint, "keydown", "Enter");
+    assert
+      .dom(".fk-d-tooltip__inner-content")
+      .hasText(
+        "Anonymous viewing is unavailable when registration is required.",
+        "the tooltip explains the restriction"
+      );
+    await click(hint);
+
+    await form.select("__NONE__");
+    assert.false(guests.isDisabled(), "removing the form enables the checkbox");
+    assert.false(
+      guests.value(),
+      "removing the form does not reopen guest access"
+    );
+    assert.dom(hint).doesNotExist("the explanation disappears with the form");
+    await guests.toggle();
+    await click(".btn-primary");
+    assert.true(
+      event.allowAnonymousLivestream,
+      "the host can explicitly re-enable guest access"
+    );
+  });
+
+  test("editing a Zoom event with both options enabled saves guest access as off", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    const event = eventWith({
+      location: "https://zoom.us/w/123456789",
+      livestream: true,
+      allow_anonymous_livestream: true,
+      registration_form_id: 3,
+      registration_form: { fields: [] },
+      registration_notify: false,
+    });
+    await renderAdvanced(event);
+    const guests = formKit().field("allowAnonymousLivestream");
+    assert.true(guests.isDisabled(), "the saved form requires registration");
+    assert.false(
+      guests.value(),
+      "the conflicting setting is cleared on opening"
+    );
+    await click(".btn-primary");
+    assert.false(
+      event.allowAnonymousLivestream,
+      "the update clears the saved setting"
+    );
+  });
+
+  test("changing the livestream source to Zoom applies the selected form", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    await renderAdvanced(
+      eventWith({
+        location: "https://www.youtube.com/watch?v=123",
+        livestream: true,
+        allow_anonymous_livestream: true,
+        registration_form_id: 3,
+        registration_form: { fields: [] },
+      })
+    );
+    const guests = formKit().field("allowAnonymousLivestream");
+    assert.false(
+      guests.isDisabled(),
+      "other providers keep their guest setting"
+    );
+    assert.true(guests.value(), "the original guest setting is preserved");
+
+    await fillIn(
+      '[data-name="location"] input',
+      "https://zoom.us/wc/123456789/join"
+    );
+    assert.true(guests.isDisabled(), "the Zoom link requires registration");
+    assert.false(guests.value(), "switching to Zoom clears guest access");
   });
 
   test("keeps the livestream flag when only the companion url changes", async function (assert) {

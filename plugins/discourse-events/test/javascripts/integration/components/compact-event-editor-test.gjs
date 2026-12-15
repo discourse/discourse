@@ -59,6 +59,35 @@ module("Integration | Component | CompactEventEditor", function (hooks) {
     assert.strictEqual(edited.registrationFormId, null);
   });
 
+  test("choosing a form in the composer clears anonymous Zoom viewing", async function (assert) {
+    this.siteSettings.livestream_zoom_enabled = true;
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [{ id: 5, title: "Workshop" }] })
+    );
+    let edited;
+    await renderEditor(
+      stateWith({
+        location: "https://zoom.us/j/123456789",
+        livestream: true,
+        allowAnonymousLivestream: true,
+      }),
+      (state) => {
+        edited = state;
+      }
+    );
+
+    const select = find(".event-registration-picker select");
+    select.value = "5";
+    await triggerEvent(select, "input");
+    assert.false(edited.allowAnonymousLivestream, "a form blocks guest access");
+    select.selectedIndex = 0;
+    await triggerEvent(select, "input");
+    assert.false(
+      edited.allowAnonymousLivestream,
+      "removing the form leaves guest access off"
+    );
+  });
+
   test("explains that account-only registration still notifies hosts", async function (assert) {
     pretender.get("/discourse-post-event/registration-forms.json", () =>
       response({ registration_forms: [] })

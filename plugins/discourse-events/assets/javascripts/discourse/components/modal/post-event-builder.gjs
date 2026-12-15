@@ -7,6 +7,7 @@ import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import Form from "discourse/components/form";
 import GroupSelector from "discourse/components/group-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { extractError } from "discourse/lib/ajax-error";
 import { adjustedRangeEnd } from "discourse/lib/time-utils";
@@ -35,6 +36,7 @@ import {
   livestreamSource,
   reconcileDefaultReminder,
   showRecordingField,
+  zoomRequiresRegistration,
 } from "../../lib/raw-event-helper.js";
 import { ACCOUNT_ONLY, accountOnlyForm } from "../../lib/registration-forms.js";
 import CompactEventEditor from "../compact-event-editor.gjs";
@@ -50,6 +52,9 @@ export default class PostEventBuilder extends Component {
   @tracked registrationFormId = this.event.registrationFormId ?? null;
   @tracked registrationNotify = this.event.registrationNotify ?? true;
   @tracked registrationPreview;
+  @tracked
+  allowAnonymousLivestream =
+    !!this.event.allowAnonymousLivestream && !this.zoomRegistrationRequired;
   @tracked flash = null;
   @tracked isSaving = false;
   @tracked screen = this.args.model.initialScreen || "compact";
@@ -143,6 +148,14 @@ export default class PostEventBuilder extends Component {
     return (
       isLivestreamUrl(this.#livestreamSource(), this.siteSettings) &&
       this.siteSettings.chat_enabled
+    );
+  }
+
+  get zoomRegistrationRequired() {
+    return zoomRequiresRegistration(
+      this.event,
+      this.siteSettings,
+      this.registrationFormId
     );
   }
 
@@ -251,7 +264,7 @@ export default class PostEventBuilder extends Component {
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
       livestream: !!this.event.livestream,
-      allowAnonymousLivestream: !!this.event.allowAnonymousLivestream,
+      allowAnonymousLivestream: this.allowAnonymousLivestream,
       minimal: !!this.event.minimal,
       url: this.event.url ?? null,
       recording: this.event.recordingUrl ?? null,
@@ -288,6 +301,7 @@ export default class PostEventBuilder extends Component {
     if (!previousId && id) {
       this.registrationNotify = true;
     }
+    this.#resetAnonymousViewing();
     this.formApi?.set("registrationForm", id);
     this.formApi?.set("registrationNotify", this.notifyOnRegistration);
   }
@@ -319,7 +333,21 @@ export default class PostEventBuilder extends Component {
   syncLivestream(value, { set }) {
     this.syncFieldToEvent("livestream", value, { set });
     if (!value) {
-      this.syncFieldToEvent("allowAnonymousLivestream", false, { set });
+      this.setAnonymousViewing(false);
+    }
+  }
+
+  @action
+  setAnonymousViewing(value) {
+    this.allowAnonymousLivestream = value;
+    this.formApi?.set("allowAnonymousLivestream", value);
+  }
+
+  @action
+  toggleAnonymousViewingHint(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.currentTarget.click();
     }
   }
 
@@ -328,6 +356,7 @@ export default class PostEventBuilder extends Component {
     set(field, value);
     this.event[field] = value;
     this.#resetInvalidLivestream(set);
+    this.#resetAnonymousViewing();
   }
 
   @action
@@ -447,7 +476,7 @@ export default class PostEventBuilder extends Component {
     this.event.showLocalTime = state.showLocalTime;
     this.event.chatEnabled = state.chatEnabled;
     this.event.livestream = state.livestream;
-    this.event.allowAnonymousLivestream = state.allowAnonymousLivestream;
+    this.allowAnonymousLivestream = state.allowAnonymousLivestream;
     this.event.minimal = state.minimal;
     this.event.url = state.url;
     this.event.recordingUrl = state.recording;
@@ -576,6 +605,7 @@ export default class PostEventBuilder extends Component {
       value,
     });
     this.event.status = next.status;
+    this.#resetAnonymousViewing();
     this.event.maxAttendees = next.maxAttendees;
     this.event.reminders = next.reminders;
     this.previousRsvpStatus = next.previousRsvpStatus;
@@ -661,9 +691,7 @@ export default class PostEventBuilder extends Component {
       return;
     }
 
-    this.event.registrationForm = this.registrationForm;
-    this.event.registrationFormId = this.registrationFormId;
-    this.event.registrationNotify = this.registrationNotify;
+    this.#applyRegistrationSettings();
     const eventParams = buildParams(
       this.startsAt,
       this.endsAt,
@@ -682,10 +710,9 @@ export default class PostEventBuilder extends Component {
     const previousRegistration = this.event.registrationForm;
     const previousRegistrationId = this.event.registrationFormId;
     const previousRegistrationNotify = this.event.registrationNotify;
+    const previousAnonymousViewing = this.event.allowAnonymousLivestream;
     try {
-      this.event.registrationForm = this.registrationForm;
-      this.event.registrationFormId = this.registrationFormId;
-      this.event.registrationNotify = this.registrationNotify;
+      this.#applyRegistrationSettings();
       this.isSaving = true;
 
       await this.args.model.onUpdate(
@@ -700,9 +727,23 @@ export default class PostEventBuilder extends Component {
       this.event.registrationForm = previousRegistration;
       this.event.registrationFormId = previousRegistrationId;
       this.event.registrationNotify = previousRegistrationNotify;
+      this.event.allowAnonymousLivestream = previousAnonymousViewing;
       this.flash = extractError(e);
     } finally {
       this.isSaving = false;
+    }
+  }
+
+  #applyRegistrationSettings() {
+    this.event.registrationForm = this.registrationForm;
+    this.event.registrationFormId = this.registrationFormId;
+    this.event.registrationNotify = this.registrationNotify;
+    this.event.allowAnonymousLivestream = this.allowAnonymousLivestream;
+  }
+
+  #resetAnonymousViewing() {
+    if (this.zoomRegistrationRequired && this.allowAnonymousLivestream) {
+      this.setAnonymousViewing(false);
     }
   }
 
@@ -742,7 +783,7 @@ export default class PostEventBuilder extends Component {
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
       livestream: !!this.event.livestream,
-      allowAnonymousLivestream: !!this.event.allowAnonymousLivestream,
+      allowAnonymousLivestream: this.allowAnonymousLivestream,
       recordingUrl: this.event.recordingUrl ?? "",
       attendanceMode: this.attendanceMode,
       registrationForm: this.registrationFormId,
@@ -982,19 +1023,31 @@ export default class PostEventBuilder extends Component {
 
                   {{#if this.event.livestream}}
                     <form.Field
+                      @disabled={{this.zoomRegistrationRequired}}
                       @format="full"
                       @name="allowAnonymousLivestream"
-                      @onSet={{fn
-                        this.syncFieldToEvent
-                        "allowAnonymousLivestream"
-                      }}
+                      @onSet={{this.setAnonymousViewing}}
                       @title={{i18n
                         "discourse_post_event.allow_anonymous_livestream"
                       }}
                       @type="checkbox"
                       as |field|
                     >
-                      <field.Control />
+                      {{#if this.zoomRegistrationRequired}}
+                        <DTooltip
+                          class="post-event-builder-modal__anonymous-viewing-hint"
+                          tabindex="0"
+                          @content={{i18n
+                            "discourse_post_event.anonymous_livestream_registration_required"
+                          }}
+                          @placement="top-start"
+                          {{on "keydown" this.toggleAnonymousViewingHint}}
+                        >
+                          <:trigger><field.Control /></:trigger>
+                        </DTooltip>
+                      {{else}}
+                        <field.Control />
+                      {{/if}}
                     </form.Field>
                   {{/if}}
                 {{/if}}

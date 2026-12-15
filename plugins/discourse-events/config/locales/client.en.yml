@@ -598,6 +598,7 @@ en:
               title: "Private"
               description: "A private event can only be joined by invited users."
       allow_anonymous_livestream: "Enable anonymous visitors to watch this livestream"
+      anonymous_livestream_registration_required: "Anonymous viewing is unavailable when registration is required."
       recording:
         watch: "Watch recording"
         add: "Add recording link"
