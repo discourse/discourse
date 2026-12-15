@@ -122,12 +122,16 @@ export default class ChatMessageOneboxes extends Service {
   }
 
   async #load(pending, links, includeMedia) {
+    const query = new URLSearchParams({ include_media: includeMedia });
+    for (const { url, block } of links) {
+      query.append("links[][url]", url);
+      query.append("links[][block]", block);
+    }
+
     let oneboxes = [];
     try {
       ({ oneboxes } = await ajax("/chat/api/message-oneboxes", {
-        type: "POST",
-        contentType: "application/json",
-        data: JSON.stringify({ links, include_media: includeMedia }),
+        data: query.toString(),
       }));
     } catch {
       // Keep the original links if the preview request fails.

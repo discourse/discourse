@@ -16,7 +16,40 @@ RSpec.describe Chat::Api::MessageOneboxesController do
     source_group.add(reader)
   end
 
-  describe "#create" do
+  describe "#index" do
+    it "previews a surviving reply without thread metadata after threading is disabled" do
+      sign_in(reader)
+      source_channel.update!(threading_enabled: true)
+      thread =
+        Fabricate(
+          :chat_thread,
+          channel: source_channel,
+          original_message: source_message,
+          title: "Hidden thread title",
+        )
+      reply = Fabricate(:chat_message, chat_channel: source_channel, thread:)
+
+      source_message.trash!
+
+      get "/chat/api/message-oneboxes", params: { links: [{ url: reply.url, block: true }] }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["oneboxes"]).to be_empty
+
+      source_channel.update!(threading_enabled: false)
+      url = "/chat/c/-/#{source_channel.id}/#{reply.id}"
+
+      get "/chat/api/message-oneboxes", params: { links: [{ url:, block: true }] }
+
+      expect(response.status).to eq(200)
+      html = response.parsed_body["oneboxes"].sole["html"]
+      expect(html).to include(reply.message)
+      expect(html).not_to include(thread.title)
+      quote = Nokogiri::HTML5.fragment(html)
+      expect(quote.at_css(".chat-transcript-thread")).to be_nil
+      expect(quote.at_css(".chat-transcript-datetime a")["href"]).to eq(url)
+    end
+
     it "only includes embedded media in chat previews" do
       sign_in(reader)
       upload = Fabricate(:image_upload)
@@ -26,14 +59,14 @@ RSpec.describe Chat::Api::MessageOneboxesController do
       )
       links = [{ url: source_message.url, block: true }]
 
-      post "/chat/api/message-oneboxes", params: { links: }, as: :json
+      get "/chat/api/message-oneboxes", params: { links: }
 
       expect(response.status).to eq(200)
       preview = Nokogiri::HTML5.fragment(response.parsed_body["oneboxes"].sole["html"])
       expect(preview.at_css(".chat-transcript-messages").text.strip).to eq("Quoted message")
       expect(preview.css(".chat-transcript-messages img, .chat-transcript-images img")).to be_empty
 
-      post "/chat/api/message-oneboxes", params: { links:, include_media: true }, as: :json
+      get "/chat/api/message-oneboxes", params: { links:, include_media: true }
 
       expect(response.status).to eq(200)
       preview = Nokogiri::HTML5.fragment(response.parsed_body["oneboxes"].sole["html"])
@@ -46,7 +79,7 @@ RSpec.describe Chat::Api::MessageOneboxesController do
       sign_in(reader)
       url = source_message.url
 
-      post "/chat/api/message-oneboxes", params: { links: [{ url:, block: true }] }, as: :json
+      get "/chat/api/message-oneboxes", params: { links: [{ url:, block: true }] }
 
       expect(response.status).to eq(200)
       expect(response.headers["Cache-Control"]).to include("no-store")
@@ -59,7 +92,7 @@ RSpec.describe Chat::Api::MessageOneboxesController do
 
       sign_in(other_reader)
 
-      post "/chat/api/message-oneboxes", params: { links: [{ url:, block: true }] }, as: :json
+      get "/chat/api/message-oneboxes", params: { links: [{ url:, block: true }] }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["oneboxes"]).to be_empty
@@ -71,11 +104,10 @@ RSpec.describe Chat::Api::MessageOneboxesController do
       other_channel = Fabricate(:category_channel)
       wrong_channel_url = "/chat/c/-/#{other_channel.id}/#{source_message.id}"
 
-      post "/chat/api/message-oneboxes",
-           params: {
-             links: [{ url:, block: false }, { url: wrong_channel_url, block: true }],
-           },
-           as: :json
+      get "/chat/api/message-oneboxes",
+          params: {
+            links: [{ url:, block: false }, { url: wrong_channel_url, block: true }],
+          }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["oneboxes"]).to eq(
@@ -87,11 +119,10 @@ RSpec.describe Chat::Api::MessageOneboxesController do
       sign_in(reader)
       SiteSetting.login_required = false
 
-      post "/chat/api/message-oneboxes",
-           params: {
-             links: [{ url: source_message.url, block: true }],
-           },
-           as: :json
+      get "/chat/api/message-oneboxes",
+          params: {
+            links: [{ url: source_message.url, block: true }],
+          }
 
       expect(response.status).to eq(404)
     end

@@ -38,6 +38,7 @@ module Chat
     end
 
     def self.message_onebox(message, thread, include_media: true)
+      thread = nil if thread && !thread.effective?
       render_message_onebox(build_args(message.chat_channel), message, thread, include_media:)
     end
 
@@ -80,7 +81,7 @@ module Chat
         cooked: include_media ? message.cooked : without_embedded_media(message.cooked),
         created_at: message.created_at,
         created_at_str: message.created_at.iso8601,
-        thread_id: message.thread_id,
+        thread_id: thread&.id,
         thread_title: thread&.title,
         images: include_media ? get_image_uploads(message) : [],
       )

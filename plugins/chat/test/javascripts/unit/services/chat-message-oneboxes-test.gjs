@@ -23,8 +23,10 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
         <div class="chat-transcript-messages"><span class="spoiler">Quoted message</span></div>
       </div>`;
     const requests = [];
-    pretender.post("/chat/api/message-oneboxes", ({ requestBody }) => {
-      requests.push(JSON.parse(requestBody));
+    pretender.get("/chat/api/message-oneboxes", (request) => {
+      requests.push([
+        ...new URL(request.url, window.location.href).searchParams,
+      ]);
       return response(200, {
         oneboxes: [{ url, html: quote, title: "sam in #general" }],
       });
@@ -55,7 +57,13 @@ module("Integration | Service | chat-message-oneboxes", function (hooks) {
     await settled();
     assert.deepEqual(
       requests,
-      [{ links: [{ url, block: true }], include_media: false }],
+      [
+        [
+          ["include_media", "false"],
+          ["links[][url]", url],
+          ["links[][block]", "true"],
+        ],
+      ],
       "marked links share a lookup"
     );
     assert
