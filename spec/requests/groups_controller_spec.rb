@@ -2344,6 +2344,69 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["meta"]["total"]).to eq(Group[:admins].human_users.count)
     end
 
+    context "when the group has inactive members" do
+      fab!(:inactive_member) { Fabricate(:user, active: false) }
+      fab!(:inactive_owner) { Fabricate(:user, active: false) }
+
+      before do
+        group.add(inactive_member)
+        group.add_owner(inactive_owner)
+      end
+
+      it "does not list inactive members to anonymous users" do
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+        )
+        expect(response.parsed_body["owners"]).to be_empty
+        expect(response.parsed_body["meta"]["total"]).to eq(3)
+      end
+
+      it "lists inactive members to non-staff group owners" do
+        owner = Fabricate(:user)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          owner.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(
+          owner.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["meta"]["total"]).to eq(6)
+      end
+
+      it "lists inactive members to staff" do
+        sign_in(moderator)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(inactive_owner.id)
+        expect(response.parsed_body["meta"]["total"]).to eq(5)
+      end
+    end
+
     it "allows members to be sorted by supported columns" do
       sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
 

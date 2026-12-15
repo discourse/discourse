@@ -276,6 +276,7 @@ class GroupsController < ApplicationController
     end
 
     users = group.listed_users
+    users = users.where(active: true) if !guardian.is_staff? && !guardian.can_edit_group?(group)
     users = users.left_joins(:user_option, :user_stat) if order_by_activity
     total = users.count
 

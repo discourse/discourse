@@ -355,6 +355,50 @@ describe "MCP group tools" do
     expect(visible_member_json).to include("last_seen_at", "last_posted_at")
   end
 
+  it "does not list inactive members to non-staff users" do
+    group =
+      Fabricate(
+        :group,
+        visibility_level: Group.visibility_levels[:public],
+        members_visibility_level: Group.visibility_levels[:public],
+      )
+    active_member = Fabricate(:user)
+    inactive_member = Fabricate(:user, active: false)
+    group.add(active_member)
+    group.add(inactive_member)
+    authorize("mcp:groups:read")
+
+    call_tool("discourse_list_group_members", { name: group.name })
+
+    expect(structured_content["members"].pluck("id")).to contain_exactly(active_member.id)
+    expect(structured_content["meta"]["total"]).to eq(1)
+  end
+
+  it "lists inactive members to non-staff group owners" do
+    group =
+      Fabricate(
+        :group,
+        visibility_level: Group.visibility_levels[:public],
+        members_visibility_level: Group.visibility_levels[:public],
+      )
+    owner = Fabricate(:user, refresh_auto_groups: true)
+    make_owner(group, owner)
+    active_member = Fabricate(:user)
+    inactive_member = Fabricate(:user, active: false)
+    group.add(active_member)
+    group.add(inactive_member)
+    authorize("mcp:groups:read", auth_user: owner)
+
+    call_tool("discourse_list_group_members", { name: group.name })
+
+    expect(structured_content["members"].pluck("id")).to contain_exactly(
+      owner.id,
+      active_member.id,
+      inactive_member.id,
+    )
+    expect(structured_content["meta"]["total"]).to eq(3)
+  end
+
   it "orders member activity by visible timestamps and then username" do
     SiteSetting.allow_users_to_hide_profile = true
     group = Fabricate(:group)

@@ -260,6 +260,7 @@ module DiscourseMcp
         guardian.ensure_can_see_group_members!(group)
 
         users = group.listed_users.includes(:user_option, :user_stat)
+        users = users.where(active: true) if !guardian.is_staff? && !guardian.can_edit_group?(group)
         users = GroupSupport.filter_users(users, arguments["filter"], guardian)
         direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
         order =
