@@ -884,6 +884,62 @@ acceptance(
       });
     });
 
+    test("credits a group as the author from a user select", async function (assert) {
+      let savedAuthor, searched;
+      publication = { ...publication, author: "writer_ada" };
+      pretender.put("/blog-editor/publications/280.json", (request) => {
+        savedAuthor = new URLSearchParams(request.requestBody).get(
+          "publication[author]"
+        );
+        return response(publication);
+      });
+      pretender.get("/u/search/users", (request) => {
+        const { term, usernames } = request.queryParams;
+        if (usernames) {
+          return response({
+            users: USERS.filter((user) =>
+              usernames.split(",").includes(user.username)
+            ),
+          });
+        }
+        searched = request.queryParams;
+        return response({
+          users: [],
+          groups: term ? [{ name: "team", full_name: "Discourse Team" }] : [],
+        });
+      });
+      const author = `${SETTINGS} [data-name='author'] .d-select`;
+
+      await visit(TOPIC_URL);
+      await click(`${PANEL}__settings`);
+
+      assert.deepEqual(
+        [...document.querySelectorAll(`${author} .d-select__chip`)].map(
+          (chip) => chip.dataset.value
+        ),
+        ["writer_ada"],
+        "the article's writer is the author to begin"
+      );
+
+      await dSelect(author).remove("writer_ada");
+      await dSelect(author).search("tea");
+      await dSelect(author).select("team");
+      await dSelect(author).close();
+      await click(`${SETTINGS}__save`);
+
+      assert.strictEqual(
+        searched.include_groups,
+        "true",
+        "the search covers groups as well as people"
+      );
+      assert.strictEqual(
+        searched.blog_author_groups,
+        "true",
+        "the search leaves automatic groups out"
+      );
+      assert.strictEqual(savedAuthor, "team", "the author is saved by name");
+    });
+
     test("picks co-authors from a user select that leaves out the topic's owner", async function (assert) {
       publication = { ...publication, co_authors: ["writer_ada"] };
       pretender.put("/blog-editor/publications/280.json", (request) => {

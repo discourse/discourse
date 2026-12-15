@@ -278,16 +278,35 @@ export default class BlogArticleSettings extends Component {
                 as |field|
               >
                 <field.Control>
-                  <EmailGroupUserChooser
-                    @onChange={{field.set}}
-                    @options={{hash
-                      maximum=1
-                      includeGroups=true
-                      customSearchOptions=(hash blogAuthorGroups=true)
-                      excludedUsernames=draft.co_authors
-                    }}
-                    @value={{field.value}}
-                  />
+                  {{! TODO (select-kit-replacement-cleanup) }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectUser
+                      @describedBy={{field.describedBy}}
+                      @disabled={{field.disabled}}
+                      @exclude={{draft.co_authors}}
+                      @id={{field.id}}
+                      @includeGroups="visible"
+                      @invalid={{if field.error true false}}
+                      @maximum={{1}}
+                      @multiple={{true}}
+                      @onChange={{field.set}}
+                      @searchParams={{hash blogAuthorGroups=true}}
+                      @texts={{hash ariaLabel=field.title}}
+                      @value={{field.value}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup) }}
+                    <EmailGroupUserChooser
+                      @onChange={{field.set}}
+                      @options={{hash
+                        maximum=1
+                        includeGroups=true
+                        customSearchOptions=(hash blogAuthorGroups=true)
+                        excludedUsernames=draft.co_authors
+                      }}
+                      @value={{field.value}}
+                    />
+                  {{/if}}
                 </field.Control>
               </form.Field>
               <form.Field
