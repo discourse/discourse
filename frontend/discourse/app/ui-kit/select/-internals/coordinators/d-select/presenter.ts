@@ -78,6 +78,8 @@ interface DSelectPresenterArgs extends SelectPresenterArgs {
   hideSelected?: boolean;
   /** Whether held records are listed in the panel even when the list can show them all. */
   panelChips?: boolean;
+  /** The query length a search needs; a minimum can hide every held row. */
+  minChars?: number;
   /** Maximum trigger chips; zero renders only the selected count. */
   maxVisibleChips?: number;
   /** The trigger style. Defaults to `"typeahead"`. */
@@ -189,7 +191,12 @@ export default class DSelectPresenter
 
   /** Static/simple mode: a short unsearchable list; a WAI-ARIA select-only combobox. */
   get isStatic(): boolean {
-    return this.variant === SELECT_VARIANTS.static;
+    const isStatic = this.variant === SELECT_VARIANTS.static;
+    assert(
+      "DSelect: `@minChars` waits for typed characters, and a static select has no search field.",
+      !isStatic || !this.#getArgs().minChars
+    );
+    return isStatic;
   }
 
   /** Whether the search input lives in the panel rather than the trigger or nowhere. */
@@ -452,9 +459,9 @@ export default class DSelectPresenter
 
   /**
    * Whether the panel lists held records, as field chips or a static strip. It does where its list
-   * cannot show every held record (a modal covers the trigger, an async page may lack them, or
-   * `@hideSelected` drops their rows) and when the consumer opts in; elsewhere the selected rows
-   * already show them. Independent of the value, so picking the first record never remounts the
+   * cannot show every held record (a modal covers the trigger, an async page may lack them,
+   * `@hideSelected` drops their rows, or `@minChars` hides the list) and when the consumer opts
+   * in; elsewhere the selected rows already show them. Independent of the value, so picking the first record never remounts the
    * field.
    */
   get panelListsSelection(): boolean {
@@ -463,6 +470,7 @@ export default class DSelectPresenter
       this.overlayIsModal ||
       this.#engine.isAsync ||
       !!args.hideSelected ||
+      !!args.minChars ||
       !!args.panelChips
     );
   }

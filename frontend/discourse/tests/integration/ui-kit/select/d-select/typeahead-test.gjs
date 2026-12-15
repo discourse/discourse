@@ -1446,28 +1446,30 @@ module(
       );
     });
 
-    test("@minChars below 2 asserts, since a one-character minimum is no minimum", async function (assert) {
-      const messages = [];
-      setupOnerror((error) => messages.push(error.message));
-      const minChars = tracked(2);
+    for (const value of [1, 2.5]) {
+      test(`@minChars of ${value} asserts: it must be a whole number of 2 or more`, async function (assert) {
+        const messages = [];
+        setupOnerror((error) => messages.push(error.message));
+        const minChars = tracked(2);
 
-      await render(
-        <template>
-          <DSelect @minChars={{minChars.value}} @options={{ITEMS}} />
-        </template>
-      );
-      await click("[role='combobox']");
+        await render(
+          <template>
+            <DSelect @minChars={{minChars.value}} @options={{ITEMS}} />
+          </template>
+        );
+        await click("[role='combobox']");
 
-      assert.deepEqual(messages, [], "a minimum of 2 is accepted");
+        assert.deepEqual(messages, [], "a minimum of 2 is accepted");
 
-      minChars.value = 1;
-      await settled();
+        minChars.value = value;
+        await settled();
 
-      assert.true(
-        messages.some((message) => message.includes("@minChars")),
-        `a minimum of 1 asserts: ${messages}`
-      );
-    });
+        assert.true(
+          messages.some((message) => message.includes("@minChars")),
+          `a minimum of ${value} asserts: ${messages}`
+        );
+      });
+    }
 
     test("@minChars of 0 asserts too: leaving it out means no minimum", async function (assert) {
       const messages = [];
@@ -1477,6 +1479,22 @@ module(
         <template><DSelect @minChars={{0}} @options={{ITEMS}} /></template>
       );
       await click("[role='combobox']");
+
+      assert.true(
+        messages.some((message) => message.includes("@minChars")),
+        `the assertion names @minChars: ${messages}`
+      );
+    });
+
+    test("@minChars on a static select asserts: it has no search field", async function (assert) {
+      const messages = [];
+      setupOnerror((error) => messages.push(error.message));
+
+      await render(
+        <template>
+          <DSelect @minChars={{2}} @options={{ITEMS}} @variant="static" />
+        </template>
+      );
 
       assert.true(
         messages.some((message) => message.includes("@minChars")),
@@ -1731,7 +1749,10 @@ module(
       }
     });
 
-    test("@debounce={{true}} on a client source renders without crashing", async function (assert) {
+    test("@debounce on a client source asserts: only a server source waits", async function (assert) {
+      const messages = [];
+      setupOnerror((error) => messages.push(error.message));
+
       await render(
         <template>
           <DSelect
@@ -1743,17 +1764,10 @@ module(
         </template>
       );
 
-      await click(".d-select__trigger");
-      await fillIn(".d-select__filter", "ban");
-      await waitFor("[role='option']");
-
-      assert
-        .dom("[role='option']")
-        .exists(
-          { count: 1 },
-          "a forced-debounce synchronous source resolves through the promise path"
-        )
-        .hasText("Banana", "and shows the filtered result");
+      assert.true(
+        messages.some((message) => message.includes("@debounce")),
+        `the assertion names @debounce: ${messages}`
+      );
     });
 
     // A screen reader's typing echo cuts off anything spoken while the user is still typing, and
