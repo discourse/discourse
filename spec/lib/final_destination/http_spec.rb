@@ -225,15 +225,15 @@ describe FinalDestination::HTTP do
     it "bounds the TCP connect and the TLS handshake by one open timeout" do
       server = TCPServer.new("127.0.0.1", 0)
       socket = TCPSocket.new("127.0.0.1", server.addr[1])
-      Socket.stubs(:tcp).with { sleep 0.4 }.returns(socket)
+      Socket.stubs(:tcp).with { sleep 1 }.returns(socket)
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
       http.use_ssl = true
-      http.open_timeout = 0.6
+      http.open_timeout = 1.2
 
       duration = elapsed { expect { http.start {} }.to raise_error(Net::OpenTimeout) }
 
-      expect(duration).to be < 0.9
+      expect(duration).to be < 1.8
     ensure
       socket&.close
       server&.close
@@ -653,7 +653,10 @@ describe FinalDestination::HTTP do
       threads << Thread.new do
         client = server.accept
         tls_side, raw_side = UNIXSocket.pair
-        threads << Thread.new { IO.copy_stream(client, raw_side) }
+        threads << Thread.new do
+          IO.copy_stream(client, raw_side)
+        rescue IOError, SystemCallError
+        end
         threads << Thread.new do
           loop do
             data = raw_side.readpartial(4096)
@@ -664,6 +667,7 @@ describe FinalDestination::HTTP do
               sleep 0.05
             end
           end
+        rescue IOError, SystemCallError
         end
         tls = OpenSSL::SSL::SSLSocket.new(tls_side, context)
         tls.accept

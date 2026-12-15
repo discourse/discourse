@@ -3,7 +3,7 @@
 module Live
   module Livekit
     # Shared HTTP layer for LiveKit's Twirp-JSON services (RoomService,
-    # Egress). Callers own error handling and timeouts; this only builds the
+    # Egress). Callers own error handling; this only builds the
     # request and signs the short-lived admin token that carries the grants.
     #
     # The destination comes from an admin-editable setting, so requests go
