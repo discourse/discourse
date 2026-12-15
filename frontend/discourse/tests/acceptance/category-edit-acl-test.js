@@ -246,14 +246,29 @@ acceptance("Category Edit - Moderation ACL, inherited", function (needs) {
 
 acceptance("Category Edit - Moderation ACL, empty", function (needs) {
   needs.user({ admin: true });
-  needs.site({ access_control: ACCESS_CONTROL });
+  needs.site({
+    access_control: {
+      ...ACCESS_CONTROL,
+      mandatory_acl: {
+        Category: [
+          { type: "group", id: 1, permission: "manage_private_spaces" },
+        ],
+      },
+    },
+  });
   needs.pretender((server) => stubAcl(server, []));
 
-  test("shows the editor for an empty ACL", async function (assert) {
+  test("shows the mandatory admins grant when no grants are saved", async function (assert) {
     await visit("/c/bug/edit/security");
 
-    assert.dom(".d-access-control").exists();
-    assert.dom(".d-access-control__row").doesNotExist();
+    assert
+      .dom(rowSelector(1))
+      .hasClass("--mandatory", "the admins grant is mandatory");
+    assert
+      .dom(`${rowSelector(1)} .d-access-control__permission`)
+      .hasText("Space manager", "admins have the Space manager role")
+      .isDisabled("the role is locked");
+    assert.dom(propagation(1)).doesNotExist("the admins grant applies locally");
   });
 });
 

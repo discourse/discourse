@@ -338,15 +338,15 @@ RSpec.describe Category::CreateRestrictedChild do
       expect(result).to fail_a_policy(:can_manage_parent)
     end
 
-    it "denies an unrelated user and staff without a grant" do
+    it "denies an unrelated user and a moderator without a grant" do
       grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces)
 
       expect(described_class.call(params:, guardian: Guardian.new(other_user))).to fail_a_policy(
         :can_manage_parent,
       )
-      expect(described_class.call(params:, guardian: Fabricate(:admin).guardian)).to fail_a_policy(
-        :can_manage_parent,
-      )
+      expect(
+        described_class.call(params:, guardian: Fabricate(:moderator).guardian),
+      ).to fail_a_policy(:can_manage_parent)
     end
   end
 end

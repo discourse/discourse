@@ -51,11 +51,12 @@ RSpec.describe Chat::Channel do
       expect(capability(Fabricate(:user))).to eq(false)
     end
 
-    it "is not implied by staff status or lesser grants" do
+    it "includes admins through the mandatory grant and excludes lesser grants" do
       grant(category, moderate)
 
+      expect(capability(admin)).to eq(true)
+      expect(capability(Fabricate(:moderator))).to eq(false)
       expect(capability(user.reload)).to eq(false)
-      expect(capability(admin)).to eq(false)
     end
   end
 

@@ -1212,6 +1212,18 @@ class Category < ActiveRecord::Base
     [Discourse::SYSTEM_USER_ID]
   end
 
+  def self.mandatory_acl
+    return [] if !SiteSetting.enable_category_moderation_acl
+
+    [
+      {
+        type: :group,
+        id: Group::AUTO_GROUPS[:admins],
+        permission: ACL_PERMISSIONS.manage_private_spaces,
+      },
+    ]
+  end
+
   # Automatic groups other than the staff ones are too broad to moderate a
   # category (trust_level_0 alone is every user), so only staff groups and
   # custom groups can receive a grant.

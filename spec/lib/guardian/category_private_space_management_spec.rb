@@ -59,10 +59,14 @@ RSpec.describe Guardian do
       expect(guardian.can_manage_category_private_space?(child)).to eq(false)
     end
 
-    it "does not grant anything to staff or the owner permission" do
-      expect(Guardian.new(admin).can_manage_category_private_space?(root)).to eq(false)
+    it "grants admins management through the mandatory role" do
+      expect(admin.guardian.can_manage_category_private_space?(root)).to eq(true)
+      expect(Fabricate(:moderator).guardian.can_manage_category_private_space?(root)).to eq(false)
+    end
 
-      grant(root, Category::ACL_PERMISSIONS.owner)
+    it "does not treat ownership as management" do
+      Fabricate(:access_control_list_with_users, target: root, permission: "owner", users: [user])
+
       expect(guardian.can_manage_category_private_space?(root)).to eq(false)
     end
 

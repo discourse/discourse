@@ -1988,12 +1988,20 @@ RSpec.describe CategoriesController do
         expect(category.permission_acl.permission_group_ids("moderate")).to eq([group.id])
       end
 
-      it "clears the grants with an empty list" do
+      it "keeps the mandatory admins grant when the submitted ACL is empty" do
         put_category(acl:)
         put_category(acl: [])
 
         expect(response.status).to eq(200)
         expect(category.reload.permission_acl.permission_group_ids("moderate")).to be_empty
+        expect(response.parsed_body.dig("category", "acl")).to contain_exactly(
+          a_hash_including(
+            "type" => "group",
+            "id" => Group::AUTO_GROUPS[:admins],
+            "permission" => "manage_private_spaces",
+            "mandatory" => true,
+          ),
+        )
       end
 
       it "rejects owner changes" do
@@ -2071,6 +2079,11 @@ RSpec.describe CategoriesController do
       expect(entries).to contain_exactly(
         {
           "type" => "group",
+          "id" => Group::AUTO_GROUPS[:admins],
+          "permission" => "manage_private_spaces",
+        },
+        {
+          "type" => "group",
           "id" => group.id,
           "permission" => "moderate",
           "apply_to_children" => true,
@@ -2085,7 +2098,7 @@ RSpec.describe CategoriesController do
       put "/categories/#{category.id}.json", params: { name: "Renamed" }, as: :json
 
       expect(response.status).to eq(200)
-      expect(readback.size).to eq(2)
+      expect(readback.size).to eq(3)
     end
 
     it "is omitted for non-admins" do
@@ -2110,7 +2123,7 @@ RSpec.describe CategoriesController do
       get "/c/#{category.slug}/find_by_slug.json"
       expect(response.parsed_body["category"]).not_to have_key("acl")
       get "/c/#{category.slug}/find_by_slug.json", params: { include_acl: true }
-      expect(readback.size).to eq(2)
+      expect(readback.size).to eq(3)
 
       get "/categories/find.json", params: { slug_path: category.slug, include_permissions: true }
       expect(response.parsed_body["categories"].last).not_to have_key("acl")
@@ -2120,7 +2133,7 @@ RSpec.describe CategoriesController do
             include_permissions: true,
             include_acl: true,
           }
-      expect(response.parsed_body["categories"].last["acl"].size).to eq(2)
+      expect(response.parsed_body["categories"].last["acl"].size).to eq(3)
 
       sign_in(Fabricate(:moderator))
       get "/c/#{category.slug}/find_by_slug.json", params: { include_acl: true }
@@ -2541,6 +2554,13 @@ RSpec.describe CategoriesController do
       expect(response.status).to eq(403)
     end
 
+    it "allows an admin to create a restricted child through the mandatory grant" do
+      sign_in(Fabricate(:admin))
+
+      expect { post url, params: }.to change { Category.count }.by(1)
+      expect(response.status).to eq(201)
+    end
+
     context "with a cascading manage grant on a public parent" do
       before do
         grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces)
@@ -2719,14 +2739,12 @@ RSpec.describe CategoriesController do
         expect(response.status).to eq(422)
       end
 
-      it "denies an unrelated user and an admin without a grant" do
+      it "denies an unrelated user" do
         grant(parent, Category::ACL_PERMISSIONS.manage_private_spaces)
+        sign_in(other_user)
 
-        [other_user, Fabricate(:admin)].each do |denied|
-          sign_in(denied)
-          expect { post url, params: }.not_to change { Category.count }
-          expect(response.status).to eq(404)
-        end
+        expect { post url, params: }.not_to change { Category.count }
+        expect(response.status).to eq(404)
       end
 
       it "returns not found for a missing parent" do

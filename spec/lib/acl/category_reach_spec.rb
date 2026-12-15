@@ -168,10 +168,10 @@ RSpec.describe Acl::CategoryReach do
   end
 
   it "ignores ownership" do
+    Fabricate(:access_control_list_with_users, target: top, permission: "owner", users: [member])
+
+    expect(guardian.is_acl_owner?(top)).to eq(true)
     expect(guardian.category_acl_moderation_ids).to eq([])
-    expect(
-      Acl::CategoryReach.new(Discourse.system_user, readable_ids: []).moderation_ids,
-    ).not_to include(top.id)
   end
 
   it "fails closed on a cycle" do

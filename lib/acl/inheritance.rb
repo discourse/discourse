@@ -125,8 +125,15 @@ module Acl
       checked_targets = @targets.reselect(@model.arel_table[:id]).to_sql
       model_type = quote(@model.polymorphic_name)
       identity_map = (@model::ACL_PERMISSIONS.values - [Permissions::OWNER]).index_with(&:itself)
-      mandatory = @model.has_mandatory_acl? ? @model.mandatory_acl : []
       filter_grantees = !inherited_only || user.present?
+      group_ids = AccessControlList.matching_group_ids(user) if filter_grantees
+      mandatory = []
+      if !inherited_only && @model.has_mandatory_acl?
+        mandatory =
+          @model.mandatory_acl.select do |entry|
+            entry[:type].to_s == "user" ? entry[:id] == user&.id : group_ids.include?(entry[:id])
+          end
+      end
 
       # Start at each target and walk up its parent chain, keeping track of
       # how permissions translate as we go. Collect grants from the target
@@ -195,7 +202,7 @@ module Acl
                  min(depth) OVER (PARTITION BY checked_target_id, grantee_type, grantee_id) AS grantee_depth,
                  min(depth) FILTER (WHERE grantee_type = 'user') OVER (PARTITION BY checked_target_id) AS user_depth
           FROM candidate_grants
-          #{matching_grantee_filter(user) if filter_grantees}
+          #{matching_grantee_filter(user, group_ids) if filter_grantees}
         )
         SELECT checked_target_id, depth, target_type, target_id, permission, source_permission, grantee_type, grantee_id
         FROM ranked
@@ -212,13 +219,11 @@ module Acl
 
     # Keep direct grants to the current user and grants to groups they belong to.
     # For an anonymous check, we only have the groups that apply to guests.
-    def matching_grantee_filter(user)
-      AccessControlList.sanitize_sql_array(
-        [<<~SQL, { user_id: user&.id, group_ids: AccessControlList.matching_group_ids(user) }],
+    def matching_grantee_filter(user, group_ids)
+      AccessControlList.sanitize_sql_array([<<~SQL, { user_id: user&.id, group_ids: }])
             WHERE (grantee_type = 'user' AND grantee_id = :user_id)
                OR (grantee_type = 'group' AND grantee_id IN (:group_ids))
           SQL
-      )
     end
 
     # We can skip walking the tree if no stored grants could apply and we have
