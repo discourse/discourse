@@ -57,7 +57,7 @@
           }
         }
 
-        .btn-default {
+        .btn-default:not(.dismiss-read) {
           border: 0;
           margin-right: 0;
 
