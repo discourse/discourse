@@ -6,19 +6,23 @@ on:
     types: [opened, synchronize, edited, reopened, closed]
   workflow_run:
     workflows: [Tests, Linting]
-    types: [completed]
-    branches: ["backport/*/*"]
+    types: [requested, completed]
+    branches: ["backport/*/*", "release/*"]
   push:
-    branches: [main, "release/*"]
+    branches: [main]
+    paths: [versions.json]
 
 permissions: {}
 
 jobs:
   backport:
+    name: Security backports
     if: |
       github.repository == 'discourse/discourse' && (
         github.event_name == 'push' ||
-        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository) ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository && (
+          github.event.action == 'completed' || startsWith(github.event.workflow_run.head_branch, 'release/')
+        )) ||
         (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && (
           (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
           (startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
@@ -35,17 +39,26 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out trusted backport scripts from main
+        uses: actions/checkout@v7
         with:
           ref: refs/heads/main
           token: ${{ secrets.GH_PUSH_TOKEN }}
           filter: blob:none
           sparse-checkout: script/security_backports
 
-      - uses: actions/github-script@v9
-        env:
-          GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
         with:
-          script: |
-            const { run } = await import(process.env.GITHUB_WORKSPACE + "/script/security_backports/index.mjs");
-            await run({ github, context, bot: getOctokit(process.env.GH_PUSH_TOKEN) });
+          ruby-version: "3.4"
+
+      - name: Configure the backport commit author
+        run: |
+          git config user.name "Discourse CI"
+          git config user.email "ci@ci.invalid"
+
+      - name: Synchronize backports, check readiness or squash merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
+        run: ruby script/security_backports/run.rb

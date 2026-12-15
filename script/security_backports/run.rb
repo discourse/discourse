@@ -1,0 +1,297 @@
+# frozen_string_literal: true
+
+require_relative "branch"
+require "uri"
+
+class SecurityBackports
+  REPOSITORY = "discourse/discourse"
+  MAIN = "main"
+  RELEASE = "release/"
+  CHECK = "Backport Readiness"
+  private_constant :REPOSITORY, :MAIN, :RELEASE, :CHECK
+
+  def initialize
+    @payload = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH")))
+    @event = @payload["pull_request"]
+    @branch = @event&.dig("head", "ref") || @payload.dig("workflow_run", "head_branch")
+    @backport = @branch.to_s.match(%r{\Abackport/\d{4}\.\d{1,2}/([1-9]\d*)\z}) unless @event&.dig(
+      "base",
+      "ref",
+    ) == MAIN
+    @errors = []
+  end
+
+  def run
+    return unless ENV.fetch("GITHUB_REPOSITORY") == REPOSITORY
+    sources.each do |source|
+      next unless eligible?(source)
+      process(source)
+    rescue StandardError => e
+      @errors << "Source ##{source["number"]}: #{e.message}"
+    end
+    raise @errors.join("\n") if @errors.any?
+  end
+
+  private
+
+  def api(path, method: "GET", bot: false, paginate: false, **params)
+    endpoint = path.start_with?("/") ? path : "repos/#{REPOSITORY}/#{path}"
+    args = ["gh", "api", endpoint, "--method", method]
+    args.push("--paginate", "--slurp") if paginate
+    args.push("--input", "-") if params.any?
+    env = bot ? { "GH_TOKEN" => ENV.fetch("GH_PUSH_TOKEN") } : {}
+    output, error, status =
+      Open3.capture3(env, *args, stdin_data: params.any? ? JSON.generate(params) : "")
+    raise "#{method} #{path} failed: #{error}" unless status.success?
+    result = JSON.parse(output)
+    paginate ? result.flatten(1) : result
+  end
+
+  def sources
+    if @event&.dig("base", "ref") == MAIN
+      return [] unless eligible?(@event)
+      [api("pulls/#{@event.fetch("number")}")]
+    elsif @backport
+      [api("pulls/#{@backport[1]}")]
+    elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
+      api("pulls?base=#{MAIN}&state=open&per_page=100", paginate: true)
+    else
+      []
+    end
+  end
+
+  def eligible?(pr)
+    pr.dig("user", "login") == "tgxworld" && pr.fetch("title").start_with?("SECURITY:") &&
+      pr.dig("base", "ref") == MAIN && pr.dig("head", "repo", "full_name") == REPOSITORY
+  end
+
+  def versions
+    @versions ||=
+      begin
+        versions =
+          JSON
+            .parse(File.read("versions.json"))
+            .select { |_, v| v["supported"] == true && v["released"] == true }
+            .keys
+        if versions.empty? || versions.any? { |v| !/\A\d{4}\.\d{1,2}\z/.match?(v) }
+          raise "Invalid release list"
+        end
+        versions
+      end
+  end
+
+  def tip(branch)
+    api("git/ref/heads/#{branch}").fetch("object").fetch("sha")
+  end
+
+  def bot_login
+    @bot_login ||= api("/user", bot: true).fetch("login")
+  end
+
+  def process(source)
+    @source = source
+    @number = source.fetch("number")
+    @sha = source.fetch("head").fetch("sha")
+    @id = "security-backports-#{@number}"
+    publish =
+      @payload["action"] == "closed" && @event&.fetch("number") == @number && @event["merged"] &&
+        source["merged"]
+    return unless publish || source["state"] == "open"
+
+    runs =
+      api(
+        "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=all&per_page=100",
+      )
+    @check =
+      runs
+        .fetch("check_runs")
+        .find { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
+    return publish_backports if publish
+
+    if @check&.fetch("conclusion") == "success"
+      report(title: "Rechecking backports", summary: "Checking current revisions.")
+    end
+    @results = []
+    plan =
+      versions.filter_map do |version|
+        verify(version)
+      rescue StandardError => e
+        @errors << "##{@number} #{version}: #{e.message}"
+        @results << "#{version} failed. See the Security Backports job log."
+        nil
+      end
+    report(
+      title: "#{plan.size} of #{versions.size} backports ready",
+      summary: @results.join("\n\n"),
+      plan: plan,
+    )
+  end
+
+  def report(title:, summary:, plan: nil)
+    ready = plan && plan.size == versions.size
+    text = ready ? JSON.generate(plan) : ""
+    result = {
+      name: CHECK,
+      status: "completed",
+      conclusion: ready ? "success" : "failure",
+      output: {
+        title: title,
+        summary: summary,
+        text: text,
+      },
+    }
+    if @check
+      api("check-runs/#{@check.fetch("id")}", method: "PATCH", **result)
+    else
+      api("check-runs", method: "POST", head_sha: @sha, external_id: @id, **result)
+    end
+  end
+
+  def managed?(pr:, version:)
+    pr.dig("user", "login") == bot_login && pr.dig("head", "repo", "full_name") == REPOSITORY &&
+      pr.dig("head", "ref") == "backport/#{version}/#{@number}" &&
+      pr.dig("base", "ref") == "#{RELEASE}#{version}"
+  end
+
+  def synchronize(branch:, pr:, version:, head:, base:)
+    branch.synchronize(main: tip(MAIN), previous: pr&.dig("head", "sha"))
+    title = "#{@source.fetch("title")} [backport #{version}]"
+    body = "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"]}"
+    if !pr
+      api(
+        "pulls",
+        method: "POST",
+        bot: true,
+        head: head,
+        base: base,
+        title: title,
+        body: body,
+        draft: true,
+      )
+    elsif pr["title"] != title || pr["body"].to_s.strip != body.strip
+      api("pulls/#{pr.fetch("number")}", method: "PATCH", bot: true, title: title, body: body)
+    else
+      api("pulls/#{pr.fetch("number")}")
+    end
+  end
+
+  def verify(version)
+    base = "#{RELEASE}#{version}"
+    head = "backport/#{version}/#{@number}"
+    query =
+      URI.encode_www_form(base: base, head: "#{REPOSITORY.split("/").first}:#{head}", state: "all")
+    existing = api("pulls?#{query}", paginate: true)
+    pr = existing.find { |p| p["state"] == "open" }
+    if existing.any? && (!pr || !managed?(pr: pr, version: version))
+      raise "Expected an open bot backport"
+    end
+
+    release = tip(base)
+    branch = BackportBranch.new(branch: head, release: release, source: @sha)
+    pr =
+      synchronize(branch: branch, pr: pr, version: version, head: head, base: base) unless @backport
+    raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
+    number = pr.fetch("number")
+    revision = pr.fetch("head").fetch("sha")
+    label = "[#{version} · ##{number}](#{pr.fetch("html_url")})"
+    problem = branch.problem(revision)
+    if problem
+      @results << "#{label} #{problem}. Check out the backport with \`gh pr checkout #{number}\`."
+      return
+    end
+    pending = pending_workflows(pr: pr, release: release)
+    if pending.any?
+      @results << "#{label} needs #{pending.join(", ")}"
+      return
+    end
+    if tip(head) != revision || tip(base) != release
+      @results << "#{label} changed during verification"
+      return
+    end
+    tree = api("git/commits/#{revision}").fetch("tree").fetch("sha")
+    @results << "#{label} passed"
+    { number: number, version: version, head: revision, base: release, tree: tree }
+  end
+
+  def pending_workflows(pr:, release:)
+    sha = pr.dig("head", "sha")
+    runs =
+      api("actions/runs?head_sha=#{sha}&event=pull_request&per_page=100").fetch("workflow_runs")
+    %w[tests linting].reject do |name|
+      run =
+        runs.find do |r|
+          r["path"] == ".github/workflows/#{name}.yml" &&
+            r["head_branch"] == pr.dig("head", "ref") &&
+            r
+              .fetch("pull_requests")
+              .any? { |p| p["number"] == pr["number"] && p.dig("base", "sha") == release }
+        end
+      run && run["status"] == "completed" && run["conclusion"] == "success"
+    end
+  end
+
+  def publish_backports
+    raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
+    plan = JSON.parse(@check.fetch("output").fetch("text"))
+    unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
+      raise "Supported releases changed"
+    end
+    plan.each { |entry| candidate(entry) }
+    plan.each do |entry|
+      pr = candidate(entry)
+      next unless pr
+      if pr["draft"]
+        result =
+          api(
+            "/graphql",
+            method: "POST",
+            bot: true,
+            query:
+              "mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}",
+            variables: {
+              id: pr.fetch("node_id"),
+            },
+          )
+        unless result.dig("data", "markPullRequestReadyForReview", "pullRequest", "isDraft") ==
+                 false
+          raise "Could not mark backport ready"
+        end
+        next unless candidate(entry)
+      end
+      merge =
+        api(
+          "pulls/#{entry.fetch("number")}/merge",
+          method: "PUT",
+          bot: true,
+          sha: entry.fetch("head"),
+          merge_method: "squash",
+        )
+      raise "Backport merge failed" unless merge["merged"]
+      verify_tree(entry: entry, sha: merge.fetch("sha"))
+    end
+  end
+
+  def candidate(entry)
+    pr = api("pulls/#{entry.fetch("number")}")
+    unless managed?(pr: pr, version: entry.fetch("version")) &&
+             pr.dig("head", "sha") == entry.fetch("head")
+      raise "Unexpected backport revision or target"
+    end
+    if pr["merged"]
+      verify_tree(entry: entry, sha: pr.fetch("merge_commit_sha"))
+      return
+    end
+    raise "Closed backport" unless pr["state"] == "open"
+    raise "Backport checks changed" if pending_workflows(pr: pr, release: entry.fetch("base")).any?
+    raise "Release changed" unless tip(pr.dig("base", "ref")) == entry.fetch("base")
+    pr
+  end
+
+  def verify_tree(entry:, sha:)
+    unless api("git/commits/#{sha}").dig("tree", "sha") == entry.fetch("tree")
+      raise "Unexpected merge tree for ##{entry.fetch("number")}"
+    end
+  end
+end
+
+SecurityBackports.new.run if $PROGRAM_NAME == __FILE__
