@@ -147,7 +147,10 @@ module DiscourseAi
         return false if previous_staff && !current[2]
         previous_categories = previous_permissions.map(&:first).uniq
         current_categories = current[3].map(&:first).uniq
-        (previous_categories - current_categories).empty?
+        lost = previous_categories - current_categories
+        return true if lost.empty?
+        # a category opened to everyone has no grant rows left
+        Category.where(id: lost, read_restricted: false).count == lost.size
       end
 
       def metadata_for(source_id)
@@ -221,12 +224,15 @@ module DiscourseAi
         return @authorization_scope if @authorization_scope
         user = @guardian.user
         group_ids = user&.group_users&.order(:group_id)&.pluck(:group_id) || []
+        # logged_in_users is implicit, so group_users never lists it
+        grant_ids = group_ids + [Group::AUTO_GROUPS[:everyone]]
+        grant_ids << Group::AUTO_GROUPS[:logged_in_users] if user
         @authorization_scope = [
           group_ids,
           user&.trust_level,
           user&.staff?,
           CategoryGroup
-            .where(group_id: group_ids + [Group::AUTO_GROUPS[:everyone]])
+            .where(group_id: grant_ids)
             .order(:category_id, :group_id)
             .pluck(:category_id, :group_id, :permission_type),
         ]
