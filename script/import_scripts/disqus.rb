@@ -66,7 +66,7 @@ class ImportScripts::Disqus < ImportScripts::Base
       begin
         post = TopicEmbed.import_remote(t[:link], title: title, user: topic_user)
         post.topic.update_column(:category_id, @category.id)
-      rescue FinalDestination::HTTPError
+      rescue OpenURI::HTTPError
         post = nil
       end
 

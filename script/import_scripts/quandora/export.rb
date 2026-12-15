@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "yaml"
-require_relative "../../../config/environment"
 require_relative "quandora_api"
 
 def load_config(file)

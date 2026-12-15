@@ -32,9 +32,7 @@ class QuandoraApi
   end
 
   def request(url)
-    JSON.parse(
-      FinalDestination::HTTP.get_response(URI(url), auth_header(@username, @password)).body,
-    )
+    JSON.parse(Excon.get(url, headers: auth_header(@username, @password)))
   end
 
   def list_bases

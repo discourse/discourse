@@ -4,6 +4,7 @@
 #
 # This one uses their API.
 
+require "open-uri"
 require "reverse_markdown"
 require_relative "base"
 require_relative "base/generic_database"
@@ -21,7 +22,7 @@ class ImportScripts::ZendeskApi < ImportScripts::Base
     Net::HTTPHeaderSyntaxError,
     Net::ProtocolError,
     Timeout::Error,
-    FinalDestination::HTTPError,
+    OpenURI::HTTPError,
     OpenSSL::SSL::SSLError,
   ]
 
@@ -357,17 +358,12 @@ class ImportScripts::ZendeskApi < ImportScripts::Base
       attempts = 0
 
       begin
-        image =
-          FileHelper.download(
-            image_url,
-            max_file_size: SiteSetting.max_image_size_kb.kilobytes,
-            tmp_file_name: "zendesk-image",
-            follow_redirect: true,
-          )
-        raise Timeout::Error, "Incomplete download of #{image_url}" if !image
-        # IMAGE_DOWNLOAD_PATH is whatever image, it will be replaced with the downloaded image
-        FileUtils.cp(image.path, IMAGE_DOWNLOAD_PATH)
-        image.close!
+        URI
+          .parse(image_url)
+          .open do |image|
+            # IMAGE_DOWNLOAD_PATH is whatever image, it will be replaced with the downloaded image
+            File.open(IMAGE_DOWNLOAD_PATH, "wb") { |file| file.write(image.read) }
+          end
       rescue *HTTP_ERRORS => e
         if attempts < MAX_RETRIES
           attempts += 1
@@ -406,7 +402,9 @@ class ImportScripts::ZendeskApi < ImportScripts::Base
       begin
         connect_uri = URI.parse(@source_url)
 
-        http = FinalDestination::HTTP.new(connect_uri.host, connect_uri.port)
+        http = Net::HTTP.new(connect_uri.host, connect_uri.port)
+        http.open_timeout = 30
+        http.read_timeout = 30
         http.use_ssl = connect_uri.scheme == "https"
 
         http

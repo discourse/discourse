@@ -166,22 +166,6 @@ class ImportScripts::NodeBB < ImportScripts::Base
     end
   end
 
-  def download_external(url)
-    body = +""
-    content_disposition = nil
-
-    final_url =
-      FinalDestination
-        .new(url, max_redirects: 5)
-        .get do |response, chunk, uri|
-          throw :done if uri.blank?
-          content_disposition ||= response["content-disposition"]
-          body << chunk
-        end
-
-    [body, content_disposition] if final_url
-  end
-
   def import_profile_picture(old_user, imported_user)
     picture = old_user["picture"]
 
@@ -193,16 +177,20 @@ class ImportScripts::NodeBB < ImportScripts::Base
 
     if is_external
       # download external image
-      body, content_disposition = download_external(picture)
-
-      # continue if download failed
-      if !body
-        puts "failed downloading avatar for user #{imported_user.id}"
+      begin
+        string_io = uri.open(read_timeout: 5)
+      rescue Net::ReadTimeout
+        puts "timeout downloading avatar for user #{imported_user.id}"
         return nil
       end
 
+      # continue if download failed
+      return unless string_io
+
       # try to get filename from headers
-      filename = content_disposition.match(/filename=(\"?)(.+)\1/)[2] if content_disposition
+      if string_io.meta["content-disposition"]
+        filename = string_io.meta["content-disposition"].match(/filename=(\"?)(.+)\1/)[2]
+      end
 
       # try to get it from path
       filename = File.basename(picture) unless filename
@@ -215,7 +203,7 @@ class ImportScripts::NodeBB < ImportScripts::Base
 
       # write tmp file
       file = Tempfile.new(filename, encoding: "ascii-8bit")
-      file.write body
+      file.write string_io.read
       file.rewind
 
       upload = UploadCreator.new(file, filename).create_for(imported_user.id)
@@ -241,6 +229,11 @@ class ImportScripts::NodeBB < ImportScripts::Base
     imported_user.update(uploaded_avatar_id: upload.id)
   ensure
     begin
+      string_io.close
+    rescue StandardError
+      nil
+    end
+    begin
       file.close
     rescue StandardError
       nil
@@ -262,10 +255,15 @@ class ImportScripts::NodeBB < ImportScripts::Base
     is_external = uri.scheme
 
     if is_external
-      body, content_disposition = download_external(picture)
-      return nil if !body
+      begin
+        string_io = uri.open(read_timeout: 5)
+      rescue Net::ReadTimeout
+        return nil
+      end
 
-      filename = content_disposition.match(/filename=(\"?)(.+)\1/)[2] if content_disposition
+      if string_io.meta["content-disposition"]
+        filename = string_io.meta["content-disposition"].match(/filename=(\"?)(.+)\1/)[2]
+      end
 
       filename = File.basename(picture) unless filename
 
@@ -277,7 +275,7 @@ class ImportScripts::NodeBB < ImportScripts::Base
 
       # write tmp file
       file = Tempfile.new(filename, encoding: "ascii-8bit")
-      file.write body
+      file.write string_io.read
       file.rewind
 
       upload = UploadCreator.new(file, filename).create_for(imported_user.id)
@@ -300,6 +298,11 @@ class ImportScripts::NodeBB < ImportScripts::Base
 
     imported_user.user_profile.upload_profile_background(upload)
   ensure
+    begin
+      string_io.close
+    rescue StandardError
+      nil
+    end
     begin
       file.close
     rescue StandardError

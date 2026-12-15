@@ -304,32 +304,26 @@ module BulkImport
       original_filename = nil
 
       begin
-        fd = FinalDestination.new(url, max_body_bytes: MAX_FILE_SIZE + 1, total_timeout: 1.hour)
+        fd = FinalDestination.new(url)
 
-        completed =
-          fd.get do |response, chunk, uri|
-            if file.nil?
-              check_response!(response, uri)
-              original_filename = extract_filename_from_response(response, uri)
-              file = File.open(path, "wb")
-            end
-
-            file.write(chunk)
-
-            if (file_size = file.size) > MAX_FILE_SIZE
-              File.unlink(path)
-
-              raise UploadSizeExceededError,
-                    "Upload size #{file.size} bytes exceeds the limit of #{MAX_FILE_SIZE} bytes"
-            end
+        fd.get do |response, chunk, uri|
+          if file.nil?
+            check_response!(response, uri)
+            original_filename = extract_filename_from_response(response, uri)
+            file = File.open(path, "wb")
           end
 
-        return unless file
+          file.write(chunk)
 
-        if !completed
-          File.unlink(path)
-          return
+          if (file_size = file.size) > MAX_FILE_SIZE
+            File.unlink(path)
+
+            raise UploadSizeExceededError,
+                  "Upload size #{file.size} bytes exceeds the limit of #{MAX_FILE_SIZE} bytes"
+          end
         end
+
+        return unless file
 
         insert(
           "INSERT INTO downloads (id, original_filename) VALUES (?, ?)",
@@ -338,7 +332,6 @@ module BulkImport
 
         [path, original_filename]
       rescue StandardError => e
-        FileUtils.rm_f(path) if file
         raise DownloadFailedError, "Failed to download upload from #{url}: #{e.message}"
       ensure
         file&.close

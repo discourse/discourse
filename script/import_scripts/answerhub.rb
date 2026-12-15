@@ -7,6 +7,7 @@
 
 require_relative "base"
 require "mysql2"
+require "open-uri"
 
 class ImportScripts::AnswerHub < ImportScripts::Base
   DB_NAME = ENV["DB_NAME"] || "answerhub"
@@ -362,16 +363,10 @@ class ImportScripts::AnswerHub < ImportScripts::Base
 
         # Scrape Avatars - Avatars are saved in the db, but it might be easier to just scrape them
         if SCRAPE_AVATARS == 1
-          avatar =
-            FileHelper.download(
+          File.open(path, "wb") do |f|
+            f << open(
               "https://#{ANSWERHUB_DOMAIN}/forums/users/#{a["c_user"]}/photo/view.html?s=240",
-              max_file_size: SiteSetting.max_image_size_kb.kilobytes,
-              tmp_file_name: "answerhub-avatar",
-              follow_redirect: true,
-            )
-          if avatar
-            FileUtils.cp(avatar.path, path)
-            avatar.close!
+            ).read
           end
         end
 

@@ -22,7 +22,7 @@ class SocialcastApi
   end
 
   def request(url)
-    JSON.parse(FinalDestination::HTTP.get_response(URI(url), headers).body)
+    JSON.parse(Excon.get(url, headers: headers))
   end
 
   def list_users(opts = {})
