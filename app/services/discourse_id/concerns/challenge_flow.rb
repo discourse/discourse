@@ -45,7 +45,7 @@ module DiscourseId
         uri = URI("#{discourse_id_url}#{path}")
         use_ssl = Rails.env.production? || uri.scheme == "https"
 
-        request = Net::HTTP::Post.new(uri)
+        request = FinalDestination::HTTP::Post.new(uri)
         request.content_type = "application/json"
         request.body = body.to_json
 

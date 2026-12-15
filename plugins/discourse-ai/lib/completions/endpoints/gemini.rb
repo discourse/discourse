@@ -317,7 +317,7 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json" }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def retry_delay_from_response_body(body)

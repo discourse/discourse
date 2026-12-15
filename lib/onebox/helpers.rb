@@ -91,7 +91,7 @@ module Onebox
         headers["User-Agent"] ||= user_agent if user_agent
         headers["Accept-Language"] ||= Oneboxer.accept_language
 
-        request = Net::HTTP::Get.new(uri.request_uri, headers)
+        request = FinalDestination::HTTP::Get.new(uri.request_uri, headers)
 
         size_bytes = Onebox.options.max_download_kb * 1024
         http.request(request) do |response|

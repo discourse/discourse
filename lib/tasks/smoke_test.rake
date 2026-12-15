@@ -5,18 +5,13 @@ task "smoke:test" do
   system("pnpm install", exception: true)
   system("pnpm playwright-install", exception: true)
 
-  url = ENV["URL"]
-  if !url
-    require "#{Rails.root.join("config/environment")}"
-    url = Discourse.base_url
-  end
+  require "#{Rails.root.join("config/environment")}"
+  url = ENV["URL"] || Discourse.base_url
 
   puts "Testing: #{url}"
 
-  require "net/http"
-
   uri = URI(url)
-  request = Net::HTTP::Get.new(uri)
+  request = FinalDestination::HTTP::Get.new(uri)
 
   if ENV["AUTH_USER"] && ENV["AUTH_PASSWORD"]
     request.basic_auth(ENV["AUTH_USER"], ENV["AUTH_PASSWORD"])
@@ -33,18 +28,12 @@ task "smoke:test" do
 
   loop do
     response =
-      if defined?(FinalDestination::HTTP)
-        FinalDestination::HTTP.start(
-          uri.hostname,
-          uri.port,
-          use_ssl: uri.scheme == "https",
-          allow_private_addresses: true,
-        ) { |http| http.request(request) }
-      else
-        Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
-          http.request(request)
-        end
-      end
+      FinalDestination::HTTP.start(
+        uri.hostname,
+        uri.port,
+        use_ssl: uri.scheme == "https",
+        allow_private_addresses: true,
+      ) { |http| http.request(request) }
 
     success = response.code == "200"
     code = response.code

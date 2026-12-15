@@ -20,7 +20,7 @@ module DiscourseChatIntegration
       def self.trigger_notification(post, channel, rule)
         message = gitter_message(post)
         uri = URI(channel.data["webhook_url"])
-        request = Net::HTTP::Post.new(uri)
+        request = FinalDestination::HTTP::Post.new(uri)
         request.set_form_data(message: message)
         response =
           FinalDestination::HTTP.start(

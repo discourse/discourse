@@ -50,7 +50,7 @@ module DiscourseAi
 
           def fetch_adc_token_payload
             uri = URI(METADATA_TOKEN_URL)
-            request = Net::HTTP::Get.new(uri)
+            request = FinalDestination::HTTP::Get.new(uri)
             request["Metadata-Flavor"] = "Google"
 
             response =
@@ -116,7 +116,7 @@ module DiscourseAi
             "Authorization" => "Bearer #{access_token}",
           }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def access_token

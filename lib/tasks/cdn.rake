@@ -25,7 +25,7 @@ task "assets:prestage" => :environment do |t|
   http.use_ssl = true
 
   failed_assets = []
-  request = Net::HTTP::Post.new(uri.request_uri)
+  request = FinalDestination::HTTP::Post.new(uri.request_uri)
   assets.each do |asset|
     request.set_form_data(
       "id" => config["id"],

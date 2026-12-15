@@ -163,9 +163,9 @@ module UserApiKeyDeviceAuthRake
       request =
         case method
         when :get
-          Net::HTTP::Get.new(uri)
+          FinalDestination::HTTP::Get.new(uri)
         when :post
-          Net::HTTP::Post.new(uri)
+          FinalDestination::HTTP::Post.new(uri)
         else
           raise ArgumentError, "Unsupported HTTP method: #{method}"
         end

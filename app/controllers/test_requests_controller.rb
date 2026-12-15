@@ -15,7 +15,7 @@ class TestRequestsController < ApplicationController
     end
 
     def test_net_http_headers
-      net_http_get = Net::HTTP::Get.new("example.com")
+      net_http_get = FinalDestination::HTTP::Get.new("example.com")
 
       render json: net_http_get
     end

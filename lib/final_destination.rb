@@ -606,7 +606,7 @@ class FinalDestination
   end
 
   def resolve_request
-    request_class = @http_verb == :head ? Net::HTTP::Head : Net::HTTP::Get
+    request_class = @http_verb == :head ? FinalDestination::HTTP::Head : FinalDestination::HTTP::Get
     limits = {
       total_timeout: @opts[:total_timeout],
       max_body_bytes: @opts[:max_body_bytes],
