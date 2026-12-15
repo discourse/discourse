@@ -349,6 +349,7 @@ export default class CommandCenter extends Component {
 
   context;
   #asyncItemsByProvider = new Map();
+  #lastPointerPosition = null;
   #lockedLayout = null;
   #orderLocked = false;
   #orderLockTimer = null;
@@ -683,18 +684,84 @@ export default class CommandCenter extends Component {
   }
 
   @action
-  onHoverItem(index) {
-    if (!this.activeSubMenu && this.query.trim()) {
-      this.#lockOrder();
+  onPointerEnter(event) {
+    if (
+      event.pointerType === "touch" ||
+      !Number.isFinite(event.clientX) ||
+      !Number.isFinite(event.clientY)
+    ) {
+      return;
     }
-    this.activeIndex = index;
-    this.#selectedItemId = this.flatItems[index]?.id || null;
+
+    this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
   }
 
   @action
-  onResultsPointerMove() {
+  onPointerLeave(event) {
+    if (event.pointerType === "touch") {
+      return;
+    }
+
+    this.#lastPointerPosition = null;
+  }
+
+  @action
+  onPointerMove(event) {
+    if (
+      event.pointerType === "touch" ||
+      !Number.isFinite(event.clientX) ||
+      !Number.isFinite(event.clientY)
+    ) {
+      return;
+    }
+
+    const last = this.#lastPointerPosition;
+    if (!last) {
+      this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
+      return;
+    }
+
+    if (
+      Math.abs(event.clientX - last.x) < 1 &&
+      Math.abs(event.clientY - last.y) < 1
+    ) {
+      return;
+    }
+
+    this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
+
+    const target =
+      event.target instanceof Element
+        ? event.target
+        : event.target?.parentElement;
+    if (!target?.closest(".command-center__results")) {
+      return;
+    }
+
     if (!this.activeSubMenu && this.query.trim()) {
       this.#lockOrder();
+    }
+
+    const itemElement = target.closest(
+      ".command-center__item[data-flat-index]"
+    );
+    if (!itemElement) {
+      return;
+    }
+
+    const index = Number(itemElement.dataset.flatIndex);
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= this.flatItems.length
+    ) {
+      return;
+    }
+
+    const itemId = this.flatItems[index]?.id || null;
+    if (this.activeIndex !== index || this.#selectedItemId !== itemId) {
+      this.activeIndex = index;
+      this.#selectedItemId = itemId;
     }
   }
 
@@ -1045,7 +1112,13 @@ export default class CommandCenter extends Component {
   }
 
   <template>
-    <div class="command-center" ...attributes>
+    <div
+      class="command-center"
+      ...attributes
+      {{on "pointerenter" this.onPointerEnter}}
+      {{on "pointerleave" this.onPointerLeave}}
+      {{on "pointermove" this.onPointerMove}}
+    >
       <div class="command-center__input-row">
         <div class="command-center__input-group">
           {{dIcon "magnifying-glass" class="command-center__input-icon"}}
@@ -1108,7 +1181,6 @@ export default class CommandCenter extends Component {
         class="command-center__results"
         id="command-center-listbox"
         role="listbox"
-        {{on "pointermove" this.onResultsPointerMove}}
       >
         {{#if (and this.isLoading (not this.hasResults))}}
           <DConditionalLoadingSpinner @condition={{true}} />
@@ -1138,12 +1210,12 @@ export default class CommandCenter extends Component {
                       )
                     }}
                     data-command-id={{item.id}}
+                    data-flat-index={{item.flatIndex}}
                     href={{item.url}}
                     id="command-center-option-{{item.flatIndex}}"
                     role="option"
                     tabindex="-1"
                     {{on "click" (fn this.onSelectItem item)}}
-                    {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
                     <CommandCenterItemBody
                       @item={{item}}
@@ -1165,12 +1237,12 @@ export default class CommandCenter extends Component {
                       )
                     }}
                     data-command-id={{item.id}}
+                    data-flat-index={{item.flatIndex}}
                     id="command-center-option-{{item.flatIndex}}"
                     role="option"
                     tabindex="-1"
                     type="button"
                     {{on "click" (fn this.onSelectItem item)}}
-                    {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
                     <CommandCenterItemBody
                       @item={{item}}
