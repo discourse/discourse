@@ -8,15 +8,6 @@
   transition: none;
 }
 
-.sidebar-new-topic-button__wrapper {
-  &:has(.fk-d-tooltip__trigger) {
-    #create-topic.btn {
-      border-radius: var(--d-button-border-radius) 0 0
-        var(--d-button-border-radius);
-    }
-  }
-}
-
 .discourse-no-touch .btn-default.sidebar-new-topic-button,
 .discourse-no-touch .btn-default:where(:not(.d-name-style-input__trigger)),
 .discourse-no-touch .select-kit .select-kit-header.btn-default {
