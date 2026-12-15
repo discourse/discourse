@@ -231,48 +231,14 @@ describe "Simplified Category Creation" do
       expect(group_chooser).to have_selected_name(group.name)
     end
 
-    it "collapses long descriptions with a show more toggle" do
-      category_with_definition = Fabricate(:category_with_definition)
-      long_description = (["This is a long paragraph of text."] * 20).join(" ")
-      post = category_with_definition.topic.first_post
-      post.update!(cooked: "<p>#{long_description}</p>")
-      category_with_definition.update!(description: "<p>#{long_description}</p>")
-
-      category_page.visit_general(category_with_definition)
-
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
-      expect(page).to have_css(".toggle-description")
-
-      find(".toggle-description").click
-
-      expect(page).to have_no_css(".description-content.--collapsed")
-      expect(page).to have_css(".description-content.--overflowing")
-
-      find(".toggle-description").click
-
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
-    end
-
-    it "shows the full short description without an expand toggle and lets the admin edit it" do
+    it "links to the About topic when editing a topic-mode category" do
       category_with_definition = Fabricate(:category_with_definition)
       category_page.visit_general(category_with_definition)
 
-      expect(page).to have_css(".description-content")
-      expect(page).to have_no_css(".toggle-description")
-      expect(page).to have_no_css(".description-content.--overflowing")
-
-      composer = PageObjects::Components::Composer.new
-
-      find(".edit-category-description").click
-      expect(composer).to be_opened
-
-      composer.fill_content("Updated category description")
-      composer.submit
-
-      expect(composer).to be_closed
-      expect(page).to have_css(".edit-category-description-container .readonly-field")
-      expect(page).to have_content("Updated category description")
-      expect(toasts).to have_success(I18n.t("js.category.description_updated"))
+      expect(page).to have_link(
+        I18n.t("js.category.description_mode.view_topic"),
+        href: category_with_definition.topic_url,
+      )
     end
   end
 

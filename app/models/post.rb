@@ -678,15 +678,28 @@ class Post < ActiveRecord::Base
   def sync_category_description(category = nil)
     category ||= Category.find_by(topic_id:)
     return unless category
+    return category if category.description_mode_simple?
 
-    if (html = Category.first_paragraph_description(cooked))
-      new_description = html unless html.starts_with?(Category.post_template[..50])
-      return category if category.description == new_description
-      category.update_column(:description, new_description)
+    html = Category.first_paragraph_description(cooked)
+    return unless html
+
+    new_description = category_description_from_cooked(html)
+    return category if category.description == new_description
+
+    updated =
+      Category.where(id: category.id, description_mode: :topic).update_all(
+        description: new_description,
+      )
+    if updated > 0
+      category.description = new_description
       category.publish_category
       Site.clear_cache
-      category
     end
+    category
+  end
+
+  def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
+    html unless html&.starts_with?(Category.post_template[..50])
   end
 
   def is_reply_by_email?

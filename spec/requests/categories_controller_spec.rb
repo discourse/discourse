@@ -836,6 +836,34 @@ RSpec.describe CategoriesController do
           expect(category.topic.first_post.raw).to include("[link](https://example.com)")
         end
 
+        it "publishes a simple description without creating an About topic" do
+          description = "**Welcome**\n\n- First rule\n- Second rule"
+          post "/categories.json",
+               params: {
+                 name: "Simple Category",
+                 description_mode: "simple",
+                 simple_description: description,
+               }
+
+          expect(response.status).to eq(200)
+          category = response.parsed_body.fetch("category")
+          expect(category).to include(
+            "description_mode" => "simple",
+            "simple_description" => description,
+            "topic_url" => nil,
+          )
+          expect(category["description"]).to include("<strong>Welcome</strong>", "<ul>")
+          expect(Category.find(category["id"]).topic_id).to be_nil
+
+          sign_in(Fabricate(:user))
+          get "/c/#{category["id"]}/show.json"
+
+          expect(response.status).to eq(200)
+          public_category = response.parsed_body.fetch("category")
+          expect(public_category["description"]).to eq(category["description"])
+          expect(public_category).not_to have_key("simple_description")
+        end
+
         describe "when category_type is provided" do
           it "creates a category with the category type" do
             post "/categories.json", params: { name: "Test Category", category_type: "discussion" }
@@ -1372,6 +1400,40 @@ RSpec.describe CategoriesController do
           expect(cat.description).to include("<strong>markdown</strong>")
           expect(cat.topic.first_post.raw).to eq(raw_description)
           expect(cat.topic.first_post.cooked).to include("<strong>markdown</strong>")
+        end
+
+        it "keeps the About topic and simple description when switching modes" do
+          cat = Fabricate(:category_with_definition, user: admin)
+          about_post = cat.topic.first_post
+          description = "**Simple** description"
+
+          put "/categories/#{cat.id}.json",
+              params: {
+                description_mode: "simple",
+                simple_description: description,
+              }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.description).to include("<strong>Simple</strong>")
+          about_post.revise(admin, raw: "**Topic** description")
+          expect(cat.reload.description).to include("<strong>Simple</strong>")
+
+          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.description).to eq("<strong>Topic</strong> description")
+          expect(cat.topic.first_post).to eq(about_post)
+          expect(cat.simple_description).to eq(description)
+        end
+
+        it "creates an About topic when a simple category switches to topic mode" do
+          cat = Fabricate(:category, user: admin, description_mode: :simple)
+
+          put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
+
+          expect(response.status).to eq(200)
+          expect(cat.reload.topic.first_post.raw).to eq(Category.post_template)
+          expect(response.parsed_body.dig("category", "topic_url")).to eq(cat.topic_url)
         end
 
         it "logs the changes correctly" do

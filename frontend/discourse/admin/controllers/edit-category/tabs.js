@@ -11,7 +11,7 @@ import {
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
@@ -21,6 +21,8 @@ const SIMPLIFIED_FIELD_LIST = [
   "slug",
   "parent_category_id",
   "description",
+  "description_mode",
+  "simple_description",
   "color",
   "text_color",
   "style_type",
@@ -193,6 +195,7 @@ export default class EditCategoryTabsController extends Controller {
   @action
   initFormData() {
     const data = getProperties(this.model, ...SIMPLIFIED_FIELD_LIST);
+    data.description_mode ??= "topic";
 
     if (!this.model.styleType) {
       data.style_type = "icon";
@@ -409,6 +412,10 @@ export default class EditCategoryTabsController extends Controller {
       const siteTextsChanged = await this._saveSiteTexts();
       const updatedModel = this.site.updateCategory(result.category);
       updatedModel.setupGroupsAndPermissions();
+      const aboutTopicUrl =
+        updatedModel.description_mode === "topic" && updatedModel.topic_url
+          ? updatedModel.topic_url
+          : null;
 
       // the server recorded the step when it created the category
       if (isNew && this.currentUser?.show_site_owner_onboarding) {
@@ -428,7 +435,7 @@ export default class EditCategoryTabsController extends Controller {
       // A reload is needed when site texts change
       if (typeWasAdded || siteTextsChanged) {
         if (isNew) {
-          DiscourseURL.redirectAbsolute(updatedModel.url);
+          DiscourseURL.redirectAbsolute(aboutTopicUrl ?? updatedModel.url);
         } else {
           window.location.reload();
         }
@@ -446,7 +453,9 @@ export default class EditCategoryTabsController extends Controller {
       });
 
       if (isNew) {
-        this.router.transitionTo(updatedModel.path);
+        this.router.transitionTo(
+          aboutTopicUrl ? withoutPrefix(aboutTopicUrl) : updatedModel.path
+        );
         return;
       }
 
