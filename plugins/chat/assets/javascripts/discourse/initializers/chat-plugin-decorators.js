@@ -20,7 +20,7 @@ export default {
       }
     );
 
-    if (siteSettings.spoiler_enabled) {
+    if (siteSettings.spoiler_enabled && decorateSpoilers) {
       api.decorateChatMessage(decorateSpoilers, { id: "spoiler" });
     }
   },
