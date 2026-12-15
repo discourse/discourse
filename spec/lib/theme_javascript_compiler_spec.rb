@@ -112,23 +112,6 @@ RSpec.describe ThemeJavascriptCompiler do
     end
   end
 
-  describe "ember-this-fallback" do
-    it "applies its transforms" do
-      compiler.append_tree({ "discourse/components/my-component.js" => <<~JS })
-        import Component from "@glimmer/component";
-        import { setComponentTemplate } from "@ember/component";
-        import { hbs } from "ember-cli-htmlbars";
-        export default class MyComponent extends Component {
-          value = "foo";
-        }
-        setComponentTemplate(hbs`{{value}}`, MyComponent);
-      JS
-
-      expect(compiler.content).to include("ember-this-fallback")
-      expect(compiler.content).to include("The `value` property path was used in the")
-    end
-  end
-
   describe "ember-template-imports" do
     it "applies its transforms" do
       compiler.append_tree({ "discourse/components/my-component.gjs" => <<~JS })
