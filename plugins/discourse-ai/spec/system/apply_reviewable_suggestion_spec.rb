@@ -39,7 +39,7 @@ RSpec.describe "Applying a suggested review action" do
     expect(page).to have_no_css("button.ai-suggested-action")
   end
 
-  it "opens the editor for a suggestion that requires a staff edit" do
+  it "completes a suggested staff edit and resolves the review" do
     AiReviewableSuggestion.create!(
       reviewable:,
       decision_model:,
@@ -53,8 +53,56 @@ RSpec.describe "Applying a suggested review action" do
       I18n.t("js.discourse_ai.apply_review_suggestion", action: action_label),
     )
     button.click
-    expect(PageObjects::Components::Composer.new).to have_value(post.raw)
-    expect(reviewable.reload).to be_pending
+    composer = PageObjects::Components::Composer.new
+    expect(composer).to have_value(post.raw)
+    corrected = "The moderator corrected this post as part of the review."
+    composer.fill_content(corrected)
+    composer.submit
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+    expect(post.reload.raw).to eq(corrected)
+  end
+
+  it "restores the ordinary approval button after editing a queued topic" do
+    queued = Fabricate(:reviewable_queued_post_topic, force_review: true)
+    AiReviewableSuggestion.create!(
+      reviewable: queued,
+      decision_model:,
+      action_name: "approve_post",
+      confidence: 0.99,
+    )
+    review_page.visit_reviewable(queued)
+    expect(page).to have_css("button.ai-suggested-action")
+
+    review_page.click_edit_post_button
+    review_page.fill_post_content("This offer is completely different from the original post.")
+    review_page.save_post_edit
+
+    expect(page).to have_css(".reviewable-action.approve-post")
+    expect(page).to have_no_css(".ai-suggested-action")
+    expect(page).to have_css(".ai-review-assessment.--waiting")
+    expect(queued.reload).to be_pending
+  end
+
+  it "falls back to the ordinary button when the suggestion was invalidated after loading" do
+    queued = Fabricate(:reviewable_queued_post_topic, force_review: true)
+    AiReviewableSuggestion.create!(
+      reviewable: queued,
+      decision_model:,
+      action_name: "approve_post",
+      confidence: 0.99,
+    )
+    review_page.visit_reviewable(queued)
+    expect(page).to have_no_css(".reviewable-action.approve-post")
+
+    DiscourseAi::AiModeration::ReviewQueue.invalidate(queued)
+    find("button.ai-suggested-action").click
+    expect(page).to have_css(".dialog-body", text: I18n.t("reviewables.conflict"))
+    find(".dialog-footer .btn-primary").click
+
+    expect(page).to have_no_css("button.ai-suggested-action")
+    find(".reviewable-action.approve-post").click
+    expect(review_page).to have_reviewable_with_no_problem_found_status(queued)
+    expect(queued.reload).to be_approved
   end
 
   it "omits a stale action while keeping the available actions" do
