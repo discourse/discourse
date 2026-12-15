@@ -136,16 +136,18 @@ RSpec.describe Onebox::Helpers do
       end
 
       it "does not follow canonical link pointing at localhost" do
+        WebMock.enable!(except: [:final_destination])
+        html = "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>"
+        described_class.expects(:fetch_response).with(uri, anything).returns(html)
         FinalDestination::SSRFDetector
-          .stubs(:lookup_ips)
-          .with { |h| h == "localhost" }
+          .expects(:lookup_ips)
+          .with("localhost", anything)
           .returns(["127.0.0.1"])
-        stub_request(:get, uri).to_return(
-          status: 200,
-          body: "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>",
-        )
+        TCPSocket.expects(:open).never
 
         expect(described_class.fetch_html_doc(uri).to_s).to match("success")
+      ensure
+        WebMock.enable!
       end
 
       context "when canonical link contains non-ASCII characters" do
