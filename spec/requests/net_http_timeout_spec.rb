@@ -17,8 +17,8 @@ RSpec.describe "FinalDestination::HTTP timeouts when processing a request" do
           expect(parsed["read_timeout"]).to eq(0.002)
           expect(parsed["write_timeout"]).to eq(0.003)
           expect(parsed["max_retries"]).to eq(0)
-          expect(parsed["total_timeout"]).to eq(FinalDestination::REQUEST_LIMITS[:total_timeout])
-          expect(parsed["max_body_bytes"]).to eq(FinalDestination::REQUEST_LIMITS[:max_body_bytes])
+          expect(parsed["total_timeout"]).to eq(5)
+          expect(parsed["max_body_bytes"]).to eq(5.megabytes)
         end
       end
     end

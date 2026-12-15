@@ -35,7 +35,6 @@ describe FinalDestination::HTTP do
     offered
   end
 
-  # A minimal HTTP server on `bind`:<ephemeral> that answers every request with "hi".
   def gzip_bomb
     compressed = ActiveSupport::Gzip.compress("0" * 1.megabyte)
     ->(_req, res) do
@@ -301,6 +300,33 @@ describe FinalDestination::HTTP do
   describe "FinalDestination#get" do
     before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
 
+    it "lets a caller stop a redirected download before the body limit" do
+      respond =
+        lambda do |req, res|
+          if req.path == "/"
+            res.status = 302
+            res["Location"] = "http://test.invalid:#{req.addr[1]}/file"
+          else
+            res.body = "0123456789"
+          end
+        end
+
+      with_http_server(respond:) do |port|
+        url = "http://test.invalid:#{port}/"
+        fd = FinalDestination.new(url, validate_uri: false, max_body_bytes: 4)
+        body = +""
+        result =
+          fd.get do |_, chunk|
+            next unless chunk
+            body << chunk
+            throw :done if body.bytesize == 4
+          end
+
+        expect(result).to eq("#{url}file")
+        expect(body).to eq("0123")
+      end
+    end
+
     it "gets nothing once the body exceeds max_body_bytes" do
       received = 0
 
@@ -357,9 +383,9 @@ describe FinalDestination::HTTP do
         http = FinalDestination::HTTP.new("example.com")
 
         expect(limits_of(http)).to eq(
-          FinalDestination::BACKGROUND_LIMITS.merge(
-            read_timeout: FinalDestination::HTTP::READ_TIMEOUT,
-          ),
+          read_timeout: 5,
+          total_timeout: 10,
+          max_body_bytes: 5.megabytes,
         )
         expect(http.max_retries).to eq(0)
       end
@@ -415,9 +441,9 @@ describe FinalDestination::HTTP do
 
       it "applies the request limits" do
         expect(limits_of(FinalDestination::HTTP.new("example.com"))).to eq(
-          FinalDestination::REQUEST_LIMITS.merge(
-            read_timeout: FinalDestination::HTTP::READ_TIMEOUT,
-          ),
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
         )
       end
 
@@ -425,9 +451,9 @@ describe FinalDestination::HTTP do
         http = raise_limits(FinalDestination::HTTP.new("example.com"))
 
         expect(limits_of(http)).to eq(
-          FinalDestination::REQUEST_LIMITS.merge(
-            read_timeout: FinalDestination::HTTP::READ_TIMEOUT,
-          ),
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
         )
       end
     end
@@ -437,11 +463,7 @@ describe FinalDestination::HTTP do
     before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
 
     it "caps the decompressed body by default, however the caller reads it" do
-      stub_const(
-        FinalDestination,
-        "BACKGROUND_LIMITS",
-        FinalDestination::BACKGROUND_LIMITS.merge(max_body_bytes: 100.kilobytes),
-      ) do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|
           http = FinalDestination::HTTP.new("test.invalid", port)
 
@@ -469,11 +491,7 @@ describe FinalDestination::HTTP do
     end
 
     it "reads a larger body when the caller raises the cap" do
-      stub_const(
-        FinalDestination,
-        "BACKGROUND_LIMITS",
-        FinalDestination::BACKGROUND_LIMITS.merge(max_body_bytes: 100.kilobytes),
-      ) do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|
           http = FinalDestination::HTTP.new("test.invalid", port)
           http.max_body_bytes = 2.megabytes
@@ -763,7 +781,7 @@ describe FinalDestination::HTTP do
       connect_timeout = nil
       aborted = Class.new(StandardError)
       FinalDestination::SSRFDetector
-        .stubs(:lookup_and_filter_ips)
+        .expects(:lookup_and_filter_ips)
         .with { |_name, timeout:, **| dns_timeout = timeout }
         .returns(%w[203.0.113.1])
       Socket
@@ -771,20 +789,15 @@ describe FinalDestination::HTTP do
         .with { |*_args, **kwargs| connect_timeout = kwargs[:open_timeout] }
         .raises(aborted)
 
-      http = FinalDestination::HTTP.new("test.invalid", 80)
-      http.total_timeout = 0.5
-
-      expect { http.start {} }.to raise_error(aborted)
+      expect { FinalDestination.resolve("http://test.invalid", total_timeout: 0.5) }.to raise_error(
+        aborted,
+      )
       expect(dns_timeout).to be <= 0.5
       expect(connect_timeout).to be <= 0.5
     end
 
     it "applies a deadline when the caller sets none" do
-      stub_const(
-        FinalDestination,
-        "BACKGROUND_LIMITS",
-        FinalDestination::BACKGROUND_LIMITS.merge(total_timeout: 0.5),
-      ) do
+      stub_const(described_class, :BACKGROUND_TIMEOUT, 0.5) do
         with_trickling_server do |http|
           duration =
             elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }

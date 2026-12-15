@@ -118,6 +118,7 @@ RSpec.describe FinalDestination do
 
   it "still performs SSRF checks for URLs on same domain but outside subfolder" do
     set_subfolder "/forum"
+    WebMock.enable!(except: [:final_destination])
 
     FinalDestination::SSRFDetector
       .stubs(:lookup_and_filter_ips)
@@ -133,6 +134,8 @@ RSpec.describe FinalDestination do
     result = fd.resolve
     expect(result).to be_nil
     expect(fd.status).to eq(:invalid_address)
+  ensure
+    WebMock.enable!
   end
 
   it "includes the base_url in ignored hostnames by default" do
@@ -148,34 +151,33 @@ RSpec.describe FinalDestination do
   end
 
   describe ".resolve" do
-    context "with a total timeout" do
-      let(:final) { FinalDestination.new("https://eviltrout.com", opts.merge(total_timeout: 0.5)) }
+    context "with real HTTP connection setup" do
+      before { WebMock.enable!(except: [:final_destination]) }
+      after { WebMock.enable! }
 
-      it "bounds the address lookup and the request by the same deadline" do
+      it "uses one address lookup and stops before connecting if it consumes the deadline" do
         FinalDestination::SSRFDetector
           .expects(:lookup_and_filter_ips)
-          .with("eviltrout.com", timeout: 0.5)
+          .with do |host, timeout:, **|
+            sleep 0.1
+            host == "eviltrout.com" && timeout <= 0.05
+          end
           .returns(["1.2.3.4"])
-        request_timeout = nil
-        FinalDestination::HTTP
-          .expects(:start)
-          .with { |*, total_timeout:, **| request_timeout = total_timeout }
-          .returns(Net::HTTPOK.new("1.1", "200", "OK"))
+        TCPSocket.expects(:open).never
 
-        final.resolve
-
-        expect(request_timeout).to be > 0
-        expect(request_timeout).to be <= 0.5
+        expect(FinalDestination.resolve("https://eviltrout.com", total_timeout: 0.05)).to be_nil
       end
 
-      it "does not send the request when the lookup used the whole deadline" do
-        FinalDestination::SSRFDetector
-          .expects(:lookup_and_filter_ips)
-          .with { sleep 0.6 }
-          .returns(["1.2.3.4"])
-        FinalDestination::HTTP.expects(:start).never
+      it "returns nil for an unresolvable URL" do
+        FinalDestination::SSRFDetector.stubs(:lookup_ips).raises(SocketError)
+        expect(fd("https://example.com").resolve).to be_nil
+      end
 
+      it "reports a DNS timeout as an invalid address" do
+        FinalDestination::SSRFDetector.stubs(:lookup_ips).raises(Timeout::Error)
+        final = fd("https://example.com")
         expect(final.resolve).to be_nil
+        expect(final.status).to eq(:invalid_address)
       end
     end
 
@@ -186,16 +188,6 @@ RSpec.describe FinalDestination do
     it "returns nil for an invalid url" do
       expect(fd(nil).resolve).to be_nil
       expect(fd("asdf").resolve).to be_nil
-    end
-
-    it "returns nil for unresolvable url" do
-      FinalDestination::SSRFDetector.stubs(:lookup_ips).raises(SocketError)
-      expect(fd("https://example.com").resolve).to eq(nil)
-    end
-
-    it "returns nil for url timeout" do
-      FinalDestination::SSRFDetector.stubs(:lookup_ips).raises(Timeout::Error)
-      expect(fd("https://example.com").resolve).to eq(nil)
     end
 
     it "applies max_body_bytes to each request" do
@@ -243,9 +235,9 @@ RSpec.describe FinalDestination do
     it "does not ignore redirects when hostname does not properly match forum hostname" do
       invalid_ignore_url = Discourse.base_url_no_prefix + ".baddude.com.au/some-url"
       fd_stub_request(:head, invalid_ignore_url).to_return(doc_response)
-      FinalDestination::SSRFDetector.expects(:lookup_and_filter_ips).once.returns(["1.2.3.4"])
       final = FinalDestination.new(invalid_ignore_url, opts)
       expect(final.resolve.to_s).to eq(invalid_ignore_url)
+      expect(WebMock).to have_requested(:head, invalid_ignore_url)
       expect(final.redirected?).to eq(false)
       expect(final.status).to eq(:resolved)
     end
@@ -254,9 +246,9 @@ RSpec.describe FinalDestination do
       base_hostname = URI.parse(Discourse.base_url_no_prefix).hostname
       invalid_ignore_url = "https://attacker-#{base_hostname}/some-url"
       fd_stub_request(:head, invalid_ignore_url).to_return(doc_response)
-      FinalDestination::SSRFDetector.expects(:lookup_and_filter_ips).once.returns(["1.2.3.4"])
       final = FinalDestination.new(invalid_ignore_url, opts)
       expect(final.resolve.to_s).to eq(invalid_ignore_url)
+      expect(WebMock).to have_requested(:head, invalid_ignore_url)
       expect(final.redirected?).to eq(false)
       expect(final.status).to eq(:resolved)
     end
@@ -266,9 +258,9 @@ RSpec.describe FinalDestination do
       mangled_hostname = base_hostname.gsub(".", "-")
       invalid_ignore_url = "https://#{mangled_hostname}.attacker.com/some-url"
       fd_stub_request(:head, invalid_ignore_url).to_return(doc_response)
-      FinalDestination::SSRFDetector.expects(:lookup_and_filter_ips).once.returns(["1.2.3.4"])
       final = FinalDestination.new(invalid_ignore_url, opts)
       expect(final.resolve.to_s).to eq(invalid_ignore_url)
+      expect(WebMock).to have_requested(:head, invalid_ignore_url)
       expect(final.redirected?).to eq(false)
       expect(final.status).to eq(:resolved)
     end
@@ -343,17 +335,12 @@ RSpec.describe FinalDestination do
     context "with a redirect to an internal IP" do
       before do
         redirect_response("https://eviltrout.com", "https://private-host.com")
-        FinalDestination::SSRFDetector
-          .stubs(:lookup_and_filter_ips)
-          .with("eviltrout.com", anything)
-          .returns(["1.2.3.4"])
-        FinalDestination::SSRFDetector
-          .stubs(:lookup_and_filter_ips)
-          .with("private-host.com", anything)
-          .raises(FinalDestination::SSRFDetector::DisallowedIpError)
+        fd_stub_request(:head, "https://private-host.com").to_raise(
+          FinalDestination::SSRFDetector::DisallowedIpError,
+        )
       end
 
-      it "returns the final url" do
+      it "reports an invalid address" do
         final = FinalDestination.new("https://eviltrout.com", opts)
         expect(final.resolve).to be_nil
         expect(final.redirected?).to eq(true)
@@ -733,34 +720,6 @@ RSpec.describe FinalDestination do
 
         expect(statuses).to eq(["304"])
         expect(other_request).not_to have_been_requested
-      end
-
-      it "correctly streams" do
-        stub_request(:get, "http://wikipedia.com/").to_return(
-          status: 302,
-          body: "",
-          headers: {
-            "location" => "https://wikipedia.com/",
-          },
-        )
-
-        # webmock does not do chunks
-        stub_request(:get, "https://wikipedia.com/").to_return(
-          status: 200,
-          body: "<html><head>",
-          headers: {
-          },
-        )
-
-        chunk = nil
-        result =
-          fd.get do |resp, c|
-            chunk = c
-            throw :done
-          end
-
-        expect(result).to eq("https://wikipedia.com/")
-        expect(chunk).to eq("<html><head>")
       end
 
       it "does not forward 'Authorization' header to subsequent hosts" do

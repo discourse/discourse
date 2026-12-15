@@ -8,6 +8,9 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 5
   WRITE_TIMEOUT = 5
+  REQUEST_TIMEOUT = 5
+  BACKGROUND_TIMEOUT = 10
+  MAX_BODY_BYTES = 5.megabytes
 
   # Net::BufferedIO checks its timeouts only when the socket would block.
   # Refresh them on every attempt, including partial reads and writes.
@@ -123,8 +126,7 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   end
 
   def read_timeout=(seconds)
-    seconds ||= READ_TIMEOUT
-    super(FinalDestination.in_request? ? [seconds, READ_TIMEOUT].min : seconds)
+    super(limit(seconds, READ_TIMEOUT))
   end
 
   def write_timeout=(seconds)
@@ -140,11 +142,11 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   end
 
   def total_timeout
-    FinalDestination.limit(:total_timeout, @total_timeout)
+    limit(@total_timeout, BACKGROUND_TIMEOUT, web_limit: REQUEST_TIMEOUT)
   end
 
   def max_body_bytes
-    FinalDestination.limit(:max_body_bytes, @max_body_bytes)
+    limit(@max_body_bytes, MAX_BODY_BYTES)
   end
 
   def start
@@ -214,6 +216,14 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   end
 
   private
+
+  def limit(value, default, web_limit: default)
+    if Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY]
+      [value, web_limit].compact.min
+    else
+      value || default
+    end
+  end
 
   def new_deadline
     Process.clock_gettime(Process::CLOCK_MONOTONIC) + total_timeout

@@ -164,10 +164,11 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     url = "https://example.com/docs"
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response["Content-Type"] = "text/markdown"
-    response.stubs(:read_body).multiple_yields(["Knowledge \xE2".b], ["\x80\x94 café".b])
-    http = stub
-    http.stubs(:request).yields(response)
-    FinalDestination::HTTP.stubs(:start).yields(http)
+    FinalDestination
+      .any_instance
+      .stubs(:get)
+      .multiple_yields([response, "Knowledge \xE2".b], [response, "\x80\x94 café".b])
+      .returns(url)
 
     result = described_class.fetch(url: url)
 
