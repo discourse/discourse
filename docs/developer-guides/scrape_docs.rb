@@ -14,11 +14,11 @@ def slugify(title)
 end
 
 client =
-  Faraday.new(url: "https://meta.discourse.org") do |conn| # rubocop:disable Discourse/UseSafeHttpClient
+  Faraday.new(url: "https://meta.discourse.org") do |conn|
     conn.request :url_encoded
     conn.response :json, content_type: "application/json"
     conn.response :raise_error
-    conn.adapter Faraday.default_adapter # rubocop:disable Discourse/UseSafeHttpClient
+    conn.adapter Faraday.default_adapter
   end
 
 topic_info = client.get("/t/#{index_topic_id}.json?include_raw=1").body
@@ -51,14 +51,14 @@ raw.each_line do |line|
         # puts "Filename is ", filename
         url = "https://meta.discourse.org/uploads/short-url/#{filename}"
         print "downloading #{url}..."
-        response = Faraday.get(url) # rubocop:disable Discourse/UseSafeHttpClient
+        response = Faraday.get(url)
         if response.status != 302
           puts "failed"
           next upload_match
         end
         # raise "unexpected status #{response.status}" if response.status != 302
         url = response.headers["Location"]
-        response = Faraday.get(url) # rubocop:disable Discourse/UseSafeHttpClient
+        response = Faraday.get(url)
         data = response.body
 
         local_name = "assets/#{slugify(short_title)}-#{upload_i}#{File.extname(filename)}"

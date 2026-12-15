@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "faraday" # rubocop:disable Discourse/UseSafeHttpClient
+require "faraday"
 require "faraday/retry"
 require "faraday/multipart"
 require "listen"
@@ -125,7 +125,7 @@ docs.each do |doc|
     category: CATEGORY_ID,
     title: doc.frontmatter["title"],
   )
-rescue Faraday::UnprocessableEntityError => e # rubocop:disable Discourse/UseSafeHttpClient
+rescue Faraday::UnprocessableEntityError => e
   puts " 422 error: #{e.response[:body]}"
   raise e
 end
@@ -156,7 +156,7 @@ docs.each do |doc|
     title: doc.frontmatter["title"],
     category: CATEGORY_ID,
   )
-rescue Faraday::UnprocessableEntityError => e # rubocop:disable Discourse/UseSafeHttpClient
+rescue Faraday::UnprocessableEntityError => e
   puts " 422 error: #{e.response[:body]}"
   raise e
 end
