@@ -10,17 +10,25 @@ class BackportBranch
     @source = source
   end
 
-  def synchronize(main:, previous:)
+  def synchronize(previous:, main: nil, approved: nil)
     head = previous || git("ls-remote", "origin", @ref).split.first
     fetch(main, @source, @release, head)
     old = record(head) if head
     validate_orphan!(head: head, old: old) if head && !previous
+    if approved
+      raise "Backport history changed" unless git("merge-base", approved, head) == approved
+      checked = record(approved)
+      raise "Unexpected source revision" unless checked.fetch("source") == @source
+      base = checked.fetch("base")
+    else
+      base = git("merge-base", main, @source)
+    end
     return if old && current?(old)
 
-    base = git("merge-base", main, @source)
     tree, stages = merge(base: base, target: @release, source: @source)
     inputs = stages.dup
     conflicts = stages.keys
+    confirmations = []
     parents = ["-p", head || @release]
     if old
       generated = git("commit-tree", tree, "-p", @release, "-m", "Apply the current source diff")
@@ -35,6 +43,9 @@ class BackportBranch
         ]
       end
       pending = unresolved(record: old, head: head)
+      confirmations =
+        old.fetch("confirmations", []) |
+          old.fetch("inputs").keys.select { |path| inputs[path] != old.fetch("inputs")[path] }
       conflicts =
         tracked.select do |path|
           next true if collisions.include?(path)
@@ -52,6 +63,7 @@ class BackportBranch
         base: base,
         initial: !old,
         conflicts: conflicts,
+        confirmations: confirmations,
         inputs: inputs,
       )
     commit = git("commit-tree", tree, *parents, "-m", "Backport source: #{@source}", "-m", metadata)
@@ -117,7 +129,8 @@ class BackportBranch
         "refs/backport/target",
         "refs/backport/source",
       )
-    tree, *entries = output.partition("\0\0").first.split("\0")
+    header, _, messages = output.partition("\0\0")
+    tree, *entries = header.split("\0")
     conflicted = status.exitstatus == 1 && entries.any?
     raise "Could not merge backport: #{error}" unless status.success? || conflicted
     raise "Missing merge tree" unless tree&.match?(/\A[a-f0-9]{40}\z/)
@@ -126,6 +139,18 @@ class BackportBranch
       stage, _, path = entry.partition("\t")
       raise "Missing conflict path" if path.empty?
       (stages[path] ||= []) << stage
+    end
+    fields = messages.split("\0")
+    until fields.empty?
+      paths = fields.shift(Integer(fields.shift))
+      fields.shift(2)
+      next if paths.size < 2
+
+      versions =
+        paths.flat_map do |path|
+          [base, target, source].map { |revision| file_at(revision: revision, path: path) }
+        end
+      paths.each { |path| stages[path]&.concat(versions) }
     end
     [tree, stages]
   end
@@ -168,8 +193,11 @@ class BackportBranch
     sha = record.fetch("sha")
     subjects = git("log", "--ancestry-path", "--format=%s", "#{sha}..#{head}")
     return [] if subjects.lines(chomp: true).include?("Resolve backport conflicts: #{sha}")
-    record
-      .fetch("conflicts")
-      .select { |path| file_at(revision: sha, path: path) == file_at(revision: head, path: path) }
+    conflicts = record.fetch("conflicts")
+    confirmations = record.fetch("confirmations", [])
+    (conflicts | confirmations).select do |path|
+      changed = file_at(revision: sha, path: path) != file_at(revision: head, path: path)
+      changed ? confirmations.include?(path) : conflicts.include?(path)
+    end
   end
 end
