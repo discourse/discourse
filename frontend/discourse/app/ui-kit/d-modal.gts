@@ -234,7 +234,9 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
-  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden, {
+    modal: true,
+  });
   #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
@@ -474,7 +476,13 @@ export default class DModal extends Component<DModalSignature> {
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
 
-    if (event.key === "Enter" && this.#shouldTriggerClickOnEnter(event)) {
+    // A modal opened above this one owns Enter. Popups and tooltips don't, since
+    // the shortcut is the modal's own.
+    if (
+      event.key === "Enter" &&
+      this.#escapeLayer.isTopModal(event) &&
+      this.#shouldTriggerClickOnEnter(event)
+    ) {
       // The first primary is the modal's primary action, and stays so whether or
       // not it can currently act. Excluding unavailable ones in the selector
       // instead would not find nothing, it would find the NEXT primary along —
