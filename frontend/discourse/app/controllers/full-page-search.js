@@ -132,6 +132,9 @@ export default class FullPageSearchController extends Controller {
   // cancel there would abort the user's just-started request.
   #activeSearch = null;
   #searchEpoch = 0;
+  // the `q` the running request wrote itself, so `qChanged` can tell its
+  // own writes from a URL change
+  #requestQ = null;
   _searchOnSortChange = true;
 
   init() {
@@ -542,13 +545,16 @@ export default class FullPageSearchController extends Controller {
     this.set("error", null);
 
     const model = this.model;
-    if (model && this.get("model.q") !== this.q) {
+    // while a request runs, only the `q` it wrote belongs to it; any other
+    // value is a URL change (Back, a typed address) that replaces the
+    // request, even when the displayed model already answers that term
+    const inFlight = this.searching || this.loading;
+    if (
+      model &&
+      (inFlight ? this.q !== this.#requestQ : this.get("model.q") !== this.q)
+    ) {
       this.setSearchTerm(this.q);
-      // the search in flight wrote this term itself; a page load did not,
-      // so a term arriving from the URL replaces it
-      if (!this.searching) {
-        this.send("search");
-      }
+      this.send("search");
     } else {
       this.#syncedQ = this.q;
     }
@@ -800,6 +806,7 @@ export default class FullPageSearchController extends Controller {
       this.set("loading", true);
     }
 
+    this.#requestQ = args.q;
     this.set("q", args.q);
 
     const searchKey = getSearchKey(args);
@@ -894,6 +901,7 @@ export default class FullPageSearchController extends Controller {
             }
 
             if (results.grouped_search_result) {
+              this.#requestQ = results.grouped_search_result.term;
               this.set("q", results.grouped_search_result.term);
             }
 

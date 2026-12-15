@@ -1465,4 +1465,57 @@ acceptance("Search - Full Page | concurrent requests", function (needs) {
       .dom(".fps-topic")
       .exists("the posts search that replaced it completes normally");
   });
+
+  test("a term restored by Back replaces the in-flight search", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+    pretender.resolve(searches[0]);
+    await firstSearch;
+
+    // the second query answers with a failure, held until released
+    pretender.get(
+      "/search",
+      (request) => {
+        searches.push(request);
+        if (request.queryParams.q === "lorem ipsum") {
+          return [504, { "Content-Type": "text/plain" }, "Gateway Timeout"];
+        }
+        const body = cloneJSON(fixturesByUrl["/search.json"]);
+        body.grouped_search_result.term = request.queryParams.q;
+        return [200, { "Content-Type": "application/json" }, body];
+      },
+      true
+    );
+
+    await fillIn(".search-query", "lorem ipsum");
+    const secondSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 2);
+
+    // Back to the first term while its replacement is still in flight
+    const backNavigation = visit("/search?q=consectetur");
+    await waitUntil(() => searches.length === 3, { timeout: 2000 });
+
+    assert.true(
+      searches[1].aborted,
+      "the restored term supersedes the in-flight search"
+    );
+
+    pretender.resolve(searches[2]);
+    await secondSearch;
+    await backNavigation;
+
+    assert
+      .dom(".search-query")
+      .hasValue("consectetur", "the field shows the restored term");
+    assert
+      .dom(".fps-topic")
+      .exists(
+        "the restored term's results are shown, not erased by the failure"
+      );
+    assert
+      .dom(".search-container .warning")
+      .doesNotExist("the superseded search's failure is not reported");
+  });
 });
