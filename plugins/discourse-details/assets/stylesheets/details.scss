@@ -1,12 +1,8 @@
 @mixin details-summary($marker) {
   &:not(.elided, .ai-details) {
-    --details-indent: 1.25em;
-    padding-inline-start: calc(var(--space-3) + var(--details-indent));
-
     > summary {
       position: relative;
-      margin-inline-start: calc(-1 * var(--details-indent));
-      padding-inline-start: var(--details-indent);
+      padding-inline-start: 1.25em;
       line-height: var(--cooked-line-height);
 
       &:focus-visible {
