@@ -12,12 +12,14 @@ export default class AdminApiKeysIndexController extends Controller {
   @tracked created_from = null;
   @tracked created_through = null;
   @tracked username = null;
+  @tracked uses_default = null;
 
   queryParams = [
     "username",
     "created_by_id",
     "created_from",
     "created_through",
+    "uses_default",
     "order",
     "asc",
   ];

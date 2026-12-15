@@ -7907,7 +7907,7 @@ en:
           header_description: "Plugins enhance your community with additional features. Both preinstalled and custom plugins are listed below."
         api_keys:
           title: "API keys"
-          header_description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+          header_description: "Manage keys for external API access."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -8571,7 +8571,7 @@ en:
 
       api_keys:
         title: "API keys"
-        description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+        description: "Manage keys for external API access."
         add: "Add API key"
         edit: "Edit"
         save: "Save"
@@ -8587,9 +8587,16 @@ en:
         delete: Permanently delete
         no_api_keys: "You don't have any API keys yet."
         filtered_by_username: "Showing API keys for %{username}"
+        filtered_by_uses_default: "Active keys using the default IP list"
         show_all: "Show all keys"
         no_keys_for_user: "No API keys for this account."
+        no_keys_using_default: "No active keys use the default IP list."
         load_more: "Load more keys"
+        ip_access:
+          title: "IP access"
+          any: "Any"
+          restricted: "Restricted"
+          blocked: "Blocked"
 
       api:
         generate_master: "Generate Master API Key"
@@ -8619,6 +8626,39 @@ en:
         single_user: "Single user"
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
+        allowed_ips: Allowed IPs
+        ip:
+          title: "IP access"
+          site: "Site default"
+          only: "Specific IPs only"
+          extend: "Site default + specific IPs"
+          block: "Block all requests"
+          default_label: "Site default:"
+          edit_default: "Edit default"
+          required: "Add an IP address or CIDR range."
+          any: "Any IP address"
+          blocked: "All requests blocked."
+          confirm_site: "Replace this key’s IPs with the site default?"
+          save_site: "Use site default"
+          confirm_create_blocked: "The site default blocks all requests. Create this key anyway?"
+          create_blocked: "Create blocked key"
+          invalid: "Invalid list. All requests blocked."
+          repair: "Blocked by an invalid entry. Edit the list or choose the site default."
+          default_empty_blocked: "Site default is empty. All requests blocked."
+          default_invalid_blocked: "Site default is invalid. All requests blocked."
+          default_empty_own_only: "Site default is empty. Only this key’s IPs apply."
+          default_invalid_own_only: "Site default is invalid. Only this key’s IPs apply."
+          unrestricted_default: "The default allows any IP. Choose “Specific IPs only” to restrict access."
+          unrestricted_entries: "These ranges allow all IPs."
+          combined_any: "Together, these ranges allow any IP."
+          entries:
+            one: "%{count} entry"
+            other: "%{count} entries"
+          confirm_blocked: "This will stop all requests using this key."
+          confirm_any: "This will allow requests from any IP address."
+          save_blocked: "Block all requests"
+          save_any: "Allow all IPs"
+          saved: "IP access updated"
         save: Save
         new_key: New key
         revoked: Revoked
@@ -8637,14 +8677,12 @@ en:
           expires_at: Expires at
           timezone: "Times are in your local time zone (%{zone})"
           future: Choose a date and time in the future.
-          never_warning: This key will keep working until it is revoked. Set an expiry so a leaked or forgotten key stops working on its own.
+          never_warning: This key stays active until revoked.
         delete: Permanently delete
-        not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
+        not_shown_again: Copy this key now. You won’t see it again.
         continue: Continue
         scopes:
-          description: |
-            When using scopes, you can restrict an API key to a specific set of endpoints.
-            You can also define which parameters will be allowed. Use commas to separate multiple values.
+          description: "Select endpoints and optional parameters. Separate values with commas."
           title: Scopes
           one_or_more: At least one scope must be selected.
           granular: Granular
@@ -9789,6 +9827,9 @@ en:
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
           filter_date_time: "Filter date and time"
+          api_key_allowed_ips: "Allowed IPs"
+          api_key_allowed_ips_default: "Site default"
+          api_key_allowed_ips_none: "None"
           actions:
             permanently_delete_post_revisions: "permanently delete post revisions"
             mcp_client_updated: "update MCP OAuth client"
@@ -10907,6 +10948,14 @@ en:
           already_listed: "Already in the list"
           color: "Color %{position}"
           new_color: "New color"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "IP address cannot be blank."
+          invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
+          list_label: "Allowed IP addresses"
+          placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
+          remove_entry: "Remove %{entry}"
+          too_many: "Limit: %{max} entries. Group addresses with CIDR."
         json_schema:
           edit: Launch Editor
           modal_title: "Edit %{name}"
@@ -10926,6 +10975,20 @@ en:
           allowed_user_locales:
             prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
             confirm: "Yes, update interface languages"
+          api_key_default_allowed_ips:
+            prompt: "Change the default for API keys? Key-specific IPs still apply."
+            prompt_with_count:
+              one: "Change the default for %{count} active key? Key-specific IPs still apply."
+              other: "Change the default for %{count} active keys? Key-specific IPs still apply."
+            clear: "Clear the default? Only IPs set on individual keys will still work."
+            clear_with_count:
+              one: "Clear the default for %{count} active key? Only IPs set on the key will still work."
+              other: "Clear the default for %{count} active keys? Only IPs set on individual keys will still work."
+            open: "Allow API keys using the default from any IP address?"
+            open_with_count:
+              one: "Allow %{count} active key from any IP address?"
+              other: "Allow %{count} active keys from any IP address?"
+            confirm: "Update default"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

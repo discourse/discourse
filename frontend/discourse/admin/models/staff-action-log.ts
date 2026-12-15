@@ -63,6 +63,25 @@ export interface StaffActionLogListResponse {
   user_history_actions: { id: string; action_id: number }[] | undefined;
 }
 
+function formatApiKeyAuditValue(value: StaffActionValue | undefined) {
+  // The logger sorts fields by name. Only the first field can be the IP list;
+  // later occurrences might be part of the key's description.
+  if (typeof value !== "string" || !value.startsWith("allowed_ips:")) {
+    return value;
+  }
+
+  const end = value.search(/, [a-z][a-z0-9_]*:(?: |$)/);
+  const boundary = end === -1 ? value.length : end;
+  const ips = value.slice("allowed_ips:".length, boundary).trim();
+  const label = i18n("admin.logs.staff_actions.api_key_allowed_ips");
+  const formatted = ips
+    ? ips.replace(/\bdefault\b/g, () =>
+        i18n("admin.logs.staff_actions.api_key_allowed_ips_default")
+      )
+    : i18n("admin.logs.staff_actions.api_key_allowed_ips_none");
+  return `${label}: ${formatted}${value.slice(boundary)}`;
+}
+
 function format(
   label: string,
   value: StaffActionValue | undefined,
@@ -123,6 +142,7 @@ export default class StaffActionLog extends RestModel {
   }
 
   @computed(
+    "action_name",
     "email",
     "ip_address",
     "topic_id",
@@ -160,10 +180,16 @@ export default class StaffActionLog extends RestModel {
     ];
 
     if (!this.useCustomModalForDetails) {
-      lines.push(format("admin.logs.staff_actions.new_value", this.new_value));
-      lines.push(
-        format("admin.logs.staff_actions.previous_value", this.previous_value)
-      );
+      let { new_value: current, previous_value: previous } = this;
+      if (
+        this.action_name === "api_key_create" ||
+        this.action_name === "api_key_update"
+      ) {
+        current = formatApiKeyAuditValue(current);
+        previous = formatApiKeyAuditValue(previous);
+      }
+      lines.push(format("admin.logs.staff_actions.new_value", current));
+      lines.push(format("admin.logs.staff_actions.previous_value", previous));
     }
 
     if (!this.useModalForDetails && this.details) {

@@ -1465,7 +1465,8 @@ CREATE TABLE public.api_keys (
     key_hash character varying NOT NULL,
     truncated_key character varying NOT NULL,
     scope_mode integer,
-    expires_at timestamp(6) without time zone
+    expires_at timestamp(6) without time zone,
+    allowed_ips_include_default boolean DEFAULT true NOT NULL
 );
 
 
@@ -27330,6 +27331,7 @@ SET search_path TO "$user", public;
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
 ('20261214073423'),
+('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),

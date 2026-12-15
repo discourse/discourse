@@ -1,11 +1,14 @@
 import { tracked } from "@glimmer/tracking";
 import { trackedSet } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
+import "discourse/admin/lib/setting-field-types";
+import { apiKeyIpConfirmation } from "discourse/admin/lib/api-key-ip-confirmation";
 import { DEFAULT_TEXT_SIZES } from "discourse/admin/lib/constants";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { interfaceLanguageOptions } from "discourse/lib/content-localization";
+import { resolveSettingFieldType } from "discourse/lib/setting-field-registry";
 import { i18n } from "discourse-i18n";
 import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-default-categories.gjs";
 
@@ -26,6 +29,10 @@ export default class SiteSettingChangeTracker extends Service {
     return this.count > 0;
   }
 
+  get isSaving() {
+    return [...this.dirtySiteSettings].some((setting) => setting.isSaving);
+  }
+
   get saveLabel() {
     const count = this.hasUnsavedChanges ? "other" : "one";
 
@@ -38,18 +45,6 @@ export default class SiteSettingChangeTracker extends Service {
     return `admin.site_settings.discard.${count}`;
   }
 
-  get #requiresConfirmation() {
-    return [...this.dirtySiteSettings].filter(
-      (setting) => setting.requiresConfirmation
-    );
-  }
-
-  get #affectsExistingUsers() {
-    return [...this.dirtySiteSettings].filter(
-      (setting) => setting.affectsExistingUsers
-    );
-  }
-
   add(setting) {
     this.dirtySiteSettings.add(setting);
   }
@@ -58,72 +53,101 @@ export default class SiteSettingChangeTracker extends Service {
     this.dirtySiteSettings.delete(setting);
   }
 
-  async save() {
-    const params = {};
+  validateSettings(settings) {
+    let valid = true;
 
-    this.#startSaving();
+    for (const setting of settings) {
+      const { validate } = resolveSettingFieldType(setting.definition);
+      if (validate) {
+        setting.validationMessage = validate(setting.pendingValue);
+        if (setting.validationMessage) {
+          valid = false;
+        }
+      }
+    }
+
+    return valid;
+  }
+
+  async save() {
+    const settings = [...this.dirtySiteSettings];
+    if (
+      settings.length === 0 ||
+      this.isSaving ||
+      !this.validateSettings(settings)
+    ) {
+      return;
+    }
+
+    const values = new Map(
+      settings.map((setting) => [setting, setting.pendingValue])
+    );
+    settings.forEach((setting) => (setting.isSaving = true));
 
     try {
-      let confirm = true;
-
-      // Settings with custom confirmation messages.
-      if (this.#requiresConfirmation.length > 0) {
-        for (let setting of this.#requiresConfirmation) {
-          confirm = await this.confirmChanges(setting);
-
-          if (!confirm) {
-            this.#stopSaving();
-
-            return;
-          }
+      for (const setting of settings.filter(
+        (item) => item.requiresConfirmation
+      )) {
+        if (!(await this.confirmChanges(setting, values.get(setting)))) {
+          return;
         }
       }
 
-      // Settings requiring confirmation because they
-      // affect existing users.
-      if (this.#affectsExistingUsers.length > 0) {
-        for (let setting of this.#affectsExistingUsers) {
-          await this.configureBackfill(setting);
-        }
+      for (const setting of settings.filter(
+        (item) => item.affectsExistingUsers
+      )) {
+        await this.configureBackfill(setting, values.get(setting));
       }
 
-      this.dirtySiteSettings.forEach((setting) => {
+      const params = {};
+      for (const [setting, value] of values) {
         params[setting.setting] = {
-          value: setting.pendingValue,
+          value,
           backfill: !!setting.updateExistingUsers,
         };
-      });
-
+      }
       await SiteSetting.bulkUpdate(params);
 
       const refreshParams = {};
-
-      this.dirtySiteSettings.forEach((setting) => {
-        setting.commit();
-
+      for (const [setting, value] of values) {
+        setting.commit(value);
+        if (!setting.hasPendingChanges) {
+          this.remove(setting);
+        } else {
+          this.add(setting);
+        }
         if (setting.requiresReload) {
           refreshParams[setting.setting] = setting.value;
         }
-      });
-
-      this.#stopSaving();
-      this.dirtySiteSettings.clear();
+      }
 
       if (Object.keys(refreshParams).length > 0) {
         this.refreshPage(refreshParams);
       }
     } catch (error) {
-      this.#stopSaving();
       popupAjaxError(error);
+    } finally {
+      settings.forEach((setting) => (setting.isSaving = false));
     }
   }
 
   discard() {
-    this.dirtySiteSettings.forEach((setting) => setting.rollback());
+    if (this.isSaving) {
+      return;
+    }
+
+    this.dirtySiteSettings.forEach((setting) => {
+      setting.rollback();
+      setting.validationMessage = null;
+    });
     this.dirtySiteSettings.clear();
   }
 
-  async confirmChanges(setting, pendingValue = setting.pendingValue) {
+  async confirmChanges(
+    setting,
+    pendingValue = setting.pendingValue,
+    { isCancelled } = {}
+  ) {
     const settingKey = setting.setting;
 
     if (settingKey === "allowed_user_locales") {
@@ -146,28 +170,34 @@ export default class SiteSettingChangeTracker extends Service {
       }
     }
 
+    const prefix = "admin.site_settings.requires_confirmation_messages";
+    const message =
+      settingKey === "api_key_default_allowed_ips"
+        ? await apiKeyIpConfirmation(pendingValue)
+        : i18n(`${prefix}.${settingKey}.prompt`, {
+            translatedFallback: i18n(`${prefix}.default.prompt`),
+          });
+
+    // the row that asked may have left the page while the count loaded
+    if (isCancelled?.()) {
+      return false;
+    }
+
+    if (message === null) {
+      return true;
+    }
+
     return new Promise((resolve) => {
       // Fallback is needed in case the setting does not have a custom confirmation
       // prompt/confirm defined.
       this.dialog.alert({
-        message: i18n(
-          `admin.site_settings.requires_confirmation_messages.${settingKey}.prompt`,
-          {
-            translatedFallback: i18n(
-              "admin.site_settings.requires_confirmation_messages.default.prompt"
-            ),
-          }
-        ),
+        message,
+        didCancel: () => resolve(false),
         buttons: [
           {
-            label: i18n(
-              `admin.site_settings.requires_confirmation_messages.${settingKey}.confirm`,
-              {
-                translatedFallback: i18n(
-                  "admin.site_settings.requires_confirmation_messages.default.confirm"
-                ),
-              }
-            ),
+            label: i18n(`${prefix}.${settingKey}.confirm`, {
+              translatedFallback: i18n(`${prefix}.default.confirm`),
+            }),
             class: "btn-primary",
             action: () => resolve(true),
           },
@@ -201,11 +231,11 @@ export default class SiteSettingChangeTracker extends Service {
     });
   }
 
-  async configureBackfill(setting) {
+  async configureBackfill(setting, pendingValue = setting.pendingValue) {
     const key = setting.setting;
 
     const data = {
-      [key]: setting.pendingValue,
+      [key]: pendingValue,
     };
 
     const result = await ajax(`/admin/site_settings/${key}/user_count.json`, {
@@ -277,17 +307,5 @@ export default class SiteSettingChangeTracker extends Service {
     } else if (logo) {
       document.getElementById("site-logo").setAttribute("src", logo);
     }
-  }
-
-  #startSaving() {
-    this.dirtySiteSettings.forEach((setting) => {
-      setting.isSaving = true;
-    });
-  }
-
-  #stopSaving() {
-    this.dirtySiteSettings.forEach((setting) => {
-      setting.isSaving = false;
-    });
   }
 }
