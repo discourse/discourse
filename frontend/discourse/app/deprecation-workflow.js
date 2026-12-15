@@ -356,7 +356,6 @@ const workflows = [
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
     "discourse.post-stream.first-post-id",
-    "discourse.static-viewport-initialization",
   ].map((matchId) => ({ handler: "notify-admin", matchId })),
 
   // used in system specs
