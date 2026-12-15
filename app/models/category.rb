@@ -143,7 +143,6 @@ class Category < ActiveRecord::Base
   validates :color, format: { with: /\A(\h{6}|\h{3})\z/ }
   validates :text_color, format: { with: /\A(\h{6}|\h{3})\z/ }
   validates :simple_description, length: { maximum: CategoryCreator::MAX_DESCRIPTION_LENGTH }
-  validates :description_mode, inclusion: { in: %w[topic] }, if: :uncategorized?
 
   before_validation :normalize_default_top_period
   before_validation :normalize_minimum_required_tags
