@@ -352,7 +352,6 @@ const workflows = [
   // To keep warnings meaningful and prevent overflowing users with them,
   // we should only add values here after fixing core and official plugins
   ...[
-    "discourse.form-kit.legacy-field-yield",
     "discourse.modify-class-model",
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
