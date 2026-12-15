@@ -28,10 +28,11 @@ RSpec.describe "Legacy Docs redirects" do
   end
 
   context "when clicking a link to /docs?topic=ID" do
-    it "opens the topic with the remaining query parameters and fragment" do
+    it "preserves the topic link's query and fragment in browsers without URL.parse" do
       SiteSetting.documentation_homepage = ""
 
       topic_page.visit_topic(source_topic)
+      page.execute_script("delete URL.parse")
       click_link "Link to a topic section"
 
       expect(topic_page).to have_topic_title(topic.title)
@@ -104,8 +105,8 @@ RSpec.describe "Legacy Docs redirects" do
       expect(composer).to have_value(reply)
     end
 
-    it "asks before reloading when the server rejected the reply draft" do
-      SiteSetting.documentation_homepage = "/about.json"
+    it "asks before discarding an unsaved reply when the homepage URL is malformed" do
+      SiteSetting.documentation_homepage = "https://[invalid"
       compose_reply_at_draft_limit
 
       click_link "Docs in English"

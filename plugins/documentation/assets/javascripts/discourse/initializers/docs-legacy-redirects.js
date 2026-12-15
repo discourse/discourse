@@ -16,9 +16,15 @@ async function localDestination(router, homepage, url, anchor) {
     return new URL(getURL("/404"), window.location.origin);
   }
 
-  let target = URL.parse(getURL(path), window.location.origin);
+  let target;
+  try {
+    target = new URL(getURL(path), window.location.origin);
+  } catch {
+    return;
+  }
+
   if (
-    target?.origin !== window.location.origin ||
+    target.origin !== window.location.origin ||
     !target.pathname.startsWith(router.rootURL)
   ) {
     return;
