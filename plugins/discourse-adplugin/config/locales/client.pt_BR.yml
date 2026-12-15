@@ -59,6 +59,9 @@ pt_BR:
           tabs:
             ads: "Anúncios"
             settings: "Configurações"
+          above_site_header:
+            title: "Acima do cabeçalho do site"
+            description: "Anúncios a serem exibidos no topo da página, acima do cabeçalho do site."
           topic_list_top:
             title: "Principais anúncios da lista de tópicos"
             description: "Anúncios para mostrar no topo das páginas da lista de tópicos."
@@ -74,3 +77,6 @@ pt_BR:
           topic_list_between:
             title: "Entre tópicos"
             description: "Anúncios para mostrar entre tópicos, após cada N tópicos."
+          nested_roots_between:
+            title: "Entre respostas raiz aninhadas"
+            description: "Anúncios a serem exibidos entre as respostas raiz na visualização de respostas aninhadas, a cada N respostas raiz."

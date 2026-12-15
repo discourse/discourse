@@ -19,6 +19,7 @@ es:
         title: Política
         attach: Crear política
         save: Guardar cambios
+        edit: Editar los ajustes de la política
         insert: Insertar
         errors:
           group: El grupo es obligatorio

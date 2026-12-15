@@ -23,6 +23,10 @@ fr:
     discourse_automation:
       title: Automatisation
       table_title: Automatisations
+      workflows_notice:
+        title: "Les automatisations sont un produit hérité ; nous vous recommandons d'utiliser plutôt les flux de travail."
+        description: "Workflows est notre nouvel outil de création doté d'un canevas visuel par glisser-déposer pour concevoir des automatisations complexes en plusieurs étapes."
+        action: Accéder à Workflows
       create: Ajouter une automatisation
       update: Mettre à jour l'automatisation
       back: Retour

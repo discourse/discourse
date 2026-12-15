@@ -59,6 +59,9 @@ es:
           tabs:
             ads: "Anuncios"
             settings: "Ajustes"
+          above_site_header:
+            title: "Encima del encabezado del sitio"
+            description: "Anuncios a mostrar en la parte superior de la página, encima del encabezado del sitio."
           topic_list_top:
             title: "Anuncios destacados de la lista de temas"
             description: "Anuncios a mostrar en la parte superior de las listas de temas."
@@ -74,3 +77,6 @@ es:
           topic_list_between:
             title: "Entre temas"
             description: "Anuncios que se mostrarán entre temas, después de cada N temas."
+          nested_roots_between:
+            title: "Entre respuestas raíz anidadas"
+            description: "Anuncios a mostrar entre las respuestas raíz en la vista de respuestas anidadas, cada N respuestas raíz."

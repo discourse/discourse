@@ -16,6 +16,9 @@ pt_BR:
       group_not_found: "Grupo não encontrado para política"
       no_policy: "Não existem políticas para a postagem"
       staff_only: "Políticas podem ser aplicadas apenas às postagens da equipe"
+      policy_group_inaccessible: "Esta política não pode ser aceita no momento. Entre em contato com a administração do site."
+      policy_cannot_be_wiki: "Postagens com políticas não podem ser postagens wiki."
+      no_policy_permission: "Você não tem permissão para modificar as políticas desta postagem."
     error:
       no_permission: "Sem autorização"
   reports:

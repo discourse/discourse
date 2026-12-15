@@ -59,6 +59,9 @@ fr:
           tabs:
             ads: "Publicités"
             settings: "Paramètres"
+          above_site_header:
+            title: "Au-dessus de l'en-tête du site"
+            description: "Annonces à afficher en haut de la page, au-dessus de l'en-tête du site."
           topic_list_top:
             title: "Annonces de la liste des sujets"
             description: "Annonces à afficher en haut des pages de la liste des sujets"
