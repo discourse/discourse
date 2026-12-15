@@ -837,7 +837,6 @@ export default class PostEventBuilder extends Component {
               as |form|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="post-event-builder-form"
                 @outletArgs={{lazyHash event=@model.event form=form}}
               >
@@ -1405,7 +1404,6 @@ export default class PostEventBuilder extends Component {
 
                 {{#if this.allowedCustomFields.length}}
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="discourse-post-event-builder-custom-fields"
                     @outletArgs={{lazyHash event=@model.event form=form}}
                   >

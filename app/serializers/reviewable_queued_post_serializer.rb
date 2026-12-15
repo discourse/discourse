@@ -31,7 +31,7 @@ class ReviewableQueuedPostSerializer < ReviewableSerializer
   end
 
   def cooked
-    PrettyText.cook(object.payload["raw"]) if object.payload&.[]("raw")
+    object.cooked
   end
 
   def reply_to_post_number

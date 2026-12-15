@@ -26,6 +26,13 @@ module PageObjects
         self
       end
 
+      def completions_for(prefix)
+        content = editor.find(".cm-content")
+        content.click
+        content.send_keys(prefix, [:control, " "])
+        page.all(".cm-tooltip-autocomplete .cm-completionLabel", minimum: 1).map(&:text)
+      end
+
       def value
         page.evaluate_script("arguments[0].codemirrorView.state.doc.toString()", view_element)
       end

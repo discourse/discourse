@@ -54,6 +54,12 @@ describe DiscourseAi::Translation::TopicLocalizer do
       expect(described_class.localize(topic, "en")).to eq(nil)
     end
 
+    it "returns nil if target_locale shares the topic's base language" do
+      topic.locale = "zh_CN"
+
+      expect(described_class.localize(topic, "zh_TW")).to eq(nil)
+    end
+
     it "translates with topic and locale" do
       topic_title_translator_stub(
         { text: topic.title, target_locale: "ja", translated: translated_title },

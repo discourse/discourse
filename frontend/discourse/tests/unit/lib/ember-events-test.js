@@ -8,7 +8,6 @@ import { click, render } from "@ember/test-helpers";
 import { hbs } from "ember-cli-htmlbars";
 import { setupRenderingTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 
 // Configure test-local Classic and Glimmer components that
 // will be immune from upgrades to actual Discourse components.
@@ -181,110 +180,6 @@ module("Unit | Lib | ember-events", function (hooks) {
           <ExampleClassicButton id="childButton" @preventEventPropagation={{true}} @onClick={{this.onChildClick}} />
         </ExampleGlimmerButton>
       `);
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, undefined);
-    });
-  });
-
-  module("nested `{{action}}` usage inside classic", function () {
-    test("it handles click events and allows propagation by default", async function (assert) {
-      let i = 0;
-
-      this.onParentClick = () => this.set("parentClicked", i++);
-      this.onChildClick = () => this.set("childClicked", i++);
-      this.parentClicked = undefined;
-      this.childClicked = undefined;
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick}} />
-            </ExampleClassicButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, 1);
-    });
-
-    test("it handles click events and can prevent event propagation", async function (assert) {
-      let i = 0;
-
-      this.onParentClick = () => this.set("parentClicked", i++);
-      this.onChildClick = () => this.set("childClicked", i++);
-      this.parentClicked = undefined;
-      this.childClicked = undefined;
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick bubbles=false}} />
-            </ExampleClassicButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, undefined);
-    });
-  });
-
-  module("nested `{{action}}` usage inside glimmer", function () {
-    test("it handles click events and allows propagation by default", async function (assert) {
-      let i = 0;
-
-      this.onParentClick = () => this.set("parentClicked", i++);
-      this.onChildClick = () => this.set("childClicked", i++);
-      this.parentClicked = undefined;
-      this.childClicked = undefined;
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick}} />
-            </ExampleGlimmerButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, 1);
-    });
-
-    test("it handles click events and can prevent event propagation", async function (assert) {
-      let i = 0;
-
-      this.onParentClick = () => this.set("parentClicked", i++);
-      this.onChildClick = () => this.set("childClicked", i++);
-      this.parentClicked = undefined;
-      this.childClicked = undefined;
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick bubbles=false}} />
-            </ExampleGlimmerButton>
-          `);
-        }
-      );
 
       await click("#childButton");
 

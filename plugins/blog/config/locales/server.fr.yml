@@ -14,8 +14,10 @@ fr:
     about: À propos
     community: Communauté
     preview: Aperçu
+    tags: étiquettes
     author: Auteur
     search: Recherche
+    search_placeholder: "Recherche…"
     replies:
       one: "%{count} réponse"
       other: "%{count} réponses"

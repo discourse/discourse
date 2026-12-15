@@ -3,11 +3,7 @@
 module PageObjects
   module Pages
     class UserPreferencesUsers < PageObjects::Pages::Base
-      SECTIONS = {
-        ignored_users: ".user-ignore",
-        muted_users: ".user-mute",
-        private_messages: ".private-messages",
-      }
+      SECTIONS = { ignored_users: ".user-ignore", muted_users: ".user-mute" }
 
       def visit(user)
         page.visit("/u/#{user.username}/preferences/users")

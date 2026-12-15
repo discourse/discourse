@@ -82,7 +82,10 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent.system_prompt).to eq("You are a helpful bot")
     expect(agent.forced_tool_count).to eq(1)
 
-    expected_tools = [["Read", { "read_private" => nil }, true], ["ListCategories", {}, true]]
+    expected_tools = [
+      ["Read", { "read_private" => nil }, true],
+      ["ListCategories", { "read_private" => nil }, true],
+    ]
     expect(agent.tools).to contain_exactly(*expected_tools)
 
     # lets also test upgrades here... particularly one options was deleted and another added

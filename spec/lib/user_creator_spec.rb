@@ -107,6 +107,36 @@ describe UserCreator do
       expect(created_user.user_avatar.custom_upload_id).to eq(upload.id)
     end
 
+    it "requires avatar uploads to belong to the acting user before creating an account" do
+      upload = Fabricate(:upload)
+
+      expect do
+        described_class.create(
+          admin.guardian,
+          username: "avatar_cat",
+          email: "avatar-cat@example.com",
+          password: "correct horse battery staple",
+          upload_id: upload.id,
+        )
+      end.to raise_error(UserCreator::UploadNotFound).and not_change(User, :count)
+    end
+
+    it "accepts avatar uploads associated with the acting user through deduplication" do
+      upload = Fabricate(:upload, uploaders: [admin])
+
+      created_user =
+        described_class.create(
+          admin.guardian,
+          username: "avatar_cat",
+          email: "avatar-cat@example.com",
+          password: "correct horse battery staple",
+          upload_id: upload.id,
+        )
+
+      expect(created_user.reload.uploaded_avatar_id).to eq(upload.id)
+      expect(created_user.user_avatar.custom_upload_id).to eq(upload.id)
+    end
+
     it "does not create the user when authentication controls avatars" do
       SiteSetting.auth_overrides_avatar = true
       upload = Fabricate(:upload, user: admin)

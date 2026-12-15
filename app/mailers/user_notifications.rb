@@ -210,13 +210,20 @@ class UserNotifications < ActionMailer::Base
 
     locale = user_locale(user)
 
+    reason =
+      if opts[:reason_key]
+        StaffMessageFormat.format_preset(:suspend, opts[:reason_key], opts[:message], locale:)
+      else
+        user_history.details
+      end
+
     if user.suspended_forever?
       build_email(
         user.email,
         template: "user_notifications.account_suspended_forever",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
         community_rule: opts[:community_rule],
         recipient_user: user,
       )
@@ -230,7 +237,7 @@ class UserNotifications < ActionMailer::Base
         template: "user_notifications.account_suspended",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
         community_rule: opts[:community_rule],
         suspended_till:
           I18n.t(
@@ -809,6 +816,8 @@ class UserNotifications < ActionMailer::Base
     # make .present? cheaper
     context_posts = context_posts.to_a
     in_reply_to_post = post.reply_to_post if user.user_option.email_in_reply_to
+    # never quote a post the recipient is not allowed to see (hidden posts, whispers, ...)
+    in_reply_to_post = nil if in_reply_to_post && !user.guardian.can_see?(in_reply_to_post)
     localized_posts = localized_email_posts([post, in_reply_to_post, *context_posts].compact, user)
 
     if context_posts.present?

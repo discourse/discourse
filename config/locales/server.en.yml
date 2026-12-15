@@ -329,6 +329,7 @@ en:
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
       no_day: "%B %Y"
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     # Do not remove the brackets and commas and do not translate the first month name. It should be "null".
@@ -1080,24 +1081,6 @@ en:
         Your request to enter @%{group_name} has been accepted and you are now a member.
 
   education:
-    until_posts:
-      one: "%{count} post"
-      other: "%{count} posts"
-
-    "new-topic": |
-      Thanks for contributing to %{site_name}!
-
-      Before you post, please select a category or tag to group this topic with related discussions so that it's easy for others to find it.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
-    "new-reply": |
-      Thanks for contributing to %{site_name}!
-
-      Remember, we're all real people. Please be kind to your fellow community members.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
     dominating_topic: You've posted a lot in this topic! Consider giving others an opportunity to participate, too.
 
     get_a_room:
@@ -1147,6 +1130,7 @@ en:
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
+              not_allowed: "is not allowed in this category."
         user:
           attributes:
             password:
@@ -1229,6 +1213,9 @@ en:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
             all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
+          attributes:
+            expires_at:
+              in_the_past: "must be in the future."
 
   uncategorized_category_name: "Uncategorized"
 
@@ -2325,7 +2312,7 @@ en:
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     allow_duplicate_topic_titles_category: "Allow topics with identical, duplicate titles if the category is different. {{setting:allow_duplicate_topic_titles}} must be disabled."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
+    educate_until_posts: "Wait until a user has made (n) posts before showing reply nudges in the composer, such as suggesting a personal message or pointing out they've posted a lot in a topic."
     title: "The name of this site. Visible to all visitors including anonymous users. Note that changing this title may send a prompt to users of the PWA asking them to either update or uninstall the app."
     site_description: "Describe this site in one sentence. Visible to all visitors including anonymous users."
     short_site_description: "Short description in a few words. Visible to all visitors including anonymous users."
@@ -3413,6 +3400,7 @@ en:
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
     user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
+    enable_command_center: "Enable the Command Center keyboard shortcut (Cmd+K / Ctrl+K) to jump to routes, run contextual actions, and search Discourse."
     enable_generated_llms_txt: "Generates a concise /llms.txt when no custom file is uploaded. The document describes public discovery routes, the preferred Discourse MCP interface, and responsible agent access. To tune automated access, configure {{setting:slow_down_crawler_user_agents}} and {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Serve supported topics and topic lists as Markdown through .md URLs and requests with an Accept: text/markdown header. Normal visibility and profile privacy rules always apply."
 
@@ -3896,8 +3884,19 @@ en:
     challenge_expired: "Too much time has passed since the 2FA challenge was staged and it's no longer valid. Please try again."
     challenge_not_completed: "You've not completed the 2FA challenge to perform this action. Please complete the 2FA challenge and try again."
     actions:
+      create_api_key:
+        all_users: "Confirm your two-factor authentication to create an API key for all users."
+        single_user: "Confirm your two-factor authentication to create an API key for @%{username}."
+        expires: "The key expires at %{date}."
+        never_expires: "The key never expires."
+        browser_required: "Creating this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
+      restore_api_key:
+        description: "Confirm your two-factor authentication to restore the API key starting with %{key}."
+        browser_required: "Restoring this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
       grant_admin:
         description: "For additional security measures, you need to confirm your 2FA before %{username} is granted admin access."
+      grant_bot_admin:
+        description: "For additional security measures, you need to confirm your 2FA before @%{username} is granted admin access for %{timeframe}."
       discourse_connect_provider:
         description: "%{hostname} has requested that you confirm your 2FA. You'll be redirected back to the site once you confirm your 2FA."
       confirm_session:
@@ -3951,6 +3950,7 @@ en:
       invalid: "is invalid."
       not_allowed: "is not allowed from that email provider. Please use another email address."
       blocked: "is not allowed."
+      alias_taken: "is an alias of an address already in use."
       revoked: "Won't be sending emails to '%{email}' until %{date}."
       does_not_exist: "N/A"
     website:
@@ -4113,6 +4113,60 @@ en:
     no_token: |
       Sorry, this backup download link has already been used or has expired.
 
+  bot_roles:
+    browser_required: "Sign in as an administrator in your browser to manage bot roles. API keys cannot grant, change, or revoke bot roles."
+    stale_grant: "The bot's role has changed. Refresh the page and try again."
+    invalid_deadline: "Choose an end date and time in the future."
+    timeframes:
+      day: "1 day"
+      week: "1 week"
+      month: "1 month"
+      custom: "a custom timeframe"
+      custom_until: "a custom timeframe ending %{date}"
+      forever: "forever"
+    confirm:
+      title: "Confirm admin access"
+      description: "Are you sure you want the bot %{username} to be an administrator for %{timeframe}?"
+      ends: "Access will end around %{date}."
+      grant: "Grant admin access"
+      cancel: "Cancel"
+      complete: "%{username} now has admin access."
+      return: "Return to where you started"
+      expired: "This confirmation link has expired or been replaced. Request admin access again."
+      default_timing: "The timeframe starts when you confirm. This link expires in 3 hours, and a newer request replaces it."
+      custom_timing: "This link expires at the requested end time or in 3 hours, whichever is sooner. A newer request replaces it."
+    audit:
+      timeframe: "Timeframe: %{timeframe}"
+      ends: "Ends: %{date}"
+      granted_by: "Granted by: %{username}"
+      changed: "Timeframe changed"
+      confirmation:
+        email: "Confirmed: email"
+        two_factor: "Confirmed: two-factor authentication"
+      reason:
+        expired: "Reason: expired"
+        revoked: "Reason: revoked"
+        orphaned: "Reason: the bot no longer holds the role"
+      no_keys: "This bot created no API keys while it was admin."
+      keys:
+        one: "This bot created %{count} API key while it was admin:"
+        other: "This bot created %{count} API keys while it was admin:"
+      key: "#%{id} %{description} (%{status})"
+      active: "active"
+      revoked: "revoked"
+      expired: "expired"
+
+  bot_admin_confirmation_mailer:
+    title: "Confirm bot admin access"
+    subject_template: "[%{email_prefix}] Confirm admin access for a bot"
+    subject_template_improved: "%{email_prefix}: Confirm admin access for a bot"
+    text_body_template: |
+      Please confirm that you'd like to give the bot **%{username}** admin access for **%{timeframe}**.
+
+      %{timing}
+
+      [Confirm admin access](%{confirm_url})
+
   admin_confirmation_mailer:
     title: "Admin Confirmation"
     subject_template: "[%{email_prefix}] Confirm new Admin Account"
@@ -4185,6 +4239,17 @@ en:
     spam: "Your post was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the topic as expected."
     notify_moderators: "Your post was flagged **for moderator attention**: the community feels something about the post requires manual intervention by a staff member."
     needs_approval: "Your post was flagged **for approval**: it has been automatically queued for review by a staff member to ensure it meets [our community guidelines](%{base_path}/guidelines)."
+    removal:
+      chat_message: "chat message"
+      comment: "comment"
+      flagged_as: "Flag reason: %{flag_type}"
+      unspecified: "Your %{content} was flagged for review."
+      reasons:
+        off_topic: "Your %{content} was flagged as **off-topic**: the community feels it is not a good fit for the topic, as currently defined by the title and the first post."
+        inappropriate: "Your %{content} was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."
+        illegal: "Your %{content} was flagged as **illegal**: the community thinks it might be breaking the law."
+        spam: "Your %{content} was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the topic as expected."
+        notify_moderators: "Your %{content} was flagged **for moderator attention**: the community feels something about the %{content} requires manual intervention by a staff member."
     responder:
       off_topic: "The post was flagged as **off-topic**: the community feels it is not a good fit for the topic, as currently defined by the title and the first post."
       inappropriate: "The post was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."

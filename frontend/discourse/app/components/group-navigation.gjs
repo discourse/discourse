@@ -47,7 +47,6 @@ export default class GroupNavigation extends Component {
         </li>
       {{/each}}
       <PluginOutlet
-        @connectorTagName="li"
         @name="group-reports-nav-item"
         @outletArgs={{lazyHash group=@group}}
       />

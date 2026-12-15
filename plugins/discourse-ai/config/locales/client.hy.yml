@@ -183,6 +183,11 @@ hy:
           list_status:
             disabled: "Անջատված"
             active: "Ակտիվ"
+          setup:
+            roles:
+              title:
+                admin: "Ադմին"
+                moderator: "Մոդերատոր"
         tool_groups:
           moderation: "Մոդերացիա"
           appearance: "Արտաքին տեսք"
@@ -229,6 +234,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"

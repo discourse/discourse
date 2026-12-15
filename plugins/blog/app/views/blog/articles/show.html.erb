@@ -3,12 +3,16 @@
   <% discussion_closed = @topic.closed? || @topic.archived? %>
   <% embeddable = Blog::DiscussionEmbedding.embeddable?(@blog) %>
   <section id="discussion" class="blog-discussion">
-    <div class="blog-discussion__heading"><h2 id="comments"><%= t('blog.discussion') %></h2><a href="<%= @topic.url %>"><%= t('blog.open_discussion') %> ↗</a></div>
-    <p><%= discussion_closed ? t('blog.discussion_closed') : t('blog.discussion_description') %></p>
+    <div class="blog-discussion__heading"><h2 id="comments"><%= t('blog.comments') %></h2><a href="<%= @topic.url %>"><%= t('blog.open_discussion') %> ↗</a></div>
+    <% if discussion_closed %>
+      <p class="blog-discussion__closed"><%= t('blog.discussion_closed') %></p>
+    <% else %>
+      <p class="blog-discussion__intro"><%= t('blog.discussion_description') %></p>
+    <% end %>
     <% if embeddable %>
       <% if !discussion_closed || @topic.posts_count > 1 %>
       <p class="blog-discussion__load-error" role="status" hidden><%= t('blog.discussion_load_error') %></p>
-      <div id="discourse-comments" data-discourse-url="<%= Discourse.base_url %>/" data-topic-id="<%= @topic.id %>" data-title="<%= t('blog.discussion') %>"></div>
+      <div id="discourse-comments" data-discourse-url="<%= Discourse.base_url %>/" data-topic-id="<%= @topic.id %>" data-title="<%= t('blog.comments') %>"></div>
       <% end %>
       <noscript><p><a href="<%= @topic.url %>"><%= t('blog.open_discussion') %></a></p></noscript>
     <% else %>

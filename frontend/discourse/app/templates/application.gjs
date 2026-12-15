@@ -47,7 +47,6 @@ export default <template>
     <DDocument />
     <PageLoadingSlider />
     <PluginOutlet
-      @connectorTagName="div"
       @name="above-site-header"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
@@ -74,7 +73,6 @@ export default <template>
     <WelcomeBanner @location="below_site_header" />
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-site-header"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
@@ -99,7 +97,7 @@ export default <template>
 
       <div id="main-outlet">
         {{#unless @controller.shouldHideScrollableContentAbove}}
-          <PluginOutlet @connectorTagName="div" @name="above-main-container" />
+          <PluginOutlet @name="above-main-container" />
           {{#unless @controller.isCurrentAdminRoute}}
             <BlockOutlet @name="main-outlet-blocks" />
           {{/unless}}
@@ -118,7 +116,6 @@ export default <template>
             <PwaInstallBanner />
             <GlobalNotice />
             <PluginOutlet
-              @connectorTagName="div"
               @name="top-notices"
               @outletArgs={{lazyHash
                 currentPath=@controller.router._router.currentPath
@@ -155,7 +152,6 @@ export default <template>
     </div>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="above-footer"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />
@@ -167,7 +163,6 @@ export default <template>
       />
     {{/if}}
     <PluginOutlet
-      @connectorTagName="div"
       @name="below-footer"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />

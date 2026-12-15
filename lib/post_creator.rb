@@ -22,6 +22,8 @@ class PostCreator
   #   post_type               - Whether this is a regular post or moderator post.
   #   no_bump                 - Do not cause this post to bump the topic.
   #   cooking_options         - Options for rendering the text
+  #   rendering_user_id       - User whose permissions bound rendering without changing authorship
+  #   system_generated_post_length_overhead - Extra raw length added by trusted automation
   #   cook_method             - Method of cooking the post.
   #                               :regular - Pass through Markdown parser and strip bad HTML
   #                               :raw_html - Perform no processing
@@ -578,6 +580,8 @@ class PostCreator
       post_type
       no_bump
       cooking_options
+      rendering_user_id
+      system_generated_post_length_overhead
       image_sizes
       acting_user
       invalidate_oneboxes
@@ -587,6 +591,10 @@ class PostCreator
       action_code
       locale
     ].each { |a| post.public_send("#{a}=", @opts[a]) if @opts[a].present? }
+
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = @opts[:acting_user] || @user
+    end
 
     post.extract_quoted_post_numbers
 

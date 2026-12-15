@@ -20,6 +20,7 @@ import {
 } from "discourse/helpers/slow-mode";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
+import { buildToolbarEvent } from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
@@ -31,6 +32,7 @@ import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -160,6 +162,7 @@ export default class ComposerService extends Service {
   #renderingForm = false;
 
   #onSaved = null;
+  #textManipulation = null;
 
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
@@ -1247,6 +1250,7 @@ export default class ComposerService extends Service {
 
     maxMentions = parseInt(maxMentions, 10);
     userCount = parseInt(userCount, 10);
+    name = escapeExpression(name);
 
     let body;
     const groupLink = getURL(`/g/${name}/members`);
@@ -1282,6 +1286,8 @@ export default class ComposerService extends Service {
   @action
   cannotSeeMention({ name, reason, notifiedCount, isGroup }) {
     notifiedCount = parseInt(notifiedCount, 10);
+    name = escapeExpression(name);
+    reason = escapeExpression(reason);
 
     let body;
     if (isGroup) {
@@ -1614,7 +1620,10 @@ export default class ComposerService extends Service {
         this.model.reply
       );
 
-      if (this.model.post.firstPost) {
+      if (
+        this.model.post.firstPost &&
+        !isSameLocale(this.selectedTranslationLocale, this.model.topic?.locale)
+      ) {
         await TopicLocalization.createOrUpdate(
           this.model.post.topic_id,
           this.selectedTranslationLocale,
@@ -1632,6 +1641,7 @@ export default class ComposerService extends Service {
       });
       this.selectedTranslationLocale = null;
     } catch (e) {
+      this.set("model.loading", false);
       popupAjaxError(e);
     }
   }
@@ -1958,6 +1968,27 @@ export default class ComposerService extends Service {
       composer?.set("composeState", Composer.FULLSCREEN);
       composer?.set("showFullScreenExitPrompt", true);
     }
+  }
+
+  registerEditor(textManipulation) {
+    this.#textManipulation = textManipulation;
+  }
+
+  unregisterEditor(textManipulation) {
+    if (this.#textManipulation === textManipulation) {
+      this.#textManipulation = null;
+    }
+  }
+
+  createToolbarEvent(trimLeading = false) {
+    if (!this.#textManipulation) {
+      return null;
+    }
+
+    return buildToolbarEvent(this.#textManipulation, {
+      trimLeading,
+      getText: () => this.model?.reply ?? "",
+    });
   }
 
   close() {

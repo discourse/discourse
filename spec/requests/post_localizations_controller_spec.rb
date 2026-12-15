@@ -214,6 +214,16 @@ describe PostLocalizationsController do
       expect(post_record.topic.reload.locale).to eq("fr")
     end
 
+    it "destroys localizations in the post's new language" do
+      Fabricate(:post_localization, post: post_record, locale: "ja")
+      es_localization = Fabricate(:post_localization, post: post_record, locale: "es")
+
+      put "/post_localizations/#{post_record.id}/locale.json", params: { locale: "ja" }
+
+      expect(response.status).to eq(200)
+      expect(post_record.localizations.reload).to contain_exactly(es_localization)
+    end
+
     it "returns forbidden when the user cannot localize the post" do
       group.remove(user)
 

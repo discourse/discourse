@@ -14,8 +14,10 @@ el:
     about: Σχετικά
     community: Κοινότητα
     preview: Προεπισκόπηση
+    tags: ετικέτες
     author: Συντάκτης
     search: Αναζήτηση
+    search_placeholder: "Αναζήτησε…"
     replies:
       one: "%{count} απάντηση"
       other: "%{count} απαντήσεις"

@@ -39,6 +39,68 @@ describe PostRevisor do
     end
   end
 
+  describe "rendering user" do
+    it "updates the persisted rendering user when a human changes the raw" do
+      previous_rendering_user = Fabricate(:user)
+      editor = Fabricate(:user, refresh_auto_groups: true)
+      post = Fabricate(:post, user: admin, wiki: true)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          editor,
+          { raw: "#{post.raw}\n\nEdited by another human." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(editor.id)
+    end
+
+    it "preserves the existing rendering user for a mechanical system raw rewrite" do
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          Discourse.system_user,
+          { raw: "#{post.raw}\n\nMechanically rewritten content." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      post.reload
+
+      expect(post.last_editor_id).to eq(Discourse::SYSTEM_USER_ID)
+      expect(post.rendering_user_id).to eq(rendering_user.id)
+    end
+
+    it "uses an explicit rendering user for an automated raw rewrite" do
+      previous_rendering_user = Fabricate(:user)
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          admin,
+          { raw: "#{post.raw}\n\nAutomatically rewritten content." },
+          rendering_user_id: rendering_user.id,
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(rendering_user.id)
+    end
+  end
+
   describe "editing category" do
     it "triggers the :post_edited event with topic_changed?" do
       category = Fabricate(:category)
@@ -527,6 +589,28 @@ describe PostRevisor do
 
       post.reload
       expect(post.locale).to eq("ja")
+    end
+
+    it "destroys localizations in the new language when the editor can localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en")
+      Fabricate(:post_localization, post:, locale: "ja")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      PostRevisor.new(post).revise!(Fabricate(:admin), locale: "ja")
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "keeps localizations when the editor cannot localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en", wiki: true)
+      ja_localization = Fabricate(:post_localization, post:, locale: "ja")
+
+      PostRevisor.new(post).revise!(Fabricate(:user, trust_level: TrustLevel[1]), locale: "ja")
+
+      expect(post.reload.locale).to eq("ja")
+      expect(post.localizations.reload).to contain_exactly(ja_localization)
     end
 
     it "keeps the topic locale unchanged when editing the first post locale" do

@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import BackButton from "discourse/components/back-button";
 import AiToolEditorForm from "./ai-tool-editor-form.gjs";
@@ -16,6 +17,7 @@ export default class AiToolEditor extends Component {
     );
   }
 
+  @cached
   get editingModel() {
     if (this.args.model.isNew) {
       return this.store.createRecord("ai-tool", this.selectedPreset);
@@ -30,15 +32,18 @@ export default class AiToolEditor extends Component {
       @route="adminPlugins.show.discourse-ai-tools"
     />
 
-    <AiToolEditorForm
-      @editingModel={{this.editingModel}}
-      @isNew={{@model.isNew}}
-      @llms={{@llms}}
-      @model={{@model}}
-      @secrets={{@secrets}}
-      @selectedPreset={{this.selectedPreset}}
-      @settings={{@settings}}
-      @tools={{@tools}}
-    />
+    {{#each (array @model) as |model|}}
+      {{#each (array this.selectedPreset)}}
+        <AiToolEditorForm
+          @editingModel={{this.editingModel}}
+          @isNew={{@model.isNew}}
+          @llms={{@llms}}
+          @model={{model}}
+          @secrets={{@secrets}}
+          @settings={{@settings}}
+          @tools={{@tools}}
+        />
+      {{/each}}
+    {{/each}}
   </template>
 }

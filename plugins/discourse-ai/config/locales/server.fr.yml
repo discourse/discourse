@@ -580,11 +580,9 @@ fr:
         read:
           read_private:
             name: "Lire en privé"
-            description: "Autoriser l'accès à tous les sujets auxquels l'utilisateur a accès (par défaut, seuls les sujets publics sont inclus)"
         search:
           search_private:
             name: "Recherche privée"
-            description: "Inclure tous les sujets auxquels l'utilisateur a accès dans les résultats de recherche (par défaut, seuls les sujets publics sont inclus)"
           max_results:
             name: "Nombre maximal de résultats"
             description: "Nombre maximal de résultats à inclure dans la recherche : si les règles par défaut sont vides, elles seront utilisées et le nombre sera mis à l'échelle en fonction du modèle utilisé. La valeur la plus élevée est 100."

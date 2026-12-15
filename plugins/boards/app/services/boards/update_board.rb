@@ -63,8 +63,12 @@ module Boards
         end
 
         on_failure do
+          failed_steps =
+            result.to_h.filter_map do |key, step|
+              key if key.to_s.start_with?("result.") && step.failure?
+            end
           Rails.logger.warn(
-            "Failed to update ACL for board #{board.id} (#{flattened_acl.to_json}): #{result.inspect_steps}",
+            "Failed to update ACL for board #{board.id} (#{flattened_acl.size} ACL entries): failed steps: #{failed_steps.join(", ")}",
           )
           fail!(I18n.t("boards.board.errors.acl_update_failed"))
         end

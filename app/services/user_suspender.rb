@@ -41,6 +41,7 @@ class UserSuspender
     suspended_till:,
     reason:,
     by_user:,
+    reason_key: nil,
     message: nil,
     post_id: nil,
     reviewable_id: nil,
@@ -49,6 +50,7 @@ class UserSuspender
     @user = user
     @suspended_till = suspended_till
     @reason = reason
+    @reason_key = reason_key
     @by_user = by_user
     @message = message
     @post_id = post_id
@@ -90,6 +92,7 @@ class UserSuspender
         user_id: @user.id,
         user_history_id: @user_history.id,
       }
+      email_options.merge!(reason_key: @reason_key, message: @message) if @reason_key
       email_options[:community_rule] = @community_rule if @community_rule
       Jobs.enqueue(Jobs::CriticalUserEmail, email_options)
     end

@@ -98,6 +98,16 @@ DiscourseAi::Configuration::Module::NAMES.each do |module_name|
   register_site_setting_area("ai-features/#{module_name}")
 end
 
+register_bot_role_return_destination(:ai_external_agent) do |guardian, bot, agent_id|
+  if guardian.can_view_bot_roles?(bot) &&
+       AiAgent.exists?(id: agent_id, external_bot: true, user_id: bot.id)
+    Rails.application.routes.url_helpers.external_ai_agent_path(
+      id: agent_id,
+      script_name: Discourse.base_path,
+    )
+  end
+end
+
 after_initialize do
   reloadable_patch { ::BotUser.prepend DiscourseAi::BotUserExtensions }
 
@@ -337,7 +347,12 @@ after_initialize do
   end
 
   on(:post_process_localized_cooked) do |doc, post, post_localization|
-    DiscourseAi::PostImageCaptions.process_cooked(doc, post, locale: post_localization.locale)
+    DiscourseAi::PostImageCaptions.process_cooked(
+      doc,
+      post,
+      locale: post_localization.locale,
+      localized: true,
+    )
   end
 
   register_modifier(:deliver_push_notification_localization_pending) do |pending, post, user|
@@ -354,7 +369,20 @@ after_initialize do
 
   add_api_key_scope(
     :ai,
-    { update_agents: { actions: %w[discourse_ai/admin/ai_agents#update], path_params: %i[id] } },
+    {
+      update_agents: {
+        actions: %w[discourse_ai/admin/ai_agents#update],
+        path_params: %i[id],
+      },
+      list_custom_tools: {
+        actions: %w[discourse_ai/admin/ai_tools#runnable],
+      },
+      run_custom_tool: {
+        actions: %w[discourse_ai/admin/ai_tools#run],
+        path_params: %i[tool_id],
+        required_params_for_all_users: %i[tool_id],
+      },
+    },
   )
 
   add_api_key_scope(

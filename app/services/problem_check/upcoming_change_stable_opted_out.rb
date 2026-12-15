@@ -15,6 +15,10 @@ class ProblemCheck::UpcomingChangeStableOptedOut < ProblemCheck
     # in and out of these without worry.
     return no_problem if UpcomingChanges.not_yet_stable?(target)
 
+    # Changes that opt out of the permanent warning (e.g. ones that only alter
+    # a site setting default) can stay opted out, so there is nothing to warn about.
+    return no_problem if UpcomingChanges.change_metadata(target)[:permanent_warning] == false
+
     # At this point, we have an upcoming change that is stable or permanent,
     # and the site is opted out of it. Admins need to know that the change
     # will either become permanent or be removed soon.

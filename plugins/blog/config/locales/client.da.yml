@@ -44,6 +44,7 @@ da:
         change:
           title: titel
           body: brødtekst
+          author: forfatter
           tags: mærker
         settings_button: Indstillinger
       review:
@@ -70,5 +71,6 @@ da:
       preview: Forhåndsvisning
       article_settings:
         kind_page: Side
+      author: Forfatter
       unpublish: Fjern udgivelsen
       appearance_link: Udseende

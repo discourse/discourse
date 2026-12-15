@@ -45,6 +45,7 @@ sk:
         change:
           title: názov
           body: telo
+          author: autor
           tags: značky
         settings_button: Nastavení
       review:
@@ -71,5 +72,6 @@ sk:
       preview: Náhľad
       article_settings:
         kind_page: Stránka
+      author: Autor
       unpublish: Zrušenie zverejnenia
       appearance_link: Vzhľad

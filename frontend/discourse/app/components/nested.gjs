@@ -12,8 +12,11 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { visible } from "discourse/lib/dom-utils";
+import EmbedMode from "discourse/lib/embed-mode";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
+import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import DiscourseURL from "discourse/lib/url";
+import { prefersReducedMotion } from "discourse/lib/utilities";
 import PostStreamViewportTracker from "discourse/modifiers/post-stream-viewport-tracker";
 import { includes } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
@@ -28,6 +31,7 @@ import NestedOp from "./nested/op.gjs";
 import NestedPost from "./nested/post.gjs";
 import NestedSortSelector from "./nested/sort-selector.gjs";
 import NestedTopicActions from "./nested/topic-actions.gjs";
+import NestedTreeMinimap from "./nested/tree-minimap.gjs";
 
 const postExcerpt = helper(([post]) => {
   const element = document.createElement("div");
@@ -108,9 +112,13 @@ export default class Nested extends Component {
 
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   @tracked mobileReturnAnchor = null;
+  @tracked minimapDrawerOpen = false;
+  @tracked minimapPositionLabel = i18n("nested_replies.minimap.op");
+  minimapWidthQuery = new TrackedMediaQuery("(min-width: 925px)");
   viewportTracker = new PostStreamViewportTracker({ monotonic: false });
   #initialFocusedPathKey = null;
   #focusedPathsByPostNumber = new Map();
+  #pendingJumpPostNumber = null;
   #scrollAttempts = 0;
   #maxScrollAttempts = 20;
   #nextTimer = null;
@@ -220,6 +228,7 @@ export default class Nested extends Component {
     window.removeEventListener("keydown", this.#onUserScrollKey);
     window.removeEventListener("pagehide", this.#onPageHide);
     this.router.off("routeWillChange", this.#onRouteWillChange);
+    this.minimapWidthQuery.teardown();
     this.viewportTracker.destroy();
   }
 
@@ -230,6 +239,33 @@ export default class Nested extends Component {
 
   get isMobileFocused() {
     return this.site.mobileView && this.focusedPath.length > 0;
+  }
+
+  get hasMinimap() {
+    return (
+      !EmbedMode.enabled &&
+      !this.isMobileFocused &&
+      (this.args.rootNodes?.length || 0) > 0
+    );
+  }
+
+  get showDesktopMinimap() {
+    return (
+      this.hasMinimap && !this.site.mobileView && this.minimapWidthQuery.matches
+    );
+  }
+
+  get showMobileMinimapTrigger() {
+    return this.hasMinimap && !this.showDesktopMinimap;
+  }
+
+  get layoutClass() {
+    return [
+      "nested-view-layout",
+      this.showDesktopMinimap ? "--with-minimap" : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   get viewClass() {
@@ -365,6 +401,38 @@ export default class Nested extends Component {
     this.mobileReturnAnchor ??= this.scrollAnchorForPath(this.focusedPath);
     this.focusedPath = [];
     this.#replaceURLForFocusedPath([]);
+  }
+
+  @action
+  openMinimapDrawer() {
+    this.minimapDrawerOpen = true;
+  }
+
+  @action
+  closeMinimapDrawer() {
+    this.minimapDrawerOpen = false;
+  }
+
+  @action
+  updateMinimapPositionLabel(label) {
+    if (this.minimapPositionLabel !== label) {
+      this.minimapPositionLabel = label;
+    }
+  }
+
+  @action
+  jumpToMinimapPost(postNumber) {
+    if (!postNumber) {
+      return;
+    }
+
+    this.#cancelScrollRestoration({ clearAnchor: true });
+    this.#pendingJumpPostNumber = postNumber;
+    cancel(this.#nextTimer);
+    cancel(this.#retryTimer);
+    this.#clearTargetHighlight();
+    this.#scrollAttempts = 0;
+    this.#scrollToTarget();
   }
 
   @action
@@ -1093,7 +1161,12 @@ export default class Nested extends Component {
       return;
     }
 
-    const postNumber = this.args.targetPostNumber;
+    const postNumber =
+      this.#pendingJumpPostNumber ?? this.args.targetPostNumber;
+    if (!postNumber) {
+      return;
+    }
+
     const target = Array.from(
       document.querySelectorAll(
         `.nested-view [data-post-number="${postNumber}"]`
@@ -1101,6 +1174,7 @@ export default class Nested extends Component {
     ).find((element) => !element.closest("[hidden]"));
 
     if (target) {
+      this.#pendingJumpPostNumber = null;
       // Flush highlight removal so reusing this element starts a new animation.
       const rect = target.getBoundingClientRect();
       const postEl = target.closest(".nested-post");
@@ -1127,7 +1201,7 @@ export default class Nested extends Component {
           (this.header.headerOffset || 0) -
           (controls?.offsetHeight || 0) -
           (banner?.offsetHeight || 0),
-        behavior: "smooth",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
       });
     } else if (this.#scrollAttempts < this.#maxScrollAttempts) {
       const cloakedPostNumber = this.#findCloakedTargetPostNumber(
@@ -1145,23 +1219,36 @@ export default class Nested extends Component {
       }
       this.#scrollAttempts++;
       this.#retryTimer = schedule("afterRender", this, this.#scrollToTarget);
+    } else {
+      this.#pendingJumpPostNumber = null;
     }
   }
 
-  #findCloakedTargetPostNumber(nodes, targetPostNumber) {
+  #findCloakedTargetPostNumber(nodes, targetPostNumber, seen = new Set()) {
+    const topicId = this.args.topic?.id;
     for (const node of nodes || []) {
-      if (!node?.post) {
+      if (!node?.post || seen.has(node.post.post_number)) {
         continue;
       }
+      seen.add(node.post.post_number);
 
       if (node.post.post_number === targetPostNumber) {
         return node.post.post_number;
       }
 
-      if (node.children?.length) {
+      const cachedChildren =
+        topicId != null
+          ? this.args.fetchedChildrenCache?.get(
+              `${topicId}:${node.post.post_number}`
+            )?.childNodes
+          : null;
+      const children = cachedChildren || node.children;
+
+      if (children?.length) {
         const found = this.#findCloakedTargetPostNumber(
-          node.children,
-          targetPostNumber
+          children,
+          targetPostNumber,
+          seen
         );
         if (found != null) {
           return this.viewportTracker.getCloakingData(node.post).active
@@ -1194,107 +1281,260 @@ export default class Nested extends Component {
   }
 
   <template>
-    <div
-      class={{this.viewClass}}
-      data-topic-id={{@topic.id}}
-      id="topic"
-      {{didInsert this.scheduleTargetScroll}}
-      {{didInsert this.restoreStoredScrollAnchor}}
-      {{didUpdate this.scheduleTargetScroll @targetPostNumber @rootNodes}}
-      {{didUpdate this.restoreUpdatedScrollAnchor @scrollAnchor}}
-      {{didUpdate this.restoreUpdatedScrollAnchor @rootNodes}}
-      {{didUpdate this.applyInitialFocusedPath @initialFocusedPath}}
-      {{this.viewportTracker.setup
-        eyeline=false
-        headerOffset=this.header.headerOffset
-        monotonic=false
-        screenTrack=this.screenTrack
-        topicId=@topic.id
-      }}
-    >
-      <NestedHeader
-        @buffered={{@buffered}}
-        @cancelEditingTopic={{@cancelEditingTopic}}
-        @canEditTags={{@canEditTags}}
-        @editingTopic={{@editingTopic}}
-        @finishedEditingTopic={{@finishedEditingTopic}}
-        @minimumRequiredTags={{@minimumRequiredTags}}
-        @showCategoryChooser={{@showCategoryChooser}}
-        @startEditingTopic={{@startEditingTopic}}
-        @topic={{@topic}}
-        @topicCategoryChanged={{@topicCategoryChanged}}
-        @topicTagsChanged={{@topicTagsChanged}}
-      />
+    <div class={{this.layoutClass}}>
+      <div
+        class={{this.viewClass}}
+        data-topic-id={{@topic.id}}
+        id="topic"
+        {{didInsert this.scheduleTargetScroll}}
+        {{didInsert this.restoreStoredScrollAnchor}}
+        {{didUpdate this.scheduleTargetScroll @targetPostNumber @rootNodes}}
+        {{didUpdate this.restoreUpdatedScrollAnchor @scrollAnchor}}
+        {{didUpdate this.restoreUpdatedScrollAnchor @rootNodes}}
+        {{didUpdate this.applyInitialFocusedPath @initialFocusedPath}}
+        {{this.viewportTracker.setup
+          eyeline=false
+          headerOffset=this.header.headerOffset
+          monotonic=false
+          screenTrack=this.screenTrack
+          topicId=@topic.id
+        }}
+      >
+        <NestedHeader
+          @buffered={{@buffered}}
+          @cancelEditingTopic={{@cancelEditingTopic}}
+          @canEditTags={{@canEditTags}}
+          @editingTopic={{@editingTopic}}
+          @finishedEditingTopic={{@finishedEditingTopic}}
+          @minimumRequiredTags={{@minimumRequiredTags}}
+          @showCategoryChooser={{@showCategoryChooser}}
+          @startEditingTopic={{@startEditingTopic}}
+          @topic={{@topic}}
+          @topicCategoryChanged={{@topicCategoryChanged}}
+          @topicTagsChanged={{@topicTagsChanged}}
+        />
 
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-above-post-stream"
-        @outletArgs={{lazyHash model=@topic}}
-      />
+        <PluginOutlet
+          @name="topic-above-post-stream"
+          @outletArgs={{lazyHash model=@topic}}
+        />
 
-      {{#if this.isMobileFocused}}
-        <div
-          class={{this.mobileFocusClass}}
-          {{didInsert this.scrollMobileFocusIntoContext}}
-          {{didUpdate this.scrollMobileFocusIntoContext this.focusedPath}}
-        >
-          <button
-            class="nested-view__mobile-focus-back"
-            type="button"
-            {{on "click" this.clearFocus}}
+        {{#if this.isMobileFocused}}
+          <div
+            class={{this.mobileFocusClass}}
+            {{didInsert this.scrollMobileFocusIntoContext}}
+            {{didUpdate this.scrollMobileFocusIntoContext this.focusedPath}}
           >
-            {{dIcon "chevron-left"}}
-            <span>{{i18n "nested_replies.all_replies"}}</span>
-          </button>
-
-          {{#if this.ancestorPath.length}}
-            <nav
-              aria-label={{i18n "nested_replies.focused_path"}}
-              class="nested-view__mobile-ancestors"
+            <button
+              class="nested-view__mobile-focus-back"
+              type="button"
+              {{on "click" this.clearFocus}}
             >
-              {{#each this.ancestorPath as |ancestorNode index|}}
-                <button
-                  aria-label={{i18n
-                    "nested_replies.return_to_branch"
-                    username=ancestorNode.post.username
-                  }}
-                  class="nested-view__mobile-ancestor"
-                  data-test-nested-mobile-ancestor={{ancestorNode.post.post_number}}
-                  type="button"
-                  {{on "click" (fn this.returnToAncestor index)}}
-                >
-                  {{dIcon "chevron-left"}}
-                  <span
-                    aria-hidden="true"
-                    class="nested-view__mobile-ancestor-avatar"
-                  >
-                    {{! PostAvatar renders a user link; keep this avatar non-interactive inside the ancestor button. }}
-                    {{dAvatar
-                      ancestorNode.post
-                      imageSize="small"
-                      hideTitle=true
+              {{dIcon "chevron-left"}}
+              <span>{{i18n "nested_replies.all_replies"}}</span>
+            </button>
+
+            {{#if this.ancestorPath.length}}
+              <nav
+                aria-label={{i18n "nested_replies.focused_path"}}
+                class="nested-view__mobile-ancestors"
+              >
+                {{#each this.ancestorPath as |ancestorNode index|}}
+                  <button
+                    aria-label={{i18n
+                      "nested_replies.return_to_branch"
+                      username=ancestorNode.post.username
                     }}
-                  </span>
-                  <span class="nested-view__mobile-ancestor-meta">
+                    class="nested-view__mobile-ancestor"
+                    data-test-nested-mobile-ancestor={{ancestorNode.post.post_number}}
+                    type="button"
+                    {{on "click" (fn this.returnToAncestor index)}}
+                  >
+                    {{dIcon "chevron-left"}}
                     <span
-                      class="nested-view__mobile-ancestor-username"
-                    >{{ancestorNode.post.username}}</span>
-                    <span class="nested-view__mobile-ancestor-excerpt">
-                      {{postExcerpt ancestorNode.post}}
+                      aria-hidden="true"
+                      class="nested-view__mobile-ancestor-avatar"
+                    >
+                      {{! PostAvatar renders a user link; keep this avatar non-interactive inside the ancestor button. }}
+                      {{dAvatar
+                        ancestorNode.post
+                        imageSize="small"
+                        hideTitle=true
+                      }}
                     </span>
-                  </span>
-                </button>
-              {{/each}}
-            </nav>
+                    <span class="nested-view__mobile-ancestor-meta">
+                      <span
+                        class="nested-view__mobile-ancestor-username"
+                      >{{ancestorNode.post.username}}</span>
+                      <span class="nested-view__mobile-ancestor-excerpt">
+                        {{postExcerpt ancestorNode.post}}
+                      </span>
+                    </span>
+                  </button>
+                {{/each}}
+              </nav>
+            {{/if}}
+
+            {{#each this.focusedNodes key="post.id" as |focusedNode|}}
+              <div class="nested-view__mobile-focused-branch">
+                <NestedPost
+                  @captureScrollAnchor={{this.captureScrollAnchor}}
+                  @changeNotice={{@changeNotice}}
+                  @changePostOwner={{@changePostOwner}}
+                  @children={{focusedNode.children}}
+                  @collapseFromDepth={{this.collapseFromDepth}}
+                  @deletePost={{@deletePost}}
+                  @depth={{0}}
+                  @editPost={{@editPost}}
+                  @expansionState={{@expansionState}}
+                  @fetchedChildrenCache={{@fetchedChildrenCache}}
+                  @focusPost={{this.focusPath}}
+                  @forceExpanded={{true}}
+                  @getCloakingData={{this.viewportTracker.getCloakingData}}
+                  @grantBadge={{@grantBadge}}
+                  @lockPost={{@lockPost}}
+                  @multiSelect={{@multiSelect}}
+                  @path={{this.ancestorPath}}
+                  @permanentlyDeletePost={{@permanentlyDeletePost}}
+                  @post={{focusedNode.post}}
+                  @postSelected={{@postSelected}}
+                  @precloakNodes={{this.precloakChildNodes}}
+                  @rebakePost={{@rebakePost}}
+                  @recoverPost={{@recoverPost}}
+                  @registerPost={{this.viewportTracker.registerPost}}
+                  @replyToPost={{@replyToPost}}
+                  @scrollAnchor={{this.focusedPostScrollAnchor}}
+                  @selectBelow={{@selectBelow}}
+                  @selectReplies={{@selectReplies}}
+                  @showFlags={{@showFlags}}
+                  @showHistory={{@showHistory}}
+                  @showPagePublish={{@showPagePublish}}
+                  @sort={{@effectiveSort}}
+                  @togglePostSelection={{@togglePostSelection}}
+                  @togglePostType={{@togglePostType}}
+                  @toggleWiki={{@toggleWiki}}
+                  @topic={{@topic}}
+                  @unhidePost={{@unhidePost}}
+                  @unlockPost={{@unlockPost}}
+                />
+              </div>
+            {{/each}}
+          </div>
+        {{else}}
+          <NestedOp
+            @changeNotice={{@changeNotice}}
+            @changePostOwner={{@changePostOwner}}
+            @deletePost={{@deletePost}}
+            @editPost={{@editPost}}
+            @grantBadge={{@grantBadge}}
+            @lockPost={{@lockPost}}
+            @multiSelect={{@multiSelect}}
+            @permanentlyDeletePost={{@permanentlyDeletePost}}
+            @post={{@opPost}}
+            @postSelected={{@postSelected}}
+            @rebakePost={{@rebakePost}}
+            @recoverPost={{@recoverPost}}
+            @registerPost={{this.viewportTracker.registerPost}}
+            @replyToPost={{@replyToPost}}
+            @selectBelow={{@selectBelow}}
+            @selectReplies={{@selectReplies}}
+            @showFlags={{@showFlags}}
+            @showHistory={{@showHistory}}
+            @showPagePublish={{@showPagePublish}}
+            @showPostMenu={{true}}
+            @togglePostSelection={{@togglePostSelection}}
+            @togglePostType={{@togglePostType}}
+            @toggleWiki={{@toggleWiki}}
+            @topic={{@topic}}
+            @unhidePost={{@unhidePost}}
+            @unlockPost={{@unlockPost}}
+          />
+
+          {{#if this.currentUser}}
+            <NestedTopicActions
+              @showActivityLog={{@showActivityLog}}
+              @topic={{@topic}}
+            />
+          {{else if @topic.has_activity_log}}
+            {{! Anonymous footer buttons include a login reply button the nested view already has }}
+            <div class="nested-view__topic-actions" id="topic-footer-buttons">
+              <div class="topic-footer-main-buttons">
+                <DButton
+                  class="btn-default topic-footer-button activity-log"
+                  id="topic-footer-button-activity-log"
+                  @action={{@showActivityLog}}
+                  @icon="clock-rotate-left"
+                  @label="nested_replies.activity_log.link"
+                  @title="nested_replies.activity_log.title"
+                />
+              </div>
+            </div>
           {{/if}}
 
-          {{#each this.focusedNodes key="post.id" as |focusedNode|}}
-            <div class="nested-view__mobile-focused-branch">
+          {{! With a minimap, the desktop rail or the mobile drawer hosts sorting }}
+          {{#unless this.hasMinimap}}
+            <div class="nested-view__controls">
+              <div class="nested-view__controls-left">
+                <NestedSortSelector
+                  @current={{@sort}}
+                  @onChange={{@changeSort}}
+                />
+              </div>
+            </div>
+          {{/unless}}
+
+          {{#if this.showContextBanner}}
+            <div class="nested-context-view__banner">
+              <span class="nested-context-view__banner-icon">{{dIcon
+                  "nested-thread"
+                }}</span>
+              <span class="nested-context-view__banner-text">{{i18n
+                  "nested_replies.context.banner"
+                }}</span>
+              <div class="nested-context-view__nav">
+                <DButton
+                  class="btn-default btn-small nested-context-view__full-thread"
+                  @action={{@viewFullThread}}
+                  @icon="arrow-left"
+                  @translatedLabel={{i18n
+                    "nested_replies.context.view_full_topic"
+                  }}
+                />
+                {{#if this.showParentContextLink}}
+                  <DButton
+                    class="btn-default btn-small nested-context-view__parent-context"
+                    @action={{@viewParentContext}}
+                    @icon="arrow-up"
+                    @translatedLabel={{i18n
+                      "nested_replies.context.view_parent_context"
+                    }}
+                  />
+                {{/if}}
+              </div>
+            </div>
+          {{/if}}
+
+          {{#if (gt @newRootPostCount 0)}}
+            <div class="nested-view__new-replies">
+              <DButton
+                class="btn-primary nested-view__new-replies-btn"
+                @action={{@loadNewRoots}}
+                @translatedLabel={{i18n
+                  "nested_replies.new_replies"
+                  count=@newRootPostCount
+                }}
+              />
+            </div>
+          {{/if}}
+
+          <div class="nested-view__roots">
+            {{! Keep the context chain mounted so its target can be scrolled to and highlighted. }}
+            {{#each @rootNodes key="_renderKey" as |node index|}}
               <NestedPost
                 @captureScrollAnchor={{this.captureScrollAnchor}}
                 @changeNotice={{@changeNotice}}
                 @changePostOwner={{@changePostOwner}}
-                @children={{focusedNode.children}}
+                @children={{node.children}}
                 @collapseFromDepth={{this.collapseFromDepth}}
                 @deletePost={{@deletePost}}
                 @depth={{0}}
@@ -1302,21 +1542,21 @@ export default class Nested extends Component {
                 @expansionState={{@expansionState}}
                 @fetchedChildrenCache={{@fetchedChildrenCache}}
                 @focusPost={{this.focusPath}}
-                @forceExpanded={{true}}
-                @getCloakingData={{this.viewportTracker.getCloakingData}}
+                @getCloakingData={{unless @contextMode this.getCloakingData}}
                 @grantBadge={{@grantBadge}}
+                @isPinned={{includes @pinnedPostIds node.post.id}}
                 @lockPost={{@lockPost}}
                 @multiSelect={{@multiSelect}}
-                @path={{this.ancestorPath}}
+                @path={{this.emptyPath}}
                 @permanentlyDeletePost={{@permanentlyDeletePost}}
-                @post={{focusedNode.post}}
+                @post={{node.post}}
                 @postSelected={{@postSelected}}
-                @precloakNodes={{this.precloakChildNodes}}
+                @precloakNodes={{unless @contextMode this.precloakChildNodes}}
                 @rebakePost={{@rebakePost}}
                 @recoverPost={{@recoverPost}}
                 @registerPost={{this.viewportTracker.registerPost}}
                 @replyToPost={{@replyToPost}}
-                @scrollAnchor={{this.focusedPostScrollAnchor}}
+                @scrollAnchor={{this.rootPostScrollAnchor}}
                 @selectBelow={{@selectBelow}}
                 @selectReplies={{@selectReplies}}
                 @showFlags={{@showFlags}}
@@ -1330,212 +1570,94 @@ export default class Nested extends Component {
                 @unhidePost={{@unhidePost}}
                 @unlockPost={{@unlockPost}}
               />
-            </div>
-          {{/each}}
-        </div>
-      {{else}}
-        <NestedOp
-          @changeNotice={{@changeNotice}}
-          @changePostOwner={{@changePostOwner}}
-          @deletePost={{@deletePost}}
-          @editPost={{@editPost}}
-          @grantBadge={{@grantBadge}}
-          @lockPost={{@lockPost}}
-          @multiSelect={{@multiSelect}}
-          @permanentlyDeletePost={{@permanentlyDeletePost}}
-          @post={{@opPost}}
-          @postSelected={{@postSelected}}
-          @rebakePost={{@rebakePost}}
-          @recoverPost={{@recoverPost}}
-          @registerPost={{this.viewportTracker.registerPost}}
-          @replyToPost={{@replyToPost}}
-          @selectBelow={{@selectBelow}}
-          @selectReplies={{@selectReplies}}
-          @showFlags={{@showFlags}}
-          @showHistory={{@showHistory}}
-          @showPagePublish={{@showPagePublish}}
-          @showPostMenu={{true}}
-          @togglePostSelection={{@togglePostSelection}}
-          @togglePostType={{@togglePostType}}
-          @toggleWiki={{@toggleWiki}}
-          @topic={{@topic}}
-          @unhidePost={{@unhidePost}}
-          @unlockPost={{@unlockPost}}
+              <PluginOutlet
+                @name="nested-roots-between"
+                @outletArgs={{lazyHash topic=@topic index=index}}
+              />
+            {{else}}
+              <div class="nested-view__empty">
+                {{i18n "nested_replies.no_replies"}}
+              </div>
+            {{/each}}
+          </div>
+
+          <DConditionalLoadingSpinner @condition={{@loadingMore}} />
+
+          <DLoadMore
+            @action={{@loadMoreRoots}}
+            @enabled={{@hasMoreRoots}}
+            @isLoading={{@loadingMore}}
+          />
+        {{/if}}
+
+        <PluginOutlet
+          @name="topic-footer-presence"
+          @outletArgs={{lazyHash model=@topic}}
+        />
+        <PluginOutlet
+          @name="topic-above-footer-buttons"
+          @outletArgs={{lazyHash model=@topic}}
         />
 
-        {{#if this.currentUser}}
-          <NestedTopicActions @topic={{@topic}} />
-        {{/if}}
-
-        <div class="nested-view__controls">
-          <div class="nested-view__controls-left">
-            <NestedSortSelector @current={{@sort}} @onChange={{@changeSort}} />
-          </div>
-
-          <div class="nested-view__controls-right">
-            {{#if @topic.has_activity_log}}
-              <DButton
-                class="btn-flat nested-view__activity-link"
-                @action={{@showActivityLog}}
-                @label="nested_replies.activity_log.link"
-              />
-            {{/if}}
-          </div>
-        </div>
-
-        {{#if this.showContextBanner}}
-          <div class="nested-context-view__banner">
-            <span class="nested-context-view__banner-icon">{{dIcon
-                "nested-thread"
-              }}</span>
-            <span class="nested-context-view__banner-text">{{i18n
-                "nested_replies.context.banner"
-              }}</span>
-            <div class="nested-context-view__nav">
-              <DButton
-                class="btn-default btn-small nested-context-view__full-thread"
-                @action={{@viewFullThread}}
-                @icon="arrow-left"
-                @translatedLabel={{i18n
-                  "nested_replies.context.view_full_topic"
-                }}
-              />
-              {{#if this.showParentContextLink}}
-                <DButton
-                  class="btn-default btn-small nested-context-view__parent-context"
-                  @action={{@viewParentContext}}
-                  @icon="arrow-up"
-                  @translatedLabel={{i18n
-                    "nested_replies.context.view_parent_context"
-                  }}
-                />
-              {{/if}}
-            </div>
-          </div>
-        {{/if}}
-
-        {{#if (gt @newRootPostCount 0)}}
-          <div class="nested-view__new-replies">
-            <DButton
-              class="btn-primary nested-view__new-replies-btn"
-              @action={{@loadNewRoots}}
-              @translatedLabel={{i18n
-                "nested_replies.new_replies"
-                count=@newRootPostCount
-              }}
-            />
-          </div>
-        {{/if}}
-
-        <div class="nested-view__roots">
-          {{! Keep the context chain mounted so its target can be scrolled to and highlighted. }}
-          {{#each @rootNodes key="_renderKey" as |node index|}}
-            <NestedPost
-              @captureScrollAnchor={{this.captureScrollAnchor}}
-              @changeNotice={{@changeNotice}}
-              @changePostOwner={{@changePostOwner}}
-              @children={{node.children}}
-              @collapseFromDepth={{this.collapseFromDepth}}
-              @deletePost={{@deletePost}}
-              @depth={{0}}
-              @editPost={{@editPost}}
-              @expansionState={{@expansionState}}
-              @fetchedChildrenCache={{@fetchedChildrenCache}}
-              @focusPost={{this.focusPath}}
-              @getCloakingData={{unless @contextMode this.getCloakingData}}
-              @grantBadge={{@grantBadge}}
-              @isPinned={{includes @pinnedPostIds node.post.id}}
-              @lockPost={{@lockPost}}
-              @multiSelect={{@multiSelect}}
-              @path={{this.emptyPath}}
-              @permanentlyDeletePost={{@permanentlyDeletePost}}
-              @post={{node.post}}
-              @postSelected={{@postSelected}}
-              @precloakNodes={{unless @contextMode this.precloakChildNodes}}
-              @rebakePost={{@rebakePost}}
-              @recoverPost={{@recoverPost}}
-              @registerPost={{this.viewportTracker.registerPost}}
-              @replyToPost={{@replyToPost}}
-              @scrollAnchor={{this.rootPostScrollAnchor}}
-              @selectBelow={{@selectBelow}}
-              @selectReplies={{@selectReplies}}
-              @showFlags={{@showFlags}}
-              @showHistory={{@showHistory}}
-              @showPagePublish={{@showPagePublish}}
-              @sort={{@effectiveSort}}
-              @togglePostSelection={{@togglePostSelection}}
-              @togglePostType={{@togglePostType}}
-              @toggleWiki={{@toggleWiki}}
-              @topic={{@topic}}
-              @unhidePost={{@unhidePost}}
-              @unlockPost={{@unlockPost}}
-            />
-            <PluginOutlet
-              @name="nested-roots-between"
-              @outletArgs={{lazyHash topic=@topic index=index}}
-            />
-          {{else}}
-            <div class="nested-view__empty">
-              {{i18n "nested_replies.no_replies"}}
-            </div>
-          {{/each}}
-        </div>
-
-        <DConditionalLoadingSpinner @condition={{@loadingMore}} />
-
-        <DLoadMore
-          @action={{@loadMoreRoots}}
-          @enabled={{@hasMoreRoots}}
-          @isLoading={{@loadingMore}}
+        <PluginOutlet
+          @name="topic-area-bottom"
+          @outletArgs={{lazyHash model=@topic}}
         />
-      {{/if}}
 
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-footer-presence"
-        @outletArgs={{lazyHash model=@topic}}
-      />
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-above-footer-buttons"
-        @outletArgs={{lazyHash model=@topic}}
-      />
+        {{#if (and (not this.isMobileFocused) (not this.showDesktopMinimap))}}
+          <NestedFloatingActions
+            @minimapLabel={{this.minimapPositionLabel}}
+            @onOpenMinimap={{this.openMinimapDrawer}}
+            @replyAction={{fn @replyToPost @opPost 0}}
+            @showMinimapTrigger={{this.showMobileMinimapTrigger}}
+            @topic={{@topic}}
+          />
+        {{/if}}
 
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-area-bottom"
-        @outletArgs={{lazyHash model=@topic}}
-      />
+        {{#if (and (not this.isMobileFocused) (not @hasMoreRoots))}}
+          <PluginOutlet
+            @name="topic-above-suggested"
+            @outletArgs={{lazyHash model=@topic}}
+          />
 
-      {{#unless this.isMobileFocused}}
-        <NestedFloatingActions
+          <MoreTopics @topic={{@topic}} />
+
+          <PluginOutlet
+            @name="topic-below-suggested"
+            @outletArgs={{lazyHash model=@topic}}
+          />
+        {{/if}}
+
+        <PluginOutlet
+          @name="topic-navigation-bottom"
+          @outletArgs={{lazyHash model=@topic}}
+        />
+
+      </div>
+
+      {{#if this.hasMinimap}}
+        <NestedTreeMinimap
+          @collapseFromDepth={{this.collapseFromDepth}}
+          @contextMode={{@contextMode}}
+          @drawerMode={{not this.showDesktopMinimap}}
+          @drawerOpen={{this.minimapDrawerOpen}}
+          @expansionState={{@expansionState}}
+          @fetchedChildrenCache={{@fetchedChildrenCache}}
+          @hasMoreRoots={{@hasMoreRoots}}
+          @loadMoreRoots={{@loadMoreRoots}}
+          @onChangeSort={{@changeSort}}
+          @onCloseDrawer={{this.closeMinimapDrawer}}
+          @onJumpToPost={{this.jumpToMinimapPost}}
+          @onPositionChange={{this.updateMinimapPositionLabel}}
+          @pinnedPostIds={{@pinnedPostIds}}
           @replyAction={{fn @replyToPost @opPost 0}}
+          @rootNodes={{@rootNodes}}
+          @sort={{@sort}}
           @topic={{@topic}}
-        />
-      {{/unless}}
-
-      {{#if (and (not this.isMobileFocused) (not @hasMoreRoots))}}
-        <PluginOutlet
-          @connectorTagName="div"
-          @name="topic-above-suggested"
-          @outletArgs={{lazyHash model=@topic}}
-        />
-
-        <MoreTopics @topic={{@topic}} />
-
-        <PluginOutlet
-          @connectorTagName="div"
-          @name="topic-below-suggested"
-          @outletArgs={{lazyHash model=@topic}}
+          @totalRootCount={{@totalRootCount}}
+          @viewportTracker={{this.viewportTracker}}
         />
       {{/if}}
-
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-navigation-bottom"
-        @outletArgs={{lazyHash model=@topic}}
-      />
-
     </div>
   </template>
 }

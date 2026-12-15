@@ -67,13 +67,16 @@ after_initialize do
     :current_user,
     :can_manage_boards,
     include_condition: -> { SiteSetting.boards_enabled },
-  ) { scope.can_manage_boards? }
+  ) { scope.can_create_board? }
 
   add_to_serializer(
     :current_user,
     :can_edit_any_boards,
     include_condition: -> { SiteSetting.boards_enabled },
-  ) { Boards::Board.open.with_any_acl_permissions(scope, %w[edit manage]).exists? }
+  ) do
+    !scope.is_silenced? &&
+      Boards::Board.open.with_any_acl_permissions(scope, %w[edit manage]).exists?
+  end
 
   add_to_serializer(
     :current_user,

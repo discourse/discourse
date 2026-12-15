@@ -276,6 +276,28 @@ shared_examples "signup scenarios" do
     end
   end
 
+  context "when normalized email already exists" do
+    fab!(:existing_user) { Fabricate(:user, email: "johndoe@example.com") }
+
+    before do
+      SiteSetting.normalize_emails = true
+      SiteSetting.hide_email_address_taken = false
+    end
+
+    it "shows an alias error during signup" do
+      signup_page
+        .open
+        .fill_email("johndoe+something@example.com")
+        .fill_username("johnalias")
+        .fill_password("supersecurepassword")
+      expect(signup_page).to have_valid_username
+      expect(signup_page).to have_valid_password
+      expect(signup_page).to have_content(
+        User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+      )
+    end
+  end
+
   context "when site is invite only" do
     before { SiteSetting.invite_only = true }
 

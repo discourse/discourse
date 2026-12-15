@@ -171,6 +171,16 @@ describe TopicLocalizationsController do
       expect(first_post.reload.locale).to eq("fr")
     end
 
+    it "destroys localizations in the topic's new language" do
+      Fabricate(:topic_localization, topic:, locale: "ja")
+      es_localization = Fabricate(:topic_localization, topic:, locale: "es")
+
+      put "/topic_localizations/#{topic.id}/locale.json", params: { locale: "ja" }
+
+      expect(response.status).to eq(200)
+      expect(topic.localizations.reload).to contain_exactly(es_localization)
+    end
+
     it "returns forbidden when the user cannot localize the topic" do
       group.remove(user)
 

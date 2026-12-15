@@ -132,7 +132,7 @@ export class PageLinkFormatter {
     const description = this.link.description
       ? this.link.description.includes(" ")
         ? this.link.description
-        : i18n(this.link.description)
+        : i18n(this.link.description, { basePath: getURL("") })
       : "";
 
     keywords = buildKeywords(
